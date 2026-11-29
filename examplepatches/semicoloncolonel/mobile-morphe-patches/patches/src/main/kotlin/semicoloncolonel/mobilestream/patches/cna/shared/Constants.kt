@@ -11,6 +11,6 @@ object Constants {
         description = "The CNA (Channel NewsAsia) news app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xE4002B,
-        targets = listOf(AppTarget("2.0.6", versionCode = 2017, isExperimental = true))
+        targets = listOf(AppTarget("4.5.2", versionCode = 253, isExperimental = true))
     )
 }

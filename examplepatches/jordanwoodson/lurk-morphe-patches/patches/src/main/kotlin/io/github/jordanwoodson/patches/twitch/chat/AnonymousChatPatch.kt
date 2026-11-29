@@ -36,7 +36,8 @@ val anonymousChatPatch = bytecodePatch(
     name = "Anonymous chat",
     description = "Adds a switch that reads chat as an anonymous guest, the way Twitch does when signed out, " +
         "while the rest of the app stays signed in, so you aren't listed among a channel's chatters. Sending " +
-        "chat messages is disabled while it's on. Off by default; applies after a restart.",
+        "chat messages is disabled while it's on. The switch applies after a restart. Starts off. Turn it on in " +
+        "Lurk settings > Chat.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch, twitchHermesPatch)

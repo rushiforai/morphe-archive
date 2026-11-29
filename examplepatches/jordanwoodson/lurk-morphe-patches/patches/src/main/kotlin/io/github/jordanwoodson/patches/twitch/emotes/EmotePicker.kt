@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
@@ -138,9 +139,9 @@ internal fun BytecodePatchContext.hookEmotePicker(emoteType: String) {
     val emote = classDefBy(emoteType)
     val emoteInit = emote.methods.singleOrNull {
         it.name == "<init>" && it.parameterTypes.size == 6 && it.parameterTypes[1].toString() == STRING
-    }?.implementation ?: throw PatchException("Twitch: the emote constructor changed")
-    val codeRegister = emoteInit.registerCount - 7 + 2
-    val codeField = emoteInit.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }
+    }?.takeIf { it.implementation != null } ?: throw PatchException("Twitch: the emote constructor changed")
+    val codeRegister = emoteInit.argumentRegister(1, STRING)
+    val codeField = emoteInit.implementation!!.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }
         .singleOrNull { (it as TwoRegisterInstruction).registerA == codeRegister }
         ?.let { (it as ReferenceInstruction).reference.toString() }
         ?: throw PatchException("Twitch: the emote constructor no longer stores its code")
@@ -167,10 +168,10 @@ internal fun BytecodePatchContext.hookEmotePicker(emoteType: String) {
  */
 private fun BytecodePatchContext.emoteGetter(emoteType: String, argument: Int): Method {
     val emote = classDefBy(emoteType)
-    val init = emote.methods.singleOrNull { it.name == "<init>" && it.parameterTypes.size == 6 }?.implementation
-        ?: throw PatchException("Twitch: the emote constructor changed")
-    val register = init.registerCount - 7 + 1 + argument
-    val field = init.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }
+    val init = emote.methods.singleOrNull { it.name == "<init>" && it.parameterTypes.size == 6 }
+        ?.takeIf { it.implementation != null } ?: throw PatchException("Twitch: the emote constructor changed")
+    val register = init.argumentRegister(argument)
+    val field = init.implementation!!.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }
         .singleOrNull { (it as TwoRegisterInstruction).registerA == register }
         ?.let { (it as ReferenceInstruction).reference as FieldReference }
         ?: throw PatchException("Twitch: the emote constructor no longer stores argument $argument")

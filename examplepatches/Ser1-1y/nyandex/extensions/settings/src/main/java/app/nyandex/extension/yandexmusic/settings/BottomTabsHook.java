@@ -19,7 +19,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Called by the bottom bar right after it collected the tabs to show.
+ * Hooks of the bottom bar: hides the tabs switched off in Nyandex settings when the bar collects
+ * its tabs, refreshes the bar when the settings change, and widens each tab's touch area.
  */
 @SuppressWarnings("unused")
 public final class BottomTabsHook {
@@ -72,16 +73,16 @@ public final class BottomTabsHook {
      * the center of the icon of the slot it is in (the bar's width split evenly between the visible
      * tabs, which is where the bar's even spacing puts them), so the whole slot works as the tab.
      */
-    public static void beforeTouch(View bar, MotionEvent event) {
+    public static void beforeTouch(View view, MotionEvent event) {
         saved = false;
         try {
             int count = visibleTabs;
             if (count <= 0 || !NyandexSettings.tabTouchArea()) return;
-            int width = bar.getWidth();
-            float rowHeight = ROW_HEIGHT_DP * bar.getResources().getDisplayMetrics().density;
+            int width = view.getWidth();
+            float rowHeight = ROW_HEIGHT_DP * view.getResources().getDisplayMetrics().density;
             float x = event.getX();
             float y = event.getY();
-            if (width <= 0 || bar.getHeight() < rowHeight
+            if (width <= 0 || view.getHeight() < rowHeight
                     || x < 0 || x >= width || y < 0 || y > rowHeight) {
                 return;
             }

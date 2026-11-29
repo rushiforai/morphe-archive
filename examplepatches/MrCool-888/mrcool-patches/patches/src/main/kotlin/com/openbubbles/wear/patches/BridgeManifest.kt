@@ -13,6 +13,15 @@ internal const val RESTART_ACTIVITY = "com.openbubbles.wear.patch.RestartOpenBub
 internal const val NOTIFICATION_RECEIVER = "com.openbubbles.wear.patch.PhoneNotificationReceiver"
 internal const val NOTIFICATION_OPEN_ACTIVITY = "com.openbubbles.wear.patch.PhoneNotificationReceiver\$OpenActivity"
 
+internal fun addPatchMarker(document: Document, name: String) {
+    val applications = document.getElementsByTagName("application")
+    if (applications.length != 1) throw PatchException("Expected one application in the manifest")
+    (applications.item(0) as Element).appendChild(document.createElement("meta-data").apply {
+        setAttributeNS(ANDROID_NS, "android:name", name)
+        setAttributeNS(ANDROID_NS, "android:value", "true")
+    })
+}
+
 internal fun addSettingsToManifest(document: Document) {
     val manifest = document.documentElement
     requireSupportedVersion(manifest.getAttribute("package"), manifest.getAttributeNS(ANDROID_NS, "versionName"),

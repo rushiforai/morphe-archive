@@ -1,6 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.chat
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.resource.ResourceType
@@ -20,8 +19,11 @@ import io.github.jordanwoodson.patches.rumble.shared.overwrittenNext
 import io.github.jordanwoodson.patches.rumble.shared.requireNoBranchTo
 import io.github.jordanwoodson.patches.rumble.shared.requireUnwritten
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 private const val KEY = "show_deleted_messages"
 
@@ -45,8 +47,9 @@ val showDeletedMessagesPatch = bytecodePatch(
             throw PatchException("Rumble: expected the deleted message and Rant rows to draw the deleted label, " +
                 "found ${sites.size}")
         }
-        sites.forEach { match ->
+        sites.forEachIndexed { site, match ->
             val method = match.method
+            Locators.record("rumble.show_deleted.label_site_$site", method)
             val code = method.implementation!!.instructions.toList()
             val literal = code.indexOfFirst { (it as? WideLiteralInstruction)?.wideLiteral == label }
             // stringResource(id, composer, changed)
@@ -70,7 +73,7 @@ val showDeletedMessagesPatch = bytecodePatch(
                 // A row lambda: the entity is a captured field.
                 entityRegister = method.overwrittenNext(insert)
                 load = """
-                    move-object/from16 v$entityRegister, p0
+                    move-object/from16 v$entityRegister, v${method.thisRegister()}
                     iget-object v$entityRegister, v$entityRegister, ${match.classDef.type}->${entityField.name}:${entity.type}
                 """
             } else {

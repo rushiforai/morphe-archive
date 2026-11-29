@@ -1,20 +1,20 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="SBrowserX — Supercharged Samsung Internet" width="100%" />
+<img src="docs/assets/banner.svg" alt="SBrowserX: Supercharged Samsung Internet" width="100%" />
 
 <br />
 
-### The fastest, cleanest, and most capable Samsung Internet experience — on **any** Android 11+ phone.
+### The fastest, cleanest, and most capable Samsung Internet experience on **any** Android 11+ phone.
 
 **English** · [Русский](README.ru.md)
 
 <p>
-  <a href="https://morphe.software/add-source?github=vortexnode/SBrowserX"><img src="https://img.shields.io/badge/Add%20to%20Morphe-1--Tap%20Install-1a73e8?style=for-the-badge&logo=android&logoColor=white" alt="Add to Morphe — 1-Tap Install" /></a>
-  <a href="#-support-the-author"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Boosty%20%E2%80%A2%20USDT%20%E2%80%A2%20BTC-F15F2C?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Support the Author — Boosty, USDT, BTC" /></a>
+  <a href="https://morphe.software/add-source?github=vortexnode/SBrowserX"><img src="https://img.shields.io/badge/Add%20to%20Morphe-1--Tap%20Install-1a73e8?style=for-the-badge&logo=android&logoColor=white" alt="Add to Morphe: 1-Tap Install" /></a>
+  <a href="#-support-the-author"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Boosty%20%E2%80%A2%20USDT%20%E2%80%A2%20BTC-F15F2C?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Support the Author: Boosty, USDT, BTC" /></a>
 </p>
 
 <details>
-<summary>☕ <b>Support the Author</b> — Boosty · USDT (TRC20 / TON) · Bitcoin (BTC)</summary>
+<summary>☕ <b>Support the Author</b> · Boosty · USDT (TRC20 / TON) · Bitcoin (BTC)</summary>
 <br />
 
 | Method | Address / Link |
@@ -52,54 +52,60 @@
 
 ---
 
-**SBrowserX** is a curated Morphe patch suite for **Samsung Internet Browser** (`31.0.2.41`). It unlocks full Chrome Web Store extensions on any Android phone, brings true `#000000` AMOLED Black & frosted-glass styling, enables out-of-the-box Bitwarden/Gboard autofill without Samsung Pass, replaces locked Samsung cloud AI with open Gemini & 5-engine page translation, adds a customizable Start Page, and strips out telemetry, ads, and bloat — all **without root** and **100% standalone** alongside (or even without) stock Samsung Internet.
+**SBrowserX** is a curated Morphe patch suite for **Samsung Internet Browser** (`31.0.2.41`). It unlocks full Chrome Web Store extensions on any Android phone, brings a rebuilt native Start Page with seamless edge-to-edge Compact Mode (zero white bars), frosted-glass UI, out-of-the-box Bitwarden/Gboard autofill without Samsung Pass, Gemini AI & 5-engine page translation, full local + Google Drive backup, and strips out telemetry, ads, and bloat. Everything runs **without root** and **100% standalone** alongside (or even without) stock Samsung Internet.
 
 ---
 
 ## ✨ Highlights
 
-- 🧩 **Full Chrome Web Store & Extensions on Any Android** — Install **uBlock Origin Lite**, **SponsorBlock**, **Voice Over Translation (VOT)**, **All Fingerprint Defender**, **AdGuard**, **Bitwarden**, **Mate Translate**, or any `.crx` / `.zip` extension directly on Samsung, Pixel, Xiaomi, OnePlus, and other Android 11+ devices — with built-in Manifest V2 protection.
-- 🤖 **5-Engine Built-in Translator & Gemini AI Summaries** — Translate entire pages (including complex news sites like Google News, Reuters, Le Monde, and GSMArena) with **Bing** (default), **Yandex**, **Google Translate**, **DeepL API**, or **Gemini 3.5 Flash-Lite (AI)**, and summarize any article into crisp bullet points in one tap with your free Gemini API key.
-- 🏠 **Clean SBrowserX Start Page** — Replaces Samsung's ad-heavy New Tab with an ultra-clean canvas, **4 or 5-column shortcut grid**, **edge-to-edge Quetta-style icon tiles**, AMOLED / local photo / daily HD wallpapers with live refresh, and an optional Open-Meteo weather widget.
-- 🖤 **True AMOLED Black & Frosted Glass UI** — Pure `#000000` dark theme for both browser surfaces and websites, smart icon & logo protection (no inverted avatars or site logos), plus independent transparency and blur sliders for the bottom bar, address bar, compact bar, More menu, and Add-ons popup.
-- ⚙️ **Redesigned Settings, 20 Languages & Smart Highlights** — Unified One UI `SBrowserX settings` top card with blue accent summaries, Morphe-style teal dots that clear automatically once seen, frosted-glass **What's New** dialog, full **Android Per-App Language** support, and localization across **20 world languages**.
-- 🔑 **Out-of-the-Box Password Manager Autofill** — Native inline suggestions right inside your keyboard (Gboard, Samsung Keyboard) for **Bitwarden**, **1Password**, **KeePassDX**, and any system autofill provider. Samsung Pass nags are removed and local payment cards work without Knox.
-- 🛡️ **Private, Fast & Bloat-Free** — Strips analytics, shopping/coupon banners, Samsung homepage promos, promotional badges, and store update prompts; blocks third-party cookies by default; adds WebRTC IP leak protection and anti-fingerprinting.
-- ⚡ **Power-User Browsing** — **Long-press Home** (`~500 ms`) to close all background tabs and jump to the Start Page, Opera-style automatic text reflow when zooming, up to **9,999 open tabs** (instead of 99), an extra *"After 1 day"* auto-close option, and the unlocked **Compact** floating toolbar.
-- 📥 **External Download Manager Support** — Hand off files, videos, and optionally images straight to **AB Download Manager**, **Seal**, **1DM**, or any downloader installed on your phone.
-- ☁️ **Complete Backup v2 (Local + Google Drive) & Standalone Clone** — Export and restore all SBrowserX settings **plus** all stock Samsung Internet preferences, bookmarks (HTML/JSON), shortcuts, and local wallpaper; choose between the SBrowserX X icon or original icon; runs 100% independently even if stock Samsung Internet is uninstalled.
+- 🧩 **Full Chrome Web Store & Extensions on Any Android:** Install **uBlock Origin Lite**, **SponsorBlock**, **Voice Over Translation (VOT)**, **All Fingerprint Defender**, **AdGuard**, **Bitwarden**, **Mate Translate**, or any `.crx` / `.zip` extension directly on Samsung, Pixel, Xiaomi, OnePlus, and other Android 11+ devices, with built-in Manifest V2 protection.
+- 🏠 **Rebuilt Native Start Page & Seamless Compact Mode:** Built directly into the browser's native layer for instant zero-flicker launch and edge-to-edge wallpapers in Compact Mode with zero white bars. Includes 3 Open-Meteo weather widget styles (Standard, Compact, Large Hero) with tap-to-refresh, shortcut reordering, hidden labels, live sliders for tile size, vertical offset, and glass opacity, 4-corner or hidden `+`/`⚙` controls, and startup screen choice.
+- 🤖 **5-Engine Built-in Translator & Gemini AI Summaries:** Translate entire pages (including complex news sites like Google News, Reuters, Le Monde, and GSMArena) with **Bing** (default), **Yandex**, **Google Translate**, **DeepL API**, or **Gemini 3.5 Flash-Lite (AI)**, and summarize any article into crisp bullet points in one tap with your free Gemini API key.
+- 🖤 **Frosted Glass UI, Dark Mode & AMOLED Black (Experimental):** Adjustable transparency and blur sliders for the bottom bar, address bar, compact bar, More menu, and Add-ons popup; reliable manual Light/Dark website switching right from the side popup menu; smart icon & logo protection; plus optional pure `#000000` AMOLED Black mode (currently marked Experimental while being polished).
+- ☁️ **Complete Sync & Backup v2 (Local + Google Drive):** Export and restore all SBrowserX settings **plus** stock Samsung Internet preferences, universal HTML/JSON bookmarks, shortcuts, and local wallpaper, with scheduled auto-backup locally or straight to your chosen Google Drive folder.
+- ⚙️ **Redesigned Settings, 20 Languages & Smart Highlights:** Unified One UI `SBrowserX settings` top card with blue accent summaries, Morphe-style teal dots that clear automatically once seen, frosted-glass **What's New** dialog, full **Android Per-App Language** support, and localization across **20 world languages**.
+- 🔑 **Out-of-the-Box Password Manager Autofill:** Native inline suggestions right inside your keyboard (Gboard, Samsung Keyboard) for **Bitwarden**, **1Password**, **KeePassDX**, and any system autofill provider. Samsung Pass nags are removed and local payment cards work without Knox.
+- 🛡️ **Private, Fast & Bloat-Free:** Strips analytics, shopping/coupon banners, Samsung homepage promos, promotional badges, and store update prompts; blocks third-party cookies by default; adds WebRTC IP leak protection and anti-fingerprinting.
+- ⚡ **Power-User Browsing & External Downloaders:** **Long-press Home** (`~500 ms`) to close all background tabs and jump to the Start Page, Opera-style automatic text reflow when zooming, up to **9,999 open tabs** (instead of 99), *"After 1 day"* auto-close, and direct handoff to **AB Download Manager**, **Seal**, **1DM**, or any external downloader.
 
 ---
 
 ## 📸 Screenshots
 
+<div align="center">
+  <img src="docs/screenshots/15-start-page.jpg" width="270" alt="SBrowserX Compact Mode & Native Start Page without white bars" /><br />
+  <sub><b>★ Compact Mode Without White Bars: Edge-to-Edge Wallpaper, Native Start Page &amp; Frosted Glass</b></sub>
+</div>
+
+<br />
+
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/screenshots/15-start-page.jpg" width="230" alt="SBrowserX Start Page with Weather and Shortcuts" /><br />
-      <sub><b>SBrowserX Start Page &amp; Glass Bars</b></sub>
+      <img src="docs/screenshots/16-start-page-settings.jpg" width="225" alt="Start Page Wallpapers, Glass Opacity and Weather Settings" /><br />
+      <sub><b>Wallpapers, Glass &amp; Weather</b></sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/screenshots/14-translator-ai.jpg" width="230" alt="Built-in 5-Engine and Gemini AI Translator" /><br />
-      <sub><b>5-Engine &amp; Gemini AI Translator</b></sub>
+      <img src="docs/screenshots/20-start-page-shortcuts.jpg" width="225" alt="Start Page Shortcuts Grid, Live Sliders and Startup Options" /><br />
+      <sub><b>Shortcuts Grid, Sliders &amp; Startup</b></sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/screenshots/01-addons-glass.jpg" width="230" alt="Chrome Extensions Popup with AMOLED Glass" /><br />
-      <sub><b>Chrome Extensions &amp; Glass Popup</b></sub>
+      <img src="docs/screenshots/04-sbrowserx-hub.jpg" width="225" alt="SBrowserX Settings Hub" /><br />
+      <sub><b>SBrowserX Settings Hub</b></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/screenshots/17-sbrowserx-settings-top.jpg" width="230" alt="Redesigned SBrowserX Settings" /><br />
-      <sub><b>Redesigned SBrowserX Settings</b></sub>
+      <img src="docs/screenshots/21-backup-local.jpg" width="225" alt="Local Backup and Universal Bookmarks Export" /><br />
+      <sub><b>Local &amp; Scheduled Backup v2</b></sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/screenshots/04-sbrowserx-hub.jpg" width="230" alt="SBrowserX Settings Hub" /><br />
-      <sub><b>SBrowserX Settings Hub</b></sub>
+      <img src="docs/screenshots/14-translator-ai.jpg" width="225" alt="Built-in 5-Engine and Gemini AI Translator" /><br />
+      <sub><b>5-Engine &amp; Gemini AI Translator</b></sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/screenshots/19-whats-new-glass.jpg" width="230" alt="One UI Frosted-Glass What's New Sheet" /><br />
-      <sub><b>One UI Frosted-Glass What's New</b></sub>
+      <img src="docs/screenshots/01-addons-glass.jpg" width="225" alt="Chrome Extensions Popup with Frosted Glass" /><br />
+      <sub><b>Chrome Extensions &amp; Glass Popup</b></sub>
     </td>
   </tr>
 </table>
@@ -111,30 +117,57 @@
 | Stock Samsung Internet | SBrowserX |
 | :--- | :--- |
 | ❌ Extensions locked to Galaxy Store & Samsung devices | ✅ **Full Chrome Web Store** + local `.crx`/`.zip` on **any** Android 11+ |
-| ❌ Gray dark mode & inverted icons/logos on many sites | ✅ **True `#000000` AMOLED Black** + smart icon & logo protection |
+| ❌ Ad-heavy New Tab & white bars in Compact Mode | ✅ **Native Start Page** with edge-to-edge Compact Mode, 3 weather styles & live grid sliders |
 | ❌ Opaque toolbars & milky Add-ons popup | ✅ **Adjustable frosted-glass blur & transparency** across all bars & popups |
-| ❌ Ad-heavy New Tab with limited customization | ✅ **Clean Start Page** with wallpapers, weather, 4/5-col grid & full-bleed tiles |
+| ❌ Broken/gray website dark mode & inverted logos | ✅ **Reliable manual Dark Mode toggle**, logo protection & optional **AMOLED (Experimental)** |
 | ❌ Pushes Samsung Pass; blocks Bitwarden inline autofill | ✅ **Native Bitwarden / 1Password / Gboard inline autofill** out of the box |
 | ❌ Galaxy AI Summarize locked to flagship Samsung phones | ✅ **Gemini AI Summary** on any device (free API key) |
 | ❌ Samsung-only cloud translator | ✅ **Bing, Yandex, Google, DeepL & Gemini 3.5 Flash-Lite** built-in |
-| ❌ Telemetry, shopping promos, update nags & badge dots | ✅ **100% clean** — zero analytics, ads, promos, or update prompts |
+| ❌ Telemetry, shopping promos, update nags & badge dots | ✅ **100% clean:** zero analytics, ads, promos, or update prompts |
 | ❌ Hard 99-tab limit | ✅ **Up to 9,999 tabs**, *"After 1 day"* auto-close & **Long-press Home** tab cleaner |
 | ❌ Built-in downloader only | ✅ **External downloaders** (AB DM, Seal, 1DM, etc.) |
 | ❌ No automatic text reflow when pinching to zoom | ✅ **Opera-style text reflow on zoom** |
-| ❌ Replaces your main browser | ✅ **100% standalone install** with custom icon & full settings backup v2 |
+| ❌ Limited Samsung Cloud sync only | ✅ **100% standalone install** + full **Local & Google Drive Backup v2** (HTML/JSON bookmarks) |
 
 ---
 
 ## 📦 Complete Patch Catalog
 
-Every patch is modular and selectable inside **Morphe Manager**. Tap any category below to see what each patch does — along with live screenshots.
+Every patch is modular and selectable inside **Morphe Manager**. Tap any category below to see what each patch does, along with live screenshots.
 
 <details>
-<summary><b>🧩 Extensions &amp; Chrome Web Store</b> — Full desktop-grade extensions on mobile</summary>
+<summary><b>🏠 Native Start Page &amp; Compact Mode</b> · Seamless wallpapers, 3 weather styles &amp; deep customization</summary>
 <br />
 
-- **Unlock Chrome Web Store & Extensions** — Unlocks the Chrome Web Store, toolbar extension pinning, and third-party `.crx` / `.zip` installation on both Samsung and non-Samsung Android phones, prevents installed extensions from being removed automatically, and safely blocks incompatible Manifest V2 files with a clear One UI dialog.
-- **One-Tap Recommended Pack (7 Extensions) & Native Manager** — Includes quick links to install **uBlock Origin Lite**, **SponsorBlock**, **VOT**, **All Fingerprint Defender**, **AdGuard**, **Bitwarden**, and **Mate Translate**, plus a clean AMOLED manager right inside Settings.
+- **Native Architecture & Edge-to-Edge Compact Mode:** Rebuilt from the ground up directly inside the browser's native layer for instant zero-flicker startup, zero `null` errors, clean history, and seamless edge-to-edge wallpapers in Compact Mode with zero top/bottom white bars.
+- **Weather Widget (3 Styles + Tap to Refresh):** Choose between **Standard**, **Compact** (single-line pill), or **Large (Hero)** with oversized temperature and weather description powered by free **Open-Meteo**. Tap the widget in any style to refresh immediately.
+- **Full Grid, Glass & Startup Control:** Reorder shortcuts (`← / →` on long press), toggle **Fill tile with icon** or **Hide shortcut labels**, adjust tile size, vertical offset, and glass opacity with live sliders, place `+` and `⚙` in any of the 4 corners (or hide them completely), and choose whether startup resumes your last tab or opens a clean Start Page.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/15-start-page.jpg" width="215" alt="SBrowserX Compact Mode Start Page" /><br />
+      <sub><b>Compact Mode Start Page</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/16-start-page-settings.jpg" width="215" alt="Start Page Wallpapers and Weather Settings" /><br />
+      <sub><b>Wallpapers, Glass &amp; Weather</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/20-start-page-shortcuts.jpg" width="215" alt="Start Page Shortcuts and Startup Settings" /><br />
+      <sub><b>Shortcuts, Sliders &amp; Startup</b></sub>
+    </td>
+  </tr>
+</table>
+
+</details>
+
+<details>
+<summary><b>🧩 Extensions &amp; Chrome Web Store</b> · Full desktop-grade extensions on mobile</summary>
+<br />
+
+- **Unlock Chrome Web Store & Extensions:** Unlocks the Chrome Web Store, toolbar extension pinning, and third-party `.crx` / `.zip` installation on both Samsung and non-Samsung Android phones, prevents installed extensions from being removed automatically, and safely blocks incompatible Manifest V2 files with a clear One UI dialog.
+- **One-Tap Recommended Pack (7 Extensions) & Native Manager:** Includes quick links to install **uBlock Origin Lite**, **SponsorBlock**, **VOT**, **All Fingerprint Defender**, **AdGuard**, **Bitwarden**, and **Mate Translate**, plus a clean manager right inside Settings.
 
 <table>
   <tr>
@@ -156,45 +189,23 @@ Every patch is modular and selectable inside **Morphe Manager**. Tap any categor
 </details>
 
 <details>
-<summary><b>🏠 SBrowserX Start Page</b> — Wallpapers, Open-Meteo weather &amp; customizable shortcut grid</summary>
+<summary><b>🎨 Appearance, Glass UI &amp; AMOLED Black (Experimental)</b> · Adjustable frosted glass &amp; reliable Dark Mode</summary>
 <br />
 
-- **Clean Canvas & Live Wallpapers** — Choose pure AMOLED black, a photo from your gallery, or daily online HD wallpapers with adjustable dimming — updates apply live without restarting.
-- **Customizable Shortcuts & Weather** — Switch between a **4-column** or **5-column** shortcut grid, toggle **Fill tile with icon** (edge-to-edge Quetta-style tiles), and optionally enable the free **Open-Meteo** weather widget with auto-detected or custom city and `°C / °F` units.
-
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/15-start-page.jpg" width="230" alt="SBrowserX Start Page" /><br />
-      <sub><b>SBrowserX Start Page</b></sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/screenshots/16-start-page-settings.jpg" width="230" alt="Start Page Settings" /><br />
-      <sub><b>Weather, Grid &amp; Tile Fill Settings</b></sub>
-    </td>
-  </tr>
-</table>
-
-</details>
-
-<details>
-<summary><b>🎨 Appearance, AMOLED Black &amp; Glass UI</b> — Pure black &amp; adjustable frosted glass</summary>
-<br />
-
-- **AMOLED Black & Bottom Bar Transparency** — Turns dark mode surfaces pure `#000000` AMOLED black, adds adjustable blur and translucency sliders for the bottom bar, address bar, and compact bar, and syncs both the **More** menu and **Add-ons** popup to the exact same glass style.
-- **Unified Dark Mode & True AMOLED Websites** — Keeps website dark mode synced with your browser theme, removes muddy dim overlays, and applies true AMOLED black backgrounds when enabled.
-- **Dark Mode: Preserve Icons & Logos** — Prevents small icons, site logos, badges, and user avatars from getting weirdly color-inverted in Dark Mode.
-- **Unlock Compact Layout** — Unlocks the floating Compact bottom pill layout with smooth scrolling, clean wallpaper edge-to-edge rendering, and a customizable extra toolbar button.
+- **Frosted Glass Toolbars & Menus:** Independent blur and transparency sliders for the bottom bar, address bar, and compact floating pill, with matching glass styling across the **More** menu and **Add-ons** popup.
+- **Fixed Manual Website Dark Mode & Logo Protection:** Switching individual websites between Light and Dark mode from the side popup menu now responds instantly in both browser themes, while smart icon protection keeps small icons, logos, and avatars from inverting.
+- **AMOLED Black Mode (Experimental):** Optional pure `#000000` surfaces in Dark Mode (marked *Experimental* across Settings while further device-specific polish continues).
+- **Unlock Compact Layout:** Floating Compact bottom bar with edge-to-edge Start Page wallpaper, clean address pill, and customizable extra toolbar button.
 
 <table>
   <tr>
     <td align="center" width="25%">
-      <img src="docs/screenshots/05-appearance-blur.jpg" width="185" alt="Appearance Sliders" /><br />
-      <sub><b>Transparency &amp; Blur Sliders</b></sub>
+      <img src="docs/screenshots/05-appearance-blur.jpg" width="185" alt="Appearance Sliders and AMOLED Experimental" /><br />
+      <sub><b>Appearance, Glass &amp; AMOLED</b></sub>
     </td>
     <td align="center" width="25%">
       <img src="docs/screenshots/06-dark-mode-amoled.jpg" width="185" alt="AMOLED Dark Mode" /><br />
-      <sub><b>True AMOLED Dark Mode</b></sub>
+      <sub><b>Dark Mode &amp; AMOLED</b></sub>
     </td>
     <td align="center" width="25%">
       <img src="docs/screenshots/11-layout-and-menus.jpg" width="185" alt="Layouts" /><br />
@@ -210,11 +221,11 @@ Every patch is modular and selectable inside **Morphe Manager**. Tap any categor
 </details>
 
 <details>
-<summary><b>🤖 AI Browsing Assist &amp; Built-in Translator</b> — 5 translation engines &amp; Gemini AI summaries</summary>
+<summary><b>🤖 AI Browsing Assist &amp; Built-in Translator</b> · 5 translation engines &amp; Gemini AI summaries</summary>
 <br />
 
-- **Built-in 5-Engine Translator** — Replaces the restricted stock translator with instant page translation powered by **Bing** (default), **Yandex**, **Google Translate**, **DeepL API**, or **Gemini 3.5 Flash-Lite (AI)** — with improved compatibility across sites like Google News, Reuters, Le Monde, and GSMArena, refined floating translation bar, Dark Mode toolbar icon fix, and a quick setup guide in Browsing Assist.
-- **Gemini AI Page Summary** — Replaces locked Samsung Galaxy AI Browsing Assist with fast bullet-point webpage summaries using your own free Google AI Studio key.
+- **Built-in 5-Engine Translator:** Replaces the restricted stock translator with instant page translation powered by **Bing** (default), **Yandex**, **Google Translate**, **DeepL API**, or **Gemini 3.5 Flash-Lite (AI)**, with improved compatibility across sites like Google News, Reuters, Le Monde, and GSMArena, refined floating translation bar, Dark Mode toolbar icon fix, and a quick setup guide in Browsing Assist.
+- **Gemini AI Page Summary:** Replaces locked Samsung Galaxy AI Browsing Assist with fast bullet-point webpage summaries using your own free Google AI Studio key.
 
 <table>
   <tr>
@@ -236,15 +247,38 @@ Every patch is modular and selectable inside **Morphe Manager**. Tap any categor
 </details>
 
 <details>
-<summary><b>🛡️ Privacy, Autofill &amp; Clean Settings</b> — Zero bloat, redesigned One UI settings &amp; native password managers</summary>
+<summary><b>☁️ Sync &amp; Full Backup v2 (Local + Google Drive)</b> · Complete settings, Start Page &amp; universal bookmarks</summary>
 <br />
 
-- **Redesigned SBrowserX Settings** — Clean `SBrowserX settings` header, unified top card with One UI blue accent summaries, hidden unused stock menus and Samsung homepage promo banner, plus a bottom About & Support card.
-- **Third-Party Autofill Support** — Unlocks native Android Autofill so **Bitwarden**, **1Password**, **KeePassDX**, and other password managers appear directly inside your keyboard suggestion strip. Removes Samsung Pass prompts and unlocks local credit/debit cards without Knox.
-- **Remove Telemetry, Promotions & Updates** — Removes built-in analytics, shopping/coupon banners, marketing pushes, and background store update checks while keeping regular website notifications working.
-- **Disable Update Prompts & Badges** — Hides store update popups, banners, and persistent orange notification dots on the menu button.
-- **Block Third-Party Cookies by Default** — Protects your privacy out of the box across all websites (can be adjusted anytime in Settings).
-- **WebRTC IP Leak & Fingerprint Protection** — Built-in toggles in the SBrowserX hub to disable non-proxied UDP WebRTC leaks and enable native anti-fingerprinting.
+- **Full Local Backup & Scheduled Auto-Backup:** Save and restore every SBrowserX and Samsung Internet setting (toolbar, More menu, address bar, Start Page shortcuts & wallpaper, and bookmarks) to a single JSON file, with optional scheduled auto-backup on launch.
+- **Universal Bookmarks (HTML / JSON):** Export bookmarks and folders to standard HTML compatible with Chrome, Firefox, Edge, Opera, and Safari, or import from any browser without duplicates.
+- **Direct Google Drive Integration:** Save and restore backups directly to your chosen Google Drive folder, export/import HTML bookmarks via Drive, and enable scheduled Google Drive auto-backup.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/21-backup-local.jpg" width="245" alt="Local Sync and Backup Settings" /><br />
+      <sub><b>Local Backup &amp; Bookmarks HTML/JSON</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/22-backup-gdrive.jpg" width="245" alt="Google Drive Backup Settings" /><br />
+      <sub><b>Google Drive Backup &amp; Auto-Sync</b></sub>
+    </td>
+  </tr>
+</table>
+
+</details>
+
+<details>
+<summary><b>🛡️ Privacy, Autofill &amp; Clean Settings</b> · Zero bloat, redesigned One UI settings &amp; native password managers</summary>
+<br />
+
+- **Redesigned SBrowserX Settings:** Clean `SBrowserX settings` header, unified top card with One UI blue accent summaries, streamlined Homepage Settings (`SBrowserX Start Page` + `Custom page`), hidden unused stock menus and Samsung promo banners, plus a bottom About & Support card.
+- **Third-Party Autofill Support:** Unlocks native Android Autofill so **Bitwarden**, **1Password**, **KeePassDX**, and other password managers appear directly inside your keyboard suggestion strip. Removes Samsung Pass prompts and unlocks local credit/debit cards without Knox.
+- **Remove Telemetry, Promotions & Updates:** Removes built-in analytics, shopping/coupon banners, marketing pushes, and background store update checks while keeping regular website notifications working.
+- **Disable Update Prompts & Badges:** Hides store update popups, banners, and persistent orange notification dots on the menu button.
+- **Block Third-Party Cookies by Default:** Protects your privacy out of the box across all websites (can be adjusted anytime in Settings).
+- **WebRTC IP Leak & Fingerprint Protection:** Built-in toggles in the SBrowserX hub to disable non-proxied UDP WebRTC leaks and enable native anti-fingerprinting.
 
 <table>
   <tr>
@@ -266,36 +300,32 @@ Every patch is modular and selectable inside **Morphe Manager**. Tap any categor
 </details>
 
 <details>
-<summary><b>⚡ Downloads, Tabs, Reading &amp; Utilities</b> — Built for daily power users</summary>
+<summary><b>⚡ Downloads, Tabs, Reading &amp; Utilities</b> · Built for daily power users</summary>
 <br />
 
-- **External Downloader Support** — Route file, video, link, and (optionally) image downloads directly to **AB Download Manager**, **Seal**, **1DM**, or any downloader app you choose.
-- **Long-Press Home Button** — Hold the Home icon (`~500 ms`) to close all background tabs and open or reload the Start Page from anywhere.
-- **Remove 99-Tab Limit & Auto-Close After 1 Day** — Raises the open tab cap from 99 to **9,999** tabs and adds an *"After 1 day"* auto-close option.
-- **Opera-Style Text Reflow on Zoom** — Automatically re-wraps text to fit your screen width after pinch-to-zoom so you never have to scroll sideways.
-- **Full Backup v2, 20 Languages & Smart Highlights** — Export/restore all SBrowserX and stock Samsung Internet settings, bookmarks, shortcuts, and local wallpaper (local + Google Drive); full **Per-App Language** support across **20 languages**; Morphe-style teal new-feature dots that clear once viewed; frosted-glass **What's New** sheet; one-tap **Restart** button.
-- **Standalone Package, App Name & Icon Choice** — Installs cleanly side-by-side (and runs with zero crash even if stock Samsung Internet is uninstalled), with your choice of the SBrowserX **X** launcher icon or the original icon.
+- **External Downloader Support:** Route file, video, link, and (optionally) image downloads directly to **AB Download Manager**, **Seal**, **1DM**, or any downloader app you choose.
+- **Long-Press Home Button:** Hold the Home icon (`~500 ms`) to close all background tabs and open or reload the Start Page from anywhere.
+- **Remove 99-Tab Limit & Auto-Close After 1 Day:** Raises the open tab cap from 99 to **9,999** tabs and adds an *"After 1 day"* auto-close option.
+- **Opera-Style Text Reflow on Zoom:** Automatically re-wraps text to fit your screen width after pinch-to-zoom so you never have to scroll sideways.
+- **20 Languages, Smart Highlights & Non-Samsung Polish:** Full **Per-App Language** support across **20 languages**, Morphe-style teal new-feature dots, frosted-glass **What's New** sheet, one-tap **Restart** button, and improved soft keyboard dismissal after Enter on OnePlus, Pixel, and other devices.
+- **Standalone Package, App Name & Icon Choice:** Installs cleanly side-by-side (and runs with zero crash even if stock Samsung Internet is uninstalled), with your choice of the SBrowserX **X** launcher icon or the original icon.
 
 <table>
   <tr>
-    <td align="center" width="20%">
-      <img src="docs/screenshots/08-downloads-tabs.jpg" width="155" alt="Downloads Tabs Backup" /><br />
+    <td align="center" width="25%">
+      <img src="docs/screenshots/08-downloads-tabs.jpg" width="185" alt="Downloads, Tabs and Backup Hub" /><br />
       <sub><b>Tabs, Reflow &amp; Backup</b></sub>
     </td>
-    <td align="center" width="20%">
-      <img src="docs/screenshots/09-external-downloader-settings.jpg" width="155" alt="External Downloader Settings" /><br />
+    <td align="center" width="25%">
+      <img src="docs/screenshots/09-external-downloader-settings.jpg" width="185" alt="External Downloader Settings" /><br />
       <sub><b>Downloads Integration</b></sub>
     </td>
-    <td align="center" width="20%">
-      <img src="docs/screenshots/10-external-downloader-picker.jpg" width="155" alt="External Downloader Picker" /><br />
+    <td align="center" width="25%">
+      <img src="docs/screenshots/10-external-downloader-picker.jpg" width="185" alt="External Downloader Picker" /><br />
       <sub><b>Downloader Picker</b></sub>
     </td>
-    <td align="center" width="20%">
-      <img src="docs/screenshots/12-highlight-and-restart.jpg" width="155" alt="Long-Press Home, Highlights and Restart" /><br />
-      <sub><b>Home Gesture &amp; Restart</b></sub>
-    </td>
-    <td align="center" width="20%">
-      <img src="docs/screenshots/19-whats-new-glass.jpg" width="155" alt="What's New Glass Sheet" /><br />
+    <td align="center" width="25%">
+      <img src="docs/screenshots/19-whats-new-glass.jpg" width="185" alt="What's New Glass Sheet" /><br />
       <sub><b>What's New Sheet</b></sub>
     </td>
   </tr>
@@ -307,7 +337,7 @@ Every patch is modular and selectable inside **Morphe Manager**. Tap any categor
 
 ## 🚀 How to Install
 
-Works on **any Android 11+ device** (Samsung Galaxy, Google Pixel, Xiaomi, OnePlus, Nothing, etc.) — **no root required**.
+Works on **any Android 11+ device** (Samsung Galaxy, Google Pixel, Xiaomi, OnePlus, Nothing, etc.) with **no root required**.
 
 1. **Install [Morphe Manager](https://morphe.software/)** on your Android device.
 2. **Add SBrowserX in 1 tap**:
@@ -319,7 +349,7 @@ Works on **any Android 11+ device** (Samsung Galaxy, Google Pixel, Xiaomi, OnePl
 4. **Patch & Install**: pick the downloaded APK in Morphe Manager, keep the default patches selected (or customize them to your liking), tap **Patch**, and install **SBrowserX**.
 
 > [!TIP]
-> **First-time setup (30 seconds):** Open **Settings → SBrowserX** to enable **AMOLED Black**, install your favorite extensions (**uBlock Origin Lite**, **SponsorBlock**, **Mate Translate**, etc.) in one tap, and add your free **Gemini API key** in **Browsing assist** to unlock **Gemini 3.5 Flash-Lite** translation and AI Page Summaries.
+> **First-time setup (30 seconds):** Open **Settings → SBrowserX** to customize your **Start Page**, install your favorite extensions (**uBlock Origin Lite**, **SponsorBlock**, **Mate Translate**, etc.) in one tap, and add your free **Gemini API key** in **Browsing assist** to unlock **Gemini 3.5 Flash-Lite** translation and AI Page Summaries.
 
 ---
 
@@ -328,13 +358,13 @@ Works on **any Android 11+ device** (Samsung Galaxy, Google Pixel, Xiaomi, OnePl
 <details>
 <summary><b>Does SBrowserX work on non-Samsung phones (Pixel, Xiaomi, OnePlus, etc.)?</b></summary>
 <br />
-Yes! SBrowserX works on any <code>arm64-v8a</code> Android 11+ phone — including Chrome Web Store extensions, AMOLED Black theme, native Bitwarden autofill, Gemini AI summaries, and 5-engine page translation. Samsung-exclusive hardware blur gracefully falls back to clean translucent surfaces on non-One UI ROMs.
+Yes! SBrowserX works on any <code>arm64-v8a</code> Android 11+ phone, including Chrome Web Store extensions, the native Start Page, native Bitwarden autofill, Gemini AI summaries, and 5-engine page translation. Samsung-exclusive hardware blur gracefully falls back to clean translucent surfaces on non-One UI ROMs.
 </details>
 
 <details>
 <summary><b>Will installing SBrowserX overwrite my stock Samsung Internet?</b></summary>
 <br />
-No. By default, SBrowserX uses its own package name and app name, so it installs cleanly side-by-side without touching your stock browser, bookmarks, or data — and it also works 100% independently even if stock Samsung Internet is uninstalled.
+No. By default, SBrowserX uses its own package name and app name, so it installs cleanly side-by-side without touching your stock browser, bookmarks, or data, and it also works 100% independently even if stock Samsung Internet is uninstalled.
 </details>
 
 <details>

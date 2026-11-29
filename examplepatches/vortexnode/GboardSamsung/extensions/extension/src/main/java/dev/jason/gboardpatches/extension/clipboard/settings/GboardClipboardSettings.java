@@ -34,6 +34,8 @@ public final class GboardClipboardSettings {
             "pref_clipboard_samsung_mode";
     public static final String PREF_KEY_CLIPBOARD_CLEAR_ALL_BUTTON =
             "pref_clipboard_clear_all_button";
+    public static final String PREF_KEY_CLIPBOARD_BACKSPACE_BUTTON =
+            "pref_clipboard_backspace_button";
     public static final String PREF_KEY_CLIPBOARD_SHOW_SENSITIVE_CONTENT =
             "pref_clipboard_show_sensitive_content";
     public static final String PREF_KEY_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED =
@@ -59,6 +61,7 @@ public final class GboardClipboardSettings {
     public static final boolean DEFAULT_CLIPBOARD_SHOW_ORDER_INDEX = true;
     public static final boolean DEFAULT_CLIPBOARD_SAMSUNG_MODE = false;
     public static final boolean DEFAULT_CLIPBOARD_CLEAR_ALL_BUTTON = false;
+    public static final boolean DEFAULT_CLIPBOARD_BACKSPACE_BUTTON = true;
     public static final boolean DEFAULT_CLIPBOARD_SHOW_SENSITIVE_CONTENT = false;
     public static final boolean DEFAULT_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED = false;
     public static final String DEFAULT_CLIPBOARD_ORDER_INDEX_MODE =
@@ -108,6 +111,9 @@ public final class GboardClipboardSettings {
         editor = putBooleanPreferenceIfMissing(editor, preferences,
                 PREF_KEY_CLIPBOARD_CLEAR_ALL_BUTTON,
                 DEFAULT_CLIPBOARD_CLEAR_ALL_BUTTON);
+        editor = putBooleanPreferenceIfMissing(editor, preferences,
+                PREF_KEY_CLIPBOARD_BACKSPACE_BUTTON,
+                DEFAULT_CLIPBOARD_BACKSPACE_BUTTON);
         editor = putBooleanPreferenceIfMissing(editor, preferences,
                 PREF_KEY_CLIPBOARD_SHOW_SENSITIVE_CONTENT,
                 DEFAULT_CLIPBOARD_SHOW_SENSITIVE_CONTENT);
@@ -212,6 +218,19 @@ public final class GboardClipboardSettings {
                 preferences,
                 PREF_KEY_CLIPBOARD_CLEAR_ALL_BUTTON,
                 DEFAULT_CLIPBOARD_CLEAR_ALL_BUTTON);
+    }
+
+    public static boolean readClipboardBackspaceButton(Context context) {
+        SharedPreferences preferences = preferences(context);
+        ensureDefaults(preferences);
+        return readClipboardBackspaceButton(preferences);
+    }
+
+    public static boolean readClipboardBackspaceButton(SharedPreferences preferences) {
+        return readBooleanPreference(
+                preferences,
+                PREF_KEY_CLIPBOARD_BACKSPACE_BUTTON,
+                DEFAULT_CLIPBOARD_BACKSPACE_BUTTON);
     }
 
     public static boolean readClipboardShowSensitiveContent(Context context) {

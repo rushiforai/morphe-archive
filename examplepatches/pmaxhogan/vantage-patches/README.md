@@ -85,6 +85,15 @@ Known limits: "Play all" and autoplay still skip the video, because the server
 leaves it out of the queue it builds; the row keeps its "!" thumbnail badge; and
 plays of these videos may not reach watch history.
 
+Diagnostics (0.1.5): the patch also logs where the app builds each playback
+exception, the object behind the "Song unavailable" overlay. Some of those are
+raised on the device with no `/player` answer involved, so the first hook never
+sees them. `adb logcat -s VantageUnplayable` then shows
+`playback exception code=<n> origin=<frames>` and
+`playback exception message=<text>`; code 3 is UNPLAYABLE, 4 is a failed
+request, 13 is unplayable in the background. This part is log-only and is
+skipped with a build warning if its anchor moves.
+
 ### Seek buttons for long tracks (YouTube Music)
 
 Gives any track longer than 20 minutes (option `minimumMinutes`) the

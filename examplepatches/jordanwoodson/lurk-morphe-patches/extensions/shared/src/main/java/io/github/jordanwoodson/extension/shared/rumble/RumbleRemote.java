@@ -179,6 +179,9 @@ public final class RumbleRemote {
         }
         Logger.d("remote: " + text);
         RumbleGestures.flash(activity, text, frame);
+        // A skip leaves the player as it was; play and pause said what they did.
+        boolean skipped = kind == BACKWARD || kind == FORWARD;
+        RumblePausedInfo.onRemote(activity, frame, player, skipped ? !isPlaying(player) : "Paused".equals(text));
     }
 
     /**

@@ -66,5 +66,17 @@ async function harness(){
  assert.equal([...e.timers.values()].some(t=>[1000,2000,4000,8000,16000,32000,60000].includes(t.ms)),false,'retry burst exhausted');
  e.handlers.pagehide();assert.equal(e.events.at(-1).type,'lurk7tvDispose','pagehide ends native authority');
  assert.equal(e.timers.size,0,'teardown clears pending work');
- console.log('PASS: authoritative empty/removal, set resubscription, sequence gap, heartbeat, retry exhaustion and disposal');
+ // The emote socket's goodbyes: an error message (op 6) is not one, end of stream (op 7) and a reconnect
+ // request (op 4) are. Closing on 6 and ignoring 7 burned the eight reconnects on a persistent error.
+ const s=await harness();
+ const first=s.active()[0];
+ first.onmessage({data:JSON.stringify({op:6,d:{message:'bad subscription'}})});await flush();
+ assert.ok(!first.closed&&s.active().length===1,'an error message keeps the connection');
+ first.onmessage({data:JSON.stringify({op:7,d:{code:4012}})});await flush();
+ assert.ok(first.closed,'end of stream closes the connection');
+ await s.tick(1000);assert.equal(s.active().length,1,'and a new one is opened');
+ const second=s.active()[0];assert.notEqual(second,first);
+ second.onmessage({data:JSON.stringify({op:4,d:{}})});await flush();
+ assert.ok(second.closed,'a reconnect request closes it too');
+ console.log('PASS: authoritative empty/removal, set resubscription, sequence gap, heartbeat, retry exhaustion, goodbyes and disposal');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -80,7 +80,7 @@ final class GifAutoFetch {
                 if (poster != null) {source.remember(poster);result.add(poster);}
                 else request(url);
             }
-            if (GifAutoFetchPolicy.gif(mode)) result.add(url);
+            if (GifAutoFetchPolicy.gif(mode) || mode == 3 && (MobileMediaPolicy.gifConfigured() == 4 || MobileMediaPolicy.gifConfigured() == 5)) result.add(url);
         }
         String[] projected = result.toArray(new String[0]);
         return Arrays.equals(original, projected) ? original : projected;

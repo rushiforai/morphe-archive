@@ -749,20 +749,29 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         if (setting.isAvailable()) return;
         String parentTitle = null;
         Setting<?> named = null;
+        boolean turnOff = false;
         for (Setting<?> parent : setting.getParentSettings()) {
             Preference row = findPreference(parent.key);
             CharSequence title = row == null ? null : row.getTitle();
-            if (title != null && title.length() > 0) {
+            if (title == null || title.length() == 0) continue;
+            // A switch that's on can only hold the row back by being on (Setting.parentNot, as
+            // Double tap waits on Double tap by corner), so it's named with "Turn off". "Turn on"
+            // sent the reader to a switch already on (#555). A switch that's off goes first.
+            boolean on = parent instanceof app.morphe.extension.shared.settings.BooleanSetting
+                    && Boolean.TRUE.equals(parent.savedValue());
+            if (parentTitle == null || turnOff && !on) {
                 parentTitle = title.toString();
                 named = parent;
-                break;
+                turnOff = on;
             }
+            if (!on) break;
         }
         if (parentTitle == null) return;
         // The YTDLnis rows wait on a text field holding one app's package, not on a switch, so
         // "Turn on" sent the reader looking for a toggle that isn't there.
         String note = named == Settings.EXTERNAL_DOWNLOADER_PACKAGE
                 ? L10n.f(context, "Put %1$s in %2$s first.", Settings.YTDLNIS_PACKAGE_NAME, parentTitle)
+                : turnOff ? L10n.f(context, "Turn off %1$s first.", parentTitle)
                 : L10n.f(context, "Turn on %1$s first.", parentTitle);
         CharSequence summary = pref.getSummary();
         String body = summary == null ? "" : summary.toString();
@@ -1798,6 +1807,7 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         screen.addPreference(status);
         screen.addPreference(pauseRow(context));
         screen.addPreference(themeRow(context));
+        screen.addPreference(animatedTextRow(context));
         screen.addPreference(languageRow(context));
         if (Section.DIAGNOSTICS.isAvailable()) addMenu(screen, Section.DIAGNOSTICS);
         addAbout(screen);
@@ -2103,6 +2113,28 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
             return true;
         });
         return theme;
+    }
+
+    /**
+     * Animated text (#549): colors that move along the row titles here and, where the build
+     * has Show follow status, along your own name and @username at the top of your profile. The
+     * page is built again so every row it already bound takes the pick.
+     */
+    private ChoicePreference animatedTextRow(Context context) {
+        ChoicePreference animated = new ChoicePreference(context, "Animated text", Settings.ANIMATED_TEXT,
+                new String[]{"Off", "Gradient", "Rainbow"},
+                new String[]{AnimatedText.OFF, AnimatedText.GRADIENT, AnimatedText.RAINBOW})
+                .withNote(SettingsStatus.followStatusEnabled
+                        ? "Moves colors along the row titles in these settings and along your name and @username at the top of your profile. When the phone's animations are off, the colors hold still."
+                        : "Moves colors along the row titles in these settings. When the phone's animations are off, the colors hold still.");
+        mark(animated, SettingsIcons.APPEARANCE);
+        animated.setOnPreferenceChangeListener((preference, value) -> {
+            Settings.ANIMATED_TEXT.save(String.valueOf(value));
+            Activity activity = getActivity();
+            if (activity != null) activity.getWindow().getDecorView().post(activity::recreate);
+            return true;
+        });
+        return animated;
     }
 
     /**

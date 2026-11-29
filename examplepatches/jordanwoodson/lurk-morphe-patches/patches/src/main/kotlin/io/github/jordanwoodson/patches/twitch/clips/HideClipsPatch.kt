@@ -7,6 +7,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettings
@@ -38,11 +39,12 @@ val hideClipsPatch = bytecodePatch(
         }
         if (instructions[call + 1].opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("Twitch: profile tabs have no result register")
         val register = (instructions[call + 1] as OneRegisterInstruction).registerA
-        val bundle = constructor.parameterTypes.indexOfFirst { it.toString() == "Landroid/os/Bundle;" } + 1
-        val locals = constructor.implementation!!.registerCount - constructor.parameterTypes.size - 1
-        if (bundle < 1 || register > 15 || locals + bundle > 15) throw PatchException("Twitch: profile arguments cannot use the reviewed two-register call")
+        val bundleParameter = constructor.parameterTypes.indexOfFirst { it.toString() == "Landroid/os/Bundle;" }
+        if (bundleParameter < 0) throw PatchException("Twitch: profile tab routes take no Bundle")
+        val bundle = constructor.argumentRegister(bundleParameter, "Landroid/os/Bundle;")
+        if (register > 15 || bundle > 15) throw PatchException("Twitch: profile arguments cannot use the reviewed two-register call")
         constructor.addInstructions(call + 2, """
-            invoke-static { v$register, p$bundle }, $INTERFACE_CLASS->clipTabs(Ljava/lang/Object;Landroid/os/Bundle;)Ljava/lang/Object;
+            invoke-static { v$register, v$bundle }, $INTERFACE_CLASS->clipTabs(Ljava/lang/Object;Landroid/os/Bundle;)Ljava/lang/Object;
             move-result-object v$register
             check-cast v$register, Lkotlin/enums/EnumEntries;
         """)

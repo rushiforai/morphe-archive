@@ -32,9 +32,9 @@ internal object WidgetReconfigurationFingerprint : Fingerprint(
 )
 
 internal object WidgetSizeUpdateFingerprint : Fingerprint(
-    definingClass = "Lhec;",
+    definingClass = "Lvpc;",
     name = "e",
-    parameters = listOf("Landroid/content/Context;", "I", "Laz4;", "F", "F", "Z"),
+    parameters = listOf("Landroid/content/Context;", "I", "Lh15;", "F", "F", "Z"),
     returnType = "V",
     strings = listOf("Cannot update widget size"),
     filters = listOf(
@@ -47,7 +47,7 @@ internal object WidgetSizeUpdateFingerprint : Fingerprint(
 )
 
 internal object WidgetSizeInvalidationFingerprint : Fingerprint(
-    definingClass = "Laac;",
+    definingClass = "Le8c;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",

@@ -1,7 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.refresh
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -16,14 +14,18 @@ import io.github.jordanwoodson.patches.rumble.settings.AppInfoSectionFingerprint
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_PLAYER
-import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.rumble.shared.clickableCall
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstruction
+import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.argumentRegister
+import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.requireLocals
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 private const val KEY = "refresh_stream"
 private const val RELOAD = "lurkReload"
@@ -78,7 +80,12 @@ val refreshStreamPatch = bytecodePatch(
         // plays which video, so the error panel of a video reloads its own player.
         val chooser = VideoSourceSelectionFingerprint.single("video source selection").method
         val videoLoad = player.videoLoad(chooser)
-        videoLoad.addInstruction(0, "invoke-static/range { p0 .. p1 }, $RUMBLE_PLAYER->onVideoLoaded(Ljava/lang/Object;Ljava/lang/Object;)V")
+        // The player and the video it loads, which follow each other.
+        videoLoad.addInstruction(
+            0,
+            "invoke-static/range { v${videoLoad.thisRegister()} .. v${videoLoad.argumentRegister(0)} }, " +
+                "$RUMBLE_PLAYER->onVideoLoaded(Ljava/lang/Object;Ljava/lang/Object;)V",
+        )
 
         // The error panel becomes clickable while the switch is on.
         val errorView = MobileErrorViewFingerprint.single("player error panel").method
@@ -112,13 +119,16 @@ val refreshStreamPatch = bytecodePatch(
         )
         errorView.apply {
             requireLocals(1)
+            // (modifier, video, ...)
+            val viewModifier = argumentRegister(0, modifier)
+            val video = argumentRegister(1)
             addInstructions(
                 0,
                 """
-                    invoke-static/range { p0 .. p1 }, $RUMBLE_PLAYER->refreshable(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                    invoke-static/range { v$viewModifier .. v$video }, $RUMBLE_PLAYER->refreshable(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v0
                     check-cast v0, $modifier
-                    move-object/from16 p0, v0
+                    move-object/from16 v$viewModifier, v0
                 """,
             )
         }

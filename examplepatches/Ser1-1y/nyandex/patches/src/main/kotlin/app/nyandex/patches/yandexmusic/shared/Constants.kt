@@ -15,8 +15,9 @@ internal object Constants {
     /**
      * Yandex Music 2026.11.1 (versionCode 24026561) and 2026.11.2 (versionCode 24026572).
      *
-     * The patches use exact obfuscated class names from these builds. They are deliberately
-     * pinned to the tested versions instead of matching older builds with different R8 names.
+     * The patches find classes and methods by structure (strings, signatures, field layouts)
+     * instead of by obfuscated names, but they are only tested on these builds, so they are
+     * deliberately pinned to them instead of claiming support for older or newer builds.
      *
      * The version strings include the build suffix because that is the complete versionName
      * reported by the APK (`aapt2 dump badging`), and Morphe Manager compares it as-is.

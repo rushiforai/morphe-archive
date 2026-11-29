@@ -3,8 +3,9 @@
 ## Prerequisites
 
 - JDK 21 for Gradle, matching the upstream release workflow.
-- Android SDK Platform 36 and Android SDK Build Tools 36.0.0. The Morphe
-  extension plugin currently selects `compileSdk = 36`.
+- Android SDK Platform 36, Android SDK Build Tools 36.0.0, and an Android NDK
+  installation (for compiling `libvoidhack_usb_audio.so`). The Morphe extension
+  plugin currently selects `compileSdk = 36`.
 - Git, GitHub CLI, and a GitHub account with access to GitHub Packages.
 - Optional: Android Studio or IntelliJ IDEA with Kotlin support, jadx,
   apktool, and ADB for work on actual applications.
@@ -77,6 +78,45 @@ merged from an arm64 split set. Merge APKM or XAPK splits before applying the
 patches. Each patch can be selected independently.
 Android 13+ provides live refraction. Older versions retain the native blur;
 that fallback has not been verified on a device.
+
+### Audio quality signal path & USB DAC bit-perfect output
+
+Audio quality inspection and USB DAC playback are split into two independently
+selectable patches sharing an internal sheet/observation base (`AudioQualityBasePatch`):
+
+- **`Audio quality signal path`** (`default = true`) replaces Apple Music's
+  plain audio-quality alert on the Now Playing screen (when tapping the Lossless
+  or Hi-Res Lossless badge, and makes the Dolby Atmos badge tappable as well)
+  with a read-only dark bottom sheet. It does not intercept `DefaultAudioSink`
+  playback or bundle `libvoidhack_usb_audio.so`. **Current Output** identifies
+  the active route, **Output Paths** lists OS/HAL routes, and the 3-stage
+  signal path shows:
+  - **Source**: track quality tier (Hi-Res Lossless, Lossless, Dolby Atmos, Dolby
+    Audio, High Quality / High Efficiency AAC), codec (`ALAC`, `E-AC-3 JOC`,
+    `AAC`, etc.), bit depth, sample rate, channel layout, bitrate, and catalog
+    Hi-Res availability.
+  - **Playback device**: device name, live `AudioTrack` / `DefaultAudioSink`
+    output format, Android AudioFlinger native HAL sample rate, Android 13+ direct
+    playback / Android 14+ `AudioMixerAttributes` (Bit-Perfect / Direct / Mixer /
+    Bitstream Passthrough), and Sound Check / EQ status.
+  - **Connected output device**: dynamically identified routed hardware (USB
+    DAC / USB Audio, Bluetooth A2DP / LE Audio, 3.5mm wired headphones / line
+    out, HDMI / ARC / eARC, Optical S/PDIF, built-in speaker, or remote Cast)
+    with device product name, effective output format, supported capabilities,
+    live hot-plug updates, and optional Bluetooth A2DP codec detection
+    (`ACTION_CODEC_CONFIG_CHANGED` with `BLUETOOTH_CONNECT`).
+- **`USB DAC bit-perfect output`** (`default = false`) enables USB DAC output
+  controls inside the Now Playing audio quality sheet (`Output Options`) and
+  adds the `DefaultAudioSink` / `NoisyAudioReceiver` hooks and native library:
+  - **USB Bit-Perfect (Android)** uses `MIXER_BEHAVIOR_BIT_PERFECT` (or native-rate
+    USB mixer attributes) when the Android 14+ USB HAL supports it.
+  - **USB Direct** is opt-in and experimental. Its userspace UAC 1.0 / UAC 2.0
+    driver (`libvoidhack_usb_audio.so`, adapted from the MIT-licensed
+    `decent-usb-audio-driver` in `Ma145/decent-player`) sends music PCM directly
+    to the DAC. When the DAC exposes UAC hardware volume, its gain follows
+    Android's media volume and can be adjusted in the sheet.
+  - USB Direct playback and reconnection were verified on Apple Music 7.0.3 with
+    a UAC 1.0 DAC. UAC 2.0 clock validation is covered by host tests.
 
 ### LRCLIB lyrics
 
@@ -228,6 +268,56 @@ fast scrolling is disabled so its touch area cannot cover disclosure buttons.
 Text controls use small software layers to avoid disappearing cached text
 after list invalidations on the tested Android renderer; the list remains
 hardware accelerated.
+
+### Unavailable library tracks repair
+
+`Repair unavailable library tracks` is a separate Apple Music patch modeled on
+`Repair Japanese library metadata`. It adds a settings entry that scans the
+native local library and editable user playlists for tracks that have become
+unavailable in the user's region (`!isAvailable() || !isPlayableContent()`).
+
+For each unavailable track, it resolves playable replacements across three
+tiers via Apple Music's authenticated AMP catalog API (`amp-api.music.apple.com`):
+
+- **Apple match (`filter[equivalents]`)**: Apple Music's official catalog
+  equivalents mapping for the active storefront (the same automatic resolution
+  Replay uses).
+- **Same master (`filter[isrc]`)**: other playable album editions sharing the
+  exact same ISRC master recording, allowing users to compare and switch
+  between editions (for example, an EP vs a compilation album) before repairing.
+- **Catalog match (`/search`)**: fallback catalog search for tracks without an
+  official equivalent, ranked by title, artist, and duration while penalizing
+  mismatched variants (instrumental, off-vocal, live, remix, TV size).
+
+Users review side-by-side metadata, original vs replacement album artwork,
+duration deltas, affected playlists, and alternative album editions in a
+full-screen native UI, and can audition replacement candidates in-place via
+Apple Music's catalog audio preview before confirming. Selected repairs add
+the chosen playable version to the library (or reuse an existing playable
+library copy), restore favorite/like state, replace unavailable tracks
+in-place inside affected editable playlists via `SVPlaylistEditSession` without
+disturbing track order, and optionally delete the verified original unavailable
+items from the library so changes sync to iCloud Music Library.
+
+### Classic playlist collage artwork
+
+`Classic playlist collage artwork` (`default = false`) is an Apple Music
+bytecode patch that restores classic 4-up track collage artwork when creating
+playlists instead of Apple Music's client-generated title-gradient covers:
+
+- Prevents playlist sessions from writing the deferred auto-generation recipe
+  (`CoverArtworkRecipe` version `"0.1"`) that triggers later Expression 9
+  rendering on playlist open.
+- Defaults the classic dialog cover carousel (`NewPlaylistPageController`) to
+  slot `0` (no generated cover) rather than Expression 9 when creating a new
+  playlist with tracks.
+- Disables `PlaylistEditViewModel.getDefaultCover()` for direct saves from the
+  Compose/Anthem playlist editor, stops `PlaylistEditCoverFragment` from
+  forcing cover slot `1` when saving on slot `0` without a custom photo, and
+  avoids stamping `"0.0"` when native `PLAYLIST_ARTWORK_URL` is `""`.
+- Skips deferred `"0.1"` auto-generation in `PlaylistPageController` and allows
+  classic 4-up artwork loading for playlists carrying `"0.1"`, while preserving
+  custom photo uploads (`"0.0"`) and manually selected gradient styles (`"1.0"`).
 
 ### Twitter/X Spaces local mute
 

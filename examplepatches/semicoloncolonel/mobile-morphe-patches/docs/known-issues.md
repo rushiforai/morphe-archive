@@ -8,6 +8,7 @@ Ad blockers and DNS filters, such as AdGuard, Control D, NextDNS, and Pi-hole, c
 |-----|-------|---------------------|
 | Apple TV | If you rewind into a recap or intro within about 3 seconds of Auto-skip skipping it, it can be skipped again. | Rewind a few seconds later, or use "Watch Recap" or "Watch Intro". |
 | Best Buy | On some phones, every screen has a white tint and the app can take a minute to start. | The official app does the same on these phones, so the patches do not cause it. This is under review. |
+| CGTN | Not in this release. | CGTN uses NetEase Yidun app-hardening that rejects any re-signed build, so a patched CGTN cannot launch. Restoring it needs a native bypass and additional testing. |
 | Costco | Passkey sign-in does not work, and Costco may not show all of your account information. | Android allows a passkey only in an app signed by its owner, and Costco's security check after sign-in requires Costco's own signature. Sign in with your email and password. |
 | Flipp | With GmsCore support and Clone app both on, "Continue with Google" fails with "An unexpected error occurred." | GmsCore's consent screen checks that the app's package name matches the original, and a clone has a new one. Turn Clone app off. |
 | HBO Max | On TV, a resumed episode can show "Couldn't Play Content" (error 39999) when it reaches a mid-roll ad break. | Start the episode from the beginning. |

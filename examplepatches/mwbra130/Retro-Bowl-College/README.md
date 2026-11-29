@@ -53,7 +53,7 @@ Some apps I patched and other apps that were requested if you would like to requ
 <br><a href="#app-com-hapibits-soundlift"><b>Echo</b></a>
 </td>
 <td align="center" width="20%">
-<img src="https://play-lh.googleusercontent.com/n-VW4rcGGAZNvcAxpAA6gM64UTXU2iuPuCXBluW83Kd21zGhNgOThvhsYTo25mME4VioiXXbg3oL3S_BIk5QvYQ=w128-h128" width="72" height="72" alt="Games In One - Watch Games icon">
+<img src="https://play-lh.googleusercontent.com/_KFXppNdN_83sJXIsQWj5auJyIcEJeETUL823QWxn1WChPEVuVb0fYyJGjIQYryMsV_Zb9vkZ7CkG7UbQIcxc9k=w128-h128" width="72" height="72" alt="Games In One - Watch Games icon">
 <br><a href="#app-com-mustbefun-gamesinonewatchgames"><b>Games In One</b></a>
 </td>
 <td align="center" width="20%">
@@ -163,59 +163,6 @@ Some apps I patched and other apps that were requested if you would like to requ
 
 <!-- PATCHES_START -->
 > **[v0.0.2](https://github.com/mwbra130/Retro-Bowl-College/releases/tag/v0.0.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;44 patches total
-<a id="app-com-jamworks-alwaysondisplay" name="app-com-jamworks-alwaysondisplay"></a>
-<details>
-<summary>aodNotify&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
-<br>
-
-**Supported versions:**
-
-| 6.10 |
-| :---: |
-
-| Patch | Description | Options |
-|----------|----------------|-----------|
-| [Bypass PairIP license check](#bypass-pairip-license-check) | Required for re-signed builds: PairIP asks Google Play to license the app at startup and sends unlicensed installs to a Play Store block page. Disables that check, its verdict handler and both block-page launchers so the patched app can open. |  |
-| [Enable Pro](#enable-pro) | Turns on the app's Pro state (no promo ads, premium light effects, custom app and contact colors, every setting) with the permanence of the one-time purchase. |  |
-
-</details>
-
-<a id="app-app-contentcam-android" name="app-app-contentcam-android"></a>
-<details>
-<summary>ContentCam: Dual Camera Video&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
-<br>
-
-**Supported versions:**
-
-| 2.8.0 |
-| :---: |
-
-| Patch | Description | Options |
-|----------|----------------|-----------|
-| [Bypass PairIP license check](#bypass-pairip-license-check) | Required for re-signed builds: PairIP asks Google Play to license the app at startup and sends unlicensed installs to a Play Store block page. Disables that check, its verdict handler and both block-page launchers so the patched app can open. |  |
-| [Enable Premium](#enable-premium) | Turns on Premium permanently (Front/Back, Photos, 4K, 60fps, manual controls, teleprompter, timelapse, unlimited projects, trim in review), as if the one-time Lifetime purchase were bought. |  |
-| [Remove telemetry](#remove-telemetry) | Disables the unused Google datatransport upload services in the manifest. ContentCam ships no analytics or crash-reporting SDKs; this removes the one piece of inert upload plumbing it carries. All features are unaffected. ContentCam 2.8.0 only. |  |
-
-</details>
-
-<a id="app-com-skylum-luminar" name="app-com-skylum-luminar"></a>
-<details>
-<summary>Luminar: Photo Editor&Enhancer&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
-<br>
-
-**Supported versions:**
-
-| 4.6 |
-| :---: |
-
-| Patch | Description | Options |
-|----------|----------------|-----------|
-| [Bypass PairIP license check](#bypass-pairip-license-check) | Required for re-signed builds: PairIP asks Google Play to license the app at startup and sends unlicensed installs to a Play Store block page. Disables that check at its entry point so the patched app can open. |  |
-| [Enable Lifetime](#enable-lifetime) | Turns on Lifetime permanently: every premium feature unlocks as if the one-time Lifetime purchase (Mobile + Web) were bought, and stays on across restarts. |  |
-| [Remove telemetry](#remove-telemetry) | Stops the app reporting usage: AppsFlyer and the TikTok Business SDK never initialize, Skylum's own stats sender (stats-api.skylum.com) is disabled, Firebase Analytics/Crashlytics/Performance collection is turned off, and Sentry is removed. Editing, purchases and sign-in are unaffected. Luminar 4.6 only. |  |
-
-</details>
-
 <a id="app-com-hapibits-soundlift" name="app-com-hapibits-soundlift"></a>
 <details>
 <summary>Echo Equalizer: Bass Booster&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
@@ -284,6 +231,41 @@ Some apps I patched and other apps that were requested if you would like to requ
 
 </details>
 
+<a id="app-com-jamworks-alwaysondisplay" name="app-com-jamworks-alwaysondisplay"></a>
+<details>
+<summary>aodNotify&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 6.10 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Disables PairIP license verification, VM checks, and repeated background checks. |  |
+| [Enable Pro](#enable-pro) | Turns on the app's Pro state (no promo ads, premium light effects, custom app and contact colors, every setting) with the permanence of the one-time purchase. |  |
+
+</details>
+
+<a id="app-app-contentcam-android" name="app-app-contentcam-android"></a>
+<details>
+<summary>ContentCam: Dual Camera Video&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 2.8.0 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Disables PairIP license verification, VM checks, and repeated background checks. |  |
+| [Enable Premium](#enable-premium) | Turns on Premium permanently (Front/Back, Photos, 4K, 60fps, manual controls, teleprompter, timelapse, unlimited projects, trim in review), as if the one-time Lifetime purchase were bought. |  |
+| [Remove telemetry](#remove-telemetry) | Disables the unused Google datatransport upload services in the manifest. ContentCam ships no analytics or crash-reporting SDKs; this removes the one piece of inert upload plumbing it carries. All features are unaffected. ContentCam 2.8.0 only. |  |
+
+</details>
+
 <a id="app-com-dev47apps-obsdroidcam" name="app-com-dev47apps-obsdroidcam"></a>
 <details>
 <summary>DroidCam Webcam & OBS Camera&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
@@ -296,8 +278,26 @@ Some apps I patched and other apps that were requested if you would like to requ
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
-| [Disable PairIP protection](#disable-pairip-protection) | Lets the patched app run: replaces PairIP's VM startup with harvested vault/handle data, removes the signature check and license dialog, installs the decrypted native libraries and runtime classes, and fixes camera streaming. DroidCam 10.0 only. |  |
-| [Unlock Pro](#unlock-pro) | Unlocks DroidCam Pro (HD/4K, no watermark, all options): the license verdict is forced to Pro and renews itself at every silent re-check. Requires 'Disable PairIP protection'. DroidCam 10.0 only. |  |
+| [Disable PairIP license check](#disable-pairip-license-check) | Disables PairIP license verification, VM checks, and repeated background checks. |  |
+| [Unlock Pro](#unlock-pro) | Unlocks DroidCam Pro (HD/4K, no watermark, all options): the license verdict is forced to Pro and renews itself at every silent re-check. Requires 'Disable PairIP license check'. DroidCam 10.0 only. |  |
+
+</details>
+
+<a id="app-com-skylum-luminar" name="app-com-skylum-luminar"></a>
+<details>
+<summary>Luminar: Photo Editor&Enhancer&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 4.6 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Disables PairIP license verification, VM checks, and repeated background checks. |  |
+| [Enable Lifetime](#enable-lifetime) | Turns on Lifetime permanently: every premium feature unlocks as if the one-time Lifetime purchase (Mobile + Web) were bought, and stays on across restarts. |  |
+| [Remove telemetry](#remove-telemetry) | Stops the app reporting usage: AppsFlyer and the TikTok Business SDK never initialize, Skylum's own stats sender (stats-api.skylum.com) is disabled, Firebase Analytics/Crashlytics/Performance collection is turned off, and Sentry is removed. Editing, purchases and sign-in are unaffected. Luminar 4.6 only. |  |
 
 </details>
 

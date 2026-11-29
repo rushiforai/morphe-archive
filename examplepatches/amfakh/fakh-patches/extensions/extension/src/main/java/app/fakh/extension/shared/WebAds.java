@@ -48,11 +48,24 @@ public final class WebAds {
      * [script] runs on every page before the style sheet is added.
      */
     public static void setClient(WebView webView, WebViewClient client, String selectors, String script) {
-        webView.setWebViewClient(new Client(client, script
-                + "(function(){if(document.getElementById('fakh-hide-ads'))return;"
-                + "var s=document.createElement('style');s.id='fakh-hide-ads';s.textContent='" + AD_SLOTS + selectors
+        setClient(webView, client, selectors, script, true);
+    }
+
+    /**
+     * Wraps the app's client with the CSS/JS filter, optionally blocking ad network requests and standard ad slots
+     * when [blockAds] is true.
+     */
+    public static void setClient(WebView webView, WebViewClient client, String selectors, String script, boolean blockAds) {
+        String allSelectors = (blockAds ? AD_SLOTS : "") + selectors;
+        if (allSelectors.startsWith(",")) {
+            allSelectors = allSelectors.substring(1);
+        }
+        String css = allSelectors.isEmpty() ? "" :
+                "(function(){if(document.getElementById('fakh-hide-ads'))return;"
+                + "var s=document.createElement('style');s.id='fakh-hide-ads';s.textContent='" + allSelectors
                 + "{display:none!important;height:0!important;min-height:0!important}';"
-                + "(document.head||document.documentElement).appendChild(s);})()"));
+                + "(document.head||document.documentElement).appendChild(s);})()";
+        webView.setWebViewClient(new Client(client, script + css, blockAds));
     }
 
     /** Whether [host] belongs to one of the ad networks the pages load. */
@@ -68,15 +81,17 @@ public final class WebAds {
     private static final class Client extends WebViewClient {
         private final WebViewClient client;
         private final String hideSlots;
+        private final boolean blockAds;
 
-        Client(WebViewClient client, String hideSlots) {
+        Client(WebViewClient client, String hideSlots, boolean blockAds) {
             this.client = client;
             this.hideSlots = hideSlots;
+            this.blockAds = blockAds;
         }
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            if (isAdHost(request.getUrl().getHost())) {
+            if (blockAds && isAdHost(request.getUrl().getHost())) {
                 return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
             }
             return client.shouldInterceptRequest(view, request);

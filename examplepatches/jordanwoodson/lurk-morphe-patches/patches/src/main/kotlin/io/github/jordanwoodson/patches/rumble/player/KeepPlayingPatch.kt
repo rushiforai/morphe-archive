@@ -1,6 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.player
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -9,6 +8,8 @@ import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_PLAYBACK
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.requireLocals
@@ -29,10 +30,11 @@ val keepPlayingPatch = bytecodePatch(
         // The player service resumes on any focus gain and pauses on any loss.
         AudioFocusChangeFingerprint.single("player service audio focus listener").method.apply {
             requireLocals(1)
+            val change = argumentRegister(0, "I")
             addInstructionsWithLabels(
                 0,
                 """
-                    invoke-static/range { p1 .. p1 }, $RUMBLE_PLAYBACK->ignoreFocusLoss(I)Z
+                    invoke-static/range { v$change .. v$change }, $RUMBLE_PLAYBACK->ignoreFocusLoss(I)Z
                     move-result v0
                     if-eqz v0, :original
                     return-void

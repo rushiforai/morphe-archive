@@ -447,7 +447,7 @@ public class PatchFamilyTest {
                         + "tab, Hide the Reels tab dot, Hide tab badges, Hide tabs, Tab bar at the bottom, Force dark "
                         + "mode, Hide the Get Messenger card, Clean up Facebook's chat list, Open Messenger from the "
                         + "top bar, Hide Menu promotions, Hide Meta upsells, Share sheet items, Post menu items, Hide Meta AI in search, "
-                        + "Don't save search history, Search date range, Search posts tab, Saved button in search, Hold back analytics uploads, Allow screenshots, Block screenshot detection, Skip location prompts, Hide typing indicator, "
+                        + "Don't save search history, Search date range, Search posts tab, Saved button in search, Search inside profiles, Hold back analytics uploads, Allow screenshots, Block screenshot detection, Skip location prompts, Hide typing indicator, "
                         + "Hide read receipts, Send chat photos and videos at original quality, Share to Facebook chats, Chat background, Block promotional "
                         + "notifications, Block ad telemetry, Disable Audience Network, AMOLED black theme, Material "
                         + "You theme, Accent color, Badge and logo colors, Restore screens on re-signed builds, Start on x86 devices, "
@@ -471,7 +471,7 @@ public class PatchFamilyTest {
                         + "the Reels tab, Hide the Reels tab dot, Hide tab badges, Hide tabs, Tab bar at the bottom, "
                         + "Force dark mode, Hide the Get Messenger card, Clean up Facebook's chat list, Open "
                         + "Messenger from the top bar, Hide Menu promotions, Hide Meta upsells, Share sheet items, Post menu items, Hide "
-                        + "Meta AI in search, Don't save search history, Search date range, Search posts tab, Saved button in search, Hold back analytics uploads, Allow screenshots, Block screenshot detection, Skip location prompts, Hide "
+                        + "Meta AI in search, Don't save search history, Search date range, Search posts tab, Saved button in search, Search inside profiles, Hold back analytics uploads, Allow screenshots, Block screenshot detection, Skip location prompts, Hide "
                         + "typing indicator, Hide read receipts, Send chat photos and videos at original quality, Share to Facebook chats, Chat background, "
                         + "Block promotional notifications, Block ad telemetry, Disable Audience Network, Accent "
                         + "color, Badge and logo colors, Restore screens on re-signed builds, Start on x86 devices, Install beside Meta's "
@@ -515,6 +515,10 @@ public class PatchFamilyTest {
                         + "hushfacebook_hide_share_group_buttons=on, hushfacebook_hide_share_people_row=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.SHARE_SHEET_ITEMS), true).get(0));
         Settings.HIDE_SHARE_GROUP_BUTTONS.resetToDefault();
+        // Post menu items is set by its list, and Open the full post menu is saved beside it (#629).
+        assertEquals("Post menu items: set by its list (hushfacebook_hidden_post_menu_items=, "
+                        + "hushfacebook_full_post_menu=off)",
+                PatchFamily.reportLines(EnumSet.of(PatchFamily.POST_MENU_ITEMS), false).get(0));
         // Fold long text is set by its lists, and the comments' and reel captions' lists are saved beside the posts' (#497, #506).
         assertEquals("Fold long text: set by its list (hushfacebook_fold_post_text=FACEBOOK, hushfacebook_fold_comments=FACEBOOK, "
                         + "hushfacebook_fold_reel_captions=FACEBOOK)",

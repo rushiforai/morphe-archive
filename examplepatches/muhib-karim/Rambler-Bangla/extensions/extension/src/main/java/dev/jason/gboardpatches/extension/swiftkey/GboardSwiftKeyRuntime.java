@@ -3,32 +3,45 @@ package dev.jason.gboardpatches.extension.swiftkey;
 import android.content.Context;
 import android.inputmethodservice.InputMethodService;
 import android.os.SystemClock;
+import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 
-import java.util.Locale;
+import java.lang.reflect.Method;
 
 import dev.jason.gboardpatches.extension.shiftdelete.ShiftDeleteSession;
 
 /**
- * Runtime engine for SwiftKey Mode inside Gboard's live soft-key event pipeline:
+ * Runtime engine for SwiftKey Mode inside Gboard's live soft-key event pipeline.
+ *
  * <ol>
- *   <li><b>Shift-to-Capitalize Word at Cursor:</b> When the cursor is touching a cased word
- *       ({@code hello|} or {@code he|llo}) with no selection, tapping (or double-tapping) Shift
- *       cycles {@code hello} &rarr; {@code Hello} &rarr; {@code HELLO} &rarr; {@code hello}
- *       directly in place without activating Caps Lock and without breaking Shift+Backspace
- *       forward delete or mid-word Shift chords.</li>
- *   <li><b>Smart Space Trim Before Punctuation:</b> Tapping {@code , . ? ! ; :} right after a
- *       trailing space ({@code hello |}) trims that extra space so punctuation attaches cleanly
- *       ({@code hello,}) and works harmoniously with Gboard's native Auto-space after punctuation.</li>
+ *   <li><b>SwiftKey-style Shift on the suggestion strip:</b> Gboard's own Shift key is never
+ *       suppressed (so single-tap Shift and double-tap Caps Lock behave exactly as stock). This
+ *       runtime only mirrors the Shift state Gboard is in &mdash; off, Shift, or Caps Lock &mdash;
+ *       and hands it to the native suggestion-strip bridge, which re-cases the suggestions for
+ *       the word touching the cursor ({@code hello} &rarr; {@code Hello} &rarr; {@code HELLO}).
+ *       The text only changes when the user taps a suggestion, exactly like SwiftKey.</li>
+ *   <li><b>Smart Space Trim Before Punctuation:</b> tapping {@code , . ? ! ; :} right after a
+ *       trailing space ({@code hello |}) trims that space so the mark attaches cleanly.</li>
+ *   <li><b>Typing Stats:</b> on-device counters of keys, words and autocorrections, never
+ *       counted in password, PIN/number, or incognito fields.</li>
  * </ol>
  */
 public final class GboardSwiftKeyRuntime {
-    static final long DOUBLE_TAP_WINDOW_MS = 500L;
-    static final long CYCLE_CONTINUATION_WINDOW_MS = 2200L;
+    /** Strip case modes, mirrored from Gboard's Shift key state. */
+    public static final int CASE_NONE = 0;
+    public static final int CASE_TITLE = 1;
+    public static final int CASE_UPPER = 2;
+
+    /** Matches Android's default double-tap timeout used by Gboard's Caps Lock gesture. */
+    static final long DOUBLE_TAP_WINDOW_MS = 300L;
     private static final long SETTINGS_CACHE_TTL_MS = 1000L;
     private static final int LOOKAROUND_CHARS = 64;
+
+    private static final String STRIP_CASE_CLASS =
+            "dev.abotmaker.ramblerenhancements.RamblerSwiftKeyStripCase";
 
     public static final class WordSpan {
         public final int leftLen;
@@ -45,29 +58,33 @@ public final class GboardSwiftKeyRuntime {
     private static final class CachedConfig {
         final long readAtMs;
         final boolean enabled;
-        final boolean shiftCaseEnabled;
-        final boolean singleTapMode;
+        final boolean stripCaseEnabled;
         final boolean punctTrimEnabled;
+        final boolean statsEnabled;
 
-        CachedConfig(long readAtMs, boolean enabled, boolean shiftCaseEnabled,
-                boolean singleTapMode, boolean punctTrimEnabled) {
+        CachedConfig(long readAtMs, boolean enabled, boolean stripCaseEnabled,
+                boolean punctTrimEnabled, boolean statsEnabled) {
             this.readAtMs = readAtMs;
             this.enabled = enabled;
-            this.shiftCaseEnabled = shiftCaseEnabled;
-            this.singleTapMode = singleTapMode;
+            this.stripCaseEnabled = stripCaseEnabled;
             this.punctTrimEnabled = punctTrimEnabled;
+            this.statsEnabled = statsEnabled;
         }
     }
 
     private static volatile CachedConfig cachedConfig;
+    private static volatile Method cachedStripCaseSetter;
+    private static volatile boolean stripCaseSetterMissing;
 
-    // Shift tap gesture tracking (UI thread only)
+    // Shift state mirror (UI thread only)
+    private static int caseMode = CASE_NONE;
+    private static long lastShiftPressMs;
     private static boolean shiftDown;
     private static boolean chordUsedDuringShift;
-    private static boolean handledCurrentShiftOnPress;
-    private static long lastShiftTapMs;
-    private static long lastCycleMs;
-    private static String lastCycledLowerWord;
+    private static boolean sawShiftPressDuringHold;
+
+    // Typing stats: word typed before the last space/punctuation, checked on the next key.
+    private static String pendingAutocorrectWord;
 
     private GboardSwiftKeyRuntime() {
     }
@@ -75,8 +92,8 @@ public final class GboardSwiftKeyRuntime {
     /**
      * Observes one soft-key event before Gboard handles it.
      *
-     * @return {@code true} if the caller should suppress Gboard's native handling of this event
-     *         (used to prevent Caps Lock from engaging on a Shift double-tap word-case cycle).
+     * @return always {@code false}: SwiftKey Mode never suppresses Gboard's native key handling,
+     *         so Shift, Caps Lock and Shift+Backspace keep their stock behaviour.
      */
     public static boolean onSoftKeyEvent(
             Object service, String action, int code, Object payload) {
@@ -87,11 +104,20 @@ public final class GboardSwiftKeyRuntime {
             long nowMs = SystemClock.elapsedRealtime();
             CachedConfig cfg = configFor(ims, nowMs);
             if (!cfg.enabled) {
+                if (caseMode != CASE_NONE) {
+                    setCaseMode(ims, CASE_NONE);
+                }
                 return false;
             }
+            boolean press = "PRESS".equals(action);
 
-            // 1. Smart space trim before punctuation (, . ? ! ; :)
-            if (cfg.punctTrimEnabled && "PRESS".equals(action)) {
+            // 1. Typing Stats (fail-closed in sensitive fields).
+            if (cfg.statsEnabled && press && !isShiftKeyCode(code)) {
+                recordTypingStats(ims, code, payload);
+            }
+
+            // 2. Smart space trim before punctuation (, . ? ! ; :)
+            if (cfg.punctTrimEnabled && press) {
                 char punct = extractTrimPunctuation(code, payload);
                 if (punct != 0) {
                     InputConnection ic = ims.getCurrentInputConnection();
@@ -101,48 +127,55 @@ public final class GboardSwiftKeyRuntime {
                             ic.deleteSurroundingText(1, 0);
                         }
                     }
-                    resetShiftTapHistory();
-                    return false;
                 }
             }
 
-            // 2. Shift-to-Capitalize Word at Cursor
-            if (!cfg.shiftCaseEnabled) {
+            // 3. SwiftKey-style Shift on the suggestion strip (mirror only, never suppress).
+            if (!cfg.stripCaseEnabled) {
+                if (caseMode != CASE_NONE) {
+                    setCaseMode(ims, CASE_NONE);
+                }
                 return false;
             }
             if (code == ShiftDeleteSession.SHIFT_DOWN && "DOWN".equals(action)) {
                 shiftDown = true;
                 chordUsedDuringShift = false;
-                handledCurrentShiftOnPress = false;
+                sawShiftPressDuringHold = false;
                 return false;
             }
-            if (isShiftPressCode(code) && "PRESS".equals(action)) {
+            if (isShiftPressCode(code) && press) {
+                sawShiftPressDuringHold = true;
                 if (!chordUsedDuringShift) {
-                    boolean triggered = handleShiftTap(ims, cfg.singleTapMode, nowMs);
-                    handledCurrentShiftOnPress = true;
-                    // Suppress Gboard's Shift toggle/Caps Lock when our case-cycle handled the tap.
-                    return triggered;
+                    onShiftTap(ims, nowMs);
                 }
+                return false;
+            }
+            if (code == KeyEvent.KEYCODE_CAPS_LOCK && press) {
+                setCaseMode(ims, CASE_UPPER);
                 return false;
             }
             if (code == ShiftDeleteSession.SHIFT_UP && "UP".equals(action)) {
-                boolean wasCleanTap = shiftDown && !chordUsedDuringShift && !handledCurrentShiftOnPress;
+                boolean cleanTapWithoutPress = shiftDown && !chordUsedDuringShift
+                        && !sawShiftPressDuringHold;
                 shiftDown = false;
                 chordUsedDuringShift = false;
-                handledCurrentShiftOnPress = false;
-                if (wasCleanTap) {
-                    handleShiftTap(ims, cfg.singleTapMode, nowMs);
+                sawShiftPressDuringHold = false;
+                if (cleanTapWithoutPress) {
+                    onShiftTap(ims, nowMs);
                 }
                 return false;
             }
-
-            // Any non-Shift key press marks a chord (e.g. Shift+Backspace or Shift+P) and resets tap history.
             if (!isShiftKeyCode(code)) {
                 if (shiftDown) {
+                    // Shift+Backspace, Shift+letter chords: not a Shift tap.
                     chordUsedDuringShift = true;
                 }
-                if ("PRESS".equals(action)) {
-                    resetShiftTapHistory();
+                if (press) {
+                    lastShiftPressMs = 0L;
+                    // One-shot Shift releases after any other key; Caps Lock stays on.
+                    if (caseMode == CASE_TITLE) {
+                        setCaseMode(ims, CASE_NONE);
+                    }
                 }
             }
             return false;
@@ -155,7 +188,7 @@ public final class GboardSwiftKeyRuntime {
         if (actionMasked == MotionEvent.ACTION_CANCEL) {
             shiftDown = false;
             chordUsedDuringShift = false;
-            handledCurrentShiftOnPress = false;
+            sawShiftPressDuringHold = false;
         }
     }
 
@@ -163,69 +196,189 @@ public final class GboardSwiftKeyRuntime {
         cachedConfig = null;
     }
 
+    /** Current strip case mode (for tests and diagnostics). */
+    public static int currentCaseMode() {
+        return caseMode;
+    }
+
     public static void resetForTesting() {
         cachedConfig = null;
+        caseMode = CASE_NONE;
+        lastShiftPressMs = 0L;
         shiftDown = false;
         chordUsedDuringShift = false;
-        handledCurrentShiftOnPress = false;
-        resetShiftTapHistory();
+        sawShiftPressDuringHold = false;
+        pendingAutocorrectWord = null;
     }
 
-    private static boolean handleShiftTap(
-            InputMethodService ims, boolean singleTapMode, long nowMs) {
-        InputConnection ic = ims.getCurrentInputConnection();
-        if (ic == null || !isNoSelection(ic)) {
-            resetShiftTapHistory();
-            return false;
+    /**
+     * Pure Shift-state transition mirroring Gboard: off &rarr; Shift on a tap, Shift &rarr; Caps
+     * Lock on a quick second tap, anything else &rarr; off.
+     */
+    public static int nextCaseModeOnShiftTap(int current, long sinceLastShiftTapMs) {
+        if (current == CASE_TITLE && sinceLastShiftTapMs >= 0L
+                && sinceLastShiftTapMs <= DOUBLE_TAP_WINDOW_MS) {
+            return CASE_UPPER;
         }
-        CharSequence before = ic.getTextBeforeCursor(LOOKAROUND_CHARS, 0);
-        CharSequence after = ic.getTextAfterCursor(LOOKAROUND_CHARS, 0);
-        WordSpan span = extractTouchingWord(before, after);
-        if (span == null) {
-            resetShiftTapHistory();
-            return false;
+        if (current == CASE_NONE) {
+            return CASE_TITLE;
         }
-        String lowerWord = span.word.toLowerCase(Locale.ROOT);
-        boolean shouldCycle;
-        if (singleTapMode) {
-            shouldCycle = true;
-        } else {
-            boolean isDoubleTap = lastShiftTapMs > 0L && (nowMs - lastShiftTapMs) <= DOUBLE_TAP_WINDOW_MS;
-            boolean isContinuation = lastCycleMs > 0L
-                    && (nowMs - lastCycleMs) <= CYCLE_CONTINUATION_WINDOW_MS
-                    && lowerWord.equals(lastCycledLowerWord);
-            shouldCycle = isDoubleTap || isContinuation;
-        }
-        lastShiftTapMs = nowMs;
-        if (!shouldCycle) {
-            return false;
-        }
+        return CASE_NONE;
+    }
 
-        String cycled = cycleCase(span.word);
-        if (cycled.equals(span.word)) {
-            return false;
+    private static void onShiftTap(InputMethodService ims, long nowMs) {
+        long since = lastShiftPressMs > 0L ? nowMs - lastShiftPressMs : -1L;
+        lastShiftPressMs = nowMs;
+        setCaseMode(ims, nextCaseModeOnShiftTap(caseMode, since));
+    }
+
+    private static void setCaseMode(InputMethodService ims, int mode) {
+        if (caseMode == mode) {
+            return;
         }
-        ic.beginBatchEdit();
+        caseMode = mode;
+        pushCaseModeToStrip(ims, mode);
+    }
+
+    private static void pushCaseModeToStrip(Object service, int mode) {
+        if (stripCaseSetterMissing) {
+            return;
+        }
         try {
-            if (ic.deleteSurroundingText(span.leftLen, span.rightLen)) {
-                ic.commitText(cycled, 1);
-                if (span.rightLen > 0) {
-                    // Restore cursor position inside the word when invoked at he|llo.
-                    CharSequence updatedBefore = ic.getTextBeforeCursor(LOOKAROUND_CHARS + 16, 0);
-                    if (updatedBefore != null && updatedBefore.length() >= span.rightLen) {
-                        int cursorPos = updatedBefore.length() - span.rightLen;
-                        ic.setSelection(cursorPos, cursorPos);
-                    }
-                }
+            Method m = cachedStripCaseSetter;
+            if (m == null) {
+                Class<?> cls = Class.forName(STRIP_CASE_CLASS);
+                m = cls.getMethod("setShiftCaseMode", Object.class, int.class);
+                cachedStripCaseSetter = m;
             }
-        } finally {
-            ic.endBatchEdit();
+            m.invoke(null, service, Integer.valueOf(mode));
+        } catch (ClassNotFoundException | NoSuchMethodException missing) {
+            stripCaseSetterMissing = true;
+        } catch (Throwable ignored) {
+            // Never disrupt Gboard.
         }
-        lastCycleMs = nowMs;
-        lastCycledLowerWord = lowerWord;
-        lastShiftTapMs = 0L;
-        return true;
     }
+
+    // ---------------------------------------------------------------------------------------
+    // Typing Stats
+    // ---------------------------------------------------------------------------------------
+
+    private static void recordTypingStats(InputMethodService ims, int code, Object payload) {
+        if (isSensitiveField(ims.getCurrentInputEditorInfo())) {
+            pendingAutocorrectWord = null;
+            return;
+        }
+        InputConnection ic = ims.getCurrentInputConnection();
+        // Resolve the previous word-end first: did Gboard replace what was typed?
+        String pending = pendingAutocorrectWord;
+        pendingAutocorrectWord = null;
+        if (pending != null && ic != null) {
+            String committed = lastWordBeforeTrailingBreak(ic.getTextBeforeCursor(LOOKAROUND_CHARS, 0));
+            if (isAutocorrection(pending, committed)) {
+                GboardSwiftKeyTypingStats.onAutocorrection(ims);
+            }
+        }
+        char typed = typedChar(code, payload);
+        if (typed != 0 && Character.isLetterOrDigit(typed)) {
+            GboardSwiftKeyTypingStats.onKeystroke(ims);
+            return;
+        }
+        if (isWordBreakKey(code, typed) && ic != null) {
+            CharSequence before = ic.getTextBeforeCursor(LOOKAROUND_CHARS, 0);
+            String word = trailingWord(before);
+            if (word != null) {
+                GboardSwiftKeyTypingStats.onWordTyped(ims);
+                pendingAutocorrectWord = word;
+            }
+        }
+    }
+
+    /** True when Gboard committed a different word than the one typed (case-insensitive). */
+    public static boolean isAutocorrection(String typed, String committed) {
+        if (typed == null || committed == null || typed.isEmpty() || committed.isEmpty()) {
+            return false;
+        }
+        return !typed.equalsIgnoreCase(committed);
+    }
+
+    /** Word ending exactly at the cursor ({@code "say hello"} &rarr; {@code hello}). */
+    public static String trailingWord(CharSequence before) {
+        if (before == null || before.length() == 0) {
+            return null;
+        }
+        int end = before.length();
+        if (!isWordChar(before.charAt(end - 1))) {
+            return null;
+        }
+        int start = end - 1;
+        while (start > 0 && isWordChar(before.charAt(start - 1))) {
+            start--;
+        }
+        return before.subSequence(start, end).toString();
+    }
+
+    /** Last word before trailing spaces/punctuation ({@code "say hello. "} &rarr; {@code hello}). */
+    public static String lastWordBeforeTrailingBreak(CharSequence before) {
+        if (before == null) {
+            return null;
+        }
+        int end = before.length();
+        while (end > 0 && !isWordChar(before.charAt(end - 1))) {
+            end--;
+        }
+        if (end == 0 || end == before.length()) {
+            // No break after the word: the user kept typing the same word.
+            return null;
+        }
+        return trailingWord(before.subSequence(0, end));
+    }
+
+    public static boolean isSensitiveField(EditorInfo info) {
+        if (info == null) {
+            return true;
+        }
+        int type = info.inputType;
+        int cls = type & InputType.TYPE_MASK_CLASS;
+        int variation = type & InputType.TYPE_MASK_VARIATION;
+        if (cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE) {
+            return true;
+        }
+        if (cls == InputType.TYPE_CLASS_TEXT
+                && (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) {
+            return true;
+        }
+        return (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0;
+    }
+
+    private static char typedChar(int code, Object payload) {
+        if (payload instanceof CharSequence cs && cs.length() == 1) {
+            return cs.charAt(0);
+        }
+        if (code >= KeyEvent.KEYCODE_A && code <= KeyEvent.KEYCODE_Z) {
+            return (char) ('a' + (code - KeyEvent.KEYCODE_A));
+        }
+        if (code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_9) {
+            return (char) ('0' + (code - KeyEvent.KEYCODE_0));
+        }
+        if (code == KeyEvent.KEYCODE_SPACE) {
+            return ' ';
+        }
+        return 0;
+    }
+
+    private static boolean isWordBreakKey(int code, char typed) {
+        if (code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_SPACE) {
+            return true;
+        }
+        return typed == ' ' || typed == '\n' || typed == ',' || typed == '.' || typed == '?'
+                || typed == '!' || typed == ';' || typed == ':' || typed == '\u0964';
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Smart space trim + shared helpers
+    // ---------------------------------------------------------------------------------------
 
     /**
      * Extracts the cased word immediately touching the cursor ({@code hello|} or {@code he|llo}).
@@ -258,28 +411,6 @@ public final class GboardSwiftKeyRuntime {
             return null;
         }
         return new WordSpan(leftLen, rightEnd, word);
-    }
-
-    /**
-     * SwiftKey-style in-place case cycle:
-     * <ul>
-     *   <li>{@code hello} (lowercase / mixed) &rarr; {@code Hello} (Title Case)</li>
-     *   <li>{@code Hello} (Title Case, len &ge; 2) &rarr; {@code HELLO} (ALL CAPS)</li>
-     *   <li>{@code HELLO} (ALL CAPS) &rarr; {@code hello} (lowercase)</li>
-     *   <li>Single letter: {@code a} &rarr; {@code A} &rarr; {@code a}</li>
-     * </ul>
-     */
-    public static String cycleCase(String word) {
-        if (word == null || word.isEmpty() || !hasCasedLetter(word)) {
-            return word;
-        }
-        if (isAllUpperCased(word)) {
-            return word.toLowerCase(Locale.ROOT);
-        }
-        if (word.length() >= 2 && isTitleCase(word)) {
-            return word.toUpperCase(Locale.ROOT);
-        }
-        return toTitleCase(word);
     }
 
     /**
@@ -357,75 +488,16 @@ public final class GboardSwiftKeyRuntime {
         return false;
     }
 
-    private static boolean isAllUpperCased(String s) {
-        boolean sawCased = false;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (Character.toLowerCase(c) != Character.toUpperCase(c)) {
-                sawCased = true;
-                if (!Character.isUpperCase(c)) {
-                    return false;
-                }
-            }
-        }
-        return sawCased;
-    }
-
-    private static boolean isTitleCase(String s) {
-        boolean sawFirstCased = false;
-        boolean sawLaterCased = false;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (Character.toLowerCase(c) != Character.toUpperCase(c)) {
-                if (!sawFirstCased) {
-                    if (!Character.isUpperCase(c)) {
-                        return false;
-                    }
-                    sawFirstCased = true;
-                } else {
-                    if (!Character.isLowerCase(c)) {
-                        return false;
-                    }
-                    sawLaterCased = true;
-                }
-            }
-        }
-        return sawFirstCased && sawLaterCased;
-    }
-
-    private static String toTitleCase(String s) {
-        String lower = s.toLowerCase(Locale.ROOT);
-        StringBuilder sb = new StringBuilder(lower.length());
-        boolean uppered = false;
-        for (int i = 0; i < lower.length(); i++) {
-            char c = lower.charAt(i);
-            if (!uppered && Character.toLowerCase(c) != Character.toUpperCase(c)) {
-                sb.append(Character.toUpperCase(c));
-                uppered = true;
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
-    }
-
-    private static void resetShiftTapHistory() {
-        lastShiftTapMs = 0L;
-        lastCycleMs = 0L;
-        lastCycledLowerWord = null;
-    }
-
     private static CachedConfig configFor(Context context, long nowMs) {
         CachedConfig existing = cachedConfig;
         if (existing != null && (nowMs - existing.readAtMs) < SETTINGS_CACHE_TTL_MS) {
             return existing;
         }
         boolean enabled = GboardSwiftKeySettings.readEnabled(context);
-        boolean shiftCase = enabled && GboardSwiftKeySettings.readShiftCaseEnabled(context);
-        boolean singleTap = GboardSwiftKeySettings.TRIGGER_SINGLE_TAP.equals(
-                GboardSwiftKeySettings.readShiftTrigger(context));
+        boolean stripCase = enabled && GboardSwiftKeySettings.readShiftCaseEnabled(context);
         boolean punctTrim = enabled && GboardSwiftKeySettings.readPunctTrimEnabled(context);
-        CachedConfig fresh = new CachedConfig(nowMs, enabled, shiftCase, singleTap, punctTrim);
+        boolean stats = enabled && GboardSwiftKeySettings.readTypingStatsEnabled(context);
+        CachedConfig fresh = new CachedConfig(nowMs, enabled, stripCase, punctTrim, stats);
         cachedConfig = fresh;
         return fresh;
     }

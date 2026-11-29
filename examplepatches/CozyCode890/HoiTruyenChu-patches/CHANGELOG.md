@@ -1,3 +1,27 @@
+## [2.2.4](https://github.com/CozyCode890/HoiTruyenChu-patches/compare/v2.2.3...v2.2.4) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* clearer wording in the settings screen and patch descriptions ([2e81197](https://github.com/CozyCode890/HoiTruyenChu-patches/commit/2e81197754caf12e38e594ea10d51c08e5271062))
+
+## [2.2.3](https://github.com/CozyCode890/HoiTruyenChu-patches/compare/v2.2.2...v2.2.3) (2026-11-28)
+
+### 🔧 Improvements
+
+* lighter patch code (leftovers of removed features and dead code dropped, duplicated helpers shared) ([3a5fc0b](https://github.com/CozyCode890/HoiTruyenChu-patches/commit/3a5fc0b25592726da614e6e4410c0acac8d897e8))
+
+## [2.2.2](https://github.com/CozyCode890/HoiTruyenChu-patches/compare/v2.2.1...v2.2.2) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* sync keeps deleted books away, "~" and "..." read naturally, tap needs a short hold ([3f19230](https://github.com/CozyCode890/HoiTruyenChu-patches/commit/3f192301f4cb965d30de1678ade142dd8004c41e))
+
+## [2.2.1](https://github.com/CozyCode890/HoiTruyenChu-patches/compare/v2.2.0...v2.2.1) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* remove the mini player, sleep timer, headphones pause and word highlight ([b1ae700](https://github.com/CozyCode890/HoiTruyenChu-patches/commit/b1ae700948abd08b5040f7a91090cf6980da59a6))
+
 ## [2.2.0](https://github.com/CozyCode890/HoiTruyenChu-patches/compare/v2.1.0...v2.2.0) (2026-11-23)
 
 ### ✨ New Features

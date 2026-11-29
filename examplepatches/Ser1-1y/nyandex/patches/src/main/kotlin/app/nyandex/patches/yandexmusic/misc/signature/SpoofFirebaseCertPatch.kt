@@ -67,6 +67,7 @@ val spoofFirebaseCertPatch = patch(
         "использует Firebase Installations, чтобы переподпись APK не ломала Firebase.",
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
+    category("Обязательные")
 
     execute {
         val match = FirebaseCertificateHeaderFingerprint.match()

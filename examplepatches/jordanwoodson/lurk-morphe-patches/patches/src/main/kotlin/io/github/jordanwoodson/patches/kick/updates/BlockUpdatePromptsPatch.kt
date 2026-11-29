@@ -32,6 +32,7 @@ val blockUpdatePromptsPatch = bytecodePatch(
                 "Never show Kick's update screens. Update by patching a newer version.",
                 Section.INTERFACE,
                 restart = true,
+                keepWhenPaused = true,
             ),
         )
     }

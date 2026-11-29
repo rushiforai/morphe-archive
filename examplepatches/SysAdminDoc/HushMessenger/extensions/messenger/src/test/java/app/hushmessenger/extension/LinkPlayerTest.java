@@ -44,6 +44,7 @@ public class LinkPlayerTest {
         LinkPlayerSheet showing = LinkPlayerSheet.showing;
         if (showing != null) showing.close();
         LinkPlayerSheet.cookies = realJar;
+        LinkPlayerSheet.forgetCheck();
     }
 
     private static void on(boolean play) {
@@ -81,6 +82,7 @@ public class LinkPlayerTest {
         assertEquals(LinkPlayer.TIKTOK, tiktok.platform);
         assertEquals("https://www.tiktok.com/embed/v2/7312345678901234567", tiktok.page);
         assertFalse(tiktok.ownControls);
+        assertFalse("TikTok's embed is the page itself", tiktok.framed);
         assertNull("Only YouTube has a second host to try", tiktok.fallbackPage);
 
         assertEquals("https://www.instagram.com/reel/Cx1y2z3A4b5/embed/", embed("https://www.instagram.com/reel/Cx1y2z3A4b5/").page);
@@ -100,6 +102,10 @@ public class LinkPlayerTest {
         assertEquals(LinkPlayer.FACEBOOK, watch.platform);
         assertTrue(watch.page.startsWith("https://www.facebook.com/plugins/video.php?href="));
         assertTrue(watch.page.endsWith("&show_text=false&autoplay=true"));
+        assertTrue("#246: Facebook's plays in a frame, the way YouTube's does", watch.framed);
+        assertFalse(watch.ownControls);
+        assertFalse(embed("https://www.instagram.com/reel/Cx1y2z3A4b5/").framed);
+        assertTrue(embed("https://youtu.be/dQw4w9WgXcQ").framed);
         assertNotNull(embed("https://www.facebook.com/reel/1234567890"));
         assertNotNull(embed("https://www.facebook.com/somepage/videos/1234567890"));
         assertNotNull(embed("https://www.facebook.com/share/v/aBcDeFg123/"));
@@ -378,6 +384,65 @@ public class LinkPlayerTest {
             LinkPlayerSheet.showing);
         fails(sheet, frame, "https://www.youtube.com/embed/dQw4w9WgXcQ?enablejsapi=1", false);
         assertNull(LinkPlayerSheet.showing);
+    }
+
+    @Test public void facebookPlaysInAFrameOnHushsOwnPageAndTheOtherTwoAreThePage() {
+        // #246: as the page itself, Facebook's video played with sound over a black box on a phone where YouTube's,
+        // in a frame on Hush's page, showed. Now Facebook's goes the same way.
+        LinkPlayerSheet facebook = open("https://www.facebook.com/watch?v=1234567890");
+        org.robolectric.shadows.ShadowWebView.LoadDataWithBaseURL wrapped = shadowOf(facebook.frame).getLastLoadDataWithBaseURL();
+        assertNotNull("Facebook's embed goes in a page of Hush's own", wrapped);
+        assertNull("and isn't loaded as the page itself", shadowOf(facebook.frame).getLastLoadedUrl());
+        assertEquals("https://www.facebook.com", wrapped.baseUrl);
+        assertEquals(LinkPlayerSheet.frameDocument(embed("https://www.facebook.com/watch?v=1234567890").page), wrapped.data);
+        assertTrue(wrapped.data.contains("<iframe "));
+        assertTrue(wrapped.data.contains("plugins/video.php?href="));
+        assertFalse("The frame's page fetches no script", wrapped.data.contains("<script src"));
+
+        LinkPlayerSheet tiktok = open("https://www.tiktok.com/@someone/video/7312345678901234567");
+        assertEquals("https://www.tiktok.com/embed/v2/7312345678901234567", shadowOf(tiktok.frame).getLastLoadedUrl());
+        assertNull(shadowOf(tiktok.frame).getLastLoadDataWithBaseURL());
+    }
+
+    @Test public void theLinkInTheFramesAddressCannotEndItEarly() {
+        String page = "https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Fwatch%3Fv%3D1'onload&x=1";
+        String document = LinkPlayerSheet.frameDocument(page);
+        assertFalse("A quote mark in the shared link stays inside the address", document.contains("1'onload"));
+        assertTrue(document.contains("1&#39;onload&amp;x=1"));
+    }
+
+    @Test public void onFacebookOnlyTheEmbedFrameFailingHandsTheLinkOn() {
+        LinkPlayerSheet sheet = open("https://www.facebook.com/somepage/videos/1234567890");
+        android.webkit.WebView frame = sheet.frame;
+        fails(sheet, frame, "https://www.facebook.com/ajax/bz?__a=1", false);
+        fails(sheet, frame, "https://video-mia5-2.xx.fbcdn.net/o1/v/t2/f2/m412/clip.mp4", false);
+        assertSame("The player's own calls failing leaves the video up", sheet, LinkPlayerSheet.showing);
+        fails(sheet, frame, "https://www.facebook.com/plugins/video.php?href=x", false);
+        assertNull("The embed frame itself failing gives the link back", LinkPlayerSheet.showing);
+    }
+
+    @Test public void aFramedEmbedsVideoIsReadOnceForTheProblemReport() {
+        // #246: Facebook's video was a black box with sound on one phone and fine on another, so the report says how it
+        // went: frames decoded and not drawn, or none decoded.
+        LinkPlayerSheet facebook = open("https://www.facebook.com/watch?v=1234567890");
+        idle(LinkPlayerSheet.CHECK_MS - 500);
+        assertNull("Read only once the video has had time to start", shadowOf(facebook.frame).getLastEvaluatedJavascript());
+        idle(1000);
+        assertEquals("hushVideo()", shadowOf(facebook.frame).getLastEvaluatedJavascript());
+        assertTrue(LinkPlayerSheet.frameDocument("https://www.facebook.com/plugins/video.php?href=x").contains("function hushVideo()"));
+
+        assertEquals("", LinkPlayerSheet.reportLine());
+        facebook.onVideoCheck("null");
+        assertEquals("A frame that answered nothing leaves no line", "", LinkPlayerSheet.reportLine());
+        facebook.onVideoCheck("\"400x225, 3 s in, ready 4, 80 frames, 0 dropped\"");
+        assertEquals("Facebook: 400x225, 3 s in, ready 4, 80 frames, 0 dropped", LinkPlayerSheet.reportLine());
+        facebook.onVideoCheck("\"<b>a chat's words?</b>\\n" + new String(new char[200]).replace((char) 0, (char) 120) + "\"");
+        assertFalse("Only letters, digits, spaces, commas and dots are kept", LinkPlayerSheet.reportLine().matches(".*[^0-9A-Za-z ,.:].*"));
+        assertEquals(80, LinkPlayerSheet.reportLine().length());
+
+        LinkPlayerSheet tiktok = open("https://www.tiktok.com/@someone/video/7312345678901234567");
+        idle(LinkPlayerSheet.CHECK_MS + 500);
+        assertNull("An embed that is the page itself is never read", shadowOf(tiktok.frame).getLastEvaluatedJavascript());
     }
 
     private static void idle(long millis) {

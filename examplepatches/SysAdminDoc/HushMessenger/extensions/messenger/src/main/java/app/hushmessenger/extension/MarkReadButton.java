@@ -106,6 +106,7 @@ public final class MarkReadButton {
      */
     public static void add(List<Object> buttons, Object socket) {
         CallButtons.blank(buttons);
+        FriendButton.blank(buttons);
         CallConfirm.guard(buttons);
         try {
             if (buttons != null && shown()) place(buttons, build(socket));
@@ -119,7 +120,7 @@ public final class MarkReadButton {
      * returns. The button goes in by the same rule as {@link #add}, in a copy; the list comes back as it was otherwise.
      */
     public static List<Object> addTo(List<Object> buttons, Object session, Object thread, Object mig) {
-        buttons = CallButtons.without(buttons);
+        buttons = FriendButton.without(CallButtons.without(buttons));
         CallConfirm.guard(buttons);
         try {
             if (buttons == null || !shown()) return buttons;

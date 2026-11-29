@@ -12,14 +12,16 @@
 <p align="center">
   <a href="https://github.com/jordanwoodson/lurk-morphe-patches/releases/latest"><img src="https://img.shields.io/github/v/release/jordanwoodson/lurk-morphe-patches?label=release&color=39F8AE" alt="Latest release"></a>
   <a href="https://github.com/jordanwoodson/lurk-morphe-patches/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/jordanwoodson/lurk-morphe-patches/release.yml?branch=main&label=build" alt="Build"></a>
+  <a href="https://github.com/jordanwoodson/lurk-morphe-patches/releases"><img src="https://img.shields.io/github/downloads/jordanwoodson/lurk-morphe-patches/total?label=downloads&color=39F8AE" alt="Downloads"></a>
+  <a href="https://github.com/jordanwoodson/lurk-morphe-patches/stargazers"><img src="https://img.shields.io/github/stars/jordanwoodson/lurk-morphe-patches?label=stars&color=39F8AE" alt="GitHub stars"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
 </p>
 
 <p align="center">
+  <a href="#screenshots">Screenshots</a> &nbsp;•&nbsp;
   <a href="#install">Install</a> &nbsp;•&nbsp;
   <a href="#lurk-settings">Lurk settings</a> &nbsp;•&nbsp;
   <a href="#patches">Patches</a> &nbsp;•&nbsp;
-  <a href="#screenshots">Screenshots</a> &nbsp;•&nbsp;
   <a href="#faq">FAQ</a> &nbsp;•&nbsp;
   <a href="#reporting-problems">Reporting problems</a> &nbsp;•&nbsp;
   <a href="#contributing">Contributing</a>
@@ -36,8 +38,9 @@ What Lurk does that other Morphe patch bundles don't (as of October 2026):
   stream, *Avoid stitched ads* plays the stream from an ad-free picture-by-picture session, at 360p at
   most, until the break is over, then goes back to your quality. When no such session is available,
   *Mute stitched ads* mutes the break and covers it.
-- **Kick, with 26 patches**: its analytics off, 7TV emotes in chat and the emote picker, background
-  audio, a sleep timer, a quieter chat and Home. Other bundles go no further than a Kick theme.
+- **Kick, patched throughout** (the [list below](#patches) has every patch): its analytics off, 7TV
+  emotes in chat and the emote picker, background audio, a sleep timer, a quieter chat and Home. Other
+  bundles go no further than a Kick theme.
 - **Rumble Premium and ad blocking.** *Unlock Premium* turns on Rumble's local premium state (ad-free
   playback, no upsells) once you sign in; *Block ads* stops the app requesting ads, signed in or not.
 - **Switches in the app.** Every patch that changes how an app behaves has its own setting on a Lurk
@@ -46,6 +49,19 @@ What Lurk does that other Morphe patch bundles don't (as of October 2026):
 Each patch's description says what it does and what it doesn't, and the [app pages](docs/README.md)
 say what each one sends where. Lurk has no connection to Twitch, Kick, Rumble or the Morphe
 project. The name "Morphe" is used only to say what the patches are for (see [NOTICE](NOTICE)).
+
+If Lurk is useful to you, [star this page](https://github.com/jordanwoodson/lurk-morphe-patches/stargazers): most people get Lurk through
+Manager and never come here, and stars are how others find it.
+
+## Screenshots
+
+The Lurk settings screen in patched Twitch, Kick and Rumble:
+
+<p align="center">
+  <img src="assets/screenshots/twitch-settings.png" width="240" alt="The Lurk settings screen in patched Twitch">
+  <img src="assets/screenshots/kick-settings.png" width="240" alt="The Lurk settings screen in patched Kick">
+  <img src="assets/screenshots/rumble-settings.png" width="240" alt="The Lurk settings screen in patched Rumble">
+</p>
 
 ## Install
 
@@ -59,12 +75,14 @@ project. The name "Morphe" is used only to say what the patches are for (see [NO
 Lurk is tested on these APKMirror variants. Other variants of the same version may fail to patch or
 to install, so take these:
 
-- **Twitch 32.1.0**: the universal bundle (arm64-v8a, armeabi-v7a, x86 and x86_64), Android 12L+, on the
-  [32.1.0 release page](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-1-0-release/).
-- **Kick 40.35.4**: the bundle with all four architectures (arm64-v8a, armeabi-v7a, x86_64, x86), Android 12+, on the
-  [40.35.4 release page](https://www.apkmirror.com/apk/kick-live-streaming/kick-live-streaming/kick-live-streaming-40-35-4-release/).
-- **Rumble 3.22.0**: the universal bundle (all four architectures, 120-640dpi, Android 8.0+) on the
-  [3.22.0 release page](https://www.apkmirror.com/apk/rumble-inc/rumble/rumble-stream-watch-videos-3-22-0-release/).
+- **Twitch 32.2.0**: the bundle with arm64-v8a, x86_64 and x86, Android 12L+, on the
+  [32.2.0 release page](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-2-0-release/).
+- **Kick 40.35.7**: the bundle with all four architectures (arm64-v8a, armeabi-v7a, x86_64, x86), Android 12+, on the
+  [40.35.7 release page](https://www.apkmirror.com/apk/kick-live-streaming/kick-live-streaming/kick-live-streaming-40-35-7-release/).
+- **Rumble 3.24.0**: the universal bundle (all four architectures, 120-640dpi, Android 8.0+) on the
+  [3.24.0 release page](https://www.apkmirror.com/apk/rumble-inc/rumble/rumble-stream-watch-videos-3-24-0-release/).
+  Manager's download button doesn't find 3.24.0 yet: download the bundle from that page yourself and pick the
+  file in Manager.
 
 > [!IMPORTANT]
 > **Keep your signing key.** Manager signs every app it patches with a key it creates on first use,
@@ -98,9 +116,10 @@ patching again. Ways in:
 The screen has:
 
 - **Search** across every setting, with switches you can flip right in the results.
-- **Pause Lurk**: every switch off from the next start, to see whether Lurk causes a problem. Your
-  settings are kept, and lockout protection (Block update prompts, Kick's Lurk row) stays on. If
-  the app stops three times in a row within a minute of starting, Lurk pauses itself and says so
+- **Pause Lurk**: every switch off and every choice back to the app's own from the next start, to
+  see whether Lurk causes a problem. Your settings are kept, and lockout protection (Block update
+  prompts, Kick's Lurk row) and the App icon stay as they are. If the app stops three times in a
+  row within a minute of starting, Lurk pauses itself and says so when you open the app next, and
   on the screen.
 - **Restart** bar: settings the app reads at startup (Kick's and Twitch's JavaScript ones, for
   example) apply after a restart, which the bar at the top does for you.
@@ -109,6 +128,7 @@ The screen has:
 - **Report a problem**: opens the GitHub bug report with the app, its version, the Lurk version and
   which switches are on filled in. Nothing is sent until you submit it; word and user lists are
   never included.
+- **Star Lurk on GitHub**: opens this page in your browser. Nothing is sent or asked; it is only a link.
 - **Debug logging** (Advanced, off by default): detailed lines for bug reports, read with
   `adb logcat -s lurk`.
 
@@ -156,14 +176,14 @@ switch that starts off; the full list says which, and where to turn it on.
 | Hide Shorts *(off)* | Removes Shorts from the bottom bar, Home, My Feed, channels, categories and search. Shorts links still open. |
 
 <!-- PATCHES_START -->
-> **[v1.21.0](https://github.com/jordanwoodson/lurk-morphe-patches/releases/tag/v1.21.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;143 patches total
+> **[v1.23.0](https://github.com/jordanwoodson/lurk-morphe-patches/releases/tag/v1.23.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;147 patches total
 <details>
 <summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt="">&nbsp;&nbsp;<b>Kick</b>&nbsp;&nbsp;•&nbsp;&nbsp;40 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 40.35.4 |
+| 40.35.7 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -189,7 +209,7 @@ switch that starts off; the full list says which, and where to turn it on.
 | Hide Clips | Hides Clips tabs in Browse, channels and categories, and the popular-clips row on channels. Shared clip links still open. Starts off. Turn it on in Lurk settings > Interface. Like every patch that changes Kick's JavaScript, it turns off Kick's over-the-air JavaScript updates, so Kick's code fixes arrive only when you patch a newer version. |  |
 | Hide Home sections | Hides the featured carousel, recommended streams and categories rows on Home, each with its own switch. Starts off. Turn them on in Lurk settings > Interface. Like every patch that changes Kick's JavaScript, it turns off Kick's over-the-air JavaScript updates, so Kick's code fixes arrive only when you patch a newer version. |  |
 | Hide KICKs tipping | Hides the chat gift-shop button, KICKs purchase button and leaderboard tipping prompt. Received gifts still show. Starts off. Turn it on in Lurk settings > Interface. Like every patch that changes Kick's JavaScript, it turns off Kick's over-the-air JavaScript updates, so Kick's code fixes arrive only when you patch a newer version. |  |
-| Hide chat highlights | Hides pinned messages, polls and predictions, goals, sub and gift messages, host messages, reward redemptions, event and drops banners, pinned KICKs gifts and celebration prompts, each with its own switch. Other chat messages are unchanged. The sub, gift, host and reward lines inside chat are found by the class names of Kick's chat web page, which Kick can change at any time; those switches then stop hiding the lines until Lurk is updated. Starts off. Turn them on in Lurk settings > Interface. Like every patch that changes Kick's JavaScript, it turns off Kick's over-the-air JavaScript updates, so Kick's code fixes arrive only when you patch a newer version. |  |
+| Hide chat highlights | Hides pinned messages, polls and predictions, goals, sub and gift messages, host messages, reward redemptions, event and drops banners, pinned KICKs gifts, celebration prompts and the gift leaderboard line, each with its own switch. Other chat messages are unchanged. The sub, gift, host and reward lines inside chat are found by the class names of Kick's chat web page, which Kick can change at any time; those switches then stop hiding the lines until Lurk is updated. Starts off. Turn them on in Lurk settings > Interface. Like every patch that changes Kick's JavaScript, it turns off Kick's over-the-air JavaScript updates, so Kick's code fixes arrive only when you patch a newer version. |  |
 | Hide mature-content warning | Skips Kick's "18+ Mature Content Warning" on mature streams when you're signed out, as if you had tapped "I am 18+". Signed in, Kick goes by your account's own age and this changes nothing; age checks Kick runs where the law requires them aren't touched. Starts off. Turn it on in Lurk settings > Interface. Like every patch that changes Kick's JavaScript, it turns off Kick's over-the-air JavaScript updates, so Kick's code fixes arrive only when you patch a newer version. |  |
 | Hide rating prompt | Stops Kick from asking you to rate the app. On by default. Turn it off in Lurk settings > Interface. Like every patch that changes Kick's JavaScript, it turns off Kick's over-the-air JavaScript updates, so Kick's code fixes arrive only when you patch a newer version. |  |
 | Hide subscription upsells | Hides channel Subscribe and Gift a Sub buttons and the leaderboard gift-subscription prompt. Keeps the existing subscribed indicator. Starts off. Turn it on in Lurk settings > Interface. Like every patch that changes Kick's JavaScript, it turns off Kick's over-the-air JavaScript updates, so Kick's code fixes arrive only when you patch a newer version. |  |
@@ -206,18 +226,18 @@ switch that starts off; the full list says which, and where to turn it on.
 | Show video stats | Shows a small panel in the corner of the player with what Kick's video player reports, refreshed every second: latency to the broadcaster, bitrate and the network estimate, buffer, dropped frames, quality and codecs. The numbers come from the player on your phone; nothing is sent anywhere, and the panel never takes a tap. Starts off. Turn it on in Lurk settings > Playback. |  |
 | Sleep timer | Pauses playback a chosen time after it last started or resumed, including background audio. Starts off. Choose a time in Lurk settings > Playback. |  |
 | Stay on channel when it hosts | When the channel you're watching hosts another one, Kick's host dialog waits for you instead of switching when its countdown ends: Watch now still switches, Cancel stays. Starts off. Turn it on in Lurk settings > Interface. Like every patch that changes Kick's JavaScript, it turns off Kick's over-the-air JavaScript updates, so Kick's code fixes arrive only when you patch a newer version. |  |
-| Third-party badges | Adds a switch that shows the 7TV badge each chatter chose next to their name in chat. Off until turned on in Lurk settings. It keeps a connection to 7TV's event service (events.7tv.io) while a channel's chat is open, which tells 7TV the channel (its owner's Kick user ID), as the 7TV emotes switch does, and nothing about you or the chatters you see; 7TV sends the badges of that channel's chatters and their images come from cdn.7tv.app. FrankerFaceZ, Chatterino and pronouns.alejo.io only know Twitch accounts, so Kick has no switches for them. |  |
+| Third-party badges | Adds a switch that shows the 7TV badge each chatter chose next to their name in chat. It keeps a connection to 7TV's event service (events.7tv.io) while a channel's chat is open, which tells 7TV the channel (its owner's Kick user ID), as the 7TV emotes switch does, and nothing about you or the chatters you see; 7TV sends the badges of that channel's chatters and their images come from cdn.7tv.app. FrankerFaceZ, Chatterino and pronouns.alejo.io only know Twitch accounts, so Kick has no switches for them. Starts off. Turn it on in Lurk settings > Chat. |  |
 | Third-party emotes | Adds optional 7TV emotes to chat, the native picker and autocomplete, with zero-width layers and live set updates. Sends the channel owner's Kick user ID to 7tv.io, asks again every 5 minutes while the chat is open, keeps a websocket to events.7tv.io open for the channel's emote sets and loads images from cdn.7tv.app, so 7TV can see which channels you watch and for how long. Starts off. Turn it on in Lurk settings > Chat. Like every patch that changes Kick's JavaScript, it turns off Kick's over-the-air JavaScript updates, so Kick's code fixes arrive only when you patch a newer version. |  |
 
 </details>
 
 <details>
-<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt="">&nbsp;&nbsp;<b>Rumble</b>&nbsp;&nbsp;•&nbsp;&nbsp;43 patches</summary>
+<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt="">&nbsp;&nbsp;<b>Rumble</b>&nbsp;&nbsp;•&nbsp;&nbsp;44 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 3.22.0 |
+| 3.24.0 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -231,7 +251,7 @@ switch that starts off; the full list says which, and where to turn it on.
 | Change app name | Changes the name shown under Rumble's launcher icon and in Android's settings. | • App name |
 | Chat keywords | Highlights live chat messages that mention you or contain your highlight words with a tinted background, optionally with a vibration, and hides messages with blocked words or from blocked users. Mentions are on by default; the word and user lists start empty. On by default. Turn it off in Lurk settings > Chat. |  |
 | Chat timestamps | Shows the time each live chat message was sent in front of the sender's name. On by default. Turn it off in Lurk settings > Chat. |  |
-| Clean share links | Removes everything after the ? from Rumble links before they are shared, so tracking tags such as e9s (where you found the video) can't go out with them. Rumble 3.22.0 shares clean links; this keeps them clean if the server starts adding tags. |  |
+| Clean share links | Removes everything after the ? from Rumble links before they are shared, so tracking tags such as e9s (where you found the video) can't go out with them. Rumble 3.24.0 shares clean links; this keeps them clean if the server starts adding tags. |  |
 | Clone app | Installs Rumble under another package name, so it sits alongside the original app with its own sign-in and settings. Use "Change app name" to tell the two apart in the launcher. | • Package name |
 | Default playback speed | Starts videos at a chosen playback speed instead of 1x, until you pick another speed in the player. Live streams without rewind still play at 1x. Starts off (1x). Choose a speed in Lurk settings > Playback. |  |
 | Default startup tab | Opens Rumble on Home or My Feed every time, instead of the one you last chose. Starts off. Choose a tab in Lurk settings > Interface. |  |
@@ -265,22 +285,23 @@ switch that starts off; the full list says which, and where to turn it on.
 | Show video stats | Shows a small panel in the corner of the player with what Rumble's video player reports, refreshed every second: bitrate and the network estimate, buffer, dropped frames, resolution, frame rate and codecs, and for live streams that carry wall-clock times the delay behind the broadcast. The numbers come from the player on your phone; nothing is sent anywhere, and the panel never takes a tap. Starts off. Turn it on in Lurk settings > Playback. |  |
 | Sleep timer | Pauses playback a chosen time after it last started or resumed, including background play and picture-in-picture. Starts off. Choose a time in Lurk settings > Playback. |  |
 | Unlock Premium | Turns on Rumble's local premium state once you sign in (or sign out and in again): the app then treats you as a Premium member, which skips its ad requests and Premium upsells. Rumble's server still decides premium-only videos, live gates, downloads and premium comments, and may refuse them. |  |
+| Video info while paused | While a TV remote has the video paused (Remote control), shows the video's title, channel, position and length with a progress line over the bottom of the video, until it plays again. Rumble's own controls only come up after a touch. Starts off. Turn it on in Lurk settings > Playback. |  |
 
 </details>
 
 <details>
-<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt="">&nbsp;&nbsp;<b>Twitch</b>&nbsp;&nbsp;•&nbsp;&nbsp;60 patches</summary>
+<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt="">&nbsp;&nbsp;<b>Twitch</b>&nbsp;&nbsp;•&nbsp;&nbsp;63 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 32.1.0 |
+| 32.2.0 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | AMOLED black | Turns the dark theme's greys black on screens drawn with Android views: the window and navigation bar, Home, Browse and channel pages, the theatre and chat, whose backgrounds are repainted after each layout. Screens Twitch draws with Compose (parts of settings, the emote picker and some sheets) and pop-up sheets keep their dark grey. Only in Twitch's dark mode. Applies after a restart. Starts off. Turn it on in Lurk settings > Interface. |  |
-| Anonymous chat | Adds a switch that reads chat as an anonymous guest, the way Twitch does when signed out, while the rest of the app stays signed in, so you aren't listed among a channel's chatters. Sending chat messages is disabled while it's on. Off by default; applies after a restart. |  |
+| Anonymous chat | Adds a switch that reads chat as an anonymous guest, the way Twitch does when signed out, while the rest of the app stays signed in, so you aren't listed among a channel's chatters. Sending chat messages is disabled while it's on. The switch applies after a restart. Starts off. Turn it on in Lurk settings > Chat. |  |
 | Auto-claim Drops | Adds a switch that claims a Drop for your account as soon as Twitch's drops notification in a channel shows it as claimable, by pressing that notification's Claim button for you: the same claim request and the same "claim" analytics event a tap sends (Disable analytics blocks the event). Each drop is claimed once per app start. Needs a signed-in account and the notification, which shows while you watch a channel with Drops; drops earned elsewhere stay in your inventory. Time-based Drops progress from the watch-time event Disable analytics blocks, so while this is on that one event still goes; every other analytics event stays blocked. Checked against Twitch's code on Android's runtime, not yet with a real account. Starts off. Turn it on in Lurk settings > Chat. |  |
 | Auto-claim channel points | Adds a switch that claims the channel points bonus for your account as soon as its chest appears in a channel's chat, with the same request as tapping the chest. Each bonus is claimed once. Needs a signed-in account. Twitch only offers points and the chest for watch time it is told about, so while Disable analytics is on, this also lets its minute-watched event through; every other analytics event stays blocked. The claim leaves out the chat mode a tap sends, which Twitch only adds to its analytics event. Starts off. Turn it on in Lurk settings > Chat. |  |
 | Avoid stitched ads | While Twitch's server stitches an ad break into a live stream, plays the stream instead from a picture-by-picture session, the kind Twitch itself shows during breaks, which gets no ads: at 360p at most, with sound, then back to the stream's own session and quality when the break is over. The player doesn't reload. The playback token for that session is requested without your account. If a break runs past 4 minutes or the stream's own playlist stops answering, the stream comes back on a new session instead; when your own token has under a minute left, that session's token is also requested without your account, and the rest of the stream plays as a signed-out viewer's (how that affects subscriber ad exemption, minutes watched and Drops is untested). When no picture-by-picture session can be had, the break plays, and Mute stitched ads still mutes and covers it. Native and React Native players; streams started while it's off are left alone, and turning it off during a break lets that break finish on picture-by-picture first. Does nothing for streams loaded through Playlist proxy. |  |
@@ -292,13 +313,14 @@ switch that starts off; the full list says which, and where to turn it on.
 | Change app name | Changes the name shown under Twitch's launcher icon and in Android's settings. | • App name |
 | Chat appearance | Adds chat look settings: text, emote and badge size, message spacing, alternating row backgrounds, plain /me messages, and the width and background opacity of the landscape chat panel. Each keeps Twitch's look until changed in Lurk settings. Native live chat, chat history and VOD chat replay; React Native chat gets the text size, row backgrounds, /me style and landscape panel only. |  |
 | Chat keywords | Highlights chat messages that mention you, contain your highlight words or come from users or roles you pick with a tinted background, optionally with a vibration, and hides messages with blocked words or from blocked users. Mentions are on by default; the word and user lists start empty and are set in Lurk settings. Native and React Native live chat and history, plus native VOD chat replay. |  |
-| Chat overlay | Adds a switch that scrolls live chat messages right to left across the top of the video in landscape (danmaku), as plain white text with the sender's name. Off until turned on in Lurk settings, with choices for speed and number of lines. Native live channels only: not React Native chat, VODs or chat replay. The overlay never takes touches. |  |
+| Chat overlay | Adds a switch that scrolls live chat messages right to left across the top of the video in landscape (danmaku), as plain white text with the sender's name, with choices for speed and number of lines. Native live channels only: not React Native chat, VODs or chat replay. The overlay never takes touches. Starts off. Turn it on in Lurk settings > Chat. |  |
 | Chat timestamps | Shows the time each live chat message was sent in front of it, the way Twitch already shows it on chat history, in 24-hour or 12-hour format. Whispers are unchanged. |  |
 | Clean share links | Removes known Twitch attribution and campaign parameters from shared links and copied share text. Keeps timestamps, clip IDs, unknown parameters and fragments. Covers native and React Native sharing. |  |
 | Clip download | Adds "Download clip" to the menu (⋮) of a clip in Twitch's clips feed, where clip links open. It asks gql.twitch.tv for the clip's video addresses and signed access token with the app's Client-ID only (no account), and Android's download manager saves the best quality as an MP4 in Downloads/Twitch. Starts off. Turn it on in Lurk settings > Playback. |  |
 | Clone app | Installs Twitch under another package name alongside the original, with separate sign-in and settings. Amazon sign-in and verified app links may not work after re-signing. | • Package name |
 | Compact chat | Adds switches that leave chatters' badges out of native chat lines (Twitch's and third-party ones) and show emotes as their text, so no emote images load. Native live chat, chat history and VOD chat replay; React Native chat is unchanged. Starts off. Turn it on in Lurk settings > Chat. |  |
-| Default startup tab | Adds a choice of the screen Twitch opens on instead of Home: Browse, Following or Activity. Links and notifications still open what they point to. |  |
+| Compact stream info | Makes the bar under the native player in landscape (channel name, title and category, with the Follow and Subscribe buttons below) smaller: the buttons move up beside the text, and the category line can be left out. Portrait is unchanged. Starts off. Turn it on in Lurk settings > Interface. |  |
+| Default startup tab | Adds a choice of the screen Twitch opens on instead of Home: Browse, Following or Activity. Links and notifications still open what they point to. Starts on Home. Choose another in Lurk settings > Interface. |  |
 | Default video quality | Starts playback at the selected rendition when available, with Source as the default. Saved player choices, including Auto, take priority. Unavailable renditions use Twitch's fallback. A lower rendition for metered networks (mobile data, or Wi-Fi marked as metered) can be chosen in Lurk settings > Playback > On mobile data; it's the same as on Wi-Fi until then. | • Default rendition |
 | Disable analytics | Stops Twitch's native and React Native Spade event uploads, denies local analytics SDK consent, enables Branch's limited tracking mode, blocks Crashlytics uploads, Nielsen audience pings and Sprig surveys, and prevents Sentry initialization. Twitch's in-app web pages (Create Clip, Report, Sign up) get an empty local answer for their requests to Sentry, Sprig, comScore and Nielsen; their Spade events go through Twitch's GraphQL API like the page's other requests and still go out. Keep watch time (on by default) still sends the minute-watched event that earns channel points and watch streaks and progresses Drops; with it off, those stop unless Auto-claim channel points or Auto-claim Drops is on. Restart Twitch after changing this setting. Playback requests still run. |  |
 | Disable autoplay | Stops the next recommended video and React Native feed clip from playing automatically, and defaults feed previews to Never. Manual Play and saved feed preview choices keep working. | • Feed previews<br>• Next video |
@@ -308,23 +330,25 @@ switch that starts off; the full list says which, and where to turn it on.
 | Fix notifications | Lets the patched app register for push notifications. Firebase only accepts Twitch's original package name and signing certificate, and refuses the re-signed app, so its registration requests send the original ones, which are what unpatched Twitch sends. Registration was checked; delivering a notification needs an account and wasn't. On by default; the switch is in Lurk settings > Interface and applies after a restart. |  |
 | Fix stuck start screen | Opens Twitch when its start screen is still waiting after 5 seconds. Twitch waits for Branch's link lookup before it routes, and when that never answers, it stays on a blank start screen until it's closed, unpatched Twitch included. On by default; the switch is in Lurk settings > Interface. |  |
 | Fix web page errors | Keeps Twitch's in-app web pages (Create Clip, Report, Sign up and others) open when a request they make to another site fails its certificate check, as it does behind an HTTPS-filtering ad blocker, VPN or DNS block page. Twitch closes the whole page on any such error (Create Clip: "There was an error, please try again later"), unpatched Twitch included. The failed request stays blocked; errors on the page's own site still close it. On by default; the switch is in Lurk settings > Interface. |  |
-| Force ExoPlayer | Adds a switch that plays live channels and videos with the ExoPlayer backend Twitch still ships instead of Amazon IVS. Off until turned on in Lurk settings. Clips, encrypted streams and React Native players stay on IVS. Lurk patches that hook IVS, such as Normal latency, Mute stitched ads and Show video stats, don't act on ExoPlayer. |  |
+| Force ExoPlayer | Adds a switch that plays live channels and videos with the ExoPlayer backend Twitch still ships instead of Amazon IVS. Clips, encrypted streams and React Native players stay on IVS. Lurk patches that hook IVS, such as Normal latency, Mute stitched ads and Show video stats, don't act on ExoPlayer. Starts off. Turn it on in Lurk settings > Playback. |  |
 | Force landscape | Turns the screen to landscape when a live stream or video opens in Twitch's native theatre, and back to the orientation the app had when the theatre closes. Twitch's rotate button still switches to portrait. Home's feed previews don't rotate. Starts off. Turn it on in Lurk settings > Playback. |  |
 | Hide Bits tipping | Hides chat Bits buttons, Bits purchase cards, the cheering tray and one-tap Bits controls. Keeps normal chat and Bits messages sent by other viewers. |  |
 | Hide Clips | Hides the Clips discovery tab and clip shelves such as "Clips for you" on Home, and the Clips tab on native channel profiles. Keep Clips on channel pages, a second switch, leaves the channel tab. Shared clip links still open. |  |
 | Hide Home sections | Hides Stories on Home and, each with its own switch, the Continue watching, offline channels and recommended channels sections of Following, the recent streams shelf of the Live tab and the Live tab itself. |  |
+| Hide chat header and input | Adds a switch that hides the "Chat" header above the chat column in landscape and a choice that hides the message input under chat, in landscape or always, so chat only shows messages. Native live chat. Twitch's layout stays until changed in Lurk settings > Chat. |  |
 | Hide chat highlights | Hides the Hype Train, Bits and gift leaderboards, other viewers' sub and gift messages and gift banners, pinned cheers and watch-streak pop-ups, each with its own switch. Celebrations and the extension icons above chat can be hidden too. Other chat messages are unchanged. |  |
 | Hide content label | Hides the "Intended for certain audiences" label at the top of the player on streams with content labels. It doesn't skip the content warning; Hide mature content warning does that. Starts off. Turn it on in Lurk settings > Interface. |  |
-| Hide mature content warning | Skips the content warning on streams, videos and clips with mature content labels, as if you had chosen Start Watching. Age, region, guardian and account restrictions still apply. Off by default. |  |
-| Hide player buttons | Hides the player's Clip, Cast and Share buttons and the pop-up after a landscape chat mode change, each with its own switch. Cast stays visible by default. Other ways to clip and share, such as the channel page, are unchanged. |  |
+| Hide mature content warning | Skips the content warning on streams, videos and clips with mature content labels, as if you had chosen Start Watching. Age, region, guardian and account restrictions still apply. Not selected by default; once included, its switch starts off. Turn it on in Lurk settings > Interface. |  |
+| Hide player buttons | Hides the player's Clip, Cast and Share buttons, the landscape chat mode button and the pop-up after a chat mode change, each with its own switch. Cast and the chat mode button stay visible by default. Other ways to clip and share, such as the channel page, are unchanged. |  |
 | Hide subscription upsells | Hides Subscribe, Gift a Sub and Upgrade prompts (in chat, under the stream title and on channel pages), Turbo promotions such as Try Ad-Free on your channel page, and the native Turbo signup/startup offer. Keeps the existing subscribed indicator and legitimate account entitlements. |  |
 | Highlight first-time chatters | Tints a chatter's first message in a channel in native live chat, using the first-msg tag Twitch's chat server puts on it. Chat history, VOD replay and React Native chat carry no such tag. Starts off. Turn it on in Lurk settings > Chat. |  |
+| Hold to delete in emote picker | Adds a switch that makes the emote picker's backspace button keep deleting while it is held, as a keyboard's does, instead of one character per tap. Starts off. Turn it on in Lurk settings > Chat. |  |
 | Keep Drops banner | Keeps Twitch's "Twitch Drops" banner above chat in the native player for as long as you watch a channel with Drops, the way the React Native player keeps its Drops card, instead of removing it after a minute. Expand it for the campaign and its end date, then View Details for each Drop and how to earn it, or Dismiss to remove it. Twitch shows Drops only to a signed-in account. Starts on; turn it off in Lurk settings > Chat. |  |
 | Latency badge | Shows how far a live stream plays behind the broadcast on Twitch's native player in the theatre, read from the player itself once a second (the latency the stats panel reports). Tapping it reloads the stream through Twitch's own Retry, a new access token and playlist that start at the live edge: the native player has no seek to live. After a switch between channels the player can lose its measure until the stream reloads; the badge then shows Twitch's own delay behind the broadcast from the stream's timing tags, and reads ? s only until the first tag arrives. Feed previews, videos and clips show nothing. Starts off. Turn it on in Lurk settings > Playback. |  |
 | Lurk icon | Replaces Twitch's launcher icon with Lurk artwork, including Android's themed icon. Lurk settings > Interface > App icon switches back to Twitch's own icon without patching again (not on a root mount install). |  |
 | Mute stitched ads | While an ad break that Twitch's server stitched into a stream plays, mutes the player and covers the video with black, then restores both when the stream returns. Works in the native and React Native players. The ad still plays and the break isn't shorter. |  |
 | Navigation bar position | Adds a choice that moves Twitch's bottom navigation bar to the top of the screen and/or hides its labels, leaving only the icons, and switches that hide its Create, Browse and Activity buttons. Twitch's own layout stays until another choice is made in Lurk settings. |  |
-| Normal latency | Adds a setting that turns off the player's low-latency mode for live streams: a few seconds more delay to the broadcaster, for fewer rebuffers on a weak connection. Off until turned on in Lurk settings. |  |
+| Normal latency | Adds a setting that turns off the player's low-latency mode for live streams: a few seconds more delay to the broadcaster, for fewer rebuffers on a weak connection. Starts off. Turn it on in Lurk settings > Playback. |  |
 | Player gestures | Sets the skip interval of the video (VOD) rewind and forward buttons and the media notification, and adds brightness (left) and volume (right) swipes on the video in landscape. Twitch's -10/+30 seconds stay until you choose another interval in Lurk settings; swipes start off. |  |
 | Playlist proxy | Sends live stream playlist requests to a proxy server you set in this patch's options or later in Lurk settings, for example one that returns playlists without stitched ads. The proxy sees which channel you watch and when. With {channel}, only the lowercase channel name is forwarded; the original signed query is omitted. Without {channel}, the proxy gets the full request, including your signed playback token, which identifies your account. The token is in the request's address (its query, or with {url} the whole Twitch URL), so the proxy's access logs can keep it. The proxy decides what the player plays and can add segments of its own: only use a proxy you trust. An http:// proxy gets an exception from Twitch's HTTPS-only rule for its host alone, and the request travels unencrypted; a URL typed in Lurk settings must be https:// or use that host. Does nothing while no proxy URL is set; with one set in the options, the patch's switch starts on (Lurk settings > Playback). Videos and clips are not proxied. Avoid stitched ads leaves proxied streams alone: the proxy decides what their playlists hold. | • Proxy URL |
 | Refresh stream | Long-press the player's settings gear, or the middle of the video, to reload a stuck stream through Twitch's own Retry: a new access token and playlist for live streams, the same position for videos. Covers Twitch's native players. |  |
@@ -333,8 +357,8 @@ switch that starts off; the full list says which, and where to turn it on.
 | Show exact counts | Shows viewer and follower counts in full, such as 24,213 viewers instead of 24.2K, wherever Twitch's own screens write them. The signed-in Home feed, which is React Native, keeps its short counts. Starts off. Turn it on in Lurk settings > Interface. |  |
 | Show video stats | Adds the video stats button Twitch shows only to its staff to the native player: latency to the broadcaster, bitrate, buffer, dropped frames, codecs and server, and for live streams the stream's uptime, from the stream age Twitch's playlist already carries. Everything shown is local to the player. |  |
 | Sleep timer | Pauses playback a chosen time after it last started or resumed, through Twitch's own pause for native, portal and React Native players, and says so in a short notice. Choose the time in Lurk settings or in the player's settings sheet (the gear), which gets a Sleep timer row under Background audio; it is off until then. |  |
-| Tablet layout | Adds a switch that makes Twitch treat the phone as a tablet: Home and the player rotate, the player shows chat beside the video in landscape, and a navigation rail on the left replaces the bottom bar in landscape (and in portrait too with a second switch). Off until turned on in Lurk settings; applies after a restart. |  |
-| Third-party badges | Adds switches that show FrankerFaceZ, Chatterino and 7TV badges and pronouns.alejo.io pronouns next to chatters' names in native and React Native chat. Each switch is off until turned on in Lurk settings. The FrankerFaceZ and Chatterino switches download that service's public list of all badge holders (api.frankerfacez.com, api.chatterino.com) about once an hour and check it on the phone, then load each badge's image from the https address the list names (FrankerFaceZ: cdn.frankerfacez.com; Chatterino: currently fourtf.com, but any host its list gives). The 7TV switch keeps a connection to 7TV's event service (events.7tv.io) while a channel's chat is open, which tells 7TV the channel, as the 7TV emotes switch does, and nothing about you or the chatters you see; 7TV sends the badges of that channel's chatters and their images come from cdn.7tv.app. The pronouns switch sends the username of each chatter whose message you see to pronouns.alejo.io. |  |
+| Tablet layout | Adds a switch that makes Twitch treat the phone as a tablet: Home and the player rotate, the player shows chat beside the video in landscape, and a navigation rail on the left replaces the bottom bar in landscape (and in portrait too with a second switch). Applies after a restart. Starts off. Turn it on in Lurk settings > Interface. |  |
+| Third-party badges | Adds switches that show FrankerFaceZ, Chatterino and 7TV badges and pronouns.alejo.io pronouns next to chatters' names in native and React Native chat. The FrankerFaceZ and Chatterino switches download that service's public list of all badge holders (api.frankerfacez.com, api.chatterino.com) about once an hour and check it on the phone, then load each badge's image from the https address the list names (FrankerFaceZ: cdn.frankerfacez.com; Chatterino: currently fourtf.com, but any host its list gives). The 7TV switch keeps a connection to 7TV's event service (events.7tv.io) while a channel's chat is open, which tells 7TV the channel, as the 7TV emotes switch does, and nothing about you or the chatters you see; 7TV sends the badges of that channel's chatters and their images come from cdn.7tv.app. The pronouns switch sends the username of each chatter whose message you see to pronouns.alejo.io. Starts off. Turn them on in Lurk settings > Chat. |  |
 | Third-party emotes | Adds switches that show 7TV, BetterTTV and FrankerFaceZ emotes in chat, Twitch's chat history and VOD chat replay. When on, each sends the ID of the channel you watch to that service (7tv.io, api.betterttv.net, api.frankerfacez.com) for its emote lists and loads the emote images from its CDN; while api.frankerfacez.com doesn't answer, FrankerFaceZ's lists and images come from BetterTTV's copy of them (api.betterttv.net, cdn.betterttv.net). "Emotes in the picker" also lists them in the emote picker, one section per service, and in autocomplete after ':', from the same lists; that part was checked with Twitch's own picker and autocomplete code on Android's runtime, not in the app, which needs an account to open the picker. "Autocomplete without ':'" suggests emotes (Twitch's and these) for a plain word of three letters or more, checked the same way. "Favorite emotes" adds a Favorites section to the picker: long-press an emote to add it, long-press a favorite to remove it; kept on the phone, checked the same way. Starts off. Turn it on in Lurk settings > Chat. |  |
 | Use native player | Always opens live channels in Twitch's native player, never the React Native "Ultralight" player a server experiment can switch some users to. Most Lurk playback, chat and ad patches hook the native player. |  |
 | VOD chapters | Adds a Chapters button to the native video (VOD) player that lists the stream's game and category changes and jumps to one through Twitch's own seek. The list comes from Twitch's public data: one request to gql.twitch.tv per video the native player loads, feed previews included, with the app's client ID and without your account. On by default; the switch is in Lurk settings > Playback. |  |
@@ -343,16 +367,6 @@ switch that starts off; the full list says which, and where to turn it on.
 </details>
 
 <!-- PATCHES_END -->
-
-## Screenshots
-
-The Lurk settings screen in patched Twitch, Kick and Rumble:
-
-<p align="center">
-  <img src="assets/screenshots/twitch-settings.png" width="240" alt="The Lurk settings screen in patched Twitch">
-  <img src="assets/screenshots/kick-settings.png" width="240" alt="The Lurk settings screen in patched Kick">
-  <img src="assets/screenshots/rumble-settings.png" width="240" alt="The Lurk settings screen in patched Rumble">
-</p>
 
 ## FAQ
 
@@ -404,6 +418,14 @@ nothing there, nor does the App icon choice, and the long-press and App info way
 missing. The Lurk row inside the app still opens the settings screen, with export and import through the
 clipboard.
 
+**Why can't I sign in with Google?**
+Patching re-signs the app, and Google only hands a sign-in to an app whose signature the service
+registered with it. A patched Twitch therefore answers "we could not find an eligible Google account on
+this device", whichever patches are selected. Sign in with your username and password instead; if the
+account was made with Google and has no password, set one on the service's website first ("Trouble
+logging in?" on twitch.tv). Purchases through Google Play are refused for the same reason. A root
+(mount) install keeps the original signature, so both work there.
+
 **How do updates work?**
 A patched app can't be updated from Google Play. When Twitch, Kick or Rumble releases a new version,
 wait for a Lurk release that lists it, then download that version in Manager and patch it with the
@@ -434,6 +456,16 @@ documented limits, for example ads Twitch stitches into the stream on the server
 Morphe Manager itself go to [the Morphe project](https://github.com/MorpheApp/morphe-manager/issues).
 Security issues go through [SECURITY.md](SECURITY.md), not the public tracker.
 Questions, setup help and ideas that aren't a bug go to [Discussions](https://github.com/jordanwoodson/lurk-morphe-patches/discussions).
+
+## Supporting Lurk
+
+Lurk has no ads, no donations and no telemetry, so it can't tell who uses it. What helps:
+
+- **Star the repository**, here or from the Lurk settings screen's *Star Lurk on GitHub* row.
+- **Report what breaks** with the settings screen's *Report a problem*, which fills in the details.
+- **Tell people** who watch Twitch, Kick or Rumble on Android; the [Add to Morphe](https://morphe.software/add-source?github=jordanwoodson/lurk-morphe-patches&name=Lurk)
+  link is all they need.
+- **Ask and suggest** in [Discussions](https://github.com/jordanwoodson/lurk-morphe-patches/discussions).
 
 ## Contributing
 

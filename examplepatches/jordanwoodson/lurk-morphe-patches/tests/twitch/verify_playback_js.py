@@ -7,6 +7,7 @@ Use STOCK_HBC for PATCHED_HBC as a negative control; the next-video assertion mu
 from pathlib import Path
 import json
 import re
+import struct
 import subprocess
 import sys
 
@@ -20,17 +21,40 @@ manifest = json.loads(Path(sys.argv[4]).read_text())
 edits = [e for e in manifest['edits'] if e['key'] == 'autoplay_next_video_off']
 assert len(edits) == 1
 edit = edits[0]
-assert edit['original'] == '440c070184'  # GetByIdShort r12, r7, 'enabled' (32.1.0 string 132; 113 in 31.8.0)
-assert edit['replacement'] == '960c100c0c'
+bundle = Path(sys.argv[2]).read_bytes()
+
+
+def string(index):
+    """String [index] of the stock bundle's table (Hermes v98 header: counts at 40 to 60, tables 4-byte aligned)."""
+    u32 = lambda at: struct.unpack_from('<I', bundle, at)[0]
+    align = lambda value: (value + 3) & ~3
+    functions, kinds, identifiers, count, overflow = (u32(at) for at in (40, 44, 48, 52, 56))
+    table = align(align(align(128 + functions * 12) + kinds * 4) + identifiers * 4)
+    overflows = align(table + count * 4)
+    storage = align(overflows + overflow * 8)
+    assert index < count
+    entry = u32(table + index * 4)
+    wide, at, length = entry & 1, (entry >> 1) & 0x7fffff, entry >> 24
+    if length == 255:
+        at, length = u32(overflows + at * 8), u32(overflows + at * 8 + 4)
+    raw = bundle[storage + at:storage + at + length * (2 if wide else 1)]
+    return raw.decode('utf-16-le' if wide else 'latin-1')
+
+
+# GetByIdShort value, options, cache, 'enabled' becomes LoadConstFalse value; Mov value, value: two reachable
+# instructions, no padding or relocation. The registers and the string's ID are the compiler's for the version.
+original = bytes.fromhex(edit['original'])
+assert len(original) == 5 and original[0] == 0x44 and string(original[4]) == 'enabled', edit['original']
+value = original[1]
+assert bytes.fromhex(edit['replacement']) == bytes([0x96, value, 0x10, value, value]), edit['replacement']
 offset = edit['offset']
-stock = Path(sys.argv[2]).read_bytes()[offset:offset + 5]
+stock = bundle[offset:offset + 5]
 patched = Path(sys.argv[3]).read_bytes()[offset:offset + 5]
-assert stock.hex() == edit['original']
+assert stock == original
 def enabled(code, requested):
-    if code == bytes.fromhex(edit['original']):
+    if code == original:
         return requested
-    assert code == bytes.fromhex('960c100c0c'), code.hex()
-    # LoadConstFalse r12; Mov r12,r12. Two reachable instructions, no padding/relocation.
+    assert code == bytes.fromhex(edit['replacement']), code.hex()
     return False
 
 runner = r'''

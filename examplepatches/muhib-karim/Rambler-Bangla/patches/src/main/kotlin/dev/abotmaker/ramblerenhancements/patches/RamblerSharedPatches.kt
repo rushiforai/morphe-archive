@@ -1242,7 +1242,19 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
 
     finalize {
         val selected = RamblerResourceStateStore.takeSelected(this)
-        if (selected.isEmpty()) return@finalize
+        if (selected.isEmpty()) {
+            // No Rambler feature patch selected: skip resource injection. The bytecode hooks and
+            // the settings Activity (which is how waveform styles are configured) are gone, so
+            // list the minimum selection that keeps the Hex waveform usable instead of shipping a
+            // build where Rambler+ silently draws Gboard's plain light bar.
+            println(
+                "Rambler Enhancements: no Rambler feature selected - Hex waveform animations, " +
+                    "settings and voice tools are inactive. Select at least 'Rambler Hex " +
+                    "Waveform' (or 'Rambler Bangla') in the patch list to expose them, then " +
+                    "pick a Listening style in Rambler Enhancements.",
+            )
+            return@finalize
+        }
 
         // 1. Register Activity in AndroidManifest.xml with exported=false + internal action
         //    so Android resolves it inside this exact Gboard/GboardWu package even after Package Rename.
@@ -1274,7 +1286,8 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
                     "Default style prompt, per-app rules & behavior overrides, and disabled apps",
                 "rambler_enh_pref_waveform_title" to "Waveform animation (Hex)",
                 "rambler_enh_pref_waveform_summary" to
-                    "Listening & processing animations, colors, and Hex tuning",
+                    "Listening & processing animations, colors, and Hex tuning. " +
+                    "Listening must not stay on \"Gboard Default\" (the stock light bar) or no Hex animation is drawn.",
                 "rambler_enh_pref_behavior_title" to "Dictation & reliability",
                 "rambler_enh_pref_behavior_summary" to
                     "Append-only, cursor editing, app context, trailing period, auto retry, and max duration",

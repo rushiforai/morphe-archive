@@ -1778,6 +1778,9 @@ See-through status bar,Thanh trạng thái trong suốt
 Seek bar on sound previews,Thanh tìm kiếm trên bản xem trước âm thanh
 Seek bar on video stories,Thanh tua tiến trình trên tin (story) video
 Seek by,Tua theo
+Seek back / forward,Tua lùi / tới
+Double tap seeks by,Tua khi chạm đúp theo
+How far a double tap on the left or right third moves the video. A double tap in the middle still likes it.,Khoảng cách video di chuyển khi chạm đúp vào một phần ba bên trái hoặc bên phải. Chạm đúp ở giữa vẫn thích video.
 Seek from the edges,Tua từ mép màn hình
 Seen,Đã xem
 Seen this session,Đã xem trong phiên này
@@ -2202,6 +2205,8 @@ The profile picture couldn't be saved. Try again.,Không thể lưu ảnh đại
 The publication state of these older recording files is unknown. Export a copy or delete the retained files.,Trạng thái xuất bản của các tệp ghi hình cũ này không xác định. Hãy xuất một bản sao hoặc xóa các tệp đang lưu giữ.
 The quality choice is still open,Lựa chọn chất lượng vẫn đang mở
 The recording couldn't be saved. Try again.,Không thể lưu bản ghi. Vui lòng thử lại.
+An earlier recording is waiting. Retry or delete it.,Một bản ghi trước đang chờ. Thử lại hoặc xóa nó.
+The recording couldn't start. Try again.,Không thể bắt đầu ghi. Vui lòng thử lại.
 The recovery record is damaged. Export a copy of the recording files or delete them.,Bản ghi khôi phục đã bị hỏng. Hãy xuất bản sao của các tệp ghi hình hoặc xóa chúng đi.
 The report couldn't be saved. Try again.,Không thể lưu báo cáo. Vui lòng thử lại.
 The request timed out. The list may be incomplete.,Yêu cầu đã quá thời hạn. Danh sách có thể chưa đầy đủ.
@@ -2355,6 +2360,7 @@ Turn off screen transitions,Tắt hiệu ứng chuyển màn hình
 Turn off swipe to reply,Tắt vuốt để trả lời
 Turn off the swipe to the side menu,Tắt cử chỉ vuốt mở menu bên
 Turn off the timer (TikTok closes at %1$s),Tắt bộ hẹn giờ (TikTok sẽ đóng vào %1$s)
+Turn off %1$s first.,Hãy tắt %1$s trước.
 Turn on %1$s first.,Hãy bật %1$s trước.
 Turn on Keep a streak going first,"Hãy bật ""Duy trì chuỗi liên tục"" trước"
 Turn on Thoughts,Bật tính năng Suy nghĩ
@@ -2685,6 +2691,10 @@ Done. %1$d removed.,Xong. Đã xóa %1$d.
 Stopped. %1$d removed.,Đã dừng. Đã xóa %1$d.
 TikTok refused. %1$d removed.,TikTok từ chối. Đã xóa %1$d.
 Network error. %1$d removed.,Lỗi mạng. Đã xóa %1$d.
+"Done. %1$d removed, %2$d skipped.","Xong. Đã xóa %1$d, bỏ qua %2$d."
+"Stopped. %1$d removed, %2$d skipped.","Đã dừng. Đã xóa %1$d, bỏ qua %2$d."
+"TikTok refused. %1$d removed, %2$d skipped.","TikTok từ chối. Đã xóa %1$d, bỏ qua %2$d."
+"Network error. %1$d removed, %2$d skipped.","Lỗi mạng. Đã xóa %1$d, bỏ qua %2$d."
 Not available on this TikTok version,Không khả dụng trên phiên bản TikTok này
 Sign in to TikTok first,Hãy đăng nhập TikTok trước
 A removal is already running,Đang có một lượt xóa chạy
@@ -3046,6 +3056,8 @@ UI size,Kích thước giao diện
 Show how long a LIVE has been on,Hiện LIVE đã phát được bao lâu
 "Adds a small line to LIVE rooms with how long the host has been live, counted from when the room started. With the room ID on too, it goes under that. Tap the line to shrink it to a dot.","Thêm một dòng nhỏ vào phòng LIVE cho biết chủ phòng đã phát trực tiếp bao lâu, tính từ lúc phòng bắt đầu. Nếu ID phòng cũng đang bật, dòng này nằm bên dưới. Nhấn vào dòng để thu nhỏ thành một chấm."
 LIVE for %1$s,Đã LIVE %1$s
+%1$s watching,%1$s người xem
+Open %1$s's profile,Mở hồ sơ của %1$s
 Show exact LIVE battle scores,Hiện điểm đấu LIVE chính xác
 "In a LIVE battle, TikTok caps the big scores viewers see while the host sees the whole number. This shows the whole score in the battle bar and the co-host windows.","Trong một trận đấu LIVE, TikTok giới hạn điểm số lớn mà người xem thấy, còn chủ phòng thấy con số đầy đủ. Tùy chọn này hiện điểm đầy đủ trên thanh trận đấu và trong cửa sổ đồng chủ phòng."
 Start LIVEs at,Bắt đầu LIVE ở chất lượng
@@ -3116,6 +3128,19 @@ Profile picture (small),Ảnh đại diện (nhỏ)
 Profile picture (medium),Ảnh đại diện (vừa)
 Profile picture (large),Ảnh đại diện (lớn)
 Profile cover,Ảnh bìa trang cá nhân
+Account facts in rounded bars,Thông tin tài khoản trong thanh bo tròn
+"Each line on the Account facts sheet sits in a rounded bar of its own, its name small over its value, so long values are easier to read. Tap a bar to copy its value.","Mỗi dòng trong cửa sổ Thông tin tài khoản nằm trong một thanh bo tròn riêng, tên dòng nhỏ phía trên giá trị, nên giá trị dài dễ đọc hơn. Chạm vào một thanh để sao chép giá trị của thanh đó."
+Hide lines in Account facts,Ẩn các dòng trong Thông tin tài khoản
+Pick what to leave off the Account facts sheet. The rest stays on it.,Chọn những gì cần bỏ khỏi cửa sổ Thông tin tài khoản. Phần còn lại vẫn giữ nguyên.
+Profile picture links,Liên kết ảnh đại diện
+Every line is hidden. Clear some boxes under Hide lines in Account facts in Hushfeed settings.,Tất cả các dòng đều đang ẩn. Bỏ chọn vài ô trong Ẩn các dòng trong Thông tin tài khoản trong cài đặt Hushfeed.
+Show the value before copying,Hiện giá trị trước khi sao chép
+"The Copy name, Copy username, Copy user ID and Copy video ID buttons on a share sheet open a small sheet with the value and a Copy button instead of copying right away. Account facts opens at the bottom with a Copy button on every line.","Các nút Sao chép tên, Sao chép tên người dùng, Sao chép ID người dùng và Sao chép ID video trên bảng chia sẻ sẽ mở một cửa sổ nhỏ có giá trị và nút Sao chép thay vì sao chép ngay. Thông tin tài khoản mở ở cuối màn hình với nút Sao chép trên mỗi dòng."
+Display name,Tên hiển thị
+Username,Tên người dùng
+User ID,ID người dùng
+Video ID,ID video
+Copy all,Sao chép tất cả
 Copied to the clipboard,Đã sao chép vào bộ nhớ tạm
 "A profile's share sheet gets an Account facts button. It shows what TikTok already sent about the account: when it joined, its region and language, its gifter level and SecUID, how many posts, liked videos, favorites and reposts it has, when its username and display name last changed, whether it's private and whether its liked videos are public. Links to its profile picture and cover come last. Tap a value to copy just that one. Nothing extra is fetched.","Bảng chia sẻ của trang cá nhân có thêm nút Thông tin tài khoản. Nút này hiển thị những gì TikTok đã cung cấp về tài khoản đó: thời gian tham gia, khu vực và ngôn ngữ, cấp độ người tặng quà và SecUID, số bài đăng, video đã thích, mục yêu thích và bài đăng lại, lần thay đổi tên người dùng và tên hiển thị gần nhất, tài khoản có phải riêng tư hay không và danh sách video đã thích có công khai hay không. Liên kết ảnh đại diện và ảnh bìa nằm ở cuối. Chạm vào một giá trị để chỉ sao chép giá trị đó. Không có dữ liệu bổ sung nào được tải thêm."
 Yellow counts for private lists,Số màu vàng cho danh sách riêng tư
@@ -3148,3 +3173,55 @@ Show notices at the top,Hiện thông báo ở phía trên
 "Put Hushfeed's notices, like a finished save or a block's Undo, just under the status bar instead of above the tab bar. Swipe a notice left or right to close it.","Đặt các thông báo của Hushfeed, như khi lưu xong hoặc nút Hoàn tác sau khi chặn, ngay dưới thanh trạng thái thay vì phía trên thanh thẻ. Vuốt thông báo sang trái hoặc phải để đóng."
 Blur behind notices,Làm mờ phía sau thông báo
 Blur the video behind Hushfeed's notices so they look like frosted glass. Needs Android 12 and up. Away from a video they keep the plain dark look.,"Làm mờ video phía sau các thông báo của Hushfeed để chúng trông như kính mờ. Yêu cầu Android 12 trở lên. Khi không nằm trên video, thông báo vẫn giữ giao diện tối thông thường."
+Glass sheets and menus,Bảng và menu dạng kính
+"Draws the comment sheet, the share sheet, a video's long-press menu, the profile's side menu and Hushfeed's own windows as glass in their own color, with a thin bright edge. On Android 12 and up what's behind them is blurred. Glass opacity and Pill corners set how solid and how round they are. A LIVE room's own panels stay as they are.","Hiển thị bảng bình luận, bảng chia sẻ, menu nhấn giữ trên video, menu bên của hồ sơ và các cửa sổ của chính Hushfeed như kính theo màu riêng của chúng, với một viền sáng mỏng. Trên Android 12 trở lên, những gì phía sau sẽ được làm mờ. Độ đục của kính và Góc bo thanh viên thuốc quyết định chúng đặc và bo tròn đến mức nào. Các bảng riêng của phòng LIVE vẫn giữ nguyên."
+Local edits on other profiles,Chỉnh sửa cục bộ trên hồ sơ khác
+"Adds an Edit on this phone button under the @username on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. A cover shows only where TikTok shows a picture background. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.","Thêm nút Sửa trên điện thoại này dưới @tên người dùng trên hồ sơ của người khác. Đặt số người theo dõi, đang theo dõi và lượt thích, rồi chọn ảnh đại diện và ảnh bìa cho tài khoản đó. Ảnh bìa chỉ hiện ở nơi TikTok hiện hình nền bằng ảnh. Mọi thứ được giữ trên điện thoại này, không gửi gì cho TikTok, và nút Giá trị của TikTok trong trình chỉnh sửa đưa hồ sơ về như cũ."
+Edit on this phone,Sửa trên điện thoại này
+"Leave a field empty to show TikTok's count. Only this phone shows these, and nothing is sent to TikTok.",Để trống một ô để hiện số của TikTok. Chỉ điện thoại này hiện các giá trị này và không gửi gì cho TikTok.
+Pick a profile picture,Chọn ảnh đại diện
+Pick a cover,Chọn ảnh bìa
+Use TikTok's,Giá trị của TikTok
+Picture saved on this phone,Đã lưu ảnh trên điện thoại này
+Couldn't use that picture. Pick another.,Không dùng được ảnh này. Hãy chọn ảnh khác.
+Saved. Open the profile again.,Đã lưu. Hãy mở lại hồ sơ.
+Reset to TikTok's. Open the profile again.,Đã đặt lại. Hãy mở lại hồ sơ.
+Animated text,Chữ chuyển động
+Gradient,Chuyển màu
+Rainbow,Cầu vồng
+"Moves colors along the row titles in these settings and along your name and @username at the top of your profile. When the phone's animations are off, the colors hold still.","Làm màu chạy dọc tên các hàng trong phần cài đặt này, cùng tên và @username của bạn ở đầu trang cá nhân. Khi tắt hiệu ứng chuyển động của điện thoại, màu sẽ đứng yên."
+"Moves colors along the row titles in these settings. When the phone's animations are off, the colors hold still.","Làm màu chạy dọc tên các hàng trong phần cài đặt này. Khi tắt hiệu ứng chuyển động của điện thoại, màu sẽ đứng yên."
+Save whole profile in the share sheet,Lưu toàn bộ hồ sơ trong bảng chia sẻ
+"Adds Save whole profile when you share someone's profile. It scrolls their grid at a person's pace to load posts, then saves the profile picture, the cover, a details file and the posts in one folder named for the account, in Download. Anything that opens over the profile, like a CAPTCHA, stops it.","Thêm Lưu toàn bộ hồ sơ khi bạn chia sẻ hồ sơ của ai đó. Nó cuộn lưới với tốc độ của một người để tải bài đăng, rồi lưu ảnh đại diện, ảnh bìa, một tệp chi tiết và các bài đăng vào một thư mục mang tên tài khoản, trong Download. Bất cứ thứ gì mở ra phía trên hồ sơ, như CAPTCHA, sẽ dừng nó."
+Posts in a whole profile save,Số bài đăng khi lưu toàn bộ hồ sơ
+"How many posts to save, counted from the top of the profile grid, up to %1$s. With 0 it saves only the picture, the cover and the details file.","Số bài đăng cần lưu, tính từ đầu lưới hồ sơ, tối đa %1$s. Với 0, chỉ lưu ảnh, ảnh bìa và tệp chi tiết."
+%1$s post,%1$s bài đăng
+%1$s posts,%1$s bài đăng
+Whole profile video quality,Chất lượng video khi lưu toàn bộ hồ sơ
+Same as Video download quality,Giống Chất lượng tải xuống video
+Save whole profile,Lưu toàn bộ hồ sơ
+Loading the profile's posts,Đang tải bài đăng của hồ sơ
+Close the share sheet and try again,Đóng bảng chia sẻ rồi thử lại
+A profile is already being saved,Đang lưu một hồ sơ khác
+Stopped. Something opened over the profile.,Đã dừng. Có thứ gì đó mở ra trên hồ sơ.
+Stopped because you left the profile,Đã dừng vì bạn rời khỏi hồ sơ
+The profile couldn't be saved. Try again.,Không thể lưu hồ sơ. Hãy thử lại.
+Saved the profile to %1$s,Đã lưu hồ sơ vào %1$s
+TikTok stopped loading more posts,TikTok đã ngừng tải thêm bài đăng
+TikTok showed no posts to save,TikTok không hiện bài đăng nào để lưu
+Whole profile,Toàn bộ hồ sơ
+Export button on Followers and Following,Nút Xuất trong Người theo dõi và Đang theo dõi
+"Adds an Export button to anyone's Followers and Following lists. It scrolls the list at a person's pace to load more accounts, then saves each one's username, name, user ID and follow status in Download/Hushfeed. A private list stays private, and anything that opens over the list, like a CAPTCHA, stops it.","Thêm nút Xuất vào danh sách Người theo dõi và Đang theo dõi của bất kỳ ai. Nó cuộn danh sách với tốc độ của một người để tải thêm tài khoản, rồi lưu tên người dùng, tên, ID người dùng và trạng thái theo dõi của từng tài khoản vào Download/Hushfeed. Danh sách riêng tư vẫn riêng tư, và bất cứ thứ gì mở ra phía trên danh sách, như CAPTCHA, sẽ dừng nó."
+Accounts in a list export,Số tài khoản khi xuất danh sách
+"How many accounts to save, counted from the top of the list, up to %1$s. With 0 it saves only the accounts already loaded.","Số tài khoản cần lưu, tính từ đầu danh sách, tối đa %1$s. Với 0, chỉ lưu các tài khoản đã tải."
+%1$s account,%1$s tài khoản
+%1$s accounts,%1$s tài khoản
+List export file type,Loại tệp khi xuất danh sách
+CSV,CSV
+JSON,JSON
+No accounts are showing in this list,Không có tài khoản nào trong danh sách này
+Loading more of the list,Đang tải thêm danh sách
+Stopped. Something opened over the list.,Đã dừng. Có thứ gì đó mở ra trên danh sách.
+Stopped because you left the list,Đã dừng vì bạn rời khỏi danh sách
+Stopped. TikTok asked for a check.,Đã dừng. TikTok yêu cầu xác minh.
+Stopped. TikTok showed an error.,Đã dừng. TikTok hiển thị lỗi.

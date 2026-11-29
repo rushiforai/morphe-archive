@@ -1,9 +1,7 @@
 package io.github.jordanwoodson.patches.kick.analytics
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -16,6 +14,9 @@ import io.github.jordanwoodson.patches.kick.settings.kickSettings
 import io.github.jordanwoodson.patches.kick.settings.kickSettingsPatch
 import io.github.jordanwoodson.patches.kick.shared.Constants.COMPATIBILITY_KICK
 import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
+import io.github.jordanwoodson.patches.shared.apps.KICK
 import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.shared.requireLowRegisters
 import io.github.jordanwoodson.patches.shared.settings.Section
@@ -133,17 +134,15 @@ val disableAnalyticsPatch = bytecodePatch(
             """)
         }
 
-        val startup = AnalyticsStartupFingerprint.kickMatch("analytics startup").method
+        // MainApplication.onCreate, after the calls the settings patch put first in it.
+        val startup = KICK.applicationOnCreate.kickMatch("analytics startup").method
         startup.requireLocals(2)
-        val initialization = startup.implementation!!.instructions.take(2).map {
+        val initialization = startup.implementation!!.instructions.take(KICK.startup.size).map {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
         }
-        if (initialization != listOf(
-                "Lio/github/jordanwoodson/extension/shared/settings/Settings;->init(Landroid/content/Context;)V",
-                "Lio/github/jordanwoodson/extension/shared/kick/KickBundle;->init(Landroid/content/Context;)V",
-            )) throw PatchException("Kick: settings must initialize before analytics collection")
+        if (initialization != KICK.startup) throw PatchException("Kick: settings must initialize before analytics collection")
         // Also restores Firebase's enabled default after switching the patch off and restarting.
-        startup.addInstructions(2, """
+        startup.addInstructions(KICK.startup.size, """
             invoke-static/range { p0 .. p0 }, $FIREBASE->getInstance(Landroid/content/Context;)Lcom/google/firebase/analytics/FirebaseAnalytics;
             move-result-object v1
             ${isEnabled(KEY, "v0")}
@@ -153,24 +152,21 @@ val disableAnalyticsPatch = bytecodePatch(
 
         // FingerprintJS Pro: Kick fingerprints the device through its own proxy on kick.com when a signed-in session
         // starts (tagged with the user ID and username, cached for a day) and for sign-up and age assurance, which
-        // send the request ID to Kick. Blocked, the request fails the way the SDK reports a network error. Both entry
-        // points keep the promise in p4 after seven locals: copy it low.
-        listOf(FingerprintDataFingerprint to "FingerprintJS visitor data", FingerprintIdFingerprint to "FingerprintJS visitor ID")
-            .forEach { (fingerprint, description) ->
-                fingerprint.located(description, description.lowercase().replace(' ', '_')).apply {
-                    requireLocals(3)
-                    addInstructionsWithLabels(0, """
-                        invoke-static { }, $PRIVACY->blockFingerprint()Z
-                        move-result v0
-                        if-eqz v0, :lurk_fpjs
-                        move-object/from16 v0, p4
-                        const-string v1, "Error: "
-                        const-string v2, "NetworkError"
-                        invoke-interface { v0, v1, v2 }, $REACT_PROMISE->reject(Ljava/lang/String;Ljava/lang/String;)V
-                        return-void
-                    """, ExternalLabel("lurk_fpjs", getInstruction(0)))
-                }
-            }
+        // send the request ID to Kick. Blocked, the request fails the way the module reports the SDK's network error. Its
+        // one entry point, getVisitorData, keeps the promise in p4 after seven locals: copy it low.
+        FingerprintDataFingerprint.located("FingerprintJS visitor data", "fingerprintjs_visitor_data").apply {
+            requireLocals(3)
+            addInstructionsWithLabels(0, """
+                invoke-static { }, $PRIVACY->blockFingerprint()Z
+                move-result v0
+                if-eqz v0, :lurk_fpjs
+                move-object/from16 v0, p4
+                const-string v1, "network_error"
+                const-string v2, "Network error"
+                invoke-interface { v0, v1, v2 }, $REACT_PROMISE->reject(Ljava/lang/String;Ljava/lang/String;)V
+                return-void
+            """, ExternalLabel("lurk_fpjs", getInstruction(0)))
+        }
 
         kickSettings.add(
             SwitchSetting(KEY, "Disable analytics",

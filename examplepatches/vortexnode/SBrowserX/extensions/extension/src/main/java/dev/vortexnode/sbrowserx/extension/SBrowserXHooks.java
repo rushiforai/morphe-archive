@@ -123,10 +123,10 @@ public final class SBrowserXHooks {
         if (app == null || !isMainBrowserProcess()) return;
         try {
             SBrowserXPrefs.init(app);
+            SBrowserXStartPageServer.ensureStarted(app);
             SBrowserXRestartManager.init(app);
             SBrowserXWebRtcManager.applyToProfile(app);
             SBrowserXBackupManager.runAutoBackupIfDue(app);
-            SBrowserXStartPageServer.ensureStarted(app);
             SBrowserXGoogleTranslator.warmUpIfNeeded(app);
         } catch (Throwable t) {
             Log.e(TAG, "onApplicationCreate failed", t);
@@ -1121,17 +1121,8 @@ public final class SBrowserXHooks {
                 appendSwitch.invoke(null, "enable-zero-copy");
                 appendSwitch.invoke(null, "enable-smooth-scrolling");
             } catch (Throwable ignored) {}
-            boolean darkActive = isBrowserNightModeAtStartup(ctx);
-            boolean forceLightSites = isApplyDefaultDarkSitesAtStartup(ctx);
-            sInCommandLineInit = true;
-            try {
-                if (darkActive && forceLightSites) {
-                    syncChromiumForceDarkSwitches(true);
-                    Log.i(TAG, "Enabled native Chromium Blink force-dark-mode (CIELAB)");
-                }
-            } finally {
-                sInCommandLineInit = false;
-            }
+            // Dynamic live Dark/Light site switching uses TerracePrefServiceBridge.setNightMode()
+            // without locking a static --force-dark-mode flag on Chromium CommandLine.
         } catch (Throwable t) {
             Log.e(TAG, "onCommandLineCustomFeatures failed", t);
         }
@@ -1892,17 +1883,119 @@ public final class SBrowserXHooks {
      * websites follow Dark Mode; whenever browser is in Light Mode, websites stay Light
      * (unless Force Day Dark is explicitly turned ON).
      */
+    private static volatile int sManualContentDarkState = -1; // -1=auto, 0=light sites, 1=dark sites
+    private static volatile int sManualContentDarkTheme = -1; // browser night state when manual toggle was made
+    private static volatile java.lang.ref.WeakReference<Object> sActiveWebDarkHandlerRef = new java.lang.ref.WeakReference<>(null);
+
+    public static void onManualContentDarkModeToggled(final boolean enabled) {
+        try {
+            Context ctx = SBrowserXPrefs.getAppContext();
+            boolean browserNight = isBrowserNightMode(ctx);
+            sManualContentDarkState = enabled ? 1 : 0;
+            sManualContentDarkTheme = browserNight ? 1 : 0;
+        } catch (Throwable ignored) {
+            sManualContentDarkState = enabled ? 1 : 0;
+        }
+        // Immediately strip or apply AMOLED CSS on the currently open tab so headers/nav bars don't stay black
+        try {
+            final Object handler = sActiveWebDarkHandlerRef.get();
+            if (handler != null) {
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    try {
+                        if (enabled) {
+                            applyAmoledAndColorFixCss(handler);
+                        } else {
+                            forceStripAmoledCssNow(handler);
+                        }
+                    } catch (Throwable ignored) {}
+                });
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void forceStripAmoledCssNow(Object webDarkHandler) {
+        if (webDarkHandler == null) return;
+        try {
+            Method evalM = sMethodWebDarkEvalJs;
+            if (evalM == null) {
+                evalM = webDarkHandler.getClass().getMethod("evaluateJavaScript", String.class);
+                sMethodWebDarkEvalJs = evalM;
+            }
+            evalM.invoke(webDarkHandler, SBROWSERX_REMOVE_AMOLED_JS);
+        } catch (Throwable ignored) {}
+    }
+
+    public static void onBrowserNightModeChanged(boolean nightEnabled) {
+        sManualContentDarkState = -1;
+        sManualContentDarkTheme = -1;
+        try {
+            ensureDarkModeUtilsCache();
+            if (sDmuInstance != null) {
+                Class<?> bpCls = Class.forName("com.sec.android.app.sbrowser.common.device.setting_preference.BrowserPreferences");
+                bpCls.getMethod("persistBoolean", String.class, boolean.class)
+                        .invoke(sDmuInstance, "pref_content_dark_mode", nightEnabled);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static void ensureDarkModeMenuItemEnabled(android.view.MenuItem item) {
+        if (item == null) return;
+        try {
+            ensureDarkModeUtilsCache();
+            boolean highContrast = sDmuInstance != null && sDmuIsHighContrast != null
+                    && Boolean.TRUE.equals(sDmuIsHighContrast.invoke(sDmuInstance));
+            Class<?> vuCls = Class.forName("com.sec.android.app.sbrowser.common.utils.ViewUtil");
+            vuCls.getMethod("setMenuItemEnabled", android.view.MenuItem.class, boolean.class)
+                    .invoke(null, item, !highContrast);
+        } catch (Throwable ignored) {}
+    }
+
+    public static boolean isContentDarkModeActive(Context ctx) {
+        try {
+            ensureDarkModeUtilsCache();
+            if (sDmuInstance != null) {
+                Method m = sDmuInstance.getClass().getMethod("isContentDarkModeEnabled");
+                Object res = m.invoke(sDmuInstance);
+                if (res instanceof Boolean) return (Boolean) res;
+            }
+        } catch (Throwable ignored) {}
+        return isBrowserNightMode(ctx) || isForceAdaptiveDarkEnabled();
+    }
+
     public static int resolveContentDarkModeOverride(Object darkModeUtils) {
         try {
-            if (isForceAdaptiveDarkEnabled()) return 1;
             if (darkModeUtils != null) {
                 ensureDarkModeUtilsCache();
-                boolean browserNight = sDmuIsNightMode != null
-                        && Boolean.TRUE.equals(sDmuIsNightMode.invoke(darkModeUtils));
                 boolean highContrast = sDmuIsHighContrast != null
                         && Boolean.TRUE.equals(sDmuIsHighContrast.invoke(darkModeUtils));
                 if (highContrast) return 0;
-                return browserNight ? 1 : 0;
+
+                boolean browserNight = sDmuIsNightMode != null
+                        && Boolean.TRUE.equals(sDmuIsNightMode.invoke(darkModeUtils));
+                int curTheme = browserNight ? 1 : 0;
+
+                // Always honor manual Light/Dark sites toggle from the More menu within the current browser theme
+                if (sManualContentDarkState >= 0) {
+                    if (sManualContentDarkTheme == -1 || sManualContentDarkTheme == curTheme) {
+                        return sManualContentDarkState;
+                    }
+                    sManualContentDarkState = -1;
+                    sManualContentDarkTheme = -1;
+                }
+
+                if (isForceAdaptiveDarkEnabled()) return 1;
+                if (browserNight) {
+                    try {
+                        Class<?> bpCls = Class.forName("com.sec.android.app.sbrowser.common.device.setting_preference.BrowserPreferences");
+                        Object persisted = bpCls.getMethod("getPersistedBoolean", String.class, boolean.class)
+                                .invoke(darkModeUtils, "pref_content_dark_mode", true);
+                        if (persisted instanceof Boolean) {
+                            return ((Boolean) persisted) ? 1 : 0;
+                        }
+                    } catch (Throwable ignored) {}
+                    return 1;
+                }
+                return 0;
             }
         } catch (Throwable ignored) {}
         return -1;
@@ -1955,7 +2048,7 @@ public final class SBrowserXHooks {
     public static int getTerraceBackgroundColorOverride(Context ctx) {
         try {
             Context c = ctx != null ? ctx : SBrowserXPrefs.getAppContext();
-            boolean darkActive = isBrowserNightMode(c) || isForceAdaptiveDarkEnabled();
+            boolean darkActive = isContentDarkModeActive(c);
             if (darkActive) {
                 return isAmoledBlackEnabled() ? 0xFF000000 : 0xFF121212;
             }
@@ -2014,12 +2107,14 @@ public final class SBrowserXHooks {
 
     public static boolean adjustTerraceNightMode(boolean requested) {
         try {
-            boolean forceLightSites = requested && isApplyDefaultDarkSitesEnabled();
-            syncChromiumForceDarkSwitches(forceLightSites);
-            // Always return false to disable Samsung's hue-shifting Terrace Night Mode shader
-            return false;
+            Class<?> bridge = Class.forName("com.sec.terrace.browser.prefs.TerracePrefServiceBridge");
+            boolean forceLightSites = isApplyDefaultDarkSitesEnabled() || isForceAdaptiveDarkEnabled();
+            bridge.getMethod("setForceDarkBehavior", int.class).invoke(null, forceLightSites ? 1 : 2);
+            if (requested) {
+                bridge.getMethod("setUseNightDim", boolean.class, int.class).invoke(null, false, 0);
+            }
         } catch (Throwable ignored) {}
-        return false;
+        return requested;
     }
 
     private static final String SBROWSERX_TEXT_REFLOW_JS =
@@ -2110,7 +2205,7 @@ public final class SBrowserXHooks {
             + "var r=+m[1],g=+m[2],b=+m[3];"
             + "var mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx-mn;"
             + "var isDarkNeutral=(mx<=64&&sat<=18);"
-            + "var isLightNeutral=(mn>=200&&sat<=20);"
+            + "var isLightNeutral=(__FORCE_LIGHT__&&mn>=200&&sat<=20);"
             + "if(!isDarkNeutral&&!isLightNeutral)continue;"
             + "if(isLightNeutral){"
             + "var tn=el.tagName;"
@@ -2142,15 +2237,19 @@ public final class SBrowserXHooks {
 
     public static void applyAmoledAndColorFixCss(Object webDarkHandler) {
         if (webDarkHandler == null) return;
+        sActiveWebDarkHandlerRef = new java.lang.ref.WeakReference<>(webDarkHandler);
         try {
             Context ctx = SBrowserXPrefs.getAppContext();
-            boolean darkActive = isBrowserNightMode(ctx) || isForceAdaptiveDarkEnabled();
+            boolean darkActive = isContentDarkModeActive(ctx);
             if (!darkActive) {
                 removeAmoledAndColorFixCss(webDarkHandler);
                 return;
             }
             boolean amoled = isAmoledBlackEnabled();
-            String js = SBROWSERX_AMOLED_JS.replace("__AMOLED__", amoled ? "true" : "false");
+            boolean forceLight = isApplyDefaultDarkSitesEnabled() || isForceAdaptiveDarkEnabled();
+            String js = SBROWSERX_AMOLED_JS
+                    .replace("__AMOLED__", amoled ? "true" : "false")
+                    .replace("__FORCE_LIGHT__", forceLight ? "true" : "false");
             Method evalM = sMethodWebDarkEvalJs;
             if (evalM == null) {
                 evalM = webDarkHandler.getClass().getMethod("evaluateJavaScript", String.class);
@@ -2167,7 +2266,7 @@ public final class SBrowserXHooks {
             // Never strip icon-protection / AMOLED CSS while browser Dark Mode is still active
             // (WebDarkCustomHandler.updateCustomCss(4) calls removeCustomCss() on tab switch when
             // "Use website dark theme" is ON, which previously deleted our <style> right away).
-            if (isBrowserNightMode(ctx) || isForceAdaptiveDarkEnabled()) {
+            if (isContentDarkModeActive(ctx)) {
                 applyAmoledAndColorFixCss(webDarkHandler);
                 return;
             }
@@ -3027,7 +3126,7 @@ public final class SBrowserXHooks {
             Object aboutVer = findPref.invoke(fragment, "sbrowserx_about_version");
             if (aboutVer != null) {
                 aboutVer.getClass().getMethod("setTitle", CharSequence.class).invoke(aboutVer, "SBrowserX");
-                setAccentSummary(aboutVer, ctx, "v1.3.9 • GitHub");
+                setAccentSummary(aboutVer, ctx, "v1.4.1 • GitHub");
                 bindUrlClick(aboutVer, ctx, "https://github.com/vortexnode/SBrowserX");
             }
             Object aboutMorphe = findPref.invoke(fragment, "sbrowserx_about_morphe");
@@ -3072,7 +3171,7 @@ public final class SBrowserXHooks {
                     checked -> SBrowserXPrefs.setExternalDownloaderImagesEnabled(ctx, checked));
 
             bindNativeSwitch(findPref, fragment, "sbrowserx_dark_amoled",
-                    SBrowserXStrings.get(SBrowserXStrings.AMOLED_TITLE),
+                    formatExperimentalTitle(SBrowserXStrings.get(SBrowserXStrings.AMOLED_TITLE)),
                     SBrowserXStrings.get(SBrowserXStrings.AMOLED_SUMMARY),
                     SBrowserXPrefs.isAmoledBlackEnabled(ctx),
                     checked -> SBrowserXPrefs.setAmoledBlackEnabled(ctx, checked));
@@ -3246,9 +3345,25 @@ public final class SBrowserXHooks {
         } catch (Throwable ignored) {}
     }
 
+    public static CharSequence formatExperimentalTitle(String baseTitle) {
+        if (baseTitle == null) return "";
+        try {
+            String tag = SBrowserXStrings.get("badge_experimental");
+            android.text.SpannableString ss = new android.text.SpannableString(baseTitle + tag);
+            int start = baseTitle.length();
+            int end = ss.length();
+            ss.setSpan(new android.text.style.ForegroundColorSpan(0xFFF59E0B), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD_ITALIC), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ss.setSpan(new android.text.style.RelativeSizeSpan(0.80f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return ss;
+        } catch (Throwable ignored) {
+            return baseTitle;
+        }
+    }
+
     private static void bindNativeSwitch(
             Method findPref, Object fragment, String key,
-            String title, String summary, boolean initialChecked,
+            CharSequence title, String summary, boolean initialChecked,
             NativeSwitchCallback cb
     ) {
         try {
@@ -3462,6 +3577,7 @@ public final class SBrowserXHooks {
                 item.put("url", url);
                 arr.put(item);
                 SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());
+                SBrowserXNativeStartPageView.refreshAllAttachedViews();
             }
 
             final Context toastCtx = act != null ? act : ctx;
@@ -3481,8 +3597,14 @@ public final class SBrowserXHooks {
         }
     }
 
+    private static boolean isNativeNewTabUrl(String url) {
+        if (url == null) return false;
+        String t = url.trim().toLowerCase(java.util.Locale.US);
+        return t.startsWith("internet-native://");
+    }
+
     public static boolean shouldForceBlankOmnibox(String url, boolean origForceBlank) {
-        return origForceBlank || isStartPageOmniboxUrl(url);
+        return origForceBlank || isStartPageOmniboxUrl(url) || isNativeNewTabUrl(url);
     }
 
     private static volatile long sAllowStartPagePreviewUntilMs;
@@ -3490,6 +3612,18 @@ public final class SBrowserXHooks {
     private static volatile String sPendingHomepageNavUrl;
     private static volatile boolean sPendingNavOnlyFromQuickAccess;
     private static volatile boolean sPendingNavOnlyFromStartPage;
+    private static volatile boolean sStartupModeAppliedInProcess;
+
+    public static String filterHomepageRadioSummary(Object pref, String summary) {
+        if (pref == null) return summary;
+        try {
+            Object key = pref.getClass().getMethod("getKey").invoke(pref);
+            if ("quick_access".equals(key)) {
+                return SBrowserXStrings.get(SBrowserXStrings.SP_SUMMARY);
+            }
+        } catch (Throwable ignored) {}
+        return summary;
+    }
 
     public static boolean tryOpenStartPageSettingsFromDialog(Object fragment) {
         try {
@@ -3574,23 +3708,26 @@ public final class SBrowserXHooks {
                 Object curUrlObj = getUrl.invoke(tab);
                 String curUrl = curUrlObj instanceof String ? ((String) curUrlObj).trim() : "";
 
-                if (spEnabled && isStartPageOmniboxUrl(curUrl)) {
-                    String activeBase = SBrowserXStartPageServer.getBaseUrl();
-                    if (!curUrl.startsWith(activeBase)) {
-                        tab.getClass().getMethod("loadUrl", String.class).invoke(tab, activeBase);
-                    }
-                    syncStartPageWindowBackdrop(true);
-                } else if (spEnabled && isTabQuickAccessOrNewTab(tab)) {
-                    String spUrl = SBrowserXStartPageServer.getBaseUrl();
-                    if (!spUrl.equals(curUrl)) {
-                        tab.getClass().getMethod("loadUrl", String.class).invoke(tab, spUrl);
-                    }
-                } else if (!spEnabled && isStartPageOmniboxUrl(curUrl)
-                        && System.currentTimeMillis() > sAllowStartPagePreviewUntilMs) {
+                // Native Start Page lives directly inside QuickAccessPageView (internet-native://newtab/).
+                // Migrate any legacy 127.0.0.1 Start Page tabs cleanly to internet-native://newtab/.
+                if (!isCompactLayoutActive() || !isNativeNewTabUrl(curUrl)) {
                     syncStartPageWindowBackdrop(false);
-                    String nativeUrl = resolveNativeHomepageUrl();
-                    if (!nativeUrl.equals(curUrl)) {
-                        tab.getClass().getMethod("loadUrl", String.class).invoke(tab, nativeUrl);
+                } else {
+                    syncStartPageWindowBackdrop(true);
+                }
+                if (isStartPageOmniboxUrl(curUrl)) {
+                    tab.getClass().getMethod("loadUrl", String.class).invoke(tab, "internet-native://newtab/");
+                } else if (!sStartupModeAppliedInProcess) {
+                    sStartupModeAppliedInProcess = true;
+                    if ("clean_start_page".equals(SBrowserXPrefs.getStartPageStartupMode(ctx))
+                            && !isTabQuickAccessOrNewTab(tab)) {
+                        try {
+                            act.getClass().getMethod("loadUrlInNewTab", String.class).invoke(act, "internet-native://newtab/");
+                        } catch (Throwable fallback) {
+                            try {
+                                tab.getClass().getMethod("loadUrl", String.class).invoke(tab, "internet-native://newtab/");
+                            } catch (Throwable ignored2) {}
+                        }
                     }
                 }
             } catch (Throwable t) {
@@ -3609,27 +3746,30 @@ public final class SBrowserXHooks {
     public static void onHomepageFragmentUpdated(Object fragment) {
         if (fragment == null) return;
         try {
-            Context ctx = SBrowserXPrefs.getAppContext();
-            if (ctx == null) {
-                ctx = (Context) fragment.getClass().getMethod("getContext").invoke(fragment);
-            }
-            if (ctx == null) return;
-            boolean spOn = SBrowserXPrefs.isStartPageEnabled(ctx);
+            // Ensure default_index is -1 when Default option is hidden so pinned_index (0) is never misidentified
+            try {
+                Field fDef = fragment.getClass().getDeclaredField("default_index");
+                fDef.setAccessible(true);
+                fDef.setInt(fragment, -1);
+            } catch (Throwable ignored) {}
 
-            // Clear cached mOtherURL inside HomePagePreferenceFragment if Start Page was disabled
-            if (!spOn) {
-                try {
-                    Field fOther = fragment.getClass().getDeclaredField("mOtherURL");
-                    fOther.setAccessible(true);
-                    Object curOther = fOther.get(fragment);
-                    if (curOther instanceof String && isStartPageOmniboxUrl((String) curOther)) {
-                        fOther.set(fragment, "https://www.google.com/");
-                    }
-                } catch (Throwable ignored) {}
-            }
+            // Clear any legacy 127.0.0.1 URL from mOtherURL
+            try {
+                Field fOther = fragment.getClass().getDeclaredField("mOtherURL");
+                fOther.setAccessible(true);
+                Object curOther = fOther.get(fragment);
+                if (curOther instanceof String && isStartPageOmniboxUrl((String) curOther)) {
+                    fOther.set(fragment, "");
+                }
+            } catch (Throwable ignored) {}
 
-            // Refresh all preference summaries on screen so 127.0.0.1 never appears on unselected "Custom page"
-            // and "SBrowserX Start Page" summary reflects the live toggle state immediately.
+            int pinnedIdx = -1;
+            try {
+                Field fPin = fragment.getClass().getDeclaredField("pinned_index");
+                fPin.setAccessible(true);
+                pinnedIdx = fPin.getInt(fragment);
+            } catch (Throwable ignored) {}
+
             Object screen = fragment.getClass().getMethod("getPreferenceScreen").invoke(fragment);
             if (screen != null) {
                 int count = (Integer) screen.getClass().getMethod("getPreferenceCount").invoke(screen);
@@ -3637,24 +3777,63 @@ public final class SBrowserXHooks {
                 for (int i = 0; i < count; i++) {
                     Object pref = getPref.invoke(screen, i);
                     if (pref == null) continue;
-                    String key = (String) pref.getClass().getMethod("getKey").invoke(pref);
-                    if ("sbrowserx_start_page_entry".equals(key)) {
-                        String sum = spOn
-                                ? SBrowserXStrings.get(SBrowserXStrings.SP_ENABLED_TOAST)
-                                : SBrowserXStrings.get(SBrowserXStrings.SP_SUMMARY);
-                        pref.getClass().getMethod("setSummary", CharSequence.class).invoke(pref, sum);
+                    String key = null;
+                    try {
+                        key = (String) pref.getClass().getMethod("getKey").invoke(pref);
+                    } catch (Throwable ignored) {}
+                    if ("quick_access".equals(key) || (pinnedIdx >= 0 && i == pinnedIdx)) {
+                        String spTitle = SBrowserXStrings.get(SBrowserXStrings.SP_TITLE);
+                        String spSummary = SBrowserXStrings.get(SBrowserXStrings.SP_SUMMARY);
+                        try {
+                            Field fTitle = pref.getClass().getDeclaredField("mTitle");
+                            fTitle.setAccessible(true);
+                            fTitle.set(pref, spTitle);
+                        } catch (Throwable ignored) {}
+                        try {
+                            pref.getClass().getMethod("setTitle", CharSequence.class).invoke(pref, spTitle);
+                        } catch (Throwable ignored) {}
+                        try {
+                            pref.getClass().getMethod("setPreferenceSummary", String.class).invoke(pref, spSummary);
+                        } catch (Throwable ignored) {}
+                        try {
+                            pref.getClass().getMethod("setSummary", CharSequence.class).invoke(pref, spSummary);
+                        } catch (Throwable ignored) {}
+                        try {
+                            Field fSumView = pref.getClass().getDeclaredField("mSummaryView");
+                            fSumView.setAccessible(true);
+                            Object sv = fSumView.get(pref);
+                            if (sv instanceof TextView) {
+                                ((TextView) sv).setText(spSummary);
+                            }
+                        } catch (Throwable ignored) {}
+                        try {
+                            pref.getClass().getMethod("setVisibilityOfImageView", boolean.class).invoke(pref, true);
+                            pref.getClass().getMethod("setTintOfImageView", boolean.class).invoke(pref, true);
+                            pref.getClass().getMethod("setQuickAccessImageView", boolean.class).invoke(pref, true);
+                        } catch (Throwable ignored) {}
+                        try {
+                            final Object fragRef = fragment;
+                            View.OnClickListener gearClick = v -> openStartPageSettingsFromHomepage(fragRef);
+                            pref.getClass().getMethod("setOnIconClickListener", View.OnClickListener.class).invoke(pref, gearClick);
+                        } catch (Throwable ignored) {}
+                        try {
+                            Class<?> pCls = Class.forName("androidx.preference.Preference");
+                            Method notifyM = pCls.getDeclaredMethod("notifyChanged");
+                            notifyM.setAccessible(true);
+                            notifyM.invoke(pref);
+                        } catch (Throwable ignored) {}
                     } else {
-                        CharSequence sumCs = (CharSequence) pref.getClass().getMethod("getSummary").invoke(pref);
-                        if (sumCs != null && isStartPageOmniboxUrl(sumCs.toString())) {
-                            String replacement = spOn
-                                    ? SBrowserXStrings.get(SBrowserXStrings.SP_TITLE)
-                                    : "https://www.google.com/";
-                            pref.getClass().getMethod("setSummary", CharSequence.class).invoke(pref, replacement);
-                        }
+                        try {
+                            Field fSum = pref.getClass().getDeclaredField("mSummary");
+                            fSum.setAccessible(true);
+                            Object sumObj = fSum.get(pref);
+                            if (sumObj instanceof String && isStartPageOmniboxUrl((String) sumObj)) {
+                                pref.getClass().getMethod("setPreferenceSummary", String.class).invoke(pref, "");
+                            }
+                        } catch (Throwable ignored) {}
                     }
                 }
             }
-
         } catch (Throwable ignored) {}
     }
 
@@ -3739,6 +3918,14 @@ public final class SBrowserXHooks {
 
     public static String sanitizeOmniboxUrl(String url) {
         if (url == null) return "";
+        if (isNativeNewTabUrl(url)) {
+            if (isCompactLayoutActive()) {
+                syncStartPageWindowBackdrop(true);
+            } else if (sStartPageBackdropActive) {
+                syncStartPageWindowBackdrop(false);
+            }
+            return "";
+        }
         if (isStartPageOmniboxUrl(url)) {
             Context ctx = SBrowserXPrefs.getAppContext();
             long now = System.currentTimeMillis();
@@ -3777,12 +3964,23 @@ public final class SBrowserXHooks {
             Object inst = hpsCls.getMethod("getInstance").invoke(null);
             if (inst == null) return;
             if (enable) {
-                String url = SBrowserXStartPageServer.getBaseUrl();
-                hpsCls.getMethod("setHomePageType", String.class).invoke(inst, "other");
-                try { hpsCls.getMethod("setOtherHomePage", String.class).invoke(inst, url); } catch (Throwable ignored) {}
-                hpsCls.getMethod("setHomePage", String.class).invoke(inst, url);
-                sPendingHomepageNavUrl = url;
-                sPendingNavOnlyFromQuickAccess = true;
+                // Native Start Page embeds directly inside QuickAccessPageView (internet-native://newtab/)
+                try {
+                    Object otherObj = hpsCls.getMethod("getOtherHomePage").invoke(inst);
+                    if (otherObj instanceof String && isStartPageOmniboxUrl((String) otherObj)) {
+                        hpsCls.getMethod("setOtherHomePage", String.class).invoke(inst, "https://www.google.com/");
+                    }
+                } catch (Throwable ignored) {}
+                try {
+                    hpsCls.getMethod("setHomepageAsQuickAccess").invoke(inst);
+                } catch (Throwable fallback) {
+                    hpsCls.getMethod("setHomePageType", String.class).invoke(inst, "quick_access");
+                    hpsCls.getMethod("setHomePage", String.class).invoke(inst, "internet-native://newtab/");
+                }
+                syncStartPageWindowBackdrop(false);
+                SBrowserXNativeStartPageView.refreshAllAttachedViews();
+                sPendingHomepageNavUrl = "internet-native://newtab/";
+                sPendingNavOnlyFromQuickAccess = false;
                 sPendingNavOnlyFromStartPage = false;
             } else {
                 try {
@@ -3798,6 +3996,7 @@ public final class SBrowserXHooks {
                     hpsCls.getMethod("setHomePage", String.class).invoke(inst, "internet-native://newtab/");
                 }
                 syncStartPageWindowBackdrop(false);
+                SBrowserXNativeStartPageView.refreshAllAttachedViews();
                 sPendingHomepageNavUrl = "internet-native://newtab/";
                 sPendingNavOnlyFromQuickAccess = false;
                 sPendingNavOnlyFromStartPage = true;
@@ -3830,7 +4029,7 @@ public final class SBrowserXHooks {
         if (sUpdatingHomepageInternally || type == null) return;
         try {
             Context ctx = SBrowserXPrefs.getAppContext();
-            if (ctx != null && !"other".equals(type) && SBrowserXPrefs.isStartPageEnabled(ctx)) {
+            if (ctx != null && !"quick_access".equals(type) && SBrowserXPrefs.isStartPageEnabled(ctx)) {
                 SBrowserXPrefs.setStartPageEnabled(ctx, false);
                 clearLeakedLoopbackOtherHomepage();
                 syncStartPageWindowBackdrop(false);
@@ -3846,7 +4045,7 @@ public final class SBrowserXHooks {
         if (sUpdatingHomepageInternally || url == null || url.trim().isEmpty()) return;
         try {
             Context ctx = SBrowserXPrefs.getAppContext();
-            if (ctx != null && !isStartPageOmniboxUrl(url) && SBrowserXPrefs.isStartPageEnabled(ctx)) {
+            if (ctx != null && !"internet-native://newtab/".equals(url.trim()) && !isStartPageOmniboxUrl(url) && SBrowserXPrefs.isStartPageEnabled(ctx)) {
                 SBrowserXPrefs.setStartPageEnabled(ctx, false);
                 clearLeakedLoopbackOtherHomepage();
                 syncStartPageWindowBackdrop(false);
@@ -3879,46 +4078,47 @@ public final class SBrowserXHooks {
     }
 
     public static void injectStartPageIntoHomepageSettings(Object fragment) {
-        if (fragment == null) return;
+        onHomepageFragmentUpdated(fragment);
+    }
+
+    public static void openStartPageSettingsFromHomepage(Object fragment) {
         try {
-            Object screen = fragment.getClass().getMethod("getPreferenceScreen").invoke(fragment);
-            if (screen == null) return;
-            Context ctx = (Context) fragment.getClass().getMethod("getContext").invoke(fragment);
-            if (ctx == null) return;
-
-            Method findPref = screen.getClass().getMethod("findPreference", CharSequence.class);
-            Class<?> prefCls = Class.forName("androidx.preference.Preference");
-
-            Object pref = findPref.invoke(screen, "sbrowserx_start_page_entry");
-            if (pref == null) {
-                pref = prefCls.getConstructor(Context.class).newInstance(ctx);
-                prefCls.getMethod("setKey", String.class).invoke(pref, "sbrowserx_start_page_entry");
-                prefCls.getMethod("setOrder", int.class).invoke(pref, -100);
-                Intent intent = new Intent(ctx, dev.vortexnode.sbrowserx.extension.settings.SBrowserXStartPageSettingsActivity.class);
-                prefCls.getMethod("setIntent", Intent.class).invoke(pref, intent);
-                screen.getClass().getMethod("addPreference", prefCls).invoke(screen, pref);
-            } else {
-                prefCls.getMethod("setOrder", int.class).invoke(pref, -100);
-            }
-
-            Object divider = findPref.invoke(screen, "sbrowserx_start_page_divider");
-            if (divider == null) {
+            Context ctx = null;
+            if (fragment != null) {
                 try {
-                    Class<?> catCls = Class.forName("androidx.preference.PreferenceCategory");
-                    Object cat = catCls.getConstructor(Context.class).newInstance(ctx);
-                    prefCls.getMethod("setKey", String.class).invoke(cat, "sbrowserx_start_page_divider");
-                    prefCls.getMethod("setOrder", int.class).invoke(cat, -50);
-                    prefCls.getMethod("setTitle", CharSequence.class).invoke(cat, "");
-                    screen.getClass().getMethod("addPreference", prefCls).invoke(screen, cat);
+                    ctx = (Context) fragment.getClass().getMethod("getActivity").invoke(fragment);
                 } catch (Throwable ignored) {}
+                if (ctx == null) {
+                    try {
+                        ctx = (Context) fragment.getClass().getMethod("getContext").invoke(fragment);
+                    } catch (Throwable ignored) {}
+                }
             }
-
-            prefCls.getMethod("setTitle", CharSequence.class).invoke(pref, SBrowserXStrings.get(SBrowserXStrings.SP_TITLE));
-            String sum = SBrowserXPrefs.isStartPageEnabled(ctx)
-                    ? SBrowserXStrings.get(SBrowserXStrings.SP_ENABLED_TOAST)
-                    : SBrowserXStrings.get(SBrowserXStrings.SP_SUMMARY);
-            prefCls.getMethod("setSummary", CharSequence.class).invoke(pref, sum);
+            if (ctx == null) ctx = SBrowserXPrefs.getAppContext();
+            if (ctx == null) return;
+            Intent intent = new Intent(ctx, dev.vortexnode.sbrowserx.extension.settings.SBrowserXStartPageSettingsActivity.class);
+            if (!(ctx instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            ctx.startActivity(intent);
         } catch (Throwable ignored) {}
+    }
+
+    public static String formatMainSettingsHomepageSummary(String stockSummary) {
+        try {
+            Class<?> hpsCls = Class.forName("com.sec.android.app.sbrowser.homepage.HomePageSettings");
+            Object inst = hpsCls.getMethod("getInstance").invoke(null);
+            if (inst != null) {
+                Object typeObj = hpsCls.getMethod("getHomePageType").invoke(inst);
+                if ("quick_access".equals(typeObj)) {
+                    return SBrowserXStrings.get(SBrowserXStrings.SP_TITLE);
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (stockSummary != null && (isStartPageOmniboxUrl(stockSummary) || "internet-native://newtab/".equals(stockSummary.trim()))) {
+            return SBrowserXStrings.get(SBrowserXStrings.SP_TITLE);
+        }
+        return stockSummary;
     }
 
     public static Activity getMainActivity() {
@@ -4132,71 +4332,131 @@ public final class SBrowserXHooks {
                 mainView.getClass().getMethod("clearFocusUrlBar").invoke(mainView);
             } catch (Throwable ignored) {}
 
-            int closedBgTabs = 0;
-            boolean wasAlreadyStartPage = false;
-            Object currentTab = null;
-
-            try {
-                Object tabManager = mainView.getClass().getMethod("getTabManager").invoke(mainView);
-                if (tabManager != null) {
-                    currentTab = tabManager.getClass().getMethod("getCurrentTab").invoke(tabManager);
-                    if (currentTab != null) {
-                        int tabId = ((Integer) currentTab.getClass().getMethod("getTabId").invoke(currentTab)).intValue();
-                        boolean isIncognito = ((Boolean) currentTab.getClass().getMethod("isIncognito").invoke(currentTab)).booleanValue();
-
-                        try {
-                            Object listObj = tabManager.getClass().getMethod("getTabList", boolean.class).invoke(tabManager, isIncognito);
-                            if (listObj instanceof java.util.List<?>) {
-                                int total = ((java.util.List<?>) listObj).size();
-                                if (total > 1) {
-                                    closedBgTabs = total - 1;
-                                }
-                            }
-                        } catch (Throwable ignored) {}
-
-                        try {
-                            boolean isNative = ((Boolean) currentTab.getClass().getMethod("isNativePage").invoke(currentTab)).booleanValue();
-                            String curUrl = null;
-                            try {
-                                Object u = currentTab.getClass().getMethod("getUrl").invoke(currentTab);
-                                if (u instanceof String) curUrl = (String) u;
-                            } catch (Throwable ignored) {}
-                            wasAlreadyStartPage = isNative
-                                    || (curUrl != null && (curUrl.startsWith("http://127.0.0.1:")
-                                            || curUrl.startsWith("internet-native://")));
-                        } catch (Throwable ignored) {}
-
-                        if (closedBgTabs > 0) {
-                            tabManager.getClass()
-                                    .getMethod("closeOtherTabs", int.class, boolean.class)
-                                    .invoke(tabManager, tabId, isIncognito);
-                        }
-                    }
-                }
-            } catch (Throwable t) {
-                Log.w(TAG, "onToolbarButtonLongClick: closeOtherTabs error", t);
-            }
-
-            // Open or reload Start Page regardless of whether user was on a webpage or already on Start Page
-            try {
-                mainView.getClass().getMethod("loadHomePage").invoke(mainView);
-            } catch (Throwable t) {
-                Log.w(TAG, "onToolbarButtonLongClick: loadHomePage error", t);
-            }
-
-            if (wasAlreadyStartPage && currentTab != null) {
+            // Ensure Homepage URL is never null/legacy 127.0.0.1 while respecting Custom Page if selected
+            if (false) {
                 try {
-                    boolean isNativeNow = ((Boolean) currentTab.getClass().getMethod("isNativePage").invoke(currentTab)).booleanValue();
-                    if (isNativeNow) {
-                        Object nativePage = currentTab.getClass().getMethod("getNativePage").invoke(currentTab);
-                        if (nativePage != null) {
-                            nativePage.getClass().getMethod("reload").invoke(nativePage);
+                    Class<?> hpsCls = Class.forName("com.sec.android.app.sbrowser.homepage.HomePageSettings");
+                    Object inst = hpsCls.getMethod("getInstance").invoke(null);
+                    if (inst != null) {
+                        Object curHp = hpsCls.getMethod("getHomePage").invoke(inst);
+                        if (!(curHp instanceof String) || ((String) curHp).trim().isEmpty() || "null".equalsIgnoreCase(((String) curHp).trim())) {
+                            hpsCls.getMethod("setHomePage", String.class).invoke(inst, "internet-native://newtab/");
                         }
-                    } else {
-                        currentTab.getClass().getMethod("reload").invoke(currentTab);
                     }
                 } catch (Throwable ignored) {}
             }
+
+            int closedBgTabs = 0;
+            boolean isIncognito = false;
+            Object tabManager = null;
+            Object oldCurrentTab = null;
+
+            try {
+                tabManager = mainView.getClass().getMethod("getTabManager").invoke(mainView);
+                if (tabManager != null) {
+                    oldCurrentTab = tabManager.getClass().getMethod("getCurrentTab").invoke(tabManager);
+                    if (oldCurrentTab != null) {
+                        isIncognito = ((Boolean) oldCurrentTab.getClass().getMethod("isIncognito").invoke(oldCurrentTab)).booleanValue();
+                        try {
+                            Object listObj = tabManager.getClass().getMethod("getTabList", boolean.class).invoke(tabManager, isIncognito);
+                            if (listObj instanceof java.util.List<?>) {
+                                closedBgTabs = ((java.util.List<?>) listObj).size();
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "onToolbarButtonLongClick: inspect tabs error", t);
+            }
+
+            // Open a brand-new clean Home tab (zero Back history) and close ALL previous tabs (including the old active tab)
+            boolean openedCleanTab = false;
+            try {
+                // Pass groupId=0 (no tab group) so Samsung does NOT create a blue tab group (-1)
+                mainView.getClass().getMethod("loadHomePageWithNewTab", boolean.class, int.class)
+                        .invoke(mainView, isIncognito, 0);
+                if (tabManager != null) {
+                    Object newTab = tabManager.getClass().getMethod("getCurrentTab").invoke(tabManager);
+                    if (newTab != null && newTab != oldCurrentTab) {
+                        int newTabId = ((Integer) newTab.getClass().getMethod("getTabId").invoke(newTab)).intValue();
+                        tabManager.getClass()
+                                .getMethod("closeOtherTabs", int.class, boolean.class)
+                                .invoke(tabManager, newTabId, isIncognito);
+                        openedCleanTab = true;
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "onToolbarButtonLongClick: loadHomePageWithNewTab fallback", t);
+            }
+
+            if (!openedCleanTab) {
+                // Safe fallback if new-tab API unavailable
+                try {
+                    if (tabManager != null && oldCurrentTab != null) {
+                        int oldId = ((Integer) oldCurrentTab.getClass().getMethod("getTabId").invoke(oldCurrentTab)).intValue();
+                        if (closedBgTabs > 1) {
+                            tabManager.getClass()
+                                    .getMethod("closeOtherTabs", int.class, boolean.class)
+                                    .invoke(tabManager, oldId, isIncognito);
+                            closedBgTabs = closedBgTabs - 1;
+                        } else {
+                            closedBgTabs = 0;
+                        }
+                    }
+                    mainView.getClass().getMethod("loadHomePage").invoke(mainView);
+                } catch (Throwable t) {
+                    Log.w(TAG, "onToolbarButtonLongClick: fallback loadHomePage error", t);
+                }
+            }
+
+            // Clear any stuck blue selection/highlight state on the bottom-left Tab button after new-tab + closeOtherTabs
+            try {
+                final Object mvRef = mainView;
+                final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+                Runnable resetTabBtn = () -> {
+                    try {
+                        Object actObj = mvRef.getClass().getMethod("getActivity").invoke(mvRef);
+                        if (actObj instanceof android.app.Activity) {
+                            android.app.Activity a = (android.app.Activity) actObj;
+                            android.view.View decor = a.getWindow() != null ? a.getWindow().getDecorView() : null;
+                            if (decor != null) {
+                                int[] ids = new int[] {
+                                    a.getResources().getIdentifier("tab_button", "id", a.getPackageName()),
+                                    a.getResources().getIdentifier("bottombar_tab_button", "id", a.getPackageName()),
+                                    a.getResources().getIdentifier("tabs_button", "id", a.getPackageName())
+                                };
+                                for (int id : ids) {
+                                    if (id == 0) continue;
+                                    android.view.View v = decor.findViewById(id);
+                                    if (v != null) {
+                                        v.setSelected(false);
+                                        v.setPressed(false);
+                                        v.setActivated(false);
+                                        v.refreshDrawableState();
+                                        v.invalidate();
+                                    }
+                                }
+                            }
+                        }
+                        try { mvRef.getClass().getMethod("updateToolbarColor").invoke(mvRef); } catch (Throwable ignored) {}
+                        try {
+                            Object tb = mvRef.getClass().getMethod("getToolbar").invoke(mvRef);
+                            if (tb != null) {
+                                try { tb.getClass().getMethod("updateToolbarColor").invoke(tb); } catch (Throwable ignored) {}
+                            }
+                        } catch (Throwable ignored) {}
+                        try {
+                            Object bb = mvRef.getClass().getMethod("getBottombar").invoke(mvRef);
+                            if (bb != null) {
+                                try { bb.getClass().getMethod("updateBottombarColor").invoke(bb); } catch (Throwable ignored) {}
+                                try { bb.getClass().getMethod("invalidate").invoke(bb); } catch (Throwable ignored) {}
+                            }
+                        } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) {}
+                };
+                h.postDelayed(resetTabBtn, 120L);
+                h.postDelayed(resetTabBtn, 420L);
+            } catch (Throwable ignored) {}
 
             try {
                 String msg = closedBgTabs > 0
@@ -4435,5 +4695,155 @@ public final class SBrowserXHooks {
         } catch (Throwable t) {
             Log.w(TAG, "onAboutFragmentViewCreated failed", t);
         }
+    }
+
+    /**
+     * Prevents Back gesture on SBrowserX Start Page from popping back to stock internet-native://newtab/.
+     */
+    public static boolean shouldSkipBackOnStartPage(Object currentTab) {
+        if (currentTab == null) return false;
+        try {
+            Context ctx = SBrowserXPrefs.getAppContext();
+            if (ctx == null || !SBrowserXPrefs.isStartPageEnabled(ctx)) return false;
+            String spBase = SBrowserXStartPageServer.getBaseUrl();
+            if (spBase == null || spBase.isEmpty()) return false;
+            Object urlObj = currentTab.getClass().getMethod("getUrl").invoke(currentTab);
+            if (!(urlObj instanceof String)) return false;
+            String curUrl = (String) urlObj;
+            if (!curUrl.startsWith(spBase)) return false;
+
+            Object terrace = currentTab.getClass().getMethod("getTerrace").invoke(currentTab);
+            if (terrace != null) {
+                Object history = terrace.getClass().getMethod("getNavigationHistory").invoke(terrace);
+                if (history != null) {
+                    int idx = ((Integer) history.getClass().getMethod("getCurrentEntryIndex").invoke(history)).intValue();
+                    if (idx <= 0) return true;
+                    Object prevEntry = history.getClass().getMethod("getEntryAtIndex", int.class).invoke(history, idx - 1);
+                    if (prevEntry != null) {
+                        Object prevUrlObj = prevEntry.getClass().getMethod("getUrl").invoke(prevEntry);
+                        String prevUrl = prevUrlObj != null ? String.valueOf(prevUrlObj) : "";
+                        if (prevUrl.isEmpty()
+                                || prevUrl.startsWith("internet-native://")
+                                || prevUrl.startsWith("about:blank")
+                                || prevUrl.startsWith(spBase)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /**
+     * Ensures soft keyboard hides reliably on non-Samsung devices (e.g. OnePlus + Gboard) after pressing Enter.
+     */
+    public static void forceHideKeyboardCompat(android.app.Activity activity) {
+        if (activity == null) return;
+        try {
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm == null) return;
+            android.view.View focused = activity.getCurrentFocus();
+            if (focused != null && focused.getWindowToken() != null) {
+                imm.hideSoftInputFromWindow(focused.getWindowToken(), 0);
+            }
+            android.view.Window win = activity.getWindow();
+            if (win != null && win.getDecorView() != null && win.getDecorView().getWindowToken() != null) {
+                imm.hideSoftInputFromWindow(win.getDecorView().getWindowToken(), 0);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Guarantees HomePageSettings.getHomePage() never returns null, empty, or literal "null".
+     */
+    public static String ensureValidHomepageUrl(String url) {
+        if (url == null) return "internet-native://newtab/";
+        String trimmed = url.trim();
+        if (trimmed.isEmpty() || "null".equalsIgnoreCase(trimmed) || isLoopbackStartPageUrl(trimmed)) {
+            return "internet-native://newtab/";
+        }
+        return url;
+    }
+
+    private static final java.util.concurrent.ConcurrentHashMap<Integer, Long> sStartPageFailRetryTs =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static boolean isNullOrBrokenUrl(String url) {
+        if (url == null) return false;
+        String t = url.trim().toLowerCase(java.util.Locale.US);
+        return "null".equals(t)
+                || "http://null".equals(t)
+                || "http://null/".equals(t)
+                || "https://null".equals(t)
+                || "https://null/".equals(t)
+                || "about:null".equals(t);
+    }
+
+    private static boolean isLoopbackStartPageUrl(String url) {
+        if (url == null) return false;
+        String t = url.trim().toLowerCase(java.util.Locale.US);
+        return t.startsWith("http://127.0.0.1:") || t.startsWith("http://localhost:");
+    }
+
+    /**
+     * Intercepts every navigation URL before Chromium/Terrace loads it:
+     * replaces null / "null" / "http://null/" and any legacy 127.0.0.1 Start Page URLs
+     * directly with Samsung Internet's native internet-native://newtab/ page.
+     */
+    public static String sanitizeNavigationUrl(String url) {
+        try {
+            if (isNullOrBrokenUrl(url) || isLoopbackStartPageUrl(url)) {
+                return "internet-native://newtab/";
+            }
+        } catch (Throwable ignored) {}
+        return url;
+    }
+
+    /**
+     * Auto-recovers if a restored legacy 127.0.0.1 or "null" tab ever fails to load.
+     */
+    public static void onTabLoadFailed(Object tab, boolean isProvisionalLoad, boolean isMainFrame, int errorCode, String failingUrl) {
+        if (tab == null || !isMainFrame) return;
+        try {
+            if (!isNullOrBrokenUrl(failingUrl) && !isLoopbackStartPageUrl(failingUrl)) return;
+            int key = System.identityHashCode(tab);
+            long now = System.currentTimeMillis();
+            Long prev = sStartPageFailRetryTs.get(key);
+            if (prev != null && (now - prev) < 2000L) return;
+            if (sStartPageFailRetryTs.size() > 64) sStartPageFailRetryTs.clear();
+            sStartPageFailRetryTs.put(key, now);
+
+            final Object tabRef = tab;
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                try {
+                    tabRef.getClass().getMethod("loadUrl", String.class).invoke(tabRef, "internet-native://newtab/");
+                } catch (Throwable ignored) {}
+            }, 60L);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Strips local SBrowserX Start Page (http://127.0.0.1:...) entries from the browser History list.
+     */
+    public static void filterStartPageFromHistory(java.util.List<?> itemList) {
+        if (itemList == null || itemList.isEmpty()) return;
+        try {
+            java.util.Iterator<?> it = itemList.iterator();
+            while (it.hasNext()) {
+                Object item = it.next();
+                if (item == null) continue;
+                try {
+                    Object urlObj = item.getClass().getMethod("getUrl").invoke(item);
+                    if (urlObj instanceof String) {
+                        String u = ((String) urlObj).trim().toLowerCase(java.util.Locale.US);
+                        if (u.startsWith("http://127.0.0.1:") || u.startsWith("http://localhost:")) {
+                            it.remove();
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
     }
 }

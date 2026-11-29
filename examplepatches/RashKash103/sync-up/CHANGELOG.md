@@ -1,3 +1,15 @@
+## [1.16.0](https://github.com/RashKash103/sync-up/compare/v1.15.0...v1.16.0) (2026-11-28)
+
+### ✨ New Features
+
+* Tidy interactive posts ([176e1cf](https://github.com/RashKash103/sync-up/commit/176e1cf7bb0874ab68784c5592a281bdd5403dad))
+
+## [1.15.0](https://github.com/RashKash103/sync-up/compare/v1.14.3...v1.15.0) (2026-11-28)
+
+### ✨ New Features
+
+* Show polls, with the results drawn as bars ([811601b](https://github.com/RashKash103/sync-up/commit/811601b23d85fc28aa725f4933d21fae6bc096e3))
+
 ## [1.14.3](https://github.com/RashKash103/sync-up/compare/v1.14.2...v1.14.3) (2026-11-22)
 
 ### 🐛 Bug Fixes

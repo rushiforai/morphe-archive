@@ -31,14 +31,21 @@ published once the release is out, with credit if you want it.
 
 ## Release integrity
 
-Every release is built by the [Release workflow](.github/workflows/release.yml) on GitHub Actions
-from its tagged commit, after the host checks pass. Each published `.mpp` carries a GitHub build
-provenance attestation that ties the file to that workflow run and commit. To check a bundle you
+Every release is built by the [Release workflow](.github/workflows/release.yml) on GitHub Actions,
+after the host checks pass, from the sources of its tagged commit. Each published `.mpp` carries a
+GitHub build provenance attestation that ties the file to that workflow run. To check a bundle you
 downloaded:
 
 ```sh
-gh attestation verify patches-1.12.0.mpp --repo jordanwoodson/lurk-morphe-patches
+gh attestation verify patches-1.12.0.mpp --repo jordanwoodson/lurk-morphe-patches \
+    --signer-workflow jordanwoodson/lurk-morphe-patches/.github/workflows/release.yml
 ```
+
+The commit the attestation names is the one the run started from, which is the parent of the tagged
+commit, not the tagged commit itself: the run builds the bundle, then commits the version, the changelog
+and the generated patch lists as the release commit and tags that. The two differ in those generated
+files only (`git diff <attested commit> v<version> --stat` shows them), so check the repository and the
+workflow as above rather than `--source-digest` with the tag's commit, which doesn't match.
 
 The bundle itself is **not signed yet**: `patches-bundle.json` leaves `signature_download_url`
 empty, and Morphe Manager doesn't verify patch bundle signatures yet either. Manager installs the

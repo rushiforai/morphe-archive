@@ -30,12 +30,18 @@ final class GboardClipboardGridRuntime {
             SharedPreferences prefs=observe(context);
             View recycler=ACCESS.recycler(keyboard);
             if(recycler==null)return;
+            boolean clipboardEnabled = GboardClipboardSettings.readClipboardEnabled(prefs);
             GboardClipboardClearAllButton.sync(
                     recycler,
                     context,
-                    GboardClipboardSettings.readClipboardEnabled(prefs)
+                    clipboardEnabled
                             && GboardClipboardSettings.readClipboardClearAllButton(prefs),
                     support);
+            GboardClipboardBackspaceButton.sync(
+                    recycler,
+                    context,
+                    clipboardEnabled
+                            && GboardClipboardSettings.readClipboardBackspaceButton(prefs));
             Object manager=ACCESS.manager(recycler);
             if(manager==null || !ACCESS.isManager(manager))return;
             Integer stock;synchronized(STOCK_COUNTS){stock=STOCK_COUNTS.get(keyboard);}

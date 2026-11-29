@@ -97,6 +97,8 @@ final class ProblemReport {
         final String lastCrash;
         final String notifications;
         final List<String> errors;
+        /** How the video player's framed embed was doing, from {@link LinkPlayerSheet#reportLine()}, or empty. */
+        final String videoPlayer;
 
         Facts(String hushVersion, String messengerVersion, long messengerCode, String patchedFrom, String manufacturer,
                 String model, String androidRelease, int sdk, boolean paused, boolean safeMode, List<String> controlsOn) {
@@ -128,20 +130,28 @@ final class ProblemReport {
         Facts(String hushVersion, String messengerVersion, long messengerCode, String patchedFrom, String manufacturer,
                 String model, String androidRelease, int sdk, boolean paused, boolean safeMode, List<String> controlsOn,
                 String galleryOutcome, String lastCrash, String notifications, List<String> errors) {
+            this(hushVersion, messengerVersion, messengerCode, patchedFrom, manufacturer, model, androidRelease, sdk, paused,
+                safeMode, controlsOn, galleryOutcome, lastCrash, notifications, errors, "");
+        }
+
+        Facts(String hushVersion, String messengerVersion, long messengerCode, String patchedFrom, String manufacturer,
+                String model, String androidRelease, int sdk, boolean paused, boolean safeMode, List<String> controlsOn,
+                String galleryOutcome, String lastCrash, String notifications, List<String> errors, String videoPlayer) {
             this(hushVersion, messengerVersion, messengerCode, patchedFrom, bundle(BundleKey.SIGNED), manufacturer, model,
-                androidRelease, sdk, paused, safeMode, controlsOn, galleryOutcome, lastCrash, notifications, errors);
+                androidRelease, sdk, paused, safeMode, controlsOn, galleryOutcome, lastCrash, notifications, errors, videoPlayer);
         }
 
         Facts(String hushVersion, String messengerVersion, long messengerCode, String patchedFrom, String bundle,
                 String manufacturer, String model, String androidRelease, int sdk, boolean paused, boolean safeMode,
                 List<String> controlsOn, String galleryOutcome, String lastCrash, String notifications) {
             this(hushVersion, messengerVersion, messengerCode, patchedFrom, bundle, manufacturer, model, androidRelease, sdk,
-                paused, safeMode, controlsOn, galleryOutcome, lastCrash, notifications, Collections.<String>emptyList());
+                paused, safeMode, controlsOn, galleryOutcome, lastCrash, notifications, Collections.<String>emptyList(), "");
         }
 
         Facts(String hushVersion, String messengerVersion, long messengerCode, String patchedFrom, String bundle,
                 String manufacturer, String model, String androidRelease, int sdk, boolean paused, boolean safeMode,
-                List<String> controlsOn, String galleryOutcome, String lastCrash, String notifications, List<String> errors) {
+                List<String> controlsOn, String galleryOutcome, String lastCrash, String notifications, List<String> errors,
+                String videoPlayer) {
             this.hushVersion = clean(hushVersion);
             this.messengerVersion = clean(messengerVersion);
             this.messengerCode = messengerCode;
@@ -164,6 +174,7 @@ final class ProblemReport {
             List<String> failed = new ArrayList<>();
             if (errors != null) for (String error : errors) if (!clean(error, MAX_ERROR).isEmpty()) failed.add(clean(error, MAX_ERROR));
             this.errors = Collections.unmodifiableList(failed);
+            this.videoPlayer = clean(videoPlayer, MAX_ERROR);
         }
     }
 
@@ -307,6 +318,7 @@ final class ProblemReport {
         if (facts.safeMode) body.append("Safe mode: on\n");
         if (facts.paused) body.append("Pause all changes: on\n");
         if (!"NOT_USED".equals(facts.galleryOutcome)) body.append("Gallery result: ").append(facts.galleryOutcome).append('\n');
+        if (!facts.videoPlayer.isEmpty()) body.append("Video player: ").append(facts.videoPlayer).append('\n');
         if (!facts.lastCrash.isEmpty()) body.append("Last crash: ").append(facts.lastCrash).append('\n');
         if (!facts.errors.isEmpty()) body.append(errorsLine(facts.errors)).append('\n');
         return body.append(controlsLine(facts.controlsOn, shown)).append("\n\n")

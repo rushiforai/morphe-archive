@@ -1,17 +1,15 @@
 package io.github.jordanwoodson.patches.rumble.videolists
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.rumble.shared.RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_INTERFACE
+import io.github.jordanwoodson.patches.rumble.shared.fieldGetter
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.compose.dtoGetterFingerprint
 import io.github.jordanwoodson.patches.shared.invokeStatic
+import io.github.jordanwoodson.patches.shared.requireLowRegisters
 
 private const val DTO = "Lcom/rumble/network/dto"
 private const val LIST = "Ljava/util/List;"
@@ -43,20 +41,18 @@ internal val videoListsPatch = bytecodePatch(
     execute {
         VIDEO_LISTS.forEach { (what, fingerprint, kind) ->
             fingerprint.single("$what getter").method.apply {
-                if (implementation!!.instructions.first().opcode != Opcode.IGET_OBJECT) {
-                    throw RUMBLE.error("unexpected $what getter")
-                }
-                // iget-object v0, p0 (= v1): after the read only v0 is used, so v1 is free for the kind.
-                val list = getInstruction<OneRegisterInstruction>(0).registerA
-                if (list != 0 || implementation!!.registerCount < 2) {
-                    throw RUMBLE.error("unexpected registers in the $what getter")
-                }
+                // iget-object v0, p0 (= v1): after the read only the list is used, so this's register is free
+                // for the kind.
+                val getter = fieldGetter("$what getter")
+                val list = getter.value
+                val scratch = getter.self
+                requireLowRegisters("video list kind", scratch)
                 addInstructions(
                     1,
                     """
-                        const/4 v1, $kind
-                        ${invokeStatic("$RUMBLE_INTERFACE->videos(Ljava/util/List;I)Ljava/util/List;", 0, 1)}
-                        move-result-object v0
+                        const/4 v$scratch, $kind
+                        ${invokeStatic("$RUMBLE_INTERFACE->videos(Ljava/util/List;I)Ljava/util/List;", list, scratch)}
+                        move-result-object v$list
                     """,
                 )
             }

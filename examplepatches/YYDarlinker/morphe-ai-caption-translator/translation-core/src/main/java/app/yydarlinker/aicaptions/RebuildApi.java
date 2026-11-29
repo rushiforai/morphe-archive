@@ -1,7 +1,6 @@
 package app.yydarlinker.aicaptions;
 
 import org.json.*;
-import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -17,16 +16,10 @@ import java.net.URL;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
-/** One logical translation attempt, with at most one remembered optional-parameter negotiation. */
+/** Translates a block within one absolute deadline and at most three physical POSTs. */
 public final class RebuildApi {
     static final class Failure extends Exception {
         final String code;
@@ -106,16 +99,11 @@ public final class RebuildApi {
         return "connect".equals(phase) ? "connection_establishment_failed" : "read_interrupted";
     }
 
-    private static final Set<String> portable = Collections.synchronizedSet(new HashSet<>());
-    private static final Set<String> negotiated = Collections.synchronizedSet(new HashSet<>());
-
-    private static final Map<String, String> blocked = new ConcurrentHashMap<>();
+    private static final EndpointCapabilities.Cache CAPABILITIES = new EndpointCapabilities.Cache();
+    private static final int MAX_POSTS = 3;
 
     static void reset() {
-        RebuildStream.reset();
-        blocked.clear();
-        portable.clear();
-        negotiated.clear();
+        CAPABILITIES.reset();
     }
 
     static String prompt(TranslationSettings cfg, String lang) {
@@ -176,6 +164,16 @@ public final class RebuildApi {
             String repair,
             CaptionLanguageContext context)
             throws Exception {
+        return translate(s, b, cfg, lang, control, priority, repair, context, false).plan;
+    }
+
+    private record Accepted(RebuildProtocol.Plan plan, EndpointCapabilities capabilities) {}
+
+    private static Accepted translate(
+            RebuildSource s, RebuildPlanner.Block b, TranslationSettings cfg, String lang,
+            CaptionApiClient.RequestControl control, boolean priority, String repair,
+            CaptionLanguageContext context, boolean test) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(priority ? 10 : 16);
         JSONObject payload = RebuildProtocol.payload(s, b, lang, repair, context);
         CaptionPresentationBudget layout = TranslationOutput.budget();
         if (layout != null && context.canApplyEnglishToChinese)
@@ -206,172 +204,168 @@ public final class RebuildApi {
                                         + " pagination in this policy."));
         String prompt = prompt(cfg, lang, context, b);
 
-        JSONObject request =
-                ProviderRequestPolicy.request(
-                        cfg,
-                        prompt,
-                        payload,
-                        Math.min(3072, Math.max(1000, s.text(b.from, b.to).length() * 2 + 600)));
-        // Replace the legacy schema; the provider adapter is authentication/transport policy only.
-        JSONObject rf = request.optJSONObject("response_format");
-        if (rf != null && "json_schema".equals(rf.optString("type")))
-            request.put("response_format", RebuildProtocol.schema());
-        String identity = RebuildCache.hash(cfg.baseUrl + "\n" + cfg.model + "\n" + cfg.apiKey);
-        if (blocked.containsKey(identity)) throw new Failure(blocked.get(identity), true, 0);
-        if (portable.contains(identity)) ProviderRequestPolicy.removeOptional(request);
-        // Streamed replies are rebuilt into the same response; leading events may be shown early.
-        boolean streaming = RebuildStream.wanted(cfg, identity);
-        if (streaming) RebuildStream.enable(request);
-        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(priority ? 10000 : 16000);
+        String identity = RebuildCache.hash(ProviderEndpoint.chat(cfg.baseUrl) + "\n" + cfg.model + "\n" + cfg.apiKey);
+        ProviderRequestPolicy policy = new ProviderRequestPolicy(cfg);
         RebuildRequestObserver.Sink observer = RebuildRequestObserver.observer();
         observer.begin(cfg);
+
+        EndpointCapabilities.Cache.Ticket ticket = null;
+        Accepted accepted = null;
         int attempt = 0;
-        for (int round = 0; round < 2; round++) {
-            TranslationSourceAccess.checkActive(control);
-            // Every actual POST, including negotiation and both stream fallback paths, enters
-            // here. Admission is separate from finishSent permission to read the previous POST.
-            if (control != null && !control.tryBeginAttempt()) throw new InterruptedException();
-            String body = request.toString();
-            observer.attempt();
-            attempt++;
-            trace(
-                    control,
-                    "REBUILD_HTTP_BEGIN",
-                    "attempt=" + attempt + ";negotiation_round=" + round);
-            RebuildStream.Reader reader =
-                    streaming
-                            ? new RebuildStream.Reader(
-                                    RebuildStream.provisional(control, s, b, context))
-                            : null;
-            try {
+        try {
+            ticket = CAPABILITIES.acquire(identity, control, deadline, test);
+            if (!test && ticket.base() != null && ticket.base().blocked() != null)
+                throw new Failure(ticket.base().blocked(), true, 0);
+            boolean probing = test || ticket.base() == null;
+            EndpointCapabilities current = probing ? policy.initial() : ticket.base().capabilities();
+            boolean plainFallback = false;
+            boolean budgetRescue = false;
+            int regularLimit = Math.min(3072, Math.max(1000, s.text(b.from, b.to).length() * 2 + 600));
+            while (attempt < MAX_POSTS) {
+                current = current.beforePost();
+                var thinking = current.thinkingPolicy();
+                boolean streaming = !plainFallback && RebuildStream.wanted(cfg, current);
+                JSONObject request = policy.request(cfg, prompt, payload,
+                        current.elevatedBudget() ? 4096 : regularLimit, current, streaming);
+                RebuildStream.Reader reader = streaming
+                        ? new RebuildStream.Reader(RebuildStream.provisional(control, s, b, context))
+                        : null;
+                String body = request.toString();
+                TranslationSourceAccess.checkActive(control);
+                TranslationSourceAccess.remaining(deadline);
+                if (control != null && !control.tryBeginAttempt()) throw new InterruptedException("cancelled");
+                TranslationSourceAccess.remaining(deadline);
+                observer.attempt();
+                attempt++;
+                trace(control, "REBUILD_HTTP_BEGIN", "attempt=" + attempt);
+
                 Response response = send(cfg, body, control, deadline, reader);
-                trace(
-                        control,
-                        "REBUILD_POLICY_REQUEST",
+                trace(control, "REBUILD_POLICY_REQUEST",
                         context.diagnosticFields() + ";prompt_hash=" + RebuildCache.hash(prompt));
-                trace(
-                        control,
-                        "REBUILD_HTTP_RESPONSE",
-                        "attempt=" + attempt + ";status=" + response.status);
-                if ((response.status == 400 || response.status == 422)
-                        && ProviderRequestPolicy.inspected(response.body))
-                    // Provider-side content inspection of this block's text: not a configuration
-                    // problem, so
-                    // neither streaming nor later blocks are affected.
-                    throw new Failure(ProviderRequestPolicy.INSPECTION_CODE, false, 0);
-                if (streaming && (response.status == 400 || response.status == 422)) {
-                    // A refused streamed form falls back once without spending a negotiation round.
-                    streaming = false;
-                    RebuildStream.reject(request, identity);
-                    observer.failure(RebuildRequestObserver.FailureCategory.HTTP_CONFIG,
-                            "http_" + response.status);
-                    round--;
-                    continue;
-                }
-                if (streaming && RebuildStream.cut(reader, request)) {
-                    String reason = "stream_" + reader.error();
-                    observer.failure(RebuildRequestObserver.failureCategory(reason), reason);
-                    // The provider cut the stream with an error event; the same request without
-                    // streaming
-                    // returns the complete reply, so ask once that way and keep streaming for later
-                    // blocks.
-                    streaming = false;
-                    round--;
-                    continue;
-                }
+                trace(control, "REBUILD_HTTP_RESPONSE", "attempt=" + attempt + ";status=" + response.status);
+                boolean canRetry = accepted == null && attempt < MAX_POSTS;
                 if (response.status == 400 || response.status == 422) {
-                    String category = ProviderRequestPolicy.reason(response.body);
-                    boolean optional = category.contains("unsupported");
-                    boolean allowance = false;
-                    if (round == 0 && optional)
-                        synchronized (negotiated) {
-                            if (negotiated.size() > 128) {
-                                negotiated.clear();
-                                portable.clear();
-                            }
-                            allowance = negotiated.add(identity);
-                        }
-                    if (allowance && ProviderRequestPolicy.removeOptional(request, category)) {
-                        portable.add(identity);
-                        observer.failure(RebuildRequestObserver.FailureCategory.HTTP_CONFIG,
-                                "http_" + response.status);
+                    var decision = new ProviderRequestError(response.body)
+                            .negotiate(request, policy, current, probing && attempt == 1);
+                    if ("content_filter".equals(decision.reason()))
+                        throw new Failure(decision.reason(), false, 0);
+                    if (canRetry && decision.retry()) {
+                        current = decision.next();
+                        observer.failure(RebuildRequestObserver.FailureCategory.HTTP_CONFIG, "http_" + response.status);
                         continue;
                     }
-                    if (round == 0 && optional && portable.contains(identity))
-                        throw new Failure("negotiation_pending", false, 1200);
-                    throw new Failure("configuration_" + category, true, 0);
+                    boolean configuration = !"quota_rejected".equals(decision.reason());
+                    throw new Failure("configuration_" + decision.reason(), configuration, response.retryAfter);
                 }
-                if (response.status < 200 || response.status >= 300)
-                    throw new Failure(
-                            "http_" + response.status,
-                            response.status == 401
-                                    || response.status == 403
-                                    || response.status == 404,
+                if (response.status < 200 || response.status >= 300) {
+                    if (new ProviderRequestError(response.body).inspected())
+                        throw new Failure("content_filter", false, 0);
+                    throw new Failure("http_" + response.status,
+                            response.status == 401 || response.status == 403 || response.status == 404,
                             response.retryAfter);
-                JSONObject root =
-                        reader != null && reader.streamed()
-                                ? reader.response()
-                                : new JSONObject(response.body);
+                }
+
+                if (reader != null && !reader.error().isEmpty()) {
+                    if (reader.inspected()) throw new Failure("content_filter", false, 0);
+                    String reason = "stream_" + reader.error();
+                    if (!canRetry) throw new Failure(reason, false, 0);
+                    observer.failure(RebuildRequestObserver.failureCategory(reason), reason);
+                    plainFallback = true;
+                    continue;
+                }
+
+                boolean sse = reader != null && reader.streamed();
+                JSONObject root = sse ? reader.response() : new JSONObject(response.body);
                 observer.response(attempt, root);
                 JSONObject choice = root.getJSONArray("choices").getJSONObject(0);
                 String finish = choice.optString("finish_reason");
-                String content = choice.getJSONObject("message").optString("content", "");
-                if ("length".equals(finish)) throw new RebuildProtocol.Invalid("output_truncated");
-                if ("content_filter".equals(finish)) throw new Failure("content_filter", false, 0);
-                RebuildProtocol.Plan plan = RebuildProtocol.parseBestEffort(content, s, b, context);
-                if (plan.reboundEvents > 0)
-                    trace(
-                            control,
-                            "REBUILD_SOURCE_REBOUND",
-                            "block="
-                                    + b.index
-                                    + ";events_rebound="
-                                    + plan.reboundEvents
-                                    + ";rule=exact_owned_source_v1");
-                return RebuildReview.withLayoutReview(plan, layout, context);
-            } catch (RebuildProtocol.Invalid invalid) {
-                throw invalid;
-            } catch (Exception error) {
-                TransportFailure transport =
-                        error instanceof TransportFailure ? (TransportFailure) error : null;
-                Failure failure = error instanceof Failure ? (Failure) error : null;
-                String kind = error.getClass().getSimpleName();
-                String reason =
-                        failure != null
-                                ? failure.code
-                                : transport != null ? transport.reason : kind;
-                RebuildRequestObserver.FailureCategory category =
-                        transport != null
-                                ? transport.category
-                                : failure != null
-                                        ? RebuildRequestObserver.FailureCategory.HTTP_CONFIG
-                                        : RebuildRequestObserver.failureCategory(kind);
-                trace(
-                        control,
-                        "REBUILD_HTTP_FAILURE",
-                        "attempt="
-                                + attempt
-                                + ";reason="
-                                + reason
-                                + ";category="
-                                + category.name()
-                                + (transport != null
-                                        ? ";phase="
-                                                + transport.phase
-                                                + ";elapsed_ms="
-                                                + transport.elapsedMs
-                                                + ";remaining_deadline_ms="
-                                                + transport.remainingMs
-                                        : ""));
-                if (failure != null && failure.configuration) {
-                    if (blocked.size() > 128) blocked.clear();
-                    blocked.put(identity, failure.code);
+                ProviderReply reply;
+                if (sse) {
+                    reply = reader.reply();
+                } else {
+                    reply = new ProviderReply();
+                    reply.accept(choice.getJSONObject("message"));
+                    reply.usage(root.optJSONObject("usage"));
                 }
-                observer.failure(category, reason);
+                boolean truncated = "length".equals(finish);
+                if ("content_filter".equals(finish)) throw new Failure("content_filter", false, 0);
+                boolean elevated = current.elevatedBudget();
+                var nextThinking = reply.reasoning() ? policy.afterObservation(thinking) : thinking;
+                current = current.observed(nextThinking, reply.reasoning(), truncated);
+                if (truncated) {
+                    if (canRetry && reply.reasoning() && !budgetRescue
+                            && (!elevated || nextThinking.next() != null)) {
+                        budgetRescue = true;
+                        continue;
+                    }
+                    throw new RebuildProtocol.Invalid("output_truncated");
+                }
+                if (reply.unclosed()) throw new RebuildProtocol.Invalid("unclosed_thinking_block");
+                RebuildProtocol.Plan plan = RebuildProtocol.parseBestEffort(reply.content(), s, b, context);
+                if (test && plan.events.isEmpty()) throw new RebuildProtocol.Invalid("empty_translation");
+                if (plan.reboundEvents > 0)
+                    trace(control, "REBUILD_SOURCE_REBOUND",
+                            "block=" + b.index + ";events_rebound=" + plan.reboundEvents
+                                    + ";rule=exact_owned_source_v1");
+                accepted = new Accepted(RebuildReview.withLayoutReview(plan, layout, context), current);
+                if (!test || !canRetry || nextThinking.next() == null) break;
+            }
+        } catch (Exception error) {
+            if (!(error instanceof RebuildProtocol.Invalid)) reportFailure(error, control, observer, attempt);
+            if (accepted == null) {
+                if (ticket != null) {
+                    if (error instanceof Failure failure && failure.configuration && attempt > 0)
+                        CAPABILITIES.block(ticket, failure.code);
+                    else if (test) CAPABILITIES.invalidate(ticket);
+                }
                 throw error;
             }
+        } finally {
+            if (ticket != null) {
+                // Empty salvage plans go to playback for repair, without validating the strategy.
+                if (accepted != null && !accepted.plan.events.isEmpty())
+                    CAPABILITIES.commit(ticket, accepted.capabilities, test);
+                CAPABILITIES.release(ticket);
+            }
         }
-        throw new Failure("negotiation_exhausted", true, 0);
+        return accepted;
+    }
+
+    private static void reportFailure(Exception error, CaptionApiClient.RequestControl control,
+                                      RebuildRequestObserver.Sink observer, int attempt) {
+        TransportFailure transport =
+                error instanceof TransportFailure ? (TransportFailure) error : null;
+        Failure failure = error instanceof Failure ? (Failure) error : null;
+        String kind = error.getClass().getSimpleName();
+        String reason =
+                failure != null
+                        ? failure.code
+                        : transport != null ? transport.reason
+                        : "deadline_expired".equals(error.getMessage()) ? "deadline_expired" : kind;
+        RebuildRequestObserver.FailureCategory category =
+                transport != null
+                        ? transport.category
+                        : failure != null
+                                ? RebuildRequestObserver.FailureCategory.HTTP_CONFIG
+                                : RebuildRequestObserver.failureCategory(reason);
+        trace(
+                control,
+                "REBUILD_HTTP_FAILURE",
+                "attempt="
+                        + attempt
+                        + ";reason="
+                        + reason
+                        + ";category="
+                        + category.name()
+                        + (transport != null
+                                ? ";phase="
+                                        + transport.phase
+                                        + ";elapsed_ms="
+                                        + transport.elapsedMs
+                                        + ";remaining_deadline_ms="
+                                        + transport.remainingMs
+                                : ""));
+        observer.failure(category, reason);
     }
 
     private static void trace(
@@ -457,8 +451,9 @@ public final class RebuildApi {
         }
     }
 
-    public static String test(TranslationSettings cfg) throws Exception {
-        reset();
+    public record TestResult(String translation, boolean reasoningObserved) {}
+
+    public static TestResult test(TranslationSettings cfg) throws Exception {
         List<RebuildSource.Word> words = new ArrayList<>();
         String[] text = {"This", "is", "a", "subtitle", "test."};
         for (int i = 0; i < text.length; i++)
@@ -468,10 +463,11 @@ public final class RebuildApi {
         RebuildSource s = new RebuildSource(words);
         CaptionLanguageContext context = CaptionLanguageContext.explicit("en", "zh-Hans");
         RebuildPlanner.Block b = RebuildPlanner.plan(s, context).get(0);
-        RebuildProtocol.Plan p = translate(s, b, cfg, "zh-Hans", null, true, "", context);
+        Accepted accepted = translate(s, b, cfg, "zh-Hans", null, true, "", context, true);
         StringBuilder out = new StringBuilder();
-        for (RebuildProtocol.Event e : p.events) out.append(e.text);
-        return out.toString();
+        for (RebuildProtocol.Event e : accepted.plan.events) out.append(e.text);
+        return new TestResult(out.toString(), accepted.capabilities.reasoningObservation()
+                == EndpointCapabilities.ReasoningObservation.OBSERVED);
     }
 
     /**
@@ -548,126 +544,5 @@ final class RebuildRequestObserver {
         if (s.contains("network") || s.contains("socket") || s.contains("interrupt"))
             return FailureCategory.NETWORK_IO;
         return FailureCategory.OTHER;
-    }
-}
-
-/**
- * Portable default request: vendor-specific thinking parameters are never inferred from model
- * names.
- */
-final class ProviderRequestPolicy {
-    static JSONObject request(
-            TranslationSettings config, String prompt, JSONObject payload, int limit)
-            throws Exception {
-        JSONObject r =
-                new JSONObject()
-                        .put("model", config.model)
-                        .put("stream", false)
-                        .put("max_tokens", Math.max(256, Math.min(3072, limit)))
-                        .put(
-                                "messages",
-                                new JSONArray()
-                                        .put(
-                                                new JSONObject()
-                                                        .put("role", "system")
-                                                        .put(
-                                                                "content",
-                                                                "Return valid JSON only. "
-                                                                        + prompt))
-                                        .put(
-                                                new JSONObject()
-                                                        .put("role", "user")
-                                                        .put("content", payload.toString())))
-                        .put("response_format", new JSONObject().put("type", "json_object"));
-        String host = ProviderEndpoint.host(config.baseUrl);
-        if ("api.openai.com".equals(host)) {
-            r.put("max_completion_tokens", r.getInt("max_tokens"));
-            r.remove("max_tokens");
-        }
-        if ("api.minimax.io".equals(host) || "api.minimaxi.com".equals(host))
-            r.put("reasoning_split", true);
-        if ("api.deepseek.com".equals(host))
-            r.put("thinking", new JSONObject().put("type", "disabled"));
-        if (ProviderEndpoint.bailian(host)
-                || "api.siliconflow.cn".equals(host)
-                || "api.siliconflow.com".equals(host)) r.put("enable_thinking", false);
-        if (ProviderEndpoint.bailian(host)
-                && (config.model.equals("qwen3.8-flash")
-                        || config.model.startsWith("qwen3.8-flash-"))) {
-            r.put("response_format", RebuildProtocol.schema());
-            // Copy-sensitive translation: no novelty/repetition incentive. Keep the provider's
-            // temperature until controlled quality evaluation justifies changing it.
-            r.put("presence_penalty", 0);
-        }
-        if ("api.anthropic.com".equals(host))
-            r.remove(
-                    "response_format"); // Compatibility API ignores it; prompt still requires JSON.
-        if ("open.bigmodel.cn".equals(host) || ProviderEndpoint.ark(host))
-            r.put("thinking", new JSONObject().put("type", "disabled"));
-        // Unknown gateways keep the portable request. Never infer vendor fields from model IDs.
-        return r;
-    }
-
-    /** The provider refused this request's text, not its form (Bailian: data_inspection_failed). */
-    static final String INSPECTION_CODE = "content_filter";
-
-    static boolean inspected(String body) {
-        String text = body == null ? "" : body.toLowerCase(Locale.ROOT);
-        return text.contains("data_inspection_failed") || text.contains("inappropriate content");
-    }
-
-    static String reason(String body) {
-        String text = body == null ? "" : body.toLowerCase(Locale.ROOT);
-        if (text.contains("json") && (text.contains("messages") || text.contains("prompt")))
-            return "json_prompt_required";
-        if (text.contains("response_format")
-                || text.contains("json_object")
-                || text.contains("json_schema")) return "response_format_unsupported";
-        if (text.contains("presence_penalty")) return "presence_penalty_unsupported";
-        if (text.contains("thinking")) return "thinking_unsupported";
-        if (text.contains("model")) return "model_rejected";
-        if (text.contains("token")) return "output_budget_rejected";
-        return "invalid_request"; // Never expose raw provider text or credentials.
-    }
-
-    static boolean removeOptional(JSONObject request, String category) {
-        boolean changed = false;
-        if (category != null && category.contains("response_format")) {
-            JSONObject format = request.optJSONObject("response_format");
-            if (format != null && "json_schema".equals(format.optString("type"))) {
-                try {
-                    request.put("response_format", new JSONObject().put("type", "json_object"));
-                } catch (JSONException impossible) {
-                    throw new IllegalStateException(impossible);
-                }
-                return true;
-            }
-            changed = request.has("response_format");
-            request.remove("response_format");
-            return changed;
-        }
-        if (category != null && category.contains("presence_penalty")) {
-            changed = request.has("presence_penalty");
-            request.remove("presence_penalty");
-            return changed;
-        }
-        if (category != null && category.contains("thinking")) {
-            changed = request.has("thinking") || request.has("enable_thinking");
-            request.remove("thinking");
-            request.remove("enable_thinking");
-            return changed;
-        }
-        return removeOptional(request);
-    }
-
-    static boolean removeOptional(JSONObject request) {
-        boolean changed =
-                request.has("thinking")
-                        || request.has("enable_thinking")
-                        || request.has("response_format");
-        request.remove("thinking");
-        request.remove("enable_thinking");
-        request.remove("response_format");
-        return changed; // Output budget is NEVER removed.
     }
 }

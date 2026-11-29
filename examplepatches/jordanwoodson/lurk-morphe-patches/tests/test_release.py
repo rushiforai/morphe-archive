@@ -146,9 +146,36 @@ class ReleaseRecoveryTests(unittest.TestCase):
             self.events.append(("verify", self.git("rev-parse", "HEAD")))
 
     def invoke(self, branch="main", dry_run=False):
+        """Runs the release script; what it printed is in self.printed afterwards, also when it exits."""
         args = ["release.py", "--branch", branch] + (["--dry-run"] if dry_run else [])
-        with patch.object(sys, "argv", args), contextlib.redirect_stdout(io.StringIO()):
-            release.main()
+        captured = io.StringIO()
+        try:
+            with patch.object(sys, "argv", args), contextlib.redirect_stdout(captured):
+                release.main()
+        finally:
+            self.printed = captured.getvalue()
+
+    def released(self, version="1.0.0"):
+        """Marks the fixture's first commit as the published release `version`."""
+        self.git("tag", f"v{version}")
+        self.published.add(f"v{version}")
+        self.git("push", "--quiet", "origin", "main", "--tags")
+
+    def dev_work(self, *subjects, pre_release=None):
+        """Commits on dev, pushed, optionally ending in a pre-release commit as the bot leaves it."""
+        self.git("checkout", "--quiet", "dev")
+        for number, subject in enumerate(subjects):
+            (self.root / f"dev-{number}.txt").write_text(subject + "\n")
+            self.commit(subject)
+        if pre_release:
+            (self.root / "gradle.properties").write_text(f"version = {pre_release}\n")
+            self.commit(f"chore: Release v{pre_release}", f"## {pre_release}\n\nDev notes")
+            self.git("tag", f"v{pre_release}")
+            self.published.add(f"v{pre_release}")
+        self.git("push", "--quiet", "origin", "dev", "--tags")
+        tip = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "main")
+        return tip
 
     def assert_merged(self, sha):
         self.git("fetch", "--quiet", "origin", "dev")
@@ -551,6 +578,148 @@ class ReleaseRecoveryTests(unittest.TestCase):
                 self.assertEqual(self.builds, [])
                 self.assertEqual(self.publications, [])
 
+    def test_release_commit_has_no_skip_ci_marker_and_is_still_recovered(self):
+        # "[skip ci]" in a branch's tip keeps GitHub from starting any workflow for it, which hid a dev
+        # fast-forwarded onto main; pushes made with the workflow's token start none either way.
+        self.released()
+        (self.root / "feature.txt").write_text("fix\n")
+        self.commit("fix: new release")
+        self.git("push", "--quiet", "origin", "main")
+        self.invoke()
+        self.assertEqual(self.git("log", "-1", "--format=%s", "origin/main"), "chore: Release v1.0.1")
+        sha = self.git("rev-parse", "v1.0.1")
+        # Its GitHub release went missing: the next run finds the commit by its subject and publishes it.
+        self.published.discard("v1.0.1")
+        self.builds.clear()
+        self.invoke()
+        self.assertEqual(self.publications, ["v1.0.1", "v1.0.1"])
+        self.assertEqual(self.builds, [("1.0.1", sha)])
+
+    def test_stable_backmerge_commit_has_no_skip_ci_marker(self):
+        self.stable(published=True)
+        self.dev_work("feat: next development")
+        self.invoke()
+        self.assertEqual(self.git("log", "-1", "--format=%s", "origin/dev"), "chore: merge main into dev")
+
+    def test_a_version_bump_alone_publishes_a_patch_release_with_its_note(self):
+        self.released()
+        (self.root / "feature.txt").write_text("new target\n")
+        self.commit("bump(twitch): support Twitch 32.2.0")
+        self.git("push", "--quiet", "origin", "main")
+        self.invoke()
+        self.assertEqual(self.publications, ["v1.0.1"])
+        notes = self.git("log", "-1", "--format=%b", "v1.0.1")
+        self.assertIn("#### 🚀 Updated App Support", notes)
+        self.assertIn("support Twitch 32.2.0", notes)
+
+    def test_a_version_bump_alone_publishes_a_pre_release_on_dev(self):
+        self.released()
+        self.dev_work("bump(kick): support Kick 40.35.7")
+        self.invoke(branch="dev")
+        self.assertEqual(self.publications, ["v1.0.1-dev.1"])
+
+    def test_git_revert_of_a_fix_publishes_a_patch_release_with_a_reverts_section(self):
+        self.released()
+        (self.root / "feature.txt").write_text("broken\n")
+        self.commit("fix(twitch): keep the timer running")
+        self.git("push", "--quiet", "origin", "main")
+        self.invoke()
+        self.git("pull", "--quiet", "origin", "main")
+        self.git("revert", "--no-edit", "HEAD~1")
+        self.assertEqual(self.git("log", "-1", "--format=%s"), 'Revert "fix(twitch): keep the timer running"')
+        self.git("push", "--quiet", "origin", "main")
+        self.invoke()
+        self.assertEqual(self.publications, ["v1.0.1", "v1.0.2"])
+        notes = self.git("log", "-1", "--format=%b", "v1.0.2")
+        self.assertIn("#### ⏪ Reverts", notes)
+        self.assertIn("* keep the timer running (", notes)
+        self.assertNotIn("::warning::", self.printed)
+
+    def test_subjects_that_are_no_conventional_commits_are_reported_and_release_nothing(self):
+        self.released()
+        for number, subject in enumerate(["Fix(twitch): capitalized type", "feat (kick): space before the scope",
+                                          "update the docs", "chore: a quiet type", "docs(twitch): another one",
+                                          'Revert "chore: a quiet type"']):
+            (self.root / "feature.txt").write_text(f"{number}\n")
+            self.commit(subject)
+        self.git("push", "--quiet", "origin", "main")
+        self.invoke()
+        self.assertEqual(self.publications, [])
+        warning = next(line for line in self.printed.splitlines() if line.startswith("::warning::"))
+        self.assertIn("3 commit subject(s)", warning)
+        for subject in ("Fix(twitch): capitalized type", "feat (kick): space before the scope", "update the docs"):
+            self.assertIn(subject, warning)
+        self.assertNotIn("a quiet type", warning)
+        self.assertNotIn("another one", warning)
+        self.assertIn("No release", self.printed)
+
+    def test_squash_merge_of_dev_is_refused_before_anything_is_published(self):
+        self.released()
+        tip = self.dev_work("feat: next development", "fix: and a fix", pre_release="1.1.0-dev.1")
+        self.git("merge", "--quiet", "--squash", "dev")
+        # A custom squash title that would release by itself must not get through either.
+        self.commit("feat: everything from dev")
+        self.git("push", "--quiet", "origin", "main")
+        before = self.git("ls-remote", "origin")
+        with self.assertRaisesRegex(SystemExit, "squashed or rebased"):
+            self.invoke()
+        self.assertIn(f"::error::main has the files of dev's {tip[:7]}", self.printed)
+        self.assertEqual(self.events, [])
+        self.assertEqual(self.git("ls-remote", "origin"), before)
+        with self.assertRaisesRegex(SystemExit, "squashed or rebased"):
+            self.invoke(dry_run=True)
+
+    def test_rebase_merge_of_dev_is_refused_also_after_dev_moved_on(self):
+        self.released()
+        self.dev_work("feat: next development", "fix: and a fix", pre_release="1.1.0-dev.1")
+        copied = self.git("rev-parse", "dev")
+        # As GitHub's "Rebase and merge" does: the same commits again under another committer.
+        self.git("-c", "user.name=GitHub", "cherry-pick", "main..dev")
+        self.assertNotEqual(self.git("rev-parse", "HEAD"), copied)
+        self.git("push", "--quiet", "origin", "main")
+        self.dev_work("chore: later work on dev")
+        with self.assertRaisesRegex(SystemExit, "squashed or rebased"):
+            self.invoke()
+        self.assertIn(f"dev's {copied[:7]}", self.printed)
+        self.assertEqual(self.publications, [])
+
+    def test_a_squash_repaired_with_a_merge_commit_releases_with_devs_commits(self):
+        self.released()
+        tip = self.dev_work("feat: next development", "fix: and a fix", pre_release="1.1.0-dev.1")
+        self.git("merge", "--quiet", "--squash", "dev")
+        self.commit("chore: Merge branch `dev` to `main`")
+        self.git("push", "--quiet", "origin", "main")
+        with self.assertRaises(SystemExit):
+            self.invoke()
+        tree = self.git("rev-parse", "HEAD^{tree}")
+        self.git("merge", "--quiet", "--no-ff", "-m", "Merge dev", tip)
+        self.assertEqual(self.git("rev-parse", "HEAD^{tree}"), tree, "The repair changes no file")
+        self.git("push", "--quiet", "origin", "main")
+        self.invoke()
+        self.assertEqual(self.publications, ["v1.1.0"])
+        notes = self.git("log", "-1", "--format=%b", "v1.1.0")
+        self.assertIn("next development", notes)
+        self.assertIn("and a fix", notes)
+        self.assert_merged(self.git("rev-parse", "v1.1.0"))
+
+    def test_dev_fast_forwarded_onto_main_releases_from_its_pre_release_commit(self):
+        self.released()
+        tip = self.dev_work("feat: next development", pre_release="1.1.0-dev.1")
+        self.git("merge", "--quiet", "--ff-only", "dev")
+        self.assertEqual(self.git("rev-parse", "HEAD"), tip)
+        self.git("push", "--quiet", "origin", "main")
+        self.invoke()
+        self.assertEqual(self.publications, ["v1.1.0"])
+
+    def test_a_commit_made_on_main_while_dev_is_ahead_still_releases(self):
+        self.released()
+        self.dev_work("feat: next development", pre_release="1.1.0-dev.1")
+        (self.root / "feature.txt").write_text("hotfix\n")
+        self.commit("fix: hotfix on main")
+        self.git("push", "--quiet", "origin", "main")
+        self.invoke()
+        self.assertEqual(self.publications, ["v1.0.1"])
+
     def test_dry_run_does_not_publish_merge_or_checkout(self):
         self.stable()
         self.git("checkout", "--quiet", "dev")
@@ -574,10 +743,7 @@ class ReleaseNotesTests(unittest.TestCase):
 
     @staticmethod
     def commit(header, sha, body=""):
-        kind, scope, bang, text = release.HEADER.fullmatch(header).groups()
-        footer = release.BREAKING.search(body)
-        breaking = footer.group(1).strip() if footer else (text if bang else "")
-        return release.Commit(sha * 40, kind, scope or "", text, breaking)
+        return release.parse(sha * 40, header, body)
 
     def notes(self, *commits):
         return release.notes(release.Version(1, 2, 0), release.Version(1, 1, 0), list(commits), "2026-10-22",
@@ -618,6 +784,51 @@ class ReleaseNotesTests(unittest.TestCase):
         self.assertEqual(lines[2], "### ⚠ BREAKING CHANGES")
         self.assertEqual(lines[4:6], ["* **kick:** drop Kick 40.31", "* **twitch:** switches start off again"])
 
+    def test_every_releasing_type_has_a_section_so_no_release_has_empty_notes(self):
+        headings = dict(release.SECTIONS)
+        for kind in release.LEVELS:
+            self.assertIn(kind, headings)
+            text = self.notes(self.commit(f"{kind}(twitch): the only change", "a"))
+            self.assertIn(f"#### {headings[kind]}", text)
+            self.assertIn("* the only change (", text)
+        text = self.notes(self.commit("build(Needs bump): update the patcher", "a"),
+                          self.commit("build: tidy the Gradle files", "b"))
+        self.assertIn("### Shared\n\n#### 📦 Dependencies\n\n* update the patcher (", text)
+        self.assertNotIn("tidy the Gradle files", text)
+
+    def test_git_revert_subjects_are_reverts_of_what_they_undo(self):
+        fix = self.commit('Revert "fix(twitch): keep the Sleep timer running"', "a")
+        self.assertEqual((fix.type, fix.scope, fix.subject, fix.level),
+                         ("revert", "twitch", "keep the Sleep timer running", release.PATCH))
+        # Undoing a breaking feature is a patch release, not another breaking change.
+        dropped = self.commit('Revert "feat(kick)!: drop Kick 40.31"', "b")
+        self.assertEqual((dropped.type, dropped.level, dropped.breaking), ("revert", release.PATCH, ""))
+        # Nothing to release when what is undone didn't release.
+        self.assertEqual(self.commit('Revert "chore: tidy"', "c").level, 0)
+        # The revert of a revert, and Git's "Reapply", are the original change again.
+        for subject in ('Revert "Revert "feat(twitch): Sleep timer""', 'Reapply "feat(twitch): Sleep timer"'):
+            again = self.commit(subject, "d")
+            self.assertEqual((again.type, again.level), ("feat", release.MINOR), subject)
+        self.assertEqual(self.commit('Revert "Reapply "feat(twitch): Sleep timer""', "e").type, "revert")
+        self.assertIsNone(self.commit('Revert "Update the docs"', "f"))
+        text = self.notes(fix, self.commit("revert(kick): the Sleep timer change", "g"))
+        self.assertIn("### Kick\n\n#### ⏪ Reverts\n\n* the **Sleep timer** change (", text)
+        self.assertIn("### Twitch\n\n#### ⏪ Reverts\n\n* keep the **Sleep timer** running (", text)
+
+    def test_the_same_change_twice_is_listed_once(self):
+        text = self.notes(self.commit("fix(twitch): keep the Sleep timer running", "a"),
+                          self.commit("fix(twitch): keep the Sleep timer running", "b"))
+        self.assertEqual(text.count("keep the **Sleep timer** running"), 1)
+        self.assertIn("[aaaaaaa]", text)
+
+    def test_manager_notes_end_with_the_star_line_and_nothing_else_carries_it(self):
+        line = release.star_line("owner/repo")
+        self.assertTrue(line.startswith("\n\n---\n\n"))
+        self.assertIn("https://github.com/owner/repo ", line)
+        self.assertNotIn("\n", line.strip("\n").split("---")[1].strip())
+        text = self.notes(self.commit("fix(twitch): keep the Sleep timer running", "a"))
+        self.assertNotIn("star", text.lower())
+
     def test_manager_description_drops_commit_links_only(self):
         text = self.notes(self.commit("fix(twitch): close #12 for the Sleep timer", "a"))
         description = release.manager_description(text)
@@ -650,14 +861,23 @@ class HostGateTests(unittest.TestCase):
         try:
             python = fixture / "python3"
             python.write_text('#!/bin/bash\nprintf "%s\\n" "$1" >> "$CHECK_LOG"\n'
+                              '[[ "$1" != "$SKIP_CHECK" ]] || exit 77\n'
                               '[[ "$1" != "$FAIL_CHECK" ]]\n')
             python.chmod(0o755)
             log = fixture / "checks.log"
             env = {**os.environ, "PATH": f"{fixture}:{os.environ['PATH']}", "CHECK_LOG": str(log),
-                   "FAIL_CHECK": ""}
+                   "FAIL_CHECK": "", "SKIP_CHECK": ""}
             result = subprocess.run(["bash", str(REPO / "bin/test-host")], env=env, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr.decode())
             checks = log.read_text().splitlines()
+            self.assertIn(f"All {len(checks)} host checks passed", result.stderr.decode())
+            # A check that had nothing to check (exit 77) is named as such, not counted as passed.
+            result = subprocess.run(["bash", str(REPO / "bin/test-host")], env={**env, "SKIP_CHECK": checks[0]},
+                                    capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
+            self.assertIn(f"{len(checks) - 1} of {len(checks)} host checks passed; 1 checked nothing", result.stderr.decode())
+            self.assertNotIn("All ", result.stderr.decode())
+            log.write_text("")
             self.assertGreaterEqual(len(checks), 6)
             self.assertIn(str(REPO / "tests/test_release.py"), checks)
             for check in checks:

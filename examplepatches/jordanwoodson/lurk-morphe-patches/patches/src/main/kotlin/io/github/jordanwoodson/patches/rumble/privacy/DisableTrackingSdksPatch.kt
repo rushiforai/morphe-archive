@@ -3,7 +3,7 @@ package io.github.jordanwoodson.patches.rumble.privacy
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.rumble.shared.childElements
+import io.github.jordanwoodson.patches.shared.apps.childElements
 import org.w3c.dom.Element
 
 /**

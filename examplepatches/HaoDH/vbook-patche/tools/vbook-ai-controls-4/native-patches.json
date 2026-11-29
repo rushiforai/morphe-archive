@@ -1,0 +1,148 @@
+[
+  {
+    "path": "smali/bui.smali",
+    "baseSha256": "4db3940ba5ab7945f30bb712ab348beecc1a0110dcafe1f3121411e358d33ae0",
+    "edits": [
+      {
+        "start": 14608,
+        "end": 14608,
+        "old": [],
+        "new": [
+          "    # A completed request must not navigate back after a newer chapter was opened.\n",
+          "    invoke-static {p0, v1}, Lhaodh/ReaderViewport;->current(Lbui;I)Z\n",
+          "    move-result v3\n",
+          "    if-nez v3, :ai_current_navigation\n",
+          "    sget-object v3, Lhwj;->a:Lhwj;\n",
+          "    return-object v3\n",
+          "    :ai_current_navigation\n"
+        ]
+      },
+      {
+        "start": 14632,
+        "end": 14632,
+        "old": [],
+        "new": [
+          "    invoke-static {p0, v0}, Lhaodh/ReaderViewport;->restore(Lbui;Lpji;)Lpji;\n",
+          "    move-result-object v0\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali/haodh/ReaderViewport.smali",
+    "baseSha256": "242b94360d46ec312b3d2b3e33359935f73cb76f4d68bc0e6b1883c189cd4539",
+    "edits": [
+      {
+        "start": 53,
+        "end": 53,
+        "old": [],
+        "new": [
+          "    # Explicit navigation must not consume a delayed layout anchor.\n",
+          "    if-nez p1, :explicit\n"
+        ]
+      },
+      {
+        "start": 56,
+        "end": 56,
+        "old": [],
+        "new": [
+          "    iget v1, p0, Lbui;->t1:I\n",
+          "    invoke-static {v0, p1, v1}, Lhaodh/ReaderAnchor;->choice(Ljava/lang/Object;Ljava/lang/Object;I)V\n"
+        ]
+      },
+      {
+        "start": 66,
+        "end": 66,
+        "old": [],
+        "new": [
+          "\n",
+          "\n",
+          ".method public static restore(Lbui;Lpji;)Lpji;\n",
+          "    .locals 2\n",
+          "    invoke-static {p0}, Lhaodh/ReaderAnchor;->take(Ljava/lang/Object;)Ljava/lang/Object;\n",
+          "    move-result-object v0\n",
+          "    check-cast v0, Lpji;\n",
+          "    if-eqz v0, :fallback\n",
+          "    invoke-virtual {v0}, Lpji;->b()I\n",
+          "    move-result v1\n",
+          "    iget p0, p0, Lbui;->t1:I\n",
+          "    if-ne v1, p0, :fallback\n",
+          "    return-object v0\n",
+          "    :fallback\n",
+          "    return-object p1\n",
+          ".end method\n",
+          "\n",
+          ".method public static current(Lbui;I)Z\n",
+          "    .locals 1\n",
+          "    invoke-static {p0, p1}, Lhaodh/ReaderAnchor;->hasSource(Ljava/lang/Object;I)Z\n",
+          "    move-result v0\n",
+          "    if-nez v0, :scoped\n",
+          "    # Navigation protection outlives the bounded text-alignment cache.\n",
+          "    iget-object v0, p0, Lagj;->X:Lm3h;\n",
+          "    invoke-virtual {v0}, Lm3h;->getValue()Ljava/lang/Object;\n",
+          "    move-result-object v0\n",
+          "    invoke-static {v0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;\n",
+          "    move-result-object v0\n",
+          "    invoke-static {v0}, Lhaodh/BoundedAiQueue;->allowed(Ljava/lang/String;)Z\n",
+          "    move-result v0\n",
+          "    if-eqz v0, :yes\n",
+          "    :scoped\n",
+          "    iget v0, p0, Lbui;->t1:I\n",
+          "    if-ne p1, v0, :no\n",
+          "    :yes\n",
+          "    const/4 v0, 0x1\n",
+          "    return v0\n",
+          "    :no\n",
+          "    const/4 v0, 0x0\n",
+          "    return v0\n",
+          ".end method\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali/haodh/ReaderFailure.smali",
+    "baseSha256": "0bd4ecf4edef85db2501a0073cd269c000b4138d70d3512efc76ec269808488c",
+    "edits": [
+      {
+        "start": 15,
+        "end": 15,
+        "old": [],
+        "new": [
+          "    move-object v2, v0\n"
+        ]
+      },
+      {
+        "start": 20,
+        "end": 20,
+        "old": [],
+        "new": [
+          "    invoke-static {p0, p1, v2}, Lhaodh/ReaderViewport;->prepare(Lbui;ILt6i;)V\n"
+        ]
+      },
+      {
+        "start": 39,
+        "end": 39,
+        "old": [],
+        "new": [
+          "\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali_classes3/eti.smali",
+    "baseSha256": "a92a8a23f43c9e60ee03e29d35e75d190d026dcce413964ba8a40b70a0b2cdb5",
+    "edits": [
+      {
+        "start": 1436,
+        "end": 1436,
+        "old": [],
+        "new": [
+          "    invoke-static {v11, v8}, Lhaodh/ReaderViewport;->restore(Lbui;Lpji;)Lpji;\n",
+          "    move-result-object v8\n"
+        ]
+      }
+    ]
+  }
+]

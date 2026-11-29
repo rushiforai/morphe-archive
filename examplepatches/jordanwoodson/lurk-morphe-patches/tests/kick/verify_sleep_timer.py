@@ -45,9 +45,11 @@ def main():
     listener = one(root, listener_type.group(1)[1:-1] + '.smali')
     added = code(method(listener, 'onPlayWhenReadyChanged(ZI)V'))
     outer = re.escape(listener_type.group(1)) + r'->[\w$]+:' + re.escape(PLAYER)
-    assert len(added) == 3 and re.fullmatch(r'iget-object v0, p0, ' + outer, added[0]), added
+    # The hand-over comes first: alone in a method the patch added, or ahead of Kick's own override (40.35.7 tracks
+    # resumes at the live edge there), which then runs unchanged.
+    assert len(added) >= 3 and re.fullmatch(r'iget-object v0, p0, ' + outer, added[0]), added
     assert added[1] == f'invoke-static {{v0, p1}}, {KICK_PLAYER}->onPlayWhenReady(Ljava/lang/Object;Z)V', added
-    assert added[2] == 'return-void', added
+    assert added[-1] == 'return-void' and sum(KICK_PLAYER in line for line in added) == 1, added
 
     close = code(method(player, 'close()V'))
     stops = [line for line in close if line.endswith(f'{KICK_PLAYER}->onStop(Ljava/lang/Object;)V')]

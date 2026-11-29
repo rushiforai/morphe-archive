@@ -75,7 +75,7 @@ Twitch 側には、本家に無い Ayufa の独自パッチ「Ayufa: Startup tab
 
 本家 `AmpleReVanced/revanced-patches` の KakaoTalk パッチには、X 側と同じ
 addresources の仕組みがあります。設定 UI の文字列
-`patches/src/main/resources/addresources/values/kakaotalk/strings.xml`（全187件）には
+`patches/src/main/resources/addresources/values/kakaotalk/strings.xml`（全223件）には
 本家に韓国語訳（`values-ko-rKR`）だけがあり、日本語訳は存在しません。
 そのため X 側と同じく、コピー側に日本語リソースを実ファイルとして追加します。
 収録範囲は KakaoTalk 向けパッチだけです。コピーは本家のツリー全体
@@ -84,8 +84,8 @@ addresources の仕組みがあります。設定 UI の文字列
 
 翻訳するもの:
 
-- KakaoTalk 設定 UI の表示文字列 全187件: `sources/kakao/patches/src/main/resources/addresources/values-ja-rJP/kakaotalk/strings.xml` に実ファイルとして保持します（本家に無い日本語リソースの追加）。英語版ファイル冒頭のコメントにある raw 文字列の引用ルール（改行を含む文字列は引用符で囲み、改行をエンコードしない）に従います。なお `values/kakaotalk/arrays.xml` は本家でも空のため、日本語版は作りません。
-- Morphe のパッチ一覧に表示される説明: パッチ宣言（Kotlin ソース）の `description` 全76件を日本語に書き換えています。共有の依存パッチ「Disable Sentry telemetry」（対象アプリを指定しない共通パッチ。KakaoTalk の「Disable Sentry」が依存）の説明も併せて日本語化しています。`name` は本家の英語名のままです（上記の恒久ルール）。
+- KakaoTalk 設定 UI の表示文字列 全223件: `sources/kakao/patches/src/main/resources/addresources/values-ja-rJP/kakaotalk/strings.xml` に実ファイルとして保持します（本家に無い日本語リソースの追加）。英語版ファイル冒頭のコメントにある raw 文字列の引用ルール（改行を含む文字列は引用符で囲み、改行をエンコードしない）に従います。なお `values/kakaotalk/arrays.xml` は本家でも空のため、日本語版は作りません。
+- Morphe のパッチ一覧に表示される説明: パッチ宣言（Kotlin ソース）の `description` 全79件を日本語に書き換えています。共有の依存パッチ「Disable Sentry telemetry」（対象アプリを指定しない共通パッチ。KakaoTalk の「Disable Sentry」が依存）の説明も併せて日本語化しています。`name` は本家の英語名のままです（上記の恒久ルール）。
 
 翻訳しないもの:
 

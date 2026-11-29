@@ -4,6 +4,7 @@ import android.os.SystemClock;
 import android.view.View;
 import io.github.jordanwoodson.extension.shared.twitch.TwitchVod;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
+import io.github.jordanwoodson.extension.shared.LurkHttp;
 import java.io.*;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.*;
@@ -31,15 +32,11 @@ public class TwitchVodRequestsProbe {
         ((Map<View,WeakReference<View>>)field("BUTTONS")).put(button,new WeakReference<>(overlay));
         owners.add(player);owners.add(overlay);owners.add(button);return button;
     }
-    static void install(){URL.setURLStreamHandlerFactory(protocol->protocol.equals("https")?new URLStreamHandler(){
-        protected URLConnection openConnection(URL url){return new HttpURLConnection(url){
-            public void connect(){}public void disconnect(){}public boolean usingProxy(){return false;}
-            public OutputStream getOutputStream(){return new ByteArrayOutputStream();}
-            Integer status;public int getResponseCode()throws IOException{if(status!=null)return status;calls.incrementAndGet();int n=running.incrementAndGet();maximum.accumulateAndGet(n,Math::max);
-                try{if(!gate.await(4,TimeUnit.SECONDS))throw new IOException("test gate expired");status=fail?503:200;return status;}
-                catch(InterruptedException e){throw new IOException(e);}finally{running.decrementAndGet();}}
-            public InputStream getInputStream(){return new ByteArrayInputStream("chapters".getBytes());}
-        };}}:null);}
+    static void install(){LurkHttp.exchange=request->{
+        calls.incrementAndGet();int n=running.incrementAndGet();maximum.accumulateAndGet(n,Math::max);
+        try{if(!gate.await(4,TimeUnit.SECONDS))throw new IOException("test gate expired");
+            return new LurkHttp.Response(fail?503:200,new ByteArrayInputStream("chapters".getBytes()));}
+        catch(InterruptedException e){throw new IOException(e);}finally{running.decrementAndGet();}};}
     static void settled()throws Exception{waitFor(()->running.get()==0,"requests still running");Thread.sleep(60);Handler.drain();}
     public static void main(String[] args)throws Exception{
         Settings.values.put("vod_chapters","true");install();String scenario=args[0];

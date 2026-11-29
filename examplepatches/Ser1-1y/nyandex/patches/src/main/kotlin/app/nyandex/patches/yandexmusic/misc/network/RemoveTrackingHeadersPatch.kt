@@ -35,6 +35,7 @@ val removeTrackingHeadersPatch = patch(
         "Музыки и Плюса.",
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
+    category("Приватность")
 
     execute {
         val changed = replaceStringConstants(

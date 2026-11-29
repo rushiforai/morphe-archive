@@ -5,6 +5,7 @@
     <string name="cap_api_config" formatted="false">"Konfigurasi API"</string>
     <string name="cap_api_key" formatted="false">"Kunci API"</string>
     <string name="cap_api_test_ok" formatted="false">"API tersedia: %s"</string>
+    <string name="cap_api_test_reasoning" formatted="false">"Model atau API masih menggunakan mode penalaran, yang dapat menambah waktu respons dan biaya."</string>
     <string name="cap_cache_diagnostics" formatted="false">"Cache dan diagnostik"</string>
     <string name="cap_cancel" formatted="false">"Batal"</string>
     <string name="cap_caption_translating" formatted="false">"Menerjemahkan…"</string>

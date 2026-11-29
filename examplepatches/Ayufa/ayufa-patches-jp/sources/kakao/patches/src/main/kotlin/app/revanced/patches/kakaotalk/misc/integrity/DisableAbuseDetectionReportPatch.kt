@@ -1,13 +1,13 @@
 package app.revanced.patches.kakaotalk.misc.integrity
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.revanced.patches.kakaotalk.misc.integrity.fingerprints.AbuseDetectIntegrityTokenFingerprint
 import app.revanced.patches.kakaotalk.shared.Constants.COMPATIBILITY_KAKAO
 
 @Suppress("unused")
-val disableAbuseDetectionReportPatch = bytecodePatch(
+val disableAbuseDetectionReportPatch = patch(
     name = "Disable abuse detection report",
     description = "起動時とログイン時の整合性チャレンジに、再署名された証明書を露呈させるGoogle署名付きトークンではなく、空のトークンと無害なPlay Integrityの失敗コードで応答します。レポート自体は送信されるため、完全に抑制した場合のようにサーバーのnonceに対して不自然に沈黙することにはなりません。",
 ) {

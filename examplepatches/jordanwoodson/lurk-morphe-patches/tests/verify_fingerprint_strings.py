@@ -6,14 +6,31 @@ whenever a bundle built for 2.0 is in the same run (Morphe Manager 2.x with Morp
 fingerprint written against a prefix ("PlayerOverlayOptions(isInfoOptionVisible=" for a longer label)
 matches under Morphe Desktop and fails on those phones. This reads each app's `strings = listOf(...)`
 blocks under patches/src and checks every literal (or literals joined with +) against the dex strings of
-the stored APK of each version in the app's shared/Constants.kt. Entries with templates are left out.
-Apps whose target version isn't stored in apks/ are skipped, as in CI.
+the app, for each version in the app's shared/Constants.kt. Entries with templates are left out.
 
     python3 tests/verify_fingerprint_strings.py [app ...]
+    python3 tests/verify_fingerprint_strings.py --update [app ...]
+    python3 tests/verify_fingerprint_strings.py --version <version> <app>
+
+The dex strings come from the stored APK (apks/<app>/<version>/). Where that isn't stored, as in CI, the
+strings are checked against tests/<app>/fingerprint-strings.json instead: the strings that were whole dex
+strings of each target version when someone who had the APK last ran --update. A string that isn't in
+that list fails, so a new or changed fingerprint string needs --update on a machine with the APK, which
+is where it was written. With the APK stored, a list that lacks a string fails too (CI would), and
+--update rewrites the lists of the apps whose every string checks out.
+
+A target version with neither an APK nor a list can't be checked: it is reported as SKIPPED and doesn't
+fail. When nothing at all could be checked the script says so and exits 77, which bin/test-host reports
+as a skipped check instead of a passed one.
+
+--version checks one app's strings against the stored APK of another version than the target (bin/bump
+does, for the version it tries) and doesn't touch the list.
 """
 from __future__ import annotations
 
+import argparse
 import io
+import json
 import re
 import subprocess
 import sys
@@ -30,6 +47,7 @@ LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 JOINED = re.compile(r'"(?:[^"\\]|\\.)*"(?:\s*\+\s*"(?:[^"\\]|\\.)*")*')
 TEMPLATE = re.compile(r"(?<!\\)\$[{A-Za-z_]")
 ESCAPES = {"t": "\t", "b": "\b", "n": "\n", "r": "\r", "'": "'", '"': '"', "\\": "\\", "$": "$"}
+SKIPPED = 77  # the exit status for "nothing was checked", as automake's test harness uses it
 
 
 def unescape(raw: str) -> str:
@@ -105,31 +123,133 @@ def dex_strings(path: Path) -> set[str]:
     return strings
 
 
-def main() -> int:
-    apps = sys.argv[1:] or sorted(p.parent.parent.name for p in PATCHES.glob("*/shared/Constants.kt"))
-    failing = checked = 0
+def list_path(app: str) -> Path:
+    return ROOT / "tests" / app / "fingerprint-strings.json"
+
+
+def read_list(path: Path) -> dict[str, set[str]]:
+    """{version: strings verified as whole dex strings of it}; empty when the app has no list yet."""
+    if not path.is_file():
+        return {}
+    return {version: set(strings) for version, strings in json.loads(path.read_text(encoding="utf-8"))["versions"].items()}
+
+
+def write_list(path: Path, verified: dict[str, set[str]]) -> None:
+    note = ("Fingerprint strings that are whole dex strings of each target version. Written by "
+            "tests/verify_fingerprint_strings.py --update, which reads the stored APK: don't edit by hand.")
+    data = {"note": note, "versions": {version: sorted(strings) for version, strings in sorted(verified.items())}}
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def entries(app: str) -> list[tuple[str, int, str]]:
+    return [(path.relative_to(ROOT).as_posix(), line, value)
+            for path in sorted((PATCHES / app).rglob("*.kt")) for line, value in fingerprint_strings(path)]
+
+
+class Report:
+    def __init__(self):
+        self.failing = self.stale = 0
+        self.by_apk, self.by_list, self.skipped = [], [], []
+
+    def against_apk(self, app, version, found, pool):
+        """Checks [found] against a version's dex strings; returns the strings that are whole ones."""
+        self.by_apk.append(f"{app} {version}")
+        whole = set()
+        for path, line, value in found:
+            if value in pool:
+                whole.add(value)
+                continue
+            self.failing += 1
+            within = sum(1 for s in pool if value in s)
+            how = f"only part of {within} string{'s' if within != 1 else ''}" if within else "in no string"
+            print(f"  {app} {version}: {path}:{line}: {value!r} is {how}")
+        return whole
+
+    def against_list(self, app, version, found, listed, have_apk):
+        """Reports the strings the committed list lacks: unverified without the APK, a stale list with it."""
+        missing = [(path, line, value) for path, line, value in found if value not in listed]
+        if not have_apk:
+            self.by_list.append(f"{app} {version}")
+            self.failing += len(missing)
+        else:
+            self.stale += len(missing)
+        for path, line, value in missing:
+            why = "is new to" if have_apk else "isn't in"
+            print(f"  {app} {version}: {path}:{line}: {value!r} {why} tests/{app}/fingerprint-strings.json")
+
+
+def check(apps: list[str], update: bool, report: Report) -> None:
     for app in apps:
-        entries = [(path.relative_to(ROOT).as_posix(), line, value)
-                   for path in sorted((PATCHES / app).rglob("*.kt")) for line, value in fingerprint_strings(path)]
+        found = entries(app)
+        listed = read_list(list_path(app))
+        verified, complete = {}, True
         for version in targets(app):
             file = stored(app, version)
-            if file is None:
-                print(f"skipped {app} {version}: not stored in apks/")
-                continue
-            pool = dex_strings(file)
-            checked += 1
-            for path, line, value in entries:
-                if value in pool:
-                    continue
-                failing += 1
-                within = sum(1 for s in pool if value in s)
-                how = f"only part of {within} string{'s' if within != 1 else ''}" if within else "in no string"
-                print(f"  {app} {version}: {path}:{line}: {value!r} is {how}")
-    if failing:
-        print(f"FAIL: {failing} fingerprint strings aren't whole strings of the app (Morphe Patcher 2.0 "
-              "compares them exactly): give the whole string")
+            if file is not None:
+                before = report.failing
+                whole = report.against_apk(app, version, found, dex_strings(file))
+                complete = complete and report.failing == before
+                verified[version] = whole
+                if not update and listed:
+                    # CI only has the list: it has to hold every string this run could verify.
+                    report.against_list(app, version, [e for e in found if e[2] in whole], listed.get(version, set()), True)
+            elif version in listed:
+                report.against_list(app, version, found, listed[version], False)
+                verified[version] = listed[version]
+                complete = False  # nothing new can be written for a version without its APK
+            elif listed:
+                # The app has a list, for other versions: the target moved and the list didn't.
+                report.failing += 1
+                print(f"  {app} {version}: tests/{app}/fingerprint-strings.json is for {', '.join(sorted(listed))}, and "
+                      f"apks/{app}/{version} isn't stored: run --update where it is")
+            else:
+                report.skipped.append(f"{app} {version}")
+                print(f"SKIPPED {app} {version}: not stored in apks/ and no tests/{app}/fingerprint-strings.json, "
+                      f"so its {len(found)} fingerprint strings weren't checked")
+        if update:
+            if complete and verified:
+                write_list(list_path(app), verified)
+                print(f"wrote tests/{app}/fingerprint-strings.json ({', '.join(f'{v}: {len(s)} strings' for v, s in sorted(verified.items()))})")
+            else:
+                print(f"tests/{app}/fingerprint-strings.json not written: every target version's APK has to be "
+                      "stored and every string a whole one")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("apps", nargs="*", help="default: every app")
+    parser.add_argument("--update", action="store_true", help="rewrite tests/<app>/fingerprint-strings.json from the stored APKs")
+    parser.add_argument("--version", help="check one app against this stored version instead of its target")
+    args = parser.parse_args()
+    apps = args.apps or sorted(p.parent.parent.name for p in PATCHES.glob("*/shared/Constants.kt"))
+    report = Report()
+    if args.version:
+        if len(apps) != 1 or args.update:
+            parser.error("--version takes exactly one app and no --update")
+        file = stored(apps[0], args.version)
+        if file is None:
+            print(f"FAIL: apks/{apps[0]}/{args.version} isn't stored")
+            return 1
+        report.against_apk(apps[0], args.version, entries(apps[0]), dex_strings(file))
+    else:
+        check(apps, args.update, report)
+
+    if report.failing:
+        print(f"FAIL: {report.failing} fingerprint strings aren't whole strings of the app, or couldn't be "
+              "verified as such (Morphe Patcher 2.0 compares them exactly): give the whole string, and run "
+              "tests/verify_fingerprint_strings.py --update with the app's APK stored")
         return 1
-    print(f"PASS: every fingerprint string is a whole string of its app ({checked} stored versions checked)")
+    if report.stale:
+        print(f"FAIL: {report.stale} fingerprint strings are whole strings of the app but aren't in the committed "
+              "lists yet, which is all CI has: run python3 tests/verify_fingerprint_strings.py --update and commit")
+        return 1
+    how = [f"{len(names)} {what} ({', '.join(names)})" for names, what in
+           ((report.by_apk, "against the stored APK"), (report.by_list, "against the committed list")) if names]
+    skipped = f"; NOT checked: {', '.join(report.skipped)}" if report.skipped else ""
+    if not how:
+        print(f"SKIPPED: no fingerprint string was checked{skipped}")
+        return SKIPPED
+    print(f"PASS: every fingerprint string is a whole string of its app: {' and '.join(how)}{skipped}")
     return 0
 
 

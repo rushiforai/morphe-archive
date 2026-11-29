@@ -5,25 +5,32 @@
 package app.morphe.patches.pinedrama.misc.navigation
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.pinedrama.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstruction
-import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.addInstructions
+import app.morphe.util.cloneMutable
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 
 private const val PATCH_NAME = "Open on Home"
 private const val EXTENSION = "Lapp/morphe/extension/pinedrama/navigation/OpenOnHome;"
+
+/** The name PineDrama's own default keeps once [wrapLandingTabDefault] has moved it aside. */
+internal const val KEPT_DEFAULT_SUFFIX = "\$hushpineDefault"
 
 /** The landing tab enum's constants, by the names its class init gives them. */
 internal val LANDING_TABS = listOf("DRAMA_TAB", "FYP_TAB", "DISCOVER_TAB")
@@ -61,7 +68,7 @@ internal fun Method.isLandingTabReader(tabType: String): Boolean =
  * start's rules ask it straight, the Discover rule and the top tab reorder among them.
  */
 internal fun Method.isLandingTabDefault(tabType: String): Boolean =
-    isStaticTabGetter(tabType) && firstFieldRead()?.let { it.definingClass == definingClass && it.type != tabType } == true
+    isStaticTabGetter(tabType) && lazyHolderRead()?.let { it.definingClass == definingClass && it.type != tabType } == true
 
 private fun Method.isStaticTabGetter(tabType: String) =
     accessFlags and AccessFlags.STATIC.value != 0 && parameterTypes.isEmpty() && returnType == tabType
@@ -69,10 +76,80 @@ private fun Method.isStaticTabGetter(tabType: String) =
 private fun Method.firstFieldRead(): FieldReference? =
     implementation?.instructions?.firstOrNull()?.takeIf { it.opcode == Opcode.SGET_OBJECT }?.getReference<FieldReference>()
 
+/**
+ * The default's first object read. 48.0.3 puts its kt_lazy_load_exp test in front (`sget` of the
+ * class's int and an `if-gez` to the eager path), so the lazy holder is read third there.
+ */
+private fun Method.lazyHolderRead(): FieldReference? {
+    val instructions = implementation?.instructions?.toList() ?: return null
+    val flagged = instructions.firstOrNull()?.opcode == Opcode.SGET && instructions.getOrNull(1)?.opcode == Opcode.IF_GEZ
+    return instructions.getOrNull(if (flagged) 2 else 0)
+        ?.takeIf { it.opcode == Opcode.SGET_OBJECT }?.getReference<FieldReference>()
+}
+
 /** The object types this class's static methods with no parameters return, the landing tab among them. */
 internal fun ClassDef.staticReturnTypes(): Set<String> =
     methods.filter { it.accessFlags and AccessFlags.STATIC.value != 0 && it.parameterTypes.isEmpty() }
         .map { it.returnType }.filter { it.startsWith("L") }.toSet()
+
+/** What [wrapLandingTabDefault] changed: the getter PineDrama calls and the copy of its own body. */
+internal class WrappedLandingTab(val getter: MutableMethod, val kept: MutableMethod, val tabType: String)
+
+/**
+ * Moves PineDrama's default landing tab to a private copy and puts a getter with the old name in
+ * its place, which asks the copy and hands its answer to the extension. 48.0.3's default fills its
+ * lazy holder inside a `synchronized` block, and one of its returns sits right after the
+ * `monitor-exit` but still inside the block's catch-all range. A call added there could throw into
+ * the handler, which exits the lock a second time, so ART fails the method's lock verification and
+ * runs it slower. Wrapping leaves PineDrama's code exactly as it ships.
+ */
+internal fun BytecodePatchContext.wrapLandingTabDefault(): WrappedLandingTab {
+    val readerClass = LandingTabOldUserFingerprint.classDef
+    val tabType = readerClass.staticReturnTypes()
+        .singleOrNull { type -> classDefByOrNull(type)?.isLandingTabEnum() == true }
+        ?: throw PatchException("$PATCH_NAME: ${readerClass.type} hands back no single landing tab enum")
+    val reader = readerClass.methods.singleOrNull { it.isLandingTabDefault(tabType) }
+        ?: throw PatchException("$PATCH_NAME: ${readerClass.type} has no single default $tabType")
+    val mutableClass = mutableClassDefBy(readerClass)
+    val original = mutableClass.methods.first {
+        it.name == reader.name && it.returnType == tabType && it.parameterTypes.isEmpty()
+    }
+    if (original.implementation?.instructions?.none { it.opcode == Opcode.RETURN_OBJECT } != false) {
+        throw PatchException("$PATCH_NAME: ${readerClass.type}->${reader.name} has no return")
+    }
+    val keptName = reader.name + KEPT_DEFAULT_SUFFIX
+    if (mutableClass.methods.any { it.name == keptName }) {
+        throw PatchException("$PATCH_NAME: ${readerClass.type} already has $keptName")
+    }
+    val visibility = AccessFlags.PUBLIC.value or AccessFlags.PROTECTED.value or AccessFlags.PRIVATE.value
+    val kept = original.cloneMutable(
+        name = keptName,
+        accessFlags = (original.accessFlags and visibility.inv()) or AccessFlags.PRIVATE.value,
+    )
+    val getter = MutableMethod(
+        ImmutableMethod(
+            readerClass.type, reader.name, emptyList(), tabType, original.accessFlags,
+            original.annotations, original.hiddenApiRestrictions,
+            ImmutableMethodImplementation(1, emptyList(), null, null),
+        ),
+    ).apply {
+        addInstructions(
+            0,
+            """
+                invoke-static {}, ${readerClass.type}->$keptName()$tabType
+                move-result-object v0
+                invoke-static { v0 }, $EXTENSION->landingTab(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v0
+                check-cast v0, $tabType
+                return-object v0
+            """,
+        )
+    }
+    mutableClass.methods.remove(original)
+    mutableClass.methods.add(kept)
+    mutableClass.methods.add(getter)
+    return WrappedLandingTab(getter, kept, tabType)
+}
 
 @Suppress("unused")
 val openOnHomePatch = bytecodePatch(
@@ -87,31 +164,7 @@ val openOnHomePatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.pineDrama())
 
     execute {
-        val readerClass = LandingTabOldUserFingerprint.classDef
-        val tabType = readerClass.staticReturnTypes()
-            .singleOrNull { type -> classDefByOrNull(type)?.isLandingTabEnum() == true }
-            ?: throw PatchException("$PATCH_NAME: ${readerClass.type} hands back no single landing tab enum")
-        val reader = readerClass.methods.singleOrNull { it.isLandingTabDefault(tabType) }
-            ?: throw PatchException("$PATCH_NAME: ${readerClass.type} has no single default $tabType")
-        val mutableReader = mutableClassDefBy(readerClass).methods.first {
-            it.name == reader.name && it.returnType == tabType && it.parameterTypes.isEmpty()
-        }
-
-        val returns = mutableReader.implementation!!.instructions.withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_OBJECT }
-            .map { it.index to (it.value as OneRegisterInstruction).registerA }
-        if (returns.isEmpty()) throw PatchException("$PATCH_NAME: ${readerClass.type}->${reader.name} has no return")
-        returns.asReversed().forEach { (index, register) ->
-            if (register > 15) throw PatchException("$PATCH_NAME: the default returns from v$register")
-            mutableReader.addInstructionsAtControlFlowLabel(
-                index,
-                """
-                    invoke-static { v$register }, $EXTENSION->landingTab(Ljava/lang/Object;)Ljava/lang/Object;
-                    move-result-object v$register
-                    check-cast v$register, $tabType
-                """,
-            )
-        }
+        wrapLandingTabDefault()
 
         SettingsStatusLoadFingerprint.method.addInstruction(
             0,

@@ -8,13 +8,16 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -113,48 +116,104 @@ public final class TwitchLayout {
         {"nav_hide_browse", "viewer_bottom_nav_explore"},
         {"nav_hide_activity", "viewer_bottom_nav_activity"},
     };
+    /** The groups whose window is watched. The values don't refer to the group, so it can be collected. */
     private static final Map<View, Boolean> watched = Collections.synchronizedMap(new WeakHashMap<>());
+    /** A view class's public getMenu() when it returns a Menu (a navigation bar or rail), else NO_MENU. */
+    private static final Map<Class<?>, Object> MENU_GETTERS = new ConcurrentHashMap<>();
+    private static final Object NO_MENU = new Object();
+    /** The buttons' menu item IDs in BUTTONS' order, then the round Create button's view ID. */
+    private static volatile int[] buttonIds;
+
+    private static boolean anyButtonHidden() {
+        for (String[] button : BUTTONS) {
+            if (Settings.isEnabled(button[0])) return true;
+        }
+        return false;
+    }
 
     /**
      * Hides the navigation buttons switched off in Lurk settings, in the bars of the group and the rail beside it,
      * and the round Create button over its empty slot. Twitch shows the Create button and its slot again when its
-     * own state changes, so this runs again after every layout of the group.
+     * own state changes, so this runs again after every layout of the group's window, for as long as the group is
+     * in it.
      */
     private static void hideButtons(View group) {
-        boolean any = false;
-        for (String[] button : BUTTONS) any |= Settings.isEnabled(button[0]);
-        if (!any) return;
+        if (!anyButtonHidden()) return;
         applyHiddenButtons(group);
         if (watched.put(group, Boolean.TRUE) == null) {
-            group.getViewTreeObserver().addOnGlobalLayoutListener(() -> applyHiddenButtons(group));
+            Watch watch = new Watch(group);
+            group.addOnAttachStateChangeListener(watch);
+            if (group.isAttachedToWindow()) group.getViewTreeObserver().addOnGlobalLayoutListener(watch);
             Logger.d("navigation bar: hiding buttons");
+        }
+    }
+
+    /**
+     * The window's layout listener for one group. The window keeps the listener for as long as it is registered,
+     * so it holds the group weakly and leaves when the group leaves the window (and comes back with it): a main
+     * screen Twitch builds again doesn't keep the old one alive, or worked on.
+     */
+    private static final class Watch implements ViewTreeObserver.OnGlobalLayoutListener, View.OnAttachStateChangeListener {
+        private final WeakReference<View> group;
+
+        Watch(View group) {
+            this.group = new WeakReference<>(group);
+        }
+
+        @Override
+        public void onGlobalLayout() {
+            View view = group.get();
+            if (view != null) applyHiddenButtons(view);
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View view) {
+            view.getViewTreeObserver().addOnGlobalLayoutListener(this);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            view.getViewTreeObserver().removeOnGlobalLayoutListener(this);
         }
     }
 
     private static void applyHiddenButtons(View group) {
         try {
-            Resources resources = group.getResources();
-            String app = resources.getResourcePackageName(group.getId());
+            // Every layout pass of the main window ends up here: nothing to do is the common case.
+            if (!anyButtonHidden()) return;
+            int[] ids = buttonIds(group);
             List<View> bars = new ArrayList<>();
             collectBars(group, bars);
             if (group.getParent() instanceof ViewGroup) collectBars((View) group.getParent(), bars);
-            for (String[] button : BUTTONS) {
-                if (!Settings.isEnabled(button[0])) continue;
-                int id = resources.getIdentifier(button[1], "id", app);
-                if (id == 0) continue;
+            for (int i = 0; i < BUTTONS.length; i++) {
+                if (ids[i] == 0 || !Settings.isEnabled(BUTTONS[i][0])) continue;
                 for (View bar : bars) {
-                    Menu menu = (Menu) bar.getClass().getMethod("getMenu").invoke(bar);
-                    MenuItem item = menu == null ? null : menu.findItem(id);
+                    Menu menu = (Menu) menuGetter(bar).invoke(bar);
+                    MenuItem item = menu == null ? null : menu.findItem(ids[i]);
                     if (item != null && item.isVisible()) item.setVisible(false);
                 }
             }
-            if (Settings.isEnabled(BUTTONS[0][0])) {
-                View create = group.findViewById(resources.getIdentifier("custom_create_bottom_nav_button", "id", app));
+            if (ids[BUTTONS.length] != 0 && Settings.isEnabled(BUTTONS[0][0])) {
+                View create = group.findViewById(ids[BUTTONS.length]);
                 if (create != null && create.getVisibility() != View.GONE) create.setVisibility(View.GONE);
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
             Logger.d("navigation bar buttons: " + e);
         }
+    }
+
+    /** Looked up once: resource IDs don't change while the app runs. */
+    private static int[] buttonIds(View group) {
+        int[] ids = buttonIds;
+        if (ids == null) {
+            Resources resources = group.getResources();
+            String app = resources.getResourcePackageName(group.getId());
+            ids = new int[BUTTONS.length + 1];
+            for (int i = 0; i < BUTTONS.length; i++) ids[i] = resources.getIdentifier(BUTTONS[i][1], "id", app);
+            ids[BUTTONS.length] = resources.getIdentifier("custom_create_bottom_nav_button", "id", app);
+            buttonIds = ids;
+        }
+        return ids;
     }
 
     /** The navigation bars and rails directly in [container]: the views with a menu. */
@@ -163,12 +222,24 @@ public final class TwitchLayout {
         ViewGroup parent = (ViewGroup) container;
         for (int i = 0; i < parent.getChildCount(); i++) {
             View child = parent.getChildAt(i);
-            try {
-                if (Menu.class.isAssignableFrom(child.getClass().getMethod("getMenu").getReturnType())) bars.add(child);
-            } catch (NoSuchMethodException notABar) {
-                // Not a navigation bar.
-            }
+            if (child != null && menuGetter(child) != null) bars.add(child);
         }
+    }
+
+    /** The view's getMenu(), or null when it isn't a navigation bar. Remembered per class: asked on every layout. */
+    private static Method menuGetter(View view) {
+        Class<?> type = view.getClass();
+        Object known = MENU_GETTERS.get(type);
+        if (known == null) {
+            try {
+                Method getter = type.getMethod("getMenu");
+                known = Menu.class.isAssignableFrom(getter.getReturnType()) ? getter : NO_MENU;
+            } catch (NoSuchMethodException notABar) {
+                known = NO_MENU;
+            }
+            MENU_GETTERS.put(type, known);
+        }
+        return known == NO_MENU ? null : (Method) known;
     }
 
     private static void hideLabels(View container) {

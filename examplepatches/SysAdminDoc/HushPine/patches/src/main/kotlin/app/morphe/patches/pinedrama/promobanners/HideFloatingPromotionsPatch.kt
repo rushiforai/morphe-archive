@@ -17,11 +17,15 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.pinedrama.misc.settings.settingsPatch
+import app.morphe.patches.pinedrama.shared.guardAtEntry
+import app.morphe.patches.pinedrama.shared.registerOfParameter
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.moveResultRegisterAfter
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -31,6 +35,8 @@ private const val FEATURE_CONTROLS_CLASS_DESCRIPTOR = "Lapp/morphe/extension/pin
 private const val PROFILE_ACTIVITY_ICON_DESCRIPTOR =
     "Lcom/bytedance/touchpoint/api/model/ProfileActivityIcon;"
 private const val TUX_ICON_VIEW_DESCRIPTOR = "Lcom/bytedance/tux/icon/TuxIconView;"
+internal const val IN_APP_PUSH_DESCRIPTOR = "Lcom/bytedance/touchpoint/api/model/InAppPush;"
+internal const val FEED_INCENTIVE_TOAST_DESCRIPTOR = "Lcom/bytedance/touchpoint/api/model/FeedIncentiveToast;"
 
 private object TouchPointPendantParserFingerprint : Fingerprint(
     returnType = "V",
@@ -67,10 +73,51 @@ internal object ProfileRewardsIconBinderFingerprint : Fingerprint(
     custom = { method, _ -> isProfileRewardsIconBinder(method) },
 )
 
+/**
+ * The touchpoint method that slides an in-app push card over the screen, the reward task card
+ * with its Claim button among them (#13). The card never goes through the model getters the
+ * pendant filter reads: the touchpoint parser hands it straight to this method, or queues it and
+ * replays it here later.
+ */
+internal fun isRewardPushDisplay(method: Method): Boolean =
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+        method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/app/Activity;", IN_APP_PUSH_DESCRIPTOR)
+
+/** The touchpoint method that shows the coin toast at the top of the feed. */
+internal fun isRewardToastDisplay(method: Method): Boolean =
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+        method.parameterTypes.map(CharSequence::toString) == listOf(FEED_INCENTIVE_TOAST_DESCRIPTOR)
+
+internal object RewardPushDisplayFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Landroid/app/Activity;", IN_APP_PUSH_DESCRIPTOR),
+    custom = { method, _ -> isRewardPushDisplay(method) },
+)
+
+internal object RewardToastDisplayFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(FEED_INCENTIVE_TOAST_DESCRIPTOR),
+    custom = { method, _ -> isRewardToastDisplay(method) },
+)
+
+/**
+ * Leaves a reward popup's display method before it draws anything while Hide floating
+ * promotions is on. Nothing is claimed or reported: the popup is just never shown.
+ */
+internal fun MutableMethod.skipRewardPopup(model: String) {
+    val popup = registerOfParameter(model)
+        ?: throw PatchException("Hide floating promotions: $definingClass->$name takes no $model")
+    guardAtEntry(
+        "Hide floating promotions",
+        "invoke-static {$popup}, $FEATURE_CONTROLS_CLASS_DESCRIPTOR->hideRewardPopup(Ljava/lang/Object;)Z",
+        "return-void",
+    )
+}
+
 @Suppress("unused")
 val hideFloatingPromotionsPatch = bytecodePatch(
     name = "Hide floating promotions",
-    description = "Hides the floating promotion badges, coins and timers on the feed, and can " +
+    description = "Hides the floating promotion badges, coins, timers and reward pop-ups on the feed, and can " +
         "hide the rewards button on your profile. Starts off. Turn it on in HushPine settings > " +
         "Feed screen, and App for the rewards button.",
     default = true,
@@ -128,6 +175,10 @@ val hideFloatingPromotionsPatch = bytecodePatch(
             modelGetter.filterPromotionalTouchPoint()
             launchPlanGetter.filterPromotionalTouchPoint()
         }
+
+        // The reward task card and the coin toast reach the screen without the getters above.
+        RewardPushDisplayFingerprint.method.skipRewardPopup(IN_APP_PUSH_DESCRIPTOR)
+        RewardToastDisplayFingerprint.method.skipRewardPopup(FEED_INCENTIVE_TOAST_DESCRIPTOR)
 
         ProfileRewardsIconBinderFingerprint.method.let { method ->
             val iconCastIndex = method.indexOfFirstInstructionOrThrow {

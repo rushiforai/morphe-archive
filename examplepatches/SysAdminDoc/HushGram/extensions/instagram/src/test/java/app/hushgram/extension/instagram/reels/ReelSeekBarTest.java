@@ -397,6 +397,150 @@ public class ReelSeekBarTest {
         assertNotSame(label, ReelTimeLabel.labelOf(second));
     }
 
+    /**
+     * #914: lined up, the track starts where the reel's profile picture does and ends as far in from the right,
+     * and the time's last digit ends where the track does. The gap is kept for a picture that hides (clear
+     * mode), and off gives Instagram's padding back with the label at the track's end as before.
+     */
+    @Test
+    public void liningTheBarUpGapsItFromTheProfilePictureAndEndsTheTimeWithIt() {
+        lineUpAround(36, View.LAYOUT_DIRECTION_LTR, (page, avatar, bar) -> {
+            assertEquals("the profile picture's start", 36, bar.getPaddingLeft());
+            assertEquals("as far in from the right", 36, bar.getPaddingRight());
+            assertEquals("Instagram's padding above stays", 20, bar.getPaddingTop());
+            TextView label = ReelTimeLabel.labelOf(bar);
+            assertEquals(View.VISIBLE, label.getVisibility());
+            assertEquals("the time's last digit at the track's end",
+                    bar.getRight() - bar.getPaddingRight() + label.getPaddingRight(), label.getRight());
+            assertFits(label);
+
+            avatar.setVisibility(View.GONE);
+            ReelSeekBar.progress(bar, 11_000);
+            layout(page);
+            assertEquals("a hidden picture keeps the gap", 36, bar.getPaddingLeft());
+
+            Settings.REEL_SEEK_LINE_UP.save(false);
+            ReelSeekBar.progress(bar, 12_000);
+            layout(page);
+            assertEquals("Instagram's padding back", 30, bar.getPaddingLeft());
+            assertEquals(40, bar.getPaddingRight());
+            assertEquals("the track's end", bar.getRight() - bar.getPaddingRight(), label.getRight());
+        });
+    }
+
+    /** #914: right to left the profile picture is at the right, so the gap is measured from there and the time ends at the left. */
+    @Test
+    @Config(qualifiers = "ar")
+    public void liningTheBarUpRightToLeftMeasuresFromTheRight() {
+        lineUpAround(44, View.LAYOUT_DIRECTION_RTL, (page, avatar, bar) -> {
+            assertEquals(44, bar.getPaddingLeft());
+            assertEquals(44, bar.getPaddingRight());
+            TextView label = ReelTimeLabel.labelOf(bar);
+            assertEquals("the time's last digit at the track's end",
+                    bar.getLeft() + bar.getPaddingLeft() - label.getPaddingLeft(), label.getLeft());
+        });
+    }
+
+    /**
+     * #914: Instagram starts the name row with the picture's ring, a little left of the picture inside it, and
+     * starts the caption there too, so the track starts where the row does on screen, then the caption when the
+     * row hides, and keeps that gap once both are gone.
+     */
+    @Test
+    public void liningTheBarUpStartsItWithTheNameRowNotThePictureInsideIt() {
+        int avatarId = 7310;
+        int rowId = 7311;
+        int captionId = 7312;
+        FullScreenBars.idForTests(ReelSeekLineUp.AVATAR, avatarId);
+        FullScreenBars.idForTests(ReelSeekLineUp.AUTHOR_ROW, rowId);
+        FullScreenBars.idForTests(ReelSeekLineUp.CAPTION, captionId);
+        ReelSeekLineUp.forgetForTests();
+        Settings.REEL_SEEK_LINE_UP.save(true);
+        try {
+            FrameLayout page = new FrameLayout(context());
+            FrameLayout row = new FrameLayout(context());
+            row.setId(rowId);
+            FrameLayout.LayoutParams rowAt = new FrameLayout.LayoutParams(300, 88, Gravity.START | Gravity.TOP);
+            rowAt.setMarginStart(32);
+            page.addView(row, rowAt);
+            View avatar = new View(context());
+            avatar.setId(avatarId);
+            FrameLayout.LayoutParams pictureAt = new FrameLayout.LayoutParams(72, 72, Gravity.START | Gravity.TOP);
+            pictureAt.setMarginStart(8);
+            row.addView(avatar, pictureAt);
+            View caption = new View(context());
+            caption.setId(captionId);
+            FrameLayout.LayoutParams captionAt = new FrameLayout.LayoutParams(400, 40, Gravity.START | Gravity.TOP);
+            captionAt.setMarginStart(28);
+            captionAt.topMargin = 100;
+            page.addView(caption, captionAt);
+            FrameLayout container = container();
+            page.addView(container, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            show(page, HEIGHT);
+            SeekBar bar = bar(container, 55_000);
+            layout(page);
+            ReelSeekBar.progress(bar, 10_000);
+            layout(page);
+            ReelSeekBar.progress(bar, 10_500);
+            layout(page);
+            assertEquals("the name row's start, not the picture's", 32, bar.getPaddingLeft());
+            assertEquals("as far in from the right", 32, bar.getPaddingRight());
+
+            row.setVisibility(View.GONE);
+            ReelSeekBar.progress(bar, 11_000);
+            layout(page);
+            assertEquals("the caption's start with the row hidden", 28, bar.getPaddingLeft());
+
+            caption.setVisibility(View.GONE);
+            ReelSeekBar.progress(bar, 12_000);
+            layout(page);
+            assertEquals("both hidden keep the gap", 28, bar.getPaddingLeft());
+            assertNothingFailed();
+        } finally {
+            Settings.REEL_SEEK_LINE_UP.resetToDefault();
+            FullScreenBars.idForTests(ReelSeekLineUp.AVATAR, 0);
+            FullScreenBars.idForTests(ReelSeekLineUp.AUTHOR_ROW, 0);
+            FullScreenBars.idForTests(ReelSeekLineUp.CAPTION, 0);
+            ReelSeekLineUp.forgetForTests();
+        }
+    }
+
+    private interface LinedUp {
+        void check(FrameLayout page, View avatar, SeekBar bar);
+    }
+
+    /** A reel page with its profile picture [inset] in from its start, a bar at its foot, lined up. */
+    private void lineUpAround(int inset, int direction, LinedUp check) {
+        int avatarId = 7310;
+        FullScreenBars.idForTests(ReelSeekLineUp.AVATAR, avatarId);
+        ReelSeekLineUp.forgetForTests();
+        Settings.REEL_SEEK_LINE_UP.save(true);
+        try {
+            FrameLayout page = new FrameLayout(context());
+            page.setLayoutDirection(direction);
+            View avatar = new View(context());
+            avatar.setId(avatarId);
+            FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(72, 72, Gravity.START | Gravity.TOP);
+            at.setMarginStart(inset);
+            page.addView(avatar, at);
+            FrameLayout container = container();
+            page.addView(container, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            show(page, HEIGHT);
+            SeekBar bar = bar(container, 55_000);
+            layout(page);
+            ReelSeekBar.progress(bar, 10_000);
+            layout(page);
+            ReelSeekBar.progress(bar, 10_500);
+            layout(page);
+            check.check(page, avatar, bar);
+            assertNothingFailed();
+        } finally {
+            Settings.REEL_SEEK_LINE_UP.resetToDefault();
+            FullScreenBars.idForTests(ReelSeekLineUp.AVATAR, 0);
+            ReelSeekLineUp.forgetForTests();
+        }
+    }
+
     /** Right to left the bar fills from the right, so its end and the label are at the left. */
     @Test
     @Config(qualifiers = "ar")

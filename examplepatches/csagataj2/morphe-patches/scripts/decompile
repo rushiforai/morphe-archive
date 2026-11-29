@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Decompile an APK into analysis/<name> using jadx.
+# Usage: ./scripts/decompile <apk-inside-repo> [jadx args...]
+set -euo pipefail
+apk="${1:?usage: scripts/decompile <apk-inside-repo> [jadx args...]}"
+shift || true
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec "$root/scripts/dev" -lc '
+    set -euo pipefail
+    apk="$1"; shift
+    name="$(basename "$apk" .apk)"
+    mkdir -p analysis
+    jadx -d "analysis/$name" --no-res "$@" "$apk"
+    echo "Decompiled to analysis/$name"
+' -- "$apk" "$@"

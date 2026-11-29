@@ -112,12 +112,12 @@ final class UpdateHistory {
         String[] fetchKeys={MobileMediaPolicy.IMAGE,MobileMediaPolicy.LIST,MobileMediaPolicy.WEB,MobileMediaPolicy.X};
         String[] fetchLabels={"画像の自動取得","スレ一覧画像の自動取得","Webカードの自動取得","Xカードの自動取得"};
         for(int i=0;i<fetchKeys.length;i++){
-            android.widget.Spinner choice=Haiagaru.addSpinner(body,activity,fetchLabels[i],new String[]{"取得する","取得しない","Wi-Fi時のみ自動で取得"},MobileMediaPolicy.configured(fetchKeys[i]));
+            android.widget.Spinner choice=Haiagaru.addSpinner(body,activity,fetchLabels[i],MobileMediaPolicy.IMAGE.equals(fetchKeys[i])?new String[]{"取得する","取得しない","Wi-Fi時のみ自動で取得","ChMate標準に任せる（推奨）"}:new String[]{"取得する","取得しない","Wi-Fi時のみ自動で取得"},MobileMediaPolicy.configured(fetchKeys[i]));
             new LiveSettings(SettingsProfiles.prefs(activity),()->{}).choice(choice,fetchKeys[i]);
         }
         android.widget.Spinner videoFetch=Haiagaru.addSpinner(body,activity,"動画リンクの自動取得",new String[]{"画像のみ","画像＋動画","動画のみ","取得しない","Wi-Fi時のみ自動で取得（画像＋動画）","Wi-Fi時のみ自動で取得（動画のみ）"},MobileMediaPolicy.videoConfigured());
         new LiveSettings(SettingsProfiles.prefs(activity),()->{}).choice(videoFetch,"urlVideoFetchMode");
-        android.widget.Spinner gifFetch=Haiagaru.addSpinner(body,activity,"GIFリンクの自動取得",new String[]{"画像＋GIF","画像のみ","GIFのみ","取得しない","Wi-Fi時のみ自動で取得（画像＋GIF）","Wi-Fi時のみ自動で取得（GIFのみ）"},MobileMediaPolicy.gifConfigured());
+        android.widget.Spinner gifFetch=Haiagaru.addSpinner(body,activity,"GIFリンクの自動取得",new String[]{"画像＋GIF","画像のみ","GIFのみ","取得しない","Wi-Fi時のみ自動で取得（画像＋GIF）","Wi-Fi時のみ自動で取得（GIFのみ）", "ChMate標準に任せる（推奨）"},MobileMediaPolicy.gifConfigured());
         new LiveSettings(SettingsProfiles.prefs(activity),GifAutoFetch::changed).choice(gifFetch,GifAutoFetchPolicy.KEY);
         BoardUrlPicker.addSettings(body,activity);
         StorageUsage.addButton(body,activity);
@@ -334,7 +334,7 @@ final class UpdateHistory {
                 new LiveSettings(SettingsProfiles.prefs(activity), () -> {}).choice(videoFetch, "urlVideoFetchMode");
                 android.widget.Spinner gifFetch = Haiagaru.addSpinner(content, activity, "GIFリンクの自動取得",
                         new String[]{"画像＋GIF", "画像のみ", "GIFのみ", "取得しない",
-                                "Wi-Fi時のみ自動で取得（画像＋GIF）", "Wi-Fi時のみ自動で取得（GIFのみ）"},
+                                "Wi-Fi時のみ自動で取得（画像＋GIF）", "Wi-Fi時のみ自動で取得（GIFのみ）", "ChMate標準に任せる（推奨）"},
                         MobileMediaPolicy.gifConfigured());
                 new LiveSettings(SettingsProfiles.prefs(activity), GifAutoFetch::changed).choice(gifFetch, GifAutoFetchPolicy.KEY);
                 break;

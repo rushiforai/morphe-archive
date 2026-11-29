@@ -39,6 +39,8 @@ public final class SleepTimer {
     /** Advanced by every play callback, including a resume of the same player. Guarded by STARTED. */
     private static long generation;
     private static Runnable scheduledSleep;
+    /** The minutes the last arming used, 0 when it armed nothing. Guarded by STARTED. */
+    private static int armedMinutes;
     private static volatile Consumer<Expiry> pauseAction;
     private static final ReentrantLock DISPATCH = new ReentrantLock();
     /**
@@ -89,8 +91,9 @@ public final class SleepTimer {
     }
 
     /**
-     * The chosen time changed while something may be playing (the player's Sleep timer row): arms again from
-     * now for the current playback, as a play would, or cancels the pending pause when it was turned off.
+     * The chosen time changed while something may be playing, on the Lurk settings screen (Settings calls this
+     * for every change of the choice, and for a reset) or in an app's own player menu: arms again from now for
+     * the current playback, as a play would, or cancels the pending pause when it was turned off.
      */
     public static void settingChanged() {
         synchronized (STARTED) {
@@ -117,8 +120,12 @@ public final class SleepTimer {
             if (playing != generation) return;
             if (scheduledSleep != null) MAIN.removeCallbacks(scheduledSleep);
             int minutes = Settings.getInt(KEY);
+            boolean pending = scheduledSleep != null && armedMinutes > 0;
             scheduledSleep = () -> sleep(playing);
             if (minutes > 0) MAIN.postDelayed(scheduledSleep, minutes * 60_000L);
+            if (minutes > 0) Logger.d("sleep timer: " + minutes + " minutes from now");
+            else if (pending) Logger.d("sleep timer: off, nothing pending any more");
+            armedMinutes = minutes;
         }
     }
 
@@ -151,6 +158,10 @@ public final class SleepTimer {
             DISPATCHING.set(expiry);
             try {
                 action.accept(expiry);
+            } catch (Throwable t) {
+                // App code on the main thread: a pause that fails must not take the app down with it.
+                Logger.w("sleep timer: the pause failed: " + t);
+                return;
             } finally {
                 DISPATCHING.remove();
             }

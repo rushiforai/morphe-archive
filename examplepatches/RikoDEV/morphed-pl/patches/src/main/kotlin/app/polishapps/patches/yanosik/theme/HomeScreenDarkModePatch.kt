@@ -3,8 +3,10 @@ package app.polishapps.patches.yanosik.theme
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -13,15 +15,24 @@ import app.polishapps.patches.shared.Constants.YANOSIK_26_10_0
 import app.polishapps.patches.shared.Constants.YANOSIK_26_9_0
 import app.polishapps.patches.shared.MethodTarget
 import app.polishapps.patches.shared.methodFingerprint
+import app.polishapps.patches.shared.replaceBody
 import app.polishapps.patches.shared.targetsFor
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val DASHBOARD_ACTIVITY =
     "Lpl/neptis/yanosik/mobi/android/dashboard/dashboardpack/activity/DashboardPackActivity;"
+private const val GAMIFICATION_ACTIVITY = "Lpl/neptis/feature/newgamification/NewGamificationActivity;"
+private const val PROFILE_EDIT_ACTIVITY = "Lpl/neptis/features/profile/edit/activities/ProfileEditActivity;"
 private const val EXTENSION_CLASS = "Lapp/polishapps/extension/yanosik/DarkHomePatch;"
 
 private data class DarkModeTargets(
@@ -89,6 +100,135 @@ private fun MutableMethod.removeForcedLightMode() {
     removeInstructions(store - 3, 4)
 }
 
+
+/**
+ * Calls the extension method [extensionMethod] with the activity right after `setContentView`. The
+ * activity register is taken from that call's receiver, so it doesn't matter which register holds it.
+ */
+private fun MutableMethod.hookAfterSetContentView(extensionMethod: String) {
+    val snapshot = instructions.toList()
+    val index = snapshot.indexOfFirst { instruction ->
+        instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setContentView"
+    }
+    if (index < 0) throw PatchException("$definingClass->$name: setContentView not found")
+    val activity = (snapshot[index] as FiveRegisterInstruction).registerC
+    addInstruction(index + 1, "invoke-static {v$activity}, $EXTENSION_CLASS->$extensionMethod")
+}
+
+/**
+ * Compose disallows force dark on every `AndroidComposeView` through a one-line helper that calls
+ * `View.setForceDarkAllowed(false)`. It is found as the only app method whose body is exactly that call,
+ * and is redirected to the extension, which keeps the opt-out except on force dark screens.
+ */
+private fun BytecodePatchContext.allowComposeForceDark() {
+    val found = mutableListOf<Pair<ClassDef, Method>>()
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith("Lapp/polishapps/")) return@classDefForEach
+        classDef.methods.forEach { method ->
+            val code = method.implementation?.instructions?.toList() ?: return@forEach
+            if (method.parameterTypes.map { it.toString() } == listOf("Landroid/view/View;") &&
+                method.returnType == "V" &&
+                code.size == 3 &&
+                code[0].opcode == Opcode.CONST_4 &&
+                ((code[1] as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setForceDarkAllowed" &&
+                code[2].opcode == Opcode.RETURN_VOID
+            ) {
+                found += classDef to method
+            }
+        }
+    }
+    val (classDef, method) = found.singleOrNull()
+        ?: throw PatchException("Expected one Compose force dark opt-out helper, found ${found.size}")
+    val viewRegister = if (AccessFlags.STATIC.isSet(method.accessFlags)) "p0" else "p1"
+    mutableClassDefBy(classDef).methods.first {
+        it.name == method.name && it.parameterTypes.map { type -> type.toString() } == listOf("Landroid/view/View;")
+    }.replaceBody(
+        """
+            invoke-static {$viewRegister}, $EXTENSION_CLASS->allowComposeForceDark(Landroid/view/View;)V
+            return-void
+        """,
+    )
+}
+
+/**
+ * The achievements header (avatar row and Achievements/Statistics/Tariff tabs) is painted with
+ * `Modifier.background(Color.White)`, the one fill force dark leaves white. Its `Color.White` reads are
+ * redirected to the extension, which returns the dark window colour while the screen is dark.
+ *
+ * Found by structure: `Color.White` is the Compose `Color` companion field set from `0xffffffff` (next to
+ * `0xff000000` and `0xffff00ff`). The header is any method that calls either the tab row, a composable
+ * whose first parameter is the tab enum (`ACHIEVEMENT`, `STATISTICS`, `TARIFF`), or the user header
+ * (name, rank, avatar, then points and next-level points: [USER_HEADER_PREFIX]).
+ */
+private val USER_HEADER_PREFIX =
+    listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "I", "I")
+
+private fun BytecodePatchContext.darkenAchievementsHeader() {
+    var white: FieldReference? = null
+    val tabEnums = mutableSetOf<String>()
+    classDefForEach { classDef ->
+        val fieldNames = classDef.staticFields.map { it.name }.toSet()
+        if (fieldNames.containsAll(listOf("ACHIEVEMENT", "STATISTICS", "TARIFF"))) tabEnums += classDef.type
+
+        val clinit = classDef.methods.firstOrNull { it.name == "<clinit>" } ?: return@classDefForEach
+        val code = clinit.implementation?.instructions?.toList() ?: return@classDefForEach
+        val wides = code.mapIndexedNotNull { index, instruction ->
+            (instruction as? WideLiteralInstruction)?.wideLiteral?.let { index to it }
+        }
+        val literals = wides.map { it.second }.toSet()
+        if (!literals.containsAll(listOf(0xff000000L, 0xffffffffL, 0xffff00ffL))) return@classDefForEach
+        val whiteIndex = wides.first { it.second == 0xffffffffL }.first
+        white = code.drop(whiteIndex).firstNotNullOfOrNull { instruction ->
+            if (instruction.opcode != Opcode.SPUT_WIDE) return@firstNotNullOfOrNull null
+            (instruction as ReferenceInstruction).reference as FieldReference
+        }
+    }
+    val whiteField = white ?: throw PatchException("Compose Color.White not found")
+    if (tabEnums.isEmpty()) throw PatchException("Achievements tab enum not found")
+
+    val headers = mutableListOf<Pair<ClassDef, Method>>()
+    classDefForEach { classDef ->
+        classDef.methods.forEach { method ->
+            val code = method.implementation?.instructions ?: return@forEach
+            val showsHeader = code.any { instruction ->
+                if (instruction.opcode !in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)) {
+                    return@any false
+                }
+                val called = ((instruction as ReferenceInstruction).reference as? MethodReference)
+                    ?: return@any false
+                val parameters = called.parameterTypes.map { it.toString() }
+                parameters.firstOrNull() in tabEnums || parameters.take(USER_HEADER_PREFIX.size) == USER_HEADER_PREFIX
+            }
+            val readsWhite = code.any { it.isRead(whiteField) }
+            if (showsHeader && readsWhite) headers += classDef to method
+        }
+    }
+    if (headers.isEmpty()) throw PatchException("Achievements header not found")
+
+    headers.forEach { (classDef, method) ->
+        val mutable = mutableClassDefBy(classDef).methods.first {
+            it.name == method.name && it.returnType == method.returnType &&
+                it.parameterTypes.map { type -> type.toString() } == method.parameterTypes.map { type -> type.toString() }
+        }
+        // Back to front, so earlier indices stay valid.
+        mutable.instructions.toList().withIndex().filter { it.value.isRead(whiteField) }.reversed()
+            .forEach { (index, instruction) ->
+                val register = (instruction as OneRegisterInstruction).registerA
+                mutable.replaceInstruction(
+                    index,
+                    "invoke-static {}, $EXTENSION_CLASS->achievementsHeaderBackground()J",
+                )
+                mutable.addInstruction(index + 1, "move-result-wide v$register")
+            }
+    }
+}
+
+private fun Instruction.isRead(field: FieldReference) =
+    opcode == Opcode.SGET_WIDE && ((this as ReferenceInstruction).reference as FieldReference).let {
+        it.definingClass == field.definingClass && it.name == field.name
+    }
+
 /**
  * Makes the home screen follow the system theme.
  *
@@ -102,7 +242,7 @@ private fun MutableMethod.removeForcedLightMode() {
 @Suppress("unused")
 val homeScreenDarkModePatch = bytecodePatch(
     name = "Home screen dark mode",
-    description = "Makes the home screen follow the system light or dark theme.",
+    description = "Makes the home screen, user profile settings and achievements follow the system light or dark theme.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YANOSIK)
@@ -114,25 +254,69 @@ val homeScreenDarkModePatch = bytecodePatch(
 
         targets.forcedLightMode.forEach { target -> target.fingerprint().method.removeForcedLightMode() }
 
-        // XML sections hardcode light colours with no night resource, so recolour them at runtime.
-        val onCreate = methodFingerprint(
-            DASHBOARD_ACTIVITY,
+        // Profile settings and achievements use the always-light `AppTheme.Light` manifest theme.
+        // Profile settings: switch to the DayNight `AppTheme`, then recolour what its XML hardcodes
+        // (the input icons are tinted `@color/black` by `EditTextStyle`).
+        val profileOnCreate = methodFingerprint(
+            PROFILE_EDIT_ACTIVITY,
             "onCreate",
             parameters = listOf("Landroid/os/Bundle;"),
             returnType = "V",
         ).method
-        val setContentView = onCreate.instructions.toList().indexOfFirst { instruction ->
-            instruction.opcode == Opcode.INVOKE_VIRTUAL &&
-                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setContentView"
-        }
-        if (setContentView < 0) {
-            throw PatchException("DashboardPackActivity.onCreate: setContentView not found")
-        }
-        // `v1` holds the activity here: it is the receiver of the setContentView call being anchored to.
-        onCreate.addInstruction(
-            setContentView + 1,
-            "invoke-static {v1}, $EXTENSION_CLASS->apply(Landroid/app/Activity;)V",
+        profileOnCreate.addInstruction(
+            0,
+            "invoke-static {p0}, $EXTENSION_CLASS->followSystemTheme(Landroid/app/Activity;)V",
         )
+        profileOnCreate.hookAfterSetContentView("apply(Landroid/app/Activity;)V")
+
+        // Achievements: its Compose content is designed light only (`Color.White`, colour resources without
+        // night values, and its own `uiMode` light override, which is left in place on purpose so the
+        // content stays uniformly light). Let Android's force dark darken it, as the app's settings screen
+        // does: a light theme with `android:forceDarkAllowed`, and Compose's own opt-out lifted here.
+        methodFingerprint(
+            GAMIFICATION_ACTIVITY,
+            "onCreate",
+            parameters = listOf("Landroid/os/Bundle;"),
+            returnType = "V",
+        ).method.addInstruction(
+            0,
+            "invoke-static {p0}, $EXTENSION_CLASS->forceDarkTheme(Landroid/app/Activity;)V",
+        )
+        allowComposeForceDark()
+        darkenAchievementsHeader()
+
+        // The real blocker: achievements calls `getDelegate().setLocalNightMode(MODE_NIGHT_NO)`, which
+        // makes the whole activity (theme, resources, Compose) day mode. Drop that call.
+        val gamificationCreate = methodFingerprint(
+            GAMIFICATION_ACTIVITY,
+            "onCreate",
+            parameters = listOf("Landroid/os/Bundle;"),
+            returnType = "V",
+        ).method
+        val createCode = gamificationCreate.instructions.toList()
+        val delegateType = createCode.firstNotNullOfOrNull { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)
+                ?.takeIf { it.name == "getDelegate" }?.returnType
+        } ?: throw PatchException("NewGamificationActivity.onCreate: getDelegate not found")
+        val setLocalNightMode = createCode.indexOfFirst { instruction ->
+            instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == delegateType && it.returnType == "V" &&
+                        it.parameterTypes.map { type -> type.toString() } == listOf("I")
+                } == true
+        }
+        if (setLocalNightMode < 0) {
+            throw PatchException("NewGamificationActivity.onCreate: setLocalNightMode call not found")
+        }
+        gamificationCreate.removeInstruction(setLocalNightMode)
+
+        // XML sections hardcode light colours with no night resource, so recolour them at runtime.
+        methodFingerprint(
+            DASHBOARD_ACTIVITY,
+            "onCreate",
+            parameters = listOf("Landroid/os/Bundle;"),
+            returnType = "V",
+        ).method.hookAfterSetContentView("apply(Landroid/app/Activity;)V")
 
         // Home shortcuts grid: the card and tiles are created after the hook above, so recolour them
         // where they are created. `p1` is the fragment's root view.

@@ -13,20 +13,20 @@ import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.nyandex.patches.yandexmusic.shared.Constants.COMPATIBILITY_YANDEX_MUSIC
+import app.nyandex.patches.yandexmusic.shared.STRING
 import app.nyandex.patches.yandexmusic.util.hasStringConstant
+import app.nyandex.patches.yandexmusic.util.instructionsList
+import app.nyandex.patches.yandexmusic.util.methodReference
 import app.nyandex.patches.yandexmusic.util.stringValue
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.util.logging.Logger
 
 private val logger = Logger.getLogger("YandexMusicCleanShareLinks")
 
 internal const val SHARE_LINKS_EXTENSION = "Lapp/nyandex/extension/yandexmusic/share/ShareLinks;"
 
-private const val STRING = "Ljava/lang/String;"
 private val URI_TO_STRING_OWNERS = setOf("Landroid/net/Uri;", "Ljava/lang/Object;")
 
 val cleanShareLinksPatch = patch(
@@ -36,6 +36,7 @@ val cleanShareLinksPatch = patch(
         "сохраняют invite_id.",
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
+    category("Приватность")
 
     extendWith("extensions/share-links.mpe")
 
@@ -64,12 +65,12 @@ private fun hookShareLinkBuilder() {
             method.hasStringConstant("copy_link") && method.hasStringConstant("ref_id")
     } ?: throw PatchException("Share link builder method was not found in ${builder.type}")
 
-    val instructions = method.implementation!!.instructions.toList()
+    val instructions = method.instructionsList()
     val refId = instructions.indexOfFirst { it.stringValue() == "ref_id" }
 
     // The link string: the first toString() after "ref_id", and the move-result that follows it.
     val toString = (refId + 1 until instructions.size).firstOrNull { index ->
-        val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+        val reference = instructions[index].methodReference()
         reference != null && reference.name == "toString" && reference.returnType == STRING &&
             reference.parameterTypes.isEmpty() && reference.definingClass in URI_TO_STRING_OWNERS
     } ?: throw PatchException("Share link toString() was not found")

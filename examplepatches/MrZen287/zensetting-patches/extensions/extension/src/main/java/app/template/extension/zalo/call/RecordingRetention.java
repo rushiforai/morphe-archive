@@ -1,0 +1,88 @@
+package app.template.extension.zalo.call;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ContentUris;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.MediaStore;
+import app.template.extension.zalo.settings.NezumiPrefs;
+
+public final class RecordingRetention {
+    private static final String DAYS = "recording_retention_days";
+    private static final String CONFIRMED = "recording_retention_confirmed";
+    private static final String LAST_RUN = "recording_retention_last_run";
+    private static final long DAY = 86400000L;
+    private static final java.util.concurrent.ExecutorService WORK =
+        java.util.concurrent.Executors.newSingleThreadExecutor();
+    private static final Uri AUDIO = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+    private static final String FILTER =
+        "relative_path = ? AND owner_package_name = ? AND is_pending = 0 AND date_added > 0 AND date_added <= ? AND _display_name LIKE ?";
+
+    private RecordingRetention() {}
+
+    public static String label(Context context) {
+        int days = NezumiPrefs.of(context).getInt(DAYS, 60);
+        return days == 0 ? "Không tự xóa" : days + " ngày";
+    }
+
+    public static void choose(Activity activity) {
+        if (Build.VERSION.SDK_INT < 29) return;
+        int[] options = {30, 60, 90, 0};
+        String[] labels = {"30 ngày", "60 ngày", "90 ngày", "Không tự xóa"};
+        new AlertDialog.Builder(activity).setTitle("Tự xóa bản ghi")
+            .setItems(labels, (dialog, index) -> {
+                int days = options[index];
+                NezumiPrefs.of(activity).edit().putInt(DAYS, days).putLong(LAST_RUN, 0)
+                    .putBoolean(CONFIRMED, false).apply();
+                check(activity);
+            }).setNegativeButton("Đóng", null).show();
+    }
+
+    public static void check(Activity activity) {
+        if (Build.VERSION.SDK_INT < 29 || activity == null) return;
+        WORK.execute(() -> {
+            SharedPreferences prefs = NezumiPrefs.of(activity);
+            int days = prefs.getInt(DAYS, 60);
+            long now = System.currentTimeMillis();
+            if (days <= 0 || now - prefs.getLong(LAST_RUN, 0) < DAY) return;
+            String[] args = {RecordingSaver.RELATIVE_PATH + "/", activity.getPackageName(),
+                Long.toString((now - days * DAY) / 1000), "ZC-%"};
+            java.util.ArrayList<Uri> expired = new java.util.ArrayList<>();
+            try (Cursor cursor = activity.getContentResolver().query(AUDIO,
+                    new String[] {"_id", "_display_name"}, FILTER, args, null)) {
+                if (cursor == null) return;
+                while (cursor.moveToNext()) {
+                    String name = cursor.getString(1);
+                    if (name != null && name.matches("ZC-[0-9a-f-]{36}-.+\\.(m4a|wav)")) {
+                        expired.add(ContentUris.withAppendedId(AUDIO, cursor.getLong(0)));
+                    }
+                }
+            } catch (RuntimeException unavailable) { return; }
+            prefs.edit().putLong(LAST_RUN, now).apply();
+            if (expired.isEmpty()) return;
+            Runnable cleanup = () -> {
+                if (prefs.getInt(DAYS, 60) != days) return;
+                for (Uri uri : expired) {
+                    try { activity.getContentResolver().delete(uri, FILTER, args); }
+                    catch (RuntimeException unavailable) { /* Retry at the next daily check. */ }
+                }
+            };
+            if (prefs.getBoolean(CONFIRMED, false)) cleanup.run();
+            else activity.runOnUiThread(() -> {
+                if (activity.isFinishing() || activity.isDestroyed() || prefs.getInt(DAYS, 60) != days) return;
+                new AlertDialog.Builder(activity).setTitle("Tự xóa bản ghi")
+                    .setMessage("Có " + expired.size() + " bản ghi quá " + days + " ngày. Bật tự xóa và dọn các bản này?")
+                    .setNegativeButton("Để sau", null)
+                    .setPositiveButton("Bật và xóa", (dialog, button) -> {
+                        if (prefs.getInt(DAYS, 60) != days) return;
+                        prefs.edit().putBoolean(CONFIRMED, true).apply();
+                        WORK.execute(cleanup);
+                    }).show();
+            });
+        });
+    }
+}

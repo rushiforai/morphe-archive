@@ -95,6 +95,11 @@ object Constants {
         description = "Next to matching commits.",
         group = "Commits",
     )
+    val RETURN_TO_REPOSITORY = Feature(
+        "fakh_return_to_repository", "Return to repository from links", "Repositories", restart = false,
+        description = "Pressing Back from a linked release, issue, or tab opens the repository.",
+        group = "Navigation",
+    )
 
     val SHOW_FOLLOWS_YOU = Feature(
         "fakh_follows_you", "Show if a profile follows you", "Profiles", restart = false,

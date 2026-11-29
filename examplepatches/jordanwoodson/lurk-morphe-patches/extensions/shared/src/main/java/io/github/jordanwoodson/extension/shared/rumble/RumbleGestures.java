@@ -23,11 +23,13 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.ScreenBrightness;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
  * Player gestures for Rumble: in landscape, a vertical swipe on the left of the video changes the window's
- * brightness, on the right the media volume. Rumble's own taps and double-taps (play, pause, skip) are left
+ * brightness, on the right the media volume. The brightness goes back to the system's with the first touch
+ * after the app left landscape or the video left the screen. Rumble's own taps and double-taps (play, pause, skip) are left
  * alone: a touch only becomes a swipe once it moves vertically past the touch slop, and then the rest of the app
  * gets a cancel.
  */
@@ -166,14 +168,7 @@ public final class RumbleGestures {
     private static boolean claim(Activity activity) {
         if (brightness) {
             float current = activity.getWindow().getAttributes().screenBrightness;
-            if (current < 0) {
-                try {
-                    current = android.provider.Settings.System.getInt(activity.getContentResolver(),
-                            android.provider.Settings.System.SCREEN_BRIGHTNESS) / 255f;
-                } catch (android.provider.Settings.SettingNotFoundException e) {
-                    current = 0.5f;
-                }
-            }
+            if (current < 0) current = ScreenBrightness.system(activity);
             start = current;
         } else {
             AudioManager audio = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
@@ -206,10 +201,19 @@ public final class RumbleGestures {
         showIndicator(activity, text);
     }
 
-    /** Back out of landscape, the window's brightness goes back to the system's, if a swipe changed it. */
+    /**
+     * Away from the video, the window's brightness goes back to the system's, if a swipe changed it: out of
+     * landscape, or with no video frame wide enough for a swipe on screen any more. The second matters where
+     * the app stays in landscape (a tablet, a foldable, a phone locked to landscape): the override is on the
+     * app's one window, and would otherwise outlast the video for as long as the app runs.
+     */
     private static void resetBrightness(Activity activity) {
         if (!brightnessSet) return;
-        if (activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) return;
+        if (activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            View decor = activity.getWindow().getDecorView();
+            View frame = largestFrame(decor, null);
+            if (frame != null && frame.getWidth() >= decor.getWidth() / 2) return;
+        }
         brightnessSet = false;
         Window window = activity.getWindow();
         WindowManager.LayoutParams attributes = window.getAttributes();

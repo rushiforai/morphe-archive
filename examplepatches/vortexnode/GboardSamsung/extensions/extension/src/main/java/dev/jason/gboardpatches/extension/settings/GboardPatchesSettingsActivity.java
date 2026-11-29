@@ -282,6 +282,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             setContentView(contentView);
             installWindowInsetsHandling(contentView);
             registerBackCallback();
+            contentView.post(() -> GboardWhatsNewSheet.maybeShow(this, palette.nightMode));
         } catch (Throwable throwable) {
             showFatalFallbackScreen("Failed to initialize patches settings activity", throwable);
         }
@@ -4187,6 +4188,8 @@ public final class GboardPatchesSettingsActivity extends Activity
             Runnable patchRepositoryAction) {
         List<GboardPatchesSettingsContract.Row> featureRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
+        List<GboardPatchesSettingsContract.Row> supportRows =
+                new ArrayList<GboardPatchesSettingsContract.Row>();
         Context context = host == null ? null : host.getContext();
         for (GboardPatchesSettingsContract.Feature feature : rootFeatures) {
             GboardPatchesSettingsContract.NavigationRow navigationRow =
@@ -4207,7 +4210,11 @@ public final class GboardPatchesSettingsActivity extends Activity
                 }
                 navigationRow.setDecoration(decoration);
             }
-            featureRows.add(navigationRow);
+            if (feature instanceof GboardSupportCoffeeFeature) {
+                supportRows.add(navigationRow);
+            } else {
+                featureRows.add(navigationRow);
+            }
         }
         List<GboardPatchesSettingsContract.Row> preferenceRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
@@ -4253,19 +4260,30 @@ public final class GboardPatchesSettingsActivity extends Activity
                 rootTitle,
                 GboardSettingsText.get(context, R.string.gboard_patches_header_summary),
                 Collections.emptyList(),
-                Arrays.asList(
-                        new GboardPatchesSettingsContract.Section(
-                                GboardSettingsText.get(context,
-                                        R.string.gboard_patches_section_features),
-                                featureRows),
-                        new GboardPatchesSettingsContract.Section(
-                                GboardSettingsText.get(context,
-                                        R.string.gboard_patches_section_preferences),
-                                preferenceRows),
-                        new GboardPatchesSettingsContract.Section(
-                                GboardSettingsText.get(context,
-                                        R.string.gboard_patches_section_about),
-                                aboutRows)));
+                buildRootSections(context, featureRows, preferenceRows, aboutRows, supportRows));
+    }
+
+    private static List<GboardPatchesSettingsContract.Section> buildRootSections(
+            Context context,
+            List<GboardPatchesSettingsContract.Row> featureRows,
+            List<GboardPatchesSettingsContract.Row> preferenceRows,
+            List<GboardPatchesSettingsContract.Row> aboutRows,
+            List<GboardPatchesSettingsContract.Row> supportRows) {
+        List<GboardPatchesSettingsContract.Section> sections =
+                new ArrayList<GboardPatchesSettingsContract.Section>();
+        sections.add(new GboardPatchesSettingsContract.Section(
+                GboardSettingsText.get(context, R.string.gboard_patches_section_features),
+                featureRows));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                GboardSettingsText.get(context, R.string.gboard_patches_section_preferences),
+                preferenceRows));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                GboardSettingsText.get(context, R.string.gboard_patches_section_about),
+                aboutRows));
+        if (!supportRows.isEmpty()) {
+            sections.add(new GboardPatchesSettingsContract.Section("", supportRows));
+        }
+        return sections;
     }
 
     private static void showLanguageDialog(GboardPatchesSettingsContract.FeatureHost host) {
@@ -4273,21 +4291,20 @@ public final class GboardPatchesSettingsActivity extends Activity
             return;
         }
         Context context = host.getContext();
+        List<String> supported = GboardSettingsLocaleManager.SUPPORTED_LANGUAGES;
+        String[] labels = new String[supported.size() + 1];
+        String[] values = new String[supported.size() + 1];
+        labels[0] = GboardSettingsText.get(context, R.string.gboard_patches_language_system_label);
+        values[0] = GboardSettingsLocaleManager.LANGUAGE_SYSTEM;
+        for (int i = 0; i < supported.size(); i++) {
+            String tag = supported.get(i);
+            values[i + 1] = tag;
+            labels[i + 1] = GboardSettingsLocaleManager.nativeLabel(tag);
+        }
         GboardPatchesSettingsContract.showChoiceDialog(host,
                 GboardSettingsText.get(context, R.string.gboard_patches_language_title),
-                new String[] {
-                        GboardSettingsText.get(context,
-                                R.string.gboard_patches_language_system_label),
-                        GboardSettingsText.get(context,
-                                R.string.gboard_patches_language_english_label),
-                        GboardSettingsText.get(context,
-                                R.string.gboard_patches_language_russian_label)
-                },
-                new String[] {
-                        GboardSettingsLocaleManager.LANGUAGE_SYSTEM,
-                        GboardSettingsLocaleManager.LANGUAGE_ENGLISH,
-                        GboardSettingsLocaleManager.LANGUAGE_RUSSIAN
-                },
+                labels,
+                values,
                 context == null
                         ? GboardSettingsLocaleManager.LANGUAGE_SYSTEM
                         : GboardSettingsLocaleManager.readLanguagePreference(
@@ -4313,26 +4330,15 @@ public final class GboardPatchesSettingsActivity extends Activity
                 ? null
                 : GboardPatchesSettings.preferences(context);
         String preference = GboardSettingsLocaleManager.readLanguagePreference(preferences);
-        if (GboardSettingsLocaleManager.LANGUAGE_RUSSIAN.equals(preference)) {
-            return GboardSettingsText.get(context,
-                    R.string.gboard_patches_language_russian_label);
-        }
-        if (GboardSettingsLocaleManager.LANGUAGE_ENGLISH.equals(preference)) {
-            return GboardSettingsText.get(context,
-                    R.string.gboard_patches_language_english_label);
+        if (!GboardSettingsLocaleManager.LANGUAGE_SYSTEM.equals(preference)) {
+            return GboardSettingsLocaleManager.nativeLabel(preference);
         }
         String effectiveLanguage = GboardSettingsLocaleManager.resolveEffectiveLanguageTag(
                 preference,
                 Locale.getDefault());
-        String effectiveLabel =
-                GboardSettingsLocaleManager.LANGUAGE_RUSSIAN.equals(effectiveLanguage)
-                        ? GboardSettingsText.get(context,
-                                R.string.gboard_patches_language_russian_label)
-                        : GboardSettingsText.get(context,
-                                R.string.gboard_patches_language_english_label);
         return GboardSettingsText.format(context,
                 R.string.gboard_patches_language_system_value,
-                effectiveLabel);
+                GboardSettingsLocaleManager.nativeLabel(effectiveLanguage));
     }
 
     private GboardPatchesSettingsContract.Screen buildFeatureErrorScreen(

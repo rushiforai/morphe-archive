@@ -1,19 +1,16 @@
 package io.github.jordanwoodson.patches.rumble.home
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_INTERFACE
-import io.github.jordanwoodson.patches.shared.compose.dtoGetterFingerprint
-import io.github.jordanwoodson.patches.shared.parameterRegister
+import io.github.jordanwoodson.patches.rumble.shared.fieldGetter
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.compose.dtoGetterFingerprint
+import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.TextSetting
@@ -41,16 +38,12 @@ val hideHomeSectionsPatch = bytecodePatch(
     execute {
         HomeSectionKindGetterFingerprint.single("Home section kind getter").method.apply {
             Locators.record("rumble.hide_home_sections.kind_getter", this)
-            val code = implementation!!.instructions
-            if (code.size != 2 || code[0].opcode != Opcode.IGET_OBJECT || code[1].opcode != Opcode.RETURN_OBJECT) {
-                throw PatchException("Rumble: unexpected Home section kind getter")
-            }
-            val kind = getInstruction<OneRegisterInstruction>(0).registerA
-            val self = parameterRegister(0)
+            val getter = fieldGetter("Home section kind getter")
+            val kind = getter.value
             addInstructions(
                 1,
                 """
-                    invoke-static { v$self, v$kind }, $RUMBLE_INTERFACE->homeSectionKind(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+                    ${invokeStatic("$RUMBLE_INTERFACE->homeSectionKind(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;", getter.self, kind)}
                     move-result-object v$kind
                 """,
             )

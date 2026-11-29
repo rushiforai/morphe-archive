@@ -18,7 +18,8 @@ import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 val normalLatencyPatch = bytecodePatch(
     name = "Normal latency",
     description = "Adds a setting that turns off the player's low-latency mode for live streams: a few seconds " +
-        "more delay to the broadcaster, for fewer rebuffers on a weak connection. Off until turned on in Lurk settings.",
+        "more delay to the broadcaster, for fewer rebuffers on a weak connection. Starts off. Turn it on in Lurk " +
+        "settings > Playback.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

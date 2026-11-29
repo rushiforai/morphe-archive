@@ -1,3 +1,9 @@
+## [1.3.2](https://github.com/HaoDH/vbook-patche/compare/v1.3.1...v1.3.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* retain reader position and reject stale AI navigation ([73483ba](https://github.com/HaoDH/vbook-patche/commit/73483ba213b9e70237c0c8a677f0bbacfb5bffbd))
+
 ## [1.3.1](https://github.com/HaoDH/vbook-patche/compare/v1.3.0...v1.3.1) (2026-11-25)
 
 ### 🐛 Bug Fixes

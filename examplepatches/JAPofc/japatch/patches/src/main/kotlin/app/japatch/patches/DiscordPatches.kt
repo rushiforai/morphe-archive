@@ -76,7 +76,7 @@ private val runtimeAssets = rawResourcePatch {
             "{picker:$pickerSelected,voice:$voiceSelected,copyBios:$copyBiosSelected," +
                 "favouriteAnything:$favouriteAnythingSelected,freeNitro:$freeNitroSelected," +
                 listOf("noTyping", "quickDelete", "noDelete", "jumpToTop", "hiddenChannels", "pastelize", "platformIndicators", "reviewDB", "readAll", "quests", "badges", "systemFont",
-                    "systemEmoji", "gestures", "validUser", "youBarSettings", "splitMessages", "translate", "userNotif", "accountSwitcher", "appIcons", "nitroThemes", "customThemes", "materialYou", "iconPacks", "messageHighlight", "serverInfo", "serverEdit", "fixEmbeds", "tenorGifs", "hideBlocked", "bulkDelete", "experiments", "cleanChannels", "noHandsfree", "voiceOptions", "anonFiles", "staffTag", "removedAlerts", "fullImages", "hideAnything", "alwaysTrust", "noConfirmPin", "clickableMentions", "expandBar", "quietReplies", "silentLeave", "chatExport", "showMeYourName", "textReplace", "guildLurk", "compressUploads", "timeoutDuration", "dndBanners", "landscapeFull", "voiceDownload", "cloneExpressions", "listenAlong", "silentEdit", "silentDelete", "localEdit", "hypeSquad", "customIdle", "mutualGroupDMs", "fastDeleteChannels", "pauseInvites", "platformSpoof", "backgroundMedia", "viewRaw", "fakeDeafen", "noBandwidthKick", "streamBadge", "bookmarks", "saveImages", "serverClock", "localNick", "editHistory", "copyText")
+                    "systemEmoji", "gestures", "validUser", "youBarSettings", "splitMessages", "translate", "userNotif", "accountSwitcher", "appIcons", "nitroThemes", "customThemes", "materialYou", "iconPacks", "messageHighlight", "serverInfo", "serverEdit", "fixEmbeds", "tenorGifs", "hideBlocked", "bulkDelete", "experiments", "cleanChannels", "noHandsfree", "voiceOptions", "anonFiles", "staffTag", "removedAlerts", "fullImages", "hideAnything", "alwaysTrust", "noConfirmPin", "clickableMentions", "expandBar", "quietReplies", "silentLeave", "chatExport", "showMeYourName", "textReplace", "guildLurk", "compressUploads", "timeoutDuration", "dndBanners", "landscapeFull", "voiceDownload", "cloneExpressions", "listenAlong", "silentEdit", "silentDelete", "localEdit", "hypeSquad", "customIdle", "mutualGroupDMs", "fastDeleteChannels", "pauseInvites", "platformSpoof", "backgroundMedia", "viewRaw", "fakeDeafen", "noBandwidthKick", "streamBadge", "bookmarks", "saveImages", "serverClock", "localNick", "editHistory", "copyText", "drafts")
                     .joinToString(",") { "$it:${it in additionalSelections}" } + "}"
         )
         asset.writeText(selected)
@@ -431,6 +431,34 @@ val copyBios = rawResourcePatch(
     dependsOn(japatchSettings)
     execute { copyBiosSelected = true }
 }
+
+@Suppress("unused")
+val bookmarks = bundledPlugin("bookmarks", "Bookmark messages",
+    "Keep a message on this phone and find it again from Settings. Nothing is sent to Discord.")
+
+@Suppress("unused")
+val saveImages = bundledPlugin("saveImages", "Save profile pictures and banners",
+    "Hold a profile to save its picture or banner through Android's own Save to screen.")
+
+@Suppress("unused")
+val serverClock = bundledPlugin("serverClock", "Show the time next to the server name",
+    "A clock in the chat header, set to the time you pick for your servers.")
+
+@Suppress("unused")
+val drafts = bundledPlugin("drafts", "Drafts that survive a restart",
+    "Discord forgets every unsent message when the app closes. This keeps them on this phone and puts them back.")
+
+@Suppress("unused")
+val localNick = bundledPlugin("localNick", "Nicknames for this phone",
+    "Give people in a server a name only you see. Hold a message and pick Nickname to open this page.")
+
+@Suppress("unused")
+val editHistory = bundledPlugin("editHistory", "Keep message edit history",
+    "Every version of a message you can see is kept on this phone and shown above it, struck through, oldest first.")
+
+@Suppress("unused")
+val copyText = bundledPlugin("copyText", "Copy part of a message",
+    "Long press a message and pick Copy text to select just the part you need.")
 
 @Suppress("unused")
 val cleanChannels = bundledPlugin("cleanChannels", "Clean channel names",

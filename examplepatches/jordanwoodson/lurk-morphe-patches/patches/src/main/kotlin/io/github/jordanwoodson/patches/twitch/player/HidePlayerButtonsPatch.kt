@@ -42,9 +42,9 @@ private const val CHAT_MODE_POPUP = "hide_chat_mode_popup"
 @Suppress("unused")
 val hidePlayerButtonsPatch = bytecodePatch(
     name = "Hide player buttons",
-    description = "Hides the player's Clip, Cast and Share buttons and the pop-up after a landscape chat mode " +
-        "change, each with its own switch. Cast stays visible by default. Other ways to clip and share, such as " +
-        "the channel page, are unchanged.",
+    description = "Hides the player's Clip, Cast and Share buttons, the landscape chat mode button and the pop-up " +
+        "after a chat mode change, each with its own switch. Cast and the chat mode button stay visible by default. " +
+        "Other ways to clip and share, such as the channel page, are unchanged.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
@@ -71,6 +71,7 @@ val hidePlayerButtonsPatch = bytecodePatch(
             addInstructions(0, invokeStatic("$HIGHLIGHTS_CLASS->hideCastButton(Landroid/view/View;)V", parameterRegister(0)))
         }
         hideChatModeSnackbar()
+        chatModeButton()
         twitchHermes.hidePlayerButtons()
 
         twitchSettings.add(
@@ -81,6 +82,7 @@ val hidePlayerButtonsPatch = bytecodePatch(
             SwitchSetting(CHAT_MODE_POPUP, "Hide chat mode pop-up",
                 "The \"Changed to Column Chat\" notice with Next Mode after you change the landscape chat mode.",
                 Section.INTERFACE, restart = true),
+            *chatModeButtonSettings,
         )
     }
 }

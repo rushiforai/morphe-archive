@@ -1,0 +1,148 @@
+package io.github.sabopura.violatv.ads;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.TreeSet;
+
+import org.junit.Test;
+
+/** Twitch's playlists, as its servers send them, are read, searched for ads and served renumbered. */
+public class PlaylistTest {
+    /** A media playlist of [titles] from segment [live] on (its session numbering from [media]), as Twitch writes one. */
+    static String media(long media, long live, String... titles) {
+        StringBuilder out = new StringBuilder("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:6\n")
+                .append("#EXT-X-MEDIA-SEQUENCE:").append(media).append('\n');
+        if (live >= 0) out.append("#EXT-X-TWITCH-LIVE-SEQUENCE:").append(live).append('\n');
+        out.append("#EXT-X-DATERANGE:ID=\"playlist-session-1\",CLASS=\"twitch-session\",START-DATE=\"2026-11-26T15:01:34.650Z\",X-TV-TWITCH-SESSIONID=\"1\"\n")
+                .append("#EXT-X-DATERANGE:ID=\"assignment\",CLASS=\"twitch-assignment\",START-DATE=\"2026-11-26T15:01:34.650Z\",X-TV-TWITCH-SERVING-ID=\"s\"\n");
+        boolean ad = false;
+        for (String title : titles) ad |= !title.startsWith("live");
+        if (ad) {
+            out.append("#EXT-X-DATERANGE:ID=\"ad\",CLASS=\"twitch-stitched-ad\",START-DATE=\"2026-11-26T15:01:04.137Z\",DURATION=30\n")
+                    .append("#EXT-X-DATERANGE:ID=\"q\",CLASS=\"twitch-ad-quartile\",START-DATE=\"2026-11-26T15:01:04.137Z\"\n")
+                    .append("#EXT-X-DATERANGE:ID=\"s\",CLASS=\"twitch-stream-source\",START-DATE=\"2026-11-26T15:01:04.137Z\",X-TV-TWITCH-STREAM-SOURCE=\"Amazon\"\n");
+        } else {
+            out.append("#EXT-X-DATERANGE:ID=\"s\",CLASS=\"twitch-stream-source\",START-DATE=\"2026-11-26T15:01:04.137Z\",X-TV-TWITCH-STREAM-SOURCE=\"live\"\n");
+        }
+        for (int i = 0; i < titles.length; i++) {
+            out.append("#EXT-X-PROGRAM-DATE-TIME:2026-11-26T15:01:").append(10 + 2 * i).append(".137Z\n")
+                    .append("#EXTINF:2.000,").append(titles[i]).append('\n')
+                    .append("https://edge.ttvnw.net/v1/segment/").append(titles[i]).append(live >= 0 ? live + i : media + i).append(".ts\n");
+        }
+        return out.append("#EXT-X-TWITCH-PREFETCH:https://edge.ttvnw.net/v1/segment/next.ts\n").toString();
+    }
+
+    @Test
+    public void segmentsAreNumberedByTheStreamAndAdsAreFoundByTheirTitles() {
+        Playlist playlist = Playlist.read(media(500, 1000, "live", "live", "Amazon|123", "Amazon|124"));
+        assertEquals(4, playlist.segments.size());
+        assertEquals(1000, playlist.segments.get(0).sequence);
+        assertEquals(1003, playlist.last());
+        assertTrue(playlist.adAfter(1001));
+        assertFalse(playlist.adAfter(1003));
+        assertTrue(playlist.hasAd());
+        assertEquals(Collections.singletonList("#EXT-X-TWITCH-PREFETCH:https://edge.ttvnw.net/v1/segment/next.ts"), playlist.tail);
+        Playlist plain = Playlist.read(media(7, -1, "live", ""));
+        assertEquals(8, plain.last());
+        assertFalse(plain.hasAd());
+        assertEquals(-1, Playlist.read("#EXTM3U\n").last());
+    }
+
+    @Test
+    public void aRealPrerollIsNumberedFromWhereTheStreamComesBack() {
+        Playlist preroll = Playlist.read(StitchedAdsTest.captured(0, "site"));
+        assertTrue(preroll.hasAd());
+        assertFalse(preroll.segments.get(0).numbered);
+        assertTrue(preroll.adAfter(Long.MAX_VALUE));
+        Playlist ending = Playlist.read(StitchedAdsTest.captured(26, "site"));
+        Playlist.Segment back = ending.segments.get(16);
+        assertEquals("live", back.title);
+        assertEquals(70386, back.sequence);
+        assertEquals("Amazon|1", ending.segments.get(15).title);
+        assertEquals(70385, ending.lastAd());
+        assertTrue(ending.segments.get(0).numbered);
+        assertFalse(ending.adAfter(70386));
+        Playlist after = Playlist.read(StitchedAdsTest.captured(27, "site"));
+        assertEquals(70387, after.segments.get(0).sequence);
+        assertEquals(-1, after.lastAd());
+    }
+
+    @Test
+    public void anotherSessionIsServedUnderTheStreamsNumbersWithoutItsSessionOrAdCues() {
+        String served = Playlist.read(media(42, 1000, "live", "live", "live")).serve(1001, new TreeSet<>(), true, true);
+        assertTrue(served.contains("#EXT-X-MEDIA-SEQUENCE:1001\n#EXT-X-TWITCH-LIVE-SEQUENCE:1001\n"));
+        assertFalse(served.contains("segment/live1000.ts"));
+        assertTrue(served.contains("segment/live1001.ts"));
+        assertFalse(served.contains("twitch-session"));
+        assertFalse(served.contains("twitch-assignment"));
+        assertTrue(served.contains("X-TV-TWITCH-STREAM-SOURCE=\"live\""));
+        assertTrue(served.endsWith("#EXT-X-TWITCH-PREFETCH:https://edge.ttvnw.net/v1/segment/next.ts\n"));
+        assertFalse(served.contains("DISCONTINUITY"));
+    }
+
+    @Test
+    public void theSessionsOwnPlaylistKeepsItsAdCuesWhileItsAdsAreServed() {
+        Playlist ads = Playlist.read(media(1000, 1000, "live", "Amazon|1"));
+        String kept = ads.serve(0, new TreeSet<>(), false, false);
+        assertTrue(kept.contains("twitch-stitched-ad"));
+        assertTrue(kept.contains("twitch-session"));
+        String gone = ads.serve(0, new TreeSet<>(), true, false);
+        assertFalse(gone.contains("twitch-stitched-ad"));
+        assertFalse(gone.contains("twitch-ad-quartile"));
+        assertFalse(gone.contains("X-TV-TWITCH-STREAM-SOURCE=\"Amazon\""));
+        assertTrue(gone.contains("twitch-assignment"));
+        assertFalse(Playlist.dropped("#EXT-X-DATERANGE:ID=\"x\",START-DATE=\"2026\"", true, true));
+        assertFalse(Playlist.dropped("#EXT-X-DATERANGE:ID=\"x\",CLASS=\"twitch-stream-source\"", true, false));
+    }
+
+    @Test
+    public void aChangeOfPictureSizeIsMarkedAndCountedOnceItLeaves() {
+        Playlist playlist = Playlist.read(media(1000, 1000, "live", "live", "live"));
+        String marked = playlist.serve(0, new TreeSet<>(Arrays.asList(999L, 1001L)), true, false);
+        assertTrue(marked.contains("#EXT-X-MEDIA-SEQUENCE:1000\n#EXT-X-DISCONTINUITY-SEQUENCE:1\n"));
+        assertTrue(marked.contains("#EXT-X-DISCONTINUITY\n#EXT-X-DATERANGE") || marked.contains("#EXT-X-DISCONTINUITY\n#EXT-X-PROGRAM-DATE-TIME:2026-11-26T15:01:12"));
+        // Twitch's own discontinuities (around its ads) are kept while its ads are, and the ones it says have
+        // left still count; without the ads they go.
+        Playlist own = Playlist.read("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:5\n#EXT-X-DISCONTINUITY-SEQUENCE:2\n#EXT-X-DISCONTINUITY\n#EXTINF:2.000,live\nhttps://a/5.ts\n");
+        assertEquals(2, own.discontinuities);
+        String served = own.serve(0, new TreeSet<>(Collections.singletonList(4L)), false, false);
+        assertTrue(served.contains("#EXT-X-DISCONTINUITY-SEQUENCE:3\n#EXT-X-DISCONTINUITY\n#EXTINF"));
+        String clean = own.serve(0, new TreeSet<>(Collections.singletonList(4L)), true, false);
+        assertTrue(clean.contains("#EXT-X-MEDIA-SEQUENCE:5\n#EXT-X-DISCONTINUITY-SEQUENCE:1\n#EXTINF"));
+        // A window past the playlist's end starts after its last segment.
+        assertTrue(own.serve(9, new TreeSet<>(), true, false).contains("#EXT-X-MEDIA-SEQUENCE:9\n"));
+    }
+
+    @Test
+    public void aMasterGivesItsRenditionsAndTheOneMostLikeAnother() {
+        Master master = Master.read("#EXTM3U\n"
+                + "#EXT-X-MEDIA:TYPE=VIDEO,GROUP-ID=\"chunked\",NAME=\"1080p60 (source)\"\n"
+                + "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,CODECS=\"avc1\",VIDEO=\"chunked\",FRAME-RATE=60.000\n"
+                + "https://p/1080.m3u8\n"
+                + "#EXT-X-STREAM-INF:BANDWIDTH=3422999,RESOLUTION=1280x720,VIDEO=\"720p60\"\n"
+                + "https://p/720.m3u8\n"
+                + "#EXT-X-STREAM-INF:BANDWIDTH=3000000,RESOLUTION=1280x720,VIDEO=\"720p30\"\n"
+                + "https://p/720b.m3u8\n"
+                + "#EXT-X-STREAM-INF:BANDWIDTH=160000,CODECS=\"mp4a.40.2\",VIDEO=\"audio_only\"\n"
+                + "https://p/audio.m3u8\n");
+        assertEquals(4, master.variants.size());
+        Master.Variant source = master.variants.get(0);
+        assertEquals("https://p/1080.m3u8", source.url);
+        assertEquals(1080, source.height);
+        assertEquals("chunked", source.video);
+        assertSame(source, master.like(new Master.Variant("x", "chunked", 0, 0)));
+        Master small = Master.read("#EXT-X-STREAM-INF:BANDWIDTH=630000,RESOLUTION=640x360,VIDEO=\"360p30\"\nhttps://q/360.m3u8\n"
+                + "#EXT-X-STREAM-INF:BANDWIDTH=230000,RESOLUTION=284x160,VIDEO=\"160p30\"\nhttps://q/160.m3u8\n"
+                + "#EXT-X-STREAM-INF:BANDWIDTH=160000,VIDEO=\"audio_only\"\nhttps://q/audio.m3u8\n");
+        assertEquals("https://q/360.m3u8", small.like(source).url);
+        assertEquals("https://p/720.m3u8", master.like(new Master.Variant("x", "", 720, 0)).url);
+        assertEquals("https://q/audio.m3u8", small.like(new Master.Variant("x", "audio_only", 0, 0)).url);
+        assertNull(Master.read("").like(source));
+    }
+}

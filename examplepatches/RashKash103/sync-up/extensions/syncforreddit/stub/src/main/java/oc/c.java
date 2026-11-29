@@ -25,4 +25,9 @@ public class c {
     public void p() {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** Lays a span over a run of the text already built, as setSpan does. */
+    public void s(Object span, int start, int end, int flags) {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

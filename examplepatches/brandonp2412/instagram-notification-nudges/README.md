@@ -59,12 +59,18 @@ The original [GramForge implementation](https://github.com/brandonp2412/GramForg
 
 Select **Hide follow recommendations** on the matching FeurStagram APK. Morphe Desktop 2.1.1 with `--validate` successfully applied the standalone patch to FeurStagram 456, modifying exactly four classes and rebuilding and signing successfully. The standalone port has not yet been exercised in a logged-in account.
 
+## Hide reel author comments
+
+Filters comments and loaded replies written by the owner of a Reel, including pinned comment rows. Compares account IDs on the display list rather than matching text or usernames. Non-Reel posts and reply controls are not targeted. Compatible with stock Instagram 456.0.0.53.78.
+
+Morphe Desktop applied this patch with `--validate`, modifying one class. Authenticated end-to-end testing on Waydroid used an isolated previous-generation clone and the same live [Reel](https://www.instagram.com/reel/DgOE3MQzubU/) before and after applying the patch. The author’s reply was visible without the patch, absent with it, restored when the baseline was reinstalled, and absent again when the patch was reapplied. Neighboring comments and both reply pagination controls remained visible. Android ART rejected the initial inline branch implementation; the corrected patch moves its control flow into a separate helper method and passed the live test. Pinned comments and ordinary non-Reel posts were not separately exercised in this run.
+
 ## Patch list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.2.1](https://github.com/brandonp2412/instagram-patches/releases/tag/v1.2.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v2.0.1](https://github.com/brandonp2412/instagram-patches/releases/tag/v2.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
 <details open>
-<summary>📦 Instagram (FeurStagram)&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<summary>📦 Instagram (FeurStagram)&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
 **Package name:** `com.instagram.android`
@@ -78,6 +84,7 @@ Select **Hide follow recommendations** on the matching FeurStagram APK. Morphe D
 |----------|----------------|-----------|
 | [Hide follow recommendations](#hide-follow-recommendations) | Hide suggested accounts to follow without hiding normal posts or sharing. Requires FeurStagram 456.0.0.53.78. |  |
 | [Hide notification prompts](#hide-notification-prompts) | Hide Instagram's notification opt-in nags without disabling notifications. |  |
+| [Hide reel author comments](#hide-reel-author-comments) | Hide comments written by the author of a Reel on their own Reel. |  |
 
 </details>
 
@@ -85,4 +92,4 @@ Select **Hide follow recommendations** on the matching FeurStagram APK. Morphe D
 
 ## License
 
-[GPL-3.0](LICENSE). Not affiliated with Instagram, Meta, Morphe, or FeurStagram.
+[GPL-3.0](LICENSE). Not affiliated with Instagram, Meta, Morphe, or HushGram.

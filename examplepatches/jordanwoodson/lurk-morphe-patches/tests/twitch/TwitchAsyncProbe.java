@@ -8,6 +8,7 @@ import java.util.concurrent.*;
 import com.sun.net.httpserver.HttpServer;
 import io.github.jordanwoodson.extension.shared.twitch.TwitchBackupStream;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
+import io.github.jordanwoodson.extension.shared.LurkHttp;
 
 @SuppressWarnings("unchecked")
 public class TwitchAsyncProbe {
@@ -135,12 +136,9 @@ public class TwitchAsyncProbe {
     static void adTimeout(String scenario)throws Exception {
         CountDownLatch started=new CountDownLatch(1),release=new CountDownLatch(1);
         java.util.concurrent.atomic.AtomicInteger requests=new java.util.concurrent.atomic.AtomicInteger();
-        URL.setURLStreamHandlerFactory(protocol->protocol.equals("https")?new URLStreamHandler(){
-            protected URLConnection openConnection(URL url){requests.incrementAndGet();return new HttpURLConnection(url){
-                public void connect(){}public void disconnect(){}public boolean usingProxy(){return false;}
-                public OutputStream getOutputStream(){return new ByteArrayOutputStream();}
-                public int getResponseCode(){started.countDown();while(true)try{release.await();break;}catch(InterruptedException ignored){}return 503;}
-            };}}:null);
+        LurkHttp.exchange=request->{requests.incrementAndGet();started.countDown();
+            while(true)try{release.await();break;}catch(InterruptedException ignored){}
+            return new LurkHttp.Response(503,new ByteArrayInputStream(new byte[0]));};
         Object rendition=make("Rendition","v","http://own/a.m3u8",720,1000L);
         Map<String,Object> variants=new HashMap<>();variants.put("v",rendition);
         Object stream=make("Stream","https://usher.ttvnw.net/api/channel/hls/a.m3u8","a",variants);
@@ -160,16 +158,11 @@ public class TwitchAsyncProbe {
 
     static void subsequentHook(String scenario) throws Exception {
         CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
-        URL.setURLStreamHandlerFactory(protocol -> protocol.equals("https") ? new URLStreamHandler() {
-            protected URLConnection openConnection(URL url) { return new HttpURLConnection(url) {
-                public InputStream getInputStream(){return new ByteArrayInputStream(playlist(100,"main").getBytes(StandardCharsets.UTF_8));}
-                public void connect() {} public void disconnect() {} public boolean usingProxy() { return false; }
-                public int getResponseCode() {
-                    entered.countDown();
-                    while (true) try { release.await(); return 200; } catch (InterruptedException ignored) {}
-                }
-            }; }
-        } : null);
+        LurkHttp.exchange = request -> {
+            entered.countDown();
+            while (true) try { release.await(); break; } catch (InterruptedException ignored) {}
+            return new LurkHttp.Response(200, new ByteArrayInputStream(playlist(100,"main").getBytes(StandardCharsets.UTF_8)));
+        };
         Object rendition = make("Rendition", "v", "https://own/a.m3u8", 720, 1000L);
         Map<String,Object> variants = new HashMap<>(); variants.put("v", rendition);
         Object stream = make("Stream", "https://usher.ttvnw.net/api/channel/hls/a.m3u8", "a", variants);

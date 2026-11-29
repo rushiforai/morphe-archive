@@ -96,7 +96,7 @@ private val gboardOfflineManifestResourcePatch = resourcePatch(
 }
 
 val gboardOfflineOnlyPatch: BytecodePatch = bytecodePatch(
-    name = "Offline Only",
+    name = null,
     description = "Fully disconnects Gboard. Download dictionaries first.",
     default = false,
 ) {

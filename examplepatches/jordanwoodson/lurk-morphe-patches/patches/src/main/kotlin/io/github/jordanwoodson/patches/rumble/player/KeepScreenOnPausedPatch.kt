@@ -1,10 +1,8 @@
 package io.github.jordanwoodson.patches.rumble.player
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -16,14 +14,19 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_PLAYER
+import io.github.jordanwoodson.patches.rumble.shared.freeRegister
+import io.github.jordanwoodson.patches.rumble.shared.requireNoBranchTo
+import io.github.jordanwoodson.patches.rumble.shared.requireUnwritten
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.compose.calls
 import io.github.jordanwoodson.patches.shared.compose.mutableTwin
-import io.github.jordanwoodson.patches.shared.parameterRegister
+import io.github.jordanwoodson.patches.shared.requireLowRegisters
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 private const val KEY = "keep_screen_on_paused"
 
@@ -56,7 +59,6 @@ val keepScreenOnPausedPatch = bytecodePatch(
         }
         val (lambdaClass, lambdaMethod) = lambdas.singleOrNull()
             ?: throw PatchException("Rumble: expected one player state effect, found ${lambdas.size}")
-        if (AccessFlags.STATIC.isSet(lambdaMethod.accessFlags)) throw PatchException("Rumble: unexpected state effect")
         val method = mutableTwin(lambdaClass, lambdaMethod)
         val code = method.implementation!!.instructions.toList()
 
@@ -67,12 +69,12 @@ val keepScreenOnPausedPatch = bytecodePatch(
         val reader = code[check - 2]
         val field = code[check - 3]
         if (code[check - 1].opcode != Opcode.MOVE_RESULT_OBJECT || reader.opcode != Opcode.INVOKE_STATIC ||
-            field.opcode != Opcode.IGET_OBJECT || (field as TwoRegisterInstruction).registerB != method.parameterRegister(0)
+            field.opcode != Opcode.IGET_OBJECT || (field as TwoRegisterInstruction).registerB != method.thisRegister()
         ) {
             throw PatchException("Rumble: unexpected player state read")
         }
         // The state class and its reader are package-private, so the effect reads the state itself and passes
-        // it on. After the helper call the method only returns Unit, so any other low register is free there.
+        // it on. After the helper call the method only returns Unit, so a local the call doesn't read is free.
         val call = code.indices.single {
             code[it] is ReferenceInstruction && (code[it] as ReferenceInstruction).reference.toString() == helperCall
         }
@@ -83,9 +85,12 @@ val keepScreenOnPausedPatch = bytecodePatch(
         if (unit?.opcode != Opcode.SGET_OBJECT || returned?.opcode != Opcode.RETURN_OBJECT) {
             throw PatchException("Rumble: unexpected code after the keep screen on call")
         }
-        val scratch = (0..15).first { it != context && it != keep }
-        val self = method.parameterRegister(0)
-        if (keep > 15 || self > 15) throw PatchException("Rumble: unexpected registers in the state effect")
+        // The effect's own object must still be in its register at the call, and nothing may jump past the hook.
+        val self = method.thisRegister()
+        method.requireUnwritten(self, 0, call, "the state effect's this")
+        method.requireNoBranchTo(call, "the keep screen on call")
+        val scratch = method.freeRegister(call, listOf(context, keep), "the player state")
+        method.requireLowRegisters("Keep screen on while paused", keep, self, scratch)
         method.addInstructions(
             call,
             """

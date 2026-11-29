@@ -1,11 +1,26 @@
 #!/usr/bin/env python3
-"""Run production Rumble identity/keyword, Anonymous chat and saved-speed helpers without an APK or SDK."""
+"""Run production Rumble identity/keyword, Anonymous chat, saved-speed and sleep-timer helpers without an APK or SDK.
+
+sleep: the sleep timer with a stream that buffers. Media3 reports "not playing" for a stall as for a pause; the
+timer must tell them apart by the player's play-when-ready (a bridge the patch fills in, filled in here too).
+"""
 from pathlib import Path
 import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'shared'))
-from host_java import run
+from host_java import run, PACKAGE, ROOT
+
+# RumblePlayback with its play-when-ready bridge filled in, as the Sleep timer patch fills it.
+PLAYBACK = (ROOT / 'extensions/shared/src/main/java' / PACKAGE / 'rumble/RumblePlayback.java').read_text()
+STUB = '''    private static boolean playWhenReady(Object listener) {
+        return false;
+    }'''
+assert PLAYBACK.count(STUB) == 1
+BRIDGED = PLAYBACK.replace(STUB, '''    private static boolean playWhenReady(Object listener) {
+        try { return listener.getClass().getField("playWhenReady").getBoolean(listener); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }''')
 
 PROBE = '''
 import java.lang.reflect.*;
@@ -19,6 +34,21 @@ public class RumbleStateProbe {
   public static class Dto {List<User> users;Dto(User... u){users=List.of(u);}}
   public static class Message {long userId=7,id=1;String text="hi";}
   enum Speed {NORMAL,FAST,SLOW,SPEED_1_5}
+  /** The player service's listener, with the player's play-when-ready as the patched bridge reads it. */
+  public static class Listener {public boolean playWhenReady;public int pauses;}
+  static Listener listener=new Listener();
+  static void play(){listener.playWhenReady=true;RumblePlayback.onPlayingChanged(listener,true);android.os.Handler.advance(0);}
+  static void pause(){listener.playWhenReady=false;RumblePlayback.onPlayingChanged(listener,false);}
+  static void stall(long millis){RumblePlayback.onPlayingChanged(listener,false);android.os.Handler.advance(millis);RumblePlayback.onPlayingChanged(listener,true);android.os.Handler.advance(0);}
+  /** The timer's pause as Rumble carries it out: play-when-ready cleared, and "not playing" reported if it was playing. */
+  static void install(boolean[] playing)throws Exception{
+    RumblePlayback.onPlayingChanged(null,false);
+    io.github.jordanwoodson.extension.shared.SleepTimer.setPauseAction(()->{
+      for(Object started:io.github.jordanwoodson.extension.shared.SleepTimer.started()){Listener l=(Listener)started;l.pauses++;l.playWhenReady=false;
+        if(playing[0]){playing[0]=false;RumblePlayback.onPlayingChanged(l,false);}}
+      try{Method m=RumblePlayback.class.getDeclaredMethod("pauseStarted");m.setAccessible(true);m.invoke(null);}catch(Exception e){throw new AssertionError(e);}
+    });
+  }
   static int checks;
   static void check(boolean b,String m){if(!b)throw new AssertionError(m);checks++;}
   static String self()throws Exception{Field f=RumbleChat.class.getDeclaredField("self");f.setAccessible(true);return (String)f.get(null);}
@@ -95,6 +125,32 @@ public class RumbleStateProbe {
         Settings.values.put("default_speed","0");
         Settings.values.put("remember_speed","false");
         check(RumblePlayback.rememberedSpeed(Speed.NORMAL)==null,"1x default changed the speed");break;
+      case "sleep":{
+        // The sleep timer and a stream that buffers: Media3 reports "not playing" for a stall too.
+        Settings.values.put("sleep_timer","30");long minute=60_000;boolean[] playing={true};
+        install(playing);
+        play();android.os.Handler.advance(20*minute);
+        stall(5_000);android.os.Handler.advance(9*minute);
+        check(listener.pauses==0,"paused early");
+        android.os.Handler.advance(minute);
+        check(listener.pauses==1,"a stall started the 30 minutes over: paused "+listener.pauses+" times after 30 minutes");
+        // The time runs out during a stall: paused all the same, and the play after that starts a new timer.
+        playing[0]=true;play();android.os.Handler.advance(29*minute+30_000);
+        RumblePlayback.onPlayingChanged(listener,false);playing[0]=false;android.os.Handler.advance(minute);
+        check(listener.pauses==2,"time ran out while buffering and nothing was paused");
+        playing[0]=true;play();android.os.Handler.advance(29*minute);check(listener.pauses==2,"paused before the new 30 minutes");
+        android.os.Handler.advance(minute);check(listener.pauses==3,"the play after a pause during a stall started no timer");
+        // A real pause stops the timer, and the resume starts it from then.
+        playing[0]=true;play();android.os.Handler.advance(20*minute);
+        pause();android.os.Handler.advance(60*minute);check(listener.pauses==3,"paused something the user had paused");
+        play();android.os.Handler.advance(29*minute);check(listener.pauses==3,"a resume didn't start the timer over");
+        android.os.Handler.advance(minute);check(listener.pauses==4,"30 minutes after the resume");
+        // Several stalls in a row, and a stall right at the start.
+        playing[0]=true;play();
+        for(int i=0;i<5;i++){android.os.Handler.advance(5*minute);stall(2_000);}
+        android.os.Handler.advance(5*minute);
+        check(listener.pauses==5,"five stalls in 30 minutes kept it playing: "+listener.pauses);
+        break;}
       default:throw new AssertionError(args[0]);
     }
     System.out.println("PASS: Rumble "+args[0]+" "+checks+" state checks");
@@ -103,5 +159,6 @@ public class RumbleStateProbe {
 '''
 
 if __name__ == '__main__':
-    run('RumbleStateProbe', ['SleepTimer.java', 'ChatFilter.java', 'rumble/RumbleChat.java',
-                            'rumble/RumblePlayback.java'], PROBE, ['empty', 'off', 'account', 'anonymous', 'speed', 'default-speed'])
+    run('RumbleStateProbe', ['SleepTimer.java', 'ChatFilter.java', 'rumble/RumbleChat.java'], PROBE,
+        ['empty', 'off', 'account', 'anonymous', 'speed', 'default-speed', 'sleep'],
+        extra={PACKAGE + 'rumble/RumblePlayback.java': BRIDGED})

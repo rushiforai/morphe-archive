@@ -1,3 +1,34 @@
+# [1.16.9](https://github.com/quwi26/Quwis-Patches/compare/v1.16.8...v1.16.9) (2026-11-28)
+
+### Bug Fixes
+
+* **Stockfish analysis:** an APK with no `lib/` folder is no longer patched. It is the base APK of a split install, so chess.com's own libraries stay in the ABI split, and the app installed from it failed in bots, Play Coach and the rest with "cee-driver binary not found". Patching now stops with a message that says which APK to use, and one whose libraries are for another CPU (an emulator build) is refused the same way
+
+# [1.16.8](https://github.com/quwi26/Quwis-Patches/compare/v1.16.7-dev...v1.16.8) (2026-11-28)
+
+### Features
+
+* **Chess.com:** chess.com 4.10.31 is a normal supported version now, next to 4.10.29, 4.10.28 and 4.10.27. The experimental app versions switch is no longer needed for it
+
+# [1.16.7-dev](https://github.com/quwi26/Quwis-Patches/compare/v1.16.6-dev...v1.16.7-dev) (2026-11-28)
+
+### Bug Fixes
+
+* **Game Review on your computer:** the guest-review path built the same permissions object with the old fixed constructor, so it would have failed the same way on chess.com 4.10.31. Both places now share one shape-based constructor
+* **Patching:** the review patch checks the permissions class before it is applied and refuses to run when the build has no all-capabilities constructor, instead of letting the review fail mid-run with the app's error message
+
+# [1.16.6-dev](https://github.com/quwi26/Quwis-Patches/compare/v1.16.5-dev...v1.16.6-dev) (2026-11-28)
+
+### Bug Fixes
+
+* **Game Review on your computer:** the review failed with "couldn't review your game" right after the engine finished on chess.com 4.10.31. That build added two flags (advanced stats, unlimited reviews) to the game analysis permissions, so the local review's fixed five-argument constructor no longer existed. The permissions are now built from whichever all-capabilities constructor the installed build has
+
+# [1.16.5-dev](https://github.com/quwi26/Quwis-Patches/compare/v1.16.4-dev...v1.16.5-dev) (2026-11-28)
+
+### Bug Fixes
+
+* **App logs:** the frame-rate and window chatter (`View`, `setRequestedFrameRate`, the BLAST buffer and insets lines) is no longer written to the log file. On a Compose screen it filled the whole tail in a few seconds and pushed the app's own lines and crash traces out of the Share text
+
 # [1.16.4-dev](https://github.com/quwi26/Quwis-Patches/compare/v1.16.3-dev...v1.16.4-dev) (2026-11-27)
 
 ### Bug Fixes

@@ -12,6 +12,12 @@
 # tag.
 set -euo pipefail
 
+# `git notes add` writes a commit; the runner has no git identity of its own.
+export GIT_AUTHOR_NAME="github-actions[bot]"
+export GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
+export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
+export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+
 tag=$(git describe --exact-match --tags HEAD 2>/dev/null || true)
 if [[ -z "$tag" ]]; then
   echo "HEAD has no release tag; nothing to finish."

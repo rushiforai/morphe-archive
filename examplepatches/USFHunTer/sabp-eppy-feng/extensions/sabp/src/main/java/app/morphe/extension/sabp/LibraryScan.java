@@ -55,6 +55,17 @@ public final class LibraryScan {
         }
     }
 
+    /**
+     * Folder names to hand to SABP's scan on their own: new book folders not handed over before. Only when nothing
+     * went missing: a reorganised library needs Rebuild library, not a scan.
+     */
+    public static ArrayList<String> toAdd(Result r, java.util.Set<String> handedOver) {
+        ArrayList<String> out = new ArrayList<>();
+        if (r.error != null || r.cancelled || !r.missing.isEmpty()) return out;
+        for (String name : r.added) if (!handedOver.contains(name)) out.add(name);
+        return out;
+    }
+
     private static final String[] AUDIO = {".mp3", ".m4a", ".m4b", ".aac", ".ogg", ".oga", ".opus", ".flac", ".wav", ".wma", ".mp4", ".awb", ".amr", ".mka"};
     private static final int MAX_FOLDERS = 8000, MAX_DEPTH = 6;
 

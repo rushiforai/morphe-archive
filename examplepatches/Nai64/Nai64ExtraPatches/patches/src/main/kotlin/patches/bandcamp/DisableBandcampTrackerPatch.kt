@@ -1,5 +1,6 @@
 package patches.bandcamp
 
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import java.util.logging.Logger
 import patches.universal.misc.noOpVoidInvoke
@@ -11,7 +12,7 @@ val disableBandcampTrackerPatch = bytecodePatch(
     default = false,
 ) {
     category("Bandcamp")
-    compatibleWith("com.bandcamp.android")
+    compatibleWith(Compatibility(packageName = "com.bandcamp.android", name = "Bandcamp"))
 
     execute {
         val logger = Logger.getLogger(this::class.java.name)

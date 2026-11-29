@@ -1,16 +1,15 @@
 package io.github.jordanwoodson.patches.rumble.premium
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
+import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.shared.Locators
-import io.github.jordanwoodson.patches.rumble.shared.RUMBLE
+import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.isEnabled
@@ -28,9 +27,7 @@ val unlockPremiumPatch = bytecodePatch(
     dependsOn(settingsPatch)
 
     execute {
-        val match = ProfilePremiumFingerprint.matchAllOrNull()?.singleOrNull()
-            ?: throw PatchException("Rumble: expected exactly one UserProfile.isPremium getter. " +
-                "This patch targets Rumble ${RUMBLE.version}; recheck the profile model before updating compatibility.")
+        val match = ProfilePremiumFingerprint.single("UserProfile.isPremium getter")
         Locators.record("rumble.unlock_premium.profile_premium", match.method)
 
         // The profile mapper passes this value to the session's isUserPremiumKey flow.

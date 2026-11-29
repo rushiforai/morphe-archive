@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-07.
+ * Modified by lavinhoque33, 2026-11-28.
  */
 package app.morphe.extension.music.patches.downloads;
 
@@ -17,7 +18,7 @@ import app.morphe.extension.shared.utils.Logger;
  * at most {@link #MAX_LINES} per process, never one per scroll pass. Main thread only.
  */
 final class DownloadedAlbumLog {
-    private static final int MAX_LINES = 40;
+    private static final int MAX_LINES = 100;
 
     private static int linesLeft = MAX_LINES;
 
@@ -35,9 +36,14 @@ final class DownloadedAlbumLog {
             last = "";
         }
 
-        /** The scan marked the rows with these track numbers. Call only when {@link #enabled()}. */
-        void marked(@Nullable String source, int recorded, List<Integer> numbers) {
-            log("Album page rows: source=" + source + " recorded=" + recorded + " marked=" + numbers);
+        /**
+         * The scan marked the rows with these track numbers, out of {@code rows} track rows it found;
+         * {@code playingRow} is the number of the marked row that shows the now-playing indicator and was numbered by
+         * playback, else 0. Call only when {@link #enabled()}.
+         */
+        void marked(@Nullable String source, int recorded, List<Integer> numbers, int rows, int playingRow) {
+            log("Album page rows: source=" + source + " recorded=" + recorded + " marked=" + numbers
+                    + " rows=" + rows + (playingRow > 0 ? " playing-row=" + playingRow : ""));
         }
 
         /** The scan marked nothing, for this reason. Call only when {@link #enabled()}. */

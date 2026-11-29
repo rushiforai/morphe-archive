@@ -9,9 +9,11 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Category | Patch | What it does |
 |---|---|---|
 | Ads | Hide ads | Removes the ad banners, native ads, full-screen ads and video ads, and the ads on detik.com pages opened in the app. |
+| Ads | Hide related products | Removes the related product cards and buttons from vertical videos. |
 | Privacy | Disable analytics | Stops Detik Analytics from recording screens and events, keeps the Android ID out of article pages, and turns off Firebase Analytics, Crashlytics, Performance and Sessions. |
 | Feature | Merge article pages | Shows every page of a multi-page article in one continuous article, without the page numbers. |
 | Feature | Stop autoplay | Stops the videos and live streams embedded in articles from playing on their own. They play when tapped. |
+| Theme | Static Milidetik icon | Replaces the animated Milidetik navigation bar icon with a static monochrome icon. |
 | Theme | Themed icon | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
 ## How the patches work
@@ -20,8 +22,12 @@ Every ad slot looks up its placement through the app's AdsManager and skips itse
 that lookup find nothing, which covers the banners, the native ads, the full-screen ad and the video ad tags. The static
 banner row in the feed keeps a placeholder without a banner, so the patch collapses it. The ad script sent with each
 article is dropped, and the article, in-app browser, feature page (such as Live TV) and Milidetik WebViews answer requests
-to the ad networks with an empty response. Milidetik's full-screen ad cards between stories are removed as well.
-The Google Mobile Ads SDK is not started.
+to the ad networks with an empty response. Milidetik's full-screen ad cards between stories and 20detik's vertical video
+ad slides are removed as well. The Google Mobile Ads SDK is not started.
+
+**Hide related products** clears the product flag on vertical video items so the native player skips both the floating
+product card and the related products button without fetching Shopee listings, and strips the product card and
+Rekomendit button from 20detik vertical video pages opened in the app.
 
 **Disable analytics** stops the Detik Analytics recorders, so nothing reaches `mobile-analytic.detik.com`. The article page
 loads a live reader counter script with the Android ID in its URL; the patch leaves the ID empty. Firebase is turned off
@@ -34,6 +40,10 @@ out the row of page numbers. A page that repeats the cover image leaves it out.
 
 The 20detik player embedded in an article, for a video or a live stream, starts by itself, muted. Its page turns that off
 when the URL carries `smartautoplay=false`, so **Stop autoplay** sets the parameter on each player URL in the article body.
+
+The Milidetik tab leaves its menu icon empty and overlays an auto-playing Lottie view on the navigation bar. **Static
+Milidetik icon** disables that overlay and gives the tab a static monochrome vector icon that follows the light and dark
+navigation bar states like the other tabs.
 
 ## Build
 

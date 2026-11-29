@@ -115,6 +115,8 @@ A post you scrolled past shows up one more time, and scrolling past it again hid
 A post you've scrolled past stays out of the feed for %1$s.	منشور تجاوزته يبقى خارج الخلاصة لمدة %1$s.
 A post's comments open with %1$s picked in their sort menu, where the post offers it.	تعليقات منشور تُفتح وقد اختير %1$s في قائمة ترتيبها، عندما يتيح المنشور ذلك.
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	تبويب ريلز في الملف الشخصي يعرض الأكثر مشاهدة أولًا بدلًا من الأحدث. الإيقاف يُبقي ترتيب فيسبوك. تُرتَّب فقط الريل التي حمّلها التبويب، والريل بلا عدد مشاهدات يبقى بعد البقية.
+Sort buttons on profile Reels	أزرار الترتيب في ريلز الملف الشخصي
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	يحصل تبويب ريلز في الملف الشخصي على أزرار فيسبوك نفسها: الأحدث والأكثر رواجًا والأقدم فوق الريلز، لتغيّر الترتيب من مكانك. يرتّب فيسبوك كل ريلز الملف الشخصي، لا المحمّلة منها فقط.
 A reel stops on its last frame instead of starting over. Tap it to watch again, or swipe to the next one. Feed videos and stories aren't changed. Off by default, since it hasn't been tried on a real account yet.	ريل يتوقف عند إطاره الأخير بدلًا من أن يبدأ من جديد. اضغط عليه لمشاهدته مجددًا، أو اسحب إلى التالي. لا تُغيَّر فيديوهات الخلاصة والقصص. متوقف افتراضيًا، لأنه لم يُجرَّب على حساب حقيقي بعد.
 A reel stops while you read its comments and plays on from the same spot when you close them.	ريل يتوقف أثناء قراءة تعليقاته ويستأنف من الموضع نفسه عند إغلاقها.
 A reel you open from a link in another app or from a chat plays by itself, with no reels to swipe to after it.	ريل تفتحه من رابط في تطبيق آخر أو من محادثة يعمل وحده، بلا ريلات تنتقل إليها بعده.
@@ -1751,7 +1753,7 @@ Takes Reply off the row under comments. View replies, Like and the reaction coun
 Takes Search and the button next to it off the top of a video or reel you open, and off the Reels tab. Back and Menu stay, and so does More at the bottom of the side buttons, where Download is.	يزيل البحث والزر بجانبه من أعلى فيديو أو ريل تفتحه، ومن تبويب الريلز. الرجوع والقائمة يبقان، وكذلك المزيد في أسفل الأزرار الجانبية، حيث التنزيل هو.
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	يزيل زر + لعمل منشور أو ريل أو قصة من الشريط العلوي. أعد تشغيل فيسبوك لترى التغيير.
 Takes the Back arrow off the top of a video or reel you open, and Menu off the top of the Reels tab. Your phone's back gesture or button still goes back.	يزيل سهم الرجوع من أعلى فيديو أو ريل تفتحه، والقائمة من أعلى تبويب الريلز. إيماءة الرجوع أو الزر في هاتفك لا يزالان يعودان للخلف.
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	يزيل الشريط من أسفل قصص الأشخاص الآخرين، مع زر إعادة النشر، وصندوق رسالة الإرسال، والتفاعلات السريعة. يُطبّق من القصة التالية التي تفتحها.
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	يزيل الشريط من أسفل قصص الأشخاص الآخرين، مع زر إعادة النشر، وصندوق رسالة الإرسال، والتفاعلات السريعة. ولا يفتح السحب لأعلى لوحة الرد أيضًا. يُطبّق من القصة التالية التي تفتحها.
 Takes the Create story tile off the start of the Stories tray. The stories stay. Applies when Facebook next loads the tray.	يزيل بلاطة إنشاء قصة من بداية درج القصص. القصص تبقى. يُطبّق عندما يحمّل فيسبوك الدرج في المرة التالية.
 Takes the Follow button off the top of a story from someone you don't follow. Applies from the next story you open.	يزيل زر المتابعة من أعلى قصة من شخص لا تتابعه. يُطبّق من القصة التالية التي تفتحها.
 Takes the full-screen and picture-in-picture buttons off videos that play in the feed and in search results, like a live video that has ended. A change shows from the next video.	يزيل زر ملء الشاشة والصورة داخل الصورة من الفيديوهات التي تُعرض في الخلاصة وفي نتائج البحث، مثل فيديو مباشر انتهى. يظهر التغيير من الفيديو التالي.
@@ -2363,3 +2365,42 @@ The icon Morphe drew when you patched. Another pick shows once you leave Faceboo
 Pick the app icon	اختيار أيقونة التطبيق
 Hide stories from people	إخفاء القصص من الأشخاص
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	يُظهر فقط قصص الصفحات التي تتابعها في درج القصص، دون قصص الأشخاص. تبقى قصتك. يُطبّق عندما يحمّل فيسبوك الدرج في المرة التالية.
+Times on the story seek bar	الأوقات على شريط التقدم في القصص
+With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.	عند تشغيل "شريط التقدم على القصص"، يظهر الوقت المنقضي وطول القصة عند الطرف الأيمن من الشريط، مثل 0:03 / 0:15.
+Hide posts older than	إخفاء المنشورات الأقدم من
+12 hours	12 ساعة
+1 week	أسبوع واحد
+Posts stay however old they are.	المنشورات تبقى مهما كان عمرها.
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	يخفي المنشورات الأقدم من %1$s، حسب وقت نشر كل منشور. تبقى الإعلانات.
+The feed won't hide posts for how old they are.	لن تخفي الخلاصة المنشورات بسبب عمرها.
+The feed will hide posts older than %1$s.	ستخفي الخلاصة المنشورات الأقدم من %1$s.
+Open the full post menu	فتح قائمة المنشور كاملة
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	تعرض قائمة النقاط الثلاث للمنشور كل عناصرها من أول نقرة، دون خطوة إضافية للوصول إلى الباقي.
+Ask before adding or following from a profile	اسأل قبل الإضافة أو المتابعة من ملف شخصي
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	نقرة على إضافة صديق أو متابعة أو إعجاب أعلى ملف شخصي أو صفحة تسأل أولًا، وفقط متابعة تُكمل الأمر.
+Send a friend request?	إرسال طلب صداقة؟
+Like or unlike this Page?	إعجاب أو إلغاء إعجاب هذه الصفحة؟
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	إخفاء Meta Verified في قائمة ملفك الشخصي
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	يزيل "أظهر أن ملفك الشخصي موثّق"، عرض Meta Verified، من القائمة خلف النقاط الثلاث في ملفك الشخصي.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	إخفاء الوضع الاحترافي في قائمة ملفك الشخصي
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	يزيل "تشغيل الوضع الاحترافي" من القائمة خلف النقاط الثلاث في ملفك الشخصي. يبقى "إيقاف الوضع الاحترافي".
+Search inside profiles and Pages	البحث داخل الملفات الشخصية والصفحات
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	يبحث زر البحث أعلى الملف الشخصي أو الصفحة داخل ذلك الملف الشخصي أو تلك الصفحة فقط، لتجد منشوراتها الأقدم دون التمرير.
+Plain emoji in comments	رموز تعبيرية عادية في التعليقات
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	يفتح زر الملصقات في صندوق التعليق رموزًا تعبيرية عادية بدلًا من ملصقات فيسبوك. النقر على رمز يكتبه في تعليقك، ولا يُرسل أي شيء حتى تنقر على إرسال.
+Hide stickers in comments	إخفاء الملصقات في التعليقات
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	يفقد صندوق التعليق زري الملصقات والصورة الرمزية، ولا توجد ملصقات في اللوحة التي يفتحها زر GIF، فلا يمكن لنقرة خاطئة أن تنشر ملصقًا. عند تشغيل رموز تعبيرية عادية في التعليقات، يبقى زر الملصقات ويفتح الرموز التعبيرية.
+Facebook was closed. Import the file again.	أُغلق فيسبوك. استورد الملف مرة أخرى.
+Hide suggested groups in Discover	إخفاء المجموعات المقترحة في استكشاف
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	يترك صفحة استكشاف في تبويب المجموعات فارغة، فلا توجد مجموعة مقترحة تضغط عليها بالخطأ.
+No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	لا نقطة ولا عدد على هذا التبويب، ولا بجانب السهم المجاور لاسمك أعلى القائمة. تظل القائمة تعرض الجديد عند فتحها.
+Hide Message on profiles	إخفاء مراسلة في الملفات الشخصية
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	يزيل زر مراسلة من أعلى الملفات الشخصية والصفحات، بما في ذلك إرسال رسالة. يُطبَّق في المرة التالية التي تفتح فيها ملفًا شخصيًا.
+Hide Add friend on profiles	إخفاء إضافة صديق في الملفات الشخصية
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	يزيل إضافة صديق من أعلى الملفات الشخصية للأشخاص الذين يمكنك إرسال طلب إليهم. تبقى الأصدقاء وتم إرسال الطلب والرد. يُطبَّق في المرة التالية التي تفتح فيها ملفًا شخصيًا.
+Hide Follow on profiles and Pages	إخفاء متابعة في الملفات الشخصية والصفحات
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	يزيل زر متابعة من أعلى الملفات الشخصية والصفحات، بما في ذلك تتم المتابعة. يبقى زر أعجبني في الصفحة. يُطبَّق في المرة التالية التي تفتح فيها ملفًا شخصيًا.

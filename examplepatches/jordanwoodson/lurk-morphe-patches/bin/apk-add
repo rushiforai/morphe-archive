@@ -2,6 +2,12 @@
 # Store a downloaded app under apks/<app>/<version>/ after checking its signing cert.
 # Usage: bin/apk-add <file.apk|.apkm|.xapk|.apks> [--copy] [--force]
 # Sources: APKMirror (.apkm), Uptodown (.xapk/.apk) or Google Play (bin/apk-fetch). Nothing else.
+# What it trusts is what the app's signature covers: package and version are read from the base APK's
+# manifest (not from a bundle's info.json or manifest.json, which anyone can edit), the base APK has to
+# verify and carry the cert pinned in the app's Constants.kt, and every split APK of a bundle has to
+# verify with that same cert (Morphe merges the splits and signs the result itself).
+# --force stores a file whose cert isn't the pinned one, or whose bundle metadata names another package or
+# version than its base APK; a split signed differently from its base is never stored.
 source "$(dirname "$0")/lib/common.sh"
 
 file="" copy="" force=""
@@ -18,16 +24,46 @@ done
 mkdir -p "$WORK"
 tmp="$(mktemp -d "$WORK/apk-add.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
+apksigner="$(build_tool apksigner)"
 
+# The SHA-256 digest of the cert an APK is signed with; fails when its signature doesn't verify.
+# build-tools 36 prints "Signer #1 certificate ...", 37 "V3.0 Signer: certificate ..." (one line per scheme).
+cert_digest() {
+    local certs
+    certs="$("$apksigner" verify --print-certs "$1" 2>/dev/null)" || return 1
+    sed -En 's/^(Signer #1|V[0-9.]+ Signer:) certificate SHA-256 digest: //p' <<<"$certs" | head -1
+}
+
+# Leaves the base APK in $tmp/base.apk.
 eval "$(apk_py info "$file" --aapt2 "$(build_tool aapt2)" --tmp "$tmp/base.apk")"
+# Both become path components and Kotlin source: only what a package name and a version are made of.
+[[ "$package" =~ ^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$ ]] || die "the base APK's package name '$package' isn't one"
+[[ "$version" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]] ||
+    die "the base APK's version '$version' has characters a version folder can't have (letters, digits, . _ - only)"
+if [[ ( -n "$claimed_package" && "$claimed_package" != "$package" ) || ( -n "$claimed_version" && "$claimed_version" != "$version" ) ]]; then
+    [[ -n "$force" ]] ||
+        die "the bundle says it is $claimed_package $claimed_version, but its base APK is $package $version. Mislabelled or tampered file? (--force stores it as what the base APK is)"
+    note "the bundle's metadata says $claimed_package $claimed_version; storing it as $package $version, which its base APK is (--force)"
+fi
 slug="$(slug_for_package "$package")" ||
     die "no app uses $package yet. Add one: bin/new-app <slug> \"<Name>\" $package"
 
-apk_py extract-base "$file" "$tmp/base.apk"
-certs="$("$(build_tool apksigner)" verify --print-certs "$tmp/base.apk" 2>/dev/null)" ||
+digest="$(cert_digest "$tmp/base.apk")" && [[ -n "$digest" ]] ||
     die "base APK signature does not verify: corrupted or tampered file"
-# build-tools 36 prints "Signer #1 certificate ...", 37 "V3.0 Signer: certificate ..." (one line per scheme).
-digest="$(sed -En 's/^(Signer #1|V[0-9.]+ Signer:) certificate SHA-256 digest: //p' <<<"$certs" | head -1)"
+if [[ "$file" != *.apk ]]; then
+    entries="$(apk_py apks "$file")"  # fails on a name that isn't a plain file name
+    splits=0
+    while IFS= read -r entry; do
+        apk_py extract "$file" "$entry" "$tmp/part.apk"
+        part="$(cert_digest "$tmp/part.apk")" && [[ -n "$part" ]] ||
+            die "$entry in the bundle: its signature does not verify: corrupted or tampered file"
+        [[ "$part" == "$digest" ]] ||
+            die "$entry in the bundle is signed with $part, not with the base APK's cert $digest: not a split of this app, tampered file?"
+        splits=$((splits + 1))
+    done <<<"$entries"
+    (( splits > 0 )) || die "no APK found in $(basename "$file")"
+    note "all $splits APKs in the bundle verify with the base APK's cert"
+fi
 constants="$(app_constants "$slug")"
 
 case "$(apk_py pin "$constants" "$digest")" in

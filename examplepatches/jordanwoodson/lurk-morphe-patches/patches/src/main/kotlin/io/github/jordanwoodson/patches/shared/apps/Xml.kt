@@ -2,7 +2,7 @@ package io.github.jordanwoodson.patches.shared.apps
 
 import org.w3c.dom.Element
 
-// DOM helpers for the shared manifest patches.
+// DOM helpers for the manifest and resource XML patches of every app.
 
 /** The direct child elements, or only those named [tag]. */
 internal fun Element.childElements(tag: String? = null): List<Element> =

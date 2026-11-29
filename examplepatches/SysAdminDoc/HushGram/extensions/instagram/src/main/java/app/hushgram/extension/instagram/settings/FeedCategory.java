@@ -317,6 +317,8 @@ final class FeedCategory {
             feed.addPreference(feedSeekBarLookRow(context));
             feed.addPreference(seekShapeRow(context));
             feed.addPreference(feedSeekShapeRow(context));
+            feed.addPreference(toggle(context, Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS, L10n.t("No seek bar on photos with music"),
+                    L10n.t("Photo posts that play a song don't get the seek bar, its button or the time. Videos keep theirs.")));
             feed.addPreference(toggle(context, Settings.SEEK_PREVIEW, L10n.t("Preview while you drag a seek bar"),
                     L10n.t("Shows the time above your finger while you drag a seek bar on a feed video, story or reel, "
                             + "and a small picture of that moment when Instagram has one for the video.")));
@@ -350,7 +352,8 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.LONG_PRESS_FULL_SCREEN, L10n.t("Long press a post for full screen"),
                     L10n.t("Press and hold a post in a feed to open it full screen. Pinch a photo to zoom and tap it "
                             + "to close. A video plays with a slider and a Close button. While this is on, it goes "
-                            + "before the zoom and Instagram's own long press.")));
+                            + "before the zoom and Instagram's own long press. With Hold for 2x on feed videos on, "
+                            + "holding a video's left or right third plays it at 2x.")));
         }
         if (roundedCorners) {
             feed.addPreference(toggle(context, Settings.ROUNDED_POST_CORNERS, L10n.t("Rounded corners on posts"),
@@ -492,6 +495,9 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.HIDE_BLOCKED_POSTS, L10n.t("Hide posts when you block someone"),
                     L10n.t("When you block someone, their posts in Home go away right away instead of after you "
                             + "refresh it.")));
+            feed.addPreference(toggle(context, Settings.SKIP_BLOCK_MESSAGE, L10n.t("Skip the message after you block someone"),
+                    L10n.t("The message Instagram shows at the bottom of the screen once you block someone doesn't "
+                            + "show. The block goes through as always.")));
         }
     }
 }

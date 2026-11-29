@@ -1,7 +1,7 @@
 package app.revanced.patches.kakaotalk.interaction.chatlog
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.util.setExtensionIsPatchIncluded
@@ -17,7 +17,7 @@ private const val BLOCK_MODIFIED_MESSAGE_REACTION =
     "Lapp/revanced/extension/kakaotalk/settings/Settings;->blockModifiedMessageReaction()Z"
 
 @Suppress("unused")
-val blockModifiedMessageReactionPatch = bytecodePatch(
+val blockModifiedMessageReactionPatch = patch(
     name = "Block reactions on deleted or hidden messages",
     description = "サーバー側では削除・非表示とされ、パッチによって保持されているため表示され続けているメッセージに対して、ダブルタップジェスチャーを含むリアクションが送信されないようにします。",
 ) {

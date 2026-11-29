@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.twitch.shared.addInstructionsIfEnabled
@@ -92,6 +93,10 @@ val blockDisplayAdsPatch = bytecodePatch(
 private fun BytecodePatchContext.wrapAdEdgeServices() {
     val creators = AdEdgeApiCreatorFingerprint.matchAllOrNull().orEmpty()
     if (creators.size != 4) throw PatchException("Twitch: expected 4 AdEdgeApi creators, found ${creators.size}")
+    // R8-named lambdas with nothing but their body to tell them apart: numbered in the order of their names.
+    creators.map { it.originalMethod }.sortedBy { it.definingClass }.forEachIndexed { number, creator ->
+        Locators.record("twitch.block_display_ads.ad_edge_creator_${number + 1}", creator)
+    }
     creators.forEach { match ->
         val method = match.method
         val instructions = method.implementation!!.instructions.toList()

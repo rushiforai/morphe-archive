@@ -16,7 +16,10 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.nyandex.patches.yandexmusic.shared.Constants.COMPATIBILITY_YANDEX_MUSIC
+import app.nyandex.patches.yandexmusic.util.fieldReference
 import app.nyandex.patches.yandexmusic.util.hasStringConstant
+import app.nyandex.patches.yandexmusic.util.instructionsList
+import app.nyandex.patches.yandexmusic.util.methodReference
 import app.nyandex.patches.yandexmusic.util.mutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -25,9 +28,6 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.util.logging.Logger
@@ -48,6 +48,7 @@ val hideBottomBarTabsPatch = patch(
     description = "Добавляет настройки скрытия нижних панелей в параметры Nyandex.",
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
+    category("Кастомизация")
 
     dependsOn(nyandexSettingsPatch)
 
@@ -179,12 +180,12 @@ private fun createTouchOverride(owner: String): MutableMethod {
 
 /** Indexes of `set.add(TabEnum.X)` calls: an `sget-object` of a tab constant passed to `add`. */
 private fun Method.tabAdds(tabType: String): List<Int> {
-    val instructions = implementation?.instructions?.toList() ?: return emptyList()
+    val instructions = instructionsList()
     val tabRegisters = mutableMapOf<Int, Int>() // register -> index of the sget-object
     val result = mutableListOf<Int>()
     instructions.forEachIndexed { index, instruction ->
         if (instruction.opcode == Opcode.SGET_OBJECT) {
-            val field = (instruction as ReferenceInstruction).reference as FieldReference
+            val field = instruction.fieldReference() ?: return@forEachIndexed
             val register = (instruction as OneRegisterInstruction).registerA
             if (field.definingClass == tabType && field.type == tabType) {
                 tabRegisters[register] = index
@@ -193,7 +194,7 @@ private fun Method.tabAdds(tabType: String): List<Int> {
             }
             return@forEachIndexed
         }
-        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        val reference = instruction.methodReference()
         if (reference != null && reference.name == "add" && reference.definingClass in SET_TYPES &&
             instruction is FiveRegisterInstruction && instruction.registerCount == 2 &&
             instruction.registerD in tabRegisters

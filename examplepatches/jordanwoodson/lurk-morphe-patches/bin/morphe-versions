@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Compare the pinned Morphe artifacts with the newest ones Morphe has published.
+# Usage: bin/morphe-versions
+# Dependabot can't do this: Morphe's Gradle plugin, patcher and patches library are published only on
+# GitHub Packages (maven.pkg.github.com/MorpheApp/registry), which wants a token even to read, and Morphe
+# Desktop is a release download pinned in bin/lib/common.sh. Prints one line per artifact:
+#   ok    <artifact> <pinned>
+#   newer <artifact> <pinned> <newest> <newest with the pinned major version>
+# Artifacts: gradle-plugin (settings.gradle.kts), morphe-patcher and morphe-patches-library
+# (gradle/libs.versions.toml), morphe-desktop (bin/lib/common.sh). Pre-releases (-dev.N) are left out.
+# A newer major version is a migration, not an update: this only says the gap exists.
+# Exits 0 whether or not something is newer, and 2 when a version couldn't be read (no token, the registry
+# or GitHub's API failed): then nothing is known. version-watch.yml runs it weekly and keeps one issue with
+# the "newer" lines.
+source "$(dirname "$0")/lib/common.sh"
+
+REGISTRY="https://maven.pkg.github.com/MorpheApp/registry"
+
+github_packages_env
+user="${GITHUB_ACTOR:-$(sed -n 's/^gpr.user *= *//p' "$HOME/.gradle/gradle.properties" 2>/dev/null)}"
+key="${GITHUB_TOKEN:-$(sed -n 's/^gpr.key *= *//p' "$HOME/.gradle/gradle.properties" 2>/dev/null)}"
+[[ -n "$user" && -n "$key" ]] || die "no GitHub Packages credentials (see docs/development.md, Setup)"
+
+# Published versions, one per line. -L: GitHub Packages answers an authorized request with a redirect.
+maven_versions() {
+    curl -fsSL --max-time 30 -u "$user:$key" "$REGISTRY/$1/maven-metadata.xml" |
+        grep -oE '<version>[^<]+</version>' | sed -E 's/<[^>]+>//g'
+}
+
+desktop_versions() {
+    curl -fsSL --max-time 30 -H "Authorization: Bearer $key" -H "Accept: application/vnd.github+json" \
+        "https://api.github.com/repos/MorpheApp/morphe-desktop/releases?per_page=100" |
+        grep -oE '"tag_name": *"v?[^"]+"' | sed -E 's/.*"v?([^"]+)"$/\1/'
+}
+
+catalog() { sed -n "s/^$1 = \"\\([^\"]*\\)\".*/\\1/p" "$ROOT/gradle/libs.versions.toml"; }
+
+status=0
+# compare <artifact> <pinned> <published versions>
+compare() {
+    local artifact="$1" pinned="$2" line
+    [[ "$pinned" =~ ^[0-9]+(\.[0-9]+)+$ ]] || die "no pinned x.y.z version found for $artifact (got '$pinned')"
+    line="$(python3 -I -c '
+import re, sys
+artifact, pinned = sys.argv[1:3]
+number = lambda version: [int(part) for part in version.split(".")]
+found = [v for v in sys.stdin.read().split() if re.fullmatch(r"\d+(\.\d+)+", v)]
+if not found:
+    sys.exit(1)
+newest = max(found, key=number)
+same_major = max((v for v in found if number(v)[0] == number(pinned)[0]), key=number, default=pinned)
+if number(newest) > number(pinned):
+    print("newer", artifact, pinned, newest, max(same_major, pinned, key=number))
+else:
+    print("ok   ", artifact, pinned)' "$artifact" "$pinned" <<<"$3")" || {
+        note "couldn't read the published versions of $artifact"
+        status=2
+        return
+    }
+    echo "$line"
+}
+
+plugin="$(sed -n 's/.*id("app.morphe.patches") version "\([^"]*\)".*/\1/p' "$ROOT/settings.gradle.kts")"
+compare gradle-plugin "$plugin" "$(maven_versions app/morphe/patches/app.morphe.patches.gradle.plugin || true)"
+compare morphe-patcher "$(catalog morphe-patcher)" "$(maven_versions app/morphe/morphe-patcher || true)"
+compare morphe-patches-library "$(catalog morphe-patches-library)" "$(maven_versions app/morphe/morphe-patches-library || true)"
+compare morphe-desktop "$MORPHE_DESKTOP_VERSION" "$(desktop_versions || true)"
+exit "$status"

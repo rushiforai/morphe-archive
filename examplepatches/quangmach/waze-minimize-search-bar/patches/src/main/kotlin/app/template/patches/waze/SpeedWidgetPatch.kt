@@ -53,6 +53,12 @@ private object WazeSpeedUpdate : Fingerprint(
     parameters = listOf("I", "Ljava/lang/String;", "I", "D"),
     returnType = "V",
 )
+private object WazeSpeedUpdate528 : Fingerprint(
+    definingClass = LOCATION_LISTENER,
+    name = "updateSpeedometer",
+    parameters = listOf("I", "Ljava/lang/String;", "Z", "I", "D", "Z", "I", "Z"),
+    returnType = "V",
+)
 
 private object WazeLastLocation : Fingerprint(
     definingClass = LOCATION_LISTENER,
@@ -206,7 +212,8 @@ internal val widgetSupport = patch {
     dependsOn(widgetSupportResources)
     execute {
         val location = WazeLastLocation.method
-        val update = WazeSpeedUpdate.method
+        val update528 = WazeSpeedUpdate528.matchOrNull() != null
+        val update = if (update528) WazeSpeedUpdate528.method else WazeSpeedUpdate.method
         val initializer = WazeEngineInitializer.method
         val started = WazeEngineStarted.method
         val application = WazeWidgetApplication.method
@@ -225,7 +232,7 @@ internal val widgetSupport = patch {
         update.addInstructions(0, """
             invoke-virtual/range {p0 .. p0}, ${location.definingClass}->${location.name}()Landroid/location/Location;
             move-result-object v0
-            invoke-static {p2, p3, v0}, $WIDGET_SERVICE->onWazeLimit(Ljava/lang/String;ILandroid/location/Location;)V
+            invoke-static {p2, ${if (update528) "p4" else "p3"}, v0}, $WIDGET_SERVICE->onWazeLimit(Ljava/lang/String;ILandroid/location/Location;)V
         """)
 
         val startup = initializer.implementation!!.instructions

@@ -5,6 +5,7 @@
     <string name="cap_api_config" formatted="false">"Настройки API"</string>
     <string name="cap_api_key" formatted="false">"Ключ API"</string>
     <string name="cap_api_test_ok" formatted="false">"API доступен: %s"</string>
+    <string name="cap_api_test_reasoning" formatted="false">"Модель или API по-прежнему использует режим рассуждения. Это может увеличить задержку и стоимость."</string>
     <string name="cap_cache_diagnostics" formatted="false">"Кэш и диагностика"</string>
     <string name="cap_cancel" formatted="false">"Отмена"</string>
     <string name="cap_caption_translating" formatted="false">"Перевод…"</string>

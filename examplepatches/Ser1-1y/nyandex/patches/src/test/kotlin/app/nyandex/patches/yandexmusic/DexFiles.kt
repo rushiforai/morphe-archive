@@ -14,9 +14,20 @@ import java.io.File
 import java.nio.file.Files
 import java.util.zip.ZipFile
 
-/** Every `classes*.dex` of [apk], unpacked into a temporary directory and loaded. */
+/**
+ * Every `classes*.dex` of [apk], unpacked into a temporary directory and loaded. The loader reads
+ * each file fully into memory, so the directory is deleted right away instead of piling up in /tmp.
+ */
 internal fun loadDexFiles(apk: File): List<DexFile> {
     val directory = Files.createTempDirectory("ym-patched-dex").toFile()
+    try {
+        return unpackAndLoad(apk, directory)
+    } finally {
+        directory.deleteRecursively()
+    }
+}
+
+private fun unpackAndLoad(apk: File, directory: File): List<DexFile> {
     ZipFile(apk).use { zip ->
         zip.entries().asSequence()
             .filter { it.name.matches(Regex("classes\\d*\\.dex")) }

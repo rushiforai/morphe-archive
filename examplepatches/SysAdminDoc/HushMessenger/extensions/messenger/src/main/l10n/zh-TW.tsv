@@ -327,6 +327,18 @@ home_header_font_help	只有標題的文字會使用這個字型，Messenger 的
 home_header_font_saved	字型已儲存。
 home_header_font_removed	字型已移除。
 home_header_font_remove_failed	無法移除字型。
+emoji_font	你自己的表情符號字型
+emoji_font_none	表情符號目前使用手機內建的樣式。選擇不超過 %1$d MB 的 .ttf 表情符號字型，即可使用你自己的。
+emoji_font_using	表情符號使用 %1$s。
+emoji_font_missing	HushMessenger 儲存的 %1$s 副本已遺失，因此表情符號改用手機內建的樣式。請重新選取檔案。
+emoji_font_choose	選擇表情符號字型
+emoji_font_remove	移除表情符號字型
+emoji_font_help	需開啟「使用系統表情符號」才有作用，Messenger 重新啟動後才會套用。「將設定儲存至檔案」不會包含這個字型，還原後請重新選擇。
+emoji_font_saved	表情符號字型已儲存。
+emoji_font_removed	表情符號字型已移除。
+emoji_font_remove_failed	無法移除表情符號字型。
+emoji_font_no_emoji	該字型沒有表情符號。你的表情符號未變更。
+emoji_font_too_large	該字型檔案超過 %1$d MB。你的表情符號未變更。
 tab_icons_help	每個分頁都會換成簡單的線條圖示，顏色沿用 Messenger 原本的。想換成自己的圖片，就為該分頁挑一張。背景透明的正方形圖片最好看。圖片最大 %1$d MB。
 tab_icons_choose	選擇
 tab_icons_remove	移除
@@ -475,6 +487,11 @@ pause_help	「暫停所有變更」會暫時停用所有控制項，並保留你
 account_help	你的設定會套用至此安裝版本中的所有 Messenger 帳號。
 missing	找不到控制項？
 missing_help	請在 Morphe Manager 中選取該修補功能，並重新修補 Messenger。只更新修補來源不會新增控制項。
+# context: app_lock, the App tab row that opens Messenger's own App lock page. App lock is Messenger's name for that page and for its row under Privacy and safety, so use Messenger's words for both.
+app_lock	應用程式鎖定
+app_lock_help	開啟 Messenger 自己的應用程式鎖定頁面，即使隱私與安全沒有顯示它，你也能開啟或關閉鎖定。
+app_lock_unavailable	這個版本找不到 Messenger 的應用程式鎖定頁面。請到 Messenger 設定的隱私與安全中查看。
+app_lock_failed	無法開啟應用程式鎖定頁面
 log_out	登出
 log_out_help	在此手機上登出這個帳號，方式與 Messenger 本身的「登出」相同。
 log_out_unavailable	此版本中找不到 Messenger 的「登出」，請改用 Messenger 選單中的登出。
@@ -588,6 +605,8 @@ tab_settings_show_pending_on	重新啟動 Messenger 後顯示設定分頁
 tab_settings_show_pending_off	重新啟動 Messenger 後移除設定分頁
 tab_instants_show_pending_on	重新啟動 Messenger 後顯示 Instants 分頁
 tab_instants_show_pending_off	重新啟動 Messenger 後移除 Instants 分頁
+tab_menu_show_pending_on	重新啟動 Messenger 後顯示「選單」分頁
+tab_menu_show_pending_off	重新啟動 Messenger 後移除「選單」分頁
 tab_notifications_pending_on	重新啟動 Messenger 後隱藏「通知」分頁
 tab_notifications_pending_off	重新啟動 Messenger 後恢復顯示「通知」分頁
 tab_stories_pending_on	重新啟動 Messenger 後隱藏「限時動態」分頁
@@ -729,6 +748,14 @@ auto_reply_remove	移除
 auto_reply_add	新增回覆
 auto_reply_save	儲存
 auto_reply_groups	也回覆群組聊天室
+auto_reply_wait_title	聊天室多久收到一次回覆
+auto_reply_wait_0	每則訊息
+auto_reply_wait_1	每分鐘一次
+auto_reply_wait_5	每 5 分鐘一次
+auto_reply_wait_15	每 15 分鐘一次
+auto_reply_wait_60	每小時一次
+auto_reply_wait_picked	自動回覆：%1$s
+auto_reply_wait_help	每則回覆結尾都有一個看不見的標記，所以帶有這個標記的訊息來自其他自動回覆，永遠不會被回覆。在回覆後 2 秒內傳來的訊息，或重複該聊天室上一則已回覆訊息的訊息，也不會被回覆。每個聊天室每分鐘最多收到 5 則回覆，所以兩支手機不會一直互相回覆。
 auto_reply_full	已達可儲存的回覆上限（%s 則）
 auto_reply_saved	已儲存回覆：%s
 auto_reply_saved_none	尚未儲存任何回覆，因此不會自動回覆
@@ -882,6 +909,9 @@ profile_menu_items.description	從點按聊天室中訊息旁的大頭貼所顯�
 # context: remove_contact, the Chat menu switch that adds Remove contact to the menu you get by holding a person who isn't a friend
 remove_contact.title	顯示「移除聯絡人」
 remove_contact.description	對不是你朋友的人，在「聯絡人」分頁、你的聯絡人清單或搜尋中長按某人時出現的選單裡，重新加入「移除聯絡人」。這會把對方從你的 Messenger 聯絡人中移除，但不會封鎖對方。
+# context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
+hide_customize.title	隱藏「自訂」
+hide_customize.description	從點按聊天室名稱後開啟的詳細資料頁面移除「自訂」按鈕，群組聊天室和一對一聊天室都適用。
 facebook.title	隱藏 Facebook 捷徑
 facebook.description	隱藏 Facebook 按鈕、個人檔案與分享捷徑，以及「選單」分頁中的「Meta 旗下其他產品」與「訂閱」區塊。適合只使用 Messenger 的使用者。
 meta_ai.title	隱藏 Meta AI
@@ -900,6 +930,8 @@ tab_settings_show.title	顯示設定分頁
 tab_settings_show.description	把 Messenger 內建的設定分頁放在底部導覽列最後，上面是你的大頭貼，帳號設定一點就到。重新啟動 Messenger 後即可看到分頁。
 tab_instants_show.title	顯示 Instants 分頁
 tab_instants_show.description	把 Instants 放在底部導覽列中間，也就是 Messenger 在部分帳號上放的位置。同時開啟「隱藏 Instants 按鈕」，就能拿掉「聊天室」裡的 + 按鈕。重新啟動 Messenger 後即可看到分頁。
+tab_menu_show.title	顯示「選單」分頁
+tab_menu_show.description	在改用側邊選單的帳號上，把 Messenger 內建的「選單」分頁放進底部導覽列。重新啟動 Messenger 後即可看到分頁。
 tab_badges.title	隱藏分頁標記
 tab_badges.description	隱藏底部分頁與頂端 Facebook 按鈕上的紅點及數字。啟用對應的「保留」選項，即可保留需要的標記。重新啟動 Messenger 後生效。
 hide_tab_labels.title	隱藏分頁文字
@@ -940,6 +972,9 @@ business_suggestions.title	隱藏商家輸入建議
 business_suggestions.description	隱藏輸入文字時彈出的商家建議。
 event_prompts.title	隱藏活動提示
 event_prompts.description	隱藏聊天室中的活動推廣提示。
+# context: hide_add_friend, the Conversations switch that hides the Add friend button Messenger puts in the top bar of a chat with someone who isn't a friend. Use Messenger's own label for that button.
+hide_add_friend.title	隱藏「加朋友」
+hide_add_friend.description	從與非朋友的聊天室頂端列移除「加朋友」按鈕。你仍可從聊天室的詳細資料頁面加對方為朋友。
 typing.title	隱藏「正在輸入…」狀態
 typing.description	阻止 Messenger 向他人顯示你正在輸入的狀態，端對端加密聊天室也適用。
 use_system_emoji.title	使用系統表情符號
@@ -949,7 +984,7 @@ disappearing_swipe.description	在聊天室底部向上滑動時，不再啟用�
 message_actions.title	自訂訊息動作
 message_actions.description	選擇按住訊息時出現的動作順序，並隱藏你用不到的動作，傳送與收到的訊息分開設定。前幾個會顯示在訊息下方那一列，其餘的在「更多」裡。按住一則訊息一次，它的動作就會顯示在下方。
 auto_reply.title	自動回覆
-auto_reply.description	訊息包含你指定的關鍵字時，傳送下方設定的回覆；若關鍵字留空，則回覆所有訊息。回覆透過 Messenger 本身的通知回覆功能傳送，加密聊天室也適用，每個聊天室每五分鐘最多回覆一次。預設僅回覆一對一聊天室，除非你允許群組。啟用限時訊息的聊天室無法使用 Messenger 的通知回覆，因此不會自動回覆。
+auto_reply.description	訊息包含你指定的關鍵字時，傳送下方設定的回覆；若關鍵字留空，則回覆所有訊息。回覆透過 Messenger 本身的通知回覆功能傳送，加密聊天室也適用，每個聊天室每五分鐘回覆一次，除非你在下方選擇其他間隔。預設僅回覆一對一聊天室，除非你允許群組。啟用限時訊息的聊天室無法使用 Messenger 的通知回覆，因此不會自動回覆。
 text_style.title	粗體與斜體文字
 text_style.description	選取你輸入的文字，再於彈出的選單中選擇「粗體」或「斜體」（可能藏在三點選單中）。再次選取即可復原。「粗體」會轉換 A 到 Z 的字母（含帶重音符號的字母）及數字；「斜體」僅轉換字母，其他文字系統保持原樣。這些是特殊 Unicode 字元，因此任何手機都能顯示，但螢幕閱讀器可能會以不自然的方式朗讀。
 quiet_calls.title	將來電設為靜音

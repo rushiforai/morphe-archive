@@ -16,11 +16,14 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.util.Map;
 
+import app.template.extension.zalo.appearance.AppIconPage;
 import app.template.extension.zalo.appearance.CustomFont;
 import app.template.extension.zalo.buglog.BugLogExport;
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.call.CallRecorder;
+import app.template.extension.zalo.call.RecordingFolder;
+import app.template.extension.zalo.chat.MuteMentionAll;
 import app.template.extension.zalo.chat.OnlineStatus;
 import app.template.extension.zalo.messages.MessagesTab;
 import app.template.extension.zalo.messages.OfficialAccounts;
@@ -69,6 +72,12 @@ public final class NezumiSettingsPage {
 
     static final int FEATURE_CALL_BACKGROUND = 1 << 17;
 
+    static final int FEATURE_RICH_TEXT = 1 << 18;
+
+    static final int FEATURE_MUTE_MENTION_ALL = 1 << 19;
+
+    static final int FEATURE_APP_ICON = 1 << 20;
+
     static void attach(View root, View anchor, int feature) {
         if (root == null || anchor == null || !(anchor.getParent() instanceof ViewGroup)) return;
         ViewGroup parent = (ViewGroup) anchor.getParent();
@@ -111,7 +120,7 @@ public final class NezumiSettingsPage {
         int features = state.features;
         boolean hasChatFeatures = (features & (FEATURE_ONLINE_STATUS | FEATURE_REACTION |
             FEATURE_TYPING | FEATURE_READ_RECEIPTS | FEATURE_DELIVERY_RECEIPTS |
-            FEATURE_RECALLED_MESSAGES | FEATURE_CONVERSATION_PROTECTION)) != 0;
+            FEATURE_RECALLED_MESSAGES | FEATURE_CONVERSATION_PROTECTION | FEATURE_RICH_TEXT)) != 0;
         String reactionLabel = vietnamese ? "Mở khóa biểu tượng cảm xúc" : "Unlock reaction icons";
         String typingLabel = vietnamese ? "Ẩn trạng thái đang nhập" : "Hide typing status";
         String readLabel = vietnamese ? "Ẩn trạng thái đã xem" : "Hide read receipts";
@@ -214,6 +223,14 @@ public final class NezumiSettingsPage {
                 NezumiLog.i(Patch.KEEP_RECALLED_MESSAGES, "NezumiSettingsPage", "setting keep_recalled_messages=" + checked);
             });
         }
+        if ((features & FEATURE_RICH_TEXT) != 0) {
+            String richTextLabel = vietnamese ? "Thanh định dạng văn bản" : "Text formatting toolbar";
+            String richTextNote = vietnamese ? "Hiện nút Aa trên thanh soạn tin" : "Shows the Aa button on the message bar";
+            View richText = ZaloUi.toggleRow(list, context, richTextLabel, "edit_text",
+                prefs.getBoolean(NezumiPrefs.RICH_TEXT, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.RICH_TEXT, checked).apply());
+            addRowNote(ZaloUi.rowTitle(richText), richTextLabel, richTextNote);
+        }
         if ((features & FEATURE_DISCOVERY) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Điều hướng" : "Navigation", darkMode);
             ZaloUi.toggleRow(list, context, discoveryLabel, "grid_view", prefs.getBoolean(NezumiPrefs.HIDE_DISCOVERY, true), darkMode,
@@ -228,7 +245,8 @@ public final class NezumiSettingsPage {
             ZaloUi.toggleRow(list, context, feedAdsLabel, "new_feed", prefs.getBoolean(NezumiPrefs.HIDE_FEED_ADS, false), darkMode,
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_FEED_ADS, checked).apply());
         }
-        if ((features & (FEATURE_MEDIA_BOX | FEATURE_BUSINESS_BOX | FEATURE_OA_MESSAGES | FEATURE_MESSAGE_ADS)) != 0) {
+        if ((features & (FEATURE_MEDIA_BOX | FEATURE_BUSINESS_BOX | FEATURE_OA_MESSAGES | FEATURE_MESSAGE_ADS
+                | FEATURE_MUTE_MENTION_ALL)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Hội thoại" : "Conversation", darkMode);
         }
         if ((features & FEATURE_MEDIA_BOX) != 0) {
@@ -251,6 +269,15 @@ public final class NezumiSettingsPage {
             ZaloUi.toggleRow(list, context, oaMuteLabel, "notif_off", prefs.getBoolean(NezumiPrefs.MUTE_OA_MESSAGES, true), darkMode,
                 (button, checked) -> OfficialAccounts.setOAMessagesMuted(context, checked));
         }
+        if ((features & FEATURE_MUTE_MENTION_ALL) != 0) {
+            String muteAllLabel = vietnamese ? "Chặn @All trong nhóm đã tắt thông báo" : "Block @All in muted chats";
+            String muteAllNote = vietnamese ? "Chặn cả thông báo bắt buộc. Có thể đặt riêng trong Tùy chọn của từng nhóm"
+                : "Also blocks forced notifications. Can be set per group in its options";
+            View muteAll = ZaloUi.toggleRow(list, context, muteAllLabel, "mentioned_message",
+                MuteMentionAll.isEnabledGlobally(context), darkMode,
+                (button, checked) -> MuteMentionAll.setEnabledGlobally(context, checked));
+            addWrappedRowNote(ZaloUi.rowTitle(muteAll), muteAllLabel, muteAllNote);
+        }
         if ((features & FEATURE_MESSAGE_ADS) != 0) {
             ZaloUi.toggleRow(list, context, messageAdsLabel, "chat_block", prefs.getBoolean(NezumiPrefs.HIDE_MESSAGE_ADS, false),
                 darkMode, (button, checked) -> {
@@ -258,8 +285,13 @@ public final class NezumiSettingsPage {
                 MessagesTab.refreshList(Patch.HIDE_ADS_IN_MESSAGES);
             });
         }
-        if ((features & FEATURE_CUSTOM_FONT) != 0) {
+        if ((features & (FEATURE_CUSTOM_FONT | FEATURE_APP_ICON)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Giao diện" : "Appearance", darkMode);
+        }
+        if ((features & FEATURE_APP_ICON) != 0) {
+            list.addView(AppIconPage.settingsRow(context, darkMode, vietnamese));
+        }
+        if ((features & FEATURE_CUSTOM_FONT) != 0) {
             String fontTitle = vietnamese ? "Phông chữ tùy chọn" : "Custom font";
             View fontItem = ZaloUi.row(context, fontTitle, ZaloUi.zdsIcon(context, "edit_text", darkMode), true, darkMode, null);
             TextView fontLabel = ZaloUi.rowTitle(fontItem);
@@ -301,6 +333,36 @@ public final class NezumiSettingsPage {
             ZaloUi.toggleRow(list, context, vietnamese ? "Hiện nút ghi âm" : "Show record button", "call",
                 prefs.getBoolean(NezumiPrefs.CALL_RECORDING, true), darkMode,
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.CALL_RECORDING, checked).apply());
+            String saveFolderTitle = vietnamese ? "Thư mục lưu bản ghi" : "Recordings folder";
+            View saveFolder = ZaloUi.row(context, saveFolderTitle, ZaloUi.zdsIcon(context, "my_documents", darkMode),
+                true, darkMode, null);
+            TextView saveFolderLabel = ZaloUi.rowTitle(saveFolder);
+            View resetFolder = ZaloUi.row(context, vietnamese ? "Dùng thư mục mặc định" : "Use default folder",
+                ZaloUi.zdsIcon(context, "auto_counter_clockwise", darkMode), false, darkMode, null);
+            Runnable updateFolder = () -> {
+                String custom = RecordingFolder.describe(context);
+                String note = custom != null ? custom
+                    : "Music/ZaloRecordings" + (vietnamese ? " (mặc định)" : " (default)");
+                addRowNote(saveFolderLabel, saveFolderTitle, note, custom != null
+                    ? (darkMode ? 0xFF3D8BFF : 0xFF0068FF) : (darkMode ? 0xFFA3A9B1 : 0xFF6B7280));
+                resetFolder.setVisibility(custom != null ? View.VISIBLE : View.GONE);
+                ZaloUi.trimGroupDividers(list);
+            };
+            saveFolder.setOnClickListener(view -> {
+                if (!RecordingFolder.pick(context, updateFolder)) {
+                    Toast.makeText(context, vietnamese ? "Không thể mở trình chọn thư mục" : "Cannot open folder picker",
+                        Toast.LENGTH_SHORT).show();
+                }
+            });
+            resetFolder.setOnClickListener(view -> {
+                RecordingFolder.reset(context);
+                updateFolder.run();
+                Toast.makeText(context, vietnamese ? "Đã quay về thư mục mặc định" : "Back to the default folder",
+                    Toast.LENGTH_SHORT).show();
+            });
+            list.addView(saveFolder);
+            list.addView(resetFolder);
+            updateFolder.run();
             View folder = ZaloUi.row(context, vietnamese ? "Mở thư mục bản ghi" : "Open recordings folder",
                 ZaloUi.zdsIcon(context, "grid_view", darkMode), true, darkMode, null);
             folder.setOnClickListener(view -> CallRecorder.openFolder(context));
@@ -381,6 +443,31 @@ public final class NezumiSettingsPage {
         title.setSingleLine(false);
         title.setMaxLines(2);
         title.setText(text);
+    }
+
+    /**
+     * Like {@link #addRowNote(TextView, String, String)} but lets a long note wrap onto as many lines as it
+     * needs: the row grows from its fixed height to fit the text, keeping that height as its minimum.
+     */
+    private static void addWrappedRowNote(TextView title, String label, String note) {
+        addRowNote(title, label, note);
+        title.setMaxLines(Integer.MAX_VALUE);
+        title.setEllipsize(null);
+        if (!(title.getParent() instanceof LinearLayout)) return;
+        LinearLayout content = (LinearLayout) title.getParent();
+        ViewGroup.LayoutParams rowParams = content.getLayoutParams();
+        if (rowParams != null && rowParams.height > 0) {
+            content.setMinimumHeight(rowParams.height);
+            rowParams.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            content.setLayoutParams(rowParams);
+        }
+        int vertical = Math.round(10 * title.getResources().getDisplayMetrics().density);
+        content.setPadding(content.getPaddingLeft(), vertical, content.getPaddingRight(), vertical);
+        ViewGroup.LayoutParams textParams = title.getLayoutParams();
+        if (textParams != null) {
+            textParams.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            title.setLayoutParams(textParams);
+        }
     }
 
     private static String formatSize(long bytes) {

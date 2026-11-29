@@ -111,9 +111,14 @@ final class CaptionProviderDialogs {
         background(profile, "test_api", CaptionActions::testApi, result -> {
             CaptionActions.refreshConfiguration(context);
             builder(context, title)
-                    .setMessage(String.format(Locale.ROOT, text(context, "api_test_ok"), result))
+                    .setMessage(testSuccessMessage(context, result))
                     .setPositiveButton(text(context, "close"), null).show();
         }, () -> {});
+    }
+
+    static String testSuccessMessage(Context context, CaptionActions.ApiTestResult result) {
+        String message = String.format(Locale.ROOT, text(context, "api_test_ok"), result.translation());
+        return result.reasoningObserved() ? message + "\n" + text(context, "api_test_reasoning") : message;
     }
 
     private AiCaptionConfig.ProviderSettings credentialed() {

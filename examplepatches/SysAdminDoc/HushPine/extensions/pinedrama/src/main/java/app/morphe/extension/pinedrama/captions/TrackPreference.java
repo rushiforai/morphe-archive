@@ -152,7 +152,11 @@ public final class TrackPreference {
         if (Settings.FORCE_ORIGINAL_DUB.get()) {
             String video = Reflect.string(aweme, "getAid", "aid");
             know(video, null);
-            if (!OriginalSound.carries(aweme)) return "";
+            if (!OriginalSound.carries(aweme)) {
+                Logger.printDebug(() -> "Dub pick: " + video + " has no original sound track, "
+                    + describeDubs(aweme) + " stock=" + stock + " -> none");
+                return "";
+            }
             // A copy made for the app's language plays its original sound as a track of its own.
             remember(video, OriginalSound.CODE);
             Logger.printDebug(() -> "Dub pick: " + video + " plays its original sound");

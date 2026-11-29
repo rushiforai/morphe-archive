@@ -17,14 +17,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Version-pinned integration test for Hide chat highlights, Hide player buttons, Hide Home sections,
- * Hide mature content warning and the native Hide Clips Home tabs: the real Twitch 32.1.0 classes
- * from the patched APK, with the production extension, on ART. A switch that is on returns before
- * the original code; a switch that is off reaches the original code, which then fails on the
- * deliberately empty (allocated, never constructed) objects. Most obfuscated names come from the APK's
- * locators, with Twitch 31.7.0's as fallbacks; the ones no patch matches are pinned to Twitch 32.1.0's R8
- * output: the raid highlight r69, notice kinds er6, callout lambda b1v (presenter i1v, types l1v), the
- * signed-out Home tab source ado and the Following sections g4i, i4i, f4i and h4i. Fields are found by type.
+ * Integration test for Hide chat highlights, Hide player buttons, Hide Home sections, Hide mature content warning
+ * and the native Hide Clips Home tabs: Twitch's real classes from the patched APK, with the production extension,
+ * on ART. A switch that is on returns before the original code; a switch that is off reaches the original code,
+ * which then fails on the deliberately empty (allocated, never constructed) objects. Obfuscated names come from the
+ * APK's locators; what no patch matches is found by structure: enums by a constant, the signed-out Home tab source
+ * by the tabs it gives, the Following sections as the subtypes of the located one, merged lambdas by the case that
+ * takes the located model. Fields are found by type or through the UI flag locators.
  */
 public final class HighlightsArtProbe {
     private static final Map<String, Boolean> switches = new HashMap<>();
@@ -50,13 +49,17 @@ public final class HighlightsArtProbe {
         field.set(null, context);
     }
 
-    private static Object allocate(String name) throws Exception {
+    private static Object allocate(Class<?> type) throws Exception {
         if (unsafe == null) {
             Field field = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
             field.setAccessible(true);
             unsafe = field.get(null);
         }
-        return unsafe.getClass().getMethod("allocateInstance", Class.class).invoke(unsafe, Class.forName(name));
+        return unsafe.getClass().getMethod("allocateInstance", Class.class).invoke(unsafe, type);
+    }
+
+    private static Object allocate(String key) throws Exception {
+        return allocate(ProbeLocators.typeClass(key));
     }
 
     private static void set(Object target, Class<?> owner, String name, Object value) throws Exception {
@@ -78,12 +81,6 @@ public final class HighlightsArtProbe {
         found.set(target, value);
     }
 
-    private static Object get(Object target, String name) throws Exception {
-        Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        return field.get(target);
-    }
-
     /** Runs a real method: true if it returned, false if it failed inside the original code. */
     private static boolean returns(Method method, Object target, Object... arguments) throws Exception {
         try {
@@ -95,143 +92,217 @@ public final class HighlightsArtProbe {
         }
     }
 
-    private static Method method(String owner, String name) throws Exception {
-        for (Method method : Class.forName(owner).getDeclaredMethods()) {
-            if (method.getName().equals(name)) {
+    /** The method the method locator [key] names, whatever it takes. */
+    private static Method method(String key) throws Exception {
+        String name = ProbeLocators.method(key);
+        for (Method method : ProbeLocators.typeClass(key).getDeclaredMethods()) {
+            if (method.getName().equals(name) && !method.isSynthetic()) {
                 method.setAccessible(true);
                 return method;
             }
         }
-        throw new AssertionError("No " + owner + "." + name);
+        throw new AssertionError("No method for " + key);
     }
 
-    private static Object staticOfOwnType(String name) throws Exception {
-        Class<?> type = Class.forName(name);
+    private static Object staticOfOwnType(Class<?> type) throws Exception {
         for (Field field : type.getDeclaredFields()) {
             if (Modifier.isStatic(field.getModifiers()) && field.getType() == type) {
                 field.setAccessible(true);
                 return field.get(null);
             }
         }
-        throw new AssertionError("No constant in " + name);
+        return null;
     }
 
-    private static Object construct(String name, boolean flag) throws Exception {
-        Constructor<?> constructor = Class.forName(name).getDeclaredConstructors()[0];
+    /** The located state, built with every boolean [flag], empty lists and a constant of each of Twitch's own types. */
+    private static Object construct(String key, boolean flag) throws Exception {
+        Constructor<?> constructor = ProbeLocators.typeClass(key).getDeclaredConstructors()[0];
         Class<?>[] types = constructor.getParameterTypes();
         Object[] arguments = new Object[types.length];
         for (int index = 0; index < types.length; index++) {
             if (types[index] == boolean.class) arguments[index] = flag;
             else if (types[index] == List.class) arguments[index] = Collections.emptyList();
-            else if (types[index].getName().length() <= 4 && !types[index].isInterface()) {
-                try { arguments[index] = staticOfOwnType(types[index].getName()); } catch (AssertionError none) { }
+            else if (!types[index].getName().contains(".") && !types[index].isInterface() && !types[index].isPrimitive()) {
+                arguments[index] = staticOfOwnType(types[index]);
             }
         }
         constructor.setAccessible(true);
         return constructor.newInstance(arguments);
     }
 
-    private static boolean flag(Object state, String field) throws Exception {
-        return (Boolean) get(state, field);
+    /** The boolean a UI flag locator names, in [state]. */
+    private static boolean flag(Object state, String key) throws Exception {
+        check(ProbeLocators.typeClass(key) == state.getClass(), key + " is no flag of " + state.getClass().getName());
+        return ProbeLocators.fieldOf(key).getBoolean(state);
+    }
+
+    /** Every boolean of [state] but the located flags [keys] is [value]: what the patches leave alone. */
+    private static void untouched(Object state, boolean value, String... keys) throws Exception {
+        List<String> filtered = new ArrayList<>();
+        for (String key : keys) filtered.add(ProbeLocators.field(key));
+        int others = 0;
+        for (Field field : state.getClass().getDeclaredFields()) {
+            if (field.getType() != boolean.class || Modifier.isStatic(field.getModifiers()) || filtered.contains(field.getName())) continue;
+            field.setAccessible(true);
+            check(field.getBoolean(state) == value, state.getClass().getName() + "." + field.getName() + " changed");
+            others++;
+        }
+        check(others > 0, state.getClass().getName() + " has no other flag");
+    }
+
+    /** The one field of [owner] whose type is an enum with the constant [constant]: that enum. */
+    private static Class<?> enumWith(Class<?> owner, String constant) {
+        Class<?> found = null;
+        for (Field field : owner.getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers()) || !field.getType().isEnum() || !ProbeLocators.enumNames(field.getType()).contains(constant)) continue;
+            check(found == null || found == field.getType(), "Several enums with " + constant + " in " + owner.getName());
+            found = field.getType();
+        }
+        check(found != null, "No enum with " + constant + " in " + owner.getName());
+        return found;
     }
 
     private static void highlights() throws Exception {
         // Community highlight dispatch: Add events by type id.
-        Method dispatch = method(ProbeLocators.type("twitch.match.highlight_presenter", "k89"),
-            ProbeLocators.method("twitch.hide_chat_highlights.dispatch", "M2"));
-        Object presenter = allocate(ProbeLocators.type("twitch.match.highlight_presenter", "k89"));
-        // A highlight's type is a subclass of one base that holds its id; only the id decides. The raid (kept)
-        // is Twitch's own instance; its class isn't one the patches match.
-        Class<?> typeBase = Class.forName(ProbeLocators.type("twitch.hide_chat_highlights.highlight_id", "m99"));
-        String idField = ProbeLocators.field("twitch.hide_chat_highlights.highlight_id", "a");
-        Object hypeTrain = Class.forName(ProbeLocators.type("twitch.match.hype_train_highlight_type", "z89")).getDeclaredConstructors()[0].newInstance(3, null, null);
-        Object raid = Class.forName("r69").getField("c").get(null);
-        Object gift = allocate(ProbeLocators.type("twitch.match.hype_train_highlight_type", "z89"));
-        set(gift, typeBase, idField, "gift_sub");
-        String modelType = ProbeLocators.fieldType("twitch.hide_chat_highlights.highlight_model", "fa9");
+        Method dispatch = method("twitch.hide_chat_highlights.dispatch");
+        check(dispatch.getDeclaringClass() == ProbeLocators.typeClass("twitch.match.highlight_presenter"), "The dispatch left the highlight presenter");
+        Object presenter = allocate("twitch.match.highlight_presenter");
+        // A highlight's type is a subclass of one base that holds its id; only the id decides. Twitch's own Hype
+        // Train type, and two of that class with the ids of a gift (hidden) and a raid (kept).
+        Field id = ProbeLocators.fieldOf("twitch.hide_chat_highlights.highlight_id");
+        Class<?> hypeTrainType = ProbeLocators.typeClass("twitch.match.hype_train_highlight_type");
+        Constructor<?> level = hypeTrainType.getDeclaredConstructors()[0];
+        Object[] levelArguments = new Object[level.getParameterCount()];
+        for (int index = 0; index < levelArguments.length; index++) {
+            Class<?> type = level.getParameterTypes()[index];
+            if (type == int.class) levelArguments[index] = 3; else if (type == boolean.class) levelArguments[index] = false;
+        }
+        level.setAccessible(true);
+        Object hypeTrain = level.newInstance(levelArguments);
+        check(String.valueOf(id.get(hypeTrain)).startsWith("hype_train"), "Twitch's Hype Train highlight has the id " + id.get(hypeTrain));
+        Object raid = allocate(hypeTrainType);
+        id.set(raid, "raid");
+        Object gift = allocate(hypeTrainType);
+        id.set(gift, "gift_sub");
+        Class<?> modelType = Class.forName(ProbeLocators.fieldType("twitch.hide_chat_highlights.highlight_model"));
+        check(ProbeLocators.typeClass("twitch.hide_chat_highlights.highlight_type") == modelType, "The highlight's type moved out of its model");
         for (boolean enabled : new boolean[]{true, false}) {
             switches.put("hide_hype_train", enabled);
             switches.put("hide_sub_notices", enabled);
             for (Object type : new Object[]{hypeTrain, gift, raid}) {
                 Object model = allocate(modelType);
-                set(model, Class.forName(modelType), ProbeLocators.field("twitch.hide_chat_highlights.highlight_type", "b"), type);
-                Object add = Class.forName(ProbeLocators.type("twitch.match.add_highlight", "n99")).getConstructors()[0].newInstance(model);
+                ProbeLocators.fieldOf("twitch.hide_chat_highlights.highlight_type").set(model, type);
+                Object add = ProbeLocators.typeClass("twitch.match.add_highlight").getConstructors()[0].newInstance(model);
                 boolean hidden = enabled && type != raid;
-                check(returns(dispatch, presenter, add) == hidden, "Highlight " + type.getClass().getName() + " enabled=" + enabled);
+                check(returns(dispatch, presenter, add) == hidden, "Highlight " + id.get(type) + " enabled=" + enabled);
             }
         }
 
         // Chat notice lines: subscription kinds, gift notices, watch streaks; charity always stays.
-        Method notice = method(ProbeLocators.type("twitch.match.chat_notice_line", "ci6"),
-            ProbeLocators.method("twitch.match.chat_notice_line", "c"));
-        Object mapper = allocate(ProbeLocators.type("twitch.match.chat_notice_line", "ci6"));
-        Class<?> kinds = Class.forName("er6");
+        Method notice = method("twitch.match.chat_notice_line");
+        Object mapper = allocate("twitch.match.chat_notice_line");
+        Class<?> kinds = enumWith(ProbeLocators.typeClass("twitch.match.subscription_notice"), "Charity");
         for (boolean enabled : new boolean[]{true, false}) {
             switches.put("hide_sub_notices", enabled);
             switches.put("hide_watch_streaks", enabled);
             for (String kind : new String[]{"Sub", "Resub", "SubGift", "SubMassGift", "ExtendSub", "Charity"}) {
-                Object subscription = allocate(ProbeLocators.type("twitch.match.subscription_notice", "lt6"));
+                Object subscription = allocate("twitch.match.subscription_notice");
                 setTyped(subscription, subscription.getClass(), kinds, kinds.getField(kind).get(null));
-                Object event = allocate(ProbeLocators.type("twitch.match.subscription_notice_event", "th6"));
+                Object event = allocate("twitch.match.subscription_notice_event");
                 setTyped(event, event.getClass(), subscription.getClass(), subscription);
                 boolean hidden = enabled && !kind.equals("Charity");
                 if (hidden) check(notice.invoke(mapper, event, null) == null, "Hidden " + kind + " notice produced a line");
                 else check(!returns(notice, mapper, event, null), kind + " notice skipped the original mapper");
             }
-            for (String type : new String[]{ProbeLocators.type("twitch.match.gift_sub_match_notice_event", "lh6"), ProbeLocators.type("twitch.match.reward_gift_notice_event", "sh6"), ProbeLocators.type("twitch.match.viewer_milestone_notice_event", "vh6")}) {
-                if (enabled) check(notice.invoke(mapper, allocate(type), null) == null, "Hidden " + type + " produced a line");
-                else check(!returns(notice, mapper, allocate(type), null), type + " skipped the original mapper");
+            for (String key : new String[]{"twitch.match.gift_sub_match_notice_event", "twitch.match.reward_gift_notice_event",
+                    "twitch.match.viewer_milestone_notice_event"}) {
+                if (enabled) check(notice.invoke(mapper, allocate(key), null) == null, "Hidden " + key + " produced a line");
+                else check(!returns(notice, mapper, allocate(key), null), key + " skipped the original mapper");
             }
         }
 
-        // Private pop-ups: watch streak and Hype Train rewards; others stay.
-        Constructor<?> lambda = Class.forName("b1v").getDeclaredConstructors()[0];
+        // Private pop-ups: watch streak and Hype Train rewards; others stay. R8 merged the dispatch with other
+        // lambdas into (captured presenter, case): the case is the one that returns for a hidden pop-up while the
+        // switches are on and goes on into the empty presenter while they are off.
+        Method invoke = method("twitch.hide_chat_highlights.callout_dispatch");
+        Class<?> modelClass = ProbeLocators.typeClass("twitch.match.private_callout_model");
+        Class<?> calloutTypes = enumWith(modelClass, "WATCH_STREAK_REACHED");
+        Constructor<?> lambda = null;
+        for (Constructor<?> candidate : invoke.getDeclaringClass().getDeclaredConstructors()) {
+            Class<?>[] types = candidate.getParameterTypes();
+            if (types.length == 2 && types[1] == int.class && !types[0].isPrimitive()) lambda = candidate;
+        }
+        check(lambda != null, "The callout dispatch has no (captured, case) constructor");
         lambda.setAccessible(true);
-        Object callout = lambda.newInstance(allocate("i1v"), 0);
-        Method invoke = Class.forName("b1v").getMethod("invoke", Object.class);
-        Class<?> calloutTypes = Class.forName("l1v");
+        Object streak = allocate(modelClass);
+        setTyped(streak, modelClass, calloutTypes, calloutTypes.getField("WATCH_STREAK_REACHED").get(null));
+        // The captured object is the callout presenter, left empty.
+        Class<?> capturedType = lambda.getParameterTypes()[0];
+        check(capturedType != Object.class && !capturedType.isInterface() && !Modifier.isAbstract(capturedType.getModifiers()),
+            "The callout dispatch captures " + capturedType.getName() + ", which the probe can't leave empty");
+        Object callout = null;
+        for (int which = 0; which < 96 && callout == null; which++) {
+            Object candidate = lambda.newInstance(allocate(capturedType), which);
+            try {
+                switches.put("hide_watch_streaks", true);
+                invoke.invoke(candidate, streak);
+                switches.put("hide_watch_streaks", false);
+                invoke.invoke(candidate, streak);
+            } catch (InvocationTargetException failure) {
+                // Hidden and returned, then shown and failed in the empty presenter: the case.
+                if (!switches.get("hide_watch_streaks") && failure.getCause() instanceof NullPointerException) callout = candidate;
+            }
+        }
+        check(callout != null, "No case of the callout dispatch takes a private callout");
         for (boolean enabled : new boolean[]{true, false}) {
             switches.put("hide_watch_streaks", enabled);
             switches.put("hide_hype_train", enabled);
             for (String type : new String[]{"WATCH_STREAK_REACHED", "HYPE_TRAIN_REWARD", "MOD_VIEW_AVAILABLE"}) {
-                Object model = allocate(ProbeLocators.type("twitch.match.private_callout_model", "c7v"));
-                setTyped(model, model.getClass(), calloutTypes, calloutTypes.getField(type).get(null));
+                Object model = allocate(modelClass);
+                setTyped(model, modelClass, calloutTypes, calloutTypes.getField(type).get(null));
                 boolean hidden = enabled && !type.equals("MOD_VIEW_AVAILABLE");
                 check(returns(invoke, callout, model) == hidden, "Callout " + type + " enabled=" + enabled);
             }
         }
 
-        // Real state constructors.
+        // Real state constructors: the flags the patches filter, through their locators, and the rest as given.
+        String ui = "twitch.ui_flag.";
         for (boolean enabled : new boolean[]{true, false}) {
             switches.put("hide_leaderboards", enabled);
             switches.put("hide_pinned_cheers", enabled);
             switches.put("hide_celebrations", enabled);
             switches.put("hide_tipping", enabled);
-            Object leaderboard = construct(ProbeLocators.type("twitch.match.leaderboard_settings", "i85"), true);
-            check(flag(leaderboard, "b") == !enabled && flag(leaderboard, "c") == !enabled &&
-                flag(leaderboard, "d") == !enabled && flag(leaderboard, "f") == !enabled, "Leaderboard settings enabled=" + enabled);
-            check(flag(construct(ProbeLocators.type("twitch.match.paid_pinned_chat_loaded", "g2t"), true), "a") == !enabled, "Pinned cheers enabled=" + enabled);
-            Object celebration = construct(ProbeLocators.type("twitch.match.celebration_enable_event", "tv4"), true);
-            check(flag(celebration, "a") == !enabled && flag(celebration, "b") == true, "Celebrations enabled=" + enabled);
-            Object unchanged = construct(ProbeLocators.type("twitch.match.celebration_enable_event", "tv4"), false);
-            check(!flag(unchanged, "a") && flag(unchanged, "b") == enabled, "Celebration update enabled=" + enabled);
-            Object input = construct(ProbeLocators.type("twitch.match.message_input_config", "k86"), true);
-            check(flag(input, "a") && flag(input, "b") == !enabled && flag(input, "c"), "Chat input Bits picker enabled=" + enabled);
+            Object leaderboard = construct("twitch.match.leaderboard_settings", true);
+            for (String flag : new String[]{"is_cheer_enabled", "is_gift_sub_enabled", "is_clip_enabled"}) {
+                check(flag(leaderboard, ui + "leaderboard_settings." + flag) == !enabled, "Leaderboard " + flag + " enabled=" + enabled);
+            }
+            check(flag(construct("twitch.match.paid_pinned_chat_loaded", true), ui + "paid_pinned_chat_loaded.is_visible") == !enabled,
+                "Pinned cheers enabled=" + enabled);
+            String enable = ui + "celebration_enable_event.should_enable", update = ui + "celebration_enable_event.should_update_state";
+            Object celebration = construct("twitch.match.celebration_enable_event", true);
+            check(flag(celebration, enable) == !enabled && flag(celebration, update), "Celebrations enabled=" + enabled);
+            Object unchanged = construct("twitch.match.celebration_enable_event", false);
+            check(!flag(unchanged, enable) && flag(unchanged, update) == enabled, "Celebration update enabled=" + enabled);
+            Object input = construct("twitch.match.message_input_config", true);
+            check(flag(input, ui + "message_input_config.is_bits_picker_visible") == !enabled, "Chat input Bits picker enabled=" + enabled);
+            untouched(input, true, ui + "message_input_config.is_bits_picker_visible");
         }
         for (boolean enabled : new boolean[]{true, false}) {
             switches.put("hide_clip_button", enabled);
             switches.put("hide_share_button", enabled);
-            Object clip = construct(ProbeLocators.type("twitch.match.clip_button_state", "zua"), true);
-            check(flag(clip, "a") == !enabled && flag(clip, "b"), "Clip button state enabled=" + enabled);
-            Object overlay = construct(ProbeLocators.type("twitch.match.player_overlay_options", "o3u"), true);
-            check(flag(overlay, "a") == !enabled && flag(overlay, "b") == !enabled && flag(overlay, "d") && flag(overlay, "e"),
-                "Player overlay options enabled=" + enabled);
+            Object clip = construct("twitch.match.clip_button_state", true);
+            check(flag(clip, ui + "clip_button_state.is_clip_button_visible") == !enabled, "Clip button state enabled=" + enabled);
+            untouched(clip, true, ui + "clip_button_state.is_clip_button_visible");
+            Object overlay = construct("twitch.match.player_overlay_options", true);
+            String clipOption = ui + "player_overlay_options.is_clip_option_visible", share = ui + "player_overlay_options.is_share_option_visible";
+            check(flag(overlay, clipOption) == !enabled && flag(overlay, share) == !enabled, "Player overlay options enabled=" + enabled);
+            untouched(overlay, true, clipOption, share);
         }
 
         // Mature content: every label counts as acknowledged only while the switch is on.
-        Method acknowledged = Class.forName(ProbeLocators.type("twitch.match.mature_label_acknowledged", "azo"))
-            .getMethod(ProbeLocators.method("twitch.match.mature_label_acknowledged", "p"), String.class);
-        Object labels = allocate(ProbeLocators.type("twitch.match.mature_label_acknowledged", "azo"));
+        Method acknowledged = ProbeLocators.typeClass("twitch.match.mature_label_acknowledged")
+            .getMethod(ProbeLocators.method("twitch.match.mature_label_acknowledged"), String.class);
+        Object labels = allocate("twitch.match.mature_label_acknowledged");
         switches.put("hide_mature_warning", true);
         check((Boolean) acknowledged.invoke(labels, "MatureGame"), "Mature label not acknowledged");
         switches.put("hide_mature_warning", false);
@@ -250,10 +321,21 @@ public final class HighlightsArtProbe {
         Constructor<?> page = pageType.getConstructor(location);
         Object live = page.newInstance(Class.forName("tv.twitch.android.models.feed.FeedLocation$Live").getField("INSTANCE").get(null));
         Object clips = page.newInstance(Class.forName("tv.twitch.android.models.feed.FeedLocation$Clips").getField("INSTANCE").get(null));
-        Object signedOut = Class.forName("ado").getField("a").get(null);
-        List<?> stock = (List<?>) Class.forName(ProbeLocators.type("twitch.hide_clips.home_tabs", "lih"))
-            .getMethod(ProbeLocators.method("twitch.hide_clips.home_tabs", "b"), boolean.class).invoke(signedOut, false);
-        check(stock.equals(Arrays.asList(live, clips)), "Unexpected signed-out Home tabs " + stock);
+        // The Home tab sources are Kotlin objects of the located type; the signed-out one gives Live and Clips.
+        Class<?> sourceType = ProbeLocators.typeClass("twitch.hide_clips.home_tabs");
+        Method tabs = sourceType.getMethod(ProbeLocators.method("twitch.hide_clips.home_tabs"), boolean.class);
+        List<Object> sources = ProbeLocators.singletons(sourceType);
+        Object own = ProbeLocators.singleton(sourceType);
+        if (own != null) sources.add(own);
+        List<?> stock = null;
+        for (Object source : sources) {
+            List<?> given;
+            try { given = (List<?>) tabs.invoke(source, false); } catch (InvocationTargetException other) { continue; }
+            if (!Arrays.asList(live, clips).equals(given)) continue;
+            check(stock == null, "Two Home tab sources give Live and Clips");
+            stock = given;
+        }
+        check(stock != null, "No Home tab source of " + sources.size() + " gives the signed-out tabs, Live and Clips");
         Method filter = Class.forName("io.github.jordanwoodson.extension.shared.twitch.TwitchInterface")
             .getMethod("homeTabs", List.class, Object.class);
         Bundle onLive = new Bundle();
@@ -274,24 +356,37 @@ public final class HighlightsArtProbe {
 
         Method sections = Class.forName("io.github.jordanwoodson.extension.shared.twitch.TwitchHighlights")
             .getMethod("followingSections", List.class);
+        // Every kind of Following section: the located Resume Watching and its sibling classes, one empty instance each.
+        Class<?> resume = ProbeLocators.typeClass("twitch.match.resume_watching_section");
         List<Object> all = new ArrayList<>();
-        for (String type : new String[]{"g4i", "i4i", ProbeLocators.type("twitch.match.resume_watching_section", "o5i"), "f4i", "h4i"}) all.add(allocate(type));
+        List<Object> kept = new ArrayList<>();
+        List<String> hiddenKinds = new ArrayList<>();
+        for (Class<?> type : ProbeLocators.all(type -> resume.getSuperclass().isAssignableFrom(type) && !Modifier.isAbstract(type.getModifiers()))) {
+            Object section = allocate(type);
+            String text = String.valueOf(section);
+            String kind = text.contains("(") ? text.substring(0, text.indexOf('(')) : text;
+            all.add(section);
+            if (Arrays.asList("ResumeWatching", "OfflineChannels", "RecommendedLiveChannels").contains(kind)) hiddenKinds.add(kind);
+            else kept.add(section);
+        }
+        check(resume.getSuperclass() != Object.class && String.valueOf(allocate(resume)).startsWith("ResumeWatching("), "Not the Resume Watching section");
+        check(hiddenKinds.size() == 3 && new java.util.HashSet<>(hiddenKinds).size() == 3 && !kept.isEmpty(),
+            "Twitch's Following sections are no longer the three hidden kinds and others: hidden " + hiddenKinds + " of " + all.size());
         for (boolean enabled : new boolean[]{true, false}) {
             switches.put("hide_home_continue_watching", enabled);
             switches.put("hide_home_offline_channels", enabled);
             switches.put("hide_home_recommended", enabled);
             List<?> shown = (List<?>) sections.invoke(null, all);
-            check(enabled ? shown.equals(Arrays.asList(all.get(0), all.get(3))) : shown == all, "Following sections enabled=" + enabled);
+            check(enabled ? shown.equals(kept) : shown == all, "Following sections enabled=" + enabled);
         }
         switches.put("hide_home_continue_watching", true);
         switches.put("hide_home_offline_channels", false);
         switches.put("hide_home_recommended", false);
-        check(((List<?>) sections.invoke(null, all)).size() == 4, "Continue watching alone");
+        check(((List<?>) sections.invoke(null, all)).size() == all.size() - 1, "Continue watching alone");
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length > 0) ProbeLocators.load(args[0]);
-        System.out.println(ProbeLocators.loaded() ? "names from the APK's locators" : "no locators in the APK: 31.7.0 names");
+        ProbeLocators.load(args[0]);
         settings();
         highlights();
         home();

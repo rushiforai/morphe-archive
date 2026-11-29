@@ -1,7 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.player
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -14,6 +12,9 @@ import io.github.jordanwoodson.patches.rumble.shared.enumConstant
 import io.github.jordanwoodson.patches.rumble.shared.enumWith
 import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstruction
+import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
@@ -39,7 +40,6 @@ internal val speedStorePatch = bytecodePatch(
         val normal = speed.enumConstant("NORMAL")
         val setMatch = SpeedStoreSetFingerprint.single("playback speed store")
         val set = setMatch.method
-        if (set.parameterTypes[1].toString() != speed.type) throw PatchException("Rumble: unexpected speed store")
         val scope = set.parameterTypes[0].toString()
         val get = setMatch.classDef.methods.singleOrNull {
             it.parameterTypes.map(CharSequence::toString) == listOf(scope) && it.returnType == speed.type
@@ -51,7 +51,9 @@ internal val speedStorePatch = bytecodePatch(
         Locators.record("rumble.remember_speed.store_set", set)
         Locators.record("rumble.remember_speed.store_get", get)
 
-        set.addInstruction(0, "invoke-static/range { p2 .. p2 }, $RUMBLE_PLAYBACK->onSpeedPicked(Ljava/lang/Enum;)V")
+        // (scope, speed)
+        val picked = set.argumentRegister(1, speed.type)
+        set.addInstruction(0, "invoke-static/range { v$picked .. v$picked }, $RUMBLE_PLAYBACK->onSpeedPicked(Ljava/lang/Enum;)V")
         reset.addInstruction(0, "invoke-static { }, $RUMBLE_PLAYBACK->onSpeedReset()V")
         get.apply {
             requireLocals(1)

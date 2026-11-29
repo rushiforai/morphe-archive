@@ -4,17 +4,26 @@
 #
 # "# if <key> ..." starts a group that applies when the patched APK's Lurk settings registry has any of
 # the keys (the patch that registers them was included); "# if asset:<path>" when the APK has that file.
-# "# always" starts a group that every patched APK must have. Other "#" lines are comments.
+# "# always" starts a group that every patched APK must have. "# if optional:<why>" starts a group that
+# no build is required to have: calls many patches emit, listed so the list stays complete. Other "#"
+# lines are comments.
 # For a build with every patch, `grep -v '^#' tests/twitch/expected-hooks.txt` is the plain list.
+# bin/verify-hooks also fails on an extension method that app code calls and this list doesn't have.
 
 # always
 # Settings patch: settings and the React Native bundle loader at Application.onCreate.
 TwitchPrivacy.initSettingsOnce
+TwitchPrivacy.opensMainScreen
 TwitchBundle.init
 # Settings patch: the Lurk row in Twitch's Settings, Compose version (its onClick) and list version (row, tap).
 Settings.openAction
 TwitchSettingsRow.addMenuRow
 TwitchSettingsRow.menuRowClicked
+
+# if optional:shared-helper
+# The switch read that patches inline (isEnabled in patches/shared/settings/Settings.kt, always a /range
+# invoke, so it can't be dropped): which patches use it changes, so no build is required to have it.
+Settings.isEnabled
 
 # if asset:assets/lurk-hermes.json
 # Hermes patches: the prepared React Native bundle.
@@ -43,6 +52,8 @@ TwitchRNChat.afterFile
 TwitchRNChat.afterMain
 TwitchRNChat.dispose
 TwitchRNChat.exchange
+# The compiled chat bundle let go in ReactInstance.destroy.
+CompiledBundle.release
 
 # if emotes_7tv badges_ffz
 # Chat image size (a dependency of Third-party emotes and badges)
@@ -253,7 +264,7 @@ TwitchPlayback.backgroundAudioDefault
 # if video_quality
 TwitchPlayback.playerQuality
 TwitchPlayback.qualityDefault
-TwitchPlayback.qualityPreferenceDefault
+TwitchPlayback.qualityPreferenceFallback
 TwitchPlayback.storageQualityDefault
 
 # if native_player
@@ -297,3 +308,16 @@ TwitchStreamSettings.sleepTimerRow
 # if vod_chapters
 TwitchVod.bindChapters
 TwitchVod.vodLoaded
+
+# if hide_chat_mode_button
+TwitchChatMode.buttonModes
+TwitchChatMode.buttonVisible
+
+# if compact_stream_info
+TwitchStreamInfo.attach
+
+# if chat_hide_input
+TwitchChatBars.attach
+
+# if emotes_picker_hold_delete
+TwitchEmoteBackspace.attach

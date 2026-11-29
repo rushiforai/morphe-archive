@@ -182,7 +182,7 @@ public final class GboardDataBackupSettings {
     }
 
     /** Ids the archive holds data for, in display order. */
-    static List<String> importableIds(GboardDataBackupArchive.Manifest manifest) {
+    public static List<String> importableIds(GboardDataBackupArchive.Manifest manifest) {
         List<String> values = new ArrayList<>();
         for (GboardDataBackupArchive.ProviderEntry provider : manifest.getProviders()) {
             if (!provider.getKeys().isEmpty()) {

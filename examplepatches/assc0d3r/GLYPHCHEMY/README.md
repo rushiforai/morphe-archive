@@ -94,10 +94,11 @@ Stock Gboard is fine, but **Glyphchemy makes it elite.** It’s an open-source c
 
 | Gboard Target Build | Status | Coverage |
 | :--- | :---: | :--- |
-| `18.6.3.1002251336-release-arm64-v8a` | `🟢 Verified Fire` | **100% Support (All 89 Patches)** |
-| `18.8.0.1022711984-beta-arm64-v8a` | `🟡 Experimental` | Frosted Glass, Smart Bar Swipe, Spacing & Rambler |
-| `18.5.4.993608717-release-arm64-v8a` | `🟢 Smooth` | Gestures, Themes, Profiles & Dynamic Fields |
-| `18.0.3.954559732-release-arm64-v8a` | `⚪ OG Builds` | Glide Trail, Backspace Haptics & Enter Intent |
+| `18.8.1.1022711984-beta-arm64-v8a` | `🟢 Target` | The only build this suite patches |
+
+Older Gboard releases (18.6.3, 18.8.0, 18.5.4, 18.0.3) are no longer supported: every patch
+declares `18.8.1.1022711984-beta-arm64-v8a` alone, and a build outside that list is not offered a
+patch rather than being patched with targets that were not audited for it.
 
 ---
 
@@ -328,10 +329,6 @@ Open this page on your Android phone and smash this button:
 
 | Shield Feature | What It Does | Vibe |
 | :--- | :--- | :---: |
-| **Block Trackers** | Disables Clearcut analytics, metrics, telemetry & crash reporters | `🔥 Active` |
-| **Stop Remote Updates**| Freezes Google from pushing silent server-side overrides | `🔥 Active` |
-| **Signature Bypass** | Allows full theme engine access on re-signed builds | `🔥 Active` |
-| **Offline Only** | Airgaps Gboard entirely; cuts all network permissions | `⚠️ Opt-In` |
 | **Disable Play Services**| Strips Google Play Services / microG dependency entirely | `⚠️ Opt-In` |
 | **Key Mapper Bridge** | Reconnects Shizuku system automation when halted | `⚠️ Opt-In` |
 
@@ -385,6 +382,16 @@ java -cp "libs/morphe-cli.jar:libs/gson.jar" tools/bindings/Inventory.java \
   patches-list.json
 ```
 *(On Windows PowerShell, use `;` instead of `:`)*
+
+### Rebuilding the extension dex
+`src/main/extensions/gboard-patches.rve` is compiled runtime code, not produced by `build.sh`. Its sources live in [`extension/`](extension) with their own Gradle build, so the committed dex can always be reproduced:
+
+```bash
+./tools/build-extension.sh
+```
+
+Requirements (JDK 21+, Android SDK, Morphe Gradle plugin 2.1.2) are documented in [`extension/README.md`](extension/README.md). Rebuild the dex whenever the runtime in `extension/extensions/extension/src` changes.
+
 
 ---
 

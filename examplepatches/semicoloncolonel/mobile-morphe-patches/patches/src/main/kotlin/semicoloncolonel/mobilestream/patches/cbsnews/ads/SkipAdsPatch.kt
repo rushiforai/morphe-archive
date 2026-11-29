@@ -1,9 +1,12 @@
 package semicoloncolonel.mobilestream.patches.cbsnews.ads
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import semicoloncolonel.mobilestream.patches.cbsnews.misc.disableSignatureCheckPatch
 import semicoloncolonel.mobilestream.patches.cbsnews.shared.Constants
+import semicoloncolonel.mobilestream.patches.shared.misc.forEachMatchingMethod
 import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
 
 // CBS News 5.20. The app's classes are not obfuscated.
@@ -19,12 +22,17 @@ import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
 // - Taboola recommendations under articles are not started, and the
 //   Confiant ad-quality SDK, which hooks WebView in native code, is not
 //   initialized.
+// - Articles: the body is a WebView, and its Google Ad Manager slot leaves a
+//   blank band mid-article when no ad loads. ArticleAdHider collapses it when
+//   the article's page finishes loading.
 //
 // Ads in the live streams are stitched in on the server (Google DAI) and
 // still play.
 
 private const val ADS = "Lcom/treemolabs/apps/cbsnews/ads/"
 private const val STICKY_BANNER_HIDER = "Lsemicoloncolonel/mobilestream/extension/cbsnews/StickyBannerHider;"
+private const val ARTICLE_AD_HIDER = "Lsemicoloncolonel/mobilestream/extension/cbsnews/ArticleAdHider;"
+private const val ARTICLE_FRAGMENT = "Lcom/treemolabs/apps/cbsnews/ui/fragments/ArticleFragment"
 
 internal object LoadBannerAdFingerprint : Fingerprint(
     definingClass = "${ADS}AdsManager;",
@@ -86,7 +94,7 @@ val skipAdsPatch = bytecodePatch(
         LoadBannerAdFingerprint.method.returnEarly("return-void")
         StickyBannerFingerprint.method.returnEarly(
             """
-                invoke-static/range { p2 .. p2 }, $STICKY_BANNER_HIDER->hide(Landroid/view/View;)V
+                invoke-static/range { p1 .. p2 }, $STICKY_BANNER_HIDER->hide(Landroid/app/Activity;Landroid/view/View;)V
                 return-void
             """,
         )
@@ -94,5 +102,20 @@ val skipAdsPatch = bytecodePatch(
         VideoAdTagFingerprint.method.returnEarly("const/4 v0, 0x0\nreturn-object v0")
         TaboolaFingerprint.method.returnEarly("return-void")
         ConfiantFingerprint.method.returnEarly("return-void")
+
+        // Collapse the article body's ad slot. The article WebViewClient is an
+        // anonymous class inside ArticleFragment; hook its onPageFinished.
+        val articleClients = forEachMatchingMethod(
+            {
+                it.type.startsWith("$ARTICLE_FRAGMENT\$") &&
+                    it.superclass == "Landroid/webkit/WebViewClient;"
+            },
+            {
+                it.name == "onPageFinished" &&
+                    it.parameterTypes.map { parameter -> parameter.toString() } ==
+                    listOf("Landroid/webkit/WebView;", "Ljava/lang/String;")
+            },
+        ) { it.addInstructions(0, "invoke-static { p1 }, $ARTICLE_AD_HIDER->hide(Landroid/webkit/WebView;)V") }
+        if (articleClients == 0) throw PatchException("Article WebView client (onPageFinished) not found")
     }
 }

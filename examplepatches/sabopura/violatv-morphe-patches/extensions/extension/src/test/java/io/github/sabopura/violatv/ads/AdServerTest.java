@@ -1,0 +1,143 @@
+package io.github.sabopura.violatv.ads;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mockStatic;
+
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.mockito.MockedStatic;
+
+import io.github.sabopura.violatv.core.Features;
+import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.Settings;
+
+/** The requests React Native's fetch and Retrofit send: refused for Twitch's ad server while on. */
+public class AdServerTest {
+    private static final String AD = "https://edge.ads.twitch.tv/ads?mafs=CgQSAggE&ulang=ja";
+    private static final String GQL = "https://gql.twitch.tv/gql";
+
+    @Before
+    @After
+    public void reset() throws ReflectiveOperationException {
+        Field failed = Guard.class.getDeclaredField("FAILED");
+        failed.setAccessible(true);
+        Arrays.fill((boolean[]) failed.get(null), false);
+        switches(Features.DEFAULT_ON.clone());
+    }
+
+    private static void switches(boolean[] values) throws ReflectiveOperationException {
+        Field enabled = Settings.class.getDeclaredField("enabled");
+        enabled.setAccessible(true);
+        enabled.set(null, values);
+    }
+
+    /** The URL the hook passes on to the request builder. */
+    private static String sent(String url) {
+        List<String> given = new ArrayList<>();
+        try (MockedStatic<AdServer> server = mockStatic(AdServer.class, CALLS_REAL_METHODS)) {
+            server.when(() -> AdServer.setUrl(any(), anyString())).thenAnswer(call -> given.add(call.getArgument(1)));
+            AdServer.url(new Object(), url);
+        }
+        assertEquals(1, given.size());
+        return given.get(0);
+    }
+
+    @Test
+    public void onAnAdRequestGetsARefusedUrl() {
+        assertEquals(AdServer.REFUSED, sent(AD));
+    }
+
+    @Test
+    public void onOtherRequestsAreSentAsTheyWere() {
+        assertEquals(GQL, sent(GQL));
+        assertEquals("https://assets.twitch.tv/rn/config/manifest.json", sent("https://assets.twitch.tv/rn/config/manifest.json"));
+    }
+
+    @Test
+    public void offAdRequestsAreSentAsTheyWere() throws ReflectiveOperationException {
+        boolean[] values = Features.DEFAULT_ON.clone();
+        values[Features.ADS_AD_SERVER] = false;
+        switches(values);
+        assertEquals(AD, sent(AD));
+    }
+
+    @Test
+    public void aFailureSendsTheRequestAsItWas() throws ReflectiveOperationException {
+        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.ADS_AD_SERVER));
+        assertEquals(AD, sent(AD));
+        assertTrue(Guard.failed(Features.ADS_AD_SERVER));
+    }
+
+    /** OkHttp's description of a request to [url], as its Request.toString writes it. */
+    private static String described(String url) {
+        return "Request{method=GET, url=" + url + ", headers=[Client-ID:x]}";
+    }
+
+    /** Whether Retrofit's send fails for a call whose request [request] describes. */
+    private static boolean refused(Object request) {
+        Object call = new Object();
+        try (MockedStatic<AdServer> server = mockStatic(AdServer.class, CALLS_REAL_METHODS)) {
+            server.when(() -> AdServer.requestOf(any())).thenReturn(request);
+            assertSame(call, AdServer.send(call));
+            return false;
+        } catch (IOException refusal) {
+            assertEquals(AdServer.REFUSED_MESSAGE, refusal.getMessage());
+            return true;
+        }
+    }
+
+    @Test
+    public void retrofitOnAnAdRequestFails() {
+        assertTrue(refused(described(AD)));
+        assertTrue(refused(described("https://edge.ads.twitch.tv/")));
+    }
+
+    @Test
+    public void retrofitOnOtherRequestsAreSent() {
+        assertFalse(refused(described(GQL)));
+        assertFalse(refused(described("https://api.twitch.tv/helix/x?next=https://edge.ads.twitch.tv/")));
+        assertFalse(refused("Request{method=GET}"));
+        assertFalse(refused(null));
+    }
+
+    @Test
+    public void retrofitOffAdRequestsAreSent() throws ReflectiveOperationException {
+        boolean[] values = Features.DEFAULT_ON.clone();
+        values[Features.ADS_AD_SERVER] = false;
+        switches(values);
+        assertFalse(refused(described(AD)));
+    }
+
+    @Test
+    public void retrofitAFailureSendsTheRequest() throws ReflectiveOperationException {
+        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.ADS_AD_SERVER));
+        assertFalse(refused(described(AD)));
+        assertTrue(Guard.failed(Features.ADS_AD_SERVER));
+    }
+
+    @Test
+    public void onlyTheAdServerHostCounts() {
+        assertTrue(AdServer.isAdServer("https://EDGE.ads.twitch.tv:443/ads"));
+        assertTrue(AdServer.isAdServer("https://user@edge.ads.twitch.tv"));
+        assertTrue(AdServer.isAdServer("http://edge.ads.twitch.tv?x=1"));
+        assertFalse(AdServer.isAdServer("https://gql.twitch.tv/gql?next=https://edge.ads.twitch.tv/"));
+        assertFalse(AdServer.isAdServer("https://edge.ads.twitch.tv.example.com/"));
+        assertFalse(AdServer.isAdServer("https://notedge.ads.twitch.tv/"));
+        assertFalse(AdServer.isAdServer("edge.ads.twitch.tv/ads"));
+        assertFalse(AdServer.isAdServer(null));
+    }
+}

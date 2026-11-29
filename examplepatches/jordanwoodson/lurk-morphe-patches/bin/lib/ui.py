@@ -25,7 +25,8 @@ SETTINGS_ACTIVITY = "io.github.jordanwoodson.extension.shared.settings.SettingsA
 LOG_TAGS = ["lurk:V", "AndroidRuntime:E", "*:S"]
 GENERIC = {"View", "ViewGroup", "FrameLayout", "LinearLayout", "RelativeLayout", "ReactViewGroup", "ComposeView"}
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
-LAST_XML = WORK / "ui/last.xml"
+# The last dump of each device: "#12" from a tree of one emulator must not be tapped on another.
+LAST_XML = WORK / "ui" / (re.sub(r"[^\w.-]", "_", SERIAL) + ".xml")
 
 
 def adb(*args, check=True):

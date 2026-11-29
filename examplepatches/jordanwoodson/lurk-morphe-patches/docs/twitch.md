@@ -6,10 +6,11 @@ Apply the same workflow used for Rumble and Kick: inspect the original app, impl
 the viable equivalents of the existing patches, verify the resulting APK and runtime
 settings, and publish a tested stable Lurk release through the repository workflow.
 
-The supported target is `tv.twitch.android.app` **32.1.0**, version code **3201006**.
+The supported target is `tv.twitch.android.app` **32.2.0**, version code **3202006**.
 The patches were written against 31.6.0 (3106006), moved to 31.7.0 (3107006) on 2026-10-21, to
 31.8.0 (3108006) on 2026-10-29, to 31.9.0 on 2026-11-04 (rolled back the next day: APKMirror only had
-`31.9.0_BETA`, a different build, so Morphe Manager couldn't download it) and to 32.1.0 on 2026-11-18, the
+`31.9.0_BETA`, a different build, so Morphe Manager couldn't download it), to 32.1.0 on 2026-11-18 and to 32.2.0 on
+2026-11-28, the
 first release after 31.8.0 that APKMirror lists as stable and `bin/manager-link` passes for. The stored input
 is APKMirror's universal bundle (arm64-v8a, armeabi-v7a, x86 and x86_64; ldpi to xxhdpi; Android 12L+) in
 `apks/twitch/32.1.0/`; `bin/apk-add` verified its signature. Its x86_64 code lets the emulator run it without
@@ -79,8 +80,74 @@ APKMirror reports the signing certificate SHA-256 as
 `1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53`.
 The supplied APK's verified signature matches this certificate, which is now pinned
 in `twitch/shared/Constants.kt`. Decompiled Java, smali and resources are under
-`$MORPHE_WORK/twitch/32.1.0/` (`bin/decompile twitch`). Twitch also embeds a Hermes v98 React Native bundle
+`$MORPHE_WORK/twitch/32.2.0/` (`bin/decompile twitch`). Twitch also embeds a Hermes v98 React Native bundle
 and web-view JavaScript; native screens alone do not cover every feature.
+
+**32.2.0.** Every patch applies to 32.2.0 (`bin/bump twitch 32.2.0`, 60 of 60), `bin/verify-hooks` passes and
+`bin/manager-link twitch 32.2.0` reaches APKMirror's release page. The emulator here has no Twitch account, so the
+signed-in screens (the React Native Home above all) were not looked at on 32.2.0. What changed from 32.1.0, and how
+the patches follow it:
+
+- *Watch without signing in*: the intent router and the main screen's navigation controller no longer ask the
+  logged-out experiment. Signed out, each opens the Log In screen (origins `intent_router` and
+  `navigation_controller`) for every destination but the Family Center. Their signed-in tests now pass through
+  `TwitchPrivacy.opensMainScreen`, which answers yes while the switch is on; the experiment getter is still hooked
+  for the settings list and the feed. Seen on the emulator: signed out, launch reaches `ViewerLandingActivity`,
+  Home plays a stream and a channel opens with chat; before the two hooks it stopped at `LoginActivity`.
+- *Default video quality*: R8 inlined the per-type reader (`video_quality` + `_live`, `_vod`, `_clip`) into its
+  callers, each `"video_quality".concat(suffix)` followed by the preference base class's string getter with
+  Twitch's fallback. The patch finds that getter through those call sites (they must agree on one) and hooks its
+  start with `TwitchPlayback.qualityPreferenceFallback(key, fallback)`, which replaces the fallback of those three
+  keys only. The getter serves every preference file, so the helper compares whole keys.
+- *Player gestures*: the classic VOD overlay's forward amount is a field now, 30 or 10 (`ic_forward_10`), set by
+  a method Twitch calls after the constructor and when the player's mode changes. The touch hook wraps the field
+  read, and that method binds Lurk's icon and talkback again after Twitch's. The media session's -10000 and 30000
+  were inlined into its command handler, so their fingerprints no longer name a signature.
+- *Default startup tab*: `DiscoveryFeedRNInitialPropsBuilder.build` became `buildFeedMountProps` (11 parameters,
+  `subfeedTab` still the fourth), which `buildFeedMount` and both `$default` bridges end in.
+- *Navigation bar position*: R8 merged the main screen's insets lambda with another, so its owner is an `Object`
+  field cast per case; the fingerprint asks for the activity's binding read between the padding and the margin.
+- *Tablet layout*: a fourth `isTablet` read, in the signed-out welcome screen, sizes its scrolling text for a
+  tablet's screen (40 sp, each line doubled). It is skipped and counted on its own.
+- *Hide subscription upsells*: the stream info row loads the Upgrade button before it tests its flag; both orders
+  are accepted.
+- *Disable analytics*: Spade's `enqueue` and `flush` anchors stop before the environment slot their last
+  instruction reads (10 to 11 and 33 to 36 here).
+- *Hide Clips*, *Hide Home sections* (Hide Live tab): `DiscoveryFeedContent` was recompiled, with every register
+  seven higher in the pager code, activeIndex in environment slot 6 and the pager's children in props slot 9. The
+  edits now read registers, slots and offsets from the instructions they find (`findWild`, `pagerChildren`)
+  instead of naming the compiler's. 32.2.0 also adds subfeed chips, whose hooks tell Live (1) from Clips (2)
+  themselves, so Hide Live tab gained edits: a second `flag && activeIndex === 1` in the component;
+  `useFeedData`'s `activeTab === 2` (which picks the Clips feed) becomes `activeTab > false`; `useHeldSubfeeds`
+  takes `isLive` as false and compares its two Clips tests with 1; `useRealignLiveOnChipsToggle`'s effect always
+  returns. The move had dropped one edit, which is back: the loading placeholder (`FeedCoverPlaceholder`) marks
+  `FEED_TAB_INDEX[initialTab ?? "live"]` in its tab row, no tab at all once Live is gone, so with Hide Live tab it
+  marks Following.
+
+  **Verified on the stock bundle**, by `bin/test-twitch-interface-hermes` (no device): `HomeLiveTabProbe` and
+  `InterfaceClipNavigationProbe` run the edited bytecode in a small interpreter (`tests/twitch/HermesMachine.kt`) for
+  Hide Clips and Hide Live tab in all four combinations. The tabs module, `useFeedTabs`, `useFeedData`,
+  `useHeldSubfeeds`, `useClipDeepLinkSurface` and the loading placeholder run from their entry with React doubled and
+  imports resolved by name; `DiscoveryFeedContent` runs from its entry to where it keeps activeIndex (each initial
+  tab), and in slices for the pager's children, the index comparisons and the clip props, which are compared with
+  what the stock code builds. Every site is found by the finder the patch itself uses, so the probes name no offset,
+  register, environment slot or module number. With any single edit of either switch left out, a check fails (34
+  edits). Two things the probes establish that patching can't: r1 holds 1 at the two comparisons that now read it
+  (nothing jumps into the code between its load and them), and the constants the closures compare with are loaded
+  for that comparison only.
+
+  `useStoriesShelf`'s callback that tests its first argument against 1 (the closure made at 0x3f7) needs no edit:
+  the argument is the shelf's target, 1 expanded and 0 collapsed, not a tab. The callback keeps `argument === 1` in
+  its "expanded" ref and hands the argument to the closure that calls `Animated.timing(shelfProgress, {toValue:
+  argument, ...})`; its completion compares the same argument with 0; and its two callers, the expand and collapse
+  handlers, pass the constants 1 and 0. `HomeLiveTabProbe` checks all of that: the callback forwards 0 and 1
+  unchanged to the timing closure, and every caller in the hook's closures passes a constant 0 or 1.
+
+  **Still not verified**: the React Native Home itself, on a device. It needs a signed-in account, which the
+  emulator here doesn't have, so nothing on 32.2.0 has shown the tab row, the pager or a clip link with either
+  switch on. The probes run the bundle's bytecode, not Hermes, React or the native side; and an index that the
+  component hands to code the edits don't know (a hook added in a later version that compares it with 1 or 2
+  itself, as 32.2.0's subfeed hooks did) is only found by reading the new bundle.
 
 ## Coverage
 
@@ -419,6 +486,35 @@ The two theatres show a channel's Drops differently. React Native keeps a standi
 and has "Drops & More" in its chat settings; the native theatre shows its "Twitch Drops" banner for one minute.
 *Keep Drops banner* keeps that banner up (issue 68, see [Chat](#chat)).
 
+The two theatres also decide differently whether a channel's follower emotes are locked
+([issue #80](https://github.com/jordanwoodson/lurk-morphe-patches/issues/80): locked for a follower in the native
+picker, usable with the switch off). Read from the code, not reproduced: a signed-in test on 32.1.0 showed them
+unlocked in the native picker.
+
+- React Native asks for the follow itself: `ChatChannelLockedEmotes` reads `user.self.follower.followedAt` next to
+  the channel's `localEmoteSets`, and `followerEmotesLocked` locks the follower emotes only when there is no
+  `follower` (and never on your own channel). An emote that the viewer's `availableEmoteSets` doesn't list is still
+  shown unlocked while they follow.
+- The native picker (`EmotePickerPresenter`) never asks whether the viewer follows. It lists the channel's follower
+  emotes (`FollowerEmotesForChannel`: the first of the channel's `localEmoteSets` whose emotes are all of type
+  `FOLLOWER`) with the heart lock, adds the emotes of the viewer's own sets that the channel owns as unlocked, and
+  keeps the unlocked copy of an emote that is in both. So a follower emote is unlocked only when the viewer's sets
+  contain it. Those sets are one list per theatre: `AvailableEmoteSets` for the open channel
+  (`user.channel.self.availableEmoteSets`), fetched when chat attaches and again when the picker's presenter becomes
+  active or the follow or subscription changes. When that answer has no `self` or no list it counts as empty, and a
+  picker opened on an empty list fills it from `UserEmotes` (`currentUser.emoteSets`) instead, which is also what a
+  picker without a channel uses; a per-channel request that fails ends the refreshes for that theatre, since its
+  stream has no fallback for an error (the `UserEmotes` one answers an error with an empty list). Whenever the list in
+  use doesn't hold the channel's follower set, the emotes show the heart and the Follow prompt, whatever the follow
+  state.
+
+No Lurk patch is in that path: the switch only chooses the theatre, and the picker hooks (*Emotes in the picker*,
+*Favorite emotes*) add sections and leave Twitch's sets as they are while their switches are off. Why the list lacks
+the set on the reporter's account (Twitch not listing it for them, or the per-channel request failing) can't be told
+without that account. Making the native picker follow React Native's rule would need the channel's follow state inside
+the presenter's section builder, which Twitch only has as requests and events (its follows manager caches game
+follows, not channels), and a signed-in account to test with; it isn't done.
+
 ### Fix stuck start screen
 
 On the emulator, stock Twitch stalled on its blank `LandingActivity` in about 1 of 4 cold starts: 2 of
@@ -518,7 +614,12 @@ layout, padding, background and text style, so it looks like Twitch's own, and s
 a tap opens the same chooser as Lurk settings (labels and values from the registry, through
 `Settings.choiceLabels`/`choiceValues`). The pick is written with `Settings.setChoice`, which accepts only a
 registered choice's own values, and `SleepTimer.settingChanged` re-arms from that moment for whatever is
-playing, or cancels the pending pause for Off (`tests/shared/test_sleep_timer.py`, `change`).
+playing, or cancels the pending pause for Off (`tests/shared/test_sleep_timer.py`, `change`). A change on the
+Lurk settings screen does the same in all three apps: `Settings` calls `settingChanged` for every change of
+the choice and for Reset to defaults. (It used to reach the timer only from this row, so on the settings
+screen Off to 30 minutes mid-stream never paused, and 30, Off, 60 still paused at 30.) While Lurk is paused
+the row isn't added. `tests/shared/test_settings.py` (`sleeptimer`) runs those cases through the real
+`Settings` and `SleepTimer`.
 
 *Refresh stream* calls the error screen's Retry, `N1(0, true)`. For live that fetches a new token and
 playlist; a VOD keeps its position. It's triggered by a long press on the settings gear of the live
@@ -1055,10 +1156,13 @@ read cache entries) still reads with index 255.
 `bin/test-twitch-interface-hermes` runs `tests/twitch/HomeLiveTabProbe.kt`, which interprets the edited code of the
 stock bundle for all four combinations of Hide Clips and Hide Live tab: `FEED_TAB_INDEX` and `TABS`, the tab row (twice,
 the second from its memo cache), the pager's children, the initial tab for `following`, `live`, `clips` and none, the
-active, free-scroll and mount comparisons, `useFeedData`'s feed and the placeholder's tab, and checks that tab row,
-pages and indexes name the same tabs. Registers the Live page's code used to set start unset, so a value the stub
-doesn't provide fails the run, and the replacements may not use a property cache. `verify_interface_hermes_structure.py`
-decodes the edited functions with the switch alone and with all on.
+active, free-scroll, mount and scroll-handler comparisons, `useFeedData`'s feed, `useHeldSubfeeds`' chips (preloaded
+ones too), the Live realign effect, Following's two Live buttons and `onNavigateToLive`, and the placeholder's tab, and
+checks that tab row, pages and indexes name the same tabs. Registers the Live page's code used to set start unset, so
+a value the stub doesn't provide fails the run, and the replacements may not use a property cache. The probe finds
+every site through the patch's finders (the 32.2.0 notes under [Objective and current state](#objective-and-current-state) say what it runs from a function's entry), and
+fails if leaving out any one edit goes unnoticed. `verify_interface_hermes_structure.py` decodes the edited
+functions with the switch alone and with all on.
 
 Checked on 2026-11-19 on the development phone, signed in with the test account (which follows no one), in a build
 with every Twitch patch, for each combination:
@@ -1316,6 +1420,24 @@ emotes as Twitch emote objects with synthetic `lurk…` IDs, and the central emo
 those IDs to each provider's CDN. Animated emotes use GIF; static ones, or all of them when Twitch's
 animated-emotes setting is off, use PNG.
 
+**Lurk's own requests have no cookie jar.** The lists, badge images and lookups Lurk fetches itself, and its
+requests to Twitch (the backup stream's token and playlists, clip and chapter lookups), go through `LurkHttp`,
+a small HTTP/1.1 client over a socket of its own. They used to go through `HttpURLConnection`, which sends and
+stores cookies through the process-wide `CookieHandler`, and Twitch sets one (the Capacitor cookie plugin
+points it at the WebView's cookie jar, the React Native video view at a `CookieManager`). Once either had run,
+a request to gql.twitch.tv could carry the WebView's `.twitch.tv` cookies, and a `Set-Cookie` from 7TV,
+BetterTTV, FrankerFaceZ, Chatterino or the pronouns service was kept and sent back. `LurkHttp` never writes a
+`Cookie` header and never reads `Set-Cookie`, whatever the app installs, and Twitch's own handler is left
+alone. It uses the platform's TLS (the app's network security configuration, the host name checked), refuses
+plain `http://` where the app's configuration does, goes through the system's proxy, follows redirects only
+for the third-party lists and never from https to http, and keeps a few connections open for half a minute.
+Third parties get `User-Agent: Lurk (+https://github.com/jordanwoodson/lurk-morphe-patches)`; Twitch's hosts
+get the platform's default user agent, as before, and never the word Lurk. `tests/twitch/test_http.py` installs
+a recording `CookieHandler` as the default and runs the emote list, image, Twitch query, playlist and own-badge
+requests twice against a local server: no read, no write and no `Cookie` header, while `HttpURLConnection` does
+all three; it also fails if extension code names `HttpURLConnection` or `openConnection` again.
+`bin/test-twitch-providers` repeats the cookie check on ART.
+
 Native live chat builds every message's line model in one place (the mapper that turns chat events into
 `LiveChatMessage`s calls the matcher for chat, notices, replies and shared chat), whether an account is signed
 in or not; signing in changes the IRC login, not that path (checked in the bytecode; not run signed in).
@@ -1524,12 +1646,20 @@ badges patch now depends on that patch) and from React Native rows' room; the co
 (unsubscribe, subscribe) and closes after ten minutes without a chat line, when the switch goes off, or when 7TV
 asks for a reconnect, reopening on the next line (a minute later after a failure). Twitch's OkHttp is renamed by
 R8, so the client is a small RFC 6455 implementation over `SSLSocket` with hostname verification: masked text
-frames out, text, continuation, ping and close in, frames capped at 1 MB. Holders are kept for up to 20,000
+frames out, text, continuation, ping and close in, frames capped at 1 MB. Chat reports a new channel on the UI
+thread, where Android refuses network I/O, so the move is only noted there and written by a sender thread; a
+move that can't be written closes the connection, and the next chat line opens one for the channel that is
+wanted. (The write used to happen on the UI thread, where it failed, and the connection stayed on the previous
+channel: badges stopped after a channel switch.) The connect and the handshakes are bounded (10 s and 15 s). 7TV
+sends a heartbeat every interval its hello names; after two missed ones the connection counts as dead and is
+opened again, which is how a network change or a dropped NAT entry is noticed. A read that times out between
+frames only triggers these checks; one that times out inside a frame ends the connection. Holders are kept for up to 20,000
 chatters (oldest out) and badge definitions for the session; the largest file up to 3x is used, its still copy for
 an animated badge. Badges appear after Twitch's own on native lines through the same badge model, and in React
 Native rows through the same snapshot, with *Emote and badge info* naming them "7TV badge". Checked on the JVM
 (`tests/twitch/test_seventv_badges.py`: the event shapes above as 7TV sent them on 2026-11-04, and the client
-against a local server) and on the emulator, signed out, in a 10,000-viewer chat: the connection opens for the
+against a local server, including a channel change from a thread that refuses socket writes, a server that
+goes silent, a handshake that never answers and a frame cut off) and on the emulator, signed out, in a 10,000-viewer chat: the connection opens for the
 channel's ID and badge definitions and holders arrive within seconds (Debug logging shows the counts). 7TV only
 pushes entitlements for chatters its own users have seen, so a quiet channel shows none.
 
@@ -1564,7 +1694,10 @@ run by `bin/verify-hooks`, now checks every branch of every hooked method of a p
 toString. The overlay is a plain view on `android.R.id.content` that ignores all touches. It attaches
 only in landscape outside picture-in-picture while a video surface covers at least half the width,
 and detaches in portrait, in picture-in-picture, when the video goes away, or after 15 s without
-chat. The exact viewer feeder owns posted messages. Its stream-model observer retires the former
+chat. A line shows the sender's display name, read through the `displayName=` label of the sender model's
+`toString`; when the display name is spelled like the login both fields print after that label, so the field
+is then used for that line only and not remembered (remembering it showed everyone by login until the app
+restarted; `UiBoundaryProbe overlay-name`). The exact viewer feeder owns posted messages. Its stream-model observer retires the former
 destination without waiting for another message, and onDestroyView retires that feeder without removing
 a newer viewer's overlay. A recreated view can reuse the feeder with fresh state. This takes effect at
 the measured model emission or teardown, not before a navigation intent reaches either boundary.
@@ -1611,9 +1744,14 @@ key's `BadgeKey(setId=…, version=…)` toString is checked at patch time and p
 Twitch's own where it's known ("1-Year Subscriber", "Tier 3 6-Month Subscriber", "cheer 1000", "50 Gift Subs",
 "Prime Gaming", "Verified"), else the set ID in words. Third-party emotes are found in Lurk's cached lists by the ID
 in their CDN URL, preferring the channel whose chat is open, then any channel, then the global list; third-party
-badges and pronouns by their image URL. Opening the sheet loads one larger copy of the image (Twitch 3.0, 7TV 4x,
-BetterTTV 3x, FrankerFaceZ 4, falling back to the chat's URL) from the host the chat image came from, at most 4 MB,
-decoded with `ImageDecoder` so animated emotes move; nothing else is sent.
+badges and pronouns by their image URL. For a third-party image, opening the sheet loads one larger copy (7TV 4x,
+BetterTTV 3x, FrankerFaceZ 4, falling back to the chat's URL) from the service's CDN or the address its badge list
+named, at most 4 MB, decoded with `ImageDecoder` so animated emotes move; nothing else is sent. Twitch's own
+emotes and badges are not fetched: the sheet shows a still copy of the image as the chat line drew it, enlarged
+(so less sharp than a 3.0 image, and not animated). Lurk used to fetch them from `static-cdn.jtvnw.net` with its
+own user agent, which told Twitch's CDN on every tap that the app is patched; a badge on any other host was
+fetched the same way. `TwitchChatInfo.fetchable` now allows only what the image cache keeps (the three emote
+CDNs and the exact addresses the badge lists named) and images made on the device.
 
 React Native chat is unchanged: its emotes have their own `onPressEmote` callbacks and no native spans.
 `bin/test-twitch-chat-style` (`ChatStyleArtProbe`) runs the real line builder with a Twitch badge view model and
@@ -1669,7 +1807,11 @@ hands the gesture-bar inset to the screen, or hides the bar's labels. Its *Hide 
 button* and *Hide Activity button* switches (off by default, issue 78) hide those menu items in every bar of the
 group and the rail beside it, the way Twitch itself hides the Create slot (`findItem(...).setVisible(false)`), and
 the round `custom_create_bottom_nav_button` over that slot. Twitch shows the button and slot again when its own
-state changes, so the same pass runs after every layout of the group. Home and Profile can't be hidden: Profile
+state changes, so the same pass runs after every layout pass of the group's window: one listener per group, which
+holds the group weakly, leaves the window when the group does and returns with it, does nothing while no switch
+is on, and looks the resource IDs and each view class's `getMenu` up once (`tests/twitch/test_layout.py`; the
+listener used to stay on the window for good, keep a rebuilt main screen alive and repeat the lookups on every
+pass). Home and Profile can't be hidden: Profile
 leads to Lurk settings. Verified on the emulator, signed out: with all three on, the bar showed Home and Log In
 only, also after opening a channel and coming back.
 
@@ -1681,6 +1823,163 @@ ExoPlayer. `androidx.media3` in the APK is the React Native transparent-video vi
 
 All three were verified on the emulator signed out. The Following sidebar is checked only
 statically.
+
+### Chat mode button
+
+The native live player's landscape controls have a chat mode button between mute and rotate (issue 109). Twitch's
+"Chat switching shortcut" checkboxes (the player's gear › Options: Chat Overlay, Column Chat, No Chat) don't
+govern it, and aren't meant to: their text says they pick the modes "to switch through when double-tapping the
+video", and the button's tooltip says "Tap this icon to switch through all 3 chat modes". In the code the
+double-tap asks the theatre preferences for the checked modes (`nextChatMode(oneChatAvailable, checkedModes)`),
+while the controls' presenter gives its view state `mode.nextChatMode(oneChatAvailable, values().toList())`, every
+mode in the enum's order (No Chat, Column Chat, Chat Overlay), shows that mode's icon on the button and switches to
+it on a tap. The button itself shows whenever the player is in landscape with video and chat. So with Chat Overlay
+unchecked, the button in Column Chat still shows the Chat Overlay icon and goes there; that is stock behavior.
+
+*Hide player buttons* has two switches for it, both off by default:
+
+- *Hide chat mode button* (`hide_chat_mode_button`) filters `isChatVisibilityToggleVisible` and `isTooltipVisible`
+  in that view state's constructor (the state whose `toString` prints `nextLandscapeChatMode=`) through
+  `TwitchChatMode.buttonVisible`, so the button and the tooltip that points at it are gone and mute moves next to
+  rotate. Double-tapping still changes the mode.
+- *Chat mode button: selected modes only* (`chat_mode_button_selected`) passes the list of all modes through
+  `TwitchChatMode.buttonModes` before that `nextChatMode` call. It drops the modes whose checkbox is off, read from
+  Twitch's `twitch_app_prefs` by the three `pref_chat_switching_shortcut_chat_overlay_*` keys (a fingerprint on
+  the preferences class makes sure Twitch still declares them), and returns Twitch's list when fewer than two
+  would be left. The button then shows and switches to the next checked mode, as the double-tap does.
+
+Both act on the view state only: the presenter's own state, the saved chat mode and the double-tap are
+untouched. The video (VOD) player's show/hide chat button is another view and stays. The React Native theatre
+(Use native player off) has its own button (`useChatModeCycle`'s `canCycleChatMode`), which isn't patched.
+
+Checked on the emulator, signed out, on a live channel in landscape. Both switches off, Chat Overlay unchecked in
+Twitch's options: the button and its tooltip show, and from Chat Overlay four taps went No Chat, Column Chat, Chat
+Overlay, No Chat (Twitch's saved `pref_landscape_chat_mode` after each tap). *Selected modes only* on: five taps
+alternated Column Chat and No Chat, and in Column Chat the button showed the No Chat icon. *Hide chat mode button*
+on: no button and no tooltip, and a double-tap still changed the mode. Not checked: a signed-in account (the
+controls are the same view) and the switches taking effect while a stream stays open (the checks restarted Twitch).
+
+### Compact stream info
+
+In landscape the native player shows a bar under the video whenever its controls are up (issue 114): the avatar,
+the channel name, the title and the category, and below them a row of buttons (Follow or the heart, the
+notifications bell, Gift A Sub, Subscribe). It is `player_metadata_view_extended`, one layout for both
+orientations: a `ConstraintLayout` with the text block (`metadata_info`) at the top, the buttons' `ComposeView`
+(`metadata_buttons_container`) under it across the whole width, and an empty `FrameLayout`
+(`collapsed_follow_sub_button_container`) pinned to the top right, which the text block already ends at. On the
+emulator's 1464×720 landscape screen the bar is 220 px high with Follow alone and 233 px with four buttons, a third
+of the screen.
+
+*Compact stream info* (`compact_stream_info`, off by default) moves the button row into that empty container
+while the phone is in landscape, so the buttons sit beside the text and the bar is as high as the text. The view
+delegate's constructor (found by the three view IDs it looks up) hands the inflated bar to
+`TwitchStreamInfo.attach`, which watches the window's layout passes while the bar is attached. With the switch on
+and the configuration in landscape it takes the `ComposeView` out of the `ConstraintLayout` and puts it into the
+container inside a `HorizontalScrollView`: Twitch's row fills the width it is offered and puts its buttons at the
+end, and a scroll view offers its child no limit, so the row becomes as wide as its buttons (and would scroll if
+they ever didn't fit). The container is shifted down to the middle of the text. In portrait, or once the switch is
+off, the row goes back to its place with the layout parameters it had. Twitch's video player moves the same row
+into its own controls in some landscape states and back; the extension only moves the row when it is where it
+last left it. The child switch *Hide category* (`compact_stream_info_category`) sets the category line's height to
+0 while the bar is compact, leaving its text and visibility to Twitch. Nothing else in the bar changes, and the
+React Native theatre has its own bar, which isn't touched.
+
+Checked on the emulator, signed out, on a live channel in landscape with Column Chat (a 1025 px wide bar). Switch
+off: the bar is laid out as in the stock app (220 px, buttons at 14,149–1011,206, the container empty). Switch on:
+149 px, Follow beside the title, and the video 71 px taller. A throwaway build (not part of the bundle) that made
+the signed-out viewer a follower who can subscribe showed the row of the issue (heart, bell, Gift A Sub,
+Subscribe): 233 px stock, 179 px compact with the title wrapped to two lines beside the 457 px row, 143 px with
+*Hide category* too; a tap on Gift A Sub in the moved row opened its sheet; turning to portrait put the row back
+(log line, and the views at their stock positions) and landscape moved it again. A past broadcast in landscape got
+the same compact bar. Not checked: a real signed-in account, tablets, and the switch changing while a stream stays
+open (it is applied at the next layout pass; the checks restarted Twitch).
+
+### Hide chat header and input
+
+Native live chat is one layout, `chat_view_delegate`, in both orientations: a header container
+(`chat_header_container`), the leaderboard row, the messages, and under them the input container
+(`chat_message_input_view_container`: the "Login to Chat" or restriction line, the message box and the emote,
+Bits and channel points buttons). In portrait the header holds Follow and Subscribe; in the landscape chat column
+it is an 86 px bar with the title "Chat", the leaderboard button and the extensions, and the input takes another
+163 px signed out, so on the emulator's 720 px high screen 249 px of the column aren't messages (issue 111).
+
+The patch hooks the chat view delegate's constructor (found by the three container IDs it looks up) with
+`TwitchChatBars.attach`, which follows the window's layout passes while the chat is attached and, per pass,
+decides for the two containers:
+
+- *Hide landscape chat header* (`chat_hide_landscape_header`, off by default): the header, only while the
+  configuration is landscape. The leaderboard and extension buttons in it go with it; in portrait it stays.
+- *Hide chat input* (`chat_hide_input`: Off, In landscape, Always; Off by default): the input container.
+
+A hidden container gets layout height 0 and the height it had when the setting or the orientation no longer asks
+for it. Its visibility and what Twitch puts in it are never touched, so Twitch's own showing and hiding (no header
+buttons, a banned chat, the keyboard) works as before underneath. With the header and input off no layout
+parameter is written. VOD chat replay and React Native chat are other views and unchanged.
+
+Checked on the emulator, signed out, on a live channel. Both on (input In landscape): in the landscape chat column
+the header is 0 high and the input 0 high, and the messages fill the column from top to bottom (1161,0–1600,720);
+turned to portrait, the header (86 px, with Follow) and the input (163 px) are back. Input Always: no input in
+portrait either, the header stays. All off: the column is laid out as in the stock app (header 0–86, messages
+86–557, input 557–720). `tests/twitch/test_chat_bars.py` pins the same decisions and the height bookkeeping on the
+JVM. Not checked: a signed-in account (the same containers, with the message box enabled), tablets, and a setting
+changing while a stream stays open (applied at the next layout pass; the checks restarted Twitch).
+
+### Favorites from the emote sheet
+
+*Favorite emotes* takes a long press in the emote picker. Issue 112 asked for the same from the sheet that
+*Emote and badge info* shows for an emote tapped in chat. With both switches on, the sheet of a 7TV, BetterTTV or
+FrankerFaceZ emote gets a second row under *Copy name*: *Add to favorites* with a star outline, or *Remove from
+favorites* with a filled star when it is one. No patch or hook changed: the sheet is Lurk's own dialog
+(`TwitchChatInfo.show`).
+
+The sheet only has the chat image's URL and the emote's code, while a favorite is stored as the picker's copy of
+the emote: Lurk's ID for it (`lurk7a_<id>`, the letter after the service's tag saying whether it is animated), the
+code, the asset type and the emote type. `TwitchEmotes.idOf` finds the ID by the service's emote ID in the CDN URL
+in the lists Lurk has loaded, as `describe` finds the emote's owner; the list has to be asked because a still
+image's URL (Twitch's animated-emotes setting off) doesn't say that the emote is animated. `TwitchEmoteFavorites
+.toggleUrl` then stores the line a long press in the picker stores (`ANIMATED` or `STATIC` from the ID, type
+`OTHER`), shows the same toast and reloads an open picker. The row isn't offered for Twitch's own emotes (signed in
+they open Twitch's emote card instead of the sheet, and signed out there is no picker), for badges, for an emote no
+loaded list holds, or while *Favorite emotes* is off.
+
+Checked on the emulator, signed out, on a live channel with 7TV emotes: the sheet of "LO" showed *Add to
+favorites*; a tap stored `lurk7s_01JN9NY7XCR7CRPR1NEXC7GCC5<tab>LO<tab>STATIC<tab>OTHER` in
+`lurk_emote_favorites.xml`; the sheet then showed *Remove from favorites* with the filled star, a tap emptied the
+list, and adding it again stored the same line. With *Favorite emotes* off the sheet of a 7TV emote had *Copy name*
+alone, as did a Twitch emote's. `tests/twitch/test_favorite_sheet.py` pins the URL-to-ID lookup for each service
+and that the stored line is the picker's. The Favorites section showing an emote added this way wasn't seen in the
+app: the picker needs a signed-in account (`bin/test-twitch-emotes` builds the section from stored lines of this
+form on ART).
+
+### Hold to delete in emote picker
+
+The emote picker's bottom bar ends in a backspace button (`delete_emote_button`). A tap sends the picker's delete
+event, which chat's message input and whispers answer by giving their text field one `KEYCODE_DEL` key press: one
+character (the cheer message box and the media picker take the same event in handlers of their own). An emote
+picked by mistake is its whole code, so it takes a tap per letter, and holding the button does nothing more
+(issue 108).
+
+*Hold to delete in emote picker* (`emotes_picker_hold_delete`, off by default) hooks the picker view delegate's
+constructor (found by the bar's view IDs) right after it looks the button up: `TwitchEmoteBackspace.attach` gives
+the button a touch listener that never consumes a touch. With the switch on, a press that lasts the system's
+long-press time (400 ms by default) starts clicking the button again every 60 ms, through Twitch's own click
+listener, so each repeat deletes exactly what a tap deletes, wherever the picker is used. From the first repeat on
+the button is no longer pressed, so letting go doesn't add a click. The repeats stop when the finger lifts, leaves
+the button or the touch is cancelled, when the button is detached, hidden or disabled, and after 500 repeats. A
+short tap is Twitch's single click as before, and with the switch off the listener only watches.
+
+Deleting a whole emote per tap, the request's other idea, would need the text field, which the picker doesn't
+have; it wasn't done.
+
+The picker can't be opened on the emulator: signed out, the emote button opens Twitch's "Join the conversation"
+sheet. `bin/test-twitch-backspace <apk>` (`BackspaceArtProbe`) instead makes Twitch's real, patched view delegate on
+ART for a picker made of framework views with the layout's IDs, wraps the click listener Twitch's constructor set
+to count clicks (and still runs it, which sends the delete event), and presses the button with real
+`MotionEvent`s: held for 1.3 s with the switch on it clicked 15 times and the release added none; a 150 ms press
+was one click on release; with the switch off a 1.3 s hold was one click on release, as in the stock app. It runs
+with the press shown after the tap timeout (the picker's `ConstraintLayout` delays it, like any scrolling
+container) and at once. Not checked: the picker itself with an account, so the text actually shrinking in chat's
+message box was not seen; the delete event's way to the text field is Twitch's own and unchanged.
 
 ### Declined
 
@@ -1850,19 +2149,25 @@ fragment (not part of the bundle): the row draws with the ghost icon after Priva
 opens Lurk settings. Reaching it the normal way, signed in, needs an account and wasn't checked.
 
 The original Hermes v98 bundle SHA-256 is
-`f3508182cc0581604ba637179d6f34e9bd93cb64c90b11d861f452930592b163` (32.1.0).
+`c846adc35d6068ca3527cbcd75bf014ea87e32f23ed1f73ba934514a13265cb1` (32.2.0).
 Patch-time parsing pins that hash/version, verifies function boundaries and unique
-instruction patterns, and permits only equal-length non-overlapping edits. Every edit also passes
+instruction patterns, and permits only equal-length non-overlapping edits. The parser and the edits
+are `patches/shared/hermes/HermesBundle.kt`, the class Kick's bundle goes through too;
+`twitch/shared/Hermes.kt` names Twitch's bytecode version (`HermesFormat.V98`) and bundle and holds
+the one append, the compiled delayed-moderation predicate. So Kick's matching is there for Twitch's
+patches as well: `instructions`, `sequence`, `reads`, `creates`, `functionUsing` and `closureUsing`,
+with a decoded instruction's `op` named by `HermesOp` whatever the version. Every edit also passes
 `HermesBundle.requireSafeEdit`, which decodes the function with the v98 instruction lengths
-(generated from hermes-dec's hbc98 definitions) and reads its jumps, `UIntSwitchImm` jump tables and
-catch table. An edit must start and end on instructions and its replacement must decode to whole
-instructions. Nothing outside the edit may jump into its interior, since the helpers pad with
-`Unreachable` (0x00), which aborts the app. The one exception is a landing instruction from which the
-replacement keeps the original bytes: Hide subscription upsells' cache-hit path still reaches the
-same `Ret`. Edits in one function are also checked pairwise, together when they share a setting and in
-any combination when they don't. A function with a `StringSwitchImm` is refused, since its table isn't
-decoded. `bin/test-twitch-interface-hermes` runs `HermesEditSafetyProbe.kt`: every function of the
-stock bundle must decode, and padding over a real jump target must be refused. The
+(generated from hermes-dec's hbc98 definitions) and reads its jumps, its `UIntSwitchImm` and
+`StringSwitchImm` jump tables and its catch table. An edit must start and end on instructions and its
+replacement must decode to whole instructions. Nothing outside the edit may jump into its interior,
+since the helpers pad with `Unreachable` (0x00), which aborts the app. The exceptions are a landing
+instruction from which the replacement keeps the original bytes (Hide subscription upsells' cache-hit
+path still reaches the same `Ret`) and one up to which it keeps them, where the changed code begins.
+Edits in one function are also checked pairwise, together when they share a setting and in
+any combination when they don't. `bin/test-twitch-interface-hermes` runs `HermesEditSafetyProbe.kt`:
+every function of the stock bundle must decode with every jump, switch case and try range on an
+instruction, and padding over a real jump target must be refused. The
 runtime loader snapshots switches. When every switch is at its patch-time default it
 loads the embedded asset as is and deletes any earlier private copy; otherwise it
 validates the embedded hash and edit manifest, applies original/replacement bytes,
@@ -1949,10 +2254,11 @@ for the target methods:
   dependencies, proving they resume original execution.
 - `bash bin/test-twitch-interface <patched.apk>`: real enum ABI, ordering,
   immutability and original-list identity, plus native Bits state constructors and the chat header's buttons
-  through Twitch's own mapper. `--stock <base.apk>` runs the original enum/chat/chat header negative controls.
+  through Twitch's own mapper. `--stock <base.apk> <patched.apk>` runs the original enum/chat/chat header negative
+  controls on the stock app's code, with the names from the patched APK's locators.
 - `bash bin/test-twitch-playback <patched.apk>`: real recommendation binding with
   next-video suppression off must reach the original progress-bar operation.
-  `--stock <base.apk>` runs the original control path.
+  `--stock <base.apk> <patched.apk>` runs the original control path.
 - `bin/test-twitch-interface-hermes <stock.bundle> [patched.bundle]`: production transforms and
   actual caller instructions for the two-tab model/pager, initial selection, swipe
   bounds, explicit native clip callbacks and empty-feed initial-effect deduplication, and Hide Live tab with
@@ -1960,6 +2266,9 @@ for the target methods:
   with Twitch's recaps flag off and on (`HomeStoriesProbe.kt`, see [Hide Stories](#hide-stories)).
 - `bash bin/test-twitch-emotes <patched.apk>`: the emote picker presenter's section building and the
   autocomplete filter with *Emotes in the picker* on and off (`EmotePickerArtProbe`).
+- `bash bin/test-twitch-backspace <patched.apk>`: *Hold to delete in emote picker* with Twitch's real emote
+  picker view delegate: repeated clicks while the backspace button is held, none added by the release, and
+  the stock single click with the switch off (`BackspaceArtProbe`).
 - `bash bin/test-twitch-drops <patched.apk>`: *Auto-claim Drops* through the drops notification's own Claim
   handler, once per drop, only for claimable drops, and *Keep Drops banner*'s countdown hook with the real
   countdown class (`DropsArtProbe`).
@@ -1999,23 +2308,48 @@ patched APK as `assets/lurk/locators.json`:
   `twitch.emote_badge_info.placeholder` and `twitch.portals.bridge_client`/`view_client` (the two portal
   WebViewClients).
 
-`ChatArtProbe`, `AdsProbe`, `PrivacyAdsProbe` and `HighlightsArtProbe` read the file through
-`ProbeLocators.java`, and `verify_privacy.py` and `verify_interface_emitted.py` through `locators.py`;
-other classes come from the located ones by reflection (constructor and parameter types, the one
-method of a signature, the one field of a type). Each lookup carries an older name as a fallback, used while an
-APK has no locators. Still pinned, to 32.1.0's names: what no patch matches (in `HighlightsArtProbe` the state
-flag fields, the raid highlight, notice kinds, callout lambda, Home tab source and Following sections; the
-overlay's hidden state in `AdsProbe`; the drops repository's field in the merged presenter in `DropsArtProbe`;
-the deleted-message string ID in `ChatArtProbe`; the compile-time `jb3`/`udg` stubs of `PrivacyAdsProbe`;
-`verify_interface_emitted.py`'s preservation controls; `verify_playback_js.py`'s `enabled` string ID;
-`DelayedHermesProbe`'s Metro module numbers; the DiscoveryFeedContent offsets in
-`InterfaceClipNavigationProbe` and the SubscribeButton offsets in `InterfaceHermesProbe`), and the probes not
-converted yet (`InterfaceArtProbe` apart from its chat header buttons state, which it reads from
-`twitch.match.chat_header_buttons_state` while pinning Twitch's mapper `wo5` (case 11) and `NoDiscount` `hv5`,
-`PlaybackArtProbe`, `RNBridgeProbe`, and `ChatStyleArtProbe` apart from its chat image box and line builder,
-which it reads from the locators). Where R8 merged a class (the IRC parser, the autocomplete filter), the probes
-pick its constructor by what it takes or what it does, not by position.
-`verify_playback_bytecode.py` finds its methods by content and pins no names.
+Every on-device probe (`ChatArtProbe`, `ChatStyleArtProbe`, `AdsProbe`, `PrivacyAdsProbe`, `HighlightsArtProbe`,
+`InterfaceArtProbe`, `PlaybackArtProbe`, `DropsArtProbe`, `EmotePickerArtProbe`, `UiBoundaryProbe`) reads the file
+through `ProbeLocators.java`, and `verify_privacy.py` and `verify_interface_emitted.py` through `locators.py`. Neither
+takes a fallback name: an APK without the file, a missing key and a lookup that finds no class or several all end
+the run with a message that says which. The probes run through `ProbeRunner`, which prints a probe's stack trace
+(under `app_process` an uncaught exception only reaches logcat and the shell says "Killed").
+
+What no patch matches is found by structure, among the APK's renamed classes (`ProbeLocators.obfuscated()` loads
+them without initialising, in well under a second):
+
+- from a located class by reflection: constructor and parameter types, the one method of a signature, the one field
+  of a type, the enum that has a given constant;
+- Twitch's stateless objects by their type and what they print (the two `NoDiscount`s, the `Action` and
+  `ChatMessage` message styles, the ad overlay's hidden state), data classes by constructor and text (the badge view
+  model, the text token), the profile tab enum by its constants, the Following sections as the located one's
+  sibling classes;
+- the case of an R8-merged lambda (a class made from a case number) as the one that takes the located model:
+  Twitch's chat header mapper, the stream info row's builder, the client-ad eligibility source and the private
+  callout dispatch;
+- the dependencies of an R8-merged class with untyped fields (the IRC parser, the chat line builder) by running its
+  code on an empty instance and filling in, one failure at a time, the class ART's null message names
+  (`ProbeLocators.fillDependencies`).
+
+Three names the probes pinned are recorded by their patches now: `twitch.disable_analytics.spade_success`,
+`twitch.hide_chat_highlights.callout_dispatch` and `twitch.emote_badge_info.badge_key`. `bin/test-twitch-privacy`
+generates the probe's subclass of Twitch's abstract Spade callback from two locators. `PlaybackArtProbe` and
+`InterfaceArtProbe` take `--stock <stock.apk>` for their negative control, with the names from the patched APK.
+
+No R8 name is pinned any more. What the probes still assume is Twitch's own, unobfuscated naming: the text of its
+`toString`s (`ButtonsEligibilityState(`, `MessageBadgeViewModel(name=`, `NoDiscount`), the names of enum constants
+and of kept classes (`com.twitchrn.player.PlaybackEdge`, whose members `bin/test-twitch-ads` stubs), and the wording
+of ART's null-pointer messages. `verify_interface_emitted.py` compares every renamed class of the stock and patched
+output: a class whose code changed must be named by a locator or call into Lurk. On 32.2.0 that is 126 classes,
+every one named by a locator. The call sites a patch finds by scanning are recorded too, numbered in the order of
+their names where nothing else tells them apart: Block display ads' four `wrapAdEdge` sites
+(`twitch.block_display_ads.ad_edge_creator_<n>`), the native Home tabs' three (`twitch.hide_clips.home_tabs_presenter`,
+`_pager_adapter`, `_turbo_rebuild`), Tablet layout's reads (`twitch.tablet_layout.form_factor_read_<n>`,
+`cast_dialog_read_<n>`, `sidebar_read_<n>`), Player gestures' seek icon users (`twitch.player_gestures.seek_icon_<n>`)
+and Crashlytics' key storage (`twitch.disable_analytics.crashlytics_key_storage`).
+`verify_playback_bytecode.py` finds its methods by content and pins no names. `DelayedHermesProbe` finds each Metro
+module of the chat contract twice (from the registration to the exports, as the patch does, and from the function
+that writes the exports to its registration) and compares.
 
 Guest native VOD, replay, chapters and PiP, and the RN consumer, provider and reload paths, were
 checked on the emulator and on a phone on 2026-10-18. The following account limits remain:

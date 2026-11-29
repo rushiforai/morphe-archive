@@ -20,13 +20,14 @@ private const val REWARDS = "hide_reward_redemptions"
 private const val BANNERS = "hide_banners"
 private const val PINNED_KICKS = "hide_pinned_kicks"
 private const val CELEBRATIONS = "hide_celebrations"
+private const val LEADERBOARD = "hide_leaderboard"
 
 @Suppress("unused")
 val hideChatHighlightsPatch = bytecodePatch(
     name = "Hide chat highlights",
     description = "Hides pinned messages, polls and predictions, goals, sub and gift messages, host messages, " +
-        "reward redemptions, event and drops banners, pinned KICKs gifts and celebration prompts, each with its own " +
-        "switch. Other chat messages are unchanged. The sub, gift, host and reward lines inside chat are found by " +
+        "reward redemptions, event and drops banners, pinned KICKs gifts, celebration prompts and the gift " +
+        "leaderboard line, each with its own switch. Other chat messages are unchanged. The sub, gift, host and reward lines inside chat are found by " +
         "the class names of Kick's chat web page, which Kick can change at any time; those switches then stop " +
         "hiding the lines until Lurk is updated. Starts off. Turn them on in Lurk settings > Interface." + OTA_UPDATES_OFF,
 ) {
@@ -46,6 +47,9 @@ val hideChatHighlightsPatch = bytecodePatch(
         ).forEach { (component, key) -> kickHermes.returnAtEntry(component, key, defaultEnabled = false) }
         kickHermes.returnAtEntry("PinnedKicks", PINNED_KICKS, defaultEnabled = false)
         kickHermes.returnAtEntry("ConsumingCelebration", CELEBRATIONS, defaultEnabled = false)
+        // The line of top gifters between the video and the chat. LeaderboardRow already renders nothing when Kick's
+        // own "Show leaderboard" chat setting is off, which only a signed-in viewer can reach; this is that result.
+        kickHermes.returnAtEntry("LeaderboardRow", LEADERBOARD, defaultEnabled = false)
 
         // A new subscriber, a gift and a host each queue a timed card in the floating stack above chat. Each of
         // the three anonymous event callbacks schedules one card and returns; they now return first. The chat
@@ -74,6 +78,8 @@ val hideChatHighlightsPatch = bytecodePatch(
             switch(BANNERS, "Hide event and drops banners", "Drops campaign and event banners on the stream screen."),
             switch(PINNED_KICKS, "Hide pinned KICKs", "KICKs gifts pinned above chat."),
             switch(CELEBRATIONS, "Hide celebration prompts", "The celebration button in the chat footer."),
+            switch(LEADERBOARD, "Hide leaderboard",
+                "The line of top gifters above chat. Kick's own Show leaderboard setting needs an account."),
         )
     }
 }

@@ -67,6 +67,7 @@ val unlockYandexPlusPatch = patch(
     description = "Разблокирует клиентский код, включающий подписку Plus.",
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
+	category("Главные")
 
     execute {
         val overrides = entitlementOverrides(findMusicSessionClass())

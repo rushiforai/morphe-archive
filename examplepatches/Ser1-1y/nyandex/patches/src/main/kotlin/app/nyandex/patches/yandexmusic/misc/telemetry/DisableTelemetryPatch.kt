@@ -121,6 +121,7 @@ val disableTelemetryPatch = patch(
         "и Firebase/Crashlytics.",
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
+    category("Приватность")
 
     execute {
         disableTelemetryInManifest()

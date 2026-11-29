@@ -6,11 +6,17 @@ import android.widget.TextView;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 
-/** Version-pinned regression: execute the real native recommendation OFF path on Android ART.
+/** Executes the real native recommendation OFF path on Android ART.
  * A sentinel ProgressBar stops at the first original countdown operation, before creating a timer.
  * Unsafe allocation avoids unrelated view constructors; the actual app method and model getters run.
- * CLASSPATH=probe.jar:patched.apk app_process / PlaybackArtProbe
+ * The countdown view, its bind method and its state type come from the patched APK's locators
+ * (twitch.match.recommendation_countdown); the state for a next video is the one subtype with a Playable constructor,
+ * and the view's fields are found by their types.
+ * CLASSPATH=probe.jar:app.apk app_process / PlaybackArtProbe <patched.apk> [stock]
+ * With "stock", app.apk is the unpatched app (the negative control) and the patched APK only gives the names.
  */
 public final class PlaybackArtProbe {
     private static final ReachedProgress REACHED_PROGRESS = new ReachedProgress();
@@ -50,17 +56,23 @@ public final class PlaybackArtProbe {
         field.set(null, context);
     }
     public static void main(String[] args) throws Exception {
-        boolean stock = args.length > 0 && args[0].equals("stock");
+        boolean stock = args.length > 1 && args[1].equals("stock");
+        ProbeLocators.load(args[0]);
         if (!stock) disablePatch();
-        // R8 names are Twitch 32.1.0's: the countdown view rb2, its state qow and the state type sow.
-        Class<?> viewType = Class.forName("rb2");
+        String countdown = "twitch.match.recommendation_countdown";
+        Class<?> viewType = ProbeLocators.typeClass(countdown);
+        Class<?> stateType = ProbeLocators.parameterClass(countdown, 0);
         Object view = allocate(viewType);
-        TextSink title = (TextSink) allocate(TextSink.class);
-        TextSink creator = (TextSink) allocate(TextSink.class);
-        set(view, "j", title);
-        set(view, "k", creator);
-        set(view, "g", allocate(ProgressSentinel.class));
-        // f may remain null: with the patch off, the helper returns before touching its view.
+        // Every TextView of the view is a sink (two of them get the title and the channel), its ProgressBar the sentinel.
+        List<TextSink> sinks = new ArrayList<>();
+        for (Field field : ProbeLocators.fieldsOfType(viewType, TextView.class)) {
+            TextSink sink = (TextSink) allocate(TextSink.class);
+            field.set(view, sink);
+            sinks.add(sink);
+        }
+        if (sinks.size() < 2) throw new AssertionError("The countdown view has " + sinks.size() + " TextViews");
+        ProbeLocators.fieldOfType(viewType, ProgressBar.class).set(view, allocate(ProgressSentinel.class));
+        // The view's container may remain null: with the patch off, the helper returns before touching it.
         Object channel = allocate(Class.forName("tv.twitch.android.models.channel.ChannelModel"));
         set(channel, "name", "regression-channel");
         Class<?> vodType = Class.forName("tv.twitch.android.models.videos.VodModel");
@@ -68,17 +80,19 @@ public final class PlaybackArtProbe {
         set(vod, "title", "regression-title");
         set(vod, "channel", channel);
         Class<?> playable = Class.forName("tv.twitch.android.models.Playable");
-        Object state = Class.forName("qow").getConstructor(playable).newInstance(vod);
+        Class<?> next = ProbeLocators.subtype("countdown state made from a Playable", stateType, type -> ProbeLocators.constructs(type, playable));
+        Object state = next.getDeclaredConstructor(playable).newInstance(vod);
         try {
-            viewType.getMethod("w", Class.forName("sow")).invoke(view, state);
+            viewType.getMethod(ProbeLocators.method(countdown), stateType).invoke(view, state);
             throw new AssertionError("Recommendation OFF path did not reach the original ProgressBar");
         } catch (InvocationTargetException expected) {
             if (expected.getCause() != REACHED_PROGRESS) throw new AssertionError(
                 "Recommendation OFF path failed before original ProgressBar.setProgress", expected.getCause());
         }
-        if (!"regression-title".contentEquals(title.bound)
-                || !"regression-channel".contentEquals(creator.bound)) {
-            throw new AssertionError("Actual VOD title/channel binding did not run before countdown continuation");
+        List<String> bound = new ArrayList<>();
+        for (TextSink sink : sinks) if (sink.bound != null) bound.add(sink.bound.toString());
+        if (!bound.contains("regression-title") || !bound.contains("regression-channel")) {
+            throw new AssertionError("Actual VOD title/channel binding did not run before countdown continuation: " + bound);
         }
         System.out.println(stock ? "PASS: stock ART recommendation countdown negative control" :
             "PASS: real ART recommendation OFF path binds title/channel then reaches original ProgressBar.setProgress");

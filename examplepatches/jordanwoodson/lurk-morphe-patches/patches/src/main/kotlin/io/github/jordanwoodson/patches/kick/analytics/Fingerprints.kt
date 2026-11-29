@@ -44,8 +44,8 @@ private const val PLAYER_V3 = "Lcom/kick/mobile/playerv3"
 
 /** Kick's player's Mux Data options: the only way to its monitor, which is the only place Mux's SDK is started. */
 internal object MuxOptionsFingerprint : Fingerprint(
-    definingClass = "$PLAYER_V3/MuxDataMonitor;", name = "setOptions", returnType = "V",
-    parameters = listOf("$PLAYER_V3/records/MuxDataOptions;", "Landroidx/media3/exoplayer/ExoPlayer;"),
+    definingClass = "$PLAYER_V3/mux/MuxDataMonitor;", name = "setOptions", returnType = "V",
+    parameters = listOf("$PLAYER_V3/mux/MuxDataOptions;"),
 )
 
 /**
@@ -63,17 +63,9 @@ internal object PalNonceFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/Context;", "$PLAYER_V3/pal/PalNonceRequestOptions;", EXPO_PROMISE),
     strings = listOf("promise"),
 )
-private const val FPJS_MODULE = "Lcom/fingerprintjs/reactnative/RNFingerprintjsProModule;"
-private val FPJS_PARAMETERS = listOf(READABLE_MAP, STRING, "Ljava/lang/Integer;", REACT_PROMISE)
-
-// FingerprintJS Pro's React Native module: getVisitorData and getVisitorId both go through these.
+// Fingerprint's React Native module (the SDK's 4.x generation, package com.fingerprint): getVisitorData is its
+// one request, with the tag map, the linked ID, the timeout and the promise.
 internal object FingerprintDataFingerprint : Fingerprint(
-    definingClass = FPJS_MODULE, name = "getVisitorDataWithTimeout", returnType = "V", parameters = FPJS_PARAMETERS,
-)
-internal object FingerprintIdFingerprint : Fingerprint(
-    definingClass = FPJS_MODULE, name = "getVisitorIdWithTimeout", returnType = "V", parameters = FPJS_PARAMETERS,
-)
-internal object AnalyticsStartupFingerprint : Fingerprint(
-    definingClass = "Lcom/kick/mobile/MainApplication;", name = "onCreate", returnType = "V",
-    parameters = emptyList(), strings = listOf("experimental"),
+    definingClass = "Lcom/fingerprint/reactnative/RNFingerprintModule;", name = "getVisitorData", returnType = "V",
+    parameters = listOf(READABLE_MAP, STRING, "Ljava/lang/Double;", REACT_PROMISE),
 )

@@ -25,7 +25,7 @@ private const val BADGES = "Lio/github/jordanwoodson/extension/shared/twitch/Twi
 val thirdPartyBadgesPatch = bytecodePatch(
     name = "Third-party badges",
     description = "Adds switches that show FrankerFaceZ, Chatterino and 7TV badges and pronouns.alejo.io pronouns " +
-        "next to chatters' names in native and React Native chat. Each switch is off until turned on in Lurk settings. " +
+        "next to chatters' names in native and React Native chat. " +
         "The FrankerFaceZ and Chatterino switches download that service's public list of all badge holders " +
         "(api.frankerfacez.com, api.chatterino.com) about once an hour and check it on the phone, then load each " +
         "badge's image from the https address the list names (FrankerFaceZ: cdn.frankerfacez.com; Chatterino: " +
@@ -33,7 +33,8 @@ val thirdPartyBadgesPatch = bytecodePatch(
         "service (events.7tv.io) while a channel's chat is open, which tells 7TV the channel, as the 7TV emotes " +
         "switch does, and nothing about you or the chatters you see; 7TV sends the badges of that channel's " +
         "chatters and their images come from cdn.7tv.app. The pronouns switch sends the " +
-        "username of each chatter whose message you see to pronouns.alejo.io.",
+        "username of each chatter whose message you see to pronouns.alejo.io. Starts off. Turn them on in Lurk " +
+        "settings > Chat.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     // Third-party emotes' chat-connect hook tells the 7TV badge connection which channel is open.

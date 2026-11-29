@@ -98,6 +98,40 @@ public final class UnplayableOverride {
         }
     }
 
+    // How many frames of the origin to log for a playback exception.
+    private static final int ORIGIN_FRAMES = 8;
+
+    /**
+     * Injection point (diagnostic only). Called at the top of the constructor of
+     * the app's playback exception, which is what turns into the "Song
+     * unavailable" player overlay. The app's own log line names the category
+     * but not where it was raised or why, and some of these are built on the
+     * device without any /player answer, so {@link #onPlayerResponse} never
+     * sees them. This logs the category code and the frames that built it.
+     */
+    public static void onPlaybackException(int code) {
+        try {
+            StackTraceElement[] stack = new Throwable().getStackTrace();
+            StringBuilder origin = new StringBuilder();
+            // Frame 0 is this method, frames 1.. are the exception's own constructors.
+            int logged = 0;
+            for (int i = 1; i < stack.length && logged < ORIGIN_FRAMES; i++) {
+                if ("<init>".equals(stack[i].getMethodName())) continue;
+                if (logged++ > 0) origin.append(" < ");
+                origin.append(stack[i].getClassName()).append('.').append(stack[i].getMethodName())
+                        .append(':').append(stack[i].getLineNumber());
+            }
+            Log.w(TAG, "playback exception code=" + code + " origin=" + origin);
+        } catch (Throwable t) {
+            Log.e(TAG, "onPlaybackException failed", t);
+        }
+    }
+
+    /** Injection point (diagnostic only). The message the player overlay will show. */
+    public static void onPlaybackExceptionMessage(String message) {
+        Log.w(TAG, "playback exception message=" + message);
+    }
+
     // MusicResponsiveListItemRenderer field numbers (Android InnerTube proto).
     private static final int ROW_NAVIGATION_ENDPOINT = 5;
     private static final int ROW_DISPLAY_POLICY = 20;

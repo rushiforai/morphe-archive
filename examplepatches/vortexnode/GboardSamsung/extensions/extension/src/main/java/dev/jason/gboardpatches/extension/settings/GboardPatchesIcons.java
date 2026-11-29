@@ -32,6 +32,7 @@ public final class GboardPatchesIcons {
     public static final int SEARCH = 17;
     public static final int MORE = 18;
     public static final int KEYBOARD = 19;
+    public static final int HEART = 20;
 
     private static final float VIEWPORT = 24f;
 
@@ -105,6 +106,10 @@ public final class GboardPatchesIcons {
                 return "M6,10a2,2 0,1 0,0 4a2,2 0,1 0,0 -4M12,10a2,2 0,1 0,0 4a2,2 0,1 0,0 -4M18,10a2,2 0,1 0,0 4a2,2 0,1 0,0 -4";
             case KEYBOARD:
                 return "M4,19q-0.825,0-1.4125-0.5875T2,17V7q0-0.825 0.5875-1.4125T4,5H20q0.825,0 1.4125,0.5875T22,7V17q0,0.825-0.5875,1.4125T20,19H4Zm0-2H20V7H4V17Zm4-1H16V14H8v2ZM5,13h2V11H5v2Zm3,0h2V11H8v2Zm3,0h2V11H11v2Zm3,0h2V11H14v2Zm3,0h2V11H17v2ZM5,10h2V8H5v2Zm3,0h2V8H8v2Zm3,0h2V8H11v2Zm3,0h2V8H14v2Zm3,0h2V8H17v2ZM4,17V7V17Z";
+            case HEART:
+                return "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3"
+                        + "c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5"
+                        + "c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
             default:
                 return null;
         }

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # APK-free, offline verification. Add standalone checks to this list as they become available.
+# A check exits 0 when it passed, 77 when it had nothing to check (that is reported, not counted as
+# passed, and doesn't fail the gate) and anything else when it failed.
 source "$(dirname "$0")/lib/common.sh"
 export MORPHE_WORK="$WORK"
 export PYTHONDONTWRITEBYTECODE=1
@@ -13,6 +15,11 @@ checks=(
     tests/twitch/test_vod_requests.py
     tests/twitch/test_privacy_consent.py
     tests/twitch/test_portals.py
+    tests/twitch/test_http.py
+    tests/twitch/test_layout.py
+    tests/twitch/test_chat_mode.py
+    tests/twitch/test_chat_bars.py
+    tests/twitch/test_favorite_sheet.py
     tests/twitch/test_providers.py
     tests/twitch/test_seventv_badges.py
     tests/twitch/test_image_cache.py
@@ -23,21 +30,29 @@ checks=(
     tests/rumble/test_video_stats.py
     tests/kick/verify_player.py
     tests/kick/verify_privacy.py
+    tests/kick/verify_sources.py
     tests/kick/test_touch.py
+    tests/kick/test_http.py
     tests/kick/test_chat_page.py
+    tests/kick/test_chat_parity.py
     tests/kick/test_compiled_bundle.py
     tests/test_release.py
     tests/test_patch.py
 )
 
 # Source rules for the whole bundle. The fingerprint-string rule reads the stored APK of each target
-# version and skips an app whose APK isn't in apks/ (as in CI).
-checks+=(tests/verify_version_literals.py tests/verify_fingerprint_strings.py)
+# version, or where that isn't stored (as in CI) the app's committed tests/<app>/fingerprint-strings.json.
+checks+=(tests/verify_version_literals.py tests/verify_smali_imports.py tests/verify_fingerprint_strings.py tests/verify_log_privacy.py)
 
-failed=0
+failed=0 skipped=()
 for check in "${checks[@]}"; do
     note "Host check: $check"
-    if ! python3 "$ROOT/$check"; then
+    status=0
+    python3 "$ROOT/$check" || status=$?
+    if (( status == 77 )); then
+        note "SKIPPED: $check had nothing to check"
+        skipped+=("$check")
+    elif (( status )); then
         note "FAILED: $check"
         failed=$((failed + 1))
     fi
@@ -45,4 +60,8 @@ done
 if (( failed )); then
     die "$failed of ${#checks[@]} host checks failed"
 fi
-note "All ${#checks[@]} host checks passed"
+if (( ${#skipped[@]} )); then
+    note "$(( ${#checks[@]} - ${#skipped[@]} )) of ${#checks[@]} host checks passed; ${#skipped[@]} checked nothing: ${skipped[*]}"
+else
+    note "All ${#checks[@]} host checks passed"
+fi

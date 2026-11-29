@@ -10,12 +10,9 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import app.mrcool.patches.smartlauncher.shared.smartLauncherExtensionPatch
 import app.mrcool.patches.smartlauncher.shared.signature.disableSignatureCheckPatch
 import app.mrcool.patches.smartlauncher.smartLauncher
-
-private val widgetExtensionPatch = bytecodePatch {
-    extendWith("extensions/smartlauncher.mpe")
-}
 
 @Suppress("unused")
 val fixBudsWidgetPatch = bytecodePatch(
@@ -23,7 +20,7 @@ val fixBudsWidgetPatch = bytecodePatch(
     description = "Fixes widget configuration on Samsung One UI 8.5 and keeps the widget layout in sync with its size."
 ) {
     compatibleWith(smartLauncher)
-    dependsOn(widgetExtensionPatch, disableSignatureCheckPatch)
+    dependsOn(smartLauncherExtensionPatch, disableSignatureCheckPatch)
 
     execute {
         listOf(WidgetConfigurationFingerprint, WidgetReconfigurationFingerprint).forEach { fingerprint ->

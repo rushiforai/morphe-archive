@@ -62,7 +62,7 @@ public final class RegisteredImageNgSettingsActivity extends Activity {
         SharedPreferences settings = RegisteredImageNg.prefs(this);
 
         Switch enabled = new Switch(this);
-        enabled.setText("Haiagaru NG画像の判定を有効にする");
+        enabled.setText("登録画像に一致したレス全体をあぼーんにする");
         enabled.setChecked(settings.getBoolean(RegisteredImageNg.ENABLE, false));
         layout.addView(enabled);
         enabled.setOnCheckedChangeListener((button, value) -> {
@@ -71,7 +71,7 @@ public final class RegisteredImageNgSettingsActivity extends Activity {
         });
 
         countText = new TextView(this);
-        countText.setText("一致枚数：" + RegisteredImageNg.count(this) + "枚以上");
+        countText.setText("レスをあぼーんにする一致枚数：" + RegisteredImageNg.count(this) + "枚以上");
         layout.addView(countText);
         SeekBar count = new SeekBar(this);
         count.setMax(9);
@@ -80,7 +80,7 @@ public final class RegisteredImageNgSettingsActivity extends Activity {
         layout.addView(count);
         count.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                countText.setText("一致枚数：" + (progress + 1) + "枚以上");
+                countText.setText("レスをあぼーんにする一致枚数：" + (progress + 1) + "枚以上");
             }
             @Override public void onStartTrackingTouch(SeekBar bar) { }
             @Override public void onStopTrackingTouch(SeekBar bar) {
@@ -106,7 +106,7 @@ public final class RegisteredImageNgSettingsActivity extends Activity {
                 .show());
 
         TextView explanation = new TextView(this);
-        explanation.setText("初期状態はOFF、判定は標準・2枚以上です。1レス内で異なる登録画像に一致した枚数を数えます。同じ画像の再投稿や同一画像を複数回貼った場合は1枚です。レベル4は視覚的な類似だけでも対象にするため、別画像の誤判定が増えます。判定と画像取得はバックグラウンドで行い、スレを開き直すと結果を反映します。画像取得にはChMateのキャッシュ・VPN設定を使用します。");
+        explanation.setText("この設定はレス全体の判定です。ChMate標準のImage NGによる画像単体の非表示とは別です。初期状態はOFF、判定は標準・2枚以上です。1枚の一致だけでレス全体をあぼーんにする場合は、一致枚数を1枚にしてください。1レス内で異なる登録画像に一致した枚数を数えます。同じ画像の再投稿や同一画像を複数回貼った場合は1枚です。レベル4は視覚的な類似だけでも対象にするため、別画像の誤判定が増えます。判定と画像取得はバックグラウンドで行い、スレを開き直すと結果を反映します。画像取得にはChMateのキャッシュ・VPN設定を使用します。画像未取得・取得失敗・登録画像なし・一致枚数不足ではレス全体をあぼーんにしません。画像単体がNG表示でも、Haiagaruの登録画像に一致したとは限りません。");
         layout.addView(explanation);
 
         folderText = new TextView(this);

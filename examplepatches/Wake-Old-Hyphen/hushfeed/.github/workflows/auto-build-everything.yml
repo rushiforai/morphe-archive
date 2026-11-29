@@ -132,7 +132,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['47.9.3']
+        version: ['48.0.2']
     steps:
       - uses: actions/checkout@v4
 
@@ -198,20 +198,22 @@ jobs:
           test -n "$FINAL_ALIAS"
           echo "SIGNING_ALIAS=$FINAL_ALIAS" >> "$GITHUB_ENV"
 
-      - name: Download base APK from PAB
+      - name: Download base APK from PAB (dual-ABI universal)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p build
+          PATTERN="com.zhiliaoapp.musically_${{ matrix.version }}-*.arm64-v8a.armeabi-v7a.nodpi.*.apk"
           gh release download stock-tiktok-apk --repo Wake-Old-Hyphen/PAB \
-            --pattern "com.zhiliaoapp.musically_${{ matrix.version }}-*arm64-v8a.armeabi-v7a*.apk" --dir build/
-          mv build/com.zhiliaoapp.musically_${{ matrix.version }}-*.apk build/base.apk
+            --pattern "$PATTERN" --dir build/
+          mv build/com.zhiliaoapp.musically_${{ matrix.version }}-*.arm64-v8a.armeabi-v7a.nodpi.*.apk build/base.apk
           FILE_SIZE=$(stat -c%s build/base.apk)
           if [ "$FILE_SIZE" -lt 100000000 ]; then
             echo "Base APK too small ($FILE_SIZE bytes) - download failed."
             exit 1
           fi
+          echo "Downloaded universal dual-ABI APK ($FILE_SIZE bytes)"
 
       - name: Download Hushfeed bundle
         run: |

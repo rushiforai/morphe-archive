@@ -48,7 +48,7 @@ public abstract class CaptionViewportFixture {
             public String videoId() { return "fixture"; }
             public void playback(long at) {}
         }, new CaptionActions.SettingsServices() {
-            public String testApi() { throw new AssertionError(); }
+            public CaptionActions.ApiTestResult testApi() { throw new AssertionError(); }
             public java.util.List<String> models(String endpoint) { throw new AssertionError(); }
             public java.util.List<CaptionDisplayPage> displayPages(String body, long start, long end,
                     CaptionPresentationBudget budget, CaptionRenderSpec spec) {

@@ -43,6 +43,7 @@ at the bottom of the screen and shows code as the switches set it.
 | Feature | Show repository age | Shows when a repository was created under its stars and forks: the date with **Show exact time**, otherwise how long ago. |
 | Feature | Show download count for assets | Shows how many times each file of a release was downloaded, with a download icon next to its size. |
 | Feature | Show tags on commits | A commit with a tag shows the tag's name under its author in commit lists. Only the 100 tags with the newest commits are read. |
+| Feature | Return to repository from links | Opens the repository instead of Home when pressing Back from a deep-linked release, issue, pull request, or other repository tab. |
 | Feature | Show base branch in pull requests | In pull request lists, a pull request into another branch than the repository's default shows that branch. |
 | Feature | Pin important branches | The branch picker lists `develop`, `main`, `master` and `staging` right after the default branch. The rest stays alphabetical, and so do search results. |
 | Feature | Pin recent branches | The branch picker lists the most recently pushed branches near the top, after any pinned ones, with how long ago. You pick how many: **Off**, 3, 5 (default), 10 or 15. They come from the repository's latest 100 pushes, merges and branch changes. |

@@ -1,8 +1,6 @@
 package io.github.jordanwoodson.patches.rumble.shorts
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -22,15 +20,20 @@ import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_INTERFACE
-import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.rumble.shared.enumConstant
 import io.github.jordanwoodson.patches.rumble.shared.enumWith
+import io.github.jordanwoodson.patches.rumble.shared.fieldGetter
 import io.github.jordanwoodson.patches.rumble.shared.hideBottomTab
+import io.github.jordanwoodson.patches.rumble.shared.requireFreeRegister
+import io.github.jordanwoodson.patches.rumble.shared.requireNoBranchTo
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.compose.mutableTwin
 import io.github.jordanwoodson.patches.shared.invoke
 import io.github.jordanwoodson.patches.shared.invokeStatic
-import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.shared.requireLowRegisters
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
@@ -58,7 +61,7 @@ val hideShortsPatch = bytecodePatch(
 
         // Home: treat a "shorts" section like one the server hides, so it is neither loaded nor drawn.
         HomeSectionKindFingerprint.single("HomeSectionKind parser").method.apply {
-            val kind = parameterRegister(1)
+            val kind = argumentRegister(0, "Ljava/lang/String;")
             val hide = classDefBy(returnType).enumConstant("HIDE")
             addInstructionsIfEnabled(
                 KEY,
@@ -76,23 +79,25 @@ val hideShortsPatch = bytecodePatch(
         // Channel pages: drop the "shorts" tab, unless it is the channel's only one. The getter has
         // two registers (the list and this), so this doubles as the size and the copy.
         CreatorTabsFingerprint.single("Creator.tabs getter").method.apply {
-            val list = getInstruction<OneRegisterInstruction>(0).registerA
-            requireLowRegisters("Hide Shorts", list, parameterRegister(0))
+            val getter = fieldGetter("Creator.tabs getter")
+            val list = getter.value
+            val scratch = getter.self
+            requireLowRegisters("Hide Shorts", list, scratch)
             addInstructionsWithLabels(
                 1,
                 """
                     if-eqz v$list, :done
-                    ${isEnabled(KEY, "p0")}
-                    if-eqz p0, :done
+                    ${isEnabled(KEY, "v$scratch")}
+                    if-eqz v$scratch, :done
                     invoke-interface { v$list }, Ljava/util/List;->size()I
-                    move-result p0
-                    add-int/lit8 p0, p0, -0x1
-                    if-lez p0, :done
-                    new-instance p0, Ljava/util/ArrayList;
-                    invoke-direct { p0, v$list }, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+                    move-result v$scratch
+                    add-int/lit8 v$scratch, v$scratch, -0x1
+                    if-lez v$scratch, :done
+                    new-instance v$scratch, Ljava/util/ArrayList;
+                    invoke-direct { v$scratch, v$list }, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
                     const-string v$list, "shorts"
-                    invoke-virtual { p0, v$list }, Ljava/util/ArrayList;->remove(Ljava/lang/Object;)Z
-                    move-object v$list, p0
+                    invoke-virtual { v$scratch, v$list }, Ljava/util/ArrayList;->remove(Ljava/lang/Object;)Z
+                    move-object v$list, v$scratch
                 """,
                 ExternalLabel("done", getInstruction(1)),
             )
@@ -104,17 +109,12 @@ val hideShortsPatch = bytecodePatch(
         // My Feed's filter pills (since 3.22.0): RumbleInterface.feedPills leaves out the "shorts" pill.
         FeedPillsFingerprint.single("My Feed pills getter").method.apply {
             Locators.record("rumble.hide_shorts.feed_pills", this)
-            // iget-object v0, p0: only v0 is used after the read.
-            if (implementation!!.instructions.first().opcode != Opcode.IGET_OBJECT ||
-                getInstruction<OneRegisterInstruction>(0).registerA != 0
-            ) {
-                throw PatchException("Rumble: unexpected My Feed pills getter")
-            }
+            val pills = fieldGetter("My Feed pills getter").value
             addInstructions(
                 1,
                 """
-                    ${invokeStatic("$RUMBLE_INTERFACE->feedPills(Ljava/util/List;)Ljava/util/List;", 0)}
-                    move-result-object v0
+                    ${invokeStatic("$RUMBLE_INTERFACE->feedPills(Ljava/util/List;)Ljava/util/List;", pills)}
+                    move-result-object v$pills
                 """,
             )
         }
@@ -160,6 +160,9 @@ private fun BytecodePatchContext.hideCategoryShortsTab() {
         val list = (instructions[toList + 1] as OneRegisterInstruction).registerA
         // The array's other registers are free once it is built.
         val scratch = arrayRegisters.first { it != list }
+        requireFreeRegister(toList + 2, scratch, "the category tabs' scratch")
+        requireNoBranchTo(toList + 2, "the code after the category tab list")
+        requireLowRegisters("Hide Shorts: category tabs", list, scratch)
         addInstructionsWithLabels(
             toList + 2,
             """

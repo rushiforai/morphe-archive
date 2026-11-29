@@ -18,10 +18,12 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -78,7 +80,7 @@ public final class ChatReels {
     /** The message whose viewer is on its way, or null, and when it was tapped. */
     @Nullable private static volatile Object opening;
     private static volatile long openedAt;
-    /** The media ids of reels the viewer sent in chats, oldest first. */
+    /** The media pks (see {@link #pkOf(String)}) of reels the viewer sent in chats, oldest first. */
     private static final Map<String, Boolean> SENT = new LinkedHashMap<String, Boolean>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
             return size() > SENT_KEPT;
@@ -86,6 +88,16 @@ public final class ChatReels {
     };
     /** The application the activity watcher is registered on. */
     @Nullable private static Application watched;
+
+    /** How many viewers are remembered at most as having had their chat's own reels. */
+    static final int VIEWERS_KEPT = 8;
+    /** What a reel left out of a page past the chat's own is counted as in the diagnostic report. */
+    static final String PAST_CHAT = "suggested reel left out after the chat's";
+    /** The ClipsViewerConfigs of viewers whose pages have had their chat's own reels, newest last. */
+    private static final List<WeakReference<Object>> HAD_CHATS_REEL = new ArrayList<>();
+    /** Whether a page cut to the chat's reels has been logged in this process. */
+    private static volatile boolean pastLogged;
+    private static volatile boolean insertLogged;
 
     /** How many chats keep their reels' messages for the reply bar at most. */
     static final int CHATS_KEPT = 4;
@@ -205,8 +217,8 @@ public final class ChatReels {
      * joins it: no for a message the viewer sent while "Only received reels" is on, unless it's the one
      * just tapped (its id shows in the tapped message's text). Yes for any other message, with the
      * switch off, while HushGram is paused, before the settings are ready and on any failure. A sent
-     * message's reel, read from [wrapper], the message's wrapper, is also remembered for
-     * {@link #leaveOutSent(List, Object)}, or forgotten when it's the one tapped. [chat], the chat's
+     * message's reel, read from the media it shares and from [wrapper], the message's wrapper, is also
+     * remembered for {@link #leaveOutSent(List, Object)}, or forgotten when it's the one tapped. [chat], the chat's
      * collector, keeps the message's note for {@link ChatReelsNotice} with that chat's. Who sent the
      * message is read as {@link #isViewers(Object, Object)} reads it. Never throws.
      */
@@ -226,7 +238,7 @@ public final class ChatReels {
             HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels sender", failure);
             return true;
         }
-        if (sent && wrapper != null) remember(wrapper, id);
+        if (sent) remember(message, wrapper, id);
         return received(sent, id);
     }
 
@@ -265,10 +277,16 @@ public final class ChatReels {
         return false;
     }
 
-    /** Remembers the reel of [wrapper], a message the viewer sent with item [id], or forgets it when it's the one tapped. */
-    private static void remember(Object wrapper, @Nullable String id) {
+    /**
+     * Remembers the reel of [message], one the viewer sent with item [id], held by [wrapper], or forgets
+     * it when it's the one tapped: by the media the message shares and by the media of its wrapper's reel
+     * item. On 457 the wrapper answers no reel item for any message, so a reel you sent was never
+     * remembered and came back in the server's next page (#738).
+     */
+    private static void remember(Object message, @Nullable Object wrapper, @Nullable String id) {
         try {
-            Object reel = reel(wrapper);
+            rememberSent(sharedMediaId(message), id);
+            Object reel = wrapper == null ? null : reel(wrapper);
             rememberSent(reel == null ? null : mediaId(reel), id);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels sent media", failure);
@@ -277,12 +295,23 @@ public final class ChatReels {
 
     /** Remembers [media], the reel of a message the viewer sent with item [id], or forgets it when that message is the one tapped. */
     static void rememberSent(@Nullable String media, @Nullable String id) {
-        if (media == null) return;
+        if (media == null || media.isEmpty()) return;
+        String pk = pkOf(media);
         boolean tapped = isTapped(id);
         synchronized (SENT) {
-            if (tapped) SENT.remove(media);
-            else SENT.put(media, Boolean.TRUE);
+            if (tapped) SENT.remove(pk);
+            else SENT.put(pk, Boolean.TRUE);
         }
+    }
+
+    /**
+     * [media], a media id, by its pk: the part before the owner's id in a reel item's "pk_owner", or all
+     * of it when it has none, like the id a message keeps of the media it shares. The owner is whoever
+     * posted the reel, so a page's reel posted by the viewer isn't taken for one they sent.
+     */
+    static String pkOf(String media) {
+        int cut = media.indexOf('_');
+        return cut > 0 ? media.substring(0, cut) : media;
     }
 
     /**
@@ -290,34 +319,71 @@ public final class ChatReels {
      * page of them. A viewer opened from a chat pages the chat's reels from the server too, past the
      * opener, and merges each page in through its update or an insert rather than its add, so while
      * "Only received reels" is on the reels the viewer sent there, as remembered by
-     * {@link #received(Object, Object, Object)}, are left out of the page whichever way it comes in. [items] for
-     * any other viewer, with the switch off, while HushGram is paused, before the settings are ready and
-     * on any failure. Never throws.
+     * {@link #received(Object, Object, Object)}, are left out of the page whichever way it comes in.
+     * While "Stop after the chat's reels" is on, a reel that isn't the chat's own (it carries no message
+     * of the chat, {@link #carriesMessage(Object)}, and isn't one the chat's loaded messages hold) is left
+     * out once the viewer has had one of the chat's: a suggested reel still came in after the chat's
+     * last one on a way past the patch's other stops (#804). [items] for any other viewer, with both
+     * switches off, while HushGram is paused, before the settings are ready and on any failure. Never
+     * throws.
      */
     @Nullable
     public static List<?> leaveOutSent(@Nullable List<?> items, @Nullable Object config) {
-        return leaveOutSent(items, config, ChatReels::mediaId);
+        return pageOf(items, config, ChatReels::mediaId, ChatReels::carriesMessage);
     }
 
-    /** {@link #leaveOutSent(List, Object)}, reading each reel's media id with [ids]. */
+    /** {@link #leaveOutSent(List, Object)} for a viewer whose reels all carry their message, reading each reel's media id with [ids]. */
     @Nullable
     static List<?> leaveOutSent(@Nullable List<?> items, @Nullable Object config, Function<Object, String> ids) {
+        return pageOf(items, config, ids, item -> 1);
+    }
+
+    /**
+     * {@link #leaveOutSent(List, Object)}, reading each reel's media id with [ids] and with [carries]
+     * whether it carries its message in the chat: 1 yes, 0 no, and anything else when that can't be
+     * read, which keeps every reel the chat's.
+     */
+    @Nullable
+    static List<?> pageOf(@Nullable List<?> items, @Nullable Object config, Function<Object, String> ids, ToIntFunction<Object> carries) {
         try {
             HookStatus.invoked(FamilyNames.CHAT_REELS);
             if (items == null || items.isEmpty() || !viewsChat(config)) return items;
-            if (!Utils.settingsReady() || HushgramPause.isPaused() || !Settings.ONLY_RECEIVED_CHAT_REELS.get()) return items;
-            synchronized (SENT) {
-                if (SENT.isEmpty()) return items;
-            }
+            if (!Utils.settingsReady() || HushgramPause.isPaused()) return items;
+            boolean sent = Settings.ONLY_RECEIVED_CHAT_REELS.get() && anySent();
+            boolean stop = Settings.STOP_AFTER_CHAT_REELS.get();
+            if (!sent && !stop) return items;
+            boolean past = stop && hadChatsReel(config);
+            boolean had = false;
+            boolean cut = false;
             List<Object> kept = null;
             for (int i = 0; i < items.size(); i++) {
                 Object item = items.get(i);
-                if (!isSent(item == null ? null : ids.apply(item))) {
+                String left = null;
+                if (sent && isSent(item == null ? null : ids.apply(item))) {
+                    left = "sent reel left out of a page";
+                } else if (stop) {
+                    int carried = item == null ? 0 : carries.applyAsInt(item);
+                    if (carried != 0 && carried != 1) {
+                        stop = false;
+                    } else if (carried == 1 || (item != null && remembersReel(ids.apply(item)))) {
+                        past = true;
+                        had = true;
+                    } else if (past) {
+                        left = PAST_CHAT;
+                        cut = true;
+                    }
+                }
+                if (left == null) {
                     if (kept != null) kept.add(item);
                     continue;
                 }
                 if (kept == null) kept = new ArrayList<>(items.subList(0, i));
-                HookStatus.counted(FamilyNames.CHAT_REELS, "sent reel left out of a page");
+                HookStatus.counted(FamilyNames.CHAT_REELS, left);
+            }
+            if (had) markChatsReel(config, true);
+            if (cut && !pastLogged) {
+                pastLogged = true;
+                Logger.printDebug(() -> "Chat reels: a page past the chat's reels was cut to them");
             }
             return kept == null ? items : kept;
         } catch (Throwable failure) {
@@ -326,11 +392,96 @@ public final class ChatReels {
         }
     }
 
-    /** Whether [media] is a reel remembered as sent by the viewer in a chat. */
-    static boolean isSent(@Nullable String media) {
-        if (media == null) return false;
+    /**
+     * Whether the adapter of a viewer whose ClipsViewerConfig is [config] puts in [item], one reel at
+     * a position: 1 yes, 0 to leave it out. The adapter's inserts of one reel (insertItem,
+     * insertItemGranular and the one for a capability) go past its add, update and insert of a page,
+     * so a reel coming in one at a time is asked the way a page's reels are
+     * ({@link #leaveOutSent(List, Object)}): with "Stop after the chat's reels" on, a suggested reel
+     * put in after the chat's last one is left out (#804). 1 for any other viewer, with both switches
+     * off, while HushGram is paused, before the settings are ready and on any failure. Never throws.
+     */
+    public static int insertsReel(@Nullable Object item, @Nullable Object config) {
+        return insertOf(item, config, ChatReels::mediaId, ChatReels::carriesMessage);
+    }
+
+    /** {@link #insertsReel(Object, Object)}, reading the reel's media id with [ids] and with [carries] whether it carries its message. */
+    static int insertOf(@Nullable Object item, @Nullable Object config, Function<Object, String> ids, ToIntFunction<Object> carries) {
+        if (item == null) return 1;
+        List<?> kept = pageOf(Collections.singletonList(item), config, ids, carries);
+        if (kept == null || !kept.isEmpty()) return 1;
+        if (!insertLogged) {
+            insertLogged = true;
+            Logger.printDebug(() -> "Chat reels: a reel put in at a position was left out");
+        }
+        return 0;
+    }
+
+    /** Whether any reel is remembered as sent by the viewer in a chat. */
+    private static boolean anySent() {
         synchronized (SENT) {
-            return SENT.containsKey(media);
+            return !SENT.isEmpty();
+        }
+    }
+
+    /** Whether the viewer's chat (see {@link #viewersChat(String)}) remembers a message holding the reel [media]. */
+    static boolean remembersReel(@Nullable String media) {
+        if (media == null) return false;
+        synchronized (CHATS) {
+            ChatReplies chat = viewersChat(null);
+            return chat != null && chat.reels.containsKey(media);
+        }
+    }
+
+    /** Whether the viewer whose ClipsViewerConfig is [config] has had one of its chat's own reels in a page. */
+    static boolean hadChatsReel(@Nullable Object config) {
+        synchronized (HAD_CHATS_REEL) {
+            for (int i = HAD_CHATS_REEL.size() - 1; i >= 0; i--) {
+                Object had = HAD_CHATS_REEL.get(i).get();
+                if (had == null) HAD_CHATS_REEL.remove(i);
+                else if (had == config) return true;
+            }
+            return false;
+        }
+    }
+
+    /** Remembers that the viewer whose ClipsViewerConfig is [config] has had one of its chat's own reels, or forgets it. */
+    static void markChatsReel(@Nullable Object config, boolean had) {
+        if (config == null) return;
+        synchronized (HAD_CHATS_REEL) {
+            for (int i = HAD_CHATS_REEL.size() - 1; i >= 0; i--) {
+                Object kept = HAD_CHATS_REEL.get(i).get();
+                if (kept == null || kept == config) HAD_CHATS_REEL.remove(i);
+            }
+            if (!had) return;
+            HAD_CHATS_REEL.add(new WeakReference<>(config));
+            while (HAD_CHATS_REEL.size() > VIEWERS_KEPT) HAD_CHATS_REEL.remove(0);
+        }
+    }
+
+    /** Forgets every viewer that had its chat's reels, for tests. */
+    static void forgetViewers() {
+        synchronized (HAD_CHATS_REEL) {
+            HAD_CHATS_REEL.clear();
+        }
+        pastLogged = false;
+        insertLogged = false;
+    }
+
+    /**
+     * Stub: the patch writes this, answering whether [item], a reel a viewer adds, carries the id of
+     * the chat message it was shared with: 1 yes, 0 no. -1 while unwritten, which keeps every reel the
+     * chat's (#804).
+     */
+    public static int carriesMessage(Object item) {
+        return -1;
+    }
+
+    /** Whether [media] is a reel remembered as sent by the viewer in a chat, matched by its pk. */
+    static boolean isSent(@Nullable String media) {
+        if (media == null || media.isEmpty()) return false;
+        synchronized (SENT) {
+            return SENT.containsKey(pkOf(media));
         }
     }
 
@@ -367,6 +518,15 @@ public final class ChatReels {
     /** Stub: the patch writes this, answering [message]'s item id. */
     @Nullable
     public static String itemId(Object message) {
+        return null;
+    }
+
+    /**
+     * Stub: the patch writes this, answering the id of the media [message] shares, its
+     * original_media_igid, or null. Left a stub on a build whose messages keep none.
+     */
+    @Nullable
+    public static String sharedMediaId(Object message) {
         return null;
     }
 

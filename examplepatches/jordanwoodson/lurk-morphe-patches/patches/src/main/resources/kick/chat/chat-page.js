@@ -573,7 +573,9 @@
                     const message = JSON.parse(event.data);
                     if (message.op === 1) { interval = Math.max(1000, Math.min(60000, Number(message.d.heartbeat_interval) || 30000)); reconnect = 0; watchdog(); }
                     if (message.op === 2) watchdog();
-                    if (message.op === 4 || message.op === 6) { ws.close(); return; }
+                    // 4 asks for a reconnect and 7 ends the stream. 6 is an error message about a request:
+                    // the connection stays, as on the badge socket above.
+                    if (message.op === 4 || message.op === 7) { ws.close(); return; }
                     if (message.op !== 0) return;
                     if (Number.isSafeInteger(message.s)) {
                         if (lastSequence != null && message.s !== lastSequence + 1) ids.forEach(refetch);

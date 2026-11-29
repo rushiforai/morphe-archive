@@ -6,7 +6,8 @@ Usage: python3 -I tests/kick/verify_sources.py
 - Every named Kick patch that edits Kick's JavaScript (depends on kickHermesPatch, or on the 7TV composer that does)
   ends its description with OTA_UPDATES_OFF, since including it turns off Kick's over-the-air updates.
 - No Kick patch source spells the app version: it is written once, in shared/Constants.kt (COMPATIBILITY_KICK).
-  kick/settings/SettingsPatch.kt is listed in KNOWN_VERSION_LITERALS until it derives its message too.
+
+Needs no APK: bin/test-host runs it, and bin/test-kick-hermes with the other Kick checks.
 """
 from pathlib import Path
 import re
@@ -14,7 +15,6 @@ import sys
 
 KICK = Path(__file__).resolve().parents[2] / "patches/src/main/kotlin/io/github/jordanwoodson/patches/kick"
 HERMES_DEPENDENCIES = ("kickHermesPatch", "kickComposerPatch")
-KNOWN_VERSION_LITERALS = {"settings/SettingsPatch.kt"}
 
 
 def main():
@@ -23,7 +23,7 @@ def main():
     for path in sorted(KICK.rglob("*.kt")):
         relative = path.relative_to(KICK).as_posix()
         text = path.read_text()
-        if relative != "shared/Constants.kt" and relative not in KNOWN_VERSION_LITERALS:
+        if relative != "shared/Constants.kt":
             for match in re.finditer(r'"[^"\n]*\b\d+\.\d+\.\d+\b[^"\n]*"', text):
                 if re.search(r"\b40\.\d+\.\d+\b", match.group(0)):
                     failures.append(f"{relative}: version literal {match.group(0)}")

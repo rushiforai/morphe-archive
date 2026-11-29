@@ -24,6 +24,8 @@ public final class GboardNewSettingsHighlight {
     public static final String ITEM_CLIPBOARD_CLEAR_ALL = "clipboard_clear_all_v417";
     public static final String ITEM_AMOLED_BLACK = "amoled_black_v417";
     public static final String ITEM_DISABLE_ENTER_ONE_HANDED = "disable_enter_one_handed_v417";
+    public static final String ITEM_CLIPBOARD_BACKSPACE = "clipboard_backspace_v418";
+    public static final String ITEM_BUY_ME_A_COFFEE = "buy_me_a_coffee_v418";
 
     public static final class Item {
         public final String id;
@@ -64,7 +66,17 @@ public final class GboardNewSettingsHighlight {
                     ITEM_DISABLE_ENTER_ONE_HANDED,
                     "dev.jason.gboardpatches.extension.longpressquickactions.GboardLongPressQuickActionsSettingsFeature",
                     "4.17.0",
-                    R.string.gboard_patches_long_press_quick_actions_disable_enter_one_handed_title)
+                    R.string.gboard_patches_long_press_quick_actions_disable_enter_one_handed_title),
+            new Item(
+                    ITEM_CLIPBOARD_BACKSPACE,
+                    "dev.jason.gboardpatches.extension.clipboard.GboardClipboardSettingsFeature",
+                    "4.18.0",
+                    R.string.gboard_patches_clipboard_backspace_button_title),
+            new Item(
+                    ITEM_BUY_ME_A_COFFEE,
+                    GboardSupportCoffeeFeature.class.getName(),
+                    "4.18.0",
+                    0)
     ));
 
     private GboardNewSettingsHighlight() {

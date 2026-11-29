@@ -1,6 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.chat
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -17,12 +16,14 @@ import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_CHAT
 import io.github.jordanwoodson.patches.rumble.shared.requireNoBranchTo
 import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.rumble.shared.toStringGetter
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.compose.calls
 import io.github.jordanwoodson.patches.shared.compose.mutableTwin
-import io.github.jordanwoodson.patches.shared.compose.sourceOf
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
+import io.github.jordanwoodson.patches.shared.sourceOf
 
 private const val KEY = "chat_timestamps"
 
@@ -54,8 +55,9 @@ val chatTimestampsPatch = bytecodePatch(
         }
         if (rows.size != 2) throw RUMBLE.error("expected two chat rows with a message entity, found ${rows.size}")
 
-        rows.forEach { (classDef, row) ->
+        rows.forEachIndexed { index, (classDef, row) ->
             val method = mutableTwin(classDef, row)
+            Locators.record("rumble.chat_timestamps.row_$index", method)
             val code = method.implementation!!.instructions.toList()
             val call = code.indices.single {
                 code[it].opcode == Opcode.INVOKE_STATIC_RANGE &&

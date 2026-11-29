@@ -1,3 +1,40 @@
+## [1.13.0](https://github.com/Ser1-1y/nyandex/compare/v1.12.0...v1.13.0) (2026-11-29)
+
+### ✨ New Features
+
+* Nyandex branding, version in settings and About ([3b4c5de](https://github.com/Ser1-1y/nyandex/commit/3b4c5de40e9ed9ebdb459801d3645e8c391a7339))
+* Yandex Keyboard patches ([5b1b628](https://github.com/Ser1-1y/nyandex/commit/5b1b628638bc695a271345aa366801cc6a7715e4))
+
+## [1.12.0](https://github.com/Ser1-1y/nyandex/compare/v1.11.0...v1.12.0) (2026-11-28)
+
+### ✨ New Features
+
+* F_ckCensor adds lyrics from its list, search results and releases on artist profiles ([8625ed9](https://github.com/Ser1-1y/nyandex/commit/8625ed9f69b28b64712386802b1ddfd64fc8a74e))
+* group patches into categories in Morphe Manager ([061d6f2](https://github.com/Ser1-1y/nyandex/commit/061d6f25294c3083c30f4bb71a51552ff3e5e13b))
+* Monet theme is enabled by default ([fd40b53](https://github.com/Ser1-1y/nyandex/commit/fd40b53196312770addc7c80b8682156698f4075))
+
+### 🐛 Bug Fixes
+
+* F_ckCensor no longer breaks track loading when it is switched off ([3525f46](https://github.com/Ser1-1y/nyandex/commit/3525f46f5446613ad54fd9f709023b56149ef75f))
+
+## [1.11.0](https://github.com/Ser1-1y/nyandex/compare/v1.10.0...v1.11.0) (2026-11-28)
+
+### ✨ New Features
+
+* Lyrics from LRCLIB work in offline mode for tracks with saved lyrics ([6d0fe2b](https://github.com/Ser1-1y/nyandex/commit/6d0fe2b164a1d9f9f52c88d07284cc0fef081ecf))
+
+## [1.10.0](https://github.com/Ser1-1y/nyandex/compare/v1.9.0...v1.10.0) (2026-11-28)
+
+### ✨ New Features
+
+* F_ckCensor support, republished because the v1.9.0 release failed to publish ([3efa2f7](https://github.com/Ser1-1y/nyandex/commit/3efa2f718fd1a91db6c387b823c098c0b9642371))
+
+## [1.9.0](https://github.com/Ser1-1y/nyandex/compare/v1.8.0...v1.9.0) (2026-11-28)
+
+### ✨ New Features
+
+* Added support for F_ckCensor - a library of uncensored music that replaces the censored versions and restores deleted tracks. Modified music marked with 🛑 ([70c0171](https://github.com/Ser1-1y/nyandex/commit/70c0171298758127721befba2c2e7821316da76b))
+
 ## [1.8.0](https://github.com/Ser1-1y/nyandex/compare/v1.7.0...v1.8.0) (2026-11-25)
 
 ### ✨ New Features

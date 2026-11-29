@@ -1,3 +1,33 @@
+## [2.0.13](https://github.com/BIRDY141/Birdy-Patches/compare/v2.0.12...v2.0.13) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **ads:** filter Shorts ad endpoints and auto-skip active Shorts ads ([46dc2ee](https://github.com/BIRDY141/Birdy-Patches/commit/46dc2eebb6e4c6da0303dccd7181bd888959b94b))
+* **captions:** stop overwriting Video Settings auto-translate when default is video ([d8e813d](https://github.com/BIRDY141/Birdy-Patches/commit/d8e813da421f015a47b25fe0ac48b51fdd358b77))
+* **sponsorblock:** center 6px unfocused seekbar markers cleanly on track ([4816aa2](https://github.com/BIRDY141/Birdy-Patches/commit/4816aa2d5100d35bf4829f0f31d3bd19e8263459))
+
+## [2.0.12](https://github.com/BIRDY141/Birdy-Patches/compare/v2.0.11...v2.0.12) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **ads:** block Shorts adBreakServiceRenderer, adBreakParams, and ad overlay ([5446c11](https://github.com/BIRDY141/Birdy-Patches/commit/5446c119e679d6ac2529bd0379447a6c91122d0a))
+* **captions:** wait for captions module tracklist and normalize translationLanguage ([9ef38d7](https://github.com/BIRDY141/Birdy-Patches/commit/9ef38d7219318e53289d8ff3ec512e3275d6642f))
+* **sponsorblock:** match 6px unfocused seekbar height ([c7d4069](https://github.com/BIRDY141/Birdy-Patches/commit/c7d4069aef41434f6d22e56a0b8523e12ab68b6a))
+
+## [2.0.11](https://github.com/BIRDY141/Birdy-Patches/compare/v2.0.10...v2.0.11) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **ads:** block Shorts reelWatchEndpoint adParams and shortsAdRenderer ([13c64bd](https://github.com/BIRDY141/Birdy-Patches/commit/13c64bdca733c8f23303489a1858f4bf5ad4f8bf))
+* **captions:** populate translationLanguages and match player translation object ([bebf4ab](https://github.com/BIRDY141/Birdy-Patches/commit/bebf4ab38a5e0973ef29bb9a19d0f527d24e4b93))
+* **sponsorblock:** center unfocused seekbar markers on 4px track ([2dfd0ba](https://github.com/BIRDY141/Birdy-Patches/commit/2dfd0ba2eef246867aacb9a87508aff1dcfc5ba9))
+
+## [2.0.10](https://github.com/BIRDY141/Birdy-Patches/compare/v2.0.9...v2.0.10) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **player:** align unfocused seekbar, fix auto-translated captions, and block Shorts ads ([d608604](https://github.com/BIRDY141/Birdy-Patches/commit/d60860411baa01e13a30eec6e4264eafb7e42328))
+
 ## [2.0.9](https://github.com/BIRDY141/Birdy-Patches/compare/v2.0.8...v2.0.9) (2026-11-28)
 
 ### 🐛 Bug Fixes

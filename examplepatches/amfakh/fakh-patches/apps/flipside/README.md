@@ -10,6 +10,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Category | Patch | What it does |
 |---|---|---|
 | Premium | Premium unlock | Unlocks premium on your phone: every locked widget style, preset and feature, with no three-day trial limit. The patched app also opens normally instead of closing on Google Play's license check. |
+| Theme | Themed icon | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
 ## How the unlock works
 

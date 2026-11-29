@@ -137,21 +137,23 @@ final class MobileMediaPolicy {
 
     static Network activeWifiNetwork(){return wifi()&&Build.VERSION.SDK_INT>=23?activeWifiNetwork:null;}
     static int configured(String key){
-        Context c=Haiagaru.applicationContextForExtension();if(c==null)return 2;
+        Context c=Haiagaru.applicationContextForExtension();if(c==null)return IMAGE.equals(key)?3:2;
         SharedPreferences p=c.getSharedPreferences(WacchoiSearchOptions.PREFS,0);
-        int value=p.getInt(key,2);
+        int value=p.getInt(key,IMAGE.equals(key)?3:2);
         if(IMAGE.equals(key)&&!p.contains(key)&&p.contains("urlImageFetchEnabled")&&!p.getBoolean("urlImageFetchEnabled",true))return 1;
-        return value>=0&&value<=2?value:2;
+        return value>=0&&value<=(IMAGE.equals(key)?3:2)?value:(IMAGE.equals(key)?3:2);
     }
-    static boolean allowed(String key){int mode=configured(key);return mode==0||mode==2&&wifi();}
+    static boolean allowed(String key){int mode=configured(key);return mode==0||IMAGE.equals(key)&&mode==3||mode==2&&wifi();}
     static int videoConfigured(){Context c=Haiagaru.applicationContextForExtension();if(c==null)return 4;SharedPreferences p=c.getSharedPreferences(WacchoiSearchOptions.PREFS,0);return p.getInt("urlVideoFetchMode",p.getInt("mediaAutoFetchMode",2)==3?3:4);}
-    static int gifConfigured(){Context c=Haiagaru.applicationContextForExtension();return c==null?4:c.getSharedPreferences(WacchoiSearchOptions.PREFS,0).getInt(GifAutoFetchPolicy.KEY,4);}
+    static int gifConfigured(){Context c=Haiagaru.applicationContextForExtension();return c==null?6:c.getSharedPreferences(WacchoiSearchOptions.PREFS,0).getInt(GifAutoFetchPolicy.KEY,6);}
+    static boolean manualVideoOnly(){int mode=videoConfigured();return (mode==4||mode==5)&&!wifi();}
     static int videoMode(int configured,boolean wifi){
         if(configured==WIFI_MEDIA_AND_THUMBNAIL)return wifi?1:3;
         if(configured==WIFI_MEDIA_ONLY)return wifi?2:3;
         return configured>=0&&configured<=3?configured:3;
     }
     static int gifMode(int configured,boolean wifi,boolean images){
+        if(configured==6)return 2; // Native GIF attachment; no Haiagaru poster download.
         if(configured==WIFI_MEDIA_AND_THUMBNAIL)return wifi?0:3;
         if(configured==WIFI_MEDIA_ONLY)return wifi?2:3;
         return GifAutoFetchPolicy.mode(configured,images);

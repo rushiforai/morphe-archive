@@ -2,18 +2,38 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-# Regenerable output (decompiled code, patched APKs, logs) lives outside the repo.
-WORK="${MORPHE_WORK:-$HOME/build/lurk-morphe-patches}"
+# Regenerable output (decompiled code, patched APKs, logs) lives outside the repo. $SHARED_WORK is the
+# one place every checkout uses; $WORK is where this checkout writes (the same, except in a git worktree).
+SHARED_WORK="${MORPHE_WORK:-$HOME/build/lurk-morphe-patches}"
+WORK="$SHARED_WORK"
 TOOLS="$ROOT/tools"
 APKS="$ROOT/apks"
-# A git worktree has neither apks/ nor tools/ of its own: share the main checkout's.
-if [[ ! -d "$APKS" || ! -d "$TOOLS" ]]; then
-    main_root="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
-    main_root="${main_root%/.git}"
+PATCHES_SRC="$ROOT/patches/src/main/kotlin/io/github/jordanwoodson/patches"
+# Two lines for a linked git worktree: its own git directory (.git/worktrees/<name>) and the main checkout's.
+git_dirs="$(git -C "$ROOT" rev-parse --path-format=absolute --git-dir --git-common-dir 2>/dev/null || true)"
+git_dir="${git_dirs%%$'\n'*}" git_common="${git_dirs##*$'\n'}"
+if [[ -n "$git_dir" && "$git_dir" != "$git_common" ]]; then
+    # A git worktree has neither apks/ nor tools/ of its own: share the main checkout's.
+    main_root="${git_common%/.git}"
     [[ -d "$APKS" || ! -d "$main_root/apks" ]] || APKS="$main_root/apks"
     [[ -d "$TOOLS" || ! -d "$main_root/tools" ]] || TOOLS="$main_root/tools"
+    # And it gets a work directory of its own, $SHARED_WORK/worktrees/<name>, so that worktrees working
+    # in parallel don't overwrite each other's patched APKs (out/), bump results, compiled probes, test
+    # fixtures and scratch files. What is big and the same for every checkout stays shared through links:
+    # each app's decompiled versions, the reference repos, apktool's framework, the emulators, the
+    # function tables of bin/hermes-find. An explicit MORPHE_WORK is used as it is.
+    if [[ -z "${MORPHE_WORK:-}" ]]; then
+        WORK="$SHARED_WORK/worktrees/$(basename "$git_dir")"
+        mkdir -p "$WORK"
+        for shared in "$PATCHES_SRC"/*/shared/Constants.kt refs apktool-framework avd hermes-find; do
+            [[ "$shared" != */Constants.kt ]] || shared="$(basename "$(dirname "$(dirname "$shared")")")"
+            if [[ ! -e "$WORK/$shared" && ! -L "$WORK/$shared" && "$shared" != "*" ]]; then
+                mkdir -p "$SHARED_WORK/$shared"
+                ln -s "$SHARED_WORK/$shared" "$WORK/$shared" 2>/dev/null || true  # another script got there first
+            fi
+        done
+    fi
 fi
-PATCHES_SRC="$ROOT/patches/src/main/kotlin/io/github/jordanwoodson/patches"
 # Morphe Desktop keeps its signing keystore here. Keep it: Android only installs an update
 # over a patched app when it is signed with the same key.
 export MORPHE_DATA_DIR="${MORPHE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/morphe}"
@@ -28,6 +48,21 @@ APKTOOL_JAR="$TOOLS/apktool_$APKTOOL_VERSION.jar"
 
 die() { echo "error: $*" >&2; exit 1; }
 note() { echo ">> $*" >&2; }
+
+# Says so when the disk under $WORK has less than <MB> free, before a step that writes a lot there:
+# nothing prunes $WORK, and a full disk shows up as a tool failing halfway (Morphe, jadx, the emulator).
+# Usage: low_space_note <MB> "<what needs the room>"
+low_space_note() {
+    local free stale="" dir
+    free="$(df -Pm "$WORK" 2>/dev/null | awk 'NR == 2 { print $4 }')"
+    [[ "$free" =~ ^[0-9]+$ ]] && (( free < $1 )) || return 0
+    note "only $free MB free on the disk under $WORK ($2). Patched APKs pile up in out/ of $SHARED_WORK and of"
+    note "each directory under $SHARED_WORK/worktrees; old decompiled versions are in $SHARED_WORK/<app>/."
+    for dir in "$SHARED_WORK"/worktrees/*/; do
+        [[ -d "$dir" && -n "${git_common:-}" && ! -d "$git_common/worktrees/$(basename "$dir")" ]] && stale+=" $(basename "$dir")"
+    done
+    [[ -z "$stale" ]] || note "Left by worktrees that are gone, safe to delete under $SHARED_WORK/worktrees:$stale"
+}
 
 # Absolute path of a mise-managed tool pinned in mise.toml (jadx, apkeep, hbc-*).
 tool() { (cd "$ROOT" && mise which "$1") || die "$1 missing: run bin/bootstrap"; }

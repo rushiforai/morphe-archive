@@ -31,6 +31,16 @@ public class ProblemReportTest {
         assertFalse(ProblemReport.body(unsafe).contains("private"));
     }
 
+    @Test public void theVideoPlayersLastReadingGetsALineOfItsOwnWhenThereIsOne() {
+        // #246: whether a framed embed's frames were decoded and drawn, from the link player.
+        ProblemReport.Facts read = new ProblemReport.Facts("0.31.0", "588.1.0.66.98", 347617503L, "known", "maker", "model",
+            "14", 34, false, false, List.of(), "NOT_USED", "", "", List.of(), "Facebook: 400x225, 3 s in, ready 4, 80 frames, 0 dropped");
+        assertTrue(ProblemReport.body(read).contains("\nVideo player: Facebook: 400x225, 3 s in, ready 4, 80 frames, 0 dropped\n"));
+        ProblemReport.Facts none = new ProblemReport.Facts("0.31.0", "588.1.0.66.98", 347617503L, "known", "maker", "model",
+            "14", 34, false, false, List.of(), "NOT_USED", "", "", List.of(), "");
+        assertFalse(ProblemReport.body(none).contains("Video player:"));
+    }
+
     private static String decoded(String url) throws Exception {
         assertTrue(url, url.startsWith(PREFIX));
         return URLDecoder.decode(url.substring(PREFIX.length()), "UTF-8");

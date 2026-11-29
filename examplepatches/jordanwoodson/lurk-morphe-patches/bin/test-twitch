@@ -7,6 +7,8 @@ python3 -I "$ROOT/tests/twitch/verify_hooks.py" "$1"
 serial=${ANDROID_SERIAL:-emulator-5580}
 out="$WORK/tests/twitch"
 remote=/data/local/tmp/morphe-twitch-test
+# Start clean: a class left from an earlier probe source would be dexed with the new ones.
+rm -rf "$out/classes" "$out/dex"
 mkdir -p "$out/classes" "$out/dex" "$WORK/tmp"
 export TMPDIR="$WORK/tmp"
 javac --release 17 -classpath "$ANDROID_HOME/platforms/android-36/android.jar" \

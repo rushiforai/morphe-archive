@@ -16,7 +16,7 @@ import io.github.jordanwoodson.patches.shared.settings.TextSetting
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettings
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettingsPatch
 import io.github.jordanwoodson.patches.shared.invokeStatic
-import io.github.jordanwoodson.patches.shared.parameterRegister
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 import org.w3c.dom.Element
@@ -112,15 +112,20 @@ val playlistProxyPatch = bytecodePatch(
         // React Native: the player view's stream URL and the preloader's, which must stay equal so the
         // view finds its preloaded player.
         RnPlayerStreamUrlFingerprint.twitchMatch("React Native player stream URL").method.apply {
+            val url = argumentRegister(0, "Ljava/lang/String;")
             addInstructions(0, """
-                ${invokeStatic("$ADS->proxyPlaylistUrl(Ljava/lang/String;)Ljava/lang/String;", parameterRegister(1))}
-                move-result-object p1
+                ${invokeStatic("$ADS->proxyPlaylistUrl(Ljava/lang/String;)Ljava/lang/String;", url)}
+                move-result-object v$url
             """)
         }
-        RnPreloadFingerprint.twitchMatch("React Native player preload").method.addInstructions(0, """
-            invoke-static/range { p2 .. p2 }, $ADS->proxyPlaylistUrl(Ljava/lang/String;)Ljava/lang/String;
-            move-result-object p2
-        """)
+        RnPreloadFingerprint.twitchMatch("React Native player preload").method.apply {
+            // (context, url, warm, ...)
+            val url = argumentRegister(1, "Ljava/lang/String;")
+            addInstructions(0, """
+                invoke-static/range { v$url .. v$url }, $ADS->proxyPlaylistUrl(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v$url
+            """)
+        }
 
         // The URL can also be typed (or changed) in Lurk settings later: https://, or http:// to the option's host.
         twitchSettings.add(

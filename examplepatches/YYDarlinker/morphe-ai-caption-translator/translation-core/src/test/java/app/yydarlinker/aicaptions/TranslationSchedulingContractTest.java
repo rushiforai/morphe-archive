@@ -21,7 +21,7 @@ public class TranslationSchedulingContractTest extends TranslationPlaybackFixtur
     static final String RUNNING = "预算每年都在增长，而军队变化缓慢。";
     static final String LANDING = "新的播放位置。";
 
-    @Test public void playingBootstrapStartsTheNextBlockBeforeTheOpeningCompletes() throws Exception {
+    @Test public void playingBootstrapSchedulesPrefetchWhileColdProbeOwnsTheFirstPost() throws Exception {
         source = sentences(18);
         playing = true;
         at(500);
@@ -34,14 +34,17 @@ public class TranslationSchedulingContractTest extends TranslationPlaybackFixtur
             activate();
             await("opening request underway", () -> !requests.isEmpty());
             at(500);
-            await("opening and next block in parallel", () -> requests.size() >= 2);
+            await("prefetch scheduled while opening probes", () -> diagnostics.stream()
+                    .anyMatch(line -> line.startsWith("REBUILD_REQUEST ") && line.contains("purpose=prefetch")));
             assertTrue(requests.get(0).getString("block").startsWith("b0_"));
-            assertTrue(requests.get(1).getString("block").startsWith("b1_"));
+            assertEquals(1, requests.size());
             assertTrue(frames.isEmpty());
         } finally {
             release.countDown();
         }
         awaitText(RUNNING);
+        await("prefetch reuses the opening strategy", () -> requests.size() >= 2);
+        assertTrue(requests.get(1).getString("block").startsWith("b1_"));
     }
 
     @Test public void pausedBootstrapRequestsOnlyTheLandingBlock() throws Exception {

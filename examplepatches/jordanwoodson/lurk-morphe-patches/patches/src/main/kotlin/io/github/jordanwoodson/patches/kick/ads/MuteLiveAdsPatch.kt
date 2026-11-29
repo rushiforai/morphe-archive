@@ -1,6 +1,5 @@
 package io.github.jordanwoodson.patches.kick.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -22,6 +21,7 @@ import io.github.jordanwoodson.patches.kick.settings.kickSettings
 import io.github.jordanwoodson.patches.kick.settings.kickSettingsPatch
 import io.github.jordanwoodson.patches.kick.shared.Constants.COMPATIBILITY_KICK
 import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
@@ -137,6 +137,15 @@ private fun BytecodePatchContext.hookPlayer() {
         :none
         return-void
     """)
+    // The payload's getters are checked here, since nothing checks a bridge's calls until the app runs them: from
+    // 40.35.7 getDuration() is the VAST duration text and the seconds are getDurationInSeconds().
+    val getters = classDefBy(AD_EVENT).methods.filter { it.parameterTypes.isEmpty() }
+    if (getters.none { it.name == "getType" && it.returnType == "Ljava/lang/String;" }) {
+        throw PatchException("Kick: the ad event payload has no getType()")
+    }
+    val seconds = listOf("getDurationInSeconds", "getDuration").firstOrNull { name ->
+        getters.any { it.name == name && it.returnType == "D" }
+    } ?: throw PatchException("Kick: the ad event payload has no duration in seconds")
     bridge(KICK_ADS, "adEventName", """
         check-cast p0, $AD_EVENT
         invoke-virtual { p0 }, $AD_EVENT->getType()Ljava/lang/String;
@@ -145,7 +154,7 @@ private fun BytecodePatchContext.hookPlayer() {
     """)
     bridge(KICK_ADS, "adEventSeconds", """
         check-cast p0, $AD_EVENT
-        invoke-virtual { p0 }, $AD_EVENT->getDuration()D
+        invoke-virtual { p0 }, $AD_EVENT->$seconds()D
         move-result-wide v0
         invoke-static { v0, v1 }, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object p0

@@ -373,7 +373,8 @@ public final class CaptionRuntimePorts extends TranslationRuntime.Host
     }
 
     @Override
-    public String testApi() throws Exception {
-        return RebuildApi.test(settings(context));
+    public CaptionActions.ApiTestResult testApi() throws Exception {
+        RebuildApi.TestResult result = RebuildApi.test(settings(context));
+        return new CaptionActions.ApiTestResult(result.translation(), result.reasoningObserved());
     }
 }

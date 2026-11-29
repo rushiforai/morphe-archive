@@ -360,7 +360,8 @@ private fun MutableClass.addInstance(method: Method, registers: Int, smali: Stri
 
 @Suppress("unused")
 val parakeetVoiceTyping = bytecodePatch(
-    name = "Parakeet voice typing",
+    // Not offered on 18.8.1: it does not apply to this build. The code stays for a later port.
+    name = null,
     description = "Adds Gboard settings → Voice typing → Parakeet voice typing. After downloading NVIDIA Parakeet " +
         "(Moondream's Parakeet Ultra or the original TDT v3), the microphone key transcribes on the phone and " +
         "recognises Dutch, English and 23 more languages per sentence without switching. Gives the patched Gboard the Parakeet launcher icon.",

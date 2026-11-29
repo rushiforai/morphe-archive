@@ -2,9 +2,14 @@ package io.github.jordanwoodson.patches.twitch.playback
 
 import io.github.jordanwoodson.patches.twitch.shared.addInstructions
 import io.github.jordanwoodson.patches.twitch.shared.replaceInstruction
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -14,9 +19,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettings
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettingsPatch
+import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
-import io.github.jordanwoodson.patches.twitch.shared.lowParameters
 import io.github.jordanwoodson.patches.shared.requireLowRegisters
 import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
@@ -55,18 +60,33 @@ val defaultVideoQualityPatch = bytecodePatch(
             invoke-static/range { v$register .. v$register }, $PLAYBACK->qualityDefault(Ljava/lang/String;)Ljava/lang/String;
             move-result-object v$register
         """)
-        val reader = match.classDef.methods.single { method ->
-            method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;", "Ljava/lang/String;") &&
-                method.returnType == "Ljava/lang/String;" && method.implementation?.instructions?.any {
-                    (it as? ReferenceInstruction)?.reference.let { ref -> (ref as? StringReference)?.string == "video_quality" }
-                } == true
-        }
-        // Change only the fallback argument. Saved _live/_vod/_clip values, including Auto and
-        // audio_only, remain under Twitch's control.
-        val p = reader.lowParameters(2, 1, firstLocal = 0)
+        // Each content type's saved quality ("video_quality" + _live, _vod or _clip) is read with Twitch's fallback
+        // through the string getter of the preferences' base class. R8 inlines the per-type reader into its
+        // callers, so the getter they all end in is hooked instead: TwitchPlayback replaces the fallback of those
+        // three keys only. Saved values, including Auto and audio_only, remain under Twitch's control.
+        val base = match.classDef.superclass
+            ?: throw PatchException("Twitch: the video quality preferences have no base class")
+        val strings = listOf("Ljava/lang/String;", "Ljava/lang/String;")
+        val getters = Fingerprint(
+            filters = listOf(
+                string("video_quality"),
+                methodCall(definingClass = "Ljava/lang/String;", name = "concat", location = MatchAfterImmediately()),
+                methodCall(definingClass = base, parameters = strings, returnType = "Ljava/lang/String;",
+                    location = MatchAfterWithin(3)),
+            ),
+        ).matchAllOrNull().orEmpty().map {
+            ((it.instructionMatches.last().instruction as ReferenceInstruction).reference as MethodReference).name
+        }.toSet()
+        val getter = getters.singleOrNull()
+            ?: throw PatchException("Twitch: expected one getter behind the video quality reads, found $getters")
+        val reader = mutableClassDefBy(base).methods.singleOrNull { method ->
+            method.name == getter && method.returnType == "Ljava/lang/String;" &&
+                method.parameterTypes.map { it.toString() } == strings
+        } ?: throw PatchException("Twitch: no single preference string getter $getter")
+        Locators.record("twitch.default_video_quality.preference_getter", reader)
         reader.addInstructions(0, """
-            ${p.prologue}
-            ${invokeStatic("$PLAYBACK->qualityPreferenceDefault(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", p[2], p[1])}
+            ${invokeStatic("$PLAYBACK->qualityPreferenceFallback(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+                reader.parameterRegister(1), reader.parameterRegister(2))}
             move-result-object p2
         """)
 

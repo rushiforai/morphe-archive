@@ -104,22 +104,17 @@ public final class FixGoogleLoginPatch implements Interceptor {
         if (token == null || SystemClock.elapsedRealtime() - firebaseIdTokenAt > TOKEN_MAX_AGE_MS) {
             Log.w(TAG, "no recent Firebase sign-in, sending the original login request");
             Response original = chain.proceed(request);
-            status(original.isSuccessful() ? "ok" : "Lỗi: không thấy đăng nhập Google (HTTP " + original.code() + ")");
+            status(original.isSuccessful() ? "ok" : "lỗi (chưa nhận được đăng nhập Google, HTTP " + original.code() + ")");
             return original;
         }
 
-        String body;
-        try {
-            body = new JSONObject().put("idToken", token).toString();
-        } catch (Throwable t) {
-            return chain.proceed(request);
-        }
+        String body = "{\"idToken\":" + JSONObject.quote(token) + "}";
         MediaType json = MediaType.parse("application/json; charset=utf-8");
         Request fixed = request.newBuilder().post(RequestBody.create(json, body)).build();
         Response response = chain.proceed(fixed);
         if (!response.isSuccessful()) {
             Log.w(TAG, "login with Firebase ID token -> HTTP " + response.code());
-            status("Lỗi: máy chủ trả về HTTP " + response.code());
+            status("lỗi máy chủ (HTTP " + response.code() + ")");
             return response;
         }
         firebaseIdToken = null;

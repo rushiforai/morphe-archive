@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Build the patches bundle (.mpp) inside the container.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec "$root/scripts/dev" ./gradlew buildAndroid "$@"

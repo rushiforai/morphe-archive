@@ -33,8 +33,8 @@ import java.util.logging.Logger
  */
 @Suppress("unused")
 val bypassPairipLicenseCheckPatch = bytecodePatch(
-    name = "Bypass PairIP license check",
-    description = "Required for re-signed builds: PairIP asks Google Play to license the app at startup and sends unlicensed installs to a Play Store block page. Disables that check at its entry point so the patched app can open.",
+    name = "Disable PairIP license check",
+    description = "Disables PairIP license verification, VM checks, and repeated background checks.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LUMINAR)

@@ -24,7 +24,7 @@ public class PinnedCoreLiveTest {
             }
             public void response(int attempt,JSONObject root){JSONObject u=root.optJSONObject("usage");if(u!=null&&u.has("total_tokens")){usage[0]+=u.optLong("prompt_tokens");usage[1]+=u.optLong("completion_tokens");charged[0]+=u.optLong("total_tokens")-6000;}}
         });
-        String text=RebuildApi.test(new TranslationSettings(true,endpoint,model,"Translate faithfully and naturally.",key,"stored_custom"));
+        String text=RebuildApi.test(new TranslationSettings(true,endpoint,model,"Translate faithfully and naturally.",key,"stored_custom")).translation();
         assertFalse("provider returned empty accepted translation",text.trim().isEmpty());
         JSONObject result=new JSONObject().put("kind","real_external_translation").put("core_commit","ac65fe803ec2b11821b1131040f807922a2b8505")
             .put("source","This is a subtitle test.").put("target","zh-Hans").put("model",TranslationRuntime.redact(model,key,200))

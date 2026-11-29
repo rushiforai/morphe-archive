@@ -15,6 +15,7 @@ import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -27,11 +28,11 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
-import android.window.OnBackInvokedDispatcher;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -109,13 +110,6 @@ public final class NyandexSettingsActivity extends Activity {
         fonts = new Fonts(this);
         styleWindow();
 
-        // The app enables predictive back (android:enableOnBackInvokedCallback), which bypasses
-        // onBackPressed on Android 13+; a back callback is needed there.
-        if (Build.VERSION.SDK_INT >= 33) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::finish);
-        }
-
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(palette.background);
@@ -133,6 +127,7 @@ public final class NyandexSettingsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
+        addBrandHeader();
 
         boolean anySection = false;
         if (NyandexSettings.lyricsClass() != null) {
@@ -151,11 +146,66 @@ public final class NyandexSettingsActivity extends Activity {
             addHapticsSection();
             anySection = true;
         }
+        if (NyandexSettings.fcensorAvailable()) {
+            addFcensorSection();
+            anySection = true;
+        }
         if (!anySection) {
             addSectionHeader(NyandexSettings.text("Nothing to set up", "Настраивать нечего"));
             addParagraph(NyandexSettings.text(
                     "No patch with settings is applied.",
                     "Не применён ни один патч с настройками."));
+        }
+    }
+
+    /**
+     * The top of the page: the «(N)yandex ✳ Музыка» wordmark when the branding patch replaced the
+     * app's, and the Nyandex version under it.
+     */
+    private void addBrandHeader() {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setGravity(Gravity.CENTER_HORIZONTAL);
+        header.setPadding(0, dp(8), 0, dp(8));
+
+        Drawable logo = brandedLogo();
+        if (logo != null) {
+            ImageView image = new ImageView(this);
+            image.setImageDrawable(logo);
+            image.setAdjustViewBounds(true);
+            image.setColorFilter(palette.primary, PorterDuff.Mode.SRC_IN);
+            image.setContentDescription("Nyandex");
+            header.addView(image, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
+        }
+
+        String version = NyandexSettings.version();
+        if (version != null) {
+            TextView text = new TextView(this);
+            text.setText("Nyandex " + version);
+            text.setTextColor(palette.secondary);
+            text.setTypeface(fonts.regular);
+            text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            text.setGravity(Gravity.CENTER_HORIZONTAL);
+            header.addView(text, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        if (header.getChildCount() > 0) content.addView(header, matchWrap());
+    }
+
+    /** The app's wordmark, if the branding patch made it «Nyandex»: otherwise none. */
+    private Drawable brandedLogo() {
+        try {
+            Resources resources = getResources();
+            String pkg = getPackageName();
+            int name = resources.getIdentifier("service_yandex_music", "string", pkg);
+            if (name == 0 || !resources.getString(name).startsWith("Nyandex")) return null;
+            int id = resources.getIdentifier(
+                    NyandexSettings.isRussian() ? "ic_yandex_music_logo_ru" : "ic_yandex_music_logo_en",
+                    "drawable", pkg);
+            return id == 0 ? null : resources.getDrawable(id, getTheme());
+        } catch (Throwable throwable) {
+            return null;
         }
     }
 
@@ -290,33 +340,68 @@ public final class NyandexSettingsActivity extends Activity {
 
     private void addHapticsSection() {
         addSectionHeader(NyandexSettings.text("Haptic feedback", "Тактильный отклик"));
+        List<View> hapticRows = new ArrayList<>();
         addParagraph(NyandexSettings.text(
                 "A short vibration on taps. The system \"Touch feedback\" setting turns all of it off.",
                 "Короткая вибрация при нажатиях. Системная настройка «Отклик на касания» "
                         + "отключает всё сразу."));
-        addSwitchRow(
+        hapticRows.add(addSwitchRow(
                 NyandexSettings.text("Buttons and tabs", "Кнопки и вкладки"),
                 NyandexSettings.text("Bottom bar, player controls, like, switches",
                         "Нижняя панель, управление плеером, лайк, переключатели"),
-                NyandexSettings.hapticsEnabled(NyandexSettings.HAPTICS_BUTTONS_KEY, true),
-                checked -> NyandexSettings.setHapticsEnabled(NyandexSettings.HAPTICS_BUTTONS_KEY, checked));
-        addSwitchRow(
+                NyandexSettings.preference(NyandexSettings.HAPTICS_BUTTONS_KEY, true),
+                checked -> NyandexSettings.setPreference(NyandexSettings.HAPTICS_BUTTONS_KEY, checked)));
+        hapticRows.add(addSwitchRow(
                 NyandexSettings.text("Other taps", "Остальные нажатия"),
                 NyandexSettings.text("Rows, covers and controls without a button role",
                         "Строки, обложки и элементы без роли кнопки"),
-                NyandexSettings.hapticsEnabled(NyandexSettings.HAPTICS_OTHER_TAPS_KEY, false),
-                checked -> NyandexSettings.setHapticsEnabled(NyandexSettings.HAPTICS_OTHER_TAPS_KEY, checked));
-        addSwitchRow(
+                NyandexSettings.preference(NyandexSettings.HAPTICS_OTHER_TAPS_KEY, false),
+                checked -> NyandexSettings.setPreference(NyandexSettings.HAPTICS_OTHER_TAPS_KEY, checked)));
+        hapticRows.add(addSwitchRow(
                 NyandexSettings.text("Long press", "Долгое нажатие"),
                 NyandexSettings.text("When a context menu opens or an item is held",
                         "Когда открывается меню или элемент удерживают"),
-                NyandexSettings.hapticsEnabled(NyandexSettings.HAPTICS_LONG_PRESS_KEY, true),
-                checked -> NyandexSettings.setHapticsEnabled(NyandexSettings.HAPTICS_LONG_PRESS_KEY, checked));
-        addSwitchRow(
+                NyandexSettings.preference(NyandexSettings.HAPTICS_LONG_PRESS_KEY, true),
+                checked -> NyandexSettings.setPreference(NyandexSettings.HAPTICS_LONG_PRESS_KEY, checked)));
+        hapticRows.add(addSwitchRow(
                 NyandexSettings.text("Pull to refresh", "Обновление свайпом"),
                 null,
-                NyandexSettings.hapticsEnabled(NyandexSettings.HAPTICS_REFRESH_KEY, true),
-                checked -> NyandexSettings.setHapticsEnabled(NyandexSettings.HAPTICS_REFRESH_KEY, checked));
+                NyandexSettings.preference(NyandexSettings.HAPTICS_REFRESH_KEY, true),
+                checked -> NyandexSettings.setPreference(NyandexSettings.HAPTICS_REFRESH_KEY, checked)));
+            // The system "Touch feedback" setting turns every haptic off, so the switches do nothing then.
+        boolean systemHaptics = true;
+        try {
+            systemHaptics = android.provider.Settings.System.getInt(getContentResolver(),
+                    android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0;
+        } catch (Throwable ignored) {
+        }
+        for (View row : hapticRows) setRowEnabled(row, systemHaptics);
+    }
+
+    private void addFcensorSection() {
+        addSectionHeader("F_ckCensor");
+        addParagraph(NyandexSettings.text(
+                "Uncensored audio, titles and removed tracks from the F_ckCensor list. "
+                        + "Changes apply to tracks the app loads after the switch.",
+                "Звук без цензуры, названия и удалённые треки из списка F_ckCensor. "
+                        + "Изменения применяются к трекам, которые приложение загрузит после переключения."));
+        final View[] badgeRow = new View[1];
+        addSwitchRow(
+                NyandexSettings.text("Replace tracks", "Подменять треки"),
+                NyandexSettings.text("Audio, titles, blocked and removed tracks",
+                        "Звук, названия, заблокированные и удалённые треки"),
+                NyandexSettings.preference(NyandexSettings.FCENSOR_ENABLED_KEY, true),
+                checked -> {
+                    NyandexSettings.setPreference(NyandexSettings.FCENSOR_ENABLED_KEY, checked);
+                    setRowEnabled(badgeRow[0], checked);
+                });
+        badgeRow[0] = addSwitchRow(
+                NyandexSettings.text("Mark replaced tracks", "Отмечать подменённые треки"),
+                NyandexSettings.text("An octagon instead of the track's marking icon",
+                        "Восьмиугольник вместо значка маркировки трека"),
+                NyandexSettings.preference(NyandexSettings.FCENSOR_BADGE_KEY, true),
+                checked -> NyandexSettings.setPreference(NyandexSettings.FCENSOR_BADGE_KEY, checked));
+        setRowEnabled(badgeRow[0], NyandexSettings.preference(NyandexSettings.FCENSOR_ENABLED_KEY, true));
     }
 
     private void addBottomTabsSection() {
@@ -334,14 +419,28 @@ public final class NyandexSettingsActivity extends Activity {
                 NyandexSettings::setTabTouchArea);
 
         android.content.SharedPreferences preferences = NyandexSettings.preferences();
-        for (String[] tab : NyandexSettings.BOTTOM_TABS) {
-            final String name = tab[0];
-            boolean hidden = preferences != null && NyandexSettings.isTabHidden(preferences, name);
-            addSwitchRow(NyandexSettings.isRussian() ? tab[2] : tab[1], null, !hidden, shown -> {
+        final String[][] tabs = NyandexSettings.BOTTOM_TABS;
+        final View[] rows = new View[tabs.length];
+        final boolean[] shownTabs = new boolean[tabs.length];
+        for (int i = 0; i < tabs.length; i++) {
+            final int index = i;
+            final String name = tabs[i][0];
+            shownTabs[i] = preferences == null || !NyandexSettings.isTabHidden(preferences, name);
+            rows[i] = addSwitchRow(NyandexSettings.isRussian() ? tabs[i][2] : tabs[i][1], null, shownTabs[i], shown -> {
                 NyandexSettings.setTabHidden(name, !shown);
+                shownTabs[index] = shown;
+                lockLastTab(rows, shownTabs);
                 BottomTabsHook.refreshTabs();
             });
         }
+        lockLastTab(rows, shownTabs);
+    }
+
+    /** The last shown tab cannot be hidden, so its switch is greyed out. */
+    private static void lockLastTab(View[] rows, boolean[] shown) {
+        int count = 0;
+        for (boolean value : shown) if (value) count++;
+        for (int i = 0; i < rows.length; i++) setRowEnabled(rows[i], !(count <= 1 && shown[i]));
     }
 
     private void addOffsetRow() {
@@ -511,7 +610,7 @@ public final class NyandexSettingsActivity extends Activity {
      */
     private void toggleHaptic(View view, boolean checked) {
         if (!NyandexSettings.hapticsAvailable()
-                || !NyandexSettings.hapticsEnabled(NyandexSettings.HAPTICS_BUTTONS_KEY, true)) {
+                || !NyandexSettings.preference(NyandexSettings.HAPTICS_BUTTONS_KEY, true)) {
             return;
         }
         int effect = Build.VERSION.SDK_INT >= 34

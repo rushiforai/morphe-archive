@@ -10,17 +10,19 @@ internal object DestinationRouterFingerprint : Fingerprint(
     custom = { method, _ -> method.parameterTypes.size == 3 && method.parameterTypes[1].toString() == "Landroid/os/Bundle;" },
 )
 
-// The React Native Home feed's initial props: DiscoveryFeedRNInitialPropsBuilder.build(isFromDeeplink,
-// benchmarkRunId, benchmarkTrial, subfeedTab, subfeedSlug, subfeedContentType, clipSlug, seedClipSlug,
-// consumeFeedPreload). Twitch keeps the class and method names; the strings are the props it writes.
+// The React Native Home feed's mount props: DiscoveryFeedRNInitialPropsBuilder.buildFeedMountProps(isFromDeeplink,
+// benchmarkRunId, benchmarkTrial, subfeedTab, subfeedSlug, subfeedContentType, clipSlug, seedClipSlug, pushReferral,
+// discoverySurface, consumeFeedPreload). buildFeedMount and both $default bridges end here, so it sees every feed.
+// Twitch keeps the class and method names; subfeedTab is matched against the wire values of
+// TwitchRNFeedPageSubfeedTab ("following", "live", "clips").
 internal object FeedInitialPropsFingerprint : Fingerprint(
     definingClass = "Ltv/twitch/android/feature/discovery/feed/rn/feed/DiscoveryFeedRNInitialPropsBuilder;",
-    name = "build",
-    returnType = "Landroid/os/Bundle;",
-    strings = listOf("subfeedTab", "discovery-feed", "isFromDeeplink"),
+    name = "buildFeedMountProps",
+    returnType = "Ltv/twitch/android/feature/discovery/feed/rn/runtime/TwitchRNMountProps;",
+    strings = listOf("discovery-feed"),
     custom = { method, _ ->
-        method.parameterTypes.size == 9 && method.parameterTypes[0].toString() == "Z" &&
-            method.parameterTypes[3].toString() == "Ljava/lang/String;"
+        method.parameterTypes.size == 11 && method.parameterTypes[0].toString() == "Z" &&
+            (1..3).all { method.parameterTypes[it].toString() == "Ljava/lang/String;" }
     },
 )
 

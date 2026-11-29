@@ -118,7 +118,7 @@ public class AutoReplyPictureTest {
             .setSmallIcon(android.R.drawable.sym_def_app_icon).setContentTitle("Ana").addAction(reply).build());
     }
 
-    /** What the Reply action received, or null when nothing was sent. */
+    /** What the Reply action received, without the auto reply's own mark, or null when nothing was sent. */
     private String sent() {
         String text = null;
         for (Intent intent : shadowOf(RuntimeEnvironment.getApplication()).getBroadcastIntents()) {
@@ -126,7 +126,7 @@ public class AutoReplyPictureTest {
             Bundle results = RemoteInput.getResultsFromIntent(intent);
             text = results == null ? null : String.valueOf(results.getCharSequence("reply_text"));
         }
-        return text;
+        return text == null ? null : text.replace(String.valueOf(AutoReply.MARK), "");
     }
 
     /** A saved picture file. Its bytes only matter where something decodes it. */

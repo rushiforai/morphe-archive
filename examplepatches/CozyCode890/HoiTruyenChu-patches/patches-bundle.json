@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-23T16:34:12",
-  "description": "## [2.2.0](https://github.com/CozyCode890/HoiTruyenChu-patches/compare/v2.1.0...v2.2.0) (2026-11-23)\n\n### ✨ New Features\n\n* resume from the exact word, mini player, YouTube-like speed menu ([32de020](https://github.com/CozyCode890/HoiTruyenChu-patches/commit/32de020b9bc33d78dddeff51248af641cd9aed88))",
-  "download_url": "https://github.com/CozyCode890/HoiTruyenChu-patches/releases/download/v2.2.0/patches-2.2.0.mpp",
+  "created_at": "2026-11-28T17:22:35",
+  "description": "## [2.2.4](https://github.com/CozyCode890/HoiTruyenChu-patches/compare/v2.2.3...v2.2.4) (2026-11-28)\n\n### 🐛 Bug Fixes\n\n* clearer wording in the settings screen and patch descriptions ([2e81197](https://github.com/CozyCode890/HoiTruyenChu-patches/commit/2e81197754caf12e38e594ea10d51c08e5271062))",
+  "download_url": "https://github.com/CozyCode890/HoiTruyenChu-patches/releases/download/v2.2.4/patches-2.2.4.mpp",
   "signature_download_url": "",
-  "version": "2.2.0"
+  "version": "2.2.4"
 }

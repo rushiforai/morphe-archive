@@ -138,6 +138,14 @@ object BridgeCoordinator {
     fun threadFor(threadId: String): WireThread? =
         if (!initialized) null else store.get(threadId)?.let(::decorate)
 
+    internal fun refreshSendStatus(threadId: String) {
+        if (!initialized || !prefs.relayEnabled || !Protocol.isChatGuid(threadId)) return
+        threadPayload(threadId) { payload ->
+            val thread = payload.thread
+            if (payload.error == null && thread?.id == threadId) publishThreadUpdate(thread)
+        }
+    }
+
     fun threadPayload(threadId: String, callback: (ThreadPayload) -> Unit) {
         if (!initialized) {
             callback(ThreadPayload(error = "The bridge is still starting."))
@@ -311,15 +319,7 @@ object BridgeCoordinator {
             callback(null, "Relay is paused on the phone.")
             return
         }
-        val cached = store.snapshot().firstOrNull { thread -> thread.messages.any { it.mediaId == mediaId } }
-        val message = cached?.messages?.firstOrNull { it.mediaId == mediaId }
-        val source = BridgeJson.mediaUri(message?.sourceUri)
-        if (mediaCache.info(mediaId) == null && cached != null && message != null && source != null) {
-            val enriched = mediaCache.ingest(cached, mapOf(message.id to MediaSource(source, message.mediaMime)), cached)
-            store.update(enriched)
-            publishThreadUpdate(decorate(enriched))
-        }
-        val info = AvatarCache.info(appContext, mediaId) ?: mediaCache.info(mediaId)
+        val info = AvatarCache.info(appContext, mediaId) ?: attachmentInfo(mediaId)
         if (info == null) {
             callback(null, "This photo is no longer cached on the phone.")
             return
@@ -333,6 +333,21 @@ object BridgeCoordinator {
         }
     }
 
+    private fun attachmentMessage(mediaId: String): WireMessage? =
+        store.snapshot().asSequence().flatMap { it.messages.asSequence() }
+            .firstOrNull { mediaId in it.attachmentIds }
+
+    private fun attachmentInfo(mediaId: String): MediaInfo? {
+        val message = attachmentMessage(mediaId) ?: return null
+        val info = mediaCache.info(mediaId) ?: run {
+            val photo = message.attachments.firstOrNull { it.id == mediaId }
+            val source = BridgeJson.mediaUri(photo?.sourceUri ?: message.sourceUri.takeIf { message.mediaId == mediaId })
+                ?: return null
+            mediaCache.ingest(mediaId, MediaSource(source, photo?.mimeType ?: message.mediaMime))
+        }
+        // History can retract an attachment while its bytes are downloading.
+        return info?.takeIf { prefs.relayEnabled && attachmentMessage(mediaId) != null }
+    }
 
     private fun storeBridgeThread(thread: WireThread): WireThread {
         val address = Protocol.normalizeAddress(thread.address)
@@ -387,6 +402,71 @@ object BridgeCoordinator {
             val message = BridgeJson.message(reply.json?.optJSONObject("message"), request.threadId)
             thread?.let { publishThreadUpdate(decorate(it)) }
             complete(null, thread?.messages?.firstOrNull { it.id == request.messageId } ?: message)
+        }
+    }
+
+    fun unsend(request: UnsendRequest, callback: (ActionResult) -> Unit) {
+        fun complete(error: String?, message: WireMessage? = null) = callback(ActionResult(
+            requestId = request.requestId, action = Protocol.ACTION_UNSEND,
+            ok = error == null, threadId = request.threadId, error = error, message = message))
+        if (!initialized || !prefs.relayEnabled) {
+            complete("Enable the Wear bridge in OpenBubbles first.")
+            return
+        }
+        if (!Protocol.isChatGuid(request.threadId) || request.messageId.isBlank() ||
+            request.messageId.length > 512 || request.messageId.any(Char::isISOControl)) {
+            complete("Invalid unsend target.")
+            return
+        }
+        val fields = JSONObject().put("requestId", request.requestId).put("threadId", request.threadId)
+            .put("messageId", request.messageId)
+        PatchBridgeClient.request(appContext, "unsend", fields, 28_000) { reply ->
+            if (!reply.ok) {
+                complete(reply.error ?: "Could not unsend the message. Refresh before trying again.")
+                return@request
+            }
+            val message = BridgeJson.message(reply.json?.optJSONObject("message"), request.threadId)
+                ?.takeIf { it.id == request.messageId && it.unsent }
+            if (message != null) store.mergeHistory(request.threadId, listOf(message))
+            val thread = BridgeJson.thread(reply.json?.optJSONObject("thread"))
+                ?.takeIf { it.id == request.threadId }?.let(::storeBridgeThread)
+            thread?.let { publishThreadUpdate(decorate(it)) }
+            complete(null, message)
+        }
+    }
+
+    fun editMessage(request: EditMessageRequest, callback: (ActionResult) -> Unit) {
+        fun complete(error: String?, message: WireMessage? = null) = callback(ActionResult(
+            requestId = request.requestId, action = Protocol.ACTION_EDIT,
+            ok = error == null, threadId = request.threadId, error = error, message = message))
+        if (!initialized || !prefs.relayEnabled) {
+            complete("Enable the Wear bridge in OpenBubbles first.")
+            return
+        }
+        if (!Protocol.isChatGuid(request.threadId) || request.messageId.isBlank() ||
+            request.messageId.length > 512 || request.messageId.any(Char::isISOControl)) {
+            complete("Invalid edit target.")
+            return
+        }
+        if (request.text.isBlank() || request.text.length > Protocol.MAX_EDIT_LENGTH ||
+            request.originalText.isBlank() || request.originalText.length > Protocol.MAX_EDIT_LENGTH) {
+            complete("Enter a message of 1–800 characters.")
+            return
+        }
+        val fields = JSONObject().put("requestId", request.requestId).put("threadId", request.threadId)
+            .put("messageId", request.messageId).put("originalText", request.originalText).put("text", request.text)
+        PatchBridgeClient.request(appContext, "edit", fields, 28_000) { reply ->
+            if (!reply.ok) {
+                complete(reply.error ?: "Could not edit the message. Refresh before trying again.")
+                return@request
+            }
+            val thread = BridgeJson.thread(reply.json?.optJSONObject("thread"))
+                ?.takeIf { it.id == request.threadId }?.let(::storeBridgeThread)
+            thread?.let { publishThreadUpdate(decorate(it)) }
+            val message = thread?.messages?.firstOrNull {
+                it.id == request.messageId && it.editedAt > 0L && it.text == request.text
+            }
+            complete(null, message)
         }
     }
 
@@ -524,7 +604,7 @@ object BridgeCoordinator {
         if (!prefs.relayEnabled) return
         threads.forEach { WatchLink.putThread(appContext, it) }
         WatchLink.pruneThreads(appContext, threads.map { it.id }.toSet())
-        val mediaIds = threads.flatMap { it.messages.mapNotNull { message -> message.mediaId } }.toSet()
+        val mediaIds = threads.flatMap { thread -> thread.messages.flatMap { it.attachmentIds } }.toSet()
         mediaCache.prune(mediaIds)
         WatchLink.pruneMedia(appContext, mediaIds + AvatarCache.ids(appContext))
         prefs.lastPublishAt = System.currentTimeMillis()

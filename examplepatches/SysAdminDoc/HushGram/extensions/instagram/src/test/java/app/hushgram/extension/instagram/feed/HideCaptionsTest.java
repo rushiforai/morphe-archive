@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -77,6 +78,8 @@ public class HideCaptionsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.HIDE_CAPTIONS.resetToDefault();
+        Settings.HIDE_REEL_CAPTIONS.resetToDefault();
+        Settings.REEL_CAPTION_IN_COMMENTS.resetToDefault();
         HookStatus.clear();
     }
 
@@ -84,10 +87,62 @@ public class HideCaptionsTest {
     public void restore() {
         HideCaptions.hider().resetForTests();
         Settings.HIDE_CAPTIONS.resetToDefault();
+        Settings.HIDE_REEL_CAPTIONS.resetToDefault();
+        Settings.REEL_CAPTION_IN_COMMENTS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
         controller.pause().stop().destroy();
+    }
+
+    private static Bundle fromReels() {
+        Bundle arguments = new Bundle();
+        arguments.putBoolean(HideCaptions.IS_REELS_VIEWER, true);
+        return arguments;
+    }
+
+    /** A reel's comments, opened from the Reels viewer, start with its caption once the switch is on (#893). */
+    @Test
+    public void aReelsCommentsStartWithItsCaptionWithTheSwitchOn() {
+        assertEquals("off to start", 0, HideCaptions.captionAsComment(fromReels()));
+
+        Settings.REEL_CAPTION_IN_COMMENTS.save(true);
+
+        assertEquals(1, HideCaptions.captionAsComment(fromReels()));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(HideCaptions.COUNT_CAPTION_IN_COMMENTS + " 1"));
+        assertTrue(HookStatus.missing(FamilyNames.HIDE_CAPTIONS).toString(),
+                HookStatus.missing(FamilyNames.HIDE_CAPTIONS).isEmpty());
+    }
+
+    /** A post's comments and Instagram's own yes are left as Instagram has them, with the switch on or off. */
+    @Test
+    public void otherCommentsKeepInstagramsAnswer() {
+        Bundle shown = new Bundle();
+        shown.putBoolean(HideCaptions.SHOW_CAPTION_AS_COMMENT, true);
+        assertEquals("Instagram's own yes, the switch off", 1, HideCaptions.captionAsComment(shown));
+
+        Settings.REEL_CAPTION_IN_COMMENTS.save(true);
+
+        assertEquals("Instagram's own yes", 1, HideCaptions.captionAsComment(shown));
+        assertEquals("not from the Reels viewer", 0, HideCaptions.captionAsComment(new Bundle()));
+        assertEquals("no arguments", 0, HideCaptions.captionAsComment(null));
+        String report = HookStatus.report().toString();
+        assertFalse(report, report.contains(HideCaptions.COUNT_CAPTION_IN_COMMENTS));
+    }
+
+    @Test
+    public void pausedOrUnreadyAReelsCommentsKeepInstagramsAnswer() {
+        Settings.REEL_CAPTION_IN_COMMENTS.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", 0, HideCaptions.captionAsComment(fromReels()));
+
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertEquals("unready", 0, HideCaptions.captionAsComment(fromReels())));
+
+        assertEquals("on again once resumed and ready", 1, HideCaptions.captionAsComment(fromReels()));
     }
 
     private boolean frame() {
@@ -219,5 +274,61 @@ public class HideCaptionsTest {
         assertTrue(report, report.contains(HideCaptions.COUNT_HIDDEN + " 2"));
         assertTrue(HookStatus.missing(FamilyNames.HIDE_CAPTIONS).toString(),
                 HookStatus.missing(FamilyNames.HIDE_CAPTIONS).isEmpty());
+    }
+
+    @Test
+    public void theReelsSwitchStartsOffAndNeedsNoRestart() {
+        assertEquals(Boolean.FALSE, Settings.HIDE_REEL_CAPTIONS.defaultValue);
+        assertFalse(Settings.HIDE_REEL_CAPTIONS.rebootApp);
+    }
+
+    /** Hide captions on reels (#893) answers a reel's caption render, and a feed post's caption still draws. */
+    @Test
+    public void theReelsSwitchLeavesOutOnlyTheReelCaptionAtItsRender() {
+        Settings.HIDE_REEL_CAPTIONS.save(true);
+
+        assertTrue(HideCaptions.hideReelCaption());
+        assertFalse("a feed post keeps its caption", HideCaptions.hideFeedCaption());
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("paused", HideCaptions.hideReelCaption());
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertFalse("unready", HideCaptions.hideReelCaption()));
+    }
+
+    /** With the reels switch alone, the reel's caption host goes and the post's stays. */
+    @Test
+    public void theReelsSwitchHidesTheReelCaptionHostAndLeavesThePosts() {
+        Settings.HIDE_REEL_CAPTIONS.save(true);
+
+        HideCaptions.hider().watch(activity);
+
+        assertTrue("the frame that would show it is canceled", frame());
+        assertEquals(View.GONE, reelCaption.getVisibility());
+        assertEquals("a feed post keeps its caption", View.VISIBLE, postCaption.getVisibility());
+        assertEquals(View.VISIBLE, author.getVisibility());
+    }
+
+    /**
+     * Turning Hide captions off while the reels switch stays on lets a post's caption go back to
+     * Instagram: shown again, it isn't hidden before the next frame, and the reel's stays hidden.
+     */
+    @Test
+    public void turningTheFeedSwitchOffLeavesOnlyReelsHidden() {
+        Settings.HIDE_CAPTIONS.save(true);
+        Settings.HIDE_REEL_CAPTIONS.save(true);
+        HideCaptions.hider().watch(activity);
+        frame();
+        assertEquals(View.GONE, postCaption.getVisibility());
+
+        Settings.HIDE_CAPTIONS.save(false);
+        postCaption.setVisibility(View.VISIBLE);
+        reelCaption.setVisibility(View.VISIBLE);
+        frame();
+
+        assertEquals("the post's caption is let go", View.VISIBLE, postCaption.getVisibility());
+        assertEquals("the reel's stays hidden", View.GONE, reelCaption.getVisibility());
     }
 }

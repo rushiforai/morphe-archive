@@ -19,7 +19,6 @@ public final class ProviderEndpoint {
                             "api.anthropic.com",
                             "api.minimax.io",
                             "api.minimaxi.com",
-                            "api.openai.com",
                             "api.deepseek.com",
                             "api.siliconflow.cn",
                             "api.siliconflow.com",
@@ -28,29 +27,55 @@ public final class ProviderEndpoint {
                             "api.mistral.ai",
                             "api.x.ai",
                             "api.together.ai",
-                            "api.together.xyz"));
+                            "api.together.xyz",
+                            "integrate.api.nvidia.com"));
 
     static boolean domain(String host, String domain) {
         return host.equals(domain) || host.endsWith("." + domain);
     }
 
     static boolean ark(String host) {
-        return host.matches("ark\\.[a-z0-9-]+\\.volces\\.com");
+        return host.matches("ark\\.[a-z0-9-]+\\.(volces|bytepluses)\\.com");
     }
 
     static String host(String base) {
         try {
-            return URI.create(base).getHost().toLowerCase(Locale.ROOT);
+            return URI.create(base.trim()).getHost().toLowerCase(Locale.ROOT);
         } catch (Exception e) {
             return "";
         }
     }
 
     static boolean bailian(String host) {
-        return domain(host, "dashscope.aliyuncs.com")
-                || domain(host, "dashscope-intl.aliyuncs.com")
-                || domain(host, "dashscope-us.aliyuncs.com")
+        return host.matches("(?:[a-z0-9-]+\\.)*dashscope[a-z0-9-]*\\.aliyuncs\\.com")
                 || domain(host, "maas.aliyuncs.com");
+    }
+
+    static boolean azure(String host) {
+        return domain(host, "openai.azure.com")
+                || domain(host, "services.ai.azure.com")
+                || host.endsWith(".cognitiveservices.azure.com")
+                || host.endsWith(".openai.azure.cn")
+                || host.endsWith(".cognitiveservices.azure.cn");
+    }
+
+    static boolean openAi(String host) {
+        return domain(host, "api.openai.com");
+    }
+
+    static boolean gemini(String host) {
+        return host.equals("generativelanguage.googleapis.com")
+                || host.equals("aiplatform.googleapis.com")
+                || host.matches("[a-z0-9-]+-aiplatform\\.googleapis\\.com");
+    }
+
+    static boolean qianfan(String host) {
+        return host.equals("qianfan.baidubce.com")
+                || host.matches("qianfan\\.[a-z0-9-]+\\.baidubce\\.com");
+    }
+
+    static boolean zhipu(String host) {
+        return host.equals("open.bigmodel.cn") || host.equals("api.z.ai");
     }
 
     public static String validate(String base) {
@@ -109,24 +134,25 @@ public final class ProviderEndpoint {
                 + (u.getRawQuery() == null ? "" : "?" + u.getRawQuery());
     }
 
-    /** The API root a bare host implies; empty when the host is not a known provider. */
+    /** The API root a bare host implies, when a provider has a fixed default. */
     private static String defaultPath(String h) {
         if (h.equals("coding.dashscope.aliyuncs.com")) return "/v1";
         if (bailian(h)) return "/compatible-mode/v1";
         if (h.equals("openrouter.ai")) return "/api/v1";
         if (h.equals("api.groq.com")) return "/openai/v1";
+        // Vertex AI keeps the project/location path supplied by the caller.
         if (h.equals("generativelanguage.googleapis.com")) return "/v1beta/openai";
-        if (h.equals("open.bigmodel.cn")) return "/api/paas/v4";
+        if (zhipu(h)) return "/api/paas/v4";
         if (ark(h)) return "/api/v3";
-        if (domain(h, "openai.azure.com") || domain(h, "services.ai.azure.com"))
-            return "/openai/v1";
+        if (qianfan(h)) return "/v2";
+        if (azure(h)) return "/openai/v1";
         if (h.equals("api.fireworks.ai")) return "/inference/v1";
-        return V1_HOSTS.contains(h) ? "/v1" : "";
+        return openAi(h) || V1_HOSTS.contains(h) ? "/v1" : "";
     }
 
     public static void authenticate(HttpURLConnection c, String base, String key) {
         String h = host(base);
-        boolean azure = domain(h, "openai.azure.com") || domain(h, "services.ai.azure.com");
+        boolean azure = azure(h);
         c.setRequestProperty(azure ? "api-key" : "Authorization", azure ? key : "Bearer " + key);
     }
 }

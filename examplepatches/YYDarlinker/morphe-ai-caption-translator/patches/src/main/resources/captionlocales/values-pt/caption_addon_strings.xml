@@ -5,6 +5,7 @@
     <string name="cap_api_config" formatted="false">"Configuração da API"</string>
     <string name="cap_api_key" formatted="false">"Chave da API"</string>
     <string name="cap_api_test_ok" formatted="false">"API disponível: %s"</string>
+    <string name="cap_api_test_reasoning" formatted="false">"O modelo ou a API ainda usa o modo de raciocínio, o que pode aumentar a latência e o custo."</string>
     <string name="cap_cache_diagnostics" formatted="false">"Cache e diagnóstico"</string>
     <string name="cap_cancel" formatted="false">"Cancelar"</string>
     <string name="cap_caption_translating" formatted="false">"Traduzindo…"</string>

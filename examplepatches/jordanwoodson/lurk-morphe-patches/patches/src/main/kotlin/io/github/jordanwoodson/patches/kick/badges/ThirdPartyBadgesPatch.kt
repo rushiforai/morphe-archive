@@ -11,12 +11,12 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 @Suppress("unused")
 val thirdPartyBadgesPatch = bytecodePatch(
     name = "Third-party badges",
-    description = "Adds a switch that shows the 7TV badge each chatter chose next to their name in chat. Off until " +
-        "turned on in Lurk settings. It keeps a connection to 7TV's event service (events.7tv.io) while a " +
+    description = "Adds a switch that shows the 7TV badge each chatter chose next to their name in chat. " +
+        "It keeps a connection to 7TV's event service (events.7tv.io) while a " +
         "channel's chat is open, which tells 7TV the channel (its owner's Kick user ID), as the 7TV emotes switch " +
         "does, and nothing about you or the chatters you see; 7TV sends the badges of that channel's chatters and " +
         "their images come from cdn.7tv.app. FrankerFaceZ, Chatterino and pronouns.alejo.io only know Twitch " +
-        "accounts, so Kick has no switches for them.",
+        "accounts, so Kick has no switches for them. Starts off. Turn it on in Lurk settings > Chat.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     // The chat page script draws the badges; KickHttp reads the channel's owner from Kick's own channel responses.

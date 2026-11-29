@@ -19,7 +19,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 val gboardBlockTelemetryPatch = bytecodePatch(
-    name = "Block Trackers",
+    // Not offered on 18.8.1: it does not apply to this build. The code stays for a later port.
+    name = null,
     description = "Stops background metrics, event logging and crash reporting.",
     default = true,
 ) {

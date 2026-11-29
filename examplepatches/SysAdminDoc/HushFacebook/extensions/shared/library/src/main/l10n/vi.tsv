@@ -2748,6 +2748,8 @@ Couldn't open Block for this person.	Không mở được Chặn cho người n�
 this person	người này
 Most viewed on profile Reels	Xem nhiều nhất trong Reels của trang cá nhân
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	Tab Reels của một trang cá nhân hiện các reel được xem nhiều nhất trước, thay vì mới nhất. Tắt thì giữ thứ tự của Facebook. Chỉ các reel tab đã tải mới được sắp xếp, và reel không có lượt xem nằm sau các reel còn lại.
+Sort buttons on profile Reels	Nút sắp xếp trong Reels của trang cá nhân
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	Tab Reels của trang cá nhân có các nút Mới nhất, Phổ biến và Cũ nhất của chính Facebook phía trên các reel, để bạn đổi thứ tự ngay tại đó. Facebook sắp xếp mọi reel của trang cá nhân, không chỉ những reel đã tải.
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	Không có trong bản dựng này, nên chế độ tối vẫn là màu xám đậm của Facebook. Morphe Manager không chọn mục này theo mặc định. Hãy bật Chế độ chuyên gia trong Manager, chọn bản vá %1$s và vá lại.
 Cast button on reels	Nút truyền trên reels
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	Thêm nút truyền vào reels, bên dưới nút Tải xuống. Nút này chuyển reel sang ứng dụng truyền bạn có, như Web Video Caster, để phát lên TV.
@@ -2853,7 +2855,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	Ẩn thanh trả lời
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	Bỏ thanh ở cuối tin của người khác, cùng nút chia sẻ lại, ô Gửi tin nhắn và các cảm xúc nhanh. Áp dụng từ tin tiếp theo bạn mở.
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	Bỏ thanh ở cuối tin của người khác, cùng nút chia sẻ lại, ô Gửi tin nhắn và các cảm xúc nhanh. Vuốt lên cũng không còn mở bảng trả lời. Áp dụng từ tin tiếp theo bạn mở.
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Ẩn thẻ Tiếp theo
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Phát ngay các tin tiếp theo, không có thẻ Tiếp theo đếm ngược trên tin đầu tiên. Áp dụng từ lần tiếp theo bạn mở tin.
@@ -3288,3 +3290,42 @@ The icon Morphe drew when you patched. Another pick shows once you leave Faceboo
 Pick the app icon	Chọn biểu tượng ứng dụng
 Hide stories from people	Ẩn tin từ mọi người
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	Chỉ hiện tin của các Trang bạn theo dõi trong khay tin, không có tin của mọi người. Tin của chính bạn vẫn ở lại. Áp dụng khi Facebook tải lại khay tin lần sau.
+Times on the story seek bar	Thời gian trên thanh tua của tin
+With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.	Khi bật Thanh tua trên tin, thời gian đã xem và độ dài của tin hiện ở đầu bên phải của thanh, ví dụ 0:03 / 0:15.
+Hide posts older than	Ẩn bài viết cũ hơn
+12 hours	12 giờ
+1 week	1 tuần
+Posts stay however old they are.	Bài viết được giữ lại dù cũ đến đâu.
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	Ẩn bài viết cũ hơn %1$s, dựa trên thời điểm đăng của từng bài. Quảng cáo vẫn còn.
+The feed won't hide posts for how old they are.	Bảng tin sẽ không ẩn bài viết theo độ cũ.
+The feed will hide posts older than %1$s.	Bảng tin sẽ ẩn bài viết cũ hơn %1$s.
+Open the full post menu	Mở toàn bộ menu bài viết
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	Menu ba chấm của bài viết hiện mọi mục ngay lần chạm đầu tiên, không cần thêm bước nào để tới phần còn lại.
+Ask before adding or following from a profile	Hỏi trước khi thêm bạn hoặc theo dõi từ trang cá nhân
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	Nhấn Thêm bạn bè, Theo dõi hoặc Thích ở đầu trang cá nhân hay Trang sẽ hỏi trước, và chỉ Tiếp tục mới thực hiện.
+Send a friend request?	Gửi lời mời kết bạn?
+Like or unlike this Page?	Thích hoặc bỏ thích Trang này?
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	Ẩn Meta Verified trong menu trang cá nhân
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	Bỏ "Cho mọi người biết trang cá nhân của bạn đã được xác minh", ưu đãi Meta Verified, khỏi menu ba chấm trên trang cá nhân của chính bạn.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	Ẩn chế độ chuyên nghiệp trong menu trang cá nhân
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	Bỏ "Bật chế độ chuyên nghiệp" khỏi menu ba chấm trên trang cá nhân của chính bạn. "Tắt chế độ chuyên nghiệp" vẫn còn.
+Search inside profiles and Pages	Tìm kiếm trong trang cá nhân và Trang
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	Nút tìm kiếm ở đầu trang cá nhân hoặc Trang chỉ tìm trong trang cá nhân hoặc Trang đó, để bạn tìm bài viết cũ hơn mà không cần cuộn.
+Plain emoji in comments	Emoji thường trong bình luận
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	Nút nhãn dán trong ô bình luận mở emoji thường thay cho nhãn dán của Facebook. Chạm vào một emoji sẽ gõ nó vào bình luận của bạn, và không có gì được gửi cho đến khi bạn chạm Gửi.
+Hide stickers in comments	Ẩn nhãn dán trong bình luận
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	Ô bình luận không còn nút nhãn dán và nút avatar, và bảng mà nút GIF mở ra không có nhãn dán, nên một lần chạm nhầm không thể đăng nhãn dán. Khi bật Emoji thường trong bình luận, nút nhãn dán vẫn còn và mở emoji.
+Facebook was closed. Import the file again.	Facebook đã bị đóng. Hãy nhập lại tệp.
+Hide suggested groups in Discover	Ẩn nhóm được gợi ý trong Khám phá
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	Để trống trang Khám phá trong tab Nhóm, nên không có nhóm gợi ý nào để lỡ tay chạm vào.
+No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	Không có chấm hay số trên tab này, cũng như cạnh mũi tên bên tên bạn ở đầu Menu. Menu vẫn hiện nội dung mới khi bạn mở.
+Hide Message on profiles	Ẩn Nhắn tin trên trang cá nhân
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	Bỏ nút Nhắn tin ở đầu trang cá nhân và Trang, kể cả Gửi tin nhắn. Áp dụng vào lần tới bạn mở một trang cá nhân.
+Hide Add friend on profiles	Ẩn Thêm bạn bè trên trang cá nhân
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	Bỏ Thêm bạn bè ở đầu trang cá nhân của những người bạn có thể gửi lời mời kết bạn. Bạn bè, Đã gửi lời mời và Phản hồi vẫn còn. Áp dụng vào lần tới bạn mở một trang cá nhân.
+Hide Follow on profiles and Pages	Ẩn Theo dõi trên trang cá nhân và Trang
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Bỏ nút Theo dõi ở đầu trang cá nhân và Trang, kể cả Đang theo dõi. Nút Thích của Trang vẫn còn. Áp dụng vào lần tới bạn mở một trang cá nhân.

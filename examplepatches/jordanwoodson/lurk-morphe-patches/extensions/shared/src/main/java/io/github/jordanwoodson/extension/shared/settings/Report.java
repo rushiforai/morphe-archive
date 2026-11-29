@@ -12,7 +12,9 @@ import java.util.Map;
  * (word and user lists) are named, never quoted. Nothing is sent until the person submits the form.
  */
 final class Report {
-    static final String FORM = "https://github.com/jordanwoodson/lurk-morphe-patches/issues/new";
+    /** The project page, which the settings screen's "Star Lurk on GitHub" row opens. */
+    static final String PROJECT = "https://github.com/jordanwoodson/lurk-morphe-patches";
+    static final String FORM = PROJECT + "/issues/new";
     /** Browsers and GitHub take long URLs, but past this only changed settings are listed. */
     static final int MAX_URL = 7000;
 

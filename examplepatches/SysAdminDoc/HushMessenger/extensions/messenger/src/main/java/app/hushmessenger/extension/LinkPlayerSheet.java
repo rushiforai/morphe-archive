@@ -58,6 +58,11 @@ final class LinkPlayerSheet {
     static final long FADE_MS = 2000;
     /** How often the frame is asked where the video is up to. */
     static final long POLL_MS = 500;
+    /** How long a framed embed gets to start before the window reads how its video is doing, for a problem report. */
+    static final long CHECK_MS = 8000;
+    private static final int MAX_CHECK_CHARS = 80;
+    /** The last such reading, "Facebook: 400x225, 3 s in, ready 4, 80 frames, 0 dropped", or empty. */
+    private static volatile String lastCheck = "";
     static final int FADE_ANIMATION_MS = 220;
 
     /** YouTube's own player states. Anything else means it isn't playing and isn't finished. */
@@ -277,12 +282,12 @@ final class LinkPlayerSheet {
 
     /**
      * Whether a load that failed is the page the window is showing, rather than one of the scripts, pictures, logging
-     * calls and stream pieces it fetches for itself (#246). That's the main frame, or for YouTube, whose page is Hush's
-     * own wrapper, the embed frame the wrapper holds.
+     * calls and stream pieces it fetches for itself (#246). That's the main frame, or for YouTube and Facebook, whose
+     * page is Hush's own wrapper, the embed frame the wrapper holds.
      */
     boolean isThePage(Uri target, boolean mainFrame) {
         if (mainFrame) return true;
-        if (!embed.ownControls || target == null) return false;
+        if (!embed.framed || target == null) return false;
         Uri page = Uri.parse(onFallback && embed.fallbackPage != null ? embed.fallbackPage : embed.page);
         return onEmbedHost(target) && TextUtils.equals(page.getPath(), target.getPath());
     }
@@ -361,7 +366,56 @@ final class LinkPlayerSheet {
         loads++;
         sizeStage();
         if (embed.ownControls) frame.loadDataWithBaseURL(currentHost(), youtubeDocument(page), "text/html", "utf-8", null);
-        else frame.loadUrl(page);
+        else if (embed.framed) {
+            frame.loadDataWithBaseURL(currentHost(), frameDocument(page), "text/html", "utf-8", null);
+            handler.postDelayed(this::checkVideo, CHECK_MS);
+        } else frame.loadUrl(page);
+    }
+
+    /**
+     * Reads how the framed embed's video is doing. Facebook's played with sound over a black box on a phone it showed a
+     * picture on here (#246), so the next report says whether its frames were decoded and not drawn, or never decoded.
+     */
+    private void checkVideo() {
+        if (closed || frame == null) return;
+        frame.evaluateJavascript("hushVideo()", this::onVideoCheck);
+    }
+
+    /** Keeps the reading with only letters, digits, spaces, commas and dots, since the page wrote it. */
+    void onVideoCheck(String reading) {
+        String seen = reading == null ? "" : reading.replaceAll("[^0-9A-Za-z ,.]", "").trim();
+        if (seen.isEmpty() || seen.equals("null")) return;
+        String line = embed.platform + ": " + seen;
+        lastCheck = line.length() > MAX_CHECK_CHARS ? line.substring(0, MAX_CHECK_CHARS) : line;
+    }
+
+    /** The last reading of a framed embed's video for a problem report, or empty when none was read. */
+    static String reportLine() {
+        return lastCheck;
+    }
+
+    static void forgetCheck() {
+        lastCheck = "";
+    }
+
+    /**
+     * A black page of Hush's own holding [page] in a frame the full size of the player. The address carries the shared
+     * link, whose quote marks Uri.encode leaves alone, so it goes in escaped. The page shares the embed's site, so its one
+     * script can read the frame's video: its size, how far in it is, and how many of its frames were drawn or dropped.
+     */
+    static String frameDocument(String page) {
+        return "<!doctype html><html><head><meta charset='utf-8'>"
+            + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            + "<style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}"
+            + "iframe{border:0;width:100%;height:100%;display:block}</style></head><body>"
+            + "<iframe id='f' allow='autoplay; encrypted-media; picture-in-picture' allowfullscreen src='"
+            + TextUtils.htmlEncode(page) + "'></iframe>"
+            + "<script>function hushVideo(){try{var d=document.getElementById('f').contentDocument,"
+            + "v=d&&d.querySelector('video');if(!v)return 'no video';"
+            + "var q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality():null;"
+            + "return v.videoWidth+'x'+v.videoHeight+', '+Math.round(v.currentTime)+' s in, ready '+v.readyState"
+            + "+(q?', '+q.totalVideoFrames+' frames, '+q.droppedVideoFrames+' dropped':'');"
+            + "}catch(e){return 'not readable';}}</script></body></html>";
     }
 
     /**

@@ -45,6 +45,9 @@ public final class RamblerAtMentionStripRuntime {
         final boolean isShortcut;
         final String shortcutTrigger;
         final boolean noTrailingSpace;
+        final boolean stripCase;
+        final int stripCaseLeftLen;
+        final int stripCaseRightLen;
 
         NativeMentionTag(String token, boolean emailDomainContext) {
             this(token, emailDomainContext, false, null, emailDomainContext);
@@ -56,11 +59,32 @@ public final class RamblerAtMentionStripRuntime {
                 boolean isShortcut,
                 String shortcutTrigger,
                 boolean noTrailingSpace) {
+            this(token, emailDomainContext, isShortcut, shortcutTrigger, noTrailingSpace,
+                    false, 0, 0);
+        }
+
+        private NativeMentionTag(
+                String token,
+                boolean emailDomainContext,
+                boolean isShortcut,
+                String shortcutTrigger,
+                boolean noTrailingSpace,
+                boolean stripCase,
+                int stripCaseLeftLen,
+                int stripCaseRightLen) {
             this.token = token;
             this.emailDomainContext = emailDomainContext;
             this.isShortcut = isShortcut;
             this.shortcutTrigger = shortcutTrigger;
             this.noTrailingSpace = noTrailingSpace;
+            this.stripCase = stripCase;
+            this.stripCaseLeftLen = stripCaseLeftLen;
+            this.stripCaseRightLen = stripCaseRightLen;
+        }
+
+        /** SwiftKey-style suggestion that rewrites the whole word touching the cursor. */
+        static NativeMentionTag stripCase(String text, int leftLen, int rightLen) {
+            return new NativeMentionTag(text, false, false, null, true, true, leftLen, rightLen);
         }
     }
 
@@ -254,8 +278,9 @@ public final class RamblerAtMentionStripRuntime {
                 return false;
             }
             CharSequence before = ic.getTextBeforeCursor(TEXT_LOOKBACK, 0);
+            CharSequence after = ic.getTextAfterCursor(TEXT_LOOKBACK, 0);
             int limit = Math.max(3, Math.min(maxCount > 0 ? maxCount : MAX_CANDIDATES, MAX_CANDIDATES));
-            ResolvedCandidates resolved = resolveCandidates(service, before, limit);
+            ResolvedCandidates resolved = resolveCandidates(service, before, after, limit);
             if (resolved == null || resolved.specs.isEmpty()) {
                 synchronized (LOCK) {
                     nativeSuggestionsActive = false;
@@ -352,6 +377,12 @@ public final class RamblerAtMentionStripRuntime {
     private static void handleNativeSelect(InputMethodService service, NativeMentionTag tag) {
         try {
             InputConnection ic = service.getCurrentInputConnection();
+            if (tag.stripCase) {
+                commitStripCase(ic, tag);
+                // SwiftKey clears Shift once its suggestion is applied.
+                RamblerSwiftKeyStripCase.setShiftCaseMode(service, RamblerSwiftKeyStripCase.CASE_NONE);
+                return;
+            }
             if (ic != null) {
                 CharSequence beforeCursor = ic.getTextBeforeCursor(TEXT_LOOKBACK, 0);
                 int deleteCount = -1;
@@ -393,8 +424,27 @@ public final class RamblerAtMentionStripRuntime {
         }
     }
 
+    /** Applies a SwiftKey-style re-cased word: only the tapped suggestion changes the text. */
+    private static void commitStripCase(InputConnection ic, NativeMentionTag tag) {
+        if (ic == null) {
+            return;
+        }
+        ic.beginBatchEdit();
+        try {
+            if (tag.stripCaseRightLen > 0) {
+                ic.deleteSurroundingText(0, tag.stripCaseRightLen);
+            }
+            if (tag.stripCaseLeftLen > 0) {
+                ic.deleteSurroundingText(tag.stripCaseLeftLen, 0);
+            }
+            ic.commitText(tag.token, 1);
+        } finally {
+            ic.endBatchEdit();
+        }
+    }
+
     private static void handleNativeDelete(InputMethodService service, NativeMentionTag tag) {
-        if (tag.isShortcut) {
+        if (tag.isShortcut || tag.stripCase) {
             return;
         }
         if (RamblerAtMentionStore.forgetToken(service, tag.token)) {
@@ -488,8 +538,9 @@ public final class RamblerAtMentionStripRuntime {
                 }
             }
 
-            // 2. Resolve SwiftKey text-expansion shortcuts + personalized @/email/digit candidates.
-            ResolvedCandidates resolved = resolveCandidates(service, beforeStr, MAX_CANDIDATES);
+            // 2. Resolve SwiftKey strip-casing, text-expansion shortcuts, @/email/digit candidates.
+            ResolvedCandidates resolved = resolveCandidates(
+                    service, beforeStr, ic.getTextAfterCursor(TEXT_LOOKBACK, 0), MAX_CANDIDATES);
             if (resolved == null || resolved.specs.isEmpty()) {
                 boolean wasShowing;
                 synchronized (LOCK) {
@@ -524,7 +575,8 @@ public final class RamblerAtMentionStripRuntime {
             return false;
         }
         CharSequence before = ic.getTextBeforeCursor(TEXT_LOOKBACK, 0);
-        ResolvedCandidates resolved = resolveCandidates(service, before, 1);
+        ResolvedCandidates resolved = resolveCandidates(
+                service, before, ic.getTextAfterCursor(TEXT_LOOKBACK, 0), 1);
         return resolved != null && !resolved.specs.isEmpty();
     }
 
@@ -542,10 +594,42 @@ public final class RamblerAtMentionStripRuntime {
                 || cls == android.text.InputType.TYPE_CLASS_PHONE;
     }
 
+    /** Called by SwiftKey Mode when the mirrored Shift state changes; forces a strip refresh. */
+    public static void refreshForStripCaseChange(InputMethodService service) {
+        if (service == null || !RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS) {
+            return;
+        }
+        postToMain(() -> {
+            synchronized (LOCK) {
+                lastNativeRenderKey = null;
+            }
+            triggerNativeStripUpdate(service, true);
+        });
+    }
+
     private static ResolvedCandidates resolveCandidates(
-            Context context, CharSequence beforeCursor, int limit) {
+            Context context, CharSequence beforeCursor, CharSequence afterCursor, int limit) {
         if (context == null || beforeCursor == null || beforeCursor.length() == 0 || limit <= 0) {
             return null;
+        }
+        // 0. SwiftKey-style strip re-casing wins while Shift is active.
+        List<String> caseCandidates =
+                RamblerSwiftKeyStripCase.buildCaseCandidates(beforeCursor, afterCursor, limit);
+        if (caseCandidates != null && !caseCandidates.isEmpty()) {
+            List<CandidateSpec> caseSpecs = new ArrayList<CandidateSpec>(caseCandidates.size());
+            StringBuilder caseKey = new StringBuilder("case|")
+                    .append(RamblerSwiftKeyStripCase.currentShiftCaseMode());
+            int[] lengths = RamblerSwiftKeyStripCase.touchingWordLengths(beforeCursor, afterCursor);
+            int leftLen = lengths == null ? 0 : lengths[0];
+            int rightLen = lengths == null ? 0 : lengths[1];
+            for (String text : caseCandidates) {
+                caseSpecs.add(new CandidateSpec(
+                        text,
+                        NativeMentionTag.stripCase(text, leftLen, rightLen),
+                        false));
+                caseKey.append('|').append(text);
+            }
+            return new ResolvedCandidates(caseKey.toString(), 0, caseSpecs);
         }
         // 1. SwiftKey Mode custom text-expansion shortcuts take top priority on trigger match.
         RamblerSwiftKeyShortcutsStore.ActiveMatch shortcutMatch =

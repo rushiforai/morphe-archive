@@ -1,4 +1,4 @@
-# Facer Watch Faces
+    # Facer Watch Faces
 
 Patches for **Facer Watch Faces** (`com.jeremysteckling.facerrel`), version `7.0.82`:
 - Phone: `7.0.82_11172253_mobile_receiver.phone` (`11172253`), APKM from APKMirror
@@ -18,11 +18,10 @@ Every patch is on by default. Morphe Manager groups them by category. `Premium u
 | Home | Hide storefront pill icons | Phone | Removes icons from Home storefront filter pills. |
 | Home | Hide welcome card | Phone | Removes the "Welcome to Facer" promo card on Home. |
 | Layout | Hide Looks like tip | Phone | Removes the "See a Look you like?" onboarding banner from the Looks tab. |
-| Premium | Premium unlock | Phone | Unlocks Facer Premium, Facer Plus, and removes ads. |
-| Privacy | Disable analytics | Phone | Turns off Firebase Analytics, Crashlytics, Performance and Sessions, plus AppsFlyer. |
+| Premium | Premium unlock | Phone, Watch | Unlocks Facer Premium, Facer Plus, and removes ads. |
+| Privacy | Disable analytics | Phone, Watch | Turns off Firebase Analytics, Crashlytics, Performance and Sessions, plus AppsFlyer. |
 | Theme | Dark mode | Phone | Follows the system dark theme across XML and Compose screens, including shimmers, headers, toolbars, Explore, Collection Detail, Watchbox, Settings, and Onboarding. |
-| Wear OS | Disable analytics (Wear OS) | Watch | Turns off Firebase Analytics, Crashlytics, Performance and Sessions, plus AppsFlyer on the Wear OS companion app. |
-| Wear OS | Premium unlock (Wear OS) | Watch | Unlocks Facer Premium and Facer Plus on the Wear OS companion app. |
+| Theme | Themed icon | Phone | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
 ## Wear OS companion note
 
@@ -52,7 +51,7 @@ With [morphe-desktop](https://github.com/MorpheApp/morphe-cli/releases) (needs J
 
 ```bash
 java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp --keystore ~/.morphe/morphe-manager.keystore -o facer-patched.apk <Facer phone APKM>
-java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp --exclusive -e "Premium unlock (Wear OS)" -e "Disable analytics (Wear OS)" --keystore ~/.morphe/morphe-manager.keystore -o facer-watch-patched.apk <Facer watch APKM>
+java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp --exclusive -e "Premium unlock" -e "Disable analytics" --keystore ~/.morphe/morphe-manager.keystore -o facer-watch-patched.apk <Facer watch APKM>
 ```
 
 ## Getting the APK

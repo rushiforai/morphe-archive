@@ -5,6 +5,7 @@
     <string name="cap_api_config" formatted="false">"API 設定"</string>
     <string name="cap_api_key" formatted="false">"API キー"</string>
     <string name="cap_api_test_ok" formatted="false">"API 利用可能: %s"</string>
+    <string name="cap_api_test_reasoning" formatted="false">"モデルまたは API は引き続き思考モードを使用しています。応答時間や費用が増える場合があります。"</string>
     <string name="cap_cache_diagnostics" formatted="false">"キャッシュと診断"</string>
     <string name="cap_cancel" formatted="false">"キャンセル"</string>
     <string name="cap_caption_translating" formatted="false">"翻訳中…"</string>

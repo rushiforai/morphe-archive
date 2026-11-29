@@ -407,6 +407,27 @@ produces comments that are drawn with no picture beside the name, for good, whil
 came with the thread have theirs. That is what made avatars disappear below a "view more", and
 anything else that stands in for one of Sync's requests has to carry what Sync asked for.
 
+**Reddit escapes the text it sends, because Sync never asks for it raw.** No request the app
+makes carries `raw_json=1`, so every string in every answer arrives with `<`, `>` and `&` written
+as `&lt;`, `&gt;` and `&amp;`. Anything of ours that takes a string from the API and puts it
+through an encoder on the way into HTML escapes the ampersand a second time, and the reader is
+shown `(&gt;80%)` where the option said `(>80%)`.
+
+**An apostrophe hides this.** Reddit sends `'` as itself, so it survives one encoding and reads
+correctly while its neighbours do not — a poll whose options read `don't` and `(>80%)` showed the
+first right and the second wrong, which looks like a bug in the encoder rather than in what was
+handed to it. Read the stored `selftext_processed` rather than the screen: `don&#39;t` beside
+`(&amp;gt;80%)` says exactly which of the two was escaped twice.
+
+Take Reddit's escaping off before doing anything else with a string — `&lt;`, `&gt;`, `&quot;`,
+`&#39;`, and `&amp;` **last**, or what the others put back is unescaped twice — and shorten it
+only afterwards, so a cut can never fall in the middle of an entity. `Polls.readable` is the one
+that exists.
+
+Note that the archives do not show this: Arctic Shift hands back the same option as `(>80%)`,
+already unescaped, so a payload read from there looks clean and a payload read from Reddit does
+not. Check against the device, not against the archive.
+
 **Requests are Volley `Request` subclasses**, one per endpoint, named for what they do
 (`OAuthCommentsRequest`, `GrabRedgifRequest`, `ImgurGalleryRequest`). They parse with
 `org.json`, and Sync reads raw markdown: `body` and `selftext`, never `body_html`. It has no
@@ -588,6 +609,26 @@ list lands rather than racing a restore) and `g2()` findFirstVisibleItemPosition
 offset and from-end flag. Sync's own `PostsRecyclerView.h2()` already answers
 findFirstVisibleItemPosition across all three of its `Custom*LayoutManager`s.
 
+**"Could not load video" is ExoPlayer's failure with the cause unrecognised, not a diagnosis.**
+`ImageErrors.a(int)` (`Lh8/b;`) maps Sync's error numbers to the words shown in the middle of the
+viewer, and 14 is that one. It is raised in exactly one place: the **last** branch of
+`CustomExoPlayerView$a.onPlayerError`, reached once the cause has been found not to be an
+`EOFException` (20), a `FileDataSourceException` (19), a `DecoderInitializationException`
+(33/34/35/32) or `PlaybackException.errorCode` 0, 1 or 2. So it carries no information about what
+went wrong beyond "the player gave up" — a refusal from the CDN lands here exactly as a malformed
+stream does. The instruction before it hands the cause's `getSimpleName()` to
+`OnErrorListener.b(String)` (`Lsc/a;`), which is the only thing that says which, so that is what
+to read.
+
+Being unable to play a `v.redd.it` post that a browser plays is therefore not evidence of
+anything in this bundle, and has been seen to clear up on its own within the hour — measured
+against the same post, which played on the first try on the emulator with nothing changed.
+`adb logcat` around the tap says whether it was ours: a patched build logs its interceptors by
+name, and a stock failure logs nothing of ours at all. Opening the post is one command, since
+Sync registers the deep link:
+`adb shell am start -a android.intent.action.VIEW -d "<the post url>" -n
+com.laurencedawson.reddit_sync/.ui.activities.IntentActivity`.
+
 **The video viewer's position bar is animated, and the animation is what makes it stall.**
 `ImageViewerFragment.L4()` is the one place the clock and the bar are written, driven by a
 runnable that reposts itself every 30ms and never stops while the viewer is open — Sync's own
@@ -722,6 +763,58 @@ Glide is `Lcom/bumptech/glide/b;` — the package survives, the members do not. 
 `clearMemory` and insists that it *is*. Only the settings that change how a picture is fetched
 count: throwing every picture away because somebody changed whether an address is handed out when
 sharing would cost a reader everything they have for nothing.
+
+**A poll is in the API in full, and casting a vote is not.** `poll_data` sits on the post beside
+everything else — `options` with an `id`, `text` and `vote_count` each, `total_vote_count`,
+`user_selection` and `voting_end_timestamp` in milliseconds — and the whole of Sync holds no such
+string, so a poll arrives as a self post whose `selftext` is usually empty and is drawn as
+nothing. Reading it is therefore the whole of the work. **Voting is not reachable**: PRAW's
+endpoint table, which is the fullest map of the public API there is, carries `api/submit_poll_post`
+for making a poll and `api/vote/` for the arrows beside a post, and nothing whatever for choosing
+an option. That lives on Reddit's private GraphQL, which wants the official app's credentials.
+Do not go looking again.
+
+**Reddit keeps the counts back rather than sending nought.** A running poll answers with no
+`vote_count` key at all until the reader has voted or it has closed, so the absence is the
+signal and a sum of zeroes is not. Measured on the same two posts: a poll closing in three days
+gave no counts, and one that closed in November 2025 gave all six.
+
+**`reddit.com/poll/` is all but the one link shape Sync lets out of the app.** `LinkHelper`
+(`Ly7/b;->c`) keeps exactly two escapes — a `reddit.com/link/…/video/` address and
+`reddit.com/poll/` — and nothing else. It tests for them by name and hands them to `Ly7/a;->W`,
+which opens a Custom Tab — the escape Sync keeps
+for a post it cannot draw, and what Reddit's own `[View Poll](...)` in the body relies on.
+Everything else carrying `reddit.com` is opened as a post *inside* Sync, and that includes
+`sh.reddit.com`, since the test is `contains`.
+
+**`/poll/<id>` is not only for polls.** Reddit answers it with a 301 to `/comments/<id>` whatever
+the post is — checked against two interactive posts that have no poll in them. So it is the way
+to hand a reader *any* post in a browser from inside Sync, and `interactive/InteractivePosts`
+uses it for that. An address that says poll and lands on a game is ugly; a permalink that reopens
+the post the reader is already on is broken. **Do not tidy one into the other.** A link of ours to the thread by permalink therefore
+reopened the post the reader was already on, which on a device is indistinguishable from a tap
+that did nothing — measured, and the reason the poll block links the way Reddit does rather than
+the way the fallback text for an interactive post does.
+
+**The body is built three times over in `PostParserHelper.a`,** once per kind of post it knows,
+each as the pair `const-string "selftext_processed"` then `ContentValues.put`. The method runs to
+4835 instructions across 37 registers and reuses them freely, so the only safe place to read
+either the values or the body is off that `put` itself. `_id` is written at instruction 22, from
+the JSON's `id`, so it is there to key on by the time any body is stored — which is what makes a
+poll recorded at the top of the method findable at the bottom, and survives the method calling
+*itself* for a crosspost.
+
+**A call written against `pN` is refused where one against `vN` is not.** `addInstructions(0,
+"invoke-static { p2 }, ...")` on that method died as `NoSuchElementException: Collection is empty`
+from `InlineSmaliCompiler.compile`, the same failure the array note below describes, in a method
+that takes no array. Anchoring on the instruction that reads the value into a `v` register and
+using that register works. Prefer it anyway: it proves what the register holds.
+
+**`adb install -r` can answer nothing and change nothing.** A reinstall over a running app printed
+`Performing Streamed Install` with no `Success`, exited zero, and left the old APK in place — and
+two rounds were then spent "fixing" text that was never on the device. `pm path` even reported the
+same directory. Compare `md5sum` of the built APK against the installed one before believing a
+measurement; the path changes on a real reinstall.
 
 **Note that `android:dependency` is not an answer here.** It only keys off a checkbox, so a row
 that should follow a list preference's value has to be turned on and off in code.
@@ -1205,6 +1298,90 @@ characters came off the wire. Wait it out rather than looking for a patch to bla
   a burst, which is a shared key being busy, not a retired one.
 - `raw.githubusercontent.com/laurencedawson/reddit-sync-development`, `api.streamable.com`,
   `reddit.statuspage.io`, `syncapps.io`, `api.redgifs.com` itself — all answering.
+
+## Frameworks this bundle provides
+
+Reusable machinery that already exists here. Prefer adding to one of these over building a
+parallel way of doing the same thing.
+
+| Framework | What it gives you | Where |
+| --- | --- | --- |
+| `interceptHttpRequests` | Every Reddit API request and response, as okhttp interceptors, one per patch and each gated on its own `isPatchIncluded` | `http/`, `extensions/.../http/` |
+| `richContent` | Anything **drawn** inside the body of a post or a comment | `ui/rich/`, `extensions/.../ui/rich/` |
+| `SyncUpSettings` / `SettingsRows` | Settings of our own, kept out of Sync's own files so they never travel in a backup | `settings/` |
+| `PickAFile` | The system document picker, answered through `ComponentActivity.onActivityResult` | `extensions/.../api/` |
+
+### Drawing into a post or a comment: `richContent`
+
+**Use this instead of injecting a view.** Sync has no slot for a widget: a body is drawn by one
+text view out of one builder, and the converter understands a fixed set of HTML tags — `a b big
+blockquote br cite code del div em hr i img li ol p s small strong sub sup tt u ul` — with no tag
+of our own and no colour attribute anywhere. Putting a real view in instead means the feed's
+recycled rows, **one layout per Sync view type** (`holder_simple`, `holder_card_*`,
+`holder_small_card_thumbnail_left`/`_right`, `holder_smaller_cards`, `holder_post_comment_*` …),
+and the comments screen besides. That was measured before the poll bars were written and judged
+not worth it for something cosmetic.
+
+How it works: a patch writes a marker into the HTML it is already building, from
+`RichContent.open(kind, payload)` and `RichContent.close()`. They are private-use characters, so
+no real post can hold them, and they are valid XML, which matters because the converter is a SAX
+parse that would refuse a control character. `RichContent.decorate` then runs the moment the
+parse has filled the builder and lays the kind's span over whatever the markers enclosed.
+
+Three things about it that are not guessable:
+
+- **The hook is the parse, not the builder's own finishing method.** `Loc/c;->d()` looks like the
+  obvious place and is wrong: it is reached for a title, a flair and every comment, and **never
+  for a post's body**, because the view is handed the builder itself rather than the text built
+  out of it. Hooking it produces a diagnostic that fires dozens of times while the one body that
+  matters sails past untouched. `Lnc/c;->a(Loc/c; Lnc/a; String)` — `SyncHtmlParser` — is the one
+  place everything goes through.
+- **A marker is covered over, not cut out.** The builder can set a span over a run but has no way
+  to remove one, so each marker keeps its characters and is covered by a `ReplacementSpan` of
+  zero width that draws nothing. An unknown kind is covered the same way, so a body cached by a
+  build that had a drawer and read by one that does not still reads as a post rather than as a
+  row of empty boxes.
+- **`LineBackgroundSpan`, not `ReplacementSpan`, for anything that should reach the edge.** A
+  replacement is asked how wide it is while the text is being measured, before anything knows how
+  wide the view will be, so it can only guess. A line background is handed the line's `left` and
+  `right` as it draws, so it is exactly as wide as the text column on any view, layout, screen or
+  fold — at the cost of drawing *behind* the line, which is why a bar's own line carries nothing
+  but a zero-width space and everything seen is drawn rather than written.
+
+Adding a kind is a `Drawer` plus one line in `RichContent`'s registry; the patch that writes the
+marker needs no bytecode of its own beyond `dependsOn(richContent)`. Two exist, both deliberately
+general rather than poll-shaped:
+
+| Kind | Payload | Draws |
+| --- | --- | --- |
+| `bar` | `share,chosen,label` | A proportional bar across the line, the label against its right-hand end, and where it is the reader's own a hard fill, a ring and a tick |
+| `right` | the words | Those words against the right-hand end of the line they are written on |
+| `swap` | the words, or nothing | Nothing. It is the seam between the two forms: wrapping words with an empty payload draws them and leaves them out of the plain form, and wrapping a zero-width space with words draws nothing and puts those words into the plain form alone |
+
+`right` exists because **a text view lays out one line left to right and no span moves part of a
+line to the other end** — setting the paragraph's alignment takes everything in front of it along
+too. Drawing is the only way to have one line read from both ends, which is what a heading like
+`Poll · 209 votes … closed Nov 11, 2025` wants.
+
+**A `Drawer` answers twice: `spanFor` for what is drawn, and `plain` for where nothing can be.**
+Sync keeps a shortened plain-text copy of every body for the row under a feed —
+`selftext_processed_preview`, made in `PostParserHelper` by stripping the tags out of the built
+HTML — and that copy is drawn **without ever being parsed again**, so nothing can be drawn into
+it and a marker left in it is shown to the reader exactly as written. A feed of polls came out as
+`Poll · 114 votes冇right灌closes in 7 days鉮浼`. `richContent` therefore hooks that column as well
+and substitutes each drawer's `plain`, so the preview reads `Poll · 114 votes · closes in 7
+days`. **Any new place a body is turned into plain text needs the same treatment.**
+
+`plain` replaces the marker **and what it enclosed**, because what is drawn is not always what
+should be read. A feed row has three lines and no room for a bar, so a poll that drew six named
+bars was showing the heading and then one option's words sitting alone underneath, which reads as
+something gone wrong rather than as a poll. The options are now wrapped in `swap` so they are
+drawn and not read, and a `swap` carrying the choices run together — `rice · bread · chicken ·
+other` — is drawn as nothing and read as the row's second line. **Treat the two forms as separate
+writing**, not as one with bits taken out.
+
+**Anything written into a payload is written into HTML.** A bare `<` opens a tag and the SAX
+parse swallows everything after it: a `<1%` label ate the two options following it. Escape it.
 
 ## Patcher version
 

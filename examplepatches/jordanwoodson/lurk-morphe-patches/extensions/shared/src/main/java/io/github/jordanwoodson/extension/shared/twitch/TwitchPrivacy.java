@@ -13,6 +13,15 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
 /** Local presentation decisions; never writes or submits the user's consent. */
 @SuppressWarnings("unused")
 public final class TwitchPrivacy {
+    /**
+     * Injection point: the signed-in tests of the intent router and of the main screen's navigation controller,
+     * which decide between the main screen and the Log In screen. With Watch without signing in on, a signed-out
+     * launch opens the main screen too, in Twitch's own signed-out mode.
+     */
+    public static boolean opensMainScreen(boolean signedIn) {
+        return signedIn || Settings.isEnabled("watch_without_login");
+    }
+
     private static boolean initialized;
 
     private TwitchPrivacy() { }

@@ -62,7 +62,7 @@ public class CaptionUiGeometryFixture {
     AiCaptionConfig.saveCaptionSizeTier(a, 2);
     CaptionActions.install(new app.yydarlinker.caption.contracts.CaptionContracts.CaptionPort(){
       public void command(app.yydarlinker.caption.contracts.CaptionContracts.Action action,String value){}public boolean active(){return false;}public boolean ownsNativeTrack(){return false;}public String restoreTarget(String u){return u;}public String videoId(){return "fixture";}public void playback(long t){}
-    },new CaptionActions.SettingsServices(){public String testApi(){return "fixture";}public java.util.List<String> models(String endpoint){return java.util.Collections.emptyList();}
+    },new CaptionActions.SettingsServices(){public CaptionActions.ApiTestResult testApi(){return new CaptionActions.ApiTestResult("fixture", false);}public java.util.List<String> models(String endpoint){return java.util.Collections.emptyList();}
       public java.util.List<CaptionDisplayPage> displayPages(String body,long start,long end,CaptionPresentationBudget geometry,CaptionRenderSpec spec){return TranslationPresentation.pages(body,start,end,geometry,spec);}
     });
     CaptionOverlay.resetPresentationDedupForTests();

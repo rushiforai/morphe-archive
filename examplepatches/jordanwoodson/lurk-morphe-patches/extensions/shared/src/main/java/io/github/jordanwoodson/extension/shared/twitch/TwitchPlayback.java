@@ -53,6 +53,20 @@ public final class TwitchPlayback {
         return quality == null ? original : quality;
     }
 
+    /**
+     * Injection point: the string getter of Twitch's preference files, which every read of a content type's saved
+     * quality goes through with Twitch's fallback ("video_quality" + _live, _vod or _clip). Only those keys'
+     * fallback is replaced; every other key, in any preference file, keeps its own.
+     */
+    public static String qualityPreferenceFallback(String key, String fallback) {
+        if (key == null || !key.startsWith(QUALITY_KEY)) return fallback;
+        String suffix = key.substring(QUALITY_KEY.length());
+        if (!"_live".equals(suffix) && !"_vod".equals(suffix) && !"_clip".equals(suffix)) return fallback;
+        return qualityPreferenceDefault(fallback, suffix);
+    }
+
+    private static final String QUALITY_KEY = "video_quality";
+
     public static String qualityPreferenceDefault(String original, String suffix) {
         String quality = selectedQuality();
         if (quality == null) return original;

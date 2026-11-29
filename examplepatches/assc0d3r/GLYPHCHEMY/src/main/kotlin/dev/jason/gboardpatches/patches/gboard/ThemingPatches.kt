@@ -36,7 +36,8 @@ import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
  */
 @Suppress("unused")
 val gboardRoundedKeyboardPanelPatch = resourcePatch(
-    name = "Rounded Keyboard Panel",
+    // Not offered on 18.8.1: it does not apply to this build. The code stays for a later port.
+    name = null,
     description = "Customize which corners of the keyboard panel are rounded, and set the top and " +
         "bottom radii separately. Applies to whichever theme is active.",
     default = true,

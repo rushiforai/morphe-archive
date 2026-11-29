@@ -117,7 +117,7 @@ LOADING['android/os/SystemClock.java'] = '''package android.os; public class Sys
   public static long elapsedRealtime(){return java.lang.System.nanoTime()/1000000+offset;}}'''
 
 if __name__ == '__main__':
-    run('TwitchProvidersProbe', ['twitch/TwitchEmotes.java', 'twitch/TwitchThirdParty.java', 'twitch/TwitchImageCache.java', 'twitch/TwitchContext.java', 'twitch/TwitchEmoteFavorites.java',
+    run('TwitchProvidersProbe', ['twitch/TwitchEmotes.java', 'LurkHttp.java', 'twitch/TwitchThirdParty.java', 'twitch/TwitchImageCache.java', 'twitch/TwitchContext.java', 'twitch/TwitchEmoteFavorites.java',
         'twitch/TwitchBadges.java', 'twitch/TwitchPronouns.java', 'twitch/TwitchSevenTvBadges.java'],
         Path(__file__).with_name('TwitchProvidersProbe.java').read_text(),
         sys.argv[1:] or ['unicode', 'multiline', 'queued-disable', 'badges-disable', 'pronouns-disable', 'rn-dispose', 'rn-native-demand', 'rn-badges-dispose',
@@ -126,7 +126,7 @@ if __name__ == '__main__':
 
     # Issues 97 and 100: FrankerFaceZ's fallback to BetterTTV's copy, services loading independently of each
     # other and of the shared pool, retries after a failure, and cancelled loads stored as nothing.
-    run('TwitchEmoteLoadingProbe', ['twitch/TwitchEmotes.java', 'twitch/TwitchThirdParty.java', 'twitch/TwitchImageCache.java', 'twitch/TwitchContext.java', 'twitch/TwitchEmoteFavorites.java',
+    run('TwitchEmoteLoadingProbe', ['twitch/TwitchEmotes.java', 'LurkHttp.java', 'twitch/TwitchThirdParty.java', 'twitch/TwitchImageCache.java', 'twitch/TwitchContext.java', 'twitch/TwitchEmoteFavorites.java',
         'twitch/TwitchBadges.java', 'twitch/TwitchPronouns.java', 'twitch/TwitchSevenTvBadges.java'],
         Path(__file__).with_name('TwitchEmoteLoadingProbe.java').read_text(),
         ['ffz-fallback', 'independent', 'retry', 'cancelled'], extra=LOADING | JSON_DOUBLE)
@@ -147,7 +147,7 @@ if __name__ == '__main__':
      public boolean hasNext(){return peek()!=JsonToken.END_OBJECT;} public void close(){} }
     '''
     completion['android/graphics/Bitmap.java']=completion['android/graphics/Bitmap.java'].replace('throw new AssertionError("unexpected image rendering");','return new Bitmap();')
-    run('PronounCompletionProbe', ['twitch/TwitchEmotes.java', 'twitch/TwitchThirdParty.java', 'twitch/TwitchImageCache.java', 'twitch/TwitchContext.java', 'twitch/TwitchEmoteFavorites.java',
+    run('PronounCompletionProbe', ['twitch/TwitchEmotes.java', 'LurkHttp.java', 'twitch/TwitchThirdParty.java', 'twitch/TwitchImageCache.java', 'twitch/TwitchContext.java', 'twitch/TwitchEmoteFavorites.java',
         'twitch/TwitchBadges.java', 'twitch/TwitchPronouns.java', 'twitch/TwitchSevenTvBadges.java'],
         Path(__file__).with_name('PronounCompletionProbe.java').read_text(),
         ['user-live','names-live','user-retired','names-retired','user-off','names-off','user-native'],extra=completion | JSON_DOUBLE)

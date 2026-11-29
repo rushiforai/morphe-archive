@@ -157,6 +157,8 @@ public class Settings extends BaseSettings {
             "amoled_switch_built_in", FALSE, false, false);
     /** Colors of Hushfeed's settings and its own pop-ups: TikTok's mode, or always dark or light (#434). */
     public static final StringSetting SETTINGS_THEME = new StringSetting("settings_theme", "tiktok");
+    /** Moving colors on the row titles here and your own profile name: off, gradient or rainbow (#549). */
+    public static final StringSetting ANIMATED_TEXT = new StringSetting("animated_text", "off");
     /** The language of Hushfeed's settings and messages: TikTok's, or one picked under Hushfeed language (#431). */
     public static final StringSetting HUSHFEED_LANGUAGE = new StringSetting(L10n.PICK_KEY, "tiktok");
     /** Hushfeed's notices (a finished save, a block's Undo) under the status bar, not above the tab bar (#545). */
@@ -269,6 +271,22 @@ public class Settings extends BaseSettings {
     /** Delete on the picking bar while every picked post is your own, to delete them in one run (#487). */
     public static final BooleanSetting DELETE_PICKED_POSTS = new BooleanSetting("delete_picked_posts", FALSE, false,
             Setting.parent(PICK_GRID_VIDEOS));
+    /** Save whole profile in a profile's share sheet: picture, cover, details and posts in one folder (#549). */
+    public static final BooleanSetting SAVE_WHOLE_PROFILE = new BooleanSetting("save_whole_profile", FALSE);
+    /** How many posts a whole profile save takes from the top of the grid; 0 saves the profile only. */
+    public static final IntegerSetting WHOLE_PROFILE_POSTS = new IntegerSetting("whole_profile_posts", 50, false,
+            Setting.parent(SAVE_WHOLE_PROFILE)).withRange(0, 500);
+    /** The posts' quality in a whole profile save, or "same" for Video download quality. */
+    public static final StringSetting WHOLE_PROFILE_QUALITY = new StringSetting("whole_profile_quality", "same", false,
+            Setting.parent(SAVE_WHOLE_PROFILE));
+    /** An Export button on someone's Followers and Following lists, saving the accounts loaded (#549). */
+    public static final BooleanSetting FOLLOW_LIST_EXPORT_BUTTON = new BooleanSetting("follow_list_export_button", FALSE);
+    /** How many accounts a list export loads before it saves; 0 saves only the ones already loaded. */
+    public static final IntegerSetting FOLLOW_LIST_EXPORT_COUNT = new IntegerSetting("follow_list_export_count", 500, false,
+            Setting.parent(FOLLOW_LIST_EXPORT_BUTTON)).withRange(0, 2000);
+    /** The list export's file type: "csv" or "json". */
+    public static final StringSetting FOLLOW_LIST_EXPORT_FORMAT = new StringSetting("follow_list_export_format", "csv", false,
+            Setting.parent(FOLLOW_LIST_EXPORT_BUTTON));
     /**
      * Each quarter of the video runs its own double tap choice (#232). The plain Double tap
      * choice then only covers a tap the window can't place.
@@ -284,6 +302,23 @@ public class Settings extends BaseSettings {
             "default", false, Setting.parent(DOUBLE_TAP_SPLIT_ZONES));
     public static final StringSetting DOUBLE_TAP_BOTTOM_RIGHT_ACTION = new StringSetting("double_tap_bottom_right_action",
             "default", false, Setting.parent(DOUBLE_TAP_SPLIT_ZONES));
+    /**
+     * How far a Seek back / forward double tap jumps (#555). It means something only while a double
+     * tap in use is set to it: the plain choice, or a corner's with Double tap by corner on.
+     */
+    public static final IntegerSetting DOUBLE_TAP_SEEK_SECONDS = new IntegerSetting("double_tap_seek_seconds", 10,
+            false, new Setting.Availability() {
+                @Override
+                public boolean isAvailable() {
+                    if (!DOUBLE_TAP_SPLIT_ZONES.savedValue()) {
+                        return GestureActions.SEEK.equals(DOUBLE_TAP_ACTION.savedValue());
+                    }
+                    return GestureActions.SEEK.equals(DOUBLE_TAP_TOP_LEFT_ACTION.savedValue())
+                            || GestureActions.SEEK.equals(DOUBLE_TAP_TOP_RIGHT_ACTION.savedValue())
+                            || GestureActions.SEEK.equals(DOUBLE_TAP_BOTTOM_LEFT_ACTION.savedValue())
+                            || GestureActions.SEEK.equals(DOUBLE_TAP_BOTTOM_RIGHT_ACTION.savedValue());
+                }
+            }).withRange(1, 60);
     /** What settings search was last used for, newest first, as a JSON array. Kept out of backups. */
     public static final StringSetting RECENT_SETTINGS_SEARCHES =
             new StringSetting("recent_settings_searches", "[]", false, false);
@@ -1468,6 +1503,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting GLASS_TAB_LENS = new BooleanSetting("glass_tab_lens", FALSE);
     /**
+     * Draws TikTok's comment sheet, its TUX sheets (the share sheet, a video's long-press menu and
+     * the rest), the profile's side menu and Hushfeed's own dialogs as glass (#549): a see-through
+     * tint of each one's own color at Glass opacity, Pill corners' radius and the bar's thin rim,
+     * with what's behind blurred on Android 12 and up (GlassSheets). Read as each sheet lays out.
+     */
+    public static final BooleanSetting GLASS_SHEETS = new BooleanSetting("glass_sheets", FALSE);
+    /**
      * With Liquid glass look on Android 12 and newer, blurs the strip of video behind the glass
      * pill instead of drawing a frost over it (#231). The strip is read back from the player's
      * surface a few times a second while the pill is on screen. Without a surface to read, the
@@ -1491,10 +1533,11 @@ public class Settings extends BaseSettings {
             "glass_refraction", FALSE, false, Setting.parent(GLASS_VIDEO_BLUR));
     /**
      * With Liquid glass look, how solid the glass's tint is: "clear", "light", "standard" or
-     * "frosted", which scale the tint by a half, three quarters, one and 1.35. Read on each draw.
+     * "frosted", which scale the tint by a half, three quarters, one and 1.35. Glass sheets and
+     * menus follow it too. Read on each draw.
      */
     public static final StringSetting GLASS_OPACITY = new StringSetting(
-            "glass_opacity", "standard", false, Setting.parent(LIQUID_GLASS_BOTTOM_BAR));
+            "glass_opacity", "standard", false, Setting.parentsAny(LIQUID_GLASS_BOTTOM_BAR, GLASS_SHEETS));
     /**
      * With Floating bottom bar, how tall the pill is: "standard" fills the bar but for a hairline
      * under it and stands 4dp above its top, "compact" is 2dp slimmer on each side. The bar keeps
@@ -1504,10 +1547,11 @@ public class Settings extends BaseSettings {
             "glass_bar_height", "standard", false, Setting.parent(FLOATING_BOTTOM_BAR));
     /**
      * With Floating bottom bar, the corners of the pill and the lens: "standard" (12dp and 8dp),
-     * "rounder" (20dp and 14dp) or "round" (half circle ends). Read on each draw.
+     * "rounder" (20dp and 14dp) or "round" (half circle ends). Glass sheets and menus round at
+     * 12dp, 20dp and 28dp. Read on each draw.
      */
     public static final StringSetting GLASS_CORNERS = new StringSetting(
-            "glass_corners", "round", false, Setting.parent(FLOATING_BOTTOM_BAR));
+            "glass_corners", "round", false, Setting.parentsAny(FLOATING_BOTTOM_BAR, GLASS_SHEETS));
     /**
      * With Glass lens on the current tab, a finger slid along the pill carries the lens, and
      * lifting it opens the tab it ended on (GlassTabSlide). Read on each touch.
@@ -2076,10 +2120,42 @@ public class Settings extends BaseSettings {
     // Account-scoped presentation choices stay on this phone, apart from portable settings backups.
     public static final StringSetting LOCAL_PROFILE_COUNT_VALUES =
             new StringSetting("local_profile_count_values", "", true, false);
+    // An Edit on this phone button on someone else's profile: counts, a profile picture and a cover
+    // drawn only on this phone, kept by account ID (#549). The counts stay out of settings backups.
+    public static final BooleanSetting LOCAL_OTHER_PROFILES = new BooleanSetting("local_other_profiles", FALSE);
+    public static final StringSetting LOCAL_OTHER_PROFILE_VALUES =
+            new StringSetting("local_other_profile_values", "", false, false);
     // Long-press a bio to copy it, and copy buttons for a profile's or a video's IDs on the share sheet.
     public static final BooleanSetting COPY_IDS = new BooleanSetting("copy_ids", TRUE);
+    // The share sheet's copy buttons open a small sheet with the value and a Copy button first,
+    // and Account facts opens at the bottom with a Copy button on each line (#549).
+    public static final BooleanSetting COPY_SHEETS =
+            new BooleanSetting("copy_sheets", FALSE, false, Setting.parent(COPY_IDS));
     // An Account facts button on a profile's share sheet, from what TikTok already sent about the account.
     public static final BooleanSetting ACCOUNT_FACTS = new BooleanSetting("account_facts", FALSE);
+    // Each Account facts line in a rounded bar of its own, its name over its value (#549).
+    public static final BooleanSetting ACCOUNT_FACTS_BARS =
+            new BooleanSetting("account_facts_bars", FALSE, false, Setting.parent(ACCOUNT_FACTS));
+    // The Account facts lines left off the sheet, one switch per line or family of lines (#549).
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_JOINED = new BooleanSetting("account_facts_hide_joined", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_REGION = new BooleanSetting("account_facts_hide_region", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_LANGUAGE = new BooleanSetting("account_facts_hide_language", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_GIFTER_LEVEL =
+            new BooleanSetting("account_facts_hide_gifter_level", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_GIFTER_POINTS =
+            new BooleanSetting("account_facts_hide_gifter_points", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_POSTS = new BooleanSetting("account_facts_hide_posts", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_LIKED = new BooleanSetting("account_facts_hide_liked", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_FAVORITES = new BooleanSetting("account_facts_hide_favorites", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_REPOSTS = new BooleanSetting("account_facts_hide_reposts", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_USERNAME_CHANGE =
+            new BooleanSetting("account_facts_hide_username_change", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_NAME_CHANGE =
+            new BooleanSetting("account_facts_hide_name_change", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_PRIVATE = new BooleanSetting("account_facts_hide_private", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_SEC_UID = new BooleanSetting("account_facts_hide_sec_uid", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_PICTURES = new BooleanSetting("account_facts_hide_pictures", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_COVER = new BooleanSetting("account_facts_hide_cover", FALSE);
     // An Account country button on a profile's share sheet that asks TikTok where the account is based (#417).
     public static final BooleanSetting COUNTRY_ON_PROFILES = new BooleanSetting("country_on_profiles", FALSE);
     // @usernames in a profile's bio open those profiles on a tap (#247).

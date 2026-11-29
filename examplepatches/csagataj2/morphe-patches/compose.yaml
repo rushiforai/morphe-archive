@@ -1,0 +1,30 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        UID: ${HOST_UID:-1000}
+        GID: ${HOST_GID:-1000}
+    image: morphe-patches-dev
+    working_dir: /workspace
+    # Host networking is required for adb over Wi-Fi and for the adb server.
+    network_mode: host
+    init: true
+    stdin_open: true
+    tty: true
+    environment:
+      GITHUB_ACTOR: ${GITHUB_ACTOR:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GH_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_REPOSITORY: csagataj2/morphe-patches
+      MORPHE_SIGNING_KEY: ${MORPHE_SIGNING_KEY:-}
+      ANDROID_HOME: /opt/android-sdk
+      ANDROID_SDK_ROOT: /opt/android-sdk
+      MORPHE_DATA_DIR: /home/dev/.local/share/morphe
+    volumes:
+      - .:/workspace
+      - ${HOME}/.gradle:/home/dev/.gradle
+      - ${HOME}/.android:/home/dev/.android
+      - ${HOME}/.local/share/morphe:/home/dev/.local/share/morphe
+      - ${HOME}/.config/gh:/home/dev/.config/gh

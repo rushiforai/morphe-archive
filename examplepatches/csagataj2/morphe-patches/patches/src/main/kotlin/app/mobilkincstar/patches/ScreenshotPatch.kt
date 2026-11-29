@@ -1,11 +1,11 @@
 package app.mobilkincstar.patches
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.mobilkincstar.patches.shared.Constants.COMPATIBILITY_MOBILKINCSTAR
 
 @Suppress("unused")
-val screenshotPatch = bytecodePatch(
+val screenshotPatch = patch(
     name = "Disable Screenshot Protection",
     description = "Allows taking screenshots and screen recording in MobilKincstár.",
     default = true

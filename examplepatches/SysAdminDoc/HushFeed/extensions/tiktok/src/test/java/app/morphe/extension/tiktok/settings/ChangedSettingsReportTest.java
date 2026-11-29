@@ -127,13 +127,14 @@ public class ChangedSettingsReportTest {
         }
 
         assertEquals(new TreeSet<>(List.of(
-                "app_lock_timeout", "bottom_bar_height", "bottom_navigation_tabs", "burn_in_guard", "caption_background",
+                "animated_text", "app_lock_timeout", "bottom_bar_height", "bottom_navigation_tabs", "burn_in_guard", "caption_background",
                 "caption_clear_display_spot",
                 "caption_font_weight", "default_speed", "double_tap_action", "double_tap_bottom_left_action",
                 "double_tap_bottom_right_action", "double_tap_top_left_action", "double_tap_top_right_action",
                 "download_saves_at_once",
                 "download_sound_format", "download_sticker_format", "download_video_codec",
                 "download_video_quality", "feed_navigation_tabs", "feed_text_backdrop", "feed_text_color",
+                "follow_list_export_format",
                 "glass_bar_height", "glass_blur_strength",
                 "glass_corners", "glass_haptic_style", "glass_opacity", "hold_speed", "hold_speed_hud_style", "hushfeed_language",
                 "hold_speed_slide_axis",
@@ -142,7 +143,7 @@ public class ChangedSettingsReportTest {
                 "min_max_likes", "min_max_shares", "min_max_views", "network_proxy_type",
                 "playback_bitrate_limit", "playback_quality", "playback_quality_metered", "profile_grid_sort", "publish_date_grid_spot", "seekbar_time_placement", "settings_theme", "sound_grid_sort", "start_page",
                 "bottom_tab_icon_style", "store_identity_installer", "subtitle_language", "swipe_left_action", "swipe_levels_left", "swipe_levels_right",
-                "touch_target_scale", "video_button_size", "ytdlnis_download_type")), shown);
+                "touch_target_scale", "video_button_size", "whole_profile_quality", "ytdlnis_download_type")), shown);
     }
 
     @Test public void aLongListWraps() {

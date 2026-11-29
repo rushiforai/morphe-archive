@@ -6,6 +6,7 @@ package app.morphe.extension.pinedrama.featurecontrols;
 
 import android.view.View;
 
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.pinedrama.settings.Settings;
 
@@ -35,6 +36,17 @@ public final class FeatureControls {
             default:
                 return touchPoint;
         }
+    }
+
+    /**
+     * Asked first thing by the methods that show the reward task card ("You have completed 10%
+     * of the task...", with its Claim button) and the coin toast over the feed (#13). True makes
+     * them return before anything is drawn. Nothing is claimed or reported.
+     */
+    public static boolean hideRewardPopup(Object popup) {
+        if (popup == null || !Settings.HIDE_HOMEPAGE_COIN.get()) return false;
+        Logger.printDebug(() -> "Hide floating promotions: hid a " + popup.getClass().getSimpleName());
+        return true;
     }
 
     /** Runs after PineDrama has attached and configured its profile rewards icon. */

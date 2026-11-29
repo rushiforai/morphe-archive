@@ -182,11 +182,12 @@ public final class SleepTimerConcurrencyProbe {
             if (boundary.equals("queued-failure")) throw new IllegalStateException("dispatch failed");
         });
         SleepTimer.onPlay(old);
+        // A pause action that throws runs on the app's main thread: the failure stays inside the timer (it is
+        // logged) instead of ending the app, and leaves no dispatch context behind (checked below).
         try {
             fireTimer();
-            if (boundary.equals("queued-failure")) throw new AssertionError("expected dispatch failure");
         } catch (IllegalStateException e) {
-            if (!boundary.equals("queued-failure")) throw e;
+            throw new AssertionError("a failing pause action escaped the timer", e);
         }
         if (boundary.equals("queued-new")) SleepTimer.onPlay(fresh);
         if (boundary.equals("queued-resume")) SleepTimer.onPlay(old);

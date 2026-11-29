@@ -7,7 +7,7 @@ you stop. Rules live in `AGENTS.md`; history lives in git and
 
 ## Status
 
-- `main` (`v32.4.0`) ships Rambler Bangla as a unified
+- `main` (`v32.5.0`) ships Rambler Bangla as a unified
   Morphe Patcher 2.1.0 suite targeting Gboard `18.5.4.993608717-release-arm64-v8a`
   with **60 selectable Morphe patches** and a persistent maintainer-signed
   release APK (`679cfdec...` for in-place upgrades):
@@ -42,6 +42,28 @@ you stop. Rules live in `AGENTS.md`; history lives in git and
   `tests/python/test_docs_homepage.py` fails if it is wrong. Update the number
   whenever a test is added or removed.
 
+### Status: v32.6.1 released
+
+Merged #52 (`76ae0e8`) and published
+[v32.6.1](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.1) with
+`patches-32.6.1.mpp`, the maintainer-key signed
+`RamblerBangla-v32.6.1-gboard-18.5.4-arm64-v8a.apk` and a workflow-generated
+`SHA256SUMS.txt`.
+
+v32.6.1 fixes the light bar being completely blank while Rambler+ listens: `maybeDraw`
+returned `true` (suppressing Gboard's own bar) even when the Hex renderers silently painted
+nothing because `sim.getOpacity() * externalOpacity <= 0.002f`. Renderers now report whether
+they painted and `maybeDraw` forwards that, so an empty frame falls back to Gboard's bar.
+
+Release gotcha also confirmed this round: right after a release is created from a not-yet-existing
+tag, `/releases/download/<tag>/<asset>` returns 404 for a minute or two while GitHub provisions the
+tag. Wait and retry before concluding an asset is broken.
+
+### Next step
+v33.0.0 Offline Voice: sherpa-onnx + Silero VAD embedded in the APK (0 MB models bundled),
+on-demand downloads for NVIDIA Parakeet TDT 0.6B v3 (English/European) and AI4Bharat
+IndicConformer (Bengali), plus a distinct third mic icon on the toolbar for offline mode.
+
 ## Next step
 
 1. Maintain Gboard version bindings as newer Gboard 18.5.4+ releases ship.
@@ -51,6 +73,7 @@ you stop. Rules live in `AGENTS.md`; history lives in git and
 
 ## Session log
 
+- 2026-11-28 (v32.5.0): Reworked **SwiftKey Mode** (`Patches → Keyboard → SwiftKey Mode`) so every toggle is OFF by default (stock Gboard on fresh install); Shift now cycles word case on Gboard's native suggestion strip via `RamblerSwiftKeyStripCase` (tap to apply, double-tap Caps Lock untouched), replacing v32.4.0 in-place cycling and its trigger setting; removed the 1-tap SwiftKey Preset (it only flipped native Gboard settings) and all Gboard-setting mirroring; added on-device `GboardSwiftKeyTypingStats` (password/PIN/incognito fail-closed) and clipboard shortcuts.
 - 2026-11-28 (v32.4.0): Added **SwiftKey Mode** (`Patches → Keyboard → SwiftKey Mode`: in-place Shift-to-Capitalize word at cursor defaulting to Double-tap with Single-tap selectable, smart space trim before punctuation, custom text-expansion shortcuts on Gboard's native strip via `RamblerSwiftKeyShortcutsStore`, and reversible 1-tap SwiftKey Preset with 200 ms long-press); upgraded `RamblerAtMentionStore` + `RamblerAtMentionStripRuntime` for full-email & 1-digit prefix suggestions (`1` → `11name@gmail.com`) with strict OTP/PIN/number/unit guards; phonetically audited all Aksharantar loanwords against CMUdict (`20,609` clean entries, fixing `these→দিজ`, `those→দোজ`, `will→উইল`, `who→হু`, `whose→হুজ`); added generalized trailing-`ো`, full-lexicon single-homophone & missing-hasanta repairs (`পৌষ মাস`, `ফাল্গুন মাস`, `চৈত্র মাস`, `আগের চেয়ে`, `কিবোর্ডে`); and refreshed README/Pages/SVGs/credits.
 - 2026-11-28 (v32.3.0): Added hasanta-tolerant & nasal+sibilant (`নস/নশ→ংস`) conjunct repair to `GboardRamblerBanglaLexicon.skeleton3`, added `টুকু`/`তুকু→টুকু` suffix + `-তেশি/-তেশে/-তেশো → -তেছি/-তেছে/-তেছো` verb endings, expanded `JOIN_PAIRS` (`chchh`, `nt`, `nsh`, etc.), added contextual `এখান → এখন` (preserving `এখান থেকে`/`পর্যন্ত`) + `মনে হচ্ছে`/`পুরোপুরি`/`বাংলাটা` fixes, wired the 25k Banglish table into `GboardRamblerSentenceLang.classify()` for Mixed (`abc → বাংলা`), and added the 20–30s Android install timing note to `RamblerEnhancementsActivity` App updates UI.
 - 2026-11-28 (v32.2.0): Eliminated `GboardRamblerLoanSpell` first-dictation cold-miss (`client → কলিএনত`, `everything → এভেরয়থিং`) via preload in `RamblerTextPipeline.syncActiveGboardKeyboard` + 150ms `READY.await`, added 9 systematic CMUdict repairs + 60+ curated Bangladeshi loanwords (`ক্লায়েন্ট`, `এভরিথিং`, `অ্যান্ড্রয়েড`, `ফ্লুয়েন্সি`, `মাল্টিলিঙ্গুয়াল`, `আপডেটেড`, `ডাউনলোডেড`), enabled Bengali conversion inside English-heavy Mixed (`abc → বাংলা`) clauses in `GboardRamblerSentenceLang`, added lexicon-backed hyphenated case-suffix joining (`কাল-কে → কালকে`, preserving `বাংলা-ইংলিশ`), and added `PackageManager.INSTALL_SCENARIO_FAST` + 256KB staging buffer in `RamblerAutoUpdater` for faster Android 12–16 updates.
@@ -113,3 +136,16 @@ you stop. Rules live in `AGENTS.md`; history lives in git and
 - 2026-11-10: After review on PR #23, fixed the APK URL host parsing in the
   three emulator workflows and added `url_allowlist_selftest.sh` (1 commit).
   Not pushed.
+
+- 2026-11-29 (v32.5.0 build): Fixed `GboardSwiftKeyRuntimeTest` Shift transitions to mirror native Gboard (CASE_TITLE→CASE_NONE on a late second tap, not Caps Lock); strip re-casing now skips emoji/ideographs via `RamblerSwiftKeyStripCase.isRecasable`; `RamblerAtMentionStripRuntime.NativeMentionTag` gained `stripCase` + word-length fields so tapping a re-cased suggestion rewrites only the touched word and then clears Shift. Colab build: 60/60 patches, `patches-32.5.0.mpp` + unsigned APK built, JADX clean for every SwiftKey class.
+- 2026-11-29 (v32.5.0 waveform fix): `RamblerWaveformRuntime` cached reflection handles in one shared slot, so a second light-bar drawable class (Gboard tracking vs final view) could overwrite it with nulls and silently fall back to Gboard's plain bar — now keyed per class in a `ConcurrentHashMap` and never poisoned by a failed lookup. Also emit a build-time warning when no Rambler feature patch is selected (bytecode hooks + settings Activity absent, so Rambler+ shows the stock light bar) and state that rule in the waveform settings summary.
+
+- 2026-11-29 (v32.6.0): Added `GboardMigrationBundle` (one ZIP: `manifest.json` + `patches.json` + `rambler.json` + `gboard-data.zip`, fail-closed on unknown format/newer schema/no-payload) and `GboardMigrationCoordinator` (one-tap export/import on Backup & Restore; Rambler codec reached reflectively across modules). Tests: `GboardMigrationBundleTest`.
+
+- 2026-11-29 (v32.6.1 blank-bar fix): `RamblerWaveformRuntime.maybeDraw` returned `true` (which
+  makes the patcher skip Gboard's own draw) even when the Hex renderers silently painted nothing
+  because `sim.getOpacity() * externalOpacity <= 0.002f`. Both renderers now return a boolean
+  "painted" result that `maybeDraw` forwards, and a near-zero reflected `globalAlpha` is read as
+  "no external fade" instead of a permanently invisible session. Root cause of the S10+ report
+  where the light bar was completely blank in both light and dark mode. Regression test:
+  `zeroExternalAlphaNeverSuppressesGboardsOwnBar`.

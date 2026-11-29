@@ -2748,6 +2748,8 @@ Couldn't open Block for this person.	ไม่สามารถเปิดห�
 this person	บุคคลนี้
 Most viewed on profile Reels	ยอดรับชมสูงสุดใน Reels ของโปรไฟล์
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	แท็บ Reels ของโปรไฟล์จะแสดง Reels ที่มียอดรับชมสูงสุดก่อนแทนรายการใหม่ล่าสุด การปิดใช้งานจะคงลำดับของ Facebook ไว้ โดยจะจัดเรียงเฉพาะ Reels ที่แท็บโหลดมาแล้วเท่านั้น และ Reel ที่ไม่มียอดการดูจะอยู่ต่อจากรายการที่เหลือ
+Sort buttons on profile Reels	ปุ่มเรียงลำดับใน Reels ของโปรไฟล์
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	แท็บ Reels ของโปรไฟล์จะมีปุ่มล่าสุด ยอดนิยม และเก่าสุดของ Facebook เองอยู่เหนือคลิป เปลี่ยนลำดับได้ตรงนั้นเลย Facebook จะเรียง Reels ทั้งหมดของโปรไฟล์ ไม่ใช่แค่ที่โหลดมาแล้ว
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	ไม่มีในบิลด์นี้ ดังนั้นโหมดมืดจะยังคงเป็นสีเทาเข้มของ Facebook ทั้งนี้ Morphe Manager ไม่ได้เลือกแพตช์นี้เป็นค่าเริ่มต้น โปรดเปิดโหมดผู้เชี่ยวชาญใน Manager เลือกแพตช์ %1$s แล้วแพตช์ใหม่อีกครั้ง
 Cast button on reels	ปุ่มแคสต์ใน Reels
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	เพิ่มปุ่มแคสต์ใน Reels ใต้ปุ่มดาวน์โหลด โดยจะส่งต่อ Reel ไปยังแอปแคสต์ที่คุณมี เช่น Web Video Caster ซึ่งจะส่งสัญญาณไปยังทีวีของคุณ
@@ -2853,7 +2855,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	ซ่อนแถบตอบกลับ
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	นำแถบด้านล่างสตอรี่ของคนอื่นออก รวมถึงปุ่มแชร์ซ้ำ ช่องส่งข้อความ และรีแอคชั่นด่วน จะมีผลตั้งแต่สตอรี่ถัดไปที่คุณเปิด
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	นำแถบด้านล่างสตอรี่ของคนอื่นออก รวมถึงปุ่มแชร์ซ้ำ ช่องส่งข้อความ และรีแอคชั่นด่วน การปัดขึ้นก็จะไม่เปิดแผงตอบกลับด้วย จะมีผลตั้งแต่สตอรี่ถัดไปที่คุณเปิด
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	ซ่อนการ์ด "ถัดไป"
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	เริ่มสตอรี่ถัดไปทันทีโดยไม่มีการ์ด "ถัดไป" ที่นับถอยหลังบนสตอรี่แรก มีผลในครั้งถัดไปที่คุณเปิดสตอรี่
@@ -3288,3 +3290,42 @@ The icon Morphe drew when you patched. Another pick shows once you leave Faceboo
 Pick the app icon	เลือกไอคอนแอป
 Hide stories from people	ซ่อนสตอรี่จากบุคคล
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	แสดงเฉพาะสตอรี่ของเพจที่คุณติดตามในถาดสตอรี่ โดยไม่มีสตอรี่ของบุคคล สตอรี่ของคุณเองยังอยู่ จะมีผลเมื่อ Facebook โหลดถาดสตอรี่ในครั้งต่อไป
+Times on the story seek bar	เวลาบนแถบเลื่อนสตอรี่
+With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.	เมื่อเปิด "แถบเลื่อนในสตอรี่" เวลาที่เล่นไปแล้วและความยาวของสตอรี่จะแสดงที่ปลายด้านขวาของแถบ เช่น 0:03 / 0:15
+Hide posts older than	ซ่อนโพสต์ที่เก่ากว่า
+12 hours	12 ชั่วโมง
+1 week	1 สัปดาห์
+Posts stay however old they are.	โพสต์จะยังคงอยู่ไม่ว่าจะเก่าแค่ไหนก็ตาม
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	ซ่อนโพสต์ที่เก่ากว่า %1$s โดยดูจากเวลาที่โพสต์แต่ละรายการ โฆษณายังคงอยู่
+The feed won't hide posts for how old they are.	ฟีดจะไม่ซ่อนโพสต์ตามอายุของโพสต์
+The feed will hide posts older than %1$s.	ฟีดจะซ่อนโพสต์ที่เก่ากว่า %1$s
+Open the full post menu	เปิดเมนูโพสต์แบบเต็ม
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	เมนูจุดสามจุดของโพสต์จะแสดงทุกรายการตั้งแต่แตะครั้งแรก โดยไม่ต้องผ่านขั้นตอนเพิ่มเพื่อไปยังรายการที่เหลือ
+Ask before adding or following from a profile	ถามก่อนเพิ่มเพื่อนหรือติดตามจากโปรไฟล์
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	การแตะ "เพิ่มเพื่อน" "ติดตาม" หรือ "ถูกใจ" ที่ด้านบนของโปรไฟล์หรือเพจจะถามก่อน และจะทำต่อก็ต่อเมื่อคุณแตะ "ดำเนินการต่อ" เท่านั้น
+Send a friend request?	ยืนยันการส่งคำขอเป็นเพื่อน
+Like or unlike this Page?	ยืนยันการถูกใจหรือเลิกถูกใจเพจนี้
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	ซ่อน Meta Verified ในเมนูโปรไฟล์ของคุณ
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	นำ "แสดงว่าโปรไฟล์ของคุณได้รับการยืนยันแล้ว" ซึ่งเป็นข้อเสนอ Meta Verified ออกจากเมนูจุดสามจุดในโปรไฟล์ของคุณเอง
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	ซ่อนโหมดมืออาชีพในเมนูโปรไฟล์ของคุณ
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	นำ "เปิดโหมดมืออาชีพ" ออกจากเมนูจุดสามจุดในโปรไฟล์ของคุณเอง ส่วน "ปิดโหมดมืออาชีพ" ยังอยู่
+Search inside profiles and Pages	ค้นหาภายในโปรไฟล์และเพจ
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	ปุ่มค้นหาที่ด้านบนของโปรไฟล์หรือเพจจะค้นหาเฉพาะในโปรไฟล์หรือเพจนั้น คุณจึงหาโพสต์เก่าๆ ได้โดยไม่ต้องเลื่อน
+Plain emoji in comments	อิโมจิธรรมดาในความคิดเห็น
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	ปุ่มสติกเกอร์ในกล่องแสดงความคิดเห็นจะเปิดอิโมจิธรรมดาแทนสติกเกอร์ของ Facebook การแตะจะพิมพ์อิโมจิลงในความคิดเห็นของคุณ และจะไม่มีอะไรถูกส่งจนกว่าคุณจะแตะส่ง
+Hide stickers in comments	ซ่อนสติกเกอร์ในความคิดเห็น
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	กล่องแสดงความคิดเห็นจะไม่มีปุ่มสติกเกอร์และปุ่มอวตาร และแผงที่ปุ่ม GIF เปิดจะไม่มีสติกเกอร์ การแตะโดยไม่ตั้งใจจึงโพสต์สติกเกอร์ไม่ได้ เมื่อเปิดอิโมจิธรรมดาในความคิดเห็น ปุ่มสติกเกอร์จะยังอยู่และเปิดอิโมจิ
+Facebook was closed. Import the file again.	Facebook ถูกปิดไป โปรดนำเข้าไฟล์อีกครั้ง
+Hide suggested groups in Discover	ซ่อนกลุ่มที่แนะนำในหน้าค้นพบ
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	ปล่อยหน้าค้นพบในแท็บกลุ่มให้ว่าง จะได้ไม่มีกลุ่มที่แนะนำให้แตะโดยไม่ตั้งใจ
+No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	ไม่มีจุดหรือตัวเลขบนแท็บนี้ และข้างลูกศรถัดจากชื่อของคุณที่ด้านบนของเมนู เมนูยังคงแสดงสิ่งใหม่เมื่อคุณเปิด
+Hide Message on profiles	ซ่อน "ข้อความ" ในโปรไฟล์
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	นำปุ่ม "ข้อความ" ออกจากด้านบนของโปรไฟล์และเพจ รวมถึง "ส่งข้อความ" ด้วย จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์
+Hide Add friend on profiles	ซ่อน "เพิ่มเพื่อน" ในโปรไฟล์
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	นำ "เพิ่มเพื่อน" ออกจากด้านบนของโปรไฟล์ของคนที่คุณส่งคำขอเป็นเพื่อนได้ ส่วน "เพื่อน" "ส่งคำขอแล้ว" และ "ตอบกลับ" ยังอยู่ จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์
+Hide Follow on profiles and Pages	ซ่อน "ติดตาม" ในโปรไฟล์และเพจ
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	นำปุ่ม "ติดตาม" ออกจากด้านบนของโปรไฟล์และเพจ รวมถึง "กำลังติดตาม" ด้วย ส่วน "ถูกใจ" ของเพจยังอยู่ จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์

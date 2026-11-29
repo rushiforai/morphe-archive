@@ -2748,6 +2748,8 @@ Couldn't open Block for this person.	Tidak bisa membuka Blokir untuk orang ini.
 this person	orang ini
 Most viewed on profile Reels	Paling banyak dilihat di Reels profil
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	Tab Reels sebuah profil menampilkan reel yang paling banyak dilihat lebih dulu, bukan yang terbaru. Saat mati, urutan Facebook tetap dipakai. Hanya reel yang sudah dimuat tab yang diurutkan, dan reel tanpa jumlah tayangan ada di belakang yang lain.
+Sort buttons on profile Reels	Tombol urutan di Reels profil
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	Tab Reels profil mendapat tombol Terbaru, Populer, dan Terlama milik Facebook sendiri di atas reel-nya, jadi kamu bisa mengubah urutannya di situ. Facebook mengurutkan semua reel profil itu, bukan hanya yang sudah dimuat.
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	Tidak ada di build ini, jadi mode gelap tetap abu-abu gelap bawaan Facebook. Morphe Manager tidak memilihnya secara bawaan. Aktifkan mode Ahli di Manager, pilih tambalan %1$s lalu tambal ulang.
 Cast button on reels	Tombol transmisi di reel
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	Menambahkan tombol transmisi ke reel, di bawah Unduh. Tombol ini menyerahkan reel ke aplikasi transmisi yang kamu punya, seperti Web Video Caster, yang mengirimnya ke TV-mu.
@@ -2853,7 +2855,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	Sembunyikan bilah balasan
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	Menghapus bilah di bagian bawah cerita orang lain, beserta tombol bagikan ulang, kotak Kirim pesan, dan reaksi cepat. Berlaku mulai cerita berikutnya yang kamu buka.
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	Menghapus bilah di bagian bawah cerita orang lain, beserta tombol bagikan ulang, kotak Kirim pesan, dan reaksi cepat. Menggeser ke atas juga tidak lagi membuka panel balasan. Berlaku mulai cerita berikutnya yang kamu buka.
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Sembunyikan kartu Berikutnya
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Langsung memulai cerita berikutnya, tanpa kartu Berikutnya yang menghitung mundur di atas cerita pertama. Berlaku saat berikutnya kamu membuka cerita.
@@ -3288,3 +3290,42 @@ The icon Morphe drew when you patched. Another pick shows once you leave Faceboo
 Pick the app icon	Pilih ikon aplikasi
 Hide stories from people	Sembunyikan cerita dari orang
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	Hanya menampilkan cerita dari Halaman yang kamu ikuti di baris Cerita, tanpa cerita dari orang. Ceritamu sendiri tetap ada. Berlaku saat Facebook memuat baris itu lagi.
+Times on the story seek bar	Waktu di bilah geser cerita
+With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.	Dengan Bilah geser di cerita aktif, waktu yang sudah berjalan dan panjang cerita tampil di ujung kanan bilah, misalnya 0:03 / 0:15.
+Hide posts older than	Sembunyikan postingan yang lebih lama dari
+12 hours	12 jam
+1 week	1 minggu
+Posts stay however old they are.	Postingan tetap tampil berapa pun umurnya.
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	Menyembunyikan postingan yang lebih lama dari %1$s, berdasarkan kapan masing-masing diposting. Iklan tetap tampil.
+The feed won't hide posts for how old they are.	Feed tidak akan menyembunyikan postingan berdasarkan umurnya.
+The feed will hide posts older than %1$s.	Feed akan menyembunyikan postingan yang lebih lama dari %1$s.
+Open the full post menu	Buka menu postingan lengkap
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	Menu titik tiga postingan menampilkan semua itemnya pada ketukan pertama, tanpa langkah tambahan untuk mencapai sisanya.
+Ask before adding or following from a profile	Tanya sebelum menambahkan atau mengikuti dari profil
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	Mengetuk Tambahkan Teman, Ikuti, atau Suka di bagian atas profil atau Halaman akan bertanya dulu, dan hanya Lanjutkan yang meneruskannya.
+Send a friend request?	Kirim permintaan pertemanan?
+Like or unlike this Page?	Suka atau batal suka Halaman ini?
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	Sembunyikan Meta Verified di menu profil Anda
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	Menghapus "Tunjukkan bahwa profil Anda terverifikasi", penawaran Meta Verified, dari menu di balik tiga titik di profil Anda sendiri.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	Sembunyikan mode profesional di menu profil Anda
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	Menghapus "Aktifkan mode profesional" dari menu di balik tiga titik di profil Anda sendiri. "Nonaktifkan mode profesional" tetap ada.
+Search inside profiles and Pages	Cari di dalam profil dan Halaman
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	Tombol pencarian di bagian atas profil atau Halaman hanya mencari di profil atau Halaman itu, jadi kamu bisa menemukan postingan lamanya tanpa menggulir.
+Plain emoji in comments	Emoji biasa di komentar
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	Tombol stiker di kotak komentar membuka emoji biasa sebagai ganti stiker Facebook. Mengetuk emoji akan mengetiknya ke komentarmu, dan tidak ada yang terkirim sampai kamu mengetuk Kirim.
+Hide stickers in comments	Sembunyikan stiker di komentar
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	Kotak komentar tidak lagi menampilkan tombol stiker dan avatar, dan panel yang dibuka tombol GIF tidak berisi stiker, jadi ketukan tak sengaja tidak bisa mengirim stiker. Dengan Emoji biasa di komentar aktif, tombol stiker tetap ada dan membuka emoji.
+Facebook was closed. Import the file again.	Facebook ditutup. Impor file itu lagi.
+Hide suggested groups in Discover	Sembunyikan grup yang disarankan di Temukan
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	Membiarkan halaman Temukan di tab Grup kosong, jadi tidak ada grup yang disarankan yang bisa tersentuh tanpa sengaja.
+No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	Tanpa titik atau angka di tab ini, juga di samping panah dekat namamu di bagian atas Menu. Menu tetap menampilkan yang baru saat kamu membukanya.
+Hide Message on profiles	Sembunyikan Pesan di profil
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	Menghapus tombol Pesan dari bagian atas profil dan Halaman, termasuk Kirim pesan. Berlaku saat kamu membuka profil berikutnya.
+Hide Add friend on profiles	Sembunyikan Tambah teman di profil
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	Menghapus Tambah teman dari bagian atas profil orang yang bisa kamu kirimi permintaan. Teman, Permintaan terkirim, dan Tanggapi tetap ada. Berlaku saat kamu membuka profil berikutnya.
+Hide Follow on profiles and Pages	Sembunyikan Ikuti di profil dan Halaman
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Menghapus tombol Ikuti dari bagian atas profil dan Halaman, termasuk Mengikuti. Suka pada Halaman tetap ada. Berlaku saat kamu membuka profil berikutnya.

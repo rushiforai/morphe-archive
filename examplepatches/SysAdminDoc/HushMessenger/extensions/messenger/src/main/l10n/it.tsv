@@ -327,6 +327,18 @@ home_header_font_help	Solo le parole dell'intestazione usano questo font. Il res
 home_header_font_saved	Font salvato.
 home_header_font_removed	Font rimosso.
 home_header_font_remove_failed	Impossibile rimuovere il font.
+emoji_font	Il tuo font per le emoji
+emoji_font_none	Le emoji usano il set del telefono. Scegli un font di emoji .ttf fino a %1$d MB per usarne uno tuo.
+emoji_font_using	Le emoji usano %1$s.
+emoji_font_missing	La copia di %1$s di HushMessenger non c'è più, quindi le emoji usano il set del telefono. Scegli di nuovo il file.
+emoji_font_choose	Scegli un font per le emoji
+emoji_font_remove	Rimuovi il font delle emoji
+emoji_font_help	Funziona con Usa le emoji di sistema attivo. Messenger lo usa dopo un riavvio. Salva le scelte in un file non include questo font, quindi sceglilo di nuovo dopo un ripristino.
+emoji_font_saved	Font delle emoji salvato.
+emoji_font_removed	Font delle emoji rimosso.
+emoji_font_remove_failed	Impossibile rimuovere il font delle emoji.
+emoji_font_no_emoji	Quel font non ha emoji. Emoji invariate.
+emoji_font_too_large	Il file supera i %1$d MB. Emoji invariate.
 tab_icons_help	Ogni scheda riceve un'icona semplice a contorno, nel colore che Messenger usa già. Scegli un'immagine per una scheda qualsiasi per metterci la tua. Una quadrata con lo sfondo trasparente rende al meglio. Le immagini possono arrivare a %1$d MB.
 tab_icons_choose	Scegli
 tab_icons_remove	Rimuovi
@@ -475,6 +487,11 @@ pause_help	Sospendi tutte le modifiche disattiva per ora ogni controllo. Le tue 
 account_help	Le tue scelte valgono per ogni account Messenger in questa installazione.
 missing	Manca un controllo?
 missing_help	Selezionalo in Morphe Manager e patcha di nuovo Messenger. Aggiornare solo la fonte delle patch non aggiunge nuovi controlli.
+# context: app_lock, the App tab row that opens Messenger's own App lock page. App lock is Messenger's name for that page and for its row under Privacy and safety, so use Messenger's words for both.
+app_lock	Blocco app
+app_lock_help	Apre la pagina Blocco app di Messenger, così puoi attivare o disattivare il blocco anche quando Privacy e sicurezza non la mostra.
+app_lock_unavailable	La pagina Blocco app di Messenger non è stata trovata in questa versione. Cercala in Privacy e sicurezza nelle impostazioni di Messenger.
+app_lock_failed	Blocco app di Messenger non si è aperto
 log_out	Esci
 log_out_help	Ti disconnette da questo account su questo telefono, come fa l'opzione Esci di Messenger.
 log_out_unavailable	L'opzione Esci di Messenger non è stata trovata in questa build, quindi usa quella nel menu di Messenger.
@@ -588,6 +605,8 @@ tab_settings_show_pending_on	La scheda delle impostazioni compare dopo il riavvi
 tab_settings_show_pending_off	La scheda delle impostazioni sparisce dopo il riavvio di Messenger
 tab_instants_show_pending_on	La scheda Instants compare dopo il riavvio di Messenger
 tab_instants_show_pending_off	La scheda Instants sparisce dopo il riavvio di Messenger
+tab_menu_show_pending_on	La scheda Menu compare dopo il riavvio di Messenger
+tab_menu_show_pending_off	La scheda Menu sparisce dopo il riavvio di Messenger
 tab_notifications_pending_on	La scheda Notifiche sparisce dopo il riavvio di Messenger
 tab_notifications_pending_off	La scheda Notifiche torna dopo il riavvio di Messenger
 tab_stories_pending_on	La scheda Storie sparisce dopo il riavvio di Messenger
@@ -729,6 +748,14 @@ auto_reply_remove	Rimuovi
 auto_reply_add	Aggiungi una risposta
 auto_reply_save	Salva
 auto_reply_groups	Rispondi anche nelle chat di gruppo
+auto_reply_wait_title	Ogni quanto una chat riceve risposta
+auto_reply_wait_0	Ogni messaggio
+auto_reply_wait_1	Una volta al minuto
+auto_reply_wait_5	Una volta ogni 5 minuti
+auto_reply_wait_15	Una volta ogni 15 minuti
+auto_reply_wait_60	Una volta all'ora
+auto_reply_wait_picked	Risposta automatica: %1$s
+auto_reply_wait_help	Ogni risposta finisce con un segno invisibile, quindi un messaggio che lo contiene arriva da un'altra risposta automatica e non riceve mai risposta. Nemmeno un messaggio che arriva entro 2 secondi da una risposta, o che ripete l'ultimo messaggio a cui si è risposto in quella chat. Una chat riceve al massimo 5 risposte al minuto, così due telefoni non possono rispondersi all'infinito.
 auto_reply_full	È il numero massimo di risposte che tiene (%s)
 auto_reply_saved	Risposte salvate: %s
 auto_reply_saved_none	Nessuna risposta salvata: non si risponde a nulla
@@ -882,6 +909,9 @@ profile_menu_items.description	Nasconde le voci che scegli dal menu che compare 
 # context: remove_contact, the Chat menu switch that adds Remove contact to the menu you get by holding a person who isn't a friend
 remove_contact.title	Mostra Rimuovi contatto
 remove_contact.description	Rimette Rimuovi contatto nel menu che compare quando tieni premuto qualcuno in Persone, nei tuoi contatti o nella ricerca, per le persone che non sono tra i tuoi amici. Lo toglie dai tuoi contatti di Messenger senza bloccarlo.
+# context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
+hide_customize.title	Nascondi Personalizza
+hide_customize.description	Toglie il pulsante Personalizza dalla pagina dei dettagli che apri toccando il nome di una chat, nelle chat di gruppo e in quelle con una sola persona.
 facebook.title	Nascondi le scorciatoie di Facebook
 facebook.description	Nasconde i pulsanti di Facebook, le scorciatoie al profilo e alla condivisione, e le sezioni Altro da Meta e Abbonamenti nella scheda Menu. Comodo se usi solo Messenger.
 meta_ai.title	Nascondi Meta AI
@@ -900,6 +930,8 @@ tab_settings_show.title	Mostra la scheda delle impostazioni
 tab_settings_show.description	Mette la scheda delle impostazioni di Messenger alla fine della barra in basso, con la tua immagine sopra, così le impostazioni dell'account sono a un tocco. Riavvia Messenger per vedere la scheda.
 tab_instants_show.title	Mostra la scheda Instants
 tab_instants_show.description	Mette Instants al centro della barra in basso, dove Messenger lo ha su alcuni account. Attiva anche Nascondi il pulsante Instants per togliere il + da Chat. Riavvia Messenger per vedere la scheda.
+tab_menu_show.title	Mostra la scheda Menu
+tab_menu_show.description	Mette la scheda Menu di Messenger nella barra in basso sugli account che ricevono invece il menu laterale. Riavvia Messenger per vedere la scheda.
 tab_badges.title	Nascondi i badge delle schede
 tab_badges.description	Nasconde i pallini rossi e i numeri sulle schede in basso e sul pulsante Facebook in alto. Attiva Mantieni per quelli che vuoi ancora. Riavvia Messenger per vedere la modifica.
 hide_tab_labels.title	Nascondi le etichette delle schede
@@ -940,6 +972,9 @@ business_suggestions.title	Nascondi suggerimenti aziendali
 business_suggestions.description	Nasconde i suggerimenti delle aziende che compaiono mentre scrivi.
 event_prompts.title	Nascondi gli inviti agli eventi
 event_prompts.description	Nasconde gli inviti promozionali agli eventi dentro le chat.
+# context: hide_add_friend, the Conversations switch that hides the Add friend button Messenger puts in the top bar of a chat with someone who isn't a friend. Use Messenger's own label for that button.
+hide_add_friend.title	Nascondi Aggiungi agli amici
+hide_add_friend.description	Toglie il pulsante Aggiungi agli amici dalla barra in alto di una chat con qualcuno che non è tra i tuoi amici. Puoi ancora aggiungerlo dalla pagina dei dettagli della chat.
 typing.title	Nascondi l'indicatore di scrittura
 typing.description	Impedisce a Messenger di mostrare agli altri quando stai scrivendo, anche nelle chat crittografate end-to-end.
 use_system_emoji.title	Usa le emoji di sistema
@@ -949,7 +984,7 @@ disappearing_swipe.description	Scorrere in su in fondo a una chat non attiva pi�
 message_actions.title	Personalizza le azioni dei messaggi
 message_actions.description	Scegli l'ordine delle azioni che ottieni tenendo premuto un messaggio, e nascondi quelle che non usi, separatamente per i messaggi che hai inviato e quelli che hai ricevuto. Le prime compaiono nella riga sotto il messaggio e le altre sotto Altro. Tieni premuto un messaggio una volta e le sue azioni compaiono qui sotto.
 auto_reply.title	Risposta automatica
-auto_reply.description	Risponde a un messaggio con una risposta che scrivi qui sotto quando contiene parole che scegli, o a qualsiasi messaggio se lasci vuote le parole. Le risposte partono tramite la risposta dalla notifica di Messenger, anche nelle chat crittografate, al massimo una volta ogni cinque minuti per chat. Solo chat individuali, a meno che tu consenta i gruppi. Una chat con i messaggi effimeri attivi non riceve da Messenger la risposta dalla notifica, quindi non riceve risposta.
+auto_reply.description	Risponde a un messaggio con una risposta che scrivi qui sotto quando contiene parole che scegli, o a qualsiasi messaggio se lasci vuote le parole. Le risposte partono tramite la risposta dalla notifica di Messenger, anche nelle chat crittografate, una volta ogni cinque minuti per chat, a meno che tu scelga un'altra attesa qui sotto. Solo chat individuali, a meno che tu consenta i gruppi. Una chat con i messaggi effimeri attivi non riceve da Messenger la risposta dalla notifica, quindi non riceve risposta.
 text_style.title	Testo in grassetto e corsivo
 text_style.description	Seleziona le parole che hai scritto e scegli Grassetto o Corsivo nel menu che compare (può essere dietro i tre puntini). Sceglilo di nuovo per annullare. Il grassetto cambia le lettere dalla A alla Z (gli accenti vanno bene) e le cifre. Il corsivo cambia solo le lettere, e gli altri alfabeti restano come sono. Sono lettere Unicode speciali, quindi si vedono su qualsiasi telefono, ma gli screen reader potrebbero leggerle in modo strano.
 quiet_calls.title	Chiamate in arrivo silenziose

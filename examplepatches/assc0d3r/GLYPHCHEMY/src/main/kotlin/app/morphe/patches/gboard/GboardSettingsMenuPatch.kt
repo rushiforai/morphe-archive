@@ -78,7 +78,8 @@ private val gboardSeekBarEnhancementsPatch = bytecodePatch(
 }
 
 val gboardSettingsMenuPatch = resourcePatch(
-    name = "Keyboard Settings",
+    // Not offered on 18.8.1: it does not apply to this build. The code stays for a later port.
+    name = null,
     description = "Adds a settings screen inside Gboard: theme, vibration, clipboard and more.",
     default = true,
 ) {

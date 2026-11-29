@@ -52,6 +52,7 @@ val isolatePassportAccountPatch = patch(
     description = "Требуется для работы. Создаёт собственный тип аккаунта Passport, не мешая работе других приложений Яндекс.",
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
+    category("Обязательные")
 
     execute {
         removeSharedPermissionDeclarations()

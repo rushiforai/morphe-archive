@@ -2,7 +2,7 @@ package app.revanced.patches.kakaotalk.layout.subdevice
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
@@ -11,7 +11,7 @@ import app.revanced.util.smaliReference
 import com.android.tools.smali.dexlib2.iface.Field
 
 @Suppress("unused")
-val showSubDeviceRestrictedMessagesPatch = bytecodePatch(
+val showSubDeviceRestrictedMessagesPatch = patch(
     name = "Show messages restricted to mobile",
     description = "サブデバイスでログイン中にモバイルで開くよう求めるプレースホルダーに置き換えられる、AlimTalk、Leverage、Universalメッセージの内容を表示します。",
 ) {

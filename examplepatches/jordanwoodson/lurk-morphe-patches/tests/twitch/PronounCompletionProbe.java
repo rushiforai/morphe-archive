@@ -19,13 +19,24 @@ public final class PronounCompletionProbe {
  interface Condition {boolean get()throws Exception;}
  static void await(Condition condition,String why)throws Exception{long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(4);while(!condition.get()&&System.nanoTime()<end)Thread.sleep(5);check(condition.get(),why);}
  static void check(boolean value,String why){if(!value)throw new AssertionError(why);}
+
+ /** Answers Lurk's own HTTP requests ({@code LurkHttp.exchange}) from {@code answer}: { status, body } per URL. */
+ interface Canned { Object[] answer(String url) throws Exception; }
+ static void http(Canned canned) throws Exception {
+  Class<?> http = Class.forName("io.github.jordanwoodson.extension.shared.LurkHttp"), exchange = Class.forName("io.github.jordanwoodson.extension.shared.LurkHttp$Exchange");
+  Constructor<?> response = Class.forName("io.github.jordanwoodson.extension.shared.LurkHttp$Response").getConstructor(int.class, java.io.InputStream.class);
+  http.getField("exchange").set(null, java.lang.reflect.Proxy.newProxyInstance(exchange.getClassLoader(), new Class<?>[]{exchange}, (proxy, method, a) -> {
+   if (!method.getName().equals("exchange")) return method.invoke(canned, a);
+   Object[] result = canned.answer((String) a[0].getClass().getField("url").get(a[0]));
+   return response.newInstance(result[0], new java.io.ByteArrayInputStream(((String) result[1]).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+  }));
+ }
  public static void main(String[] args)throws Exception{
   boolean namesFirst=args[0].startsWith("names"),retired=args[0].endsWith("retired"),off=args[0].endsWith("off"),shared=args[0].endsWith("native");
   CountDownLatch namesRelease=new CountDownLatch(1),userRelease=new CountDownLatch(1),entered=new CountDownLatch(2);
-  URL.setURLStreamHandlerFactory(p->"https".equals(p)?new URLStreamHandler(){protected URLConnection openConnection(URL u){return new HttpURLConnection(u){
-   public void connect(){}public void disconnect(){}public boolean usingProxy(){return false;}public int getResponseCode(){return 200;}
-   public InputStream getInputStream()throws IOException{boolean names=url.getPath().endsWith("/pronouns");entered.countDown();try{if(!(names?namesRelease:userRelease).await(4,TimeUnit.SECONDS))throw new IOException("fixture response timeout");}catch(InterruptedException e){throw new IOException(e);}return new ByteArrayInputStream(response.apply(names).getBytes(java.nio.charset.StandardCharsets.UTF_8));}
-  };}}:null);
+  http(url->{boolean names=url.endsWith("/pronouns");entered.countDown();
+   try{if(!(names?namesRelease:userRelease).await(4,TimeUnit.SECONDS))throw new IOException("fixture response timeout");}catch(InterruptedException e){throw new IOException(e);}
+   return new Object[]{200,response.apply(names)};});
   enabled.accept(true);AtomicBoolean active=new AtomicBoolean(true);
   Class<?> type=Class.forName(ROOT+"TwitchPronouns");Method request=type.getDeclaredMethod("requestRn",String.class,BooleanSupplier.class);request.setAccessible(true);
   request.invoke(null,"alice",(BooleanSupplier)active::get);check(entered.await(3,TimeUnit.SECONDS),"both requests started");

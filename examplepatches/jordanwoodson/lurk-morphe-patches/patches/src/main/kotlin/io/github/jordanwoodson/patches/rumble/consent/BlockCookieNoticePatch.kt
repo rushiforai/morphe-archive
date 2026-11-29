@@ -1,6 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.consent
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -17,11 +16,14 @@ import io.github.jordanwoodson.patches.rumble.shared.enumConstant
 import io.github.jordanwoodson.patches.rumble.shared.enumWith
 import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.invokeStatic
+import io.github.jordanwoodson.patches.shared.requireLowRegisters
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.addInstructionsIfEnabled
 import io.github.jordanwoodson.patches.shared.settings.requireLocals
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 private const val KEY = "block_cookie_notice"
 private const val AIRSHIP = "Lcom/urbanairship/UAirship;"
@@ -148,14 +150,17 @@ private fun BytecodePatchContext.startAirshipOnly() {
 
     start.apply {
         requireLocals(4)
+        // The field reads and writes on the service are four-bit forms.
+        val self = thisRegister()
+        requireLowRegisters("Block cookie notice: Airship start", self)
         addInstructionsIfEnabled(
             KEY,
             """
-                iget-boolean v0, p0, $started
+                iget-boolean v0, v$self, $started
                 if-nez v0, :done
                 const/4 v0, 0x1
-                iput-boolean v0, p0, $started
-                iget-object v0, p0, $trackers
+                iput-boolean v0, v$self, $started
+                iget-object v0, v$self, $trackers
                 invoke-interface { v0 }, Ljava/util/Set;->iterator()Ljava/util/Iterator;
                 move-result-object v0
                 :next

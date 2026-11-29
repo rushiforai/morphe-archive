@@ -257,9 +257,199 @@ public class TwitchSevenTvBadgesProbe {
                 check(attempts.get() == 1, "one attempt, then a retry delay: " + attempts.get());
                 break;
             }
+            case "ui-thread": {
+                // Chat reports a channel change on the UI thread, where Android refuses network I/O with a
+                // RuntimeException. The socket here refuses writes from this thread the same way.
+                Thread ui = Thread.currentThread();
+                BlockingQueue<String> received = new LinkedBlockingQueue<>();
+                ServerSocket server = serve(received, (in, out) -> { while (true) received.add(readMasked(in)); });
+                CountDownLatch opening = new CountDownLatch(1), open = new CountDownLatch(1);
+                transport(host -> {
+                    opening.countDown();
+                    try { open.await(); } catch (InterruptedException e) { throw new IOException(e); }
+                    return new GuardedSocket(new Socket(InetAddress.getLoopbackAddress(), server.getLocalPort()), ui);
+                });
+                Settings.values.put("badges_7tv", "true");
+                call("onChannel", new Class[]{String.class}, "111");
+                call("ensure", new Class[]{});
+                // A channel change while the connection is still opening: it subscribes to the new channel.
+                check(opening.await(2, TimeUnit.SECONDS), "connection opening");
+                call("onChannel", new Class[]{String.class}, "222");
+                open.countDown();
+                for (int i = 0; i < 2; i++) {
+                    String first = received.poll(3, TimeUnit.SECONDS);
+                    check(first != null && first.contains("\"op\":35") && first.contains("\"id\":\"222\""), "subscribed to the channel wanted when it opened: " + first);
+                }
+                // A change on an open connection, from the "UI thread": nothing is written on this thread, the
+                // call returns, and the service still hears of it.
+                call("onChannel", new Class[]{String.class}, "333");
+                List<String> moved = new ArrayList<>();
+                for (int i = 0; i < 4; i++) moved.add(received.poll(3, TimeUnit.SECONDS));
+                check(moved.stream().filter(m -> m != null && m.contains("\"op\":36") && m.contains("\"id\":\"222\"")).count() == 2
+                    && moved.stream().filter(m -> m != null && m.contains("\"op\":35") && m.contains("\"id\":\"333\"")).count() == 2,
+                    "the subscription moved, written off the UI thread: " + moved);
+                check(alive(), "the connection stays");
+                check(received.poll(200, TimeUnit.MILLISECONDS) == null, "nothing more was sent");
+                // A resubscription that fails closes the connection, so the next chat line opens one for the
+                // channel that is wanted instead of staying on the previous channel for good.
+                GuardedSocket.failWrites = true;
+                call("onChannel", new Class[]{String.class}, "444");
+                long end = System.nanoTime() + 3_000_000_000L;
+                while (alive() && System.nanoTime() < end) Thread.sleep(20);
+                check(!alive(), "a failed resubscription ends the connection");
+                GuardedSocket.failWrites = false;
+                call("ensure", new Class[]{});
+                String again = received.poll(3, TimeUnit.SECONDS);
+                check(again != null && again.contains("\"op\":35") && again.contains("\"id\":\"444\""), "and the next one subscribes to the new channel: " + again);
+                server.close();
+                break;
+            }
+            case "dead": {
+                // A connection nothing closes but nothing arrives on any more (a network change): after two
+                // missed heartbeats it is given up and opened again.
+                set("pollMs", 100);
+                AtomicInteger connections = new AtomicInteger();
+                BlockingQueue<String> received = new LinkedBlockingQueue<>();
+                ServerSocket server = serve(received, (in, out) -> {
+                    connections.incrementAndGet();
+                    received.add(readMasked(in)); received.add(readMasked(in));
+                    sendText(out, "{\"op\":1,\"d\":{\"heartbeat_interval\":1000}}", 0x81);
+                    // Heartbeats for longer than two intervals, then silence with the socket left open.
+                    for (int i = 0; i < 14; i++) { Thread.sleep(250); sendText(out, "{\"op\":2,\"d\":{\"count\":" + i + "}}", 0x81); }
+                    received.add("QUIET");
+                    Thread.sleep(60_000);
+                });
+                transport(host -> new Socket(InetAddress.getLoopbackAddress(), server.getLocalPort()));
+                Settings.values.put("badges_7tv", "true");
+                call("onChannel", new Class[]{String.class}, "111");
+                call("ensure", new Class[]{});
+                String quiet; do { quiet = received.poll(6, TimeUnit.SECONDS); check(quiet != null, "heartbeats sent"); } while (!quiet.equals("QUIET"));
+                check(alive() && connections.get() == 1, "alive while heartbeats arrive, past two intervals");
+                long start = System.nanoTime();
+                while (alive() && System.nanoTime() - start < 6_000_000_000L) Thread.sleep(20);
+                long took = (System.nanoTime() - start) / 1_000_000;
+                check(!alive(), "a silent connection is given up");
+                check(took >= 1500 && took < 4500, "after two missed heartbeats, not at once and not much later: " + took + " ms");
+                // The next chat line opens a new one (after the short delay of a dropped connection).
+                Thread.sleep(1100);
+                call("ensure", new Class[]{});
+                String sub = received.poll(3, TimeUnit.SECONDS);
+                check(sub != null && sub.contains("\"op\":35") && connections.get() == 2, "connected again: " + sub);
+                server.close();
+                break;
+            }
+            case "stalls": {
+                set("pollMs", 150); set("handshakeTimeoutMs", 300);
+                // A server that accepts the connection and never answers the handshake.
+                ServerSocket silent = new ServerSocket(0, 5, InetAddress.getLoopbackAddress());
+                transport(host -> new Socket(InetAddress.getLoopbackAddress(), silent.getLocalPort()));
+                Settings.values.put("badges_7tv", "true");
+                call("onChannel", new Class[]{String.class}, "111");
+                call("ensure", new Class[]{});
+                Socket held = silent.accept();
+                long end = System.nanoTime() + 2_000_000_000L;
+                while (alive() && System.nanoTime() < end) Thread.sleep(20);
+                check(!alive(), "a handshake that never answers is given up");
+                check(closedByPeer(held), "and its socket is closed");
+                silent.close();
+                // A frame that stops halfway: the connection ends rather than reading the rest as a new frame.
+                set("retryAt", 0L);
+                BlockingQueue<String> received = new LinkedBlockingQueue<>();
+                ServerSocket server = serve(received, (in, out) -> {
+                    received.add(readMasked(in)); received.add(readMasked(in));
+                    out.write(new byte[]{(byte) 0x81, 40, '{', '"', 'o'}); out.flush();
+                    Thread.sleep(60_000);
+                });
+                transport(host -> new Socket(InetAddress.getLoopbackAddress(), server.getLocalPort()));
+                call("ensure", new Class[]{});
+                check(received.poll(3, TimeUnit.SECONDS) != null && received.poll(3, TimeUnit.SECONDS) != null, "subscribed");
+                check(alive(), "connected");
+                end = System.nanoTime() + 2_000_000_000L;
+                while (alive() && System.nanoTime() < end) Thread.sleep(20);
+                check(!alive(), "a frame cut off ends the connection");
+                server.close();
+                break;
+            }
+            case "idle": {
+                // Ten minutes without a chat line close the connection, even though heartbeats keep arriving.
+                set("pollMs", 150);
+                BlockingQueue<String> received = new LinkedBlockingQueue<>();
+                ServerSocket server = serve(received, (in, out) -> {
+                    received.add(readMasked(in)); received.add(readMasked(in));
+                    while (true) { Thread.sleep(50); sendText(out, "{\"op\":2,\"d\":{}}", 0x81); }
+                });
+                transport(host -> new Socket(InetAddress.getLoopbackAddress(), server.getLocalPort()));
+                Settings.values.put("badges_7tv", "true");
+                call("onChannel", new Class[]{String.class}, "111");
+                call("ensure", new Class[]{});
+                check(received.poll(3, TimeUnit.SECONDS) != null && received.poll(3, TimeUnit.SECONDS) != null, "subscribed");
+                Thread.sleep(400);
+                check(alive(), "kept while chat lines are recent");
+                set("lastUse", android.os.SystemClock.elapsedRealtime() - 11 * 60_000L);
+                long end = System.nanoTime() + 2_000_000_000L;
+                while (alive() && System.nanoTime() < end) Thread.sleep(20);
+                check(!alive(), "closed after ten minutes without a chat line");
+                server.close();
+                break;
+            }
             default: throw new AssertionError(args[0]);
         }
         System.out.println("PASS " + args[0]);
+    }
+
+    interface Session { void run(InputStream in, OutputStream out) throws Exception; }
+    /** A local event server: answers the WebSocket handshake of each connection, then runs {@code session}. */
+    static ServerSocket serve(BlockingQueue<String> received, Session session) throws IOException {
+        ServerSocket server = new ServerSocket(0, 5, InetAddress.getLoopbackAddress());
+        Thread accept = new Thread(() -> {
+            while (!server.isClosed()) {
+                Socket socket; try { socket = server.accept(); } catch (IOException e) { return; }
+                Thread one = new Thread(() -> {
+                    try (Socket s = socket) {
+                        InputStream in = new BufferedInputStream(s.getInputStream()); OutputStream out = s.getOutputStream();
+                        String key = readHeaders(in).replaceAll("(?s).*Sec-WebSocket-Key: ([^\\r]+).*", "$1");
+                        String accepted = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").getBytes(StandardCharsets.US_ASCII)));
+                        out.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accepted + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                        out.flush();
+                        session.run(in, out);
+                    } catch (Throwable ended) { /* The client went away. */ }
+                }, "fake-7tv"); one.setDaemon(true); one.start();
+            }
+        }, "fake-7tv-accept"); accept.setDaemon(true); accept.start();
+        return server;
+    }
+    static boolean alive() throws Exception {
+        Field cur = cls().getDeclaredField("current"); cur.setAccessible(true);
+        Object connection = cur.get(null);
+        if (connection == null) return false;
+        Method alive = connection.getClass().getDeclaredMethod("alive"); alive.setAccessible(true);
+        return (Boolean) alive.invoke(connection);
+    }
+    static boolean closedByPeer(Socket socket) {
+        try { socket.setSoTimeout(1000); InputStream in = socket.getInputStream(); while (in.read() >= 0) { } return true; }
+        catch (SocketTimeoutException open) { return false; } catch (IOException e) { return true; }
+    }
+    /** A socket whose writes fail on {@code ui} the way Android fails network I/O on the main thread. */
+    static final class GuardedSocket extends Socket {
+        static volatile boolean failWrites;
+        final Socket real; final Thread ui;
+        GuardedSocket(Socket real, Thread ui) { this.real = real; this.ui = ui; }
+        @Override public InputStream getInputStream() throws IOException { return real.getInputStream(); }
+        @Override public OutputStream getOutputStream() throws IOException {
+            OutputStream out = real.getOutputStream();
+            return new OutputStream() {
+                void guard() throws IOException {
+                    if (Thread.currentThread() == ui) throw new IllegalStateException("NetworkOnMainThreadException");
+                    if (failWrites) throw new IllegalStateException("write failed");
+                }
+                @Override public void write(int b) throws IOException { guard(); out.write(b); }
+                @Override public void write(byte[] b, int off, int len) throws IOException { guard(); out.write(b, off, len); }
+                @Override public void flush() throws IOException { out.flush(); }
+            };
+        }
+        @Override public void setSoTimeout(int timeout) throws SocketException { real.setSoTimeout(timeout); }
+        @Override public synchronized void close() throws IOException { real.close(); }
+        @Override public boolean isClosed() { return real.isClosed(); }
     }
 
     static String readHeaders(InputStream in) throws IOException {

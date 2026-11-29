@@ -603,6 +603,35 @@ internal fun cqlRowFixture(
         "Ljava/lang/Object;", listOf(interfaceType), null, emptySet(), fields, methods))
 }
 
+/**
+ * 588's thread settings composites gate the Customize button with 22 registers (`LX/KE0;->A02()Z` and five siblings on
+ * 503), past what iget-object can name, so they copy this into v0, read the cache into v1 and keep their answers in v7 and
+ * v6. The systrace handler that only rethrows reuses v0. Run it with [WIDE_GATE_REGISTERS] registers.
+ */
+internal fun widePluginBody(anchor: String) = """
+    move-object/from16 v0, v21
+    iget-object v1, v0, Lfixture/Gate;->cache:Ljava/lang/Object;
+    const/4 v7, 0x1
+    const/4 v6, 0x0
+    if-nez v1, :cached
+    const-string v2, "$anchor"
+    sget-object v1, LX/1dj;->A02:Ljava/lang/Object;
+    iput-object v1, v0, Lfixture/Gate;->cache:Ljava/lang/Object;
+    goto :cached
+    move-exception v1
+    const/4 v0, 0x2
+    throw v1
+    :cached
+    iget-object v1, v0, Lfixture/Gate;->cache:Ljava/lang/Object;
+    sget-object v0, LX/1dj;->A03:Ljava/lang/Object;
+    if-eq v1, v0, :disabled
+    return v7
+    :disabled
+    return v6
+""".trimIndent()
+
+internal const val WIDE_GATE_REGISTERS = 22
+
 internal fun pluginBody(anchor: String, branch: String = "if-eq") = """
     iget-object v0, p0, Lfixture/Gate;->cache:Ljava/lang/Object;
     const/4 v6, 0x1

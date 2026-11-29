@@ -35,9 +35,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.14.3](https://github.com/RashKash103/sync-up/releases/tag/v1.14.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;42 patches total
+> **[v1.16.0](https://github.com/RashKash103/sync-up/releases/tag/v1.16.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;44 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;41 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;43 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -79,11 +79,13 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Show a hidden profile from the archive](#show-a-hidden-profile-from-the-archive) | Fills in a profile from Project Arctic Shift when Reddit answers with nothing. |  |
 | [Show a subreddit's banner on its feed](#show-a-subreddit-s-banner-on-its-feed) | Draws the banner a subreddit sets at the top of its posts, rather than only on its About page. |  |
 | [Show media in a comment where it sits](#show-media-in-a-comment-where-it-sits) | Draws a link in a comment as the picture or video it points at rather than as a chip naming where it goes. |  |
+| [Show polls](#show-polls) | Draws a poll's options, what each has been given, and when voting closes under the post, with a link out to vote. Sync otherwise shows a poll as an empty post. |  |
 | [Show the feed while a post is swiped away](#show-the-feed-while-a-post-is-swiped-away) | Draws the screen behind a post as it is dragged aside, which is otherwise left black. |  |
 | [Show videos posted in comments](#show-videos-posted-in-comments) | Draws a video posted in a comment in the comment, and plays it when tapped. |  |
 | [Spoof client](#spoof-client) | Restores functionality of the app by using custom client ID. | • OAuth client ID<br>• Redirect URI<br>• User agent<br>• Imgur client ID |
 | [Stack a link post's picture over its title in columns](#stack-a-link-post-s-picture-over-its-title-in-columns) | Draws a link post's picture across the top of its card with the title underneath where the feed is in more than one column, instead of beside the title in the width that is left over. |  |
 | [Stop the toolbar menus closing the app](#stop-the-toolbar-menus-closing-the-app) | Keeps Sync open when the sort or overflow button in the toolbar is tapped, which closes it on some devices. |  |
+| [Tidy interactive posts](#tidy-interactive-posts) | Replaces the notice Reddit leaves on a post Sync cannot draw — a game or another interactive post — with one line saying what it is and a link to open it. |  |
 | [Translate posts and comments](#translate-posts-and-comments) | Translates a post or comment where it sits, on this device, through DeepL, or Google Cloud. |  |
 | [Unblock Imgur](#unblock-imgur) | Loads Imgur pictures, videos, and albums another way where Imgur refuses the region, through DuckDuckGo's image proxy, a Rimgo instance, or a proxy of your own. Off until it is turned on under Settings > Redirects. |  |
 | [Unlock Sync Ultra](#unlock-sync-ultra) | Turns on the Sync Ultra features that work on the device alone, and removes the offers to buy it. |  |
@@ -538,6 +540,47 @@ service being asked.
   it recognises the host, which is Reddit, Imgur and a couple besides. Any address in a
   post body is written as a link instead. An address already written as a link is left
   alone.
+- <a name="show-polls"></a>**Show polls** — Reddit answers a poll post with the options, what each has been given,
+  when voting closes, and which one you chose. Sync has never read any of it, so a poll arrives
+  as a post with an empty body and is drawn as nothing at all. The options are written under the
+  body instead, each with a bar across the width of the post showing its share, its percentage
+  and count set against the right-hand end, and a heading saying how many have voted, with when
+  voting closes — or that it already has — against the right. Your own answer is set in bold,
+  its bar filled harder, ringed, and ticked. The bars are drawn rather than written, so they
+  follow whatever theme you are on and reach the full width of the column on a phone, a tablet
+  or an unfolded foldable alike.
+
+  A poll still keeping its results back is drawn exactly the same way, with the bars empty and
+  no figures beside them, so the two read as one thing in two states rather than as two
+  different screens. Reddit gives the running total even then, so the heading still says how
+  many have answered.
+
+  In a feed, where there is no room to draw any of it, the row says how many have voted and when
+  it closes, with the choices run together underneath — *rice · bread · chicken · other* — rather
+  than the first option's words sitting on their own. Where the results are out each choice
+  carries its share, so the row reads *Red 28% · Blue 24% · Yellow 20% · Green 28%*. Reddit's own
+  *View Poll* link is kept under the post, where it is the way to vote, and left out of the row,
+  where it only repeats the line beneath it.
+
+  Counts are not always there to show. Reddit keeps a running poll's results back until you have
+  voted, and leaves the numbers out of its answer rather than sending zeroes, so the block says
+  so plainly instead of guessing. Once the poll closes, or once you have voted, the numbers
+  arrive and are drawn.
+
+  **Voting still happens on Reddit.** The public API has no way to cast a poll vote — it can
+  create a poll and work the arrows beside a post, and that is all — so nothing here pretends
+  otherwise. Reddit writes its own *View Poll* link into the body of every poll, and Sync already
+  routes that one link out to the browser; it is left exactly where it was, and a poll that
+  arrives without one is given a link of the same shape. Tapping it opens the real poll, where
+  you can vote.
+- <a name="tidy-interactive-posts"></a>**Tidy interactive posts** — A game or another
+  interactive post is a program that runs inside Reddit's own app, and none of it reaches the
+  API: the post carries no media and no data of any kind. What does arrive is the *text
+  fallback*, which the developer writes themselves to say how the post should read where it
+  cannot run — so those words are the author's own and are kept. What Reddit staples underneath
+  them, two lines about old Reddit not supporting the post, is replaced by one line saying what
+  it is, with a link that opens the post in a browser.
+
 - <a name="translate-posts-and-comments"></a>**Translate posts and comments** — Translates a post or a comment where it stands, in place
   of the text rather than under it. Everything about it is set up under *Translation* in Sync's
   own settings, and nothing is translated until asked for.

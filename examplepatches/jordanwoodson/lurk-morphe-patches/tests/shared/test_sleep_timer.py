@@ -96,7 +96,7 @@ public class SleepTimerProbe {
 '''
 
 if __name__ == '__main__':
-    run('SleepTimerProbe', ['SleepTimer.java', 'kick/KickPlayer.java', 'twitch/TwitchPlayer.java'],
+    run('SleepTimerProbe', ['SleepTimer.java', 'ScreenBrightness.java', 'kick/KickPlayer.java', 'twitch/TwitchPlayer.java'],
         PROBE, ['twitch.TwitchPlayer:' + scenario
                 for scenario in ['new', 'resume', 'replay', 'stop', 'repeat', 'change', 'disable']]
         + ['kick.KickPlayer:' + scenario for scenario in ['direct-new', 'direct-resume', 'change']]

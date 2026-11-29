@@ -1,6 +1,8 @@
 package io.github.jordanwoodson.patches.twitch.player
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
@@ -74,14 +76,27 @@ internal object PlayerLongPressFingerprint : Fingerprint(
     custom = { _, classDef -> classDef.superclass == "Landroid/view/GestureDetector\$SimpleOnGestureListener;" },
 )
 
-// The classic VOD overlay's rewind and forward buttons: -10 and +30 seconds, sent on touch down.
+// The classic VOD overlay's rewind and forward buttons, sent on touch down: -10 seconds, and the forward amount
+// the view keeps in a field (30, or 10 once VodSeekForwardAmountFingerprint's method is told so).
 internal object VodSeekTouchFingerprint : Fingerprint(
     name = "onTouch", returnType = "Z", parameters = listOf("Landroid/view/View;", "Landroid/view/MotionEvent;"),
     filters = listOf(
         literal(-10),
         methodCall(definingClass = "Ljava/lang/Integer;", name = "valueOf"),
-        literal(30),
+        fieldAccess(type = "I", opcode = Opcode.IGET),
         methodCall(definingClass = "Ljava/lang/Integer;", name = "valueOf"),
+    ),
+)
+
+// The same view choosing between +10 and +30 seconds: it stores the amount, then sets the forward button's icon
+// and talkback. Twitch calls it after the constructor and again when the player's mode changes.
+internal object VodSeekForwardAmountFingerprint : Fingerprint(
+    returnType = "V", parameters = listOf("Z"),
+    filters = listOf(
+        resourceLiteral(ResourceType.DRAWABLE, "ic_forward_10"),
+        resourceLiteral(ResourceType.DRAWABLE, "ic_forward_30"),
+        methodCall(definingClass = "Landroid/widget/ImageView;", name = "setImageResource", parameters = listOf("I")),
+        methodCall(name = "setContentDescription", parameters = listOf("Ljava/lang/CharSequence;")),
     ),
 )
 
@@ -106,15 +121,15 @@ internal object VerticalVodSeekFingerprint : Fingerprint(
     ),
 )
 
-// The media notification and session's VOD seeks, in milliseconds, tagged with the seek's origin.
+// The media notification and session's VOD seeks, in milliseconds, each loaded right before the seek's origin. R8
+// keeps them in methods of their own or inlines both into the session's command handler, so neither the signature
+// nor the method is part of the match.
 internal object MediaSeekBackFingerprint : Fingerprint(
-    returnType = "V", parameters = emptyList(),
-    filters = listOf(literal(-10000), fieldAccess(name = "BACK_BUTTON", opcode = Opcode.SGET_OBJECT)),
+    filters = listOf(literal(-10000), fieldAccess(name = "BACK_BUTTON", opcode = Opcode.SGET_OBJECT, location = MatchAfterImmediately())),
 )
 
 internal object MediaSeekForwardFingerprint : Fingerprint(
-    returnType = "V", parameters = emptyList(),
-    filters = listOf(literal(30000), fieldAccess(name = "FORWARD_BUTTON", opcode = Opcode.SGET_OBJECT)),
+    filters = listOf(literal(30000), fieldAccess(name = "FORWARD_BUTTON", opcode = Opcode.SGET_OBJECT, location = MatchAfterImmediately())),
 )
 
 // Every use of an icon that draws Twitch's 10 or 30: the overlay, Compose and notification buttons.
@@ -257,4 +272,31 @@ internal object ExoPlayerTeardownFingerprint : Fingerprint(
 internal object ChatModeSnackbarFingerprint : Fingerprint(
     returnType = "V", parameters = listOf("L"),
     filters = listOf(resourceLiteral(ResourceType.STRING, "one_chat_next_mode")),
+)
+
+// The live player's bottom controls (viewers, mute, expand video, chat mode, rotate): the view state their
+// presenter makes for each render. The presenter's own state prints landscapeChatMode instead.
+internal object BottomControlsViewStateFingerprint : Fingerprint(
+    name = "toString", returnType = "Ljava/lang/String;", parameters = emptyList(),
+    strings = listOf(", nextLandscapeChatMode=", ", isChatVisibilityToggleVisible=", ", isTooltipVisible="),
+)
+
+// Where that presenter picks the mode its chat mode button shows and switches to: the one after the current
+// mode among the chat mode enum's values(). The enum keeps nextChatMode's name.
+internal object ChatModeButtonNextFingerprint : Fingerprint(
+    filters = listOf(
+        methodCall(name = "values", parameters = emptyList(), opcode = Opcode.INVOKE_STATIC),
+        methodCall(name = "nextChatMode", parameters = listOf("Z", "Ljava/util/List;"), location = MatchAfterWithin(3)),
+    ),
+)
+
+// Twitch's theatre preferences declaring the three Chat switching shortcut checkboxes, which TwitchChatMode
+// reads by these keys.
+internal object ChatSwitchingShortcutFingerprint : Fingerprint(
+    name = "<init>",
+    strings = listOf(
+        "pref_chat_switching_shortcut_chat_overlay_checkbox",
+        "pref_chat_switching_shortcut_chat_overlay_column_chat",
+        "pref_chat_switching_shortcut_chat_overlay_no_chat",
+    ),
 )

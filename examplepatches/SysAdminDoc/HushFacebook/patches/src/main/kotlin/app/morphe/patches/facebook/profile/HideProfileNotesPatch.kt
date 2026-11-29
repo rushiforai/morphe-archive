@@ -13,6 +13,7 @@ import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -54,7 +55,13 @@ internal val NODE_ACCESSORS = setOf(
  * the bubble is a Bloks node whose own attributes name the note actions. Every list of children
  * the node class hands out goes through the extension's ProfileNotes, which leaves those nodes out
  * while the switch is on. A second switch leaves out the Send a gift button on other people's
- * profiles the same way, a node whose own attributes name a gift (#576).
+ * profiles the same way, a node whose own attributes name a gift (#576). Two more leave the Meta
+ * Verified offer and Turn on professional mode out of the native menu behind the three dots on your
+ * own profile, through the extension's ProfileMenu (#564). Three more leave out the Message, Add
+ * friend and Follow buttons at the top of profiles and Pages: the GraphQL attribute map builder
+ * hands each map it builds to the extension's ProfileButtons, which reads the type of each profile
+ * action in it, and the same child lists then leave out the nodes whose scripts run those actions
+ * (#564).
  *
  * In the default selection with its switches off, so nothing changes until one is turned on.
  */
@@ -62,8 +69,10 @@ internal val NODE_ACCESSORS = setOf(
 val hideProfileNotesPatch = patch(
     name = "Hide profile notes",
     description = "Hides the note bubble on profile pictures, the Drop a thought prompt on your own profile " +
-        "included, and with its own switch the Send a gift button on other people's profiles. Both start off. " +
-        "Turn them on in Hushfacebook settings > News feed.",
+        "included, and with switches of their own the Send a gift button on other people's profiles, the Message, " +
+        "Add friend and Follow buttons at the top of profiles and Pages, and the Show your profile is verified " +
+        "and Turn on professional mode rows in your own profile's three-dot menu. " +
+        "All start off. Turn them on in Hushfacebook settings > News feed.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, facebookExtensionPatch)
@@ -76,6 +85,19 @@ val hideProfileNotesPatch = patch(
             mutableClassDefBy(getter.definingClass).methods.single {
                 it.name == getter.name && isChildGetter(it)
             }.filterChildren()
+        }
+        try {
+            hideProfileMenuRows()
+        } catch (exception: PatchException) {
+            patchLog.warning(
+                "${exception.message}, so Show your profile is verified and Turn on professional mode stay in your " +
+                    "profile's three-dot menu.",
+            )
+        }
+        try {
+            hideProfileButtons()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Message, Add friend and Follow stay at the top of profiles.")
         }
         enableStatus("profileNotes")
     }

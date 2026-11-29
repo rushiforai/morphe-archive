@@ -16,6 +16,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.util.MethodUtil
+import java.util.logging.Logger
 
 private const val EXTENSION_CLASS = "Lapp/vantage/extension/music/UnplayableOverride;"
 
@@ -41,6 +42,43 @@ internal val streamingDataModelFingerprint =
     Fingerprint(
         strings = listOf("Invalid playback type; streaming data is not playable"),
     )
+
+/**
+ * The handler that logs "PlaybackServiceException(%s): cpn: %s" (bacw in
+ * 9.15.51). Its one parameter is the playback exception class.
+ */
+internal val playbackExceptionHandlerFingerprint =
+    Fingerprint(
+        strings = listOf("PlaybackServiceException(%s): cpn: %s"),
+    )
+
+// The exception's full constructor: (category, critical, type, message, cause,
+// two strings, one proto). The shorter ones all chain to it.
+private const val PLAYBACK_EXCEPTION_FULL_CTOR_PARAMS = 8
+
+/** @return false when the hook could not be placed. */
+private fun app.morphe.patcher.patch.BytecodePatchContext.hookPlaybackException(): Boolean {
+    val handler = playbackExceptionHandlerFingerprint.methodOrNull ?: return false
+    val exceptionType = handler.parameterTypes.singleOrNull()?.toString() ?: return false
+    val fullCtor = runCatching { mutableClassDefBy(exceptionType) }.getOrNull()
+        ?.methods
+        ?.singleOrNull { ctor ->
+            ctor.name == "<init>" &&
+                ctor.parameterTypes.size == PLAYBACK_EXCEPTION_FULL_CTOR_PARAMS &&
+                ctor.parameterTypes[0].toString() == "I" &&
+                ctor.parameterTypes[3].toString() == "Ljava/lang/String;"
+        } ?: return false
+    // Index 0 is before the super call; only parameter registers are read.
+    fullCtor.addInstruction(
+        0,
+        "invoke-static/range { p4 .. p4 }, $EXTENSION_CLASS->onPlaybackExceptionMessage(Ljava/lang/String;)V",
+    )
+    fullCtor.addInstruction(
+        0,
+        "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->onPlaybackException(I)V",
+    )
+    return true
+}
 
 // MusicResponsiveListItemRenderer's extension field number on the generic
 // Renderer message. Proto field numbers are wire format, so they do not change
@@ -199,5 +237,13 @@ val playSpoofableUnplayablePatch =
             }
 
             hookListRows()
+
+            // Diagnostics only: log where each playback exception is built. A
+            // miss here must not fail the build (this patch is non-negotiable in
+            // the Music build), so every step falls through quietly.
+            if (!hookPlaybackException()) {
+                Logger.getLogger("PlaySpoofableUnplayablePatch")
+                    .warning("playback exception diagnostics not applied (handler or constructor not found)")
+            }
         }
     }

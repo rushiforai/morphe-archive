@@ -327,6 +327,18 @@ home_header_font_help	Bu yazı tipini yalnızca başlıktaki yazı kullanır. Me
 home_header_font_saved	Yazı tipi kaydedildi.
 home_header_font_removed	Yazı tipi kaldırıldı.
 home_header_font_remove_failed	Yazı tipi kaldırılamadı.
+emoji_font	Kendi emoji yazı tipin
+emoji_font_none	Emojiler telefonun kendi setini kullanır. Kendi emojilerini kullanmak için en fazla %1$d MB boyutunda bir .ttf emoji yazı tipi seç.
+emoji_font_using	Emojiler %1$s ile görünür.
+emoji_font_missing	HushMessenger'daki %1$s kopyası artık yok, bu yüzden emojiler telefonun setini kullanır. Dosyayı yeniden seç.
+emoji_font_choose	Emoji yazı tipi seç
+emoji_font_remove	Emoji yazı tipini kaldır
+emoji_font_help	'Sistem emojilerini kullan' açıkken çalışır. Messenger onu yeniden başlatmadan sonra kullanır. 'Seçimleri dosyaya kaydet' bu yazı tipini almaz, bu yüzden geri yükledikten sonra yeniden seç.
+emoji_font_saved	Emoji yazı tipi kaydedildi.
+emoji_font_removed	Emoji yazı tipi kaldırıldı.
+emoji_font_remove_failed	Emoji yazı tipi kaldırılamadı.
+emoji_font_no_emoji	Bu yazı tipinde emoji yok. Emojilerin değişmedi.
+emoji_font_too_large	Dosya %1$d MB'tan büyük. Emojilerin değişmedi.
 tab_icons_help	Her sekme, Messenger'ın zaten kullandığı renkte sade bir çizgi simge alır. İstediğin sekme için bir resim seçerek kendi resmini koy. Saydam arka planlı kare bir resim en iyi görüneni. Resimler en fazla %1$d MB olabilir.
 tab_icons_choose	Seç
 tab_icons_remove	Kaldır
@@ -475,6 +487,11 @@ pause_help	'Tüm değişiklikleri duraklat' şimdilik tüm kontrolleri kapatır.
 account_help	Seçimlerin bu kurulumdaki tüm Messenger hesapları için geçerlidir.
 missing	Bir kontrol mü eksik?
 missing_help	Onu Morphe Manager'da seç ve Messenger'ı yeniden yamala. Yalnızca yama kaynağını güncellemek yeni kontrol eklemez.
+# context: app_lock, the App tab row that opens Messenger's own App lock page. App lock is Messenger's name for that page and for its row under Privacy and safety, so use Messenger's words for both.
+app_lock	Uygulama kilidi
+app_lock_help	Messenger'ın kendi Uygulama kilidi sayfasını açar, böylece Gizlilik ve güvenlik göstermese bile kilidi açıp kapatabilirsiniz.
+app_lock_unavailable	Messenger'ın Uygulama kilidi sayfası bu sürümde bulunamadı. Messenger ayarlarında Gizlilik ve güvenlik bölümüne bakın.
+app_lock_failed	Uygulama kilidi sayfası açılmadı
 log_out	Çıkış yap
 log_out_help	Bu telefonda bu hesaptan, Messenger'ın kendi Çıkış yap seçeneğiyle aynı şekilde çıkış yapar.
 log_out_unavailable	Bu sürümde Messenger'ın Çıkış yap seçeneği bulunamadı, Messenger'ın menüsündekini kullan.
@@ -588,6 +605,8 @@ tab_settings_show_pending_on	Ayarlar sekmesi, Messenger yeniden başladıktan so
 tab_settings_show_pending_off	Ayarlar sekmesi, Messenger yeniden başladıktan sonra kaybolur
 tab_instants_show_pending_on	Instants sekmesi, Messenger yeniden başladıktan sonra görünür
 tab_instants_show_pending_off	Instants sekmesi, Messenger yeniden başladıktan sonra kaybolur
+tab_menu_show_pending_on	Menü sekmesi, Messenger yeniden başladıktan sonra görünür
+tab_menu_show_pending_off	Menü sekmesi, Messenger yeniden başladıktan sonra kaybolur
 tab_notifications_pending_on	Bildirimler sekmesi, Messenger yeniden başladıktan sonra gizlenir
 tab_notifications_pending_off	Bildirimler sekmesi, Messenger yeniden başladıktan sonra geri gelir
 tab_stories_pending_on	Hikayeler sekmesi, Messenger yeniden başladıktan sonra gizlenir
@@ -729,6 +748,14 @@ auto_reply_remove	Kaldır
 auto_reply_add	Yanıt ekle
 auto_reply_save	Kaydet
 auto_reply_groups	Grup sohbetlerinde de yanıtla
+auto_reply_wait_title	Bir sohbet ne sıklıkla yanıt alır
+auto_reply_wait_0	Her mesaj
+auto_reply_wait_1	Dakikada bir
+auto_reply_wait_5	5 dakikada bir
+auto_reply_wait_15	15 dakikada bir
+auto_reply_wait_60	Saatte bir
+auto_reply_wait_picked	Otomatik yanıt: %1$s
+auto_reply_wait_help	Her yanıt görünmez bir işaretle biter, bu yüzden bu işareti taşıyan bir mesaj başka bir otomatik yanıttan gelmiştir ve hiç yanıtlanmaz. Bir yanıttan sonraki 2 saniye içinde gelen ya da o sohbette son yanıtlanan mesajı tekrarlayan bir mesaj da yanıtlanmaz. Bir sohbet dakikada en fazla 5 yanıt alır, böylece iki telefon birbirine durmadan yanıt veremez.
 auto_reply_full	Saklanabilecek en fazla yanıt bu kadar (%s)
 auto_reply_saved	Kaydedilen yanıtlar: %s
 auto_reply_saved_none	Kayıtlı yanıt yok, hiçbir şey yanıtlanmaz
@@ -882,6 +909,9 @@ profile_menu_items.description	Sohbette birinin mesajının yanındaki fotoğraf
 # context: remove_contact, the Chat menu switch that adds Remove contact to the menu you get by holding a person who isn't a friend
 remove_contact.title	Kişiyi kaldır seçeneğini göster
 remove_contact.description	Arkadaşın olmayan kişiler için, Kişiler sekmesinde, kişilerinde veya aramada birine basılı tutunca açılan menüye Kişiyi kaldır seçeneğini geri ekler. Kişiyi engellemeden Messenger kişilerinden çıkarır.
+# context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
+hide_customize.title	Özelleştir düğmesini gizle
+hide_customize.description	Bir sohbetin adına dokununca açılan ayrıntılar sayfasından Özelleştir düğmesini kaldırır. Grup sohbetlerinde ve tek kişilik sohbetlerde geçerlidir.
 facebook.title	Facebook kısayollarını gizle
 facebook.description	Facebook düğmelerini, profil ve paylaşım kısayollarını ve Menü sekmesindeki Meta'dan diğerleri ile Abonelikler bölümlerini gizler. Yalnızca Messenger kullanıyorsan işine yarar.
 meta_ai.title	Meta AI'ı gizle
@@ -900,6 +930,8 @@ tab_settings_show.title	Ayarlar sekmesini göster
 tab_settings_show.description	Messenger'ın kendi ayarlar sekmesini, fotoğrafınla birlikte alttaki çubuğun sonuna koyar, böylece hesap ayarların tek dokunuş uzakta olur. Sekmeyi görmek için Messenger'ı yeniden başlat.
 tab_instants_show.title	Instants sekmesini göster
 tab_instants_show.description	Instants'ı alttaki çubuğun ortasına, Messenger'ın bazı hesaplarda koyduğu yere koyar. + düğmesini Sohbetler'den kaldırmak için 'Instants düğmesini gizle'yi de aç. Sekmeyi görmek için Messenger'ı yeniden başlat.
+tab_menu_show.title	Menü sekmesini göster
+tab_menu_show.description	Messenger'ın kendi Menü sekmesini, onun yerine yan menü gelen hesaplarda alttaki çubuğa koyar. Sekmeyi görmek için Messenger'ı yeniden başlat.
 tab_badges.title	Sekme rozetlerini gizle
 tab_badges.description	Alttaki sekmelerdeki ve üstteki Facebook düğmesindeki kırmızı noktaları ve sayıları gizler. Görmeye devam etmek istediğin rozetler için ilgili 'rozetini koru' anahtarını aç. Değişikliği görmek için Messenger'ı yeniden başlat.
 hide_tab_labels.title	Sekme adlarını gizle
@@ -940,6 +972,9 @@ business_suggestions.title	İşletme yazma önerilerini gizle
 business_suggestions.description	Yazarken çıkan işletme önerilerini gizler.
 event_prompts.title	Etkinlik önerilerini gizle
 event_prompts.description	Sohbetlerin içindeki etkinlik tanıtım önerilerini gizler.
+# context: hide_add_friend, the Conversations switch that hides the Add friend button Messenger puts in the top bar of a chat with someone who isn't a friend. Use Messenger's own label for that button.
+hide_add_friend.title	Arkadaş ekle düğmesini gizle
+hide_add_friend.description	Arkadaşın olmayan biriyle olan sohbetin üst çubuğundan Arkadaş ekle düğmesini kaldırır. Onu yine sohbetin ayrıntılar sayfasından ekleyebilirsin.
 typing.title	Yazıyor göstergesini gizle
 typing.description	Uçtan uca şifreli sohbetlerde bile, yazdığını Messenger'ın başkalarına göstermesini durdurur.
 use_system_emoji.title	Sistem emojilerini kullan
@@ -949,7 +984,7 @@ disappearing_swipe.description	Bir sohbetin altında yukarı kaydırmak artık k
 message_actions.title	Mesaj işlemlerini özelleştir
 message_actions.description	Bir mesaja basılı tuttuğunda çıkan işlemlerin sırasını seç ve kullanmadıklarını gizle, gönderdiğin ve aldığın mesajlar için ayrı ayrı. İlk birkaçı mesajın altındaki satırda, kalanı Diğer altında görünür. Bir mesaja bir kez basılı tut, işlemleri aşağıda görünür.
 auto_reply.title	Otomatik yanıt
-auto_reply.description	Seçtiğin kelimeleri içeren bir mesajı, kelimeleri boş bırakırsan da her mesajı aşağıda yazdığın bir yanıtla cevaplar. Yanıtlar Messenger'ın kendi bildirim yanıtıyla gider, şifreli sohbetlerde de çalışır ve her sohbete en fazla beş dakikada bir gönderilir. Gruplara izin vermezsen yalnızca birebir sohbetlerde çalışır. Kaybolan mesajları açık olan bir sohbete Messenger bildirim yanıtı sunmaz, bu yüzden o sohbet yanıtlanmaz.
+auto_reply.description	Seçtiğin kelimeleri içeren bir mesajı, kelimeleri boş bırakırsan da her mesajı aşağıda yazdığın bir yanıtla cevaplar. Yanıtlar Messenger'ın kendi bildirim yanıtıyla gider, şifreli sohbetlerde de çalışır ve başka bir bekleme süresi seçmedikçe her sohbete beş dakikada bir gönderilir. Gruplara izin vermezsen yalnızca birebir sohbetlerde çalışır. Kaybolan mesajları açık olan bir sohbete Messenger bildirim yanıtı sunmaz, bu yüzden o sohbet yanıtlanmaz.
 text_style.title	Kalın ve italik metin
 text_style.description	Yazdığın kelimeleri seç ve açılan menüden Kalın veya İtalik'i seç (üç noktanın arkasında olabilir). Geri almak için yeniden seç. Kalın, A'dan Z'ye harfleri (aksanlı olanlar da) ve rakamları değiştirir. İtalik yalnızca harfleri değiştirir, diğer alfabeler olduğu gibi kalır. Bunlar özel Unicode harfleri olduğu için her telefonda görünür, ama ekran okuyucular onları tuhaf okuyabilir.
 quiet_calls.title	Gelen aramaları sessize al

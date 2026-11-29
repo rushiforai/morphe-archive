@@ -20,6 +20,8 @@ public final class GboardPatchesSettings {
             "pref_new_settings_seen_ids";
     public static final String PREF_KEY_NEW_SETTINGS_VERSION_TIMESTAMPS =
             "pref_new_settings_version_timestamps";
+    public static final String PREF_KEY_LAST_SEEN_WHATS_NEW_VERSION =
+            "pref_last_seen_whats_new_version";
     public static final int HIGHLIGHT_NEW_SETTINGS_MIN_DAYS = 0;
     public static final int HIGHLIGHT_NEW_SETTINGS_MAX_DAYS = 10;
     public static final int HIGHLIGHT_NEW_SETTINGS_DEFAULT_DAYS = 7;
@@ -102,6 +104,23 @@ public final class GboardPatchesSettings {
                 context,
                 prefs -> prefs.getString(PREF_KEY_NEW_SETTINGS_VERSION_TIMESTAMPS, ""),
                 "");
+    }
+
+    public static String getLastSeenWhatsNewVersion(Context context) {
+        return readRuntimeSetting(
+                context,
+                prefs -> prefs.getString(PREF_KEY_LAST_SEEN_WHATS_NEW_VERSION, ""),
+                "");
+    }
+
+    public static void setLastSeenWhatsNewVersion(Context context, String version) {
+        SharedPreferences preferences = preferencesOrNull(context);
+        if (preferences == null) {
+            return;
+        }
+        preferences.edit()
+                .putString(PREF_KEY_LAST_SEEN_WHATS_NEW_VERSION, version == null ? "" : version)
+                .apply();
     }
 
     public static void setNewSettingsVersionTimestampsRaw(Context context, String raw) {

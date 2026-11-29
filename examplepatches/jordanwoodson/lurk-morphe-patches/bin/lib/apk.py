@@ -53,6 +53,12 @@ def read_base(path):
         return zf.read(base_entry(zf, package))
 
 
+def apk_names(path):
+    """Names of the APKs at the top level of a bundle: its base and splits."""
+    with zipfile.ZipFile(path) as zf:
+        return [n for n in zf.namelist() if n.endswith(".apk") and "/" not in n]
+
+
 def all_apks(path):
     """(name, bytes) for every APK in an apk or bundle."""
     if not is_bundle(path):
@@ -86,14 +92,18 @@ def badging(apk_path, aapt2):
 
 
 def info(path, aapt2, tmp_base):
-    meta = {}
+    """Package and version as the base APK's manifest has them (the signature covers that), plus what a
+    bundle's own metadata claims (info.json, manifest.json: outside every signature) as claimed_*, for
+    the caller to compare."""
+    with open(tmp_base, "wb") as f:
+        f.write(read_base(path))
+    meta = badging(tmp_base, aapt2)
+    claimed = {}
     if is_bundle(path):
         with zipfile.ZipFile(path) as zf:
-            meta = bundle_meta(zf)
-    if not meta.get("package") or not meta.get("version"):
-        with open(tmp_base, "wb") as f:
-            f.write(read_base(path))
-        meta = badging(tmp_base, aapt2)
+            claimed = bundle_meta(zf)
+    meta["claimed_package"] = claimed.get("package")
+    meta["claimed_version"] = claimed.get("version")
     meta["format"] = os.path.splitext(path)[1].lstrip(".")
     return meta
 
@@ -181,6 +191,23 @@ def cmd_info(args):
 def cmd_extract_base(args):
     with open(args.out, "wb") as f:
         f.write(read_base(args.file))
+
+
+def cmd_apks(args):
+    """The names of the APKs in a bundle, one per line, for bin/apk-add to check each one's signature."""
+    for name in apk_names(args.file):
+        if not re.fullmatch(r"[\w.+-]+\.apk", name):
+            sys.exit(f"unexpected APK name in the bundle: {name!r}")
+        print(name)
+
+
+def cmd_extract(args):
+    """Writes one APK of a bundle, by the name cmd_apks printed, to a file."""
+    with zipfile.ZipFile(args.file) as zf:
+        if args.entry not in apk_names(args.file):
+            sys.exit(f"no APK {args.entry!r} in {args.file}")
+        with open(args.out, "wb") as f:
+            f.write(zf.read(args.entry))
 
 
 def cmd_pack_splits(args):
@@ -361,6 +388,16 @@ def main():
     p.add_argument("file")
     p.add_argument("out")
     p.set_defaults(func=cmd_extract_base)
+
+    p = sub.add_parser("apks")
+    p.add_argument("file")
+    p.set_defaults(func=cmd_apks)
+
+    p = sub.add_parser("extract")
+    p.add_argument("file")
+    p.add_argument("entry")
+    p.add_argument("out")
+    p.set_defaults(func=cmd_extract)
 
     p = sub.add_parser("pack-splits")
     p.add_argument("dir")

@@ -16,9 +16,15 @@ import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.getAllClassesWithStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableAnnotation
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEncodedValue
+import app.nyandex.patches.yandexmusic.shared.PARCELABLE
+import app.nyandex.patches.yandexmusic.shared.TRACK_TO_STRING
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -28,7 +34,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 /** The string loaded by this instruction, if it loads one. */
 internal fun Instruction.stringValue(): String? =
@@ -36,6 +45,14 @@ internal fun Instruction.stringValue(): String? =
 
 internal fun Instruction.methodReference(): MethodReference? =
     (this as? ReferenceInstruction)?.reference as? MethodReference
+
+/** The field referenced by this instruction, if it references one. */
+internal fun Instruction.fieldReference(): FieldReference? =
+    (this as? ReferenceInstruction)?.reference as? FieldReference
+
+/** The type referenced by this instruction (`new-instance`, `check-cast`, ...), if it references one. */
+internal fun Instruction.typeReference(): String? =
+    ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
 
 internal fun Method.instructionsList(): List<Instruction> =
     implementation?.instructions?.toList() ?: emptyList()
@@ -49,6 +66,90 @@ internal fun ClassDef.hasStringConstant(value: String): Boolean = methods.any { 
 internal fun Method.hasSameSignature(other: Method): Boolean =
     name == other.name && returnType == other.returnType &&
         parameterTypes.map(Any::toString) == other.parameterTypes.map(Any::toString)
+
+/** Indexes of every `return-void` of the method. */
+internal fun Method.returnVoidIndexes(): List<Int> =
+    instructionsList().mapIndexedNotNull { index, instruction ->
+        index.takeIf { instruction.opcode == Opcode.RETURN_VOID }
+    }
+
+/**
+ * The number of registers the parameters occupy: `long` and `double` take two, every other
+ * type one, and an instance method has `this` in front of them.
+ */
+internal fun Method.parameterRegisterCount(): Int =
+    parameterTypes.sumOf { type -> if (type.toString() == "J" || type.toString() == "D") 2 else 1 } +
+        (if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1)
+
+/** The register of `this` in a non-static method; the parameters follow it in the last registers. */
+internal fun Method.thisRegister(): Int {
+    val implementation = implementation ?: throw PatchException("$name has no implementation")
+    if (AccessFlags.STATIC.isSet(accessFlags)) throw PatchException("$name is static and has no this register")
+    return implementation.registerCount - parameterRegisterCount()
+}
+
+/** Whether any instruction of the method writes [register] as its first (destination) register. */
+internal fun Method.writesRegister(register: Int): Boolean =
+    instructionsList().any { instruction ->
+        instruction.opcode.setsRegister() &&
+            (instruction as? OneRegisterInstruction)?.registerA == register
+    }
+
+/** The class that the app's track model is: a Parcelable whose `toString()` starts with `Track{id='`. */
+internal fun findTrackModel(): ClassDef =
+    classDefByStrings(TRACK_TO_STRING, StringComparisonType.EQUALS)
+        .singleOrNull { it.interfaces.contains(PARCELABLE) }
+        ?: throw PatchException("Track model was not found")
+
+/** Fail unless the class declares a field [name] of type [type]. */
+internal fun ClassDef.requireField(name: String, type: String) {
+    if (fields.none { it.name == name && it.type == type }) {
+        throw PatchException("${this.type} has no field $name:$type")
+    }
+}
+
+/**
+ * Add a copy of [method] named [newName] to [owner], with the original implementation.
+ *
+ * The copy is public and final, so the replacement body of [method] (see [replaceBody]) can
+ * call it with `invoke-virtual`.
+ */
+internal fun copyMethod(owner: MutableClass, method: MutableMethod, newName: String): MutableMethod {
+    val copy = ImmutableMethod(
+        method.definingClass,
+        newName,
+        method.parameterTypes.map { ImmutableMethodParameter(it.toString(), null, null) },
+        method.returnType,
+        AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+        null,
+        null,
+        method.implementation,
+    ).toMutable()
+    owner.methods.add(copy)
+    return copy
+}
+
+/**
+ * Replace [method] of [owner] with a method of the same signature and a new body.
+ *
+ * Clearing the old instructions would keep its try blocks and register count; a fresh
+ * implementation has only the new code and [locals] registers before the parameters.
+ */
+internal fun replaceBody(owner: MutableClass, method: MutableMethod, locals: Int, smali: String) {
+    val replacement = ImmutableMethod(
+        method.definingClass,
+        method.name,
+        method.parameters.map { ImmutableMethodParameter(it.type, it.annotations, it.name) },
+        method.returnType,
+        method.accessFlags,
+        method.annotations,
+        method.hiddenApiRestrictions,
+        MutableMethodImplementation(locals + method.parameterRegisterCount()),
+    ).toMutable()
+    replacement.addInstructions(0, smali)
+    owner.methods.remove(method)
+    owner.methods.add(replacement)
+}
 
 /** The mutable copy of [method], a method of the class [type]. */
 internal fun mutableMethodOf(type: String, method: Method): MutableMethod =
@@ -120,8 +221,7 @@ internal fun forceBooleanField(classType: String, fieldName: String, value: Bool
         val fieldWriteIndexes = implementation.instructions.mapIndexedNotNull { index, instruction ->
             if (instruction.opcode != Opcode.IPUT_BOOLEAN) return@mapIndexedNotNull null
 
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                ?: return@mapIndexedNotNull null
+            val field = instruction.fieldReference() ?: return@mapIndexedNotNull null
 
             index.takeIf {
                 field.definingClass == classType &&
@@ -155,7 +255,7 @@ internal fun forceBooleanField(classType: String, fieldName: String, value: Bool
 internal fun replaceStringConstants(vararg replacements: StringReplacement): Int {
     require(replacements.isNotEmpty()) { "At least one replacement is required" }
 
-    val classesByType = linkedMapOf<String, com.android.tools.smali.dexlib2.iface.ClassDef>()
+    val classesByType = linkedMapOf<String, ClassDef>()
     replacements.forEach { replacement ->
         classDefByStrings(replacement.from, StringComparisonType.CONTAINS).forEach { classDef ->
             classesByType[classDef.type] = classDef
@@ -168,20 +268,13 @@ internal fun replaceStringConstants(vararg replacements: StringReplacement): Int
 
         mutableClass.methods.toList().forEach { method ->
             val implementation = method.implementation ?: return@forEach
-            val matchingIndexes = implementation.instructions.mapIndexedNotNull { index, instruction ->
-                val literal = (instruction as? ReferenceInstruction)?.reference as? StringReference
-                    ?: return@mapIndexedNotNull null
-
-                index.takeIf { findReplacement(literal.string, replacements) != null }
+            val replacementsByIndex = implementation.instructions.mapIndexedNotNull { index, instruction ->
+                val literal = instruction.stringValue() ?: return@mapIndexedNotNull null
+                findReplacement(literal, replacements)?.let { index to it }
             }
 
-            matchingIndexes.asReversed().forEach { index ->
-                val instruction = implementation.instructions[index]
-                val register = (instruction as OneRegisterInstruction).registerA
-                val literal = (instruction as ReferenceInstruction).reference as StringReference
-                val replacement = findReplacement(literal.string, replacements)
-                    ?: return@forEach
-
+            replacementsByIndex.asReversed().forEach { (index, replacement) ->
+                val register = (implementation.instructions[index] as OneRegisterInstruction).registerA
                 method.replaceInstruction(
                     index,
                     constantStringInstruction(register, replacement),

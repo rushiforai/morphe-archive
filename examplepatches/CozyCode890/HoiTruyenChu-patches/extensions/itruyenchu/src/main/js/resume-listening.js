@@ -2,8 +2,7 @@
 (function () {
   var TAG = '[HTC-Resume] ';
   var KEY = 'htc_listen_pos';
-  function log(m) { try { var s0 = globalThis.__htcS; if (s0 && s0.debug === false) return; console.log(TAG + m); } catch (e) {} }
-  function S(k, d) { try { var s0 = globalThis.__htcS; var v = s0 ? s0[k] : undefined; return v === undefined || v === null ? d : v; } catch (e) { return d; } }
+  var log = globalThis.__htcLog(TAG), S = globalThis.__htcGet;
   try {
     var g = typeof globalThis !== 'undefined' ? globalThis : this;
     if (typeof g.__r !== 'function') { log('no __r'); return; }
@@ -49,26 +48,10 @@
     // Which chapter the reader shows: ReadEngine {content, chapterNumber, ...} renders with new
     // content (per mounted reader). The book: bookSlug of ReadEngine (2.1.0) or of the reader's
     // header / voice bar, created just before it (3.0.0).
-    // For the mini player: the chapter shown, and the line it reached while the reader was closed.
-    g.__htcChapter = function () { return loaded; };
-    g.__htcSaveListen = function (slug, n, line) {
-      try {
-        if (!slug || !(n > 0) || !(line >= 0)) return;
-        saved[slug] = { c: n, l: line, t: Date.now() };
-        persist();
-      } catch (e) {}
-    };
-
     function chapterShown(slug, n) {
       try {
         if (!slug || !(n > 0)) return;
         loaded = { slug: slug, n: n };
-        // Opened from the mini player: highlight its line, and play if it was playing.
-        var req = g.__htcResumeRequest;
-        if (req && req.slug === slug && req.n === n && Date.now() - req.t < 60000) {
-          g.__htcResumeRequest = null;
-          if (req.line >= 0) { show(slug, n, req.line, !!req.play); return; }
-        }
         if (!S('resume.enabled', true)) return;
         var p = saved[slug];
         if (p && p.c === n && p.l > 0) restore(slug, n, p.l);
@@ -124,9 +107,9 @@
         try {
           if (!loaded || loaded.slug !== slug || loaded.n !== n || V.getState().activeLine !== line) return;
           var RN = g.__htcR('rn');
-          RN.Alert.alert('Nghe ti\u1ebfp?', 'Nghe ti\u1ebfp t\u1eeb d\u00f2ng ' + (line + 1) + '?', [
-            { text: 'T\u1eeb \u0111\u1ea7u ch\u01b0\u01a1ng', onPress: function () { try { V.getState().setActiveLine(0); } catch (e) {} } },
-            { text: 'Nghe ti\u1ebfp', onPress: function () { playWhenReady(slug, n, line); } }
+          RN.Alert.alert('Nghe tiếp?', 'Nghe tiếp từ dòng ' + (line + 1) + '?', [
+            { text: 'Từ đầu chương', onPress: function () { try { V.getState().setActiveLine(0); } catch (e) {} } },
+            { text: 'Nghe tiếp', onPress: function () { playWhenReady(slug, n, line); } }
           ], { cancelable: true });
         } catch (e) { log('ask failed ' + e); }
       }, 1200);

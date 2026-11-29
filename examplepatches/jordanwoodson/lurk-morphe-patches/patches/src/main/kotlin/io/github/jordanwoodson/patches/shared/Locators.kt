@@ -1,5 +1,6 @@
 package io.github.jordanwoodson.patches.shared
 
+import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
@@ -28,6 +29,28 @@ internal object Locators {
         .entries.joinToString(",", "{", "}") { (key, value) -> "${key.jsonString()}:${value.jsonString()}" }
 
     fun clear() = entries.clear()
+}
+
+/**
+ * A fingerprint class with more than one instance, such as one composable's, says here which code this
+ * instance finds, for its locator key ([matchKey]).
+ */
+internal interface LocatorName {
+    val locatorName: String
+}
+
+/**
+ * The locator key of a fingerprint's match, `<app>.match.<name>`. Each app's match helper (twitchMatch,
+ * kickMatch, Rumble's single) records what it matched under it, so a probe can find the obfuscated method in
+ * the patched APK without the patch recording it by hand. The name is a named fingerprint object's name
+ * without "Fingerprint" (ChatLineItemFingerprint gives `chat_line_item`), a [LocatorName]'s own, or for a
+ * fingerprint made in place, its [what].
+ */
+internal fun Fingerprint.matchKey(app: String, what: String): String {
+    val name = ((this as? LocatorName)?.locatorName
+        ?: javaClass.simpleName.takeIf { javaClass != Fingerprint::class.java && it.isNotEmpty() }?.removeSuffix("Fingerprint"))
+        ?.replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), " ")
+    return "$app.match." + (name ?: what).lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
 }
 
 private fun String.jsonString() = buildString {

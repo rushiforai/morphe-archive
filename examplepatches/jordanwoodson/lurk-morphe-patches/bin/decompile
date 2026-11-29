@@ -4,6 +4,8 @@
 #   apktool/  smali and decoded resources (apktool), for writing smali and checking registers
 #   hermes/   Hermes disassembly and decompiled JS, React Native apps only (Kick)
 # Usage: bin/decompile <app> [version] [--no-java] [--no-smali] [--no-hermes] [--force]
+# One run per app version at a time: a second one (another worktree, another agent) waits for the first
+# and then finds its output, instead of both writing the same directories.
 source "$(dirname "$0")/lib/common.sh"
 
 slug="" version="" java=1 smali=1 hermes=1 force=""
@@ -22,11 +24,23 @@ version="$(app_version "$slug" "$version")"
 input="$(app_input "$slug" "$version")"
 out="$WORK/$slug/$version"
 mkdir -p "$out"
+low_space_note 6000 "a decompiled app takes a few GB"
+
+# Held until this script exits. Everything below checks, cleans, writes and renames under it, so a run
+# that waited sees finished directories and skips them, and no run deletes another's <dir>.partial.
+exec 9>"$out/.decompile.lock"
+if ! flock -n 9; then
+    note "another bin/decompile $slug $version is running: waiting for it"
+    flock 9
+fi
 
 # Skip a step whose output exists, unless --force.
 fresh() { [[ -n "$force" ]] && rm -rf "$1"; [[ ! -e "$1" ]]; }
 
-[[ -f "$out/base.apk" ]] || apk_py extract-base "$input" "$out/base.apk"
+if [[ ! -f "$out/base.apk" ]]; then
+    apk_py extract-base "$input" "$out/base.apk.partial"
+    mv "$out/base.apk.partial" "$out/base.apk"
+fi
 
 # Each step writes to <dir>.partial and renames it when done, so a run that was killed (or ran out of memory)
 # leaves no directory that the next run would take for finished output.
@@ -34,14 +48,16 @@ if [[ -n "$java" ]] && fresh "$out/jadx"; then
     note "jadx -> $out/jadx"
     rm -rf "$out/jadx.partial"
     # jadx's launcher lets the JVM take 70% of RAM, so two decompiles at once (worktrees, agents) ran a 62 GB
-    # host out of memory: cap the heap and take turns.
+    # host out of memory: cap the heap and take turns, across apps and versions too. jadx inherits the lock
+    # above, so one that outlives a killed run keeps the next run waiting instead of sharing jadx.partial.
     status=0
-    flock "$WORK/jadx.lock" env JADX_OPTS="-XX:MaxRAMPercentage=40.0 ${JADX_OPTS:-}" \
+    flock "$SHARED_WORK/jadx.lock" env JADX_OPTS="-XX:MaxRAMPercentage=40.0 ${JADX_OPTS:-}" \
         "$(tool jadx)" --log-level error --show-bad-code -d "$out/jadx.partial" "$out/base.apk" >"$out/jadx.log" 2>&1 ||
         status=$?
     # jadx exits non-zero when a few methods fail to decompile; the output is still usable. Above 128 it was killed.
     (( status <= 128 )) || die "jadx was killed (signal $((status - 128)), out of memory?): $out/jadx.log"
     (( status == 0 )) || note "jadx reported errors (normal for big apps): $out/jadx.log"
+    [[ -d "$out/jadx.partial" ]] || die "jadx wrote nothing: $out/jadx.log"
     mv "$out/jadx.partial" "$out/jadx"
 fi
 

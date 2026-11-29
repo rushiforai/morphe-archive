@@ -44,6 +44,7 @@ public final class LyricsBlurPatch {
     private static final StringBuilder debugBuffer = new StringBuilder();
     private static android.net.Uri debugUri; // cached for this process
     private static boolean debugCleanupDone;
+    private static long debugT0 = -1L;
     private static int toastsShown;
     private static final int TOAST_LIMIT = 12;
     private static final java.util.HashSet<String> seenMarkers = new java.util.HashSet<>();
@@ -194,17 +195,18 @@ public final class LyricsBlurPatch {
     private static int lastAnchorBCombo = -1;
 
     /**
-     * Debug entry tracker from the patch: logs the (p1, p2) booleans seen at method entry, but
-     * only on change (or first call), so steady-state recomposition doesn't bloat the file.
-     * Lines carry the total call count (@#). No-op when Debug logging is off; never throws.
+     * Debug entry tracker from the patch: logs the (p1, p2) booleans seen at method entry, at
+     * most once per second (the composable is called per visible line, so per-change logging
+     * floods the buffer — the alternation false/true/false… is predictable anyway). Lines carry
+     * the total call count (@#). No-op when Debug logging is off; never throws.
      */
     public static void entry(boolean active, boolean synced) {
         try {
             if (!debugLogging()) return;
             entryCalls++;
-            int combo = (active ? 2 : 0) | (synced ? 1 : 0);
-            if (entryCalls == 1 || combo != lastEntryCombo) {
-                lastEntryCombo = combo;
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (entryCalls == 1 || now - lastEntryLogMs >= 1000L) {
+                lastEntryLogMs = now;
                 String line = "entry @#" + entryCalls + " p1=" + active + " p2=" + synced;
                 Log.d(TAG, line);
                 debugWrite(line);
@@ -215,7 +217,7 @@ public final class LyricsBlurPatch {
     }
 
     private static int entryCalls;
-    private static int lastEntryCombo = -1;
+    private static long lastEntryLogMs;
 
     /**
      * Debug marker from the patch itself: fires once per {@code name} per process; logcat + file +
@@ -240,6 +242,7 @@ public final class LyricsBlurPatch {
     /**
      * Appends a line to the debug buffer and rewrites Download/lyricsblur-debug.log. Needs no
      * permissions on API 29+ (MediaStore). Silent no-op below that; logcat still works.
+     * Lines are stamped with elapsed milliseconds since the first debug write (t=…).
      * <p>
      * Exactly one file must exist, always: earlier builds could insert a fresh copy per write on
      * devices where the Downloads query returns no rows, piling up duplicates. This version finds
@@ -251,12 +254,14 @@ public final class LyricsBlurPatch {
      * <li>one-time-per-process MediaStore scan: keeps the newest matching row, deletes every
      * stale duplicate older builds created, and reuses the kept row.</li>
      * </ol>
-     * A new file is inserted (with RELATIVE_PATH and the IS_PENDING flow) only when no usable
-     * row/URI exists at all.
+     * A new file is inserted only when no usable row/URI exists at all, trying the bare insert
+     * first and the RELATIVE_PATH + IS_PENDING flow as a fallback.
      */
     private static void debugWrite(String line) {
         try {
-            debugBuffer.append(line).append('\n');
+            long n = android.os.SystemClock.elapsedRealtime();
+            if (debugT0 < 0) debugT0 = n;
+            debugBuffer.append("t=" + (n - debugT0) + " " + line).append('\n');
             if (debugBuffer.length() > DEBUG_BUFFER_MAX) {
                 int cut = debugBuffer.indexOf("\n",
                         debugBuffer.length() - DEBUG_BUFFER_MAX);
@@ -366,8 +371,24 @@ public final class LyricsBlurPatch {
         }
     }
 
-    /** Inserts exactly one new Downloads file (RELATIVE_PATH + IS_PENDING flow). */
+    /**
+     * Inserts exactly one new Downloads file. Step 1 is the bare insert (DISPLAY_NAME + MIME_TYPE)
+     * that earlier builds used successfully on-device; step 2 is the RELATIVE_PATH + IS_PENDING
+     * flow for devices that need the file properly indexed. Never deletes a file it created: a
+     * pending-clear failure is logged but not fatal.
+     */
     private static android.net.Uri createDownloadFile(android.content.ContentResolver cr) {
+        try {
+            android.content.ContentValues values = new android.content.ContentValues();
+            values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, DEBUG_FILE);
+            values.put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain");
+            android.net.Uri uri = cr.insert(
+                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            if (uri != null) return uri;
+            Log.e(TAG, "createDownloadFile (bare): insert returned null");
+        } catch (Throwable t) {
+            Log.e(TAG, "createDownloadFile (bare) failed", t);
+        }
         android.net.Uri uri = null;
         try {
             android.content.ContentValues values = new android.content.ContentValues();
@@ -378,18 +399,16 @@ public final class LyricsBlurPatch {
             values.put(android.provider.MediaStore.Downloads.IS_PENDING, 1);
             uri = cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
             if (uri == null) return null;
-            android.content.ContentValues done = new android.content.ContentValues();
-            done.put(android.provider.MediaStore.Downloads.IS_PENDING, 0);
-            cr.update(uri, done, null, null);
+            try {
+                android.content.ContentValues done = new android.content.ContentValues();
+                done.put(android.provider.MediaStore.Downloads.IS_PENDING, 0);
+                cr.update(uri, done, null, null);
+            } catch (Throwable t2) {
+                Log.e(TAG, "createDownloadFile: clearing IS_PENDING failed", t2);
+            }
             return uri;
         } catch (Throwable t) {
-            Log.e(TAG, "createDownloadFile failed", t);
-            if (uri != null) {
-                try {
-                    cr.delete(uri, null, null);
-                } catch (Throwable ignored) {
-                }
-            }
+            Log.e(TAG, "createDownloadFile (pending flow) failed", t);
             return null;
         }
     }

@@ -8,12 +8,18 @@ updates:
     schedule:
       interval: monthly
 
+  # Reaches what the public repositories serve: gson and the Gradle wrapper. Morphe's Gradle plugin,
+  # patcher and patches library are on GitHub Packages, which Dependabot has no token for here, so it
+  # never proposes them: bin/morphe-versions (weekly in version-watch.yml) reports those instead.
   - package-ecosystem: gradle
     labels: []
     directory: /
     target-branch: dev
     schedule:
       interval: monthly
+    ignore:
+      # compileOnly against the copy Kick ships: the version follows the app (gradle/libs.versions.toml).
+      - dependency-name: "com.squareup.okhttp3:okhttp"
 
   # The host checks' Python dependency (tests/requirements-host.txt).
   - package-ecosystem: pip
@@ -23,7 +29,8 @@ updates:
     schedule:
       interval: monthly
 
-# Not covered: the tools in mise.toml, which Dependabot doesn't read. The two npm hermes-compiler
-# versions are pinned on purpose to the Hermes bytecode versions Twitch and Kick ship, and
-# bin/lib/compile-hermes.py checks each compiler binary's SHA-256; they change only when an app moves
-# to a new Hermes version (see docs/development.md, "Dependencies").
+# Not covered: the Morphe artifacts (above), Morphe Desktop and apktool (bin/lib/common.sh), and the tools
+# in mise.toml, which Dependabot doesn't read. The two npm hermes-compiler versions are pinned on purpose
+# to the Hermes bytecode versions Twitch and Kick ship, and bin/lib/compile-hermes.py checks each compiler
+# binary's SHA-256; they change only when an app moves to a new Hermes version (see docs/development.md,
+# "Dependencies").

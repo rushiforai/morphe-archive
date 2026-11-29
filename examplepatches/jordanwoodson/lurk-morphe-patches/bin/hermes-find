@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Search a React Native app's Hermes bundle next to its disassembly: where a byte pattern is, what a
+# function looks like, which id a string has. The main aid for moving the Hermes edits to a new app
+# version, when bin/bump says an edit found its pattern no times or more than once.
+# Usage: bin/hermes-find <app> [version] <command> [arguments]
+#        bin/hermes-find <hermes directory> <command> [arguments]
+#   find '<aa bb ?? cc>' [function] [--all]  functions whose bytecode has the bytes (?? = any byte), with
+#                                            the offset inside each; in one function when given
+#   dis <function> [from [to]]               a function's disassembly between two body offsets (hex)
+#   bytes <function> <from> <length>         bytes of a function's body, as hex
+#   str <text> [--exact]                     strings containing the text, with their string ids
+#   functions [text]                         functions whose name contains the text: id, size, offset, name
+# A function is its id (Function #<id> in the disassembly) or its name when that is unique. The app's
+# directory is $MORPHE_WORK/<app>/<version>/hermes, which bin/decompile <app> [version] writes (the newest
+# stored version by default). Nothing is written there: the function table is kept under
+# $MORPHE_WORK/hermes-find/. Typical use: take the bytes an edit matched in the old version
+# (bin/hermes-find <app> <old> bytes <function> <offset> <length>), put ?? where string and function
+# ids sit, and find them in the new one.
+source "$(dirname "$0")/lib/common.sh"
+
+usage="usage: bin/hermes-find <app|hermes directory> [version] find|dis|bytes|str|functions ... (see the top of bin/hermes-find)"
+(( $# >= 2 )) || die "$usage"
+if [[ -d "$1" ]]; then
+    dir="$(cd "$1" && pwd -P)"
+    shift
+else
+    slug="$1"
+    shift
+    app_constants "$slug" >/dev/null
+    version=""
+    if [[ "$1" =~ ^[0-9]+(\.[0-9]+)+ ]]; then
+        version="$1"
+        shift
+    fi
+    version="$(app_version "$slug" "$version")"
+    dir="$WORK/$slug/$version/hermes"
+    [[ -d "$dir" ]] || die "no $dir: run bin/decompile $slug $version (React Native apps only)"
+    dir="$(cd "$dir" && pwd -P)"  # one function table per directory, whichever worktree asks
+fi
+(( $# >= 1 )) || die "$usage"
+index="$WORK/hermes-find/$(printf '%s' "$dir" | cksum | cut -d' ' -f1)-$(basename "$(dirname "$dir")").tsv"
+exec python3 -I "$ROOT/bin/lib/hermes_find.py" "$dir" --index "$index" "$@"

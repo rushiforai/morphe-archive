@@ -1,17 +1,14 @@
 package io.github.jordanwoodson.patches.rumble.chat
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_CHAT
-import io.github.jordanwoodson.patches.shared.parameterRegister
+import io.github.jordanwoodson.patches.rumble.shared.fieldGetter
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.invokeStatic
 
 /**
  * Passes every live chat message list through the extension before Rumble builds chat rows from it: the
@@ -31,16 +28,12 @@ internal val liveChatHookPatch = bytecodePatch(
         ).forEach { (fingerprint, what, locator) ->
             fingerprint.single(what).method.apply {
                 Locators.record("rumble.chat.$locator", this)
-                val code = implementation!!.instructions
-                if (code.size != 2 || code[0].opcode != Opcode.IGET_OBJECT || code[1].opcode != Opcode.RETURN_OBJECT) {
-                    throw PatchException("Rumble: unexpected $what")
-                }
-                val list = getInstruction<OneRegisterInstruction>(0).registerA
-                val self = parameterRegister(0)
+                val getter = fieldGetter(what)
+                val list = getter.value
                 addInstructions(
                     1,
                     """
-                        invoke-static { v$list, v$self }, $RUMBLE_CHAT->messages(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List;
+                        ${invokeStatic("$RUMBLE_CHAT->messages(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List;", list, getter.self)}
                         move-result-object v$list
                     """,
                 )

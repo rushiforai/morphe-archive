@@ -2,7 +2,9 @@ package app.voidhack.extension.applemusic.library;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -135,6 +137,135 @@ final class MusicLibrary {
         }
     }
 
+    void replacePlaylistTracks(long playlistPersistentId, List<Object> orderedTracks) throws ReflectiveOperationException, IOException {
+        checkCancelled();
+        String editType = NATIVE + "playlist.SVPlaylistSessionNative$SVPlaylistEditSession";
+        String lookupVectorType = NATIVE + "ssnetwork.LookupItem$LookupItemPtrVector";
+        String int64VectorType = "com.apple.android.mediaservices.javanative.common.Int64Vector$Int64VectorNative";
+        try (MusicReflection.Handle session = new MusicReflection.Handle(invoke(editType, "create", pointer, playlistPersistentId))) {
+            Object editor = session.get();
+            call(editor, "init");
+            boolean saved = false;
+            try {
+                List<Long> pids = new ArrayList<>(orderedTracks.size());
+                try (MusicReflection.Handle missing = new MusicReflection.Handle(create(lookupVectorType))) {
+                    long unresolved = 0;
+                    for (Object track : orderedTracks) {
+                        checkCancelled();
+                        long pid = (Long) call(track, "getPersistentId");
+                        pids.add(pid);
+                        if (pid == 0L) {
+                            try (MusicReflection.Handle lookup = new MusicReflection.Handle(invoke(NATIVE + "ssnetwork.a", "a", track))) {
+                                call(missing.value, "resize", unresolved + 1);
+                                call(missing.value, "put", unresolved++, lookup.value);
+                            }
+                        }
+                    }
+                    if (unresolved > 0) {
+                        try (MusicReflection.Handle imported = new MusicReflection.Handle(call(editor, "importItems", missing.value))) {
+                            for (int i = 0; i < orderedTracks.size(); i++) {
+                                if (pids.get(i) != 0L) continue;
+                                checkCancelled();
+                                long importedPid = (Long) call(imported.get(), "at", MusicReflection.text(orderedTracks.get(i), "getId"));
+                                if (importedPid == 0L) throw new LibraryFailure("playlist_unresolved");
+                                pids.set(i, importedPid);
+                            }
+                        }
+                    }
+                }
+                try (MusicReflection.Handle pidVector = new MusicReflection.Handle(create(int64VectorType, pids))) {
+                    call(editor, "setIdsToAdd", pidVector.value, true);
+                }
+                checkCancelled();
+                try (MusicReflection.Handle result = new MusicReflection.Handle(call(editor, "save"))) {
+                    checkError(call(result.value, "getMediaError"));
+                }
+                saved = true;
+            } finally {
+                if (!saved) call(editor, "cancel");
+            }
+        }
+    }
+
+    void deleteTrack(long persistentId) throws ReflectiveOperationException, IOException {
+        checkCancelled();
+        try (MusicReflection.Handle item = itemInfo(0, 1, persistentId);
+             MusicReflection.Handle result = new MusicReflection.Handle(call(nativeLibrary, "deleteFromLibrary", item.value, false))) {
+            checkError(call(result.value, "getMediaError"));
+        }
+    }
+
+    Map<Long, String> queryArtworkUrls(List<Long> persistentIds) {
+        Map<Long, String> urls = new LinkedHashMap<>();
+        if (persistentIds == null || persistentIds.isEmpty()) return urls;
+        List<MusicReflection.Handle> itemHandles = new ArrayList<>();
+        try (MusicReflection.Handle vector = new MusicReflection.Handle(create(NATIVE + "query.ItemInfoVector$ItemInfoVectorNative"))) {
+            try {
+                for (Long pid : persistentIds) {
+                    if (pid == null || pid == 0L) continue;
+                    MusicReflection.Handle item = itemInfo(0, 1, pid);
+                    itemHandles.add(item);
+                    call(vector.value, "pushBack", item.value);
+                }
+                if (itemHandles.isEmpty()) return urls;
+                try (MusicReflection.Handle results = new MusicReflection.Handle(
+                        call(nativeLibrary, "queryArtworkTokens", vector.value, 1, false))) {
+                    Object resObj = results.get();
+                    if (resObj == null) return urls;
+                    for (Long pid : persistentIds) {
+                        if (pid == null || pid == 0L) continue;
+                        try (MusicReflection.Handle infoVec = new MusicReflection.Handle(
+                                call(resObj, "getArtworkInfoForPersistentID", pid))) {
+                            Object vecObj = infoVec.get();
+                            if (vecObj == null) continue;
+                            long size = (Long) call(vecObj, "size");
+                            for (long i = 0L; i < size; i++) {
+                                Object ptr = call(vecObj, "get", i);
+                                Object info = ptr == null ? null : call(ptr, "get");
+                                if (info == null) continue;
+                                Object raw = call(info, "_artworkURL");
+                                if (raw instanceof String && !((String) raw).trim().isEmpty()) {
+                                    urls.put(pid, ((String) raw).trim());
+                                    break;
+                                }
+                            }
+                        } catch (ReflectiveOperationException | RuntimeException ignored) {}
+                    }
+                }
+            } finally {
+                for (MusicReflection.Handle handle : itemHandles) handle.close();
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {}
+        return urls;
+    }
+
+    void setTrackLikeState(long persistentId, Object trackItem, int likeState) throws ReflectiveOperationException, IOException {
+        checkCancelled();
+        String lookupVectorType = NATIVE + "ssnetwork.LookupItem$LookupItemPtrVector";
+        try (MusicReflection.Handle item = itemInfo(0, 1, persistentId);
+             MusicReflection.Handle itemVector = new MusicReflection.Handle(create(NATIVE + "query.ItemInfoVector$ItemInfoVectorNative"));
+             MusicReflection.Handle lookupVector = new MusicReflection.Handle(create(lookupVectorType));
+             MusicReflection.Handle lookup = new MusicReflection.Handle(invoke(NATIVE + "ssnetwork.a", "a", trackItem))) {
+            call(item.get(), "setLikeState", likeState);
+            call(itemVector.value, "pushBack", item.value);
+            call(lookupVector.value, "resize", 1L);
+            call(lookupVector.value, "put", 0L, lookup.value);
+            try (MusicReflection.Handle result = new MusicReflection.Handle(call(nativeLibrary, "setEntitiesLikeState",
+                    itemVector.value, lookupVector.value, true))) {
+                checkError(call(result.value, "getMediaError"));
+            }
+        }
+    }
+
+    static boolean isEditableUserPlaylist(Object playlist) throws ReflectiveOperationException {
+        return Boolean.TRUE.equals(call(playlist, "isEditable"))
+                && !Boolean.TRUE.equals(call(playlist, "isSmart"))
+                && !Boolean.TRUE.equals(call(playlist, "isFolder"))
+                && !Boolean.TRUE.equals(call(playlist, "isFavoritesPlaylist"))
+                && !Boolean.TRUE.equals(call(playlist, "isSubscribed"))
+                && !Boolean.TRUE.equals(call(playlist, "isCollaborative"));
+    }
+
     private void setPlaylistTracks(Object editor, List<Object> tracks) throws ReflectiveOperationException, IOException {
         String vectorType = NATIVE + "ssnetwork.LookupItem$LookupItemPtrVector";
         try (MusicReflection.Handle vector = new MusicReflection.Handle(create(vectorType, (long) tracks.size()));
@@ -168,12 +299,16 @@ final class MusicLibrary {
     }
 
     static Object catalogSong(LibraryBackup.Track track) throws ReflectiveOperationException {
-        Object song = create("com.apple.android.music.model." + (track.musicVideo ? "MusicVideo" : "Song"));
-        call(song, "setId", track.catalogId);
-        call(song, "setSubscriptionStoreId", track.catalogId);
-        call(song, "setTitle", track.title);
-        call(song, "setArtistName", track.artist);
-        call(song, "setCollectionName", track.album);
+        return catalogSong(track.catalogId, track.title, track.artist, track.album, track.musicVideo);
+    }
+
+    static Object catalogSong(String catalogId, String title, String artist, String album, boolean musicVideo) throws ReflectiveOperationException {
+        Object song = create("com.apple.android.music.model." + (musicVideo ? "MusicVideo" : "Song"));
+        call(song, "setId", catalogId);
+        call(song, "setSubscriptionStoreId", catalogId);
+        call(song, "setTitle", title == null ? "" : title);
+        call(song, "setArtistName", artist == null ? "" : artist);
+        call(song, "setCollectionName", album == null ? "" : album);
         return song;
     }
 

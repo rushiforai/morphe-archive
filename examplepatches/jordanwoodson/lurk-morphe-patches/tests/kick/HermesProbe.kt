@@ -11,8 +11,15 @@ import java.security.MessageDigest
 fun main(args: Array<String>) {
     val original = File(args[0]).readBytes()
     val bundle = HermesBundle(original)
-    check(bundle.function("KicksShopButton").offset == 0x8b5f04)
-    check(bundle.function("preferencesSettingsSlice").body.size == 97)
+    // A function's header gives the right place: the shop button's body starts with the prologue returnNull replaces,
+    // its instructions end exactly at its last byte, in a Ret, and no other function's bytes overlap it.
+    val shop = bundle.function("KicksShopButton")
+    val shopCode = bundle.instructions(shop)
+    check(original.copyOfRange(shop.offset, shop.offset + shop.body.size).contentEquals(shop.body))
+    check(shopCode.first().opcode == 0x34 && shopCode.last().let { it.opcode == 0x76 && it.offset + it.bytes.size == shop.body.size })
+    check(bundle.functions.none { it.offset != shop.offset && it.body.isNotEmpty() &&
+        it.offset < shop.offset + shop.body.size && shop.offset < it.offset + it.body.size })
+    val slice = bundle.function("preferencesSettingsSlice").body.size
     fun rejects(block: () -> Unit) = check(runCatching(block).isFailure)
     rejects { HermesBundle(original.copyOf().also { it[8] = 98 }) }
     rejects { HermesBundle(original.copyOf().also { it[500] = (it[500].toInt() xor 1).toByte() }) }
@@ -33,22 +40,27 @@ fun main(args: Array<String>) {
     }
     rejects { bundle.returnNull("KicksShopButton", "overlap") }
     // A whole-body replacement must keep the body's length (Disable autoplay's edit; test_hermes.py checks it).
-    rejects { bundle.replaceBody("preferencesSettingsSlice", "invalid", ByteArray(96)) }
+    rejects { bundle.replaceBody("preferencesSettingsSlice", "invalid", ByteArray(slice - 1)) }
 
     // The decoder walks every function body exactly, including ones with switch tables.
-    val decoded = bundle.instructions(bundle.function("handleBanUserEvent"))
-    check(decoded.last().offset == 0x122 && decoded.last().bytes.contentEquals(byteArrayOf(0x76, 1)))
-    check(decoded.count { it.target() != null } == 5)
+    val ban = bundle.function("handleBanUserEvent")
+    val decoded = bundle.instructions(ban)
+    check(decoded.last().let { it.opcode == 0x76 && it.offset + it.bytes.size == ban.body.size }) // Ends in its Ret.
+    check(decoded.zipWithNext().all { (a, b) -> a.offset + a.bytes.size == b.offset })
+    val boundaries = decoded.map { it.offset }.toSet()
+    check(decoded.count { it.target() != null } >= 2 && decoded.mapNotNull { it.target() }.all { it in boundaries })
     branchChecks(original)
 
     // Object literal keys come from the shape table, in the slot order PutOwnBySlotIdx fills.
     val chatConfig = bundle.functionUsing("web chat config", reads = listOf("searchParams", "getRequestBaseHeaders"),
         loads = listOf("https://chat.mobile.kick.com"))
-    val literals = bundle.instructions(chatConfig).filter { it.opcode == 2 } // NewObjectWithBufferLong
-    check(bundle.objectKeys(literals[0]).take(3) == listOf("chatroomId", "subscriberBadges", "userCanModerate"))
-    check(bundle.objectKeys(literals[0]).size == 12) // With channelLanguage, which 40.32.1 lacked.
-    check(bundle.objectKeys(literals[1]) == listOf("id", "slug", "username"))
-    check(bundle.objectKeys(literals[2]) == listOf("uri"))
+    // NewObjectWithBuffer and its Long form; which one a literal gets is the compiler's choice for the version.
+    val literals = bundle.instructions(chatConfig).filter { it.opcode == 1 || it.opcode == 2 }.map { bundle.objectKeys(it) }
+    val config = literals.single { it.containsAll(listOf("token", "selfUser", "headers")) }
+    check(config.take(3) == listOf("chatroomId", "subscriberBadges", "userCanModerate")) { "chat config keys $config" }
+    // Kick adds keys over time (channelLanguage in 40.35, retries in 40.35.7): each key once, none empty.
+    check(config.size >= 12 && config.toSet().size == config.size && config.none { it.isNullOrEmpty() }) { "chat config keys $config" }
+    check(literals.count { it == listOf("id", "slug", "username") } == 1 && literals.count { it == listOf("uri") } == 1) { "chat config literals $literals" }
     rejects { bundle.objectKeys(bundle.instructions(chatConfig).first()) }
 
     // returnAtEntry covers prologues returnNull rejects, and returns the requested constant.
@@ -111,10 +123,20 @@ fun main(args: Array<String>) {
     check(skipValues[2].offset == skip + 4)
     val skipReaders = listOf(skipScale)
     check(bundle.literalsReading(skip, skip + 8) == skipReaders)
-    // The live edge value [60] shares its bytes with an unrelated object: editing it is refused.
-    val live = skipValues[0].offset
-    check(bundle.literalsReading(live, live + 4).size > 1)
-    rejects { bundle.dataChoice(live, "invalid", bundle.literal(live, 4), mapOf("1" to hex("3d000000")), skipReaders) }
+    // Hermes stores equal runs of literal values once, so two literals can read the same bytes. The first value that
+    // a second literal reads too: editing it for one reader is refused, for all of its readers accepted.
+    val (shared, oneReader) = bundle.literals.sortedBy { it.start }.zipWithNext().firstNotNullOf { (a, b) ->
+        if (b.start >= a.end) null
+        else bundle.literalValues(a).firstOrNull { it.width > 0 && it.offset >= b.start && it.offset + it.width <= b.end }?.let { it to a }
+    }
+    val sharedReaders = bundle.literalsReading(shared.offset, shared.offset + shared.width)
+    check(sharedReaders.size > 1 && oneReader in sharedReaders)
+    val other = mapOf("1" to ByteArray(shared.width) { 0x3d })
+    rejects { bundle.dataChoice(shared.offset, "invalid", bundle.literal(shared.offset, shared.width), other, listOf(oneReader)) }
+    HermesBundle(original).let { control ->
+        control.dataChoice(shared.offset, "probe", control.literal(shared.offset, shared.width), other,
+            control.literalsReading(shared.offset, shared.offset + shared.width))
+    }
 
     // Literal edits: exact original bytes, only their own readers, unique windows, choices with their own bytes.
     check(bundle.literal(skip, 8).contentEquals(hex("0a000000 0a000000")))
@@ -174,9 +196,10 @@ fun main(args: Array<String>) {
 }
 
 /**
- * Switch decoding over the whole bundle, and the edit check that keeps branches out of replaced bytes: a jump or a
- * switch case landing inside an edit's changed bytes is refused, an edit that changes only bytes after the landing
- * point is allowed, and returnNull refuses a function that jumps into its replaced prologue.
+ * Switch and exception table decoding over the whole bundle, and the edit check that keeps branches out of replaced
+ * bytes: a jump, a switch case or an exception handler landing inside an edit's changed bytes is refused, an edit that
+ * changes only bytes after the landing point is allowed, and returnNull refuses a function that jumps into its
+ * replaced prologue.
  */
 private fun branchChecks(original: ByteArray) {
     val bundle = HermesBundle(original)
@@ -185,15 +208,25 @@ private fun branchChecks(original: ByteArray) {
         .associateWith { bundle.instructions(it) }
     var uintSwitches = 0
     var stringSwitches = 0
-    for ((_, instructions) in decoded) {
+    var tryRanges = 0
+    for ((function, instructions) in decoded) {
         val boundaries = instructions.map { it.offset }.toSet()
         for (instruction in instructions) {
             if (instruction.opcode == 0xa7) uintSwitches++
             if (instruction.opcode == 0xa8) stringSwitches++
             for (target in instruction.targets()) check(target in boundaries) { "branch to a non-boundary $target" }
         }
+        // The exception table follows v99's 36-byte large function header: a try range starts and ends on
+        // instructions and its handler is a Catch, which only holds when the table is read from the right place.
+        for ((from, to, handler) in bundle.exceptionHandlers(function)) {
+            tryRanges++
+            check(from in boundaries && (to in boundaries || to == function.body.size) &&
+                instructions.firstOrNull { it.offset == handler }?.opcode == 0x77) {
+                "${function.label}: try range $from-$to with its handler at $handler is off the instructions"
+            }
+        }
     }
-    check(uintSwitches > 0 && stringSwitches > 0)
+    check(uintSwitches > 0 && stringSwitches > 0 && tryRanges > 0)
 
     // Flip a register operand on each side of a landing point: the changed bytes then span it.
     fun flipped(bytes: ByteArray, vararg at: Int) = bytes.copyOf().also { for (i in at) it[i] = (it[i].toInt() xor 1).toByte() }
@@ -215,9 +248,27 @@ private fun branchChecks(original: ByteArray) {
         val error = message {
             HermesBundle(original).replace(function, "probe", window, flipped(window, 1, before.bytes.size + 1))
         }
-        check("lands inside the edited bytes" in error) { "${if (switch) "switch case" else "jump"} into an edit: $error" }
+        check("jumps into the edited bytes" in error) { "${if (switch) "switch case" else "jump"} into an edit: $error" }
         // Control: changing only the instruction at the landing point keeps the landing point an unchanged boundary.
         HermesBundle(original).replace(function, "probe", window, flipped(window, before.bytes.size + 1))
+    }
+    // The same for an exception handler, which nothing jumps to: the try range's table names it.
+    decoded.firstNotNullOf { (function, instructions) ->
+        val reached = instructions.flatMap { it.targets() }.toSet()
+        bundle.exceptionHandlers(function).map { it[2] }.filter { it !in reached }.firstNotNullOfOrNull { handler ->
+            val index = instructions.indexOfFirst { it.offset == handler }
+            if (index < 1) return@firstNotNullOfOrNull null
+            listOf(instructions[index - 1], instructions[index]).takeIf { (before, _) ->
+                before.bytes.size >= 2 && before.targets().isEmpty()
+            }?.let { function to it }
+        }
+    }.let { (function, run) ->
+        val window = run[0].bytes + run[1].bytes
+        val error = message {
+            HermesBundle(original).replaceInstructions(function, "probe", run, flipped(window, 1, run[0].bytes.size + 1))
+        }
+        check("jumps into the edited bytes" in error) { "exception handler in an edit: $error" }
+        HermesBundle(original).replaceInstructions(function, "probe", run, flipped(window, run[0].bytes.size + 1))
     }
 
     // returnNull pads its prologue with Unreachable: a function that jumps into it is refused.
@@ -232,7 +283,7 @@ private fun branchChecks(original: ByteArray) {
             runCatching { bundle.function(function.name) }.isSuccess
     }
     for (function in jumpsIn) check("branches into its prologue" in message { HermesBundle(original).returnNull(function.name, "probe") })
-    println("PASS: ${decoded.size} functions decoded with $uintSwitches UInt and $stringSwitches string switches, every " +
-        "branch on an instruction boundary; jumps and switch cases into edited bytes refused, ${jumpsIn.size} " +
-        "returnNull prologues with a jump into them refused")
+    println("PASS: ${decoded.size} functions decoded with $uintSwitches UInt and $stringSwitches string switches and " +
+        "$tryRanges try ranges, every branch and handler on an instruction boundary; jumps, switch cases and exception " +
+        "handlers into edited bytes refused, ${jumpsIn.size} returnNull prologues with a jump into them refused")
 }

@@ -115,8 +115,8 @@ private val stockfishResourcePatch = patch(
         "Stockfish's GitHub while patching (mirrors, and DNS over HTTPS when the phone can't find github.com), " +
         "or taken from an archive picked in this patch's option. The engine goes into the ABI folder the app's own " +
         "libraries already use (64-bit ARM, or 32-bit ARM for a 32-bit APK), so adding it can't switch the " +
-        "app to another ABI; the \"32-bit engine\" option covers an APK that carries no libraries of its " +
-        "own. The download is kept between patch runs.",
+        "app to another ABI. An APK with no ARM libraries of its own, the base APK of a split install, is " +
+        "refused with a message naming the APK to use instead. The download is kept between patch runs.",
 ) {
     execute {
         // A copy downloaded before is used again when it still checks out, so patching the same app
@@ -144,20 +144,47 @@ private val stockfishResourcePatch = patch(
 }
 
 /**
+ * What the patch says when the APK carries no native libraries at all: the base APK of a split
+ * install. Its libraries are in the ABI split, and a patched base APK alone installs without them.
+ */
+private val BASE_APK_MESSAGE =
+    "This APK has no lib/ folder, so it is only the base APK of a split install (one part of an " +
+        ".xapk or .apks bundle): chess.com's native libraries, libcee_driver.so among them, are in " +
+        "its ABI split, config.arm64_v8a.apk (or config.armeabi_v7a.apk). A patched base APK " +
+        "installs without them, and bots, Play Coach and the app's other native parts then fail " +
+        "with \"cee-driver binary not found\", so patching stops here. Patch a full APK instead: " +
+        "the \"APK\" download of APKMirror or APKPure, or a universal APK built from the bundle " +
+        "with bundletool (build-apks --mode=universal, then take universal.apk). In any of them a " +
+        "zip viewer shows lib/arm64-v8a/libcee_driver.so, or lib/armeabi-v7a on a 32-bit build."
+
+/** An APK whose libraries are for another CPU (an emulator build), where an ARM engine never loads. */
+private fun foreignCpuMessage(abis: Set<String>) =
+    "This APK's libraries are for ${abis.sorted().joinToString(", ")} and not for ARM, so it is an " +
+        "emulator or a computer build: an ARM engine added to it would never load. Patch the phone " +
+        "build of chess.com instead (lib/arm64-v8a, or lib/armeabi-v7a for a 32-bit phone)."
+
+/**
  * The engine for the app, not just for the phone: Android picks the app's ABI from the lib/ folders
  * inside the APK and extracts only that one folder's libraries. A 64-bit engine in a 32-bit APK would
  * therefore switch the app to arm64 and leave its own libraries - chess.com's libcee_driver.so among
- * them - unused, which is how "cee-driver binary not found" happens. So the APK's own folders decide;
- * the phone and the option only matter when the APK has no lib/ of its own, as a base APK from a
- * split install has none. A patch run on the phone itself asks the platform which ABIs it has; on a
- * computer that is unknown, so the 64-bit engine is used unless the "32-bit engine" option says
- * otherwise.
+ * them - unused, which is how "cee-driver binary not found" happens. So the APK's own folders decide,
+ * and an APK with no ARM libraries is refused: chess.com keeps its libraries in the ABI split of a
+ * Play bundle, so a base APK alone installs without them. The phone and the option only matter when
+ * the APK has both folders, picking the one the app will run. A patch run on the phone itself asks
+ * the platform which ABIs it has; on a computer that is unknown, so the 64-bit engine is used unless
+ * the "32-bit engine" option says otherwise.
  */
 private fun targetBuild(): Build {
     val abis = apkAbis()
     val arm64 = ARM64.abi in abis
     val arm32 = ARM32.abi in abis
     val picked32 = stockfish32Bit?.value == true
+
+    // Neither of those can carry the app: a base APK needs the ABI split's own libraries, and an
+    // emulator build never loads an ARM engine. Refusing here beats an APK that installs and then
+    // fails in bots and Play Coach with "cee-driver binary not found".
+    if (abis.isEmpty()) throw PatchException(BASE_APK_MESSAGE)
+    if (!arm64 && !arm32) throw PatchException(foreignCpuMessage(abis))
 
     if (arm32 && !arm64 && phoneSupports32BitArm() == false) {
         throw PatchException(
@@ -168,47 +195,31 @@ private fun targetBuild(): Build {
                 "(libcee_driver.so and the rest) unused.",
         )
     }
-    if (arm64 || arm32) {
-        // Both folders work when the app has both; it picks one at install time, so follow the phone
-        // when it is known, then the option.
-        val build = when {
-            arm64 && arm32 -> if (picked32 || phoneHas64BitArm() == false) ARM32 else ARM64
-            arm64 -> ARM64
-            else -> ARM32
-        }
-        when {
-            build === ARM64 && picked32 ->
+    // Both folders work when the app has both; it picks one at install time, so follow the phone when
+    // it is known, then the option.
+    val build = when {
+        arm64 && arm32 -> if (picked32 || phoneHas64BitArm() == false) ARM32 else ARM64
+        arm64 -> {
+            if (picked32) {
                 logger.warning(
                     "The APK carries arm64-v8a libraries, so the 64-bit engine is used: this app would " +
                         "never load a 32-bit one. Switch \"32-bit engine\" off.",
                 )
-            build === ARM32 && arm64 ->
-                logger.info("The APK carries both arm64-v8a and armeabi-v7a libraries; the 32-bit engine goes into ${ARM32.abi}")
-            build === ARM32 ->
-                logger.info(
-                    "The APK carries only armeabi-v7a libraries, so the 32-bit engine is used: a 64-bit " +
-                        "one would switch the app to arm64 and its own libraries would not be used",
-                )
+            }
+            ARM64
         }
-        return build
+        else -> {
+            logger.info(
+                "The APK carries only armeabi-v7a libraries, so the 32-bit engine is used: a 64-bit one " +
+                    "would switch the app to arm64 and its own libraries would not be used",
+            )
+            ARM32
+        }
     }
-
-    logger.warning(
-        "The APK has no lib/ folder. chess.com keeps its native libraries (libcee_driver.so and the " +
-            "rest) in the ABI split, config.arm64_v8a.apk or config.armeabi_v7a.apk, so a base APK " +
-            "alone has none of them: bots, Play Coach and the app's other native parts can crash with " +
-            "\"cee-driver binary not found\". Patch the full app bundle, or the app installed from the " +
-            "store, rather than a single base APK.",
-    )
-    if (picked32) {
-        logger.info("The 32-bit engine is picked in the patch options")
-        return ARM32
+    if (arm64 && arm32 && build === ARM32) {
+        logger.info("The APK carries both arm64-v8a and armeabi-v7a libraries; the 32-bit engine goes into ${ARM32.abi}")
     }
-    if (phoneHas64BitArm() == false) {
-        logger.info("This phone's Android has no 64-bit ARM, so the 32-bit engine is used")
-        return ARM32
-    }
-    return ARM64
+    return build
 }
 
 /** The ABI folders the APK itself carries, e.g. arm64-v8a. Empty for a base APK with no lib/ at all. */
@@ -920,9 +931,10 @@ val stockfishPatch = bytecodePatch(
         key = "stockfish32Bit",
         default = false,
         title = "32-bit engine",
-        description = "Use Stockfish's 32-bit ARM build (armeabi-v7a) instead of the 64-bit one. Needed " +
-            "only for an APK that carries no native libraries of its own, or both: otherwise the ABI " +
-            "folders in the APK decide, so that adding the engine can't switch the app to another ABI.",
+        description = "Use Stockfish's 32-bit ARM build (armeabi-v7a) instead of the 64-bit one. It only " +
+            "matters for an APK that carries both folders, for example when patching on a computer for " +
+            "a 32-bit phone: an APK with one folder gets that folder's engine, so that adding the " +
+            "engine can't switch the app to another ABI.",
     )
 
     dependsOn(settingsPatch, stockfishResourcePatch)

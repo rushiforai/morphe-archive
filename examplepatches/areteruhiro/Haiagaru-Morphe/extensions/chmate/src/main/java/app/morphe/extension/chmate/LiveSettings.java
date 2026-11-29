@@ -17,7 +17,10 @@ final class LiveSettings {
         Runnable changed;
         Toggle(Context c) {
             super(c);
-            super.setOnCheckedChangeListener((v,on)->{if(external!=null)external.onCheckedChanged(v,on);if(changed!=null)changed.run();});
+            super.setOnCheckedChangeListener((v,on)->{if(external!=null)external.onCheckedChanged(v,on);if(changed!=null)changed.run();
+                String title=String.valueOf(getText());
+                if(isPressed()&&(title.contains("次回起動")||title.contains("再起動が必要"))&&getContext() instanceof android.app.Activity)SettingsRestart.confirm((android.app.Activity)getContext());
+            });
         }
         @Override public void setOnCheckedChangeListener(android.widget.CompoundButton.OnCheckedChangeListener l){external=l;}
     }

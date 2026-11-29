@@ -13,7 +13,6 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.Shader;
@@ -43,6 +42,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.WeakHashMap;
 
 /**
@@ -85,7 +85,11 @@ public final class YouTubeFullscreenFilter {
             "status_bar_tint",
             "status_bar_overlay",
             "toolbar_status_bar_background",
-            "header_status_bar_background"
+            "header_status_bar_background",
+            "reel_status_bar_background",
+            "reel_status_bar_scrim",
+            "top_status_bar_scrim",
+            "system_bar_background"
     };
 
     private static final String[] APP_BAR_NAMES = {
@@ -131,7 +135,8 @@ public final class YouTubeFullscreenFilter {
     private static volatile boolean lifecycleRegistered = false;
     private static volatile WeakReference<Activity> currentActivityRef = new WeakReference<>(null);
     private static final HashMap<Class<?>, StatusBarScrimMethods> STATUS_BAR_SCRIM_CACHE = new HashMap<>();
-    private static final StatusBarScrimMethods NO_SCRIM_METHODS = new StatusBarScrimMethods(null, null, null, null);
+    private static final StatusBarScrimMethods NO_SCRIM_METHODS =
+            new StatusBarScrimMethods(null, null, null, null, null, null, null);
 
     // Glass navigation bar blur + clean edge state (fast O(1) volatile check during draw).
     private static volatile int savedGlassBlurDp = -1; // -1 = App default, 0 = Off, 1..60 = custom dp
@@ -226,6 +231,7 @@ public final class YouTubeFullscreenFilter {
 
         final WeakHashMap<ViewGroup, AppBarHook> hookedAppBars = new WeakHashMap<>();
         final WeakHashMap<View, Integer> originalScrollFlags = new WeakHashMap<>();
+        final WeakHashMap<View, Boolean> transferredStatusBarPaddingAppBars = new WeakHashMap<>();
 
         View.OnLayoutChangeListener decorResizeListener;
         ViewTreeObserver.OnWindowFocusChangeListener focusChangeListener;
@@ -873,11 +879,12 @@ public final class YouTubeFullscreenFilter {
 
     /**
      * Hooked right after setSelected(boolean) inside PivotBar.
-     * Updates the Library icon selection state on the You tab, and re-syncs AppBarLayout scroll flags
-     * across the entire app whenever the user switches tabs (Home, Subscriptions, Library, etc.).
+     * Updates the You tab icon selection state, re-syncs AppBarLayout scroll flags,
+     * and re-applies transparent edge-to-edge status bar across all tabs (Home, Shorts, Subscriptions, You).
      */
     public static void onPivotTabSelected(View tabView, boolean isSelected) {
-        if ((!swapProfileWithLibraryEnabled && !homeScrollToolbarEnabled) || tabView == null) {
+        if ((!swapProfileWithLibraryEnabled && !homeScrollToolbarEnabled && !transparentStatusBarEnabled)
+                || tabView == null) {
             return;
         }
         if (swapProfileWithLibraryEnabled && Boolean.TRUE.equals(YOU_TAB_VIEWS.get(tabView))) {
@@ -893,15 +900,15 @@ public final class YouTubeFullscreenFilter {
             } catch (Throwable ignored) {
             }
         }
-        if (homeScrollToolbarEnabled && isSelected) {
+        if ((homeScrollToolbarEnabled || transparentStatusBarEnabled) && isSelected) {
             try {
-                scheduleToolbarTabSync();
+                scheduleTabSync();
             } catch (Throwable ignored) {
             }
         }
     }
 
-    private static void scheduleToolbarTabSync() {
+    private static void scheduleTabSync() {
         Activity act = currentActivityRef.get();
         if (act == null || act.isFinishing() || act.isDestroyed()) {
             return;
@@ -910,7 +917,7 @@ public final class YouTubeFullscreenFilter {
         cancelPendingTabSyncs(state);
 
         final WeakReference<Activity> actRef = new WeakReference<>(act);
-        final long[] delaysMs = {0L, 140L, 380L, 700L};
+        final long[] delaysMs = {0L, 120L, 340L, 700L, 1200L};
         Runnable[] tasks = new Runnable[delaysMs.length];
         for (int i = 0; i < delaysMs.length; i++) {
             Runnable r = new Runnable() {
@@ -920,7 +927,16 @@ public final class YouTubeFullscreenFilter {
                     if (a == null || a.isFinishing() || a.isDestroyed()) {
                         return;
                     }
-                    attachAndSyncAllAppBars(a, state);
+                    if (transparentStatusBarEnabled) {
+                        Window w = a.getWindow();
+                        View decor = w != null ? w.getDecorView() : null;
+                        if (decor != null) {
+                            applyTransparentStatusBar(a, decor, state);
+                        }
+                    }
+                    if (homeScrollToolbarEnabled) {
+                        attachAndSyncAllAppBars(a, state);
+                    }
                 }
             };
             tasks[i] = r;
@@ -1077,16 +1093,16 @@ public final class YouTubeFullscreenFilter {
     }
 
     /**
-     * Crisp hardware-accelerated vector Video Library icon (24dp grid):
-     * - Unselected: outlined stacked media card with crisp play triangle & bottom-left shelf.
-     * - Selected: solid filled rounded card with EVEN_ODD transparent cut-out play triangle & shelf.
+     * Crisp hardware-accelerated vector profile/person icon (24dp grid):
+     * - Unselected: clean outlined circular head + smooth rounded-shoulder bowl torso matching
+     *   YouTube's native navigation bar stroke weight.
+     * - Selected: solid filled circular head + smooth rounded-shoulder bowl torso with identical
+     *   outer silhouette bounds so switching tabs has zero size shift.
      */
     private static final class LibraryIconView extends View {
         private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path workPath = new Path();
-        private final Path shelfPath = new Path();
-        private final RectF cardRect = new RectF();
+        private final Path torsoPath = new Path();
         private WeakReference<TextView> siblingLabelRef;
         private boolean selectedState = false;
 
@@ -1135,6 +1151,47 @@ public final class YouTubeFullscreenFilter {
             return dark ? Color.WHITE : 0xFF0F0F0F;
         }
 
+        private static void buildTorsoBowlPath(
+                Path path,
+                float left,
+                float top,
+                float right,
+                float bottom,
+                float scale
+        ) {
+            float w = right - left;
+            float h = bottom - top;
+            float cx = (left + right) * 0.5f;
+            float shoulderR = Math.min(w * 0.215f, h * 0.39f);
+            float sideMidY = top + shoulderR;
+
+            path.reset();
+            // Flat horizontal top shoulder edge -> smooth G1-continuous rounded shoulders & curved bowl base.
+            path.moveTo((left + shoulderR) * scale, top * scale);
+            path.lineTo((right - shoulderR) * scale, top * scale);
+            path.cubicTo(
+                    (right - shoulderR * 0.38f) * scale, top * scale,
+                    right * scale, (top + shoulderR * 0.40f) * scale,
+                    right * scale, sideMidY * scale
+            );
+            path.cubicTo(
+                    right * scale, (sideMidY + (bottom - sideMidY) * 0.62f) * scale,
+                    (cx + (right - cx) * 0.56f) * scale, bottom * scale,
+                    cx * scale, bottom * scale
+            );
+            path.cubicTo(
+                    (cx - (cx - left) * 0.56f) * scale, bottom * scale,
+                    left * scale, (sideMidY + (bottom - sideMidY) * 0.62f) * scale,
+                    left * scale, sideMidY * scale
+            );
+            path.cubicTo(
+                    left * scale, (top + shoulderR * 0.40f) * scale,
+                    (left + shoulderR * 0.38f) * scale, top * scale,
+                    (left + shoulderR) * scale, top * scale
+            );
+            path.close();
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             int w = getWidth();
@@ -1155,43 +1212,38 @@ public final class YouTubeFullscreenFilter {
             canvas.save();
             canvas.translate(ox, oy);
 
-            // Front rounded media card bounds in 24x24 coordinates: (5.2, 3.2) .. (20.8, 16.8)
-            cardRect.set(5.2f * scale, 3.2f * scale, 20.8f * scale, 16.8f * scale);
-            float cornerR = 2.1f * scale;
-
-            // Bottom-left stacked library shelf L-curve: (2.8, 7.2) -> (2.8, 18.6) -> (17.2, 20.4)
-            shelfPath.reset();
-            shelfPath.moveTo(2.8f * scale, 7.4f * scale);
-            shelfPath.lineTo(2.8f * scale, 18.2f * scale);
-            shelfPath.quadTo(2.8f * scale, 20.4f * scale, 5.0f * scale, 20.4f * scale);
-            shelfPath.lineTo(17.2f * scale, 20.4f * scale);
+            // Outer silhouette coordinates on a 24x24 grid:
+            // Circular head centered at (12.0, 6.90) with radius 4.25 -> y = 2.65 .. 11.15
+            // Crisp 1.90dp gap -> torso bowl from x = 4.20 .. 19.80, y = 13.05 .. 21.45
+            final float cx = 12.0f;
+            final float headCy = 6.90f;
+            final float headR = 4.25f;
+            final float tLeft = 4.20f;
+            final float tTop = 13.05f;
+            final float tRight = 19.80f;
+            final float tBottom = 21.45f;
 
             if (selectedState || isSelected()) {
-                // Filled card with EVEN_ODD transparent cut-out play triangle so glass shines through.
-                workPath.reset();
-                workPath.setFillType(Path.FillType.EVEN_ODD);
-                workPath.addRoundRect(cardRect, cornerR, cornerR, Path.Direction.CW);
-                workPath.moveTo(11.0f * scale, 6.9f * scale);
-                workPath.lineTo(11.0f * scale, 13.1f * scale);
-                workPath.lineTo(16.2f * scale, 10.0f * scale);
-                workPath.close();
-                canvas.drawPath(workPath, fillPaint);
-
-                strokePaint.setStrokeWidth(1.85f * scale);
-                canvas.drawPath(shelfPath, strokePaint);
+                canvas.drawCircle(cx * scale, headCy * scale, headR * scale, fillPaint);
+                buildTorsoBowlPath(torsoPath, tLeft, tTop, tRight, tBottom, scale);
+                canvas.drawPath(torsoPath, fillPaint);
             } else {
-                // Outlined card + crisp filled play triangle + stacked shelf stroke.
-                strokePaint.setStrokeWidth(1.65f * scale);
-                canvas.drawRoundRect(cardRect, cornerR, cornerR, strokePaint);
-                canvas.drawPath(shelfPath, strokePaint);
+                // Inset outline by half-stroke so the unselected icon matches the exact outer bounds
+                // of the selected filled silhouette with zero size shift on tab switch.
+                final float strokeDp = 1.75f;
+                final float half = strokeDp * 0.5f;
+                strokePaint.setStrokeWidth(strokeDp * scale);
 
-                workPath.reset();
-                workPath.setFillType(Path.FillType.WINDING);
-                workPath.moveTo(11.2f * scale, 7.2f * scale);
-                workPath.lineTo(11.2f * scale, 12.8f * scale);
-                workPath.lineTo(15.9f * scale, 10.0f * scale);
-                workPath.close();
-                canvas.drawPath(workPath, fillPaint);
+                canvas.drawCircle(cx * scale, headCy * scale, (headR - half) * scale, strokePaint);
+                buildTorsoBowlPath(
+                        torsoPath,
+                        tLeft + half,
+                        tTop + half,
+                        tRight - half,
+                        tBottom - half,
+                        scale
+                );
+                canvas.drawPath(torsoPath, strokePaint);
             }
 
             canvas.restore();
@@ -1560,32 +1612,45 @@ public final class YouTubeFullscreenFilter {
             syncGlassCapsuleFromDecor(decor, state);
         }
 
+        boolean needsColdStartRetry = false;
         if (homeScrollToolbarEnabled) {
             boolean attached = attachAndSyncAllAppBars(activity, state);
-            if (!attached && decor != null && state.coldStartRetries < MAX_COLD_START_RETRIES) {
-                state.coldStartRetries++;
-                final WeakReference<Activity> actRef = new WeakReference<>(activity);
-                if (state.coldStartRetryRunnable != null) {
-                    decor.removeCallbacks(state.coldStartRetryRunnable);
-                }
-                state.coldStartRetryRunnable = new Runnable() {
-                    @Override
-                    public void run() {
-                        Activity act = actRef.get();
-                        if (act == null || act.isFinishing() || act.isDestroyed()) {
-                            return;
-                        }
-                        if (swapProfileWithLibraryEnabled) {
-                            scanNavBarForYouTab(decor, state);
-                        }
-                        if (!attachAndSyncAllAppBars(act, state) && state.coldStartRetries < MAX_COLD_START_RETRIES) {
-                            state.coldStartRetries++;
-                            decor.postDelayed(this, 450L);
-                        }
-                    }
-                };
-                decor.postDelayed(state.coldStartRetryRunnable, 450L);
+            if (!attached) {
+                needsColdStartRetry = true;
             }
+        }
+        if (transparentStatusBarEnabled && state.cachedPaneContainerRef.get() == null) {
+            needsColdStartRetry = true;
+        }
+
+        if (needsColdStartRetry && decor != null && state.coldStartRetries < MAX_COLD_START_RETRIES) {
+            state.coldStartRetries++;
+            final WeakReference<Activity> actRef = new WeakReference<>(activity);
+            if (state.coldStartRetryRunnable != null) {
+                decor.removeCallbacks(state.coldStartRetryRunnable);
+            }
+            state.coldStartRetryRunnable = new Runnable() {
+                @Override
+                public void run() {
+                    Activity act = actRef.get();
+                    if (act == null || act.isFinishing() || act.isDestroyed()) {
+                        return;
+                    }
+                    if (swapProfileWithLibraryEnabled) {
+                        scanNavBarForYouTab(decor, state);
+                    }
+                    if (transparentStatusBarEnabled) {
+                        applyTransparentStatusBar(act, decor, state);
+                    }
+                    boolean barsReady = !homeScrollToolbarEnabled || attachAndSyncAllAppBars(act, state);
+                    boolean paneReady = !transparentStatusBarEnabled || state.cachedPaneContainerRef.get() != null;
+                    if ((!barsReady || !paneReady) && state.coldStartRetries < MAX_COLD_START_RETRIES) {
+                        state.coldStartRetries++;
+                        decor.postDelayed(this, 450L);
+                    }
+                }
+            };
+            decor.postDelayed(state.coldStartRetryRunnable, 450L);
         }
     }
 
@@ -1988,7 +2053,16 @@ public final class YouTubeFullscreenFilter {
             public void run() {
                 Activity act = actRef.get();
                 if (act != null && !act.isFinishing() && !act.isDestroyed()) {
-                    attachAndSyncAllAppBars(act, state);
+                    if (transparentStatusBarEnabled) {
+                        Window w = act.getWindow();
+                        View decor = w != null ? w.getDecorView() : null;
+                        if (decor != null) {
+                            applyTransparentStatusBar(act, decor, state);
+                        }
+                    }
+                    if (homeScrollToolbarEnabled) {
+                        attachAndSyncAllAppBars(act, state);
+                    }
                 }
             }
         };
@@ -1997,7 +2071,16 @@ public final class YouTubeFullscreenFilter {
             public void run() {
                 Activity act = actRef.get();
                 if (act != null && !act.isFinishing() && !act.isDestroyed()) {
-                    attachAndSyncAllAppBars(act, state);
+                    if (transparentStatusBarEnabled) {
+                        Window w = act.getWindow();
+                        View decor = w != null ? w.getDecorView() : null;
+                        if (decor != null) {
+                            applyTransparentStatusBar(act, decor, state);
+                        }
+                    }
+                    if (homeScrollToolbarEnabled) {
+                        attachAndSyncAllAppBars(act, state);
+                    }
                 }
             }
         };
@@ -2010,7 +2093,7 @@ public final class YouTubeFullscreenFilter {
             ) {
                 if (state.panePrimarySync != null) {
                     v.removeCallbacks(state.panePrimarySync);
-                    v.postDelayed(state.panePrimarySync, 100L);
+                    v.postDelayed(state.panePrimarySync, 80L);
                 }
                 if (state.paneSecondarySync != null) {
                     v.removeCallbacks(state.paneSecondarySync);
@@ -2427,7 +2510,7 @@ public final class YouTubeFullscreenFilter {
     }
 
     // -------------------------------------------------------------------------
-    // Transparent status bar (YouTube) helpers — keeps status bar visible, strips gray scrims
+    // Transparent status bar (YouTube) helpers — edge-to-edge across ALL tabs
     // -------------------------------------------------------------------------
 
     @SuppressWarnings("deprecation")
@@ -2443,8 +2526,34 @@ public final class YouTubeFullscreenFilter {
             window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
             window.setStatusBarColor(Color.TRANSPARENT);
+
+            if (Build.VERSION.SDK_INT >= 28) {
+                WindowManager.LayoutParams attrs = window.getAttributes();
+                if (attrs != null && attrs.layoutInDisplayCutoutMode == WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT) {
+                    attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                    window.setAttributes(attrs);
+                }
+            }
+
             if (Build.VERSION.SDK_INT >= 29) {
                 window.setStatusBarContrastEnforced(false);
+            }
+
+            if (Build.VERSION.SDK_INT >= 30) {
+                // Keep status bar icons visible while allowing every tab (Home, Shorts, Subscriptions, You)
+                // to draw edge-to-edge behind the completely transparent status bar.
+                window.setDecorFitsSystemWindows(false);
+            } else {
+                View decor = window.getDecorView();
+                if (decor != null) {
+                    int flags = decor.getSystemUiVisibility();
+                    int wanted = flags
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
+                    if (wanted != flags) {
+                        decor.setSystemUiVisibility(wanted);
+                    }
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -2457,6 +2566,13 @@ public final class YouTubeFullscreenFilter {
         configureTransparentStatusBarWindow(activity);
 
         try {
+            Window window = activity.getWindow();
+            View content = window != null ? window.findViewById(android.R.id.content) : null;
+            ensurePaneContainerHooked(activity, content != null ? content : decor, state);
+        } catch (Throwable ignored) {
+        }
+
+        try {
             View sysStatusBg = decor.findViewById(android.R.id.statusBarBackground);
             if (sysStatusBg != null) {
                 silenceStatusBarScrimView(sysStatusBg);
@@ -2465,23 +2581,15 @@ public final class YouTubeFullscreenFilter {
         }
 
         try {
-            for (int i = 0; i < statusBarSpacerIds.length; i++) {
-                View v = decor.findViewById(statusBarSpacerIds[i]);
-                if (v != null) {
-                    silenceStatusBarScrimView(v);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-
-        try {
             int screenW = decor.getWidth();
-            if (screenW <= 0 && activity.getResources() != null) {
+            int screenH = decor.getHeight();
+            if ((screenW <= 0 || screenH <= 0) && activity.getResources() != null) {
                 screenW = activity.getResources().getDisplayMetrics().widthPixels;
+                screenH = activity.getResources().getDisplayMetrics().heightPixels;
             }
             int sbHeight = resolveLiveStatusBarHeightPx(activity, decor);
-            if (screenW > 0 && sbHeight > 0) {
-                clearStatusBarScrimsInTree(decor, screenW, sbHeight, 0, new int[2]);
+            if (screenW > 0 && screenH > 0 && sbHeight > 0) {
+                clearStatusBarScrimsInTree(decor, screenW, screenH, sbHeight, state, 0, new int[2]);
             }
         } catch (Throwable ignored) {
         }
@@ -2529,46 +2637,193 @@ public final class YouTubeFullscreenFilter {
         }
     }
 
+    private static boolean isKnownStatusBarSpacerView(View view) {
+        int id = view.getId();
+        if (id == View.NO_ID || id == 0) {
+            return false;
+        }
+        for (int i = 0; i < statusBarSpacerIds.length; i++) {
+            if (statusBarSpacerIds[i] == id) {
+                return true;
+            }
+        }
+        try {
+            Resources res = view.getResources();
+            if (res != null) {
+                String name = res.getResourceEntryName(id);
+                if (name != null) {
+                    String lower = name.toLowerCase(Locale.US);
+                    if (lower.contains("status_bar") || lower.contains("statusbar")) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static boolean isEdgeToEdgeScrollContainer(ViewGroup vg) {
+        Class<?> cls = vg.getClass();
+        for (int depth = 0; depth < 6 && cls != null && cls != ViewGroup.class && cls != Object.class; depth++) {
+            String name = cls.getName();
+            if (name.contains("RecyclerView")
+                    || name.contains("NestedScrollView")
+                    || name.contains("SwipeRefreshLayout")
+                    || name.contains("ViewPager")) {
+                return true;
+            }
+            cls = cls.getSuperclass();
+        }
+        return false;
+    }
+
+    private static boolean isCoordinatorLayoutClass(ViewGroup vg) {
+        Class<?> cls = vg.getClass();
+        for (int depth = 0; depth < 5 && cls != null && cls != ViewGroup.class && cls != Object.class; depth++) {
+            if (cls.getName().contains("CoordinatorLayout")) {
+                return true;
+            }
+            cls = cls.getSuperclass();
+        }
+        return false;
+    }
+
     private static void clearStatusBarScrimsInTree(
             View view,
             int screenWidth,
+            int screenHeight,
             int statusBarHeight,
+            ActivityState state,
             int depth,
             int[] loc
     ) {
-        if (view == null || depth > 8) {
+        if (view == null || depth > 18) {
             return;
         }
+
+        // Check known status-bar spacer / scrim IDs at ANY depth (handles all tabs, not just Home!).
+        if (isKnownStatusBarSpacerView(view) && !(view instanceof TextView) && !(view instanceof ImageView)) {
+            if (!(view instanceof ViewGroup) || ((ViewGroup) view).getChildCount() == 0) {
+                silenceStatusBarScrimView(view);
+                return;
+            }
+        }
+
         if (view instanceof ViewGroup) {
-            // Clear CoordinatorLayout / CollapsingToolbarLayout status bar scrims if present.
-            StatusBarScrimMethods methods = getCachedStatusBarScrimMethods(view.getClass());
+            ViewGroup vg = (ViewGroup) view;
+
+            // 1. Clear CoordinatorLayout / AppBarLayout / CollapsingToolbarLayout / DrawerLayout / ScrimInsets scrims.
+            StatusBarScrimMethods methods = getCachedStatusBarScrimMethods(vg.getClass());
             if (methods != null) {
                 try {
                     if (methods.setStatusBarScrim != null) {
-                        methods.setStatusBarScrim.invoke(view, new Object[]{null});
+                        methods.setStatusBarScrim.invoke(vg, new Object[]{null});
                     }
                     if (methods.setStatusBarScrimColor != null) {
-                        methods.setStatusBarScrimColor.invoke(view, Color.TRANSPARENT);
+                        methods.setStatusBarScrimColor.invoke(vg, Color.TRANSPARENT);
                     }
                     if (methods.setStatusBarBackground != null) {
-                        methods.setStatusBarBackground.invoke(view, new Object[]{null});
+                        methods.setStatusBarBackground.invoke(vg, new Object[]{null});
                     }
                     if (methods.setStatusBarBackgroundColor != null) {
-                        methods.setStatusBarBackgroundColor.invoke(view, Color.TRANSPARENT);
+                        methods.setStatusBarBackgroundColor.invoke(vg, Color.TRANSPARENT);
+                    }
+                    if (methods.setStatusBarForeground != null) {
+                        methods.setStatusBarForeground.invoke(vg, new Object[]{null});
+                    }
+                    if (methods.setStatusBarForegroundColor != null) {
+                        methods.setStatusBarForegroundColor.invoke(vg, Color.TRANSPARENT);
+                    }
+                    if (methods.setInsetForeground != null) {
+                        methods.setInsetForeground.invoke(vg, new Object[]{null});
                     }
                 } catch (Throwable ignored) {
                 }
             }
 
-            ViewGroup vg = (ViewGroup) view;
+            // 2. Enable edge-to-edge scrolling behind the transparent status bar on full-screen tab containers
+            //    (Home, Shorts, Subscriptions, You/Library, Channels, Playlists).
+            int w = vg.getWidth();
+            int h = vg.getHeight();
+            if (vg.isShown() && w >= (int) (screenWidth * 0.85f) && h >= (int) (screenHeight * 0.45f)) {
+                vg.getLocationInWindow(loc);
+                if (loc[1] >= -8 && loc[1] <= statusBarHeight + 16) {
+                    if (isEdgeToEdgeScrollContainer(vg)) {
+                        try {
+                            if (vg.getClipToPadding()) {
+                                vg.setClipToPadding(false);
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    } else if (isCoordinatorLayoutClass(vg)) {
+                        // If a tab's CoordinatorLayout applies top status-bar padding (blocking edge-to-edge scroll
+                        // on Subscriptions / You), transfer that padding once to its AppBarLayout child so the
+                        // toolbar stays cleanly below the status bar at rest while content scrolls behind it!
+                        int pTop = vg.getPaddingTop();
+                        if (pTop >= Math.max(8, statusBarHeight - 10) && pTop <= statusBarHeight + 20) {
+                            ViewGroup appBarChild = null;
+                            for (int i = 0; i < vg.getChildCount(); i++) {
+                                View ch = vg.getChildAt(i);
+                                if (isAppBarLayoutClass(ch)) {
+                                    appBarChild = (ViewGroup) ch;
+                                    break;
+                                }
+                            }
+                            if (appBarChild != null && state != null) {
+                                try {
+                                    if (!Boolean.TRUE.equals(state.transferredStatusBarPaddingAppBars.get(appBarChild))) {
+                                        if (appBarChild.getPaddingTop() < statusBarHeight / 2) {
+                                            appBarChild.setPadding(
+                                                    appBarChild.getPaddingLeft(),
+                                                    appBarChild.getPaddingTop() + pTop,
+                                                    appBarChild.getPaddingRight(),
+                                                    appBarChild.getPaddingBottom()
+                                            );
+                                        }
+                                        state.transferredStatusBarPaddingAppBars.put(appBarChild, Boolean.TRUE);
+                                    }
+                                    vg.setPadding(vg.getPaddingLeft(), 0, vg.getPaddingRight(), vg.getPaddingBottom());
+                                    vg.setClipToPadding(false);
+                                    vg.setClipChildren(false);
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                        } else {
+                            try {
+                                if (vg.getClipToPadding()) {
+                                    vg.setClipToPadding(false);
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Empty ViewGroup scrim pinned at y == 0 with status-bar height.
             int count = vg.getChildCount();
+            if (count == 0) {
+                maybeSilenceTopStatusBarLeafScrim(vg, screenWidth, statusBarHeight, loc);
+                return;
+            }
+
             for (int i = 0; i < count; i++) {
-                clearStatusBarScrimsInTree(vg.getChildAt(i), screenWidth, statusBarHeight, depth + 1, loc);
+                clearStatusBarScrimsInTree(vg.getChildAt(i), screenWidth, screenHeight, statusBarHeight, state, depth + 1, loc);
             }
             return;
         }
 
         // Leaf View check: silence unnamed full-width status-bar-height background scrims pinned at y == 0.
+        maybeSilenceTopStatusBarLeafScrim(view, screenWidth, statusBarHeight, loc);
+    }
+
+    private static void maybeSilenceTopStatusBarLeafScrim(
+            View view,
+            int screenWidth,
+            int statusBarHeight,
+            int[] loc
+    ) {
         if (view instanceof TextView || view instanceof ImageView) {
             return;
         }
@@ -2580,14 +2835,14 @@ public final class YouTubeFullscreenFilter {
         }
         int w = view.getWidth();
         int h = view.getHeight();
-        if (w < (int) (screenWidth * 0.90f)) {
+        if (w < (int) (screenWidth * 0.88f)) {
             return;
         }
-        if (h < Math.max(8, statusBarHeight - 8) || h > statusBarHeight + 12) {
+        if (h < Math.max(8, statusBarHeight - 8) || h > statusBarHeight + 16) {
             return;
         }
         view.getLocationInWindow(loc);
-        if (loc[1] >= -4 && loc[1] <= 4) {
+        if (loc[1] >= -6 && loc[1] <= 6) {
             silenceStatusBarScrimView(view);
         }
     }
@@ -2603,15 +2858,22 @@ public final class YouTubeFullscreenFilter {
         Method setScrimColor = null;
         Method setBg = null;
         Method setBgColor = null;
+        Method setFg = null;
+        Method setFgColor = null;
+        Method setInsetFg = null;
         try {
             setScrim = findPublicMethod(cls, "setStatusBarScrim", Drawable.class);
             setScrimColor = findPublicMethod(cls, "setStatusBarScrimColor", int.class);
             setBg = findPublicMethod(cls, "setStatusBarBackground", Drawable.class);
             setBgColor = findPublicMethod(cls, "setStatusBarBackgroundColor", int.class);
+            setFg = findPublicMethod(cls, "setStatusBarForeground", Drawable.class);
+            setFgColor = findPublicMethod(cls, "setStatusBarForegroundColor", int.class);
+            setInsetFg = findPublicMethod(cls, "setInsetForeground", Drawable.class);
         } catch (Throwable ignored) {
         }
-        StatusBarScrimMethods resolved = (setScrim != null || setScrimColor != null || setBg != null || setBgColor != null)
-                ? new StatusBarScrimMethods(setScrim, setScrimColor, setBg, setBgColor)
+        StatusBarScrimMethods resolved = (setScrim != null || setScrimColor != null || setBg != null
+                || setBgColor != null || setFg != null || setFgColor != null || setInsetFg != null)
+                ? new StatusBarScrimMethods(setScrim, setScrimColor, setBg, setBgColor, setFg, setFgColor, setInsetFg)
                 : NO_SCRIM_METHODS;
         synchronized (STATUS_BAR_SCRIM_CACHE) {
             STATUS_BAR_SCRIM_CACHE.put(cls, resolved);
@@ -2634,17 +2896,26 @@ public final class YouTubeFullscreenFilter {
         final Method setStatusBarScrimColor;
         final Method setStatusBarBackground;
         final Method setStatusBarBackgroundColor;
+        final Method setStatusBarForeground;
+        final Method setStatusBarForegroundColor;
+        final Method setInsetForeground;
 
         StatusBarScrimMethods(
                 Method setStatusBarScrim,
                 Method setStatusBarScrimColor,
                 Method setStatusBarBackground,
-                Method setStatusBarBackgroundColor
+                Method setStatusBarBackgroundColor,
+                Method setStatusBarForeground,
+                Method setStatusBarForegroundColor,
+                Method setInsetForeground
         ) {
             this.setStatusBarScrim = setStatusBarScrim;
             this.setStatusBarScrimColor = setStatusBarScrimColor;
             this.setStatusBarBackground = setStatusBarBackground;
             this.setStatusBarBackgroundColor = setStatusBarBackgroundColor;
+            this.setStatusBarForeground = setStatusBarForeground;
+            this.setStatusBarForegroundColor = setStatusBarForegroundColor;
+            this.setInsetForeground = setInsetForeground;
         }
     }
 

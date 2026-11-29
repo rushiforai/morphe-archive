@@ -33,15 +33,33 @@ private fun Element.requiredTranslations(
     return translations
 }
 
-private fun escapeXmlText(value: String): String = value
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
+private fun escapeXmlText(value: String): String {
+    val unescaped = decodeAndroidEscapes(value)
+    val sb = StringBuilder(unescaped.length + 8)
+    for (i in unescaped.indices) {
+        when (val ch = unescaped[i]) {
+            '&' -> sb.append("&amp;")
+            '<' -> sb.append("&lt;")
+            '>' -> sb.append("&gt;")
+            '\'' -> sb.append("\\'")
+            '"' -> sb.append("\\\"")
+            '\n' -> sb.append("\\n")
+            '?', '@' -> {
+                if (i == 0) sb.append('\\')
+                sb.append(ch)
+            }
+            else -> sb.append(ch)
+        }
+    }
+    return sb.toString()
+}
 
 private fun decodeAndroidEscapes(value: String): String = value
     .replace("\\n", "\n")
     .replace("\\'", "'")
+    .replace("\\\"", "\"")
     .replace("\\?", "?")
+    .replace("\\@", "@")
 
 private fun escapeJavaString(value: String): String = decodeAndroidEscapes(value)
     .replace("\\", "\\\\")
@@ -122,7 +140,7 @@ val generateSettingsText = tasks.register("generateSettingsText") {
     outputs.dir(generatedSettingsTextJavaDir)
 
     doLast {
-        val requiredLocales = linkedSetOf("en", "ru")
+        val requiredLocales = linkedSetOf("en", "ru", "uk", "es", "pt", "de", "fr", "it", "pl", "tr", "ar", "fa", "hi", "zh", "ja", "ko", "id", "vi", "nl", "sw")
         val documentBuilderFactory = DocumentBuilderFactory.newInstance().apply {
             setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
             setFeature("http://xml.org/sax/features/external-general-entities", false)
@@ -178,7 +196,28 @@ val generateSettingsText = tasks.register("generateSettingsText") {
         require(entries.isNotEmpty()) { "Settings text authority must not be empty" }
 
         val resRoot = generatedSettingsTextResDir.get().asFile
-        mapOf("en" to "values", "ru" to "values-ru").forEach { (locale, qualifier) ->
+        linkedMapOf(
+            "en" to "values",
+            "ru" to "values-ru",
+            "uk" to "values-uk",
+            "es" to "values-es",
+            "pt" to "values-pt",
+            "de" to "values-de",
+            "fr" to "values-fr",
+            "it" to "values-it",
+            "pl" to "values-pl",
+            "tr" to "values-tr",
+            "ar" to "values-ar",
+            "fa" to "values-fa",
+            "hi" to "values-hi",
+            "zh" to "values-zh",
+            "ja" to "values-ja",
+            "ko" to "values-ko",
+            "id" to "values-in",
+            "vi" to "values-vi",
+            "nl" to "values-nl",
+            "sw" to "values-sw",
+        ).forEach { (locale, qualifier) ->
             val output = resRoot.resolve("$qualifier/gboard_settings_strings.xml")
             output.parentFile.mkdirs()
             output.writeText(buildString {
@@ -226,70 +265,119 @@ val generateSettingsText = tasks.register("generateSettingsText") {
             appendLine()
             appendLine("import dev.jason.gboardpatches.extension.R;")
             appendLine()
+            val localeMethods = listOf(
+                "En" to "en", "Ru" to "ru", "Uk" to "uk", "Es" to "es", "Pt" to "pt",
+                "De" to "de", "Fr" to "fr", "It" to "it", "Pl" to "pl", "Tr" to "tr",
+                "Ar" to "ar", "Fa" to "fa", "Hi" to "hi", "Zh" to "zh", "Ja" to "ja",
+                "Ko" to "ko", "Id" to "id", "Vi" to "vi", "Nl" to "nl", "Sw" to "sw",
+            )
             appendLine("final class GboardSettingsTextCatalog {")
-            appendLine("    private static final Map<Integer, String> ENGLISH = createEnglish();")
-            appendLine("    private static final Map<Integer, String> RUSSIAN = createRussian();")
+            appendLine("    private static final Object CACHE_LOCK = new Object();")
+            appendLine("    private static volatile String cachedLanguageTag;")
+            appendLine("    private static volatile Map<Integer, String> cachedTemplates;")
             appendLine()
             appendLine("    private GboardSettingsTextCatalog() {")
             appendLine("    }")
             appendLine()
             appendLine("    static String template(int resId, String languageTag) {")
-            appendLine("        return \"ru\".equals(languageTag)")
-            appendLine("                ? RUSSIAN.get(resId)")
-            appendLine("                : ENGLISH.get(resId);")
+            appendLine("        String tag = languageTag == null ? \"en\" : languageTag;")
+            appendLine("        Map<Integer, String> map = getOrLoadTemplates(tag);")
+            appendLine("        String value = map.get(resId);")
+            appendLine("        if (value == null && !\"en\".equals(tag)) {")
+            appendLine("            value = getOrLoadTemplates(\"en\").get(resId);")
+            appendLine("        }")
+            appendLine("        return value;")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static Map<Integer, String> getOrLoadTemplates(String tag) {")
+            appendLine("        Map<Integer, String> current = cachedTemplates;")
+            appendLine("        if (current != null && tag.equals(cachedLanguageTag)) {")
+            appendLine("            return current;")
+            appendLine("        }")
+            appendLine("        synchronized (CACHE_LOCK) {")
+            appendLine("            if (cachedTemplates != null && tag.equals(cachedLanguageTag)) {")
+            appendLine("                return cachedTemplates;")
+            appendLine("            }")
+            appendLine("            Map<Integer, String> loaded = loadLocale(tag);")
+            appendLine("            cachedLanguageTag = tag;")
+            appendLine("            cachedTemplates = loaded;")
+            appendLine("            return loaded;")
+            appendLine("        }")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static Map<Integer, String> loadLocale(String tag) {")
+            appendLine("        switch (tag) {")
+            localeMethods.forEach { (suffix, loc) ->
+                if (loc != "en") {
+                    appendLine("            case \"$loc\": return create$suffix();")
+                }
+            }
+            appendLine("            default: return createEn();")
+            appendLine("        }")
             appendLine("    }")
             appendLine()
             appendLine("    static String quantityTemplate(int resId, String languageTag, int quantity) {")
+            appendLine("        String tag = languageTag == null ? \"en\" : languageTag;")
             pluralEntries.forEach { entry ->
-                val one = entry.quantities.firstOrNull { it.first == "one" }?.second
-                    ?: entry.quantities.first().second
-                val other = entry.quantities.firstOrNull { it.first == "other" }?.second
-                    ?: entry.quantities.last().second
+                val one = entry.quantities.firstOrNull { it.first == "one" }?.second ?: entry.quantities.first().second
+                val other = entry.quantities.firstOrNull { it.first == "other" }?.second ?: entry.quantities.last().second
                 val few = entry.quantities.firstOrNull { it.first == "few" }?.second ?: other
                 val many = entry.quantities.firstOrNull { it.first == "many" }?.second ?: other
-                append("        if (resId == R.plurals.")
-                append(entry.name)
-                appendLine(") {")
-                appendLine("            if (\"ru\".equals(languageTag)) {")
-                append("                return russianQuantity(quantity, \"")
-                append(escapeJavaString(one.getValue("ru")))
-                append("\", \"")
-                append(escapeJavaString(few.getValue("ru")))
-                append("\", \"")
-                append(escapeJavaString(many.getValue("ru")))
-                appendLine("\");")
+                appendLine("        if (resId == R.plurals.${entry.name}) {")
+                appendLine("            switch (tag) {")
+                requiredLocales.forEach { loc ->
+                    val sOne = escapeJavaString(one.getValue(loc))
+                    val sFew = escapeJavaString(few.getValue(loc))
+                    val sMany = escapeJavaString(many.getValue(loc))
+                    val sOther = escapeJavaString(other.getValue(loc))
+                    when (loc) {
+                        "ru", "uk" -> appendLine("                case \"$loc\": return slavicQuantity(quantity, \"$sOne\", \"$sFew\", \"$sMany\");")
+                        "pl" -> appendLine("                case \"$loc\": return polishQuantity(quantity, \"$sOne\", \"$sFew\", \"$sMany\");")
+                        "ar" -> appendLine("                case \"$loc\": return arabicQuantity(quantity, \"$sOne\", \"$sFew\", \"$sMany\", \"$sOther\");")
+                        "zh", "ja", "ko", "id", "vi", "tr" -> appendLine("                case \"$loc\": return \"$sOther\";")
+                        "en" -> Unit
+                        else -> appendLine("                case \"$loc\": return quantity == 1 ? \"$sOne\" : \"$sOther\";")
+                    }
+                }
+                val enOne = escapeJavaString(one.getValue("en"))
+                val enOther = escapeJavaString(other.getValue("en"))
+                appendLine("                default: return quantity == 1 ? \"$enOne\" : \"$enOther\";")
                 appendLine("            }")
-                append("            return quantity == 1 ? \"")
-                append(escapeJavaString(one.getValue("en")))
-                append("\" : \"")
-                append(escapeJavaString(other.getValue("en")))
-                appendLine("\";")
                 appendLine("        }")
             }
             appendLine("        return null;")
             appendLine("    }")
             appendLine()
-            appendLine("    private static String russianQuantity(int quantity, String one, String few, String many) {")
+            appendLine("    private static String slavicQuantity(int quantity, String one, String few, String many) {")
             appendLine("        int abs = Math.abs(quantity);")
             appendLine("        int mod10 = abs % 10;")
             appendLine("        int mod100 = abs % 100;")
-            appendLine("        if (mod10 == 1 && mod100 != 11) {")
-            appendLine("            return one;")
-            appendLine("        }")
-            appendLine("        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {")
-            appendLine("            return few;")
-            appendLine("        }")
+            appendLine("        if (mod10 == 1 && mod100 != 11) return one;")
+            appendLine("        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;")
             appendLine("        return many;")
             appendLine("    }")
-            listOf(
-                "English" to "en",
-                "Russian" to "ru",
-            ).forEach { (methodSuffix, locale) ->
+            appendLine()
+            appendLine("    private static String polishQuantity(int quantity, String one, String few, String many) {")
+            appendLine("        int abs = Math.abs(quantity);")
+            appendLine("        if (abs == 1) return one;")
+            appendLine("        int mod10 = abs % 10;")
+            appendLine("        int mod100 = abs % 100;")
+            appendLine("        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;")
+            appendLine("        return many;")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static String arabicQuantity(int quantity, String one, String few, String many, String other) {")
+            appendLine("        int abs = Math.abs(quantity);")
+            appendLine("        if (abs == 1) return one;")
+            appendLine("        int mod100 = abs % 100;")
+            appendLine("        if (mod100 >= 3 && mod100 <= 10) return few;")
+            appendLine("        if (mod100 >= 11 && mod100 <= 99) return many;")
+            appendLine("        return other;")
+            appendLine("    }")
+            localeMethods.forEach { (methodSuffix, locale) ->
                 appendLine()
-                append("    private static Map<Integer, String> create")
-                append(methodSuffix)
-                appendLine("() {")
-                appendLine("        Map<Integer, String> templates = new HashMap<Integer, String>();")
+                appendLine("    private static Map<Integer, String> create$methodSuffix() {")
+                appendLine("        Map<Integer, String> templates = new HashMap<Integer, String>(${stringEntries.size * 2});")
                 stringEntries.forEach { entry ->
                     append("        templates.put(R.string.")
                     append(entry.name)

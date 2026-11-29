@@ -1,6 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.player
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -23,6 +22,7 @@ import io.github.jordanwoodson.patches.rumble.shared.requireNoBranchTo
 import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.rumble.shared.singleMethod
 import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.compose.constStrings
 import io.github.jordanwoodson.patches.shared.compose.parameters
@@ -44,6 +44,20 @@ private const val MEDIA_PLAY_PAUSE = 85
 private const val MEDIA_FAST_FORWARD = 90
 private const val MEDIA_REWIND = 89
 private val MEDIA_KEYS = setOf(MEDIA_PLAY, MEDIA_PAUSE, MEDIA_PLAY_PAUSE, MEDIA_FAST_FORWARD, MEDIA_REWIND)
+
+/** What Remote control matched that Video info while paused builds on: set when the patch has run. */
+internal class RemoteControlMatch(
+    val player: String,
+    val isPlaying: String,
+    val seekForward: MethodReference,
+    val playerView: String,
+    val viewPlayer: String,
+    val media3Player: String,
+    val settingKey: String,
+)
+
+internal var remoteControlMatch: RemoteControlMatch? = null
+    private set
 
 @Suppress("unused")
 val remoteControlPatch = bytecodePatch(
@@ -218,5 +232,8 @@ val remoteControlPatch = bytecodePatch(
                 default = true,
             ),
         )
+        // For Video info while paused (PausedInfoPatch.kt), whose switch sits under this one.
+        remoteControlMatch = RemoteControlMatch(player.type, ref(isPlaying), seekForward, playerView, viewPlayer.name,
+            media3Player, KEY)
     }
 }

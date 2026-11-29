@@ -1,3 +1,32 @@
+## [1.9.0-dev.2](https://github.com/Nezumi-2711/morphe-patches/compare/v1.9.0-dev.1...v1.9.0-dev.2) (2026-11-29)
+
+### ✨ New Features
+
+* **zalo:** add Custom app icon patch ([f7ff8bf](https://github.com/Nezumi-2711/morphe-patches/commit/f7ff8bf24c3fc76243c42baf3fe463269cde7cdd)), closes [#12](https://github.com/Nezumi-2711/morphe-patches/issues/12)
+* **zalo:** add Mute @All notifications patch ([7aa0549](https://github.com/Nezumi-2711/morphe-patches/commit/7aa0549a1d2fc982e098a94d8a1dce146b77c49e)), closes [#49](https://github.com/Nezumi-2711/morphe-patches/issues/49)
+
+### 🐛 Bug Fixes
+
+* **zalo:** wake stopped microG before Drive token refresh ([fc0007f](https://github.com/Nezumi-2711/morphe-patches/commit/fc0007fff0558f013217b5ddf8c66d3975971143))
+
+## [1.9.0-dev.1](https://github.com/Nezumi-2711/morphe-patches/compare/v1.8.0...v1.9.0-dev.1) (2026-11-28)
+
+### ✨ New Features
+
+* **zalo:** add rich text formatting toolbar ([e8ed43d](https://github.com/Nezumi-2711/morphe-patches/commit/e8ed43dd08a697f38383e9b94b49ad0e222a951a)), closes [#55](https://github.com/Nezumi-2711/morphe-patches/issues/55)
+* **zalo:** let users choose the folder for recorded calls ([8f50a22](https://github.com/Nezumi-2711/morphe-patches/commit/8f50a224fc42ace6934796617b01973c412339b2)), closes [#56](https://github.com/Nezumi-2711/morphe-patches/issues/56)
+
+### 🐛 Bug Fixes
+
+* **zalo:** avoid Java 21 reversed() in bug log registry ([471f954](https://github.com/Nezumi-2711/morphe-patches/commit/471f95489222ee096389ec15c52d08c4a4cc7957))
+* **zalo:** suppress OA notifications that bypass mute ([a9fe250](https://github.com/Nezumi-2711/morphe-patches/commit/a9fe2501653690e4b4d72f64e6063fb59534c8a1))
+
+## [1.8.1](https://github.com/Nezumi-2711/morphe-patches/compare/v1.8.0...v1.8.1) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **zalo:** follow Zalo's own theme in Nezumi's Settings ([305186d](https://github.com/Nezumi-2711/morphe-patches/commit/305186d1a99c741018fc683e64596e23a9f05958))
+
 ## [1.8.0](https://github.com/Nezumi-2711/morphe-patches/compare/v1.7.0...v1.8.0) (2026-11-27)
 
 ### 🐛 Bug Fixes

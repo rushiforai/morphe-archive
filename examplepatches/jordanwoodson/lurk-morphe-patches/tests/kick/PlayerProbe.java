@@ -319,8 +319,10 @@ public final class PlayerProbe {
         Class<?> payloadType = Class.forName("com.kick.mobile.playerv3.datazoom.MediaTailorAdEventPayload");
         Method adEvent = Class.forName(tailor[0]).getDeclaredMethod(tailor[1], view.getClass(), payloadType);
         adEvent.setAccessible(true);
-        Constructor<?> payload = payloadType.getConstructor(String.class, String.class, String.class, String.class,
-            double.class, double.class, double.class, double.class, String.class, int.class, int.class);
+        // Kick's payload grows with every release (27 fields in 40.35.7): made empty, with the two fields Lurk reads.
+        Constructor<?> payload = payloadType.getConstructor();
+        Field payloadName = field(payloadType, "type");
+        Field payloadSeconds = field(payloadType, "durationInSeconds");
 
         // Off: an ad break changes nothing.
         switches.put("mute_live_ads", false);
@@ -366,7 +368,10 @@ public final class PlayerProbe {
         mutes.clear();
         for (String type : new String[]{"adStart", "adEnd"}) {
             try {
-                adEvent.invoke(null, view, payload.newInstance(type, "ad", "", "", 15.0, 0.0, 0.0, 15.0, "avail", 1, 1));
+                Object ad = payload.newInstance();
+                payloadName.set(ad, type);
+                payloadSeconds.set(ad, 15.0);
+                adEvent.invoke(null, view, ad);
             } catch (InvocationTargetException expected) {
                 // Kick's callback goes on to React Native's event, which this view made without a constructor lacks.
             }

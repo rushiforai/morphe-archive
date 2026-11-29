@@ -53,7 +53,7 @@ Turn off AI captions to return to YouTube’s native subtitle display.
 The table below is generated from the latest published patch metadata.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.0.0](https://github.com/YYDarlinker/morphe-ai-caption-translator/releases/tag/v2.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patch total
+> **[v2.0.1](https://github.com/YYDarlinker/morphe-ai-caption-translator/releases/tag/v2.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patch total
 <details open>
 <summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>

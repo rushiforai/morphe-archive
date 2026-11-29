@@ -38,6 +38,10 @@ public final class Hits {
         NezumiLog.hit(Patch.CLONE_PACKAGE);
     }
 
+    public static void customAppIcon() {
+        NezumiLog.hit(Patch.CUSTOM_APP_ICON);
+    }
+
     public static void customFont() {
         NezumiLog.hit(Patch.CUSTOM_FONT);
     }
@@ -94,12 +98,20 @@ public final class Hits {
         NezumiLog.hit(Patch.MARK_AS_READ_FROM_NOTIFICATIONS);
     }
 
+    public static void muteAllNotifications() {
+        NezumiLog.hit(Patch.MUTE_ALL_NOTIFICATIONS);
+    }
+
     public static void nativeSignatureFix() {
         NezumiLog.hit(Patch.NATIVE_SIGNATURE_FIX);
     }
 
     public static void openLinksInExternalBrowser() {
         NezumiLog.hit(Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER);
+    }
+
+    public static void richTextFormatting() {
+        NezumiLog.hit(Patch.RICH_TEXT_FORMATTING);
     }
 
     public static void saveMedia() {

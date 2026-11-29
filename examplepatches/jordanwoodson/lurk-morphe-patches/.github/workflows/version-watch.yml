@@ -2,6 +2,10 @@ name: Watch for new app versions
 
 # Weekly: asks Morphe's API (the one Manager's download button uses) whether a version after each app's
 # target can be downloaded yet, and opens one issue per version found. See bin/manager-link --newer.
+# Then compares the pinned Morphe artifacts with the published ones, which Dependabot can't see, and keeps
+# one issue listing those that are behind. See bin/morphe-versions.
+# Each script exits non-zero when its source didn't answer, and its output goes to a file before anything
+# reads it, so a broken API fails the run instead of looking like "nothing new".
 
 on:
   schedule:
@@ -11,6 +15,7 @@ on:
 permissions:
   issues: write
   contents: read
+  packages: read
 
 jobs:
   watch:
@@ -26,7 +31,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          bin/manager-link --newer | while read -r _ app version url; do
+          bin/manager-link --newer > "$RUNNER_TEMP/newer.txt"
+          while read -r _ app version url; do
             title="bump: $app $version can be downloaded in Manager"
             if gh issue list --state all --search "in:title \"$title\"" --json title --jq '.[].title' | grep -Fxq "$title"; then
               echo "Already reported: $title"
@@ -35,4 +41,57 @@ jobs:
             gh issue create --title "$title" --body "\`bin/manager-link $app $version\` passes: Manager's download button now leads to $url
 
           Next: store that file with \`bin/apk-add\`, run \`bin/bump $app $version\`, and follow \"Version bumps\" in docs/development.md."
-          done
+          done < "$RUNNER_TEMP/newer.txt"
+
+      # Morphe's Gradle plugin, patcher and library are on GitHub Packages, which GITHUB_TOKEN can read.
+      # One issue carries the list: it is updated while open, and once closed a new one is opened only
+      # when the versions have changed (the marker at the end of its text says which it was about).
+      - name: Look for newer Morphe artifacts
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bin/morphe-versions > "$RUNNER_TEMP/morphe.txt"
+          cat "$RUNNER_TEMP/morphe.txt"
+          if ! grep '^newer ' "$RUNNER_TEMP/morphe.txt" > "$RUNNER_TEMP/behind.txt"; then
+            echo "No pinned Morphe artifact is behind."
+            exit 0
+          fi
+          title="deps: newer Morphe artifacts are available"
+          marker="<!-- $(tr '\n' ';' < "$RUNNER_TEMP/behind.txt") -->"
+          {
+            echo "\`bin/morphe-versions\` found published Morphe artifacts newer than the pinned ones. Dependabot can't see them: three are on GitHub Packages and Morphe Desktop is a release download."
+            echo
+            echo "| Artifact | Pinned | Newest | Newest with the pinned major version |"
+            echo "|---|---|---|---|"
+            while read -r _ artifact pinned newest same; do
+              echo "| $artifact | $pinned | $newest | $same |"
+            done < "$RUNNER_TEMP/behind.txt"
+            echo
+            echo "\"Dependencies\" in docs/development.md says where each is pinned. A new major version is a migration, not an update."
+            echo
+            echo "$marker"
+          } > "$RUNNER_TEMP/body.md"
+
+          gh issue list --state all --search "in:title \"$title\"" --json number,state,title \
+            --jq '.[] | [.number, .state, .title] | @tsv' > "$RUNNER_TEMP/issues.tsv"
+          number="" state=""
+          while IFS=$'\t' read -r n s t; do
+            if [[ "$t" == "$title" && ( -z "$number" || "$n" -gt "$number" ) ]]; then
+              number="$n" state="$s"
+            fi
+          done < "$RUNNER_TEMP/issues.tsv"
+
+          if [[ -z "$number" ]]; then
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue view "$number" --json body --jq .body > "$RUNNER_TEMP/last-body.md"
+            if grep -Fq -- "$marker" "$RUNNER_TEMP/last-body.md"; then
+              echo "Already reported in #$number ($state)."
+            elif [[ "$state" == OPEN ]]; then
+              gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"
+            else
+              gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"
+            fi
+          fi

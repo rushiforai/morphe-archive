@@ -8,21 +8,44 @@ fun main(args: Array<String>) {
     val bundle = HermesBundle(stock)
     check(bundle.function("global").flags and 8 != 0) { "HBC98 full header lost exception flag" }
     check(bundle.function("applyModeration").flags and 8 != 0)
-    // Metro module numbers of Twitch 32.1.0; production code finds each by its exports.
-    bundle.metroModule(listOf("createElement", "useContext", "memo")).let { check(it == 73) { "listOf(createElement, useContext, memo): $it" } }
-    bundle.metroModule(listOf("NativeModules", "View", "Text", "StyleSheet"), false).let { check(it == 5) { "listOf(NativeModules, View, Text, StyleSheet): $it" } }
-    bundle.metroModule(listOf("ChatTextMetricsContext", "ChatFontScaleContext")).let { check(it == 3408) { "listOf(ChatTextMetricsContext, ChatFontScaleContext): $it" } }
-    bundle.metroModule(listOf("ChatMessageRow")).let { check(it == 3407) { "listOf(ChatMessageRow): $it" } }
-    bundle.metroModule(listOf("useChatStore", "useChatSelector")).let { check(it == 3427) { "listOf(useChatStore, useChatSelector): $it" } }
-    bundle.metroModule(listOf("MessageBody")).let { check(it == 3613) { "listOf(MessageBody): $it" } }
-    bundle.metroModule(listOf("TimestampPart", "formatTimestamp")).let { check(it == 3600) { "listOf(TimestampPart, formatTimestamp): $it" } }
-    bundle.metroModule(listOf("badgeKey", "buildBadgeRegistry")).let { check(it == 3605) { "listOf(badgeKey, buildBadgeRegistry): $it" } }
-    bundle.metroModule(listOf("useClassicStagePresentation")).let { check(it == 5282) { "listOf(useClassicStagePresentation): $it" } }
-    bundle.metroModule(listOf("useColumnTrackWidth", "COLUMN_TRANSITION_MS")).let { check(it == 5284) { "listOf(useColumnTrackWidth, COLUMN_TRANSITION_MS): $it" } }
-    bundle.metroModule(listOf("OneChatOverlayHost")).let { check(it == 5122) { "listOf(OneChatOverlayHost): $it" } }
-    bundle.metroModule(listOf("useTheatreChatStore")).let { check(it == 4779) { "listOf(useTheatreChatStore): $it" } }
-    bundle.metroModule(listOf("ClassicChatColumn")).let { check(it == 4285) { "listOf(ClassicChatColumn): $it" } }
-    bundle.metroModule(listOf("ChatArea")).let { check(it == 4662) { "listOf(ChatArea): $it" } }
+    // The Metro modules RNChatPatch names in its contract (the lists must stay in step with it). Each is found twice:
+    // by the production scan, from the registrations in `global` to the factory's exports, and here the other way
+    // round, from the one function that writes those exports to the registration that makes its closure.
+    val global = bundle.function("global")
+    val steps = bundle.controlFlow(global).map { it.first }
+    fun u8(at: Int) = global.body[at].toInt() and 255
+    fun u32(at: Int) = (0..3).fold(0) { value, i -> value or (u8(at + i) shl (8 * i)) }
+    val registered = steps.withIndex().filter { (_, at) -> u8(at) == 0x84 || u8(at) == 0x85 }.associate { (i, at) ->
+        (if (u8(at) == 0x84) u32(at + 3) and 0xffff else u32(at + 3)) to steps[i - 2]
+    }
+    fun owner(exports: List<String>, direct: Boolean): Int {
+        val factories = exports.map { export ->
+            val id = bundle.id16(export)
+            val patterns = listOf("4a ?? ?? ?? $id", "4b ?? ?? ?? $id") + if (direct) emptyList() else listOf("90 ?? $id")
+            bundle.functions.filter { function -> patterns.any { bundle.findAllWild(function, it).isNotEmpty() } }.map { it.id }.toSet()
+        }.reduce { all, some -> all intersect some }.filter { it in registered }
+        val factory = factories.singleOrNull() ?: error("$exports: factories $factories")
+        val at = registered.getValue(factory)
+        return when (u8(at)) { 0x8b -> u8(at + 2); 0x8c -> u32(at + 2); else -> error("$exports: no module number before its factory") }
+    }
+    val modules = linkedMapOf(
+        listOf("createElement", "useContext", "memo") to true,
+        listOf("NativeModules", "View", "Text", "StyleSheet") to false,
+        listOf("ChatMessageRow") to true, listOf("MessageBody") to true,
+        listOf("TimestampPart", "formatTimestamp") to true,
+        listOf("useChatStore", "useChatSelector") to true,
+        listOf("ChatTextMetricsContext", "ChatFontScaleContext") to true,
+        listOf("badgeKey", "buildBadgeRegistry") to true,
+        listOf("useClassicStagePresentation") to true,
+        listOf("useColumnTrackWidth", "COLUMN_TRANSITION_MS") to true,
+        listOf("OneChatOverlayHost") to true, listOf("useTheatreChatStore") to true,
+        listOf("ClassicChatColumn") to true, listOf("ChatArea") to true,
+    ).map { (exports, direct) ->
+        val found = bundle.metroModule(exports, direct)
+        check(found == owner(exports, direct)) { "$exports: module $found, but its factory registers as ${owner(exports, direct)}" }
+        found
+    }
+    check(modules.toSet().size == modules.size) { "two contract entries share a module: $modules" }
     val donorBytes=File(args[1]).readBytes()
     val donor=HermesBundle(donorBytes,compiledPredicate=true)
     val predicate=donor.function("lurkDelayedPredicate")

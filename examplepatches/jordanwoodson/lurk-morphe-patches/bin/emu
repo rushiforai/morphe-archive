@@ -94,7 +94,9 @@ case "$cmd" in
         [[ -d "$AVD_DIR" ]] || create_avd
         configure_avd
         if running; then note "already running as $ANDROID_SERIAL"; exit; fi
-        args=(-avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect)
+        # swangle (ANGLE on SwiftShader's Vulkan), not swiftshader_indirect: the legacy SwiftShader GL
+        # renderer makes heap memory executable, which SELinux denies on Fedora (execheap) and QEMU segfaults.
+        args=(-avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim -gpu swangle_indirect)
         if [[ -n "$snapshot" ]]; then
             has_snapshot "$snapshot" || die "no snapshot '$snapshot' for $AVD (bin/emu snapshots)"
             args+=(-snapshot "$snapshot" -no-snapshot-save)
@@ -113,13 +115,18 @@ case "$cmd" in
     stop)
         running || { echo "not running"; exit; }
         pid="$(qemu_pid)"
+        # Started from a named snapshot (start NAME passes -no-snapshot-save), it keeps nothing at exit.
+        kept="state saved for the next start"
+        if [[ -n "$pid" ]] && ps -ww -o args= -p "$pid" 2>/dev/null | grep -qE -- ' -no-snapshot-save( |$)'; then
+            kept="changes since the snapshot it was started from are dropped"
+        fi
         emu kill >/dev/null
         t0=$SECONDS
         while [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; do
             (( SECONDS - t0 < 120 )) || die "emulator did not exit in 120 s"
             sleep 1
         done
-        note "stopped (state saved for the next start) in $(( SECONDS - t0 )) s"
+        note "stopped ($kept) in $(( SECONDS - t0 )) s"
         ;;
     restart)
         "$0" --port "$PORT" stop

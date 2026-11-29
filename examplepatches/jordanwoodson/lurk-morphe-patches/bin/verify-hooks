@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Check that a patched APK's app code still calls every extension method the app's patches inject.
+# Check a patched APK's extension calls against the app's list, both ways, and its branches.
 # Usage: bin/verify-hooks <app> <patched.apk>
-# Reads tests/<app>/expected-hooks.txt (one Class.method per line, # starts a comment) and runs
-# tests/verify_extension_calls.py on it, then tests/verify_branch_targets.py. An injected call can vanish
-# without an error (a non-range invoke above v15) and a mislabelled branch is only caught by ART's verifier,
-# so run this after patching a new app version or adding a hook. Needs ANDROID_HOME.
+# Runs tests/verify_extension_calls.py --expected tests/<app>/expected-hooks.txt:
+#   - app code calls every listed hook whose patch the APK has (the hook's setting key is in the APK's
+#     Lurk settings registry): an injected call can vanish without an error (a non-range invoke above v15);
+#   - app code calls no extension method that the list doesn't have: a hook left out of the list is one
+#     nobody would miss, so the list has to be complete. An APK with every patch (bin/bump's) checks all.
+# Then tests/verify_branch_targets.py: a mislabelled branch is only caught by ART's verifier.
+# Run this after patching a new app version or adding a hook. Needs ANDROID_HOME.
 source "$(dirname "$0")/lib/common.sh"
 
 slug="${1:-}" apk="${2:-}"
@@ -16,17 +19,8 @@ if [[ ! -f "$list" ]]; then
     note "no tests/$slug/expected-hooks.txt: $slug has no list of expected hooks yet, nothing checked"
     exit 0
 fi
-hooks=()
-while IFS= read -r line; do
-    line="${line%%#*}"
-    # Rumble's lines start with the setting keys that make a hook expected ("<keys>  Class.method"); the
-    # hook is the last word. A build with every patch is expected to have them all.
-    read -r -a words <<<"$line"
-    (( ${#words[@]} )) && hooks+=("${words[-1]}")
-done <"$list"
-(( ${#hooks[@]} )) || die "tests/$slug/expected-hooks.txt lists no Class.method lines"
-note "checking ${#hooks[@]} hooks from tests/$slug/expected-hooks.txt"
-python3 -I "$ROOT/tests/verify_extension_calls.py" "$apk" "${hooks[@]}" || status=$?
+note "checking the extension calls against tests/$slug/expected-hooks.txt"
+python3 -I "$ROOT/tests/verify_extension_calls.py" "$apk" --expected "$list" || status=$?
 note "checking the branches of every hooked method"
 python3 -I "$ROOT/tests/verify_branch_targets.py" "$apk" || status=$?
 exit "${status:-0}"

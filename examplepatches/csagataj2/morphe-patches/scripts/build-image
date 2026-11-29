@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Build the development container image.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+exec docker compose build "$@"

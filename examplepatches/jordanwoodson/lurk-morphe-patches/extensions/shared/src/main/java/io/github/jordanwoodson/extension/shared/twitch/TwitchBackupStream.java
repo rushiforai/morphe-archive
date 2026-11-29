@@ -461,7 +461,9 @@ public final class TwitchBackupStream {
                         stream.generation++;
                         stream.breakStart = now;
                         stream.mainFailures = 0;
-                        Logger.blocked("stitched ad break on " + stream.channel + ", picture-by-picture stream until it's over");
+                        // Always written, so without the channel; Debug logging names it.
+                        Logger.blocked("stitched ad break, picture-by-picture stream until it's over");
+                        Logger.d("ads: that break is on " + stream.channel);
                         return serve(known, backup.first, backup);
                     }
                     stream.retryAfter = now + RETRY_MS;
@@ -686,7 +688,8 @@ public final class TwitchBackupStream {
     /**
      * The player's usher URL as a new session with a new token for the channel: of [playerType] on
      * Android, or (null) of the player's own type and platform. The token request sends the app's
-     * Client-ID and nothing else: no account, no device id.
+     * Client-ID and the platform's default user agent, nothing else: no account, no device id, and no
+     * cookies (see TwitchRequest).
      */
     private static String newToken(Stream stream, String playerType, long deadline) {
         try {

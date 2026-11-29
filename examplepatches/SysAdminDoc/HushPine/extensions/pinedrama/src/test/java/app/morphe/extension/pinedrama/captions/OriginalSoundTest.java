@@ -7,6 +7,7 @@ package app.morphe.extension.pinedrama.captions;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -180,30 +181,92 @@ public class OriginalSoundTest {
         assertEquals(OriginalSound.DEFAULT_VOLUME, track.volumeInfo);
     }
 
+    /** The server's AI dub for the app's language, the way it lists one. */
+    private static Audio aiDub(String language) {
+        TtsInfos dub = new TtsInfos();
+        dub.languageCode = language;
+        dub.format = "mp4";
+        Audio audio = new Audio();
+        audio.TtsInfos = new ArrayList<>(List.of(dub));
+        audio.CdnUrlExpired = 1795600000L;
+        return audio;
+    }
+
     @Test
-    public void nothingIsAddedWithoutForceOriginalDubOrToAVideoWithItsOwnAudio() {
+    public void nothingIsAddedWithoutForceOriginalDub() {
         Aweme off = new Aweme("7003", localized());
         assertNull(off.getAudio());
         assertFalse(OriginalSound.carries(off));
 
-        Settings.FORCE_ORIGINAL_DUB.save(true);
         Aweme dubbed = new Aweme("7004", localized());
-        Audio own = new Audio();
+        Audio own = aiDub("vi");
         dubbed.audio = own;
-        assertSame("a video that lists dubs keeps them", own, dubbed.getAudio());
+        assertSame(own, dubbed.getAudio());
+    }
+
+    /**
+     * #8 in Vietnamese: a copy made for the app's language that also lists an AI dub for it. Its
+     * renditions are the dubbed copy, so turning the listed dub off still left the dub mixed into
+     * them. It gets the original track beside the dub, and the server's audio stays untouched.
+     */
+    @Test
+    public void aLocalizedCopyWithAnAiDubGetsTheOriginalBesideIt() {
+        Settings.FORCE_ORIGINAL_DUB.save(true);
+        Video video = localized();
+        video.dash = true;
+        Aweme aweme = new Aweme("7010", video);
+        Audio own = aiDub("vi");
+        aweme.audio = own;
+
+        Audio audio = aweme.getAudio();
+        assertNotSame("the server's audio isn't changed", own, audio);
+        assertEquals(1, own.TtsInfos.size());
+        assertEquals(2, audio.TtsInfos.size());
+        assertSame("the listed dub stays", own.TtsInfos.get(0), audio.TtsInfos.get(0));
+        TtsInfos original = (TtsInfos) audio.TtsInfos.get(1);
+        assertEquals("original", original.languageCode);
+        assertEquals("v1c025g50000source", original.playAddress.uri);
+        assertEquals(List.of("https://example.com/clean"), original.playAddress.urlList);
+        assertEquals("the rest of the audio comes along", 1795600000L, audio.CdnUrlExpired);
+        assertSame("made once per copy", audio, aweme.getAudio());
+
+        assertTrue(OriginalSound.carries(aweme));
+        assertTrue(TrackPreference.dubForced(aweme));
+        assertEquals("original", TrackPreference.dubTarget(aweme, "vi"));
+        assertEquals("original", TrackPreference.dubLanguage(aweme, "vi", Choice.NOT_OVERWRITTEN));
+        assertEquals("the player leaves the dub for it", 2,
+            TrackPreference.dubTrack("7010", Map.of("vi", 1, "original", 2), TrackPreference.AUDIO, 1));
+    }
+
+    /**
+     * #8 in Vietnamese: a copy with split tracks lists no dub, and its renditions are the dubbed
+     * copy with the dub mixed in, so it gets the original track like any other copy.
+     */
+    @Test
+    public void aSplitTrackCopyGetsTheOriginalToo() {
+        Settings.FORCE_ORIGINAL_DUB.save(true);
+        Video dash = localized();
+        dash.dash = true;
+        Aweme aweme = new Aweme("7006", dash);
+        Audio audio = aweme.getAudio();
+        assertNotNull(audio);
+        assertEquals("v1c025g50000source", ((TtsInfos) audio.TtsInfos.get(0)).playAddress.uri);
+        assertEquals("original", TrackPreference.dubTarget(aweme, "vi"));
     }
 
     @Test
-    public void pineDramasOwnFileAndSplitTracksAreLeftAlone() {
+    public void pineDramasOwnFileIsLeftAlone() {
         Settings.FORCE_ORIGINAL_DUB.save(true);
         Video same = localized();
         same.downloadNoWatermarkAddr = new Address("v1c836g5000cdubbed", "https://example.com/clean");
         same.downloadAddr = null;
         assertNull("the same file", new Aweme("7005", same).getAudio());
 
-        Video dash = localized();
-        dash.dash = true;
-        assertNull("split tracks carry their own sound", new Aweme("7006", dash).getAudio());
+        Aweme dubbed = new Aweme("7011", same);
+        Audio own = aiDub("es");
+        dubbed.audio = own;
+        assertSame("a video playing PineDrama's file keeps its dubs as they are", own, dubbed.getAudio());
+        assertEquals("", TrackPreference.dubTarget(dubbed, "es"));
     }
 
     @Test

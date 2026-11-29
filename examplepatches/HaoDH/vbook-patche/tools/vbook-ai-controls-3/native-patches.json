@@ -1,0 +1,386 @@
+[
+  {
+    "path": "smali/bui.smali",
+    "baseSha256": "089c9bffa6672664df88568d2cd96a1feecfb3796c4cf07ac0a62be5ace66b1c",
+    "edits": [
+      {
+        "start": 9410,
+        "end": 9410,
+        "old": [],
+        "new": [
+          "    move-object/from16 v0, p0\n",
+          "    move/from16 v1, p1\n",
+          "    move-object/from16 v2, p5\n",
+          "    invoke-static {v0, v1, v2}, Lhaodh/NativeAiQueue;->deferOffscreen(Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Object;\n",
+          "    move-result-object v0\n",
+          "    if-eqz v0, :haodh_native_ai_current\n",
+          "    return-object v0\n",
+          "    :haodh_native_ai_current\n",
+          "\n"
+        ]
+      },
+      {
+        "start": 18478,
+        "end": 18478,
+        "old": [],
+        "new": [
+          "    invoke-static {p0}, Lhaodh/NativeAiQueue;->cancel(Ljava/lang/Object;)V\n",
+          "\n"
+        ]
+      },
+      {
+        "start": 23027,
+        "end": 23027,
+        "old": [],
+        "new": [
+          "    invoke-static {v0, v4}, Lhaodh/ReaderViewport;->choose(Lbui;Lpji;)Lpji;\n",
+          "    move-result-object v4\n"
+        ]
+      },
+      {
+        "start": 24373,
+        "end": 24373,
+        "old": [],
+        "new": [
+          "    invoke-static {p0, p1}, Lhaodh/NativeAiQueue;->prepareNavigation(Ljava/lang/Object;I)V\n",
+          "\n"
+        ]
+      },
+      {
+        "start": 24400,
+        "end": 24400,
+        "old": [],
+        "new": [
+          "    invoke-static {p0, p1}, Lhaodh/NativeAiQueue;->navigate(Ljava/lang/Object;I)V\n",
+          "\n"
+        ]
+      },
+      {
+        "start": 24605,
+        "end": 24605,
+        "old": [],
+        "new": [
+          "    invoke-static {p0, p1}, Lhaodh/NativeAiQueue;->prepareNavigation(Ljava/lang/Object;I)V\n",
+          "\n"
+        ]
+      },
+      {
+        "start": 24632,
+        "end": 24632,
+        "old": [],
+        "new": [
+          "    invoke-static {p0, p1}, Lhaodh/NativeAiQueue;->navigate(Ljava/lang/Object;I)V\n",
+          "\n"
+        ]
+      },
+      {
+        "start": 32819,
+        "end": 32819,
+        "old": [],
+        "new": [
+          "    invoke-static {v11, v9, v14}, Lhaodh/ReaderViewport;->prepare(Lbui;ILt6i;)V\n"
+        ]
+      },
+      {
+        "start": 33255,
+        "end": 33255,
+        "old": [],
+        "new": [
+          "\n"
+        ]
+      },
+      {
+        "start": 33257,
+        "end": 33257,
+        "old": [],
+        "new": [
+          "\n",
+          "    invoke-static {v1, v2, v6}, Lhaodh/ReaderFailure;->preserve(Lbui;ILjava/lang/String;)Z\n",
+          "    move-result v0\n",
+          "    if-nez v0, :goto_1a\n",
+          "\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali_classes3/v7i.smali",
+    "baseSha256": "a26ab8e039bccaa6536432636f4b2ea5825812e727d5240ebe33ecc57ee2cee7",
+    "edits": [
+      {
+        "start": 763,
+        "end": 764,
+        "old": [
+          "    .locals 67\n"
+        ],
+        "new": [
+          "    .locals 73\n"
+        ]
+      },
+      {
+        "start": 995,
+        "end": 995,
+        "old": [],
+        "new": [
+          "    move-object/from16 v67, v2\n",
+          "    iget v11, v1, Lwmj;->b:I\n",
+          "    move/from16 v68, v11\n",
+          "    move-object/from16 v69, v9\n",
+          "    move/from16 v70, v6\n",
+          "    move/from16 v71, v7\n",
+          "    move/from16 v72, v6\n",
+          "    invoke-static/range {v67 .. v72}, Lhaodh/ReaderAnchor;->map(Ljava/lang/Object;ILjava/lang/CharSequence;III)I\n",
+          "    move-result v6\n",
+          "    move/from16 v70, v8\n",
+          "    move/from16 v72, v8\n",
+          "    invoke-static/range {v67 .. v72}, Lhaodh/ReaderAnchor;->map(Ljava/lang/Object;ILjava/lang/CharSequence;III)I\n",
+          "    move-result v8\n",
+          "    invoke-static {v6, v8}, Ljava/lang/Math;->max(II)I\n",
+          "    move-result v8\n",
+          "\n"
+        ]
+      },
+      {
+        "start": 1066,
+        "end": 1066,
+        "old": [],
+        "new": [
+          "    move-result v11\n",
+          "\n",
+          "    move-object/from16 v67, v2\n",
+          "    iget v12, v1, Lwmj;->b:I\n",
+          "    move/from16 v68, v12\n",
+          "    move-object/from16 v69, v9\n",
+          "    iget v12, v1, Lwmj;->c:I\n",
+          "    move/from16 v70, v12\n",
+          "    iget v12, v1, Lwmj;->e:I\n",
+          "    move/from16 v71, v12\n",
+          "    move/from16 v72, v11\n",
+          "    invoke-static/range {v67 .. v72}, Lhaodh/ReaderAnchor;->map(Ljava/lang/Object;ILjava/lang/CharSequence;III)I\n"
+        ]
+      },
+      {
+        "start": 1629,
+        "end": 1629,
+        "old": [],
+        "new": [
+          "    move-result v2\n",
+          "\n",
+          "    move/from16 v70, v8\n",
+          "    move/from16 v72, v2\n",
+          "    invoke-static/range {v67 .. v72}, Lhaodh/ReaderAnchor;->map(Ljava/lang/Object;ILjava/lang/CharSequence;III)I\n",
+          "    move-result v2\n",
+          "    invoke-static {v2, v11}, Ljava/lang/Math;->max(II)I\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali_classes3/mf4.smali",
+    "baseSha256": "831e3915ff9853dd3e1f3915f45474bbf3671eef095c132307fbc52113077cdc",
+    "edits": [
+      {
+        "start": 463,
+        "end": 463,
+        "old": [],
+        "new": [
+          "\n",
+          "    move-object/from16 v0, p1\n",
+          "    invoke-static {v0}, Lhaodh/AiSingleFlight;->handles(Ljava/lang/String;)Z\n",
+          "    move-result v0\n",
+          "    if-eqz v0, :haodh_singleflight_original\n",
+          "    invoke-static/range {p0 .. p2}, Lhaodh/AiSingleFlight;->dispatch(Ljava/lang/Object;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;\n",
+          "    move-result-object v0\n",
+          "    return-object v0\n",
+          "    :haodh_singleflight_original\n",
+          "\n",
+          "    invoke-static/range {p0 .. p2}, Lhaodh/NativeAiQueue;->databaseMutation(Ljava/lang/Object;Ljava/lang/String;[Ljava/lang/Object;)V\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali/nh4.smali",
+    "baseSha256": "7066d84e088ae01875513f7f0a5c4a3103be26b5b6c60081a0bf29d2c1b53e49",
+    "edits": [
+      {
+        "start": 5373,
+        "end": 5373,
+        "old": [],
+        "new": [
+          "    invoke-static/range {p1 .. p1}, Lhaodh/NativeAiQueue;->settingChanged(Ljava/lang/Object;)V\n",
+          "\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali/com/reader/android/MainActivity.smali",
+    "baseSha256": "fb0746e4799d43d2d157e5a4a8b766f2c512ac68887fda66c84977c3d9b693c5",
+    "edits": [
+      {
+        "start": 733,
+        "end": 733,
+        "old": [],
+        "new": [
+          "    invoke-static {p0}, Lhaodh/NativeAiQueue;->bindActivity(Landroid/app/Activity;)V\n",
+          "\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali/haodh/ReaderPreview.smali",
+    "baseSha256": "edf1e33646f53170815b5aa7f1bb9d5de1f40872676d64406277d7486b67e4a6",
+    "edits": [
+      {
+        "start": 5,
+        "end": 5,
+        "old": [],
+        "new": [
+          "    iget v0, p0, Lbui;->t1:I\n",
+          "    if-ne p1, v0, :done\n"
+        ]
+      },
+      {
+        "start": 31,
+        "end": 31,
+        "old": [],
+        "new": [
+          "    invoke-static {p0, p1, p2}, Lhaodh/ReaderAnchor;->remember(Ljava/lang/Object;ILjava/lang/CharSequence;)V\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali/haodh/ReaderFailure.smali",
+    "baseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "edits": [
+      {
+        "start": 0,
+        "end": 0,
+        "old": [],
+        "new": [
+          ".class public final Lhaodh/ReaderFailure;\n",
+          ".super Ljava/lang/Object;\n",
+          "\n",
+          ".method public static preserve(Lbui;ILjava/lang/String;)Z\n",
+          "    .locals 3\n",
+          "    invoke-static {p0, p1}, Lhaodh/ReaderAnchor;->hasSource(Ljava/lang/Object;I)Z\n",
+          "    move-result v0\n",
+          "    if-eqz v0, :no\n",
+          "    iget-object v0, p0, Lbui;->i1:Ls7b;\n",
+          "    invoke-static {p1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n",
+          "    move-result-object v1\n",
+          "    invoke-virtual {v0, v1}, Ls7b;->b(Ljava/lang/Object;)Ljava/lang/Object;\n",
+          "    move-result-object v0\n",
+          "    check-cast v0, Lt6i;\n",
+          "    if-eqz v0, :no\n",
+          "    invoke-virtual {v0}, Lt6i;->c()Lhd0;\n",
+          "    move-result-object v0\n",
+          "    invoke-static {v0}, Lxfh;->k0(Ljava/lang/CharSequence;)Z\n",
+          "    move-result v0\n",
+          "    if-nez v0, :no\n",
+          "    :try_start\n",
+          "    sget-object v0, Lgo0;->a:Lzvh;\n",
+          "    invoke-virtual {v0}, Lzvh;->getValue()Ljava/lang/Object;\n",
+          "    move-result-object v0\n",
+          "    check-cast v0, Lhw;\n",
+          "    iget-object v0, v0, Lhw;->a:Landroid/content/Context;\n",
+          "    invoke-static {v0}, Lhaodh/ReaderNotice;->failed(Landroid/content/Context;)V\n",
+          "    :try_end\n",
+          "    .catch Ljava/lang/Exception; {:try_start .. :try_end} :notice_failed\n",
+          "    goto :preserved\n",
+          "    :notice_failed\n",
+          "    move-exception v0\n",
+          "    :preserved\n",
+          "    const/4 v0, 0x1\n",
+          "    return v0\n",
+          "    :no\n",
+          "    const/4 v0, 0x0\n",
+          "    return v0\n",
+          ".end method\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali/haodh/ReaderViewport.smali",
+    "baseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "edits": [
+      {
+        "start": 0,
+        "end": 0,
+        "old": [],
+        "new": [
+          ".class public final Lhaodh/ReaderViewport;\n",
+          ".super Ljava/lang/Object;\n",
+          "\n",
+          ".method public static prepare(Lbui;ILt6i;)V\n",
+          "    .locals 10\n",
+          "    iget v0, p0, Lbui;->t1:I\n",
+          "    if-ne p1, v0, :done\n",
+          "    invoke-static {p0, p1}, Lhaodh/ReaderAnchor;->hasSource(Ljava/lang/Object;I)Z\n",
+          "    move-result v0\n",
+          "    if-eqz v0, :done\n",
+          "    invoke-virtual {p0}, Lbui;->E0()Lh4d;\n",
+          "    move-result-object v7\n",
+          "    if-eqz v7, :done\n",
+          "    iget-object v0, v7, Lh4d;->a:Ljava/lang/Object;\n",
+          "    check-cast v0, Ljava/lang/Number;\n",
+          "    invoke-virtual {v0}, Ljava/lang/Number;->intValue()I\n",
+          "    move-result v0\n",
+          "    if-ne p1, v0, :done\n",
+          "    iget-object v0, v7, Lh4d;->b:Ljava/lang/Object;\n",
+          "    check-cast v0, Ljava/lang/Number;\n",
+          "    invoke-virtual {v0}, Ljava/lang/Number;->intValue()I\n",
+          "    move-result v3\n",
+          "    if-ltz v3, :done\n",
+          "    iget-object v0, p0, Lbui;->i1:Ls7b;\n",
+          "    invoke-static {p1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n",
+          "    move-result-object v1\n",
+          "    invoke-virtual {v0, v1}, Ls7b;->b(Ljava/lang/Object;)Ljava/lang/Object;\n",
+          "    move-result-object v0\n",
+          "    check-cast v0, Lt6i;\n",
+          "    if-eqz v0, :done\n",
+          "    invoke-virtual {v0}, Lt6i;->c()Lhd0;\n",
+          "    move-result-object v0\n",
+          "    invoke-virtual {v0}, Lhd0;->length()I\n",
+          "    move-result v4\n",
+          "    invoke-virtual {p2}, Lt6i;->c()Lhd0;\n",
+          "    move-result-object v2\n",
+          "    move-object v0, p0\n",
+          "    move v1, p1\n",
+          "    invoke-static {v0, v1, v2, v3, v4}, Lhaodh/ReaderAnchor;->viewport(Ljava/lang/Object;ILjava/lang/CharSequence;II)I\n",
+          "    move-result v2\n",
+          "    const/4 v3, 0x0\n",
+          "    const/4 v4, 0x0\n",
+          "    const/4 v5, 0x0\n",
+          "    const/16 v6, 0x1c\n",
+          "    invoke-static/range {v0 .. v6}, Lbui;->b1(Lbui;IIFIFI)Lpji;\n",
+          "    move-result-object v7\n",
+          "    invoke-static {p0, v7}, Lhaodh/ReaderAnchor;->pending(Ljava/lang/Object;Ljava/lang/Object;)V\n",
+          "    :done\n",
+          "    return-void\n",
+          ".end method\n",
+          "\n",
+          ".method public static choose(Lbui;Lpji;)Lpji;\n",
+          "    .locals 2\n",
+          "    invoke-static {p0}, Lhaodh/ReaderAnchor;->take(Ljava/lang/Object;)Ljava/lang/Object;\n",
+          "    move-result-object v0\n",
+          "    check-cast v0, Lpji;\n",
+          "    if-nez p1, :explicit\n",
+          "    if-eqz v0, :explicit\n",
+          "    invoke-virtual {v0}, Lpji;->b()I\n",
+          "    move-result v1\n",
+          "    iget p0, p0, Lbui;->t1:I\n",
+          "    if-ne v1, p0, :explicit\n",
+          "    return-object v0\n",
+          "    :explicit\n",
+          "    return-object p1\n",
+          ".end method\n"
+        ]
+      }
+    ]
+  }
+]

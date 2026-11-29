@@ -4,9 +4,10 @@ import app.morphe.patcher.patch.bytecodePatch
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_INTERFACE
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.addInstructionsIfEnabled
@@ -23,12 +24,14 @@ val showExactCountsPatch = bytecodePatch(
     dependsOn(settingsPatch)
 
     execute {
-        CountFormatterFingerprint.single("count formatter").method
-            .also { Locators.record("rumble.exact_counts.formatter", it) }
-            .addInstructionsIfEnabled(
+        val formatter = CountFormatterFingerprint.single("count formatter").method
+        Locators.record("rumble.exact_counts.formatter", formatter)
+        // (count, short): the count is a long, in two registers.
+        val count = formatter.argumentRegister(0, "J")
+        formatter.addInstructionsIfEnabled(
             KEY,
             """
-                invoke-static/range { p0 .. p1 }, $RUMBLE_INTERFACE->exactCount(J)Ljava/lang/String;
+                invoke-static/range { v$count .. v${count + 1} }, $RUMBLE_INTERFACE->exactCount(J)Ljava/lang/String;
                 move-result-object v0
                 return-object v0
             """,

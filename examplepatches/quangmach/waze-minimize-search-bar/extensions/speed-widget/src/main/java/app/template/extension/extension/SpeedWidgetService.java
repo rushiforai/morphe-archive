@@ -46,9 +46,12 @@ public final class SpeedWidgetService extends Service implements LocationListene
     private static final Runnable releaseEngine = () -> {
         Application owner = engineOwner;
         if (running != null || owner == null) return;
-        if (hasWazeSession(owner) || owner.stopService(new Intent().setClassName(owner, "com.waze.WazeAppService"))) {
-            engineOwner = null;
+        if (hasWazeSession(owner)) {
+            scheduleEngineRelease();
+            return;
         }
+        owner.stopService(new Intent().setClassName(owner, "com.waze.WazeAppService"));
+        engineOwner = null;
     };
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -64,6 +67,11 @@ public final class SpeedWidgetService extends Service implements LocationListene
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
+            if (!SpeedWidgetAuto.hasWidgets(SpeedWidgetService.this)) {
+                automatic = false;
+                stopManualTracking();
+                return;
+            }
             publish(false);
             handler.postDelayed(this, 1000);
         }
@@ -109,6 +117,17 @@ public final class SpeedWidgetService extends Service implements LocationListene
         }
     }
 
+    static void noWidgetsRemain(Context context) {
+        SpeedWidgetService service = running;
+        if (service != null) {
+            service.automatic = false;
+            service.handler.removeCallbacks(service.endAutomatic);
+            service.stopManualTracking();
+        } else {
+            scheduleEngineRelease();
+        }
+    }
+
     static void refresh(Context context) {
         if (running == null) {
             String status = SpeedWidgetAuto.idleHint(context);
@@ -120,6 +139,7 @@ public final class SpeedWidgetService extends Service implements LocationListene
     }
 
     static void automaticChanged(Context context, boolean active, long stopDelayMs) {
+        active = active && SpeedWidgetAuto.hasWidgets(context);
         SpeedWidgetService service = running;
         if (service != null) {
             service.handler.removeCallbacks(service.endAutomatic);
@@ -185,10 +205,10 @@ public final class SpeedWidgetService extends Service implements LocationListene
     }
 
     private boolean beginTracking() {
-        if (running == this) return true;
         if (!SpeedWidgetAuto.hasWidgets(this)) {
             return false;
         }
+        if (running == this) return true;
         try {
             locationManager = getSystemService(LocationManager.class);
             locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper());
@@ -199,6 +219,11 @@ public final class SpeedWidgetService extends Service implements LocationListene
 
         running = this;
         tick.run();
+        if (running != this || !SpeedWidgetAuto.hasWidgets(this)) {
+            automatic = false;
+            stopManualTracking();
+            return false;
+        }
         try {
             startWazeEngine(getApplication());
         } catch (RuntimeException | LinkageError e) {

@@ -41,9 +41,11 @@ import org.robolectric.annotation.Config;
 public class GhostModeOnlineStatusTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
     private boolean installed;
+    private boolean onlineStatusHooked;
 
     @Before public void setUp() {
         installed = SettingsStatus.ghostModeEnabled;
+        onlineStatusHooked = SettingsStatus.ghostOnlineStatusEnabled;
         Settings.GHOST_MODE.save(false);
         Settings.GHOST_HIDE_ONLINE_STATUS.save(false);
         HookStatus.clear();
@@ -52,6 +54,7 @@ public class GhostModeOnlineStatusTest {
     @After public void tearDown() {
         PausedProcess.set(false);
         SettingsStatus.ghostModeEnabled = installed;
+        SettingsStatus.ghostOnlineStatusEnabled = onlineStatusHooked;
         Settings.GHOST_MODE.save(false);
         Settings.GHOST_HIDE_ONLINE_STATUS.save(false);
         HookStatus.clear();
@@ -97,11 +100,22 @@ public class GhostModeOnlineStatusTest {
 
     @Test public void theRowShowsBesideGhostModeWhenItIsInstalled() {
         SettingsStatus.ghostModeEnabled = true;
+        SettingsStatus.ghostOnlineStatusEnabled = true;
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             PineDramaPreferenceFragment page = privacy(owner.get());
             Preference row = page.findPreference(Settings.GHOST_HIDE_ONLINE_STATUS.key);
             assertNotNull("no Hide online status row", row);
             assertEquals("Hide online status", row.getTitle().toString());
+            assertNotNull(page.findPreference(Settings.GHOST_MODE.key));
+        }
+    }
+
+    @Test public void theRowIsAbsentWhenTheBuildHasNoStatusReport() {
+        SettingsStatus.ghostModeEnabled = true;
+        SettingsStatus.ghostOnlineStatusEnabled = false;
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            PineDramaPreferenceFragment page = privacy(owner.get());
+            assertNull(page.findPreference(Settings.GHOST_HIDE_ONLINE_STATUS.key));
             assertNotNull(page.findPreference(Settings.GHOST_MODE.key));
         }
     }

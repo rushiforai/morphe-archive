@@ -22,6 +22,11 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
 
     @Override
     public boolean onCreate() {
+        try {
+            GboardMainSettingsHighlightHook.install(getContext());
+        } catch (Throwable ignored) {
+            // Never block provider startup.
+        }
         return true;
     }
 

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Pull all installed APK splits for a package and merge them into one APK.
+# Usage: ./scripts/pull-apk <package-name>
+set -euo pipefail
+pkg="${1:?usage: scripts/pull-apk <package-name>}"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec "$root/scripts/dev" -lc '
+    set -euo pipefail
+    pkg="$1"
+    dir="test-apks/$pkg"
+    out="test-apks/$pkg-merged.apk"
+    rm -rf "$dir"; mkdir -p "$dir"
+    adb wait-for-device
+    adb shell pm path "$pkg" | sed "s/^package://" | tr -d "\r" | while read -r p; do
+        [ -n "$p" ] && adb pull "$p" "$dir/"
+    done
+    count="$(find "$dir" -name "*.apk" | wc -l)"
+    if [ "$count" -eq 0 ]; then
+        echo "No APKs pulled for $pkg. Is the package installed and the device authorised?" >&2
+        exit 1
+    fi
+    rm -f "$out"
+    apkeditor m -i "$dir" -o "$out"
+    if [ ! -f "$out" ]; then
+        echo "APKEditor merge failed. Split APKs remain in $dir" >&2
+        exit 1
+    fi
+    echo "Merged APK: $out"
+    aapt2 dump badging "$out" | head -8
+' -- "$pkg"

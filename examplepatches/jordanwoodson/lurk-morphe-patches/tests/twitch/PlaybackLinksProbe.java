@@ -38,6 +38,15 @@ public final class PlaybackLinksProbe {
         equal("480p", TwitchPlayback.qualityDefault("auto"));
         equal("480p", TwitchPlayback.qualityPreferenceDefault("auto", "_live"));
         equal("480", TwitchPlayback.qualityPreferenceDefault("auto", "_clip"));
+        // The preference getter's hook: only the three per-type quality keys get the default as their fallback.
+        equal("480p", TwitchPlayback.qualityPreferenceFallback("video_quality_live", "auto"));
+        equal("480p", TwitchPlayback.qualityPreferenceFallback("video_quality_vod", "auto"));
+        equal("480", TwitchPlayback.qualityPreferenceFallback("video_quality_clip", "auto"));
+        equal("auto", TwitchPlayback.qualityPreferenceFallback("video_quality", "auto"));
+        equal("auto", TwitchPlayback.qualityPreferenceFallback("video_quality_other", "auto"));
+        equal("auto", TwitchPlayback.qualityPreferenceFallback("last_used_video_quality", "auto"));
+        equal(null, TwitchPlayback.qualityPreferenceFallback("video_cc_live", null));
+        equal("x", TwitchPlayback.qualityPreferenceFallback(null, "x"));
         equal("\"480p\"", TwitchPlayback.storageQualityDefault("preferred-video-quality"));
         Network.metered = false;
         equal("chunked", TwitchPlayback.qualityDefault("auto"));

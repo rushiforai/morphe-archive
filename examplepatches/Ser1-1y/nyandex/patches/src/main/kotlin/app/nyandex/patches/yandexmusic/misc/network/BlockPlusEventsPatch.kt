@@ -41,6 +41,7 @@ val blockPlusEventsPatch = patch(
         "триггеры динамических страниц.",
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
+    category("Приватность")
 
     execute {
         val triggers = TRIGGER_PATHS.map { StringReplacement(it, LOOPBACK) }.toTypedArray()

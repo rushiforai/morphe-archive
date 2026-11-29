@@ -1,0 +1,20 @@
+{
+  "version": "1.3.1-ai.4",
+  "versionCode": 33,
+  "abi": "arm64-v8a",
+  "sha256": "f7f94c896f3fe3353a91f214a7d8506a2ecc10337aa5b9cf2d7aabfcff49c65b",
+  "bytes": 30144109,
+  "changedEntries": [
+    "classes.dex",
+    "classes3.dex"
+  ],
+  "verifiedClasses": 17063,
+  "testEngineExcluded": true,
+  "signature": "v2/v3 and zipalign verified separately; existing HaoDH certificate",
+  "runtime": "USB mock: delayed edit page3/11 to3/13; HTTP400 preserves original page3/11; reopen retry success3/13; rapid next chapter with two pending requests retains current chapter/page3. Inherited AI3 queue/Wi-Fi/locking/TTS checks recorded in previous release.",
+  "knownLimitations": [
+    "Phrase-based alignment can fall back to proportional position for fully rewritten passages",
+    "Daily limits remain local best-effort, not a billing cap"
+  ],
+  "review": "Alignment-cache eviction no longer bypasses engine-scoped current-chapter guard; code review confirmed. Not separately phone-tested with >8 pending chapters."
+}

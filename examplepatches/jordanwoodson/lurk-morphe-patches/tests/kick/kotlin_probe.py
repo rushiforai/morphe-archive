@@ -1,6 +1,6 @@
 """Compile a JVM probe together with the Kick Hermes helper, for bin/test-kick-modules and bin/test-kick-hermes.
 
-The helper (patches/.../kick/shared/Hermes.kt) and the Kick constants it reads compile against Morphe's patcher
+The helper (patches/.../shared/hermes/ with Kick's side, kick/shared/Hermes.kt) and the Kick constants it reads compile against Morphe's patcher
 classes, taken from the Morphe Desktop jar bin/bootstrap downloads, with the Kotlin compiler the Gradle build already
 fetched. Returns the classpath that runs the probe.
 """
@@ -33,7 +33,8 @@ def compile_kotlin(work, probes):
     kotlin = os.pathsep.join(map(str, compilers[-1].parent.glob('*.jar')))
     classpath = kotlin + os.pathsep + str(desktop[-1])
     output = work / 'probe.jar'
-    sources = [KICK / 'shared/Hermes.kt', KICK / 'shared/Constants.kt', *probes]
+    sources = [*sorted((KICK.parent / 'shared/hermes').glob('*.kt')), KICK / 'shared/Hermes.kt',
+               KICK / 'shared/Constants.kt', *probes]
     subprocess.run(['java', '-cp', kotlin, 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect',
                     '-nowarn', '-classpath', classpath, '-d', str(output), *map(str, sources)], check=True)
     return str(output) + os.pathsep + classpath

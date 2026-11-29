@@ -17,12 +17,13 @@ public final class SearchSheet {
     private static WeakReference<Object> collector = new WeakReference<>(null);
     private static final long TIMEOUT_MS = 10000;
     private static boolean down;
+    private static boolean beforeFirstTouch = true;
     private static final Runnable AUTO_HIDE = () -> {
         Object item = collector.get();
         if (item == null || down) return;
         try {
             Object state = sheet(item);
-            Object settled = state.getClass().getMethod("h").invoke(state);
+            Object settled = state.getClass().getMethod(is528(state) ? "i" : "h").invoke(state);
             if (!(settled instanceof Enum) || "Hidden".equals(((Enum<?>) settled).name())) return;
             Method emit = null;
             for (Method m : item.getClass().getDeclaredMethods())
@@ -40,9 +41,16 @@ public final class SearchSheet {
     }
     private static Object sheet(Object item) throws Exception {
         Object screen = field(item, "a");
-        Object holder = screen.getClass().getMethod("a").invoke(screen);
+        Method holderMethod;
+        try {
+            Method candidate = screen.getClass().getMethod("b");
+            holderMethod = candidate.getReturnType().getName().equals("com.waze.main_screen.af")
+                    ? candidate : screen.getClass().getMethod("a");
+        } catch (NoSuchMethodException e) { holderMethod = screen.getClass().getMethod("a"); }
+        Object holder = holderMethod.invoke(screen);
         return holder.getClass().getMethod("c").invoke(holder);
     }
+    private static boolean is528(Object state) { return state.getClass().getName().equals("com.waze.ab.a.c.ad"); }
     private static void schedule() {
         HANDLER.removeCallbacks(AUTO_HIDE);
         if (!down && collector.get() != null) HANDLER.postDelayed(AUTO_HIDE, TIMEOUT_MS);
@@ -59,19 +67,32 @@ public final class SearchSheet {
     public static Object toggle(Object holder, Object continuation) throws Throwable {
         try {
             Object state = holder.getClass().getMethod("c").invoke(holder);
-            Object current = state.getClass().getMethod("i").invoke(state);
+            Object current = state.getClass().getMethod(is528(state) ? "j" : "i").invoke(state);
             boolean hidden = current instanceof Enum && "Hidden".equals(((Enum<?>) current).name());
             Method transition = null;
             for (Method m : state.getClass().getMethods())
-                if (m.getName().equals(hidden ? "o" : "m") && m.getParameterCount() == 1 && m.getParameterTypes()[0].isInstance(continuation)) { transition = m; break; }
+                if (m.getName().equals(is528(state) ? (hidden ? "p" : "n") : (hidden ? "o" : "m")) && m.getParameterCount() == 1 && m.getParameterTypes()[0].isInstance(continuation)) { transition = m; break; }
             if (transition == null) throw new NoSuchMethodException("sheet transition");
             Object result = transition.invoke(state, continuation);
             schedule();
             return result;
         } catch (InvocationTargetException e) { throw e.getCause(); }
     }
+    public static Object predictionTransition(Object state, Object continuation) throws Throwable {
+        try {
+            String target = is528(state) ? (beforeFirstTouch ? "l" : "o") : (beforeFirstTouch ? "k" : "n");
+            for (Method method : state.getClass().getMethods()) {
+                if (method.getName().equals(target) && method.getParameterCount() == 1
+                        && method.getParameterTypes()[0].isInstance(continuation)) {
+                    return method.invoke(state, continuation);
+                }
+            }
+            throw new NoSuchMethodException("prediction sheet transition " + target);
+        } catch (InvocationTargetException e) { throw e.getCause(); }
+    }
     public static void install(Activity activity) {
         try {
+            beforeFirstTouch = true;
             Window window = activity.getWindow();
             Window.Callback original = window.getCallback();
             if (original == null || Proxy.isProxyClass(original.getClass())) return;
@@ -79,7 +100,7 @@ public final class SearchSheet {
                 Window.Callback.class.getClassLoader(), new Class<?>[]{Window.Callback.class}, (proxy, method, args) -> {
                     if ("dispatchTouchEvent".equals(method.getName()) && args != null && args[0] instanceof MotionEvent) {
                         int action = ((MotionEvent) args[0]).getActionMasked();
-                        if (action == MotionEvent.ACTION_DOWN) { down = true; HANDLER.removeCallbacks(AUTO_HIDE); }
+                        if (action == MotionEvent.ACTION_DOWN) { beforeFirstTouch = false; down = true; HANDLER.removeCallbacks(AUTO_HIDE); }
                         else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) { down = false; schedule(); }
                     }
                     try { return method.invoke(original, args); }

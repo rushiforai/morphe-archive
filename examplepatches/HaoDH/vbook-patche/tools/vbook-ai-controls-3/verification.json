@@ -1,0 +1,20 @@
+{
+  "version": "1.3.1-ai.3",
+  "versionCode": 33,
+  "abi": "arm64-v8a",
+  "sha256": "325ad3e07bad695b998500420b8c8d5ebc11a6e3e254cdd131dbc5e4815c2e1b",
+  "bytes": 29345389,
+  "changedEntries": [
+    "classes.dex",
+    "classes3.dex"
+  ],
+  "verifiedClasses": 17063,
+  "testEngineExcluded": true,
+  "signature": "v2/v3 and zipalign verified separately; existing HaoDH certificate",
+  "runtime": "USB mock: sequential next3, cache reuse, Wi-Fi restriction, pause/resume/cancel controls, one provider request for foreground opening in-flight queued chapter, end bounds, TTS start/stop",
+  "knownLimitations": [
+    "Reading position can still reset to chapter start after edited layout replaces source",
+    "API-error fallback is implemented; phone error scenario not completed",
+    "Daily limits remain local best-effort, not a billing cap"
+  ]
+}

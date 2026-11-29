@@ -5,14 +5,14 @@ import java.util.function.Supplier
 
 /**
  * Support declarations for the runtime-files half of
- * 'Disable PairIP protection'. There is deliberately NO patch in
+ * 'Disable PairIP license check'. There is deliberately NO patch in
  * this file: the resource patch that does this work is defined
  * inline inside that patch's dependsOn(), so PatchLoader never
  * lists it as a separate entry (see DisablePairIpPatch's KDoc).
  *
  * Stream suppliers for the runtime-only lifecycle classes dex,
  * populated by the inline runtime-files patch when it executes and
- * consumed by 'Disable PairIP protection' through extendWithAll
+ * consumed by 'Disable PairIP license check' through extendWithAll
  * (the patcher merges those classes into the patched app as real
  * class definitions).
  */
@@ -25,7 +25,7 @@ internal val droidcamRuntimeDex = mutableListOf<Supplier<InputStream>>()
  * MainActivity$c2020060317-$c2020060320) are NOT installed as a file:
  * a raw dex written into the APK never reaches the output as class
  * definitions. Instead the inline patch exposes the dex through
- * [droidcamRuntimeDex], and 'Disable PairIP protection' merges it as
+ * [droidcamRuntimeDex], and 'Disable PairIP license check' merges it as
  * classes via extendWithAll.
  *
  * Decrypted native libraries: libmjpg.so and libmdns.so ship with

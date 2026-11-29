@@ -1,18 +1,17 @@
 package io.github.jordanwoodson.patches.rumble.chat
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import com.android.tools.smali.dexlib2.AccessFlags
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_CHAT
-import io.github.jordanwoodson.patches.shared.bridge
-import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.rumble.shared.staticRangeCalls
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.argumentRegister
+import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.TextSetting
@@ -35,9 +34,8 @@ val chatKeywordsPatch = bytecodePatch(
         // Hiding happens in the live chat hook, before Rumble builds rows. Mentions need the signed-in user:
         // the mapper gets its ID, and the chat history's users list has its name.
         ChatEventMapperFingerprint.single("live chat event mapper").method.apply {
-            // (this, time, event, baseUrl, currentUserId, creatorName)
-            if (AccessFlags.STATIC.isSet(accessFlags)) throw PatchException("Rumble: unexpected live chat event mapper")
-            val register = parameterRegister(4)
+            // (time, event, baseUrl, currentUserId, creatorName)
+            val register = argumentRegister(3, "Ljava/lang/String;")
             addInstructions(
                 0,
                 "invoke-static/range { v$register .. v$register }, $RUMBLE_CHAT->currentUserId(Ljava/lang/String;)V",
@@ -50,13 +48,16 @@ val chatKeywordsPatch = bytecodePatch(
         val modifier = row.parameterTypes[0].toString()
         row.apply {
             requireLocals(1)
+            // (modifier, message entity, ...)
+            val rowModifier = argumentRegister(0)
+            val entity = argumentRegister(1)
             addInstructions(
                 0,
                 """
-                    invoke-static/range { p0 .. p1 }, $RUMBLE_CHAT->highlight(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                    invoke-static/range { v$rowModifier .. v$entity }, $RUMBLE_CHAT->highlight(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v0
                     check-cast v0, $modifier
-                    move-object/from16 p0, v0
+                    move-object/from16 v$rowModifier, v0
                 """,
             )
         }

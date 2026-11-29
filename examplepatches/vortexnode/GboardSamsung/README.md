@@ -38,21 +38,31 @@ Built as a focused downstream fork of [jasonwu1994/Gboard-patches](https://githu
 <table>
   <tr>
     <td valign="top" width="50%">
-      <h4>🖤 AMOLED Black Theme <code>NEW</code></h4>
+      <h4>🌍 Top 20 World Languages <code>NEW</code></h4>
+      Patches settings now automatically match your device language across <b>20 major world languages</b> (falling back to English if unlisted), backed by a lazy-loaded single-locale catalog and manual language picker.
+    </td>
+    <td valign="top" width="50%">
+      <h4>⌫ Samsung-Style Clipboard Backspace <code>NEW</code></h4>
+      Adds an adaptive dark/light floating Backspace button in the bottom-right corner of the Clipboard panel with hold-to-repeat (enabled by default; toggleable in <b>Clipboard → General</b>).
+    </td>
+  </tr>
+  <tr>
+    <td valign="top" width="50%">
+      <h4>🖤 AMOLED Black Theme</h4>
       Pure <code>#000000</code> keyboard, header, and bottom navigation bar with subtle charcoal keycaps (<code>#141414</code>) in Dark Mode — preserving vibrant <b>Material You</b> accents on action keys. Works seamlessly when Frosted Glass is off.
     </td>
     <td valign="top" width="50%">
-      <h4>🔇 Disable Rambler Microphone Beep <code>NEW</code></h4>
+      <h4>🔇 Disable Rambler Microphone Beep</h4>
       Completely silences the start/stop beep of the <b>Rambler</b> voice typing microphone regardless of system volume or ringer mode.
     </td>
   </tr>
   <tr>
     <td valign="top" width="50%">
-      <h4>🗑️ One-Tap Clear Unpinned Clipboard <code>NEW</code></h4>
+      <h4>🗑️ One-Tap Clear Unpinned Clipboard</h4>
       Adds a native-styled trash button right in the Clipboard header that deletes all <b>unpinned</b> items in one tap while keeping every pinned item safe.
     </td>
     <td valign="top" width="50%">
-      <h4>🚫 Disable Long-Press Enter → One-Handed <code>NEW</code></h4>
+      <h4>🚫 Disable Long-Press Enter → One-Handed</h4>
       Stops accidental one-handed mode triggers when holding the Enter key, while leaving normal Enter and the toolbar One-Handed button untouched.
     </td>
   </tr>
@@ -72,8 +82,8 @@ Built as a focused downstream fork of [jasonwu1994/Gboard-patches](https://githu
       Saves copied text as one clean block like Samsung Keyboard — stopping Gboard from fragmenting a single copy into separate cards for URLs, phone numbers, dates, and addresses.
     </td>
     <td valign="top" width="50%">
-      <h4>🔵 New Settings Highlight</h4>
-      Morphe-style teal indicator dot (<code>•</code>) highlights newly added options and their parent groups for 0–10 days (default 7) until opened or cleared in one tap.
+      <h4>🔵 New Settings Highlight &amp; What's New Sheet <code>NEW</code></h4>
+      Morphe-style teal indicator dot (<code>•</code>) now extends to Gboard's top-level <b>Patches</b> row while any child option remains unread, paired with a One UI blurred <b>What's New</b> dialog after each update.
     </td>
   </tr>
   <tr>
@@ -272,6 +282,15 @@ To keep the project focused, clean, and free of unused dependencies or conflicti
 </details>
 
 ---
+
+## ☕ Support the Project
+
+If **GboardSamsung** makes typing better for you, you can support ongoing development (also accessible anytime at the bottom of **Patches → Buy me a coffee**):
+
+- **Boosty (Card / SBP):** [boosty.to/vortexnode/donate](https://boosty.to/vortexnode/donate)
+- **USDT (TRC20):** `TL1dvN9DLJMgo1zoKQ682BoUNr2wVYB6rW`
+- **USDT (TON):** `UQBy-hdr5yjVBPV8W4cz-stesuYvvHRghALfqltCEyagM-8N`
+- **Bitcoin (BTC):** `17tzAY6JXuy6KzfZcDmb22DiHsxDKiNpx1`
 
 ## 🛠️ Build & Verification
 

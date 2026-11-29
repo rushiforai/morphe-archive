@@ -37,6 +37,7 @@ import app.morphe.patches.instagram.misc.flags.FlagLoad
 import app.morphe.patches.instagram.misc.flags.answerFlagLoads
 import app.morphe.patches.instagram.misc.flags.findFlagLoads
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.reels.live.REELS_SINGLE_INSERT_TRACES
 import app.morphe.patches.instagram.reels.partnership.fillStub
 import app.morphe.patches.instagram.reels.scrolling.VIEW_PAGER
 import app.morphe.patches.instagram.reels.scrolling.reelsPager
@@ -63,6 +64,7 @@ internal const val CHAIN = "$CHAT_REELS->chain(I)Z"
 internal const val STOP = "$CHAT_REELS->stop()Z"
 internal const val RECEIVED = "$CHAT_REELS->received(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z"
 internal const val LEAVE_OUT_SENT = "$CHAT_REELS->leaveOutSent(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List;"
+internal const val INSERTS_REEL = "$CHAT_REELS->insertsReel(Ljava/lang/Object;Ljava/lang/Object;)I"
 
 /** What a reel item holds. Its id, which the extension keys a sent reel by, is [mediaIdGetter]'s. */
 internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
@@ -200,6 +202,7 @@ val swipeChatReelsPatch = bytecodePatch(
         val more = findMoreReels(end)
         val cached = findCachedReels()
         val placeholders = findPlaceholders()
+        val singles = findSingleReelInserts(placeholders)
         val tap = findChatMediaTap(read)
         val refreshes = findRefreshReads()
         val viewers = findChatViewers()
@@ -215,6 +218,7 @@ val swipeChatReelsPatch = bytecodePatch(
         carried?.let { buildRepliesFromReels(it) }
         pointOutMessagesAfterReels(collector, replies, page)
         leaveOutSentReels(placeholders)
+        leaveOutSingleReels(placeholders, singles)
         stopAfterChatReels(end)
         keepChatReelsBeforeBlend(blend)
         stopMoreReels(more)
@@ -370,7 +374,9 @@ internal fun checkAddTakesReels(placeholders: Placeholders, collector: ReelColle
  * chat history reads, `viewerId` from the wrapper's account, `reel` from the wrapper's reel item and
  * `mediaId` from an item's [MEDIA]. The sent-by-you flag isn't set on every copy of a message, the one
  * Instagram makes for a message you've just sent included, so the extension also compares the sender
- * with the account, as Instagram does (#738).
+ * with the account, as Instagram does (#738). `sharedMediaId` reads the id of the media the message
+ * shares, its original_media_igid, when the build's messages keep one: on 457 the wrapper answers no
+ * reel item for any message, so that id is what the extension remembers a reel you sent by (#738).
  */
 internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelCollector()) {
     val collect = found.collect
@@ -432,6 +438,16 @@ internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelC
             return-object p0
         """.trimIndent(),
     )
+    fields.shared?.let { shared ->
+        bridge("sharedMediaId", STRING).addInstructionsWithLabels(
+            0,
+            """
+                check-cast p0, ${fields.owner}
+                iget-object p0, p0, ${shared.definingClass}->${shared.name}:${shared.type}
+                return-object p0
+            """.trimIndent(),
+        )
+    }
     bridge("reel", "Ljava/lang/Object;").addInstructionsWithLabels(
         0,
         """
@@ -482,6 +498,61 @@ internal fun BytecodePatchContext.leaveOutSentReels(found: Placeholders = findPl
                 move-object/from16 p1, v1
             """,
             ExternalLabel("instagram", way.getInstruction(0)),
+        )
+    }
+}
+
+/**
+ * Finds the adapter's two inserts of one reel at a position before anything changes (LX/0Bz0;->A0b
+ * and A0c on 457's 386314286), each the one method loading one of [REELS_SINGLE_INSERT_TRACES]: an
+ * instance method of the add's class handed a reel and a position and answering Z, with two locals for
+ * the hook and nothing jumping to its first instruction. Fails when any of it isn't so.
+ */
+internal fun BytecodePatchContext.findSingleReelInserts(found: Placeholders = findPlaceholders()): List<MutableMethod> =
+    REELS_SINGLE_INSERT_TRACES.map { trace ->
+        val traced = classesLoadingString(trace).flatMap { holder -> holder.methods.filter { loadsString(it, trace) } }
+        val insert = traced.singleOrNull() ?: refuse("expected one method loading \"$trace\", found ${traced.size}")
+        val takes = insert.parameterTypes.map(CharSequence::toString)
+        val where = "${insert.definingClass}->${insert.name}"
+        if (insert.definingClass != found.add.definingClass) refuse("$where isn't in the adapter ${found.add.definingClass}")
+        if (AccessFlags.STATIC.isSet(insert.accessFlags) || insert.returnType != "Z" || takes.size != 2 ||
+            !takes[0].startsWith("L") || takes[1] != "I"
+        ) {
+            refuse("$where(${takes.joinToString("")})${insert.returnType} isn't an instance insert handed a reel and a position")
+        }
+        if (insert.localRegisterCount() < 2) refuse("$where has fewer than two locals for the hook")
+        if (0 in insert.jumpTargets()) refuse("a jump or exception handler enters $where at its first instruction")
+        mutableClassDefBy(insert.definingClass).methods.single { method ->
+            method.name == insert.name && method.parameterTypes.map(CharSequence::toString) == takes
+        }
+    }
+
+/**
+ * Has each of the adapter's inserts of one reel, [inserts] from [findSingleReelInserts], hand the reel
+ * and the viewer's config to [INSERTS_REEL] first, and answer false, as Instagram's insert does for a
+ * position it can't take, when the extension leaves the reel out. They put a reel straight into the
+ * adapter's reels past its add, update and insert of a page, so a suggested reel can come in that way
+ * after a chat's last one (#804). A config that isn't there goes on to Instagram.
+ */
+internal fun BytecodePatchContext.leaveOutSingleReels(
+    found: Placeholders = findPlaceholders(),
+    inserts: List<MutableMethod> = findSingleReelInserts(found),
+) {
+    for (insert in inserts) {
+        insert.addInstructionsWithLabels(
+            0,
+            """
+                move-object/from16 v0, p0
+                iget-object v0, v0, ${found.config}
+                if-eqz v0, :instagram
+                move-object/from16 v1, p1
+                invoke-static { v1, v0 }, $INSERTS_REEL
+                move-result v1
+                if-nez v1, :instagram
+                const/4 v0, 0x0
+                return v0
+            """,
+            ExternalLabel("instagram", insert.getInstruction(0)),
         )
     }
 }
@@ -1526,6 +1597,7 @@ internal class ReelMessage(
 )
 
 internal const val OWN_MESSAGE = "$CHAT_REELS->ownMessage(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val CARRIES_MESSAGE = "$CHAT_REELS->carriesMessage(Ljava/lang/Object;)I"
 
 /** How far before Instagram's build of an info its reads of the reel's fields may sit. */
 private const val BUILD_WINDOW = 40
@@ -1671,7 +1743,8 @@ internal fun BytecodePatchContext.findReelMessageOrWarn(collector: ReelCollector
  * chat, built as Instagram's data source builds it, from the message id, the first sender and the time
  * the reel item carries, with an empty second String and list. Null when the reel carries no message,
  * no sender or no time. Nothing is sent: the reply bar and its quick reactions only learn which message
- * they answer.
+ * they answer. Also writes [CARRIES_MESSAGE], 1 when a reel item carries a message id and 0 for any other
+ * object, which "Stop after the chat's reels" uses to leave suggested reels out of a page past the chat's.
  */
 internal fun BytecodePatchContext.buildRepliesFromReels(found: ReelMessage) {
     // 456.1's sender is made empty and given the user and the time, 457's takes both in its constructor.
@@ -1719,6 +1792,25 @@ internal fun BytecodePatchContext.buildRepliesFromReels(found: ReelMessage) {
             :none
             const/4 v0, 0x0
             return-object v0
+        """,
+    )
+    // A page past the chat's reels cut to them needs to tell the chat's reels from suggested ones.
+    fillStub(
+        CHAT_REELS, "carriesMessage", "I", 2,
+        """
+            instance-of v0, p0, ${found.item}
+            if-eqz v0, :none
+            check-cast p0, ${found.item}
+            iget-object v0, p0, ${found.message}
+            if-eqz v0, :none
+            invoke-virtual { v0 }, Ljava/lang/String;->isEmpty()Z
+            move-result v0
+            if-nez v0, :none
+            const/4 v0, 0x1
+            return v0
+            :none
+            const/4 v0, 0x0
+            return v0
         """,
     )
 }

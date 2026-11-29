@@ -1,5 +1,50 @@
 # Release notes
 
+## v0.19.4: new books show up
+
+- **Fixed: the Library kept its old list after a rebuild.** eppy reloads SABP's book list at most every 30 s, and
+  coming back from SABP's library or a Rebuild library counted as a recent load, so a book the scan had just added
+  (Volume 12) didn't show until something else reloaded the list. A new SABP player service, which both of those
+  start, now always reloads it.
+- **New book folders are added on their own.** SABP only adds a folder it doesn't know (a Volume Syncthing just
+  brought in) when its own library screen scans. When eppy comes to the front it now checks the library folders, at
+  most every 10 minutes, and when it finds new books it opens SABP's library, which adds them; press Back once
+  they're listed. Each folder is handed over once, and nothing happens when books went missing (that's Rebuild
+  library's job).
+
+## v0.19.3: text after the end of the audio is a skipped passage
+
+- **Fixed: text the audio never reaches wasn't marked.** eppy only looked for skipped passages between two parts of
+  the book it had matched to the audio, so when an audiobook stops before its text does (the last chapter's second
+  half was in the next audiobook), that text showed no *Not in the audiobook* label. Once the whole audio is
+  transcribed, text after the last narrated passage is now checked the same way; a short tail (an EPUB's notes page)
+  still isn't marked.
+
+## v0.19.2: hidden folders are never books, for real
+
+- **Fixed: the v0.18.1 fix for Syncthing's old copies never took effect.** The patch checked for a `goto` after
+  SABP's folder add by comparing the instruction's smali spelling (`goto`) with `GOTO`, so it never matched on any
+  device, and SABP kept listing `.stversions` folders as books. It now compares the instruction itself.
+  Diagnostics → Patch hooks should show `skipHiddenFolders` ✓. Run **Rebuild library** once after updating.
+
+## v0.19.1: hidden folders are never books, on every device
+
+- **Fixed: Syncthing's old copies still showed up as books on some devices.** v0.18.1's fix that makes SABP's folder
+  scan skip hidden folders (`.stversions`, `.stfolder`, `.trash`) didn't apply on a phone patched with Morphe Manager:
+  Diagnostics → Patch hooks said `skipHiddenFolders — missing: no unique match`, so **Rebuild library** listed the
+  `.stversions` copies again. eppy now finds SABP's folder scan by reading its classes directly, and Diagnostics says
+  which step missed (that showed the real cause, fixed in v0.19.2). After updating, run **Rebuild
+  library** once.
+
+## v0.19.0: pause at skipped passages
+
+- **New: Pause at skipped passages** (Read tab ⋮). When playback runs past a passage of the book that isn't in the
+  audiobook, eppy pauses instead of only offering to, so you can read it while you're busy with something else. On
+  the Read tab or in full screen the text jumps to the passage with a **Play** button; elsewhere in eppy a bar with
+  **Read** stays until you tap it; with eppy in the background or the screen off, a notification (sound and
+  vibration, its own *Skipped passages* channel) has **Play** and **Read**. Choose every passage, or only passages of
+  50, 100 or 200+ words; smaller ones still get the 8-second offer. It's one switch for the phone, for every book.
+
 ## v0.18.3: the other device's place waits for you
 
 - **Changed: *Another device is at …* no longer disappears after 15 seconds.** It stays at the bottom until you tap

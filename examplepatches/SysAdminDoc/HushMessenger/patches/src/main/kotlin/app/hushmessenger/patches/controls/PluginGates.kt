@@ -135,6 +135,13 @@ internal val pluginGates = mapOf(
             "com.facebook.messaging.threadlist.threaditemmenu.plugins.core.markreadmenuitem.MarkReadMenuItemImplementation",
         ),
     ),
+    // The Customize button in the row at the top of a chat's details page. Each kind of details page (one person, group,
+    // community and the rest) has its own composite, and every one gates the button by this plugin name.
+    "hide_customize" to PluginGate(
+        setOf(
+            "com.facebook.messaging.customthreads.plugins.core.customize.threadsettingsactionbutton.ThreadSettingsCustomizeChatActionButton",
+        ),
+    ),
 )
 
 /**

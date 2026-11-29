@@ -790,6 +790,7 @@ public final class SBrowserXStrings {
         putOne("ru", CAT_DOWNLOADS_TABS, "Загрузки и вкладки");
         putOne("ru", CAT_BACKUP_SECTION, "Резервное копирование");
         SBrowserXLocales.applyAll(CATALOG);
+        SBrowserXStartPageLocales.applyAll(CATALOG);
     }
 
     private static void putOne(String lang, String key, String value) {

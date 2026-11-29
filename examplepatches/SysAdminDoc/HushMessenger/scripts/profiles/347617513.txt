@@ -35,8 +35,12 @@ hook ai_summary LX/5ur;->A04(Lcom/facebook/messaging/model/threadkey/ThreadKey;L
 hook ai_tab LX/1p8;->A03(LX/1p8;)Z
 hook ai_toolbar LX/2Us;->A06()Z
 hook allow_screenshot LX/5us;->A00(Landroid/view/Window;)V
+hook allow_screenshot LX/6EA;->accept(Ljava/lang/Object;)V
 hook allow_screenshot LX/ATz;->onScreenCaptured()V
 hook allow_screenshot LX/YiL;->run()V
+hook allow_screenshot Lcom/facebook/messaging/chatheads/service/ChatHeadService;->A0a(Landroid/content/Intent;)V
+hook allow_screenshot Lcom/facebook/messaging/quicksnap/consumption/viewer/uicomponents/MsgrInstantsFilterDetailsSheet;->A03()V
+hook allow_screenshot Lcom/facebook/screenshot/ScreenRecordContentObserver;->onChange(ZLandroid/net/Uri;)V
 hook allow_screenshot Lcom/facebook/screenshot/ScreenshotContentObserver;->onChange(ZLandroid/net/Uri;)V
 hook analytics_uploads LX/0dM;->onStartCommand(Landroid/content/Intent;II)I
 hook analytics_uploads LX/0dM;->onStartJob(Landroid/app/job/JobParameters;)Z
@@ -175,6 +179,12 @@ hook hide_call_bar LX/5mp;->A02(Landroid/content/Context;LX/0YL;Lcom/facebook/au
 hook hide_call_bar LX/7rG;->FpE(Lcom/facebook/messaging/model/threadkey/ThreadKey;Lcom/facebook/messaging/send/trigger/NavigationTrigger;LX/7Yl;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Ljava/lang/String;Z)V
 hook hide_call_lists LX/5qY;->A00(LX/0YL;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/5qY;Lcom/facebook/mig/scheme/interfaces/MigColorScheme;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/map/HeterogeneousMap;Lcom/google/common/collect/ImmutableList;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)Lcom/google/common/collect/ImmutableList;
 hook hide_call_lists LX/PHj;->A00(LX/PHj;)V
+hook hide_customize LX/K4j;->A02()Z
+hook hide_customize LX/K4k;->A01()Z
+hook hide_customize LX/K4l;->A01()Z
+hook hide_customize LX/K4m;->A01()Z
+hook hide_customize LX/K4n;->A01()Z
+hook hide_customize LX/K4o;->A01()Z
 hook hide_read_receipts LX/52L;->A00(Lcom/facebook/auth/usersession/FbUserSession;LX/52L;Ljava/lang/String;)V
 hook home_header LX/2WQ;->render(LX/2H9;)LX/1KM;
 hook inbox_promotions LX/2Az;->A0I()Z
@@ -335,6 +345,7 @@ hook tab_bar_scroll_away LX/4i2;->A03(Landroid/view/View;LX/4i2;I)Z
 hook tab_config LX/1qo;->A02(Landroid/content/Context;Lcom/facebook/auth/usersession/FbUserSession;)LX/1rI;
 hook tab_icons LX/205;->A02(Lcom/facebook/auth/usersession/FbUserSession;LX/205;Lcom/google/common/collect/ImmutableList;IZ)Lcom/google/common/collect/ImmutableList;
 hook tab_labels LX/20c;-><init>(LX/20Q;Ljava/lang/String;Ljava/lang/String;Z)V
+hook tab_menu_flag LX/1qt;->A02(Lcom/facebook/auth/usersession/FbUserSession;)Z
 hook tab_notifications LX/1p8;->A09(LX/1p8;)Z
 hook tab_people LX/1p8;->A0E(LX/1p8;)Z
 hook tab_swipe LX/1jx;->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;

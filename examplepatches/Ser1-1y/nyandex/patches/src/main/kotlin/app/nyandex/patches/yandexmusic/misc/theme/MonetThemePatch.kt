@@ -16,15 +16,16 @@ import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.nyandex.patches.yandexmusic.shared.Constants.COMPATIBILITY_YANDEX_MUSIC
+import app.nyandex.patches.yandexmusic.util.instructionsList
+import app.nyandex.patches.yandexmusic.util.methodReference
 import app.nyandex.patches.yandexmusic.util.mutableMethodOf
+import app.nyandex.patches.yandexmusic.util.parameterRegisterCount
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import java.util.logging.Logger
 
@@ -76,9 +77,10 @@ internal val MONET_COLORS = linkedMapOf(
 val monetThemePatch = patch(
     name = "Тема Monet",
     description = "(Android 12+) Окрашивает большУю часть элементов интерфейсов в цвета Material You, генерируемые из Ваших обоев.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
+    category("Кастомизация")
 
     extendWith("extensions/monet.mpe")
 
@@ -152,17 +154,18 @@ private fun hookWaveButtonColors() {
     val (ownerType, original) = found ?: throw PatchException("My Vibe agent mapper was not found")
 
     val method = mutableMethodOf(ownerType, original)
-    val instructions = method.implementation!!.instructions.toList()
-    val constructor = instructions[method.coverConstructorIndex()] as FiveRegisterInstruction
+    val instructions = method.instructionsList()
+    val coverConstructorIndex = method.coverConstructorIndex()
+    val constructor = instructions[coverConstructorIndex] as FiveRegisterInstruction
     val colorRegister = constructor.registerE // (this, uri, color, …)
 
     // Right after the color is read: the last move-result-object into its register.
-    val moveResultIndex = (method.coverConstructorIndex() - 1 downTo 0).firstOrNull { index ->
+    val moveResultIndex = (coverConstructorIndex - 1 downTo 0).firstOrNull { index ->
         val instruction = instructions[index]
         instruction.opcode == Opcode.MOVE_RESULT_OBJECT &&
             (instruction as OneRegisterInstruction).registerA == colorRegister
     } ?: throw PatchException("The agent color is not read into a register")
-    val agentRegister = method.implementation!!.registerCount - 1 // p0 of the static method
+    val agentRegister = method.implementation!!.registerCount - method.parameterRegisterCount() // p0 of the static method
     if (colorRegister > 15 || agentRegister > 15) {
         throw PatchException("Agent mapper registers are too high: v$colorRegister, v$agentRegister")
     }
@@ -204,9 +207,8 @@ private fun useAccentForThemeLogoColor() {
     classDefForEach { classDef ->
         classDef.methods.forEach { method ->
             if (!AccessFlags.STATIC.isSet(method.accessFlags)) return@forEach
-            val literals = method.implementation?.instructions
-                ?.mapNotNullTo(mutableSetOf()) { (it as? WideLiteralInstruction)?.wideLiteral }
-                ?: return@forEach
+            val literals = method.instructionsList()
+                .mapNotNullTo(mutableSetOf()) { (it as? WideLiteralInstruction)?.wideLiteral }
             if (literals.containsAll(required)) {
                 if (found != null) throw PatchException("More than one Compose theme color builder")
                 found = classDef.type to method
@@ -217,7 +219,7 @@ private fun useAccentForThemeLogoColor() {
 
     val method = mutableMethodOf(ownerType, original)
     var replaced = 0
-    method.implementation!!.instructions.toList().forEachIndexed { index, instruction ->
+    method.instructionsList().forEachIndexed { index, instruction ->
         if (instruction.opcode != Opcode.CONST) return@forEachIndexed
         val accent = replacements[(instruction as WideLiteralInstruction).wideLiteral] ?: return@forEachIndexed
         val register = (instruction as OneRegisterInstruction).registerA
@@ -233,10 +235,10 @@ private fun useAccentForThemeLogoColor() {
 
 /** Index of `invoke-direct {this, uri, color, …}, Cover.<init>(String, String, …)`, or -1. */
 private fun Method.coverConstructorIndex(): Int =
-    implementation?.instructions?.indexOfFirst { instruction ->
-        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+    instructionsList().indexOfFirst { instruction ->
+        val reference = instruction.methodReference()
         instruction.opcode == Opcode.INVOKE_DIRECT && reference?.name == "<init>" &&
             reference.parameterTypes.size >= 2 &&
             reference.parameterTypes[0].toString() == "Ljava/lang/String;" &&
             reference.parameterTypes[1].toString() == "Ljava/lang/String;"
-    } ?: -1
+    }

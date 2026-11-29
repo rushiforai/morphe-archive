@@ -217,6 +217,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(FACEBOOK_BADGE).addAll(findFacebookBadge(classes))
     found.getValue(FACEBOOK_PROFILE_HEADER).addAll(findProfileHeader(classes))
     found.getValue(TAB_CONFIG).addAll(findTabConfig(classes))
+    found.getValue(TAB_MENU_FLAG).addAll(findMenuTabFlag(classes))
     found.getValue(TAB_LABELS).addAll(findTabLabels(classes))
     found.getValue(TAB_ICONS).addAll(findTabIcons(classes))
     found.getValue(AI_MENTIONS).addAll(findAiMentions(classes))
@@ -228,6 +229,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(AI_SUMMARY).addAll(findAiSummary(classes))
     found.getValue(XHE_AUDIO).addAll(findXheAudio(classes))
     found.getValue(DISAPPEARING_SWIPE).addAll(findDisappearingSwipe(classes))
+    found.getValue("allow_screenshot").addAll(findScreenRecordingSites(classes))
     found.getValue(RECENT_MEDIA).addAll(findRecentMedia(classes))
     found.getValue(INSTANTS_BUTTON).addAll(findInstantsButton(classes))
     found.getValue(SAVE_VOICE).addAll(findSaveVoice(classes))
@@ -722,22 +724,32 @@ internal fun MutableMethod.injectFeatureSwitch(key: String) {
 internal fun MutableMethod.injectPluginGate(key: String) {
     validatePluginGate()
     val code = implementation!!.instructions
-    val owner = (code.first() as TwoRegisterInstruction).registerB
-    val cache = (code.first() as ReferenceInstruction).reference
+    val self = implementation!!.registerCount - 1
+    val cache = (code.elementAt(pluginGateHead()) as ReferenceInstruction).reference
     val disabled = (code[code.size - 4] as ReferenceInstruction).reference
+    // Past v15 iget-object and iput-object can't name this, so a wide gate reads it through v0 and v1 the way its own head does.
+    val (read, write) = if (self < 16) "iget-object v0, v$self, $cache" to "iput-object v0, v$self, $cache"
+    else "move-object/from16 v0, v$self\niget-object v0, v0, $cache" to "move-object/from16 v1, v$self\niput-object v0, v1, $cache"
     addInstructionsWithLabels(0, """
-        iget-object v0, v$owner, $cache
+        $read
         if-nez v0, :stock_behavior
         const-string v0, "$key"
         invoke-static {v0}, $SETTINGS->enabled(Ljava/lang/String;)Z
         move-result v0
         if-eqz v0, :stock_behavior
         sget-object v0, $disabled
-        iput-object v0, v$owner, $cache
+        $write
         const/4 v0, 0x0
         return v0
     """.trimIndent(), ExternalLabel("stock_behavior", getInstruction(0)))
 }
+
+/**
+ * Where a plugin gate's cache read is: first, or second after a gate with more than 16 registers copies this into v0
+ * with `move-object/from16` (588's thread settings composites, whose Customize gates take 22).
+ */
+private fun MutableMethod.pluginGateHead(): Int =
+    if (implementation!!.instructions.firstOrNull()?.opcode == Opcode.MOVE_OBJECT_FROM16) 1 else 0
 
 /** The notes tip launcher: an instance suspend call whose result is whether it showed a sheet. */
 internal fun MutableMethod.validateNotesTips() {
@@ -766,26 +778,32 @@ internal fun MutableMethod.injectNotesTips() {
 internal fun MutableMethod.validatePluginGate() {
     validateScratch()
     val code = implementation!!.instructions
-    val first = code.firstOrNull() as? TwoRegisterInstruction
-    val enabled = code.getOrNull(1)
-    val disabled = code.getOrNull(2)
+    val self = implementation!!.registerCount - 1
+    val head = pluginGateHead()
+    // A wide gate's copy of this: v0 from this, and nothing but the tail's sentinel load or a rethrow handler writes v0.
+    val copy = code.firstOrNull() as? TwoRegisterInstruction
+    val rethrown = rethrowOnlyWrites(code, implementation!!.tryBlocks)
+    val handlers = rethrown.flatMap { start -> start..(start + 1 until code.size).first { code[it].opcode == Opcode.THROW } }.toSet()
+    val first = code.getOrNull(head) as? TwoRegisterInstruction
+    val enabled = code.getOrNull(head + 1)
+    val disabled = code.getOrNull(head + 2)
     val enabledRegister = (enabled as? OneRegisterInstruction)?.registerA
     val disabledRegister = (disabled as? OneRegisterInstruction)?.registerA
     val tail = code.takeLast(5)
     val cache = tail.getOrNull(0) as? TwoRegisterInstruction
     val compare = tail.getOrNull(2) as? TwoRegisterInstruction
-    if (code.firstOrNull()?.opcode != Opcode.IGET_OBJECT || first?.registerA != 0 ||
-        first.registerB != implementation!!.registerCount - 1 ||
+    if ((head == 1 && (copy?.registerA != 0 || copy.registerB != self || first?.registerB != 0 || first.registerA != 1 ||
+            (1 until code.size - 5).any { it !in handlers && code[it].writesEither(0, null) })) ||
+        (head == 0 && (first?.registerA != 0 || first.registerB != self)) ||
+        code.elementAtOrNull(head)?.opcode != Opcode.IGET_OBJECT || first == null ||
         enabled?.opcode != Opcode.CONST_4 || (enabled as? WideLiteralInstruction)?.wideLiteral != 1L ||
         disabled?.opcode != Opcode.CONST_4 || (disabled as? WideLiteralInstruction)?.wideLiteral != 0L ||
-        enabledRegister !in 2 until implementation!!.registerCount - 1 ||
-        disabledRegister !in 2 until implementation!!.registerCount - 1 || enabledRegister == disabledRegister ||
-        rethrowOnlyWrites(code, implementation!!.tryBlocks).let { rethrown ->
-            code.withIndex().drop(3).any { (index, instruction) -> index !in rethrown && instruction.writesEither(enabledRegister, disabledRegister) }
-        } ||
+        enabledRegister !in 2 until self ||
+        disabledRegister !in 2 until self || enabledRegister == disabledRegister ||
+        code.withIndex().drop(head + 3).any { (index, instruction) -> index !in rethrown && instruction.writesEither(enabledRegister, disabledRegister) } ||
         tail.map { it.opcode } != listOf(Opcode.IGET_OBJECT, Opcode.SGET_OBJECT, Opcode.IF_EQ, Opcode.RETURN, Opcode.RETURN) ||
         cache?.registerA != 1 || cache.registerB != first.registerB ||
-        (tail[0] as? ReferenceInstruction)?.reference != (code[0] as? ReferenceInstruction)?.reference ||
+        (tail[0] as? ReferenceInstruction)?.reference != (code[head] as? ReferenceInstruction)?.reference ||
         (tail[1] as? ReferenceInstruction)?.reference.toString() != activeProfile.pluginSentinel ||
         (tail[1] as? OneRegisterInstruction)?.registerA != 0 || compare?.registerA != 1 || compare.registerB != 0 ||
         (tail[2] as? OffsetInstruction)?.codeOffset != 3 ||

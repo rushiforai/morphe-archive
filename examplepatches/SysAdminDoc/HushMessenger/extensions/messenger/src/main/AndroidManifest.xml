@@ -33,6 +33,7 @@
         <meta-data android:name="hush.feature.tab_stories" android:value="true" />
         <meta-data android:name="hush.feature.tab_settings_show" android:value="true" />
         <meta-data android:name="hush.feature.tab_instants_show" android:value="true" />
+        <meta-data android:name="hush.feature.tab_menu_show" android:value="true" />
         <meta-data android:name="hush.feature.tab_badges" android:value="true" />
         <meta-data android:name="hush.feature.hide_tab_labels" android:value="true" />
         <meta-data android:name="hush.feature.tab_icons" android:value="true" />
@@ -50,6 +51,7 @@
         <meta-data android:name="hush.feature.suggested_replies" android:value="true" />
         <meta-data android:name="hush.feature.business_suggestions" android:value="true" />
         <meta-data android:name="hush.feature.event_prompts" android:value="true" />
+        <meta-data android:name="hush.feature.hide_add_friend" android:value="true" />
         <meta-data android:name="hush.feature.typing" android:value="true" />
         <meta-data android:name="hush.feature.use_system_emoji" android:value="true" />
         <meta-data android:name="hush.feature.emoji_drawer" android:value="true" />
@@ -98,6 +100,7 @@
         <meta-data android:name="hush.feature.chat_menu_items" android:value="true" />
         <meta-data android:name="hush.feature.profile_menu_items" android:value="true" />
         <meta-data android:name="hush.feature.remove_contact" android:value="true" />
+        <meta-data android:name="hush.feature.hide_customize" android:value="true" />
         <meta-data android:name="hush.feature.nearby_scans" android:value="true" />
         <meta-data android:name="hush.feature.phone_id_sync" android:value="true" />
         <meta-data android:name="hush.feature.passkey_login" android:value="true" />

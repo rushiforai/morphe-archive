@@ -180,6 +180,50 @@ public final class TwitchEmoteFavorites {
         return true;
     }
 
+    /**
+     * Emote and badge info's sheet (issue 112): whether it offers the favorites for the chat image at {@code url}.
+     * Only for a third-party emote a loaded list holds, whose ID is then the one the picker's copy has. Twitch's
+     * own emotes open Twitch's emote card for a signed-in viewer, and nobody else has a picker.
+     */
+    static boolean offered(String url) {
+        return Settings.isEnabled(KEY) && TwitchEmotes.idOf(url) != null;
+    }
+
+    /** Whether the third-party emote at {@code url} is a favorite. */
+    static boolean isFavorite(String url) {
+        String id = TwitchEmotes.idOf(url);
+        return id != null && indexOf(favorites(), id) >= 0;
+    }
+
+    /**
+     * Adds the third-party emote {@code code} at {@code url} to the favorites, or removes it if it is one, as a
+     * long press on it in the picker would: the same ID, and the asset and type the picker's copy of it has.
+     * True when the list changed.
+     */
+    static boolean toggleUrl(Context context, String code, String url) {
+        String id = Settings.isEnabled(KEY) ? TwitchEmotes.idOf(url) : null;
+        if (id == null || code == null || code.isEmpty()) return false;
+        boolean added;
+        synchronized (TwitchEmoteFavorites.class) {
+            List<Favorite> favorites = new ArrayList<>(favorites());
+            int at = indexOf(favorites, id);
+            added = at < 0;
+            if (added) {
+                if (favorites.size() >= MAX) {
+                    tell(context, "Favorites are full (" + MAX + "): long-press one to remove it");
+                    return false;
+                }
+                favorites.add(new Favorite(clean(id), clean(code), id.charAt(5) == 'a' ? "ANIMATED" : "STATIC", "OTHER"));
+            } else {
+                favorites.remove(at);
+            }
+            save(favorites);
+        }
+        tell(context, (added ? "Added " : "Removed ") + code + (added ? " to " : " from ") + TITLE);
+        reload();
+        return true;
+    }
+
     private static void tell(Context context, String text) {
         try {
             if (context != null) TwitchContext.toast(context, text, "emote favorites");

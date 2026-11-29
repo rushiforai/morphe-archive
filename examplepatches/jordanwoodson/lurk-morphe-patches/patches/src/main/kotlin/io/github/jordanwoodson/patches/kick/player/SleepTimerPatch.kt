@@ -1,6 +1,5 @@
 package io.github.jordanwoodson.patches.kick.player
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -13,11 +12,14 @@ import io.github.jordanwoodson.patches.kick.settings.kickSettings
 import io.github.jordanwoodson.patches.kick.settings.kickSettingsPatch
 import io.github.jordanwoodson.patches.kick.shared.Constants.COMPATIBILITY_KICK
 import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
+import io.github.jordanwoodson.patches.shared.requireLowRegisters
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
 import io.github.jordanwoodson.patches.shared.settings.Section
+import io.github.jordanwoodson.patches.shared.settings.requireLocals
 
 @Suppress("unused")
 val sleepTimerPatch = bytecodePatch(
@@ -30,8 +32,9 @@ val sleepTimerPatch = bytecodePatch(
 
     execute {
         // Every start or resume of a player, from React Native, the media notification or a headset, sets its
-        // ExoPlayer's playWhenReady, and a pause clears it; Media3 tells the player's listener. Kick's listener keeps
-        // Player.Listener's empty onPlayWhenReadyChanged: the patch adds one that hands the player to KickPlayer.
+        // ExoPlayer's playWhenReady, and a pause clears it; Media3 tells the player's listener, whose
+        // onPlayWhenReadyChanged hands the player to KickPlayer (the patch adds the method where Kick's listener keeps
+        // Player.Listener's empty one).
         // Buffering doesn't change playWhenReady, so a stream that stalls doesn't restart the timer.
         val (listenerType, player) = playerListener()
         val listener = mutableClassDefBy(listenerType)
@@ -39,23 +42,35 @@ val sleepTimerPatch = bytecodePatch(
                 it.parameterTypes.map(Any::toString) == listOf("Z", "I") }) {
             throw PatchException("Kick: Media3's Player.Listener has no onPlayWhenReadyChanged(boolean, int)")
         }
-        if (listener.methods.any { it.name == "onPlayWhenReadyChanged" }) {
-            throw PatchException("Kick: the player's listener now handles onPlayWhenReadyChanged itself")
+        val call = "$KICK_PLAYER->onPlayWhenReady(Ljava/lang/Object;Z)V"
+        val own = listener.methods.filter { it.name == "onPlayWhenReadyChanged" }
+        if (own.isNotEmpty()) {
+            // Kick overrides it itself (to track a resume at the live edge): the hand-over goes first, through the
+            // method's first local, which nothing has written yet.
+            val method = own.singleOrNull { it.parameterTypes.map(Any::toString) == listOf("Z", "I") }
+                ?: throw PatchException("Kick: the player's listener has an unexpected onPlayWhenReadyChanged")
+            method.requireLocals(1)
+            method.requireLowRegisters("Kick's play/pause listener", method.parameterRegister(0), method.parameterRegister(1))
+            method.addInstructions(0, """
+                iget-object v0, p0, $player
+                invoke-static { v0, p1 }, $call
+            """)
+        } else {
+            // v0, then this (v1), playWhenReady (v2) and the reason (v3).
+            listener.methods.add(
+                ImmutableMethod(
+                    listenerType, "onPlayWhenReadyChanged",
+                    listOf(ImmutableMethodParameter("Z", null, null), ImmutableMethodParameter("I", null, null)), "V",
+                    AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(4),
+                ).toMutable().apply {
+                    addInstructions(0, """
+                        iget-object v0, p0, $player
+                        invoke-static { v0, p1 }, $call
+                        return-void
+                    """)
+                },
+            )
         }
-        // v0, then this (v1), playWhenReady (v2) and the reason (v3).
-        listener.methods.add(
-            ImmutableMethod(
-                listenerType, "onPlayWhenReadyChanged",
-                listOf(ImmutableMethodParameter("Z", null, null), ImmutableMethodParameter("I", null, null)), "V",
-                AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(4),
-            ).toMutable().apply {
-                addInstructions(0, """
-                    iget-object v0, p0, $player
-                    invoke-static { v0, p1 }, $KICK_PLAYER->onPlayWhenReady(Ljava/lang/Object;Z)V
-                    return-void
-                """)
-            },
-        )
         Locators.record("kick.sleep_timer.player_listener", listenerType)
 
         // A released player is done.

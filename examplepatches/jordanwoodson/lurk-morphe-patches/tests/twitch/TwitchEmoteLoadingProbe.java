@@ -1,4 +1,5 @@
 import io.github.jordanwoodson.extension.shared.settings.Settings;
+import io.github.jordanwoodson.extension.shared.LurkHttp;
 import io.github.jordanwoodson.extension.shared.twitch.TwitchEmotes;
 import java.io.*;
 import java.lang.reflect.*;
@@ -45,28 +46,15 @@ public final class TwitchEmoteLoadingProbe {
     static void answer(String url, int status, String body) { ANSWERS.put(url, u -> new Object[]{status, body}); }
 
     static void install() {
-        URL.setURLStreamHandlerFactory(protocol -> "https".equals(protocol) ? new URLStreamHandler() {
-            protected URLConnection openConnection(URL url) {
-                String key = url.toString();
-                CALLS.computeIfAbsent(key, k -> new AtomicInteger()).incrementAndGet();
-                return new HttpURLConnection(url) {
-                    Object[] result;
-                    public void connect() {} public void disconnect() {} public boolean usingProxy() { return false; }
-                    Object[] result() throws IOException {
-                        if (result == null) {
-                            Answer answer = ANSWERS.get(key);
-                            if (answer == null) throw new AssertionError("unexpected request " + key);
-                            result = (Object[]) answer.answer(key);
-                        }
-                        return result;
-                    }
-                    public int getResponseCode() throws IOException { return (Integer) result()[0]; }
-                    public InputStream getInputStream() throws IOException {
-                        return new ByteArrayInputStream(((String) result()[1]).getBytes(StandardCharsets.UTF_8));
-                    }
-                };
-            }
-        } : null);
+        LurkHttp.exchange = request -> {
+            String key = request.url;
+            CALLS.computeIfAbsent(key, k -> new AtomicInteger()).incrementAndGet();
+            Answer answer = ANSWERS.get(key);
+            if (answer == null) throw new AssertionError("unexpected request " + key);
+            Object[] result = (Object[]) answer.answer(key);
+            return new LurkHttp.Response((Integer) result[0],
+                    new ByteArrayInputStream(((String) result[1]).getBytes(StandardCharsets.UTF_8)));
+        };
     }
 
     static Object field(String type, String name) throws Exception {

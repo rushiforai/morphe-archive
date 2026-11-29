@@ -177,6 +177,7 @@ internal fun MutableMethod.validateHook(hook: String) {
         EMOJI_SEARCH -> validateEmojiSearch()
         TAB_BADGES -> validateTabBadges()
         TAB_CONFIG -> validateTabConfig()
+        TAB_MENU_FLAG -> validateMenuTabFlag()
         TAB_LABELS -> validateTabLabels()
         TAB_ICONS -> validateTabIcons()
         FACEBOOK_BADGE -> validateFacebookBadge()
@@ -352,6 +353,7 @@ internal fun injectControl(key: String, methods: Map<String, List<MutableMethod>
             EMOJI_SEARCH -> method.injectEmojiSearch()
             TAB_BADGES -> method.injectTabBadges()
             TAB_CONFIG -> method.injectTabConfig()
+            TAB_MENU_FLAG -> method.injectMenuTabFlag()
             TAB_LABELS -> method.injectTabLabels()
             TAB_ICONS -> method.injectTabIcons()
             FACEBOOK_BADGE -> method.injectFacebookBadge()
@@ -781,6 +783,9 @@ val profileMenuItemsPatch = controlPatch("profile_menu_items", "Hide profile men
 val removeContactPatch = controlPatch("remove_contact", "Show Remove contact",
     "Adds Remove contact back to the menu for people you aren't friends with. It takes them out of your Messenger contacts without blocking them.", "Chat menu", REMOVE_CONTACT)
 @Suppress("unused")
+val hideCustomizePatch = controlPatch("hide_customize", "Hide Customize",
+    "Takes the Customize button off the details page you get by tapping a chat's name, in group chats and in chats with one person.", "Chat menu")
+@Suppress("unused")
 val hideFacebookPatch = controlPatch("facebook", "Hide Facebook shortcuts", "Hides Facebook buttons, profile and sharing shortcuts, and the Also from Meta and Subscriptions sections in the Menu tab. Handy if you only use Messenger.", "Navigation", "facebook", FACEBOOK_PROFILE, FACEBOOK_PROFILE_HEADER)
 @Suppress("unused")
 val hideMetaAiPatch = controlPatch("meta_ai", "Hide Meta AI", "Hides the Meta AI floating button, toolbar button, tab and menu entries, AI in search and in @ suggestions, and the offer to summarize a chat's unread messages. Restart Messenger to see the tab go.", "Navigation", "ai_menu", "ai_fab", "ai_toolbar", "ai_tab", AI_MUSE_TAB, "ai_search", "ai_search_chip", AI_MENTIONS, AI_COMMANDS, AI_SEARCH_HINT, AI_SEARCH_SCREEN_HINT, AI_MENTION_ROWS, AI_SUMMARY, TAB_CONFIG, SEARCH_SECTIONS, SEARCH_ITEMS)
@@ -796,6 +801,8 @@ val showPeopleTabPatch = controlPatch("tab_people_show", "Show People tab", "Put
 val showSettingsTabPatch = controlPatch("tab_settings_show", "Show settings tab", "Puts Messenger's own settings tab at the end of the bar at the bottom, with your picture on it, so your account settings are one tap away. Restart Messenger to see the tab.", "Tab bar", TAB_CONFIG)
 @Suppress("unused")
 val showInstantsTabPatch = controlPatch("tab_instants_show", "Show Instants tab", "Puts Instants in the middle of the bar at the bottom, where Messenger has it on some accounts. Turn on Hide the Instants button too to take the + out of Chats. Restart Messenger to see the tab.", "Tab bar", TAB_CONFIG)
+@Suppress("unused")
+val showMenuTabPatch = controlPatch("tab_menu_show", "Show Menu tab", "Puts Messenger's own Menu tab in the bar at the bottom on accounts that get the side menu instead. Restart Messenger to see the tab.", "Tab bar", TAB_MENU_FLAG, TAB_CONFIG)
 @Suppress("unused")
 val hideNotificationsTabPatch = controlPatch("tab_notifications", "Hide Notifications tab", "Hides the Notifications tab in the bar at the bottom. Restart Messenger to see the tab go.", "Tab bar", TAB_NOTIFICATIONS, TAB_CONFIG)
 @Suppress("unused")
@@ -897,7 +904,7 @@ val keepMessageLogPatch = controlPatch("message_log", "Keep a message log",
     HIDDEN_CHAT_LIST, HIDDEN_CHAT_ROW, HIDDEN_CHAT_TAP)
 @Suppress("unused")
 val autoReplyPatch = controlPatch("auto_reply", "Auto reply",
-    "Answers messages with replies you write in HushMessenger settings, when they have words you pick or any message at all. Replies go out through Messenger's own notification reply, encrypted chats too, at most once every five minutes per chat.", "Conversations")
+    "Answers messages with replies you write in HushMessenger settings, when they have words you pick or any message at all. Replies go out through Messenger's own notification reply, encrypted chats too, once every five minutes per chat or as often as you pick, every message included.", "Conversations")
 @Suppress("unused")
 val quietIncomingCallsPatch = controlPatch("quiet_calls", "Quiet incoming calls",
     "Calls still come in, but Messenger doesn't ring, vibrate or pop the call up over your screen. The call waits in the notification shade with Answer and Decline. A call you miss still shows in the chat. Only chosen chats keeps this to the chats you pick, and every other call rings. If the Facebook app is on your phone, it can still ring for the same call.", "Calls",
@@ -920,7 +927,7 @@ val chatJumpPatch = controlPatch("chat_jump", "Jump to the first message or a da
     CHAT_JUMP)
 @Suppress("unused")
 val allowLandscapePatch = controlPatch("landscape", "Allow landscape",
-    "Lets Messenger turn sideways with your phone, for a wider keyboard and bigger photos and videos. It follows your phone's auto-rotate setting. Calls, the camera, payments and a few other screens stay upright. Restart Messenger after you change it.", "Conversations",
+    "Lets Messenger turn sideways with your phone, for a wider keyboard and bigger photos and videos. It follows your phone's auto-rotate setting. Calls, the camera, payments and a few other screens stay upright. Restart Messenger after you change it.", "Theme",
     LANDSCAPE_LOCK, LANDSCAPE_MEDIA)
 @Suppress("unused")
 val chatBarPlusPatch = controlPatch("chat_bar_plus", "Chat bar buttons in the + menu",
@@ -935,6 +942,9 @@ val callCaptionsPatch = controlPatch("call_captions", "Live captions on calls",
 @Suppress("unused")
 val hideCallButtonsPatch = controlPatch("hide_call_buttons", "Hide call buttons",
     "Takes the audio and video call buttons out of a chat's top bar, business chats and the New message screen, so you can't tap one by accident. Calls still ring, and you can still join one that's going.", "Calls", HIDE_CALL_BAR, HIDE_CALL_LISTS)
+@Suppress("unused")
+val hideAddFriendPatch = controlPatch("hide_add_friend", "Hide Add friend",
+    "Takes the Add friend button out of the top bar of a chat with someone you aren't friends with. You can still add them from the chat's details page.", "Conversations", HIDE_CALL_BAR)
 @Suppress("unused")
 val callConfirmPatch = controlPatch("call_confirm", "Ask before a call",
     "Tapping an audio or video call button asks first, so a stray tap doesn't ring anyone. That covers a chat's top bar, the menu on someone's picture, business chats and the New message screen. Call starts it, Cancel doesn't. Calls coming in aren't affected.", "Calls", HIDE_CALL_BAR, CALL_BUTTON_BUILT, PROFILE_MENU_CALL)

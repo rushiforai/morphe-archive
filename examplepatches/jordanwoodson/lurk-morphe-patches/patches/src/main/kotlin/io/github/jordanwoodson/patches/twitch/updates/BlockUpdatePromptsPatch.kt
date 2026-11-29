@@ -32,6 +32,6 @@ val blockUpdatePromptsPatch = bytecodePatch(
 
         twitchSettings.add(SwitchSetting(KEY, "Block update prompts",
             "Twitch's \"New Update Ready to Install\" prompt and \"App Update Required\" screen.",
-            Section.INTERFACE, default = true, restart = true))
+            Section.INTERFACE, default = true, restart = true, keepWhenPaused = true))
     }
 }

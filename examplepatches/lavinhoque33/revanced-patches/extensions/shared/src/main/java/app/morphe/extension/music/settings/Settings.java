@@ -13,6 +13,7 @@ import static app.morphe.extension.shared.utils.StringRef.str;
 import app.morphe.extension.music.patches.downloads.DownloadMethodMigration;
 import app.morphe.extension.music.patches.downloads.DownloadMethod;
 import app.morphe.extension.music.patches.downloads.DownloadQuality;
+import app.morphe.extension.music.patches.downloads.VideoDownloadQuality;
 import app.morphe.extension.music.patches.lyrics.LyricsFilterDefaults;
 
 import android.os.Build;
@@ -534,6 +535,9 @@ public class Settings extends SharedYouTubeSettings {
             new EnumSetting<>("morphe_music_download_method", DownloadMethod.STREAM);
     public static final EnumSetting<DownloadQuality> DOWNLOAD_QUALITY = new EnumSetting<>(
             "morphe_music_download_quality", DownloadQuality.HIGHEST, false, downloadsKept());
+    // An "up to" cap on the picture of new playlist and album video copies; saved copies stay as they are.
+    public static final EnumSetting<VideoDownloadQuality> VIDEO_DOWNLOAD_QUALITY = new EnumSetting<>(
+            "morphe_music_download_video_quality", VideoDownloadQuality.MEDIUM, false, downloadsKept());
     public static final BooleanSetting EXTERNAL_DOWNLOADER_ACTION_BUTTON = new BooleanSetting(
             "revanced_external_downloader_action", FALSE, true, downloadMethodIs(DownloadMethod.DELEGATED));
     public static final BooleanSetting EXTERNAL_DOWNLOADER_FLYOUT_MENU = new BooleanSetting(

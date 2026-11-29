@@ -10,26 +10,28 @@ package app.nyandex.patches.yandexmusic.misc.promo
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
-import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.nyandex.patches.yandexmusic.misc.settings.enableSettingsSection
 import app.nyandex.patches.yandexmusic.misc.settings.nyandexSettingsPatch
 import app.nyandex.patches.yandexmusic.shared.Constants.COMPATIBILITY_YANDEX_MUSIC
+import app.nyandex.patches.yandexmusic.shared.FUNCTION0
+import app.nyandex.patches.yandexmusic.shared.OBJECT
+import app.nyandex.patches.yandexmusic.shared.STRING
+import app.nyandex.patches.yandexmusic.util.mutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.Method
 import java.util.logging.Logger
 
 private val logger = Logger.getLogger("YandexMusicHidePromo")
 
 private const val PROMO_HOOK = "Lapp/nyandex/extension/yandexmusic/settings/PromoHook;"
-private const val STRING = "Ljava/lang/String;"
-private const val OBJECT = "Ljava/lang/Object;"
-private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 
 val hidePromoPatch = patch(
     name = "Скрыть рекламу и промо",
     description = "Добавляет настройки скрытия промо и рекламы в параметры Nyandex.",
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
+    category("Приватность")
 
     dependsOn(nyandexSettingsPatch)
 
@@ -52,7 +54,7 @@ val hidePromoPatch = patch(
  * applies the next time a screen loads, without a restart.
  */
 private fun hookBlockRegistry() {
-    val candidates = mutableListOf<String>()
+    val candidates = mutableListOf<Pair<String, Method>>()
     classDefForEach { classDef ->
         val instanceFields = classDef.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
         if (instanceFields.size != 1 || instanceFields.single().type != "Ljava/util/HashMap;") return@classDefForEach
@@ -60,18 +62,16 @@ private fun hookBlockRegistry() {
         val register = methods.any {
             it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("[$STRING", FUNCTION0)
         }
-        val lookup = methods.any {
+        val lookup = methods.firstOrNull {
             it.returnType == OBJECT && it.parameterTypes.map(CharSequence::toString) == listOf(STRING)
         }
-        if (methods.size == 2 && register && lookup) candidates += classDef.type
+        if (methods.size == 2 && register && lookup != null) candidates += classDef.type to lookup
     }
 
-    val registry = candidates.singleOrNull()
-        ?: throw PatchException("Expected one block registry class, found $candidates")
+    val (registry, lookupMethod) = candidates.singleOrNull()
+        ?: throw PatchException("Expected one block registry class, found ${candidates.map { it.first }}")
 
-    val lookup = mutableClassDefBy(registry).methods.single {
-        it.returnType == OBJECT && it.parameterTypes.map(CharSequence::toString) == listOf(STRING)
-    }
+    val lookup = mutableMethodOf(registry, lookupMethod)
     // p0 is the registry, p1 the type name.
     lookup.addInstructions(
         0,

@@ -1,12 +1,12 @@
 package app.mobilkincstar.patches
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.mobilkincstar.patches.shared.Constants.COMPATIBILITY_MOBILKINCSTAR
 import com.android.tools.smali.dexlib2.AccessFlags
 
 @Suppress("unused")
-val antiTamperPatch = bytecodePatch(
+val antiTamperPatch = patch(
     name = "Disable Tamper Protection",
     description = "Aggressively bypasses the protector's monitoring services and initialization.",
     default = true
@@ -33,7 +33,7 @@ val antiTamperPatch = bytecodePatch(
         // 3. Force Integrity Flag to false (tampered = false)
         // De-native to avoid signature checks in libdorsum_clavis_kincstar.so
         IntegrityStatusFingerprint.method.apply {
-            accessFlags = accessFlags and AccessFlags.NATIVE.inv()
+            accessFlags = accessFlags and AccessFlags.NATIVE.value.inv()
             addInstructions(
                 0,
                 """
@@ -53,7 +53,7 @@ val antiTamperPatch = bytecodePatch(
 
         // 5. De-native other protector entry points
         ProtectorBaseOnCreateFingerprint.method.apply {
-            accessFlags = accessFlags and AccessFlags.NATIVE.inv()
+            accessFlags = accessFlags and AccessFlags.NATIVE.value.inv()
             addInstructions(
                 0,
                 """

@@ -34,7 +34,7 @@ def main() -> None:
         f"- Twitch: パッチ {summary.get('twitch_patch_count')} 件"
         "（対応 Twitch バージョン: 31.8.0 安定版 / 31.9.0_BETA 実験的対応）",
         f"- KakaoTalk: パッチ {summary.get('kakao_patch_count')} 件"
-        "（対応 KakaoTalk バージョン: 26.9.0）",
+        "（対応 KakaoTalk バージョン: 26.10.1）",
         "",
     ]
     if version == "1.2.1":
@@ -81,6 +81,21 @@ def main() -> None:
             "このパッチだけが失敗するので、12.39.0-prod.01 では Morphe で"
             "このパッチを外して適用してください（他のパッチはそのまま使えます）。"
             "本家に修正が入れば、日次同期で取り込んで新しい版を出します。",
+            "",
+        ]
+    if version == "1.8.1":
+        lines += [
+            "## v1.8.1 の変更（KakaoTalk 本家 v1.6.0 を取り込みました）",
+            "",
+            "- **KakaoTalk パッチを本家 revanced-patches v1.6.0 に更新しました。**"
+            "新パッチ3件（Show who hid messages or removed members／"
+            "Open chat member memo／Disable SSL pinning）を追加し、"
+            "対応 KakaoTalk は 26.10.1 になりました。",
+            "- ゴーストモードに既読を付けないオプション群が追加され、"
+            "設定 UI の日本語訳も新規36件を追加しています。",
+            "- **ビルド基盤の Morphe Patcher を 2.6.0 に引き上げました。**"
+            "このバンドルの適用には Morphe Patcher 2.6.0 以上が必要です。",
+            "- X、Twitch のパッチに変更はありません。",
             "",
         ]
     if version == "1.8.0":

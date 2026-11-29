@@ -2748,6 +2748,8 @@ Couldn't open Block for this person.	No se pudo abrir Bloquear para esta persona
 this person	esta persona
 Most viewed on profile Reels	Más vistos en Reels del perfil
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	La pestaña Reels de un perfil muestra primero los reels más vistos en lugar de los más nuevos. Desactivado mantiene el orden de Facebook. Solo se ordenan los reels que la pestaña ya cargó, y un reel sin número de vistas queda después del resto.
+Sort buttons on profile Reels	Botones para ordenar en Reels del perfil
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	La pestaña Reels de un perfil muestra los botones de Facebook Más recientes, Populares y Más antiguos encima de los reels, para cambiar el orden ahí mismo. Facebook ordena todos los reels del perfil, no solo los cargados.
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	No está en esta compilación, así que el modo oscuro sigue con el gris oscuro de Facebook. Morphe Manager no lo elige por defecto. Activa el modo experto en Manager, elige el parche %1$s y vuelve a parchear.
 Cast button on reels	Botón de enviar en reels
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	Añade un botón de enviar a los reels, debajo de Descargar. Pasa el reel a una app de transmisión que tengas, como Web Video Caster, que lo envía a tu TV.
@@ -2853,7 +2855,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	Ocultar la barra de respuesta
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	Quita la barra de la parte inferior de las historias de otras personas, con el botón para volver a compartir, el cuadro Enviar mensaje y las reacciones rápidas. Se aplica desde la próxima historia que abras.
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	Quita la barra de la parte inferior de las historias de otras personas, con el botón para volver a compartir, el cuadro Enviar mensaje y las reacciones rápidas. Deslizar hacia arriba tampoco abre el panel de respuesta. Se aplica desde la próxima historia que abras.
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Ocultar la tarjeta A continuación
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Empieza las siguientes historias enseguida, sin la tarjeta A continuación que hace una cuenta atrás sobre la primera. Se aplica la próxima vez que abras las historias.
@@ -3288,3 +3290,42 @@ The icon Morphe drew when you patched. Another pick shows once you leave Faceboo
 Pick the app icon	Elegir el icono de la app
 Hide stories from people	Ocultar historias de personas
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	Muestra solo historias de las páginas que sigues en la bandeja de historias, sin las de personas. Tu propia historia se queda. Se aplica cuando Facebook cargue la bandeja de nuevo.
+Times on the story seek bar	Tiempos en la barra de progreso de las historias
+With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.	Con Barra de progreso en historias activada, el tiempo transcurrido y la duración de la historia se muestran en el extremo derecho de la barra, como 0:03 / 0:15.
+Hide posts older than	Ocultar publicaciones más antiguas que
+12 hours	12 horas
+1 week	1 semana
+Posts stay however old they are.	Las publicaciones se quedan, tengan la antigüedad que tengan.
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	Oculta las publicaciones de hace más de %1$s, según cuándo se publicó cada una. Los anuncios se quedan.
+The feed won't hide posts for how old they are.	El feed no ocultará publicaciones por su antigüedad.
+The feed will hide posts older than %1$s.	El feed ocultará las publicaciones de hace más de %1$s.
+Open the full post menu	Abrir el menú completo de la publicación
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	El menú de tres puntos de una publicación muestra todas sus opciones al primer toque, sin un paso extra para llegar al resto.
+Ask before adding or following from a profile	Preguntar antes de agregar o seguir desde un perfil
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	Tocar Agregar amigo, Seguir o Me gusta en la parte de arriba de un perfil o una página pregunta primero, y solo Continuar sigue adelante.
+Send a friend request?	¿Enviar una solicitud de amistad?
+Like or unlike this Page?	¿Dar o quitar Me gusta a esta página?
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	Ocultar Meta Verified en el menú de tu perfil
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	Quita "Muestra que tu perfil está verificado", la oferta de Meta Verified, del menú de los tres puntos de tu propio perfil.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	Ocultar el modo profesional en el menú de tu perfil
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	Quita "Activar el modo profesional" del menú de los tres puntos de tu propio perfil. "Desactivar el modo profesional" se queda.
+Search inside profiles and Pages	Buscar dentro de perfiles y páginas
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	El botón de búsqueda en la parte superior de un perfil o una página busca solo en ese perfil o página, para que encuentres sus publicaciones antiguas sin desplazarte.
+Plain emoji in comments	Emojis normales en los comentarios
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	El botón de stickers del cuadro de comentarios abre emojis normales en lugar de los stickers de Facebook. Al tocar uno, se escribe en tu comentario, y no se envía nada hasta que toques Enviar.
+Hide stickers in comments	Ocultar los stickers en los comentarios
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	El cuadro de comentarios pierde sus botones de stickers y de avatar, y el panel que abre el botón de GIF no tiene stickers, así que un toque sin querer no puede publicar uno. Con Emojis normales en los comentarios activado, el botón de stickers se queda y abre los emojis.
+Facebook was closed. Import the file again.	Facebook se cerró. Importa el archivo de nuevo.
+Hide suggested groups in Discover	Ocultar grupos sugeridos en Descubrir
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	Deja vacía la página Descubrir de la pestaña Grupos, así no hay ningún grupo sugerido que tocar por error.
+No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	Sin punto ni número en esta pestaña ni junto a la flecha al lado de tu nombre, arriba en Menú. Menú sigue mostrando lo nuevo cuando lo abres.
+Hide Message on profiles	Ocultar Mensaje en los perfiles
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	Quita el botón Mensaje de la parte superior de los perfiles y las páginas, incluido Enviar mensaje. Se aplica la próxima vez que abras un perfil.
+Hide Add friend on profiles	Ocultar Agregar a amigos en los perfiles
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	Quita Agregar a amigos de la parte superior de los perfiles de las personas a las que puedes enviar una solicitud. Amigos, Solicitud enviada y Responder se quedan. Se aplica la próxima vez que abras un perfil.
+Hide Follow on profiles and Pages	Ocultar Seguir en los perfiles y las páginas
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Quita el botón Seguir de la parte superior de los perfiles y las páginas, incluido Siguiendo. El Me gusta de una página se queda. Se aplica la próxima vez que abras un perfil.

@@ -2748,6 +2748,8 @@ Couldn't open Block for this person.	Bu kişi için Engelle açılamadı.
 this person	bu kişi
 Most viewed on profile Reels	Profil Reels'te en çok izlenenler
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	Bir profilin Reels sekmesi, en yeniler yerine en çok izlenen reels'leri önce listeler. Kapalıyken Facebook'un sırası korunur. Yalnızca sekmenin yüklediği reels'ler sıralanır ve izlenme sayısı olmayan bir reel diğerlerinin arkasında kalır.
+Sort buttons on profile Reels	Profil Reels'te sıralama düğmeleri
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	Bir profilin Reels sekmesi, reel'lerin üstünde Facebook'un kendi En yeni, Popüler ve En eski düğmelerini alır, böylece sırayı orada değiştirebilirsin. Facebook yalnızca yüklenenleri değil, profilin tüm reel'lerini sıralar.
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	Bu sürümde yok, bu yüzden karanlık mod Facebook'un koyu grisinde kalır. Morphe Manager bunu varsayılan olarak seçmez. Manager'da Uzman modunu aç, %1$s yamasını seç ve yeniden yamala.
 Cast button on reels	Reels'te yayınla düğmesi
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	Reels'e, İndir'in altına bir yayınla düğmesi ekler. Reel'i, Web Video Caster gibi sende olan bir yayın uygulamasına verir, o da TV'ne gönderir.
@@ -2853,7 +2855,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	Yanıt çubuğunu gizle
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	Başkalarının hikayelerinin altındaki çubuğu yeniden paylaşma düğmesi, Mesaj gönder kutusu ve hızlı tepkilerle birlikte kaldırır. Açtığın bir sonraki hikayeden itibaren geçerli olur.
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	Başkalarının hikayelerinin altındaki çubuğu yeniden paylaşma düğmesi, Mesaj gönder kutusu ve hızlı tepkilerle birlikte kaldırır. Yukarı kaydırmak da artık yanıt panelini açmaz. Açtığın bir sonraki hikayeden itibaren geçerli olur.
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Sıradaki kartını gizle
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Sonraki hikayeleri, ilkinin üstünde geri sayan Sıradaki kartı olmadan hemen başlatır. Hikayeleri bir sonraki açışında geçerli olur.
@@ -3288,3 +3290,42 @@ The icon Morphe drew when you patched. Another pick shows once you leave Faceboo
 Pick the app icon	Uygulama simgesini seç
 Hide stories from people	Kişilerin hikayelerini gizle
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	Hikayeler çubuğunda kişilerin hikayeleri olmadan yalnızca takip ettiğiniz Sayfaların hikayelerini gösterir. Kendi hikayeniz kalır. Facebook çubuğu bir sonraki yüklediğinde geçerli olur.
+Times on the story seek bar	Hikaye sarma çubuğunda süreler
+With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.	Hikayelerde sarma çubuğu açıkken geçen süre ve hikayenin uzunluğu çubuğun sağ ucunda, 0:03 / 0:15 gibi görünür.
+Hide posts older than	Şundan eski gönderileri gizle
+12 hours	12 saat
+1 week	1 hafta
+Posts stay however old they are.	Gönderiler ne kadar eski olursa olsun kalır.
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	Paylaşılma zamanına göre %1$s süresinden eski gönderileri gizler. Reklamlar kalır.
+The feed won't hide posts for how old they are.	Akış, gönderileri eskiliklerine göre gizlemeyecek.
+The feed will hide posts older than %1$s.	Akış, %1$s süresinden eski gönderileri gizleyecek.
+Open the full post menu	Gönderi menüsünü tam aç
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	Bir gönderinin üç nokta menüsü ilk dokunuşta tüm öğelerini gösterir, geri kalanına ulaşmak için ek bir adım gerekmez.
+Ask before adding or following from a profile	Profilden eklemeden veya takip etmeden önce sor
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	Bir profilin ya da Sayfanın üst kısmındaki Arkadaş Ekle, Takip Et ya da Beğen'e dokunmak önce sorar ve yalnızca Devam ile ilerler.
+Send a friend request?	Arkadaşlık isteği gönderilsin mi?
+Like or unlike this Page?	Bu Sayfa beğenilsin mi, beğeni kaldırılsın mı?
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	Profil menüsünde Meta Verified'ı gizle
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	Kendi profilindeki üç nokta menüsünden Meta Verified teklifi olan "Profilinin doğrulandığını göster" satırını kaldırır.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	Profil menüsünde profesyonel modu gizle
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	Kendi profilindeki üç nokta menüsünden "Profesyonel modu aç" satırını kaldırır. "Profesyonel modu kapat" kalır.
+Search inside profiles and Pages	Profillerde ve Sayfalarda ara
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	Bir profilin veya Sayfanın üstündeki arama düğmesi yalnızca o profilde veya Sayfada arar, böylece eski gönderilerini kaydırmadan bulursun.
+Plain emoji in comments	Yorumlarda düz emoji
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	Yorum kutusundaki çıkartma düğmesi, Facebook'un çıkartmaları yerine düz emojileri açar. Dokunduğun emoji yorumuna yazılır ve Gönder'e dokunana kadar hiçbir şey gönderilmez.
+Hide stickers in comments	Yorumlarda çıkartmaları gizle
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	Yorum kutusu çıkartma ve avatar düğmelerini kaybeder, GIF düğmesinin açtığı panelde de çıkartma olmaz, böylece yanlışlıkla yapılan bir dokunuş çıkartma paylaşamaz. Yorumlarda düz emoji açıkken çıkartma düğmesi kalır ve emojileri açar.
+Facebook was closed. Import the file again.	Facebook kapandı. Dosyayı yeniden içe aktar.
+Hide suggested groups in Discover	Keşfet'teki önerilen grupları gizle
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	Gruplar sekmesindeki Keşfet sayfasını boş bırakır, böylece yanlışlıkla dokunulacak önerilen bir grup kalmaz.
+No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	Bu sekmede ve Menü'nün üstünde adının yanındaki okta nokta ya da sayı yok. Menü açtığında yenilikleri yine gösterir.
+Hide Message on profiles	Profillerde Mesaj'ı gizle
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	Profillerin ve Sayfaların üstündeki Mesaj düğmesini, Mesaj gönder dahil, kaldırır. Bir profili bir sonraki açışınızda uygulanır.
+Hide Add friend on profiles	Profillerde Arkadaş ekle'yi gizle
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	İstek gönderebileceğiniz kişilerin profillerinin üstündeki Arkadaş ekle'yi kaldırır. Arkadaşlar, İstek gönderildi ve Yanıtla kalır. Bir profili bir sonraki açışınızda uygulanır.
+Hide Follow on profiles and Pages	Profillerde ve Sayfalarda Takip et'i gizle
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Profillerin ve Sayfaların üstündeki Takip et düğmesini, Takip ediliyor dahil, kaldırır. Bir Sayfanın Beğen düğmesi kalır. Bir profili bir sonraki açışınızda uygulanır.

@@ -40,9 +40,9 @@ The sections up to *GTA: Chinatown Wars* are about San Andreas.
 > Morphe Manager shows the patches as new: check your selection once before patching.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.5.1](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/releases/tag/v1.5.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;12 patches total
+> **[v1.6.1](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/releases/tag/v1.6.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;13 patches total
 <details open>
-<summary>📦 GTA: SA&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
+<summary>📦 GTA: SA&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
 <br>
 
 **Package name:** `com.rockstargames.gtasa.de`
@@ -55,11 +55,12 @@ The sections up to *GTA: Chinatown Wars* are about San Andreas.
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Add CLEO script support](#add-cleo-script-support) | Adds CLEO Android 2.0.1, which runs CLEO scripts with the swipe-down CLEO menu. Installs 14 GTA SA scripts in Android/data/com.rockstargames.gtasa.de/cleo/; the .csa ones, such as invincibility and regeneration, always run, so delete the ones you don't want. |  |
-| [Add PS2 graphics](#add-ps2-graphics) | Adds SkyGfx: PS2 colours and timecyc, radiosity, distant lamp coronas and post effects, the PC graphics settings the phone menu hides (draw distance, shadows, anti-aliasing and more) and AMD FSR 1 upscaling. |  |
+| [Add PS2 graphics](#add-ps2-graphics) | Adds SkyGfx: PS2 colours and timecyc, radiosity, distant lamp coronas and post effects, the PC graphics settings the phone menu hides (draw distance, shadows, anti-aliasing and more), a 60 FPS / unlimited frame rate option and AMD FSR 1 upscaling. |  |
 | [Add blowing litter](#add-blowing-litter) | Adds Rubbish-DE by H4V3NART: loose litter on the streets that blows around when vehicles pass. Builds its model pak from the game's own files at the first start, so no game files are shipped. |  |
 | [Add extra map props](#add-extra-map-props) | Adds about 16,000 map props from Project Props 4 by user-grinch. Downloads the placements from github.com/user-grinch/Project-Props while patching, so it needs internet. |  |
 | [Add mod menu](#add-mod-menu) | Adds ModMenu, an in-game menu that changes the settings of the other mods while playing. |  |
 | [Add online co-op](#add-online-co-op) | Adds SA:COOP DE, which lets two to four players play the story together over the network. A phone joins a PC or phone host and hosts other phones; the SA:COOP button at the top of the screen opens it. Installs its animation packs in Android/data/com.rockstargames.gtasa.de/coop/packs/. |  |
+| [Add quality-of-life tools](#add-quality-of-life-tools) | Adds QoL: save anywhere, teleport to the map waypoint, keep weapons after death or arrest, auto-reload when switching weapons, a HUD toggle for screenshots and pedestrian and traffic density, and skips the startup logos, legal and privacy screens. Its settings are on the pause menu's mods page. |  |
 | [Fix prop physics](#fix-prop-physics) | Adds GTA Prop Fix, which restores the original game's physics for knocked-over props: lamp posts, traffic lights, signs, bins and hydrants fall and roll with world and car collision instead of DE's physics, and broken pieces land on the ground instead of falling through the map. |  |
 | [Load pak mods](#load-pak-mods) | Loads Unreal .pak mod files from Android/data/com.rockstargames.gtasa.de/paks/ when the game starts, above the game's own paks, so PC Definitive Edition pak mods work as-is. Copy the .pak files there and restart the game. |  |
 | [Play loading screen music](#play-loading-screen-music) | Plays one of the game's eight loading-screen themes while a save loads, like the PC SALoadingMusic mod. |  |

@@ -5,6 +5,7 @@
     <string name="cap_api_config" formatted="false">"API सेटिंग"</string>
     <string name="cap_api_key" formatted="false">"API कुंजी"</string>
     <string name="cap_api_test_ok" formatted="false">"API उपलब्ध: %s"</string>
+    <string name="cap_api_test_reasoning" formatted="false">"मॉडल या API अब भी तर्क मोड का उपयोग कर रहा है। इससे प्रतिक्रिया में देरी और लागत बढ़ सकती है।"</string>
     <string name="cap_cache_diagnostics" formatted="false">"कैश और निदान"</string>
     <string name="cap_cancel" formatted="false">"रद्द करें"</string>
     <string name="cap_caption_translating" formatted="false">"अनुवाद हो रहा है…"</string>

@@ -2,6 +2,11 @@ package dev.vortexnode.sbrowserx.extension;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
+import android.util.DisplayMetrics;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -9,22 +14,24 @@ import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Featherweight local loopback server (127.0.0.1) serving the SBrowserX Start Page:
@@ -32,17 +39,22 @@ import java.util.Locale;
  * - Optional Open-Meteo weather widget (OFF by default, free, no API key).
  * - Custom shortcuts persisted in SBrowserXPrefs (automatically included in Local & Google Drive backups).
  * - Wallpaper sources: AMOLED Black, Phone Gallery photo, or Bing Daily HD wallpapers with daily auto-rotation.
+ * - Optimized downscaled wallpaper caching, local disk+RAM favicon caching, inline zero-fetch initial state,
+ *   and auto-recovering accept loop for instant, rock-solid Start Page loading.
  */
 public final class SBrowserXStartPageServer {
     private static final String TAG = "SBrowserXStartPage";
     private static final int PREFERRED_PORT = 47391;
     private static final long WEATHER_CACHE_TTL_MS = 20L * 60L * 1000L;
+    private static final long AUTO_OPTIMIZE_THRESHOLD_BYTES = 650L * 1024L;
+    private static final int MAX_FAVICON_RAM_ENTRIES = 64;
 
     public static final String WALLPAPER_AMOLED = "amoled";
     public static final String WALLPAPER_LOCAL = "local";
     public static final String WALLPAPER_ONLINE = "online";
 
     private static volatile boolean sStarted = false;
+    private static volatile boolean sExplicitlyStopped = false;
     private static volatile int sPort = PREFERRED_PORT;
     private static volatile ServerSocket sServerSocket;
     private static volatile Context sAppCtx;
@@ -52,6 +64,8 @@ public final class SBrowserXStartPageServer {
             java.util.concurrent.Executors.newCachedThreadPool();
     private static final java.util.concurrent.atomic.AtomicBoolean sDailyRefreshing =
             new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final ConcurrentHashMap<String, byte[]> sFaviconRamCache =
+            new ConcurrentHashMap<>();
 
     private static volatile String sCachedWeatherJson = null;
     private static volatile String sCachedWeatherKey = null;
@@ -63,6 +77,10 @@ public final class SBrowserXStartPageServer {
         return "http://127.0.0.1:" + sPort + "/";
     }
 
+    public static int getPort() {
+        return sPort;
+    }
+
     public static boolean isStartPageUrl(String url) {
         return url != null && url.startsWith("http://127.0.0.1:" + sPort);
     }
@@ -71,14 +89,38 @@ public final class SBrowserXStartPageServer {
         sCachedWeatherJson = null;
         sCachedWeatherKey = null;
         sCachedWeatherTs = 0L;
+        SBrowserXNativeStartPageView.refreshAllAttachedViews();
     }
 
     public static void invalidateWallpaperCache() {
         sCachedWpBytesKey = null;
         sCachedWpBytes = null;
+        SBrowserXNativeStartPageView.invalidateWallpaperBitmapCache();
+        SBrowserXNativeStartPageView.refreshAllAttachedViews();
+    }
+
+    public static String getCachedWeatherJson() {
+        return sCachedWeatherJson;
+    }
+
+    public static boolean isWeatherCacheFreshPublic(Context ctx) {
+        return isWeatherCacheFresh(ctx);
+    }
+
+    public static String fetchWeatherJsonPublic(Context ctx) {
+        return fetchWeatherJson(ctx);
+    }
+
+    public static byte[] loadWallpaperBytesPublic(Context ctx) {
+        return loadWallpaperBytes(ctx);
+    }
+
+    public static byte[] loadOrFetchFaviconPublic(Context ctx, String rawHost) {
+        return loadOrFetchFavicon(ctx, rawHost);
     }
 
     public static synchronized void stop() {
+        sExplicitlyStopped = true;
         sStarted = false;
         ServerSocket ss = sServerSocket;
         sServerSocket = null;
@@ -95,28 +137,30 @@ public final class SBrowserXStartPageServer {
         return new File(ctx.getApplicationContext().getFilesDir(), "sbrowserx_wallpaper_online.jpg");
     }
 
+    private static File getFaviconCacheDir(Context ctx) {
+        File dir = new File(ctx.getApplicationContext().getFilesDir(), "sbx_favicons");
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        return dir;
+    }
+
     public static synchronized void ensureStarted(Context ctx) {
-        if (ctx != null) sAppCtx = ctx.getApplicationContext();
-        if (sStarted && sServerSocket != null && !sServerSocket.isClosed()) return;
-        ServerSocket bound = bindLoopbackSocket();
-        if (bound == null) return;
-        sServerSocket = bound;
-        sStarted = true;
-        final ServerSocket server = bound;
-        Thread t = new Thread(() -> runAcceptLoop(server), "SBrowserX-StartPage");
-        t.setDaemon(true);
-        t.start();
+        if (ctx != null) {
+            sAppCtx = ctx.getApplicationContext();
+            SBrowserXNativeStartPageView.prewarmWallpaper(sAppCtx);
+        }
     }
 
     private static ServerSocket bindLoopbackSocket() {
         try {
-            InetAddress lo = InetAddress.getByName("127.0.0.1");
+            InetAddress lo = InetAddress.getByAddress(new byte[] {127, 0, 0, 1});
             for (int attempt = 0; attempt < 5; attempt++) {
                 ServerSocket ss = null;
                 try {
                     ss = new ServerSocket();
                     ss.setReuseAddress(true);
-                    ss.bind(new java.net.InetSocketAddress(lo, PREFERRED_PORT), 32);
+                    ss.bind(new java.net.InetSocketAddress(lo, PREFERRED_PORT), 64);
                     sPort = PREFERRED_PORT;
                     return ss;
                 } catch (Throwable busy) {
@@ -126,7 +170,7 @@ public final class SBrowserXStartPageServer {
                     }
                 }
             }
-            ServerSocket fallback = new ServerSocket(0, 32, lo);
+            ServerSocket fallback = new ServerSocket(0, 64, lo);
             sPort = fallback.getLocalPort();
             return fallback;
         } catch (Throwable t) {
@@ -136,13 +180,17 @@ public final class SBrowserXStartPageServer {
     }
 
     private static void runAcceptLoop(ServerSocket server) {
+        boolean unexpectedExit = false;
         try {
-            while (server != null && !server.isClosed()) {
+            while (server != null && !server.isClosed() && !sExplicitlyStopped) {
                 final Socket client = server.accept();
                 sExecutor.execute(() -> handleClient(client));
             }
         } catch (Throwable t) {
-            Log.w(TAG, "StartPage server stopped", t);
+            if (!sExplicitlyStopped) {
+                unexpectedExit = true;
+                Log.w(TAG, "StartPage server accept loop interrupted; will auto-restart", t);
+            }
         } finally {
             synchronized (SBrowserXStartPageServer.class) {
                 if (sServerSocket == server) {
@@ -154,11 +202,21 @@ public final class SBrowserXStartPageServer {
                 try { server.close(); } catch (Throwable ignored) {}
             }
         }
+        if (unexpectedExit && !sExplicitlyStopped) {
+            try { Thread.sleep(200L); } catch (InterruptedException ignored) {}
+            if (!sExplicitlyStopped) {
+                Context ctx = sAppCtx != null ? sAppCtx : SBrowserXPrefs.getAppContext();
+                if (ctx != null) {
+                    ensureStarted(ctx);
+                }
+            }
+        }
     }
 
     private static void handleClient(Socket socket) {
         try {
             socket.setSoTimeout(5000);
+            socket.setTcpNoDelay(true);
             InputStream in = new BufferedInputStream(socket.getInputStream());
             OutputStream out = socket.getOutputStream();
 
@@ -169,8 +227,12 @@ public final class SBrowserXStartPageServer {
             String method = parts[0];
             String rawPath = parts[1];
             String path = rawPath;
+            String query = "";
             int qIdx = rawPath.indexOf('?');
-            if (qIdx >= 0) path = rawPath.substring(0, qIdx);
+            if (qIdx >= 0) {
+                path = rawPath.substring(0, qIdx);
+                query = rawPath.substring(qIdx + 1);
+            }
 
             int contentLength = 0;
             String headerLine;
@@ -197,27 +259,36 @@ public final class SBrowserXStartPageServer {
                 }
             }
 
+            boolean isHead = "HEAD".equalsIgnoreCase(method);
             Context ctx = sAppCtx != null ? sAppCtx : SBrowserXPrefs.getAppContext();
             if ("/".equals(path) || "/index.html".equals(path)) {
-                sendResponse(out, "200 OK", "text/html; charset=utf-8", buildHtmlPage(ctx).getBytes(StandardCharsets.UTF_8), false);
+                sendResponse(out, "200 OK", "text/html; charset=utf-8", buildHtmlPage(ctx).getBytes(StandardCharsets.UTF_8), false, isHead);
             } else if ("/api/state".equals(path)) {
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", buildStateJson(ctx).getBytes(StandardCharsets.UTF_8));
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", buildStateJson(ctx).getBytes(StandardCharsets.UTF_8), false, isHead);
             } else if ("/api/shortcuts".equals(path) && "POST".equalsIgnoreCase(method)) {
                 String jsonBody = new String(bodyBytes, StandardCharsets.UTF_8).trim();
                 JSONArray arr = new JSONArray(jsonBody);
                 if (ctx != null) {
                     SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());
                 }
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8));
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8), false, isHead);
             } else if ("/api/weather".equals(path)) {
                 String wJson = fetchWeatherJson(ctx);
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", wJson.getBytes(StandardCharsets.UTF_8));
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", wJson.getBytes(StandardCharsets.UTF_8), false, isHead);
             } else if ("/api/wallpaper".equals(path)) {
                 byte[] img = loadWallpaperBytes(ctx);
                 if (img != null && img.length > 0) {
-                    sendResponse(out, "200 OK", "image/jpeg", img, true);
+                    sendResponse(out, "200 OK", "image/jpeg", img, true, isHead);
                 } else {
-                    sendResponse(out, "404 Not Found", "text/plain", new byte[0]);
+                    sendResponse(out, "404 Not Found", "text/plain", new byte[0], false, isHead);
+                }
+            } else if ("/api/icon".equals(path)) {
+                String host = extractQueryParam(query, "h");
+                byte[] iconBytes = loadOrFetchFavicon(ctx, host);
+                if (iconBytes != null && iconBytes.length > 0) {
+                    sendResponse(out, "200 OK", "image/png", iconBytes, true, isHead);
+                } else {
+                    sendResponse(out, "404 Not Found", "text/plain", new byte[0], false, isHead);
                 }
             } else if ("/api/open-settings".equals(path)) {
                 if (ctx != null) {
@@ -227,13 +298,92 @@ public final class SBrowserXStartPageServer {
                         ctx.startActivity(intent);
                     } catch (Throwable ignored) {}
                 }
-                sendResponse(out, "200 OK", "application/json; charset=utf-8", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8));
+                sendResponse(out, "200 OK", "application/json; charset=utf-8", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8), false, isHead);
             } else {
-                sendResponse(out, "404 Not Found", "text/plain", "Not Found".getBytes(StandardCharsets.UTF_8));
+                sendResponse(out, "404 Not Found", "text/plain", "Not Found".getBytes(StandardCharsets.UTF_8), false, isHead);
             }
         } catch (Throwable ignored) {
         } finally {
             try { socket.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static String extractQueryParam(String query, String key) {
+        if (query == null || query.isEmpty()) return "";
+        String[] pairs = query.split("&");
+        for (String pair : pairs) {
+            int eq = pair.indexOf('=');
+            if (eq > 0 && key.equals(pair.substring(0, eq))) {
+                try {
+                    return URLDecoder.decode(pair.substring(eq + 1), "UTF-8");
+                } catch (Throwable ignored) {
+                    return pair.substring(eq + 1);
+                }
+            }
+        }
+        return "";
+    }
+
+    private static byte[] loadOrFetchFavicon(Context ctx, String rawHost) {
+        if (rawHost == null || rawHost.isEmpty()) return null;
+        String host = rawHost.trim().toLowerCase(Locale.US);
+        // Strict hostname sanitization so it is safe both for URLs and cache filenames
+        StringBuilder sb = new StringBuilder(host.length());
+        for (int i = 0; i < host.length() && sb.length() < 120; i++) {
+            char c = host.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-') {
+                sb.append(c);
+            }
+        }
+        String safeHost = sb.toString();
+        if (safeHost.isEmpty() || safeHost.startsWith(".") || safeHost.contains("..")) return null;
+
+        byte[] ram = sFaviconRamCache.get(safeHost);
+        if (ram != null && ram.length > 0) return ram;
+
+        File cacheFile = ctx != null ? new File(getFaviconCacheDir(ctx), safeHost + ".png") : null;
+        if (cacheFile != null && cacheFile.isFile() && cacheFile.length() > 32L) {
+            byte[] disk = readRawFileBytes(cacheFile);
+            if (disk != null && disk.length > 32) {
+                putFaviconRam(safeHost, disk);
+                return disk;
+            }
+        }
+
+        try {
+            String url = "https://www.google.com/s2/favicons?domain=" + URLEncoder.encode(safeHost, "UTF-8") + "&sz=128";
+            byte[] fetched = httpGetBytes(url, 5000);
+            if (fetched != null && fetched.length > 32) {
+                putFaviconRam(safeHost, fetched);
+                if (cacheFile != null) {
+                    try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
+                        fos.write(fetched);
+                        fos.flush();
+                    } catch (Throwable ignored) {}
+                }
+                return fetched;
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static void putFaviconRam(String host, byte[] data) {
+        if (sFaviconRamCache.size() >= MAX_FAVICON_RAM_ENTRIES) {
+            sFaviconRamCache.clear();
+        }
+        sFaviconRamCache.put(host, data);
+    }
+
+    private static byte[] readRawFileBytes(File f) {
+        if (f == null || !f.isFile()) return null;
+        try (FileInputStream fis = new FileInputStream(f);
+             ByteArrayOutputStream baos = new ByteArrayOutputStream((int) Math.min(f.length(), 256 * 1024))) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = fis.read(buf)) > 0) baos.write(buf, 0, n);
+            return baos.toByteArray();
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 
@@ -248,11 +398,7 @@ public final class SBrowserXStartPageServer {
         return baos.toString("UTF-8");
     }
 
-    private static void sendResponse(OutputStream out, String status, String contentType, byte[] body) throws Exception {
-        sendResponse(out, status, contentType, body, false);
-    }
-
-    private static void sendResponse(OutputStream out, String status, String contentType, byte[] body, boolean immutableCache) throws Exception {
+    private static void sendResponse(OutputStream out, String status, String contentType, byte[] body, boolean immutableCache, boolean isHead) throws Exception {
         String cache = immutableCache
                 ? "public, max-age=31536000, immutable"
                 : "no-store, no-cache, must-revalidate";
@@ -262,7 +408,9 @@ public final class SBrowserXStartPageServer {
                 + "Cache-Control: " + cache + "\r\n"
                 + "Connection: close\r\n\r\n";
         out.write(headers.getBytes(StandardCharsets.US_ASCII));
-        out.write(body);
+        if (!isHead && body.length > 0) {
+            out.write(body);
+        }
         out.flush();
     }
 
@@ -297,7 +445,7 @@ public final class SBrowserXStartPageServer {
             obj.put("wallpaperVer", ctx != null ? SBrowserXPrefs.getStartPageWallpaperVersion(ctx) : 1);
             if (ctx != null) {
                 try {
-                    android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+                    DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
                     float dens = dm.density > 0f ? dm.density : 3.0f;
                     int stPx = 0;
                     int resId = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
@@ -326,7 +474,137 @@ public final class SBrowserXStartPageServer {
         }
     }
 
-    // --- Wallpaper Fetching (Local + Bing Daily HD Online) ---
+    // --- Wallpaper Optimization (Downscale Once to Screen Size + JPEG 86) & Fetching ---
+
+    /**
+     * Reads a wallpaper stream, respects EXIF orientation, downscales once to screen resolution
+     * (max ~1440-1920px), and writes an optimized JPEG (~150-300 KB) so Start Page decodes instantaneously.
+     */
+    public static void saveOptimizedWallpaper(Context ctx, InputStream rawStream, File dstFile) throws Exception {
+        ByteArrayOutputStream rawBaos = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = rawStream.read(buf)) > 0) {
+            rawBaos.write(buf, 0, n);
+        }
+        saveOptimizedWallpaperBytes(ctx, rawBaos.toByteArray(), dstFile);
+    }
+
+    public static void saveOptimizedWallpaperBytes(Context ctx, byte[] rawBytes, File dstFile) throws Exception {
+        if (rawBytes == null || rawBytes.length == 0 || dstFile == null) {
+            throw new IllegalArgumentException("Empty wallpaper bytes");
+        }
+        byte[] finalBytes = optimizeWallpaperBytes(ctx, rawBytes);
+        File tmpFile = new File(dstFile.getParentFile(), dstFile.getName() + ".tmp");
+        try (FileOutputStream fos = new FileOutputStream(tmpFile)) {
+            fos.write(finalBytes);
+            fos.flush();
+        }
+        if (!tmpFile.renameTo(dstFile)) {
+            try (FileOutputStream fos = new FileOutputStream(dstFile)) {
+                fos.write(finalBytes);
+                fos.flush();
+            }
+            tmpFile.delete();
+        }
+    }
+
+    private static byte[] optimizeWallpaperBytes(Context ctx, byte[] rawBytes) {
+        try {
+            int targetMax = 1440;
+            if (ctx != null) {
+                try {
+                    DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+                    int screenLong = Math.max(dm.widthPixels, dm.heightPixels);
+                    if (screenLong > 0) {
+                        targetMax = Math.max(1080, Math.min(1920, screenLong));
+                    }
+                } catch (Throwable ignored) {}
+            }
+
+            int orientation = ExifInterface.ORIENTATION_NORMAL;
+            try {
+                ExifInterface exif = new ExifInterface(new ByteArrayInputStream(rawBytes));
+                orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            } catch (Throwable ignored) {}
+
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.length, bounds);
+            int srcW = bounds.outWidth;
+            int srcH = bounds.outHeight;
+            if (srcW <= 0 || srcH <= 0) return rawBytes;
+
+            // If image is already compact (<400 KB), within screen bounds, and normal orientation, keep verbatim
+            if (rawBytes.length <= 400 * 1024
+                    && Math.max(srcW, srcH) <= targetMax
+                    && orientation == ExifInterface.ORIENTATION_NORMAL) {
+                return rawBytes;
+            }
+
+            int sample = 1;
+            while ((srcW / sample) > targetMax * 2 || (srcH / sample) > targetMax * 2) {
+                sample *= 2;
+            }
+
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+            Bitmap bmp = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.length, opts);
+            if (bmp == null) return rawBytes;
+
+            try {
+                int w = bmp.getWidth();
+                int h = bmp.getHeight();
+                int longSide = Math.max(w, h);
+                if (longSide > targetMax) {
+                    float scale = (float) targetMax / (float) longSide;
+                    int nw = Math.max(1, Math.round(w * scale));
+                    int nh = Math.max(1, Math.round(h * scale));
+                    Bitmap scaled = Bitmap.createScaledBitmap(bmp, nw, nh, true);
+                    if (scaled != bmp) {
+                        bmp.recycle();
+                        bmp = scaled;
+                    }
+                }
+
+                Matrix m = new Matrix();
+                switch (orientation) {
+                    case ExifInterface.ORIENTATION_ROTATE_90: m.postRotate(90f); break;
+                    case ExifInterface.ORIENTATION_ROTATE_180: m.postRotate(180f); break;
+                    case ExifInterface.ORIENTATION_ROTATE_270: m.postRotate(270f); break;
+                    case ExifInterface.ORIENTATION_FLIP_HORIZONTAL: m.preScale(-1f, 1f); break;
+                    case ExifInterface.ORIENTATION_FLIP_VERTICAL: m.preScale(1f, -1f); break;
+                    default: break;
+                }
+                if (!m.isIdentity()) {
+                    Bitmap rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
+                    if (rotated != bmp) {
+                        bmp.recycle();
+                        bmp = rotated;
+                    }
+                }
+
+                ByteArrayOutputStream out = new ByteArrayOutputStream(256 * 1024);
+                if (bmp.compress(Bitmap.CompressFormat.JPEG, 86, out)) {
+                    byte[] compressed = out.toByteArray();
+                    if (compressed.length > 0 && compressed.length < rawBytes.length) {
+                        return compressed;
+                    }
+                    if (orientation != ExifInterface.ORIENTATION_NORMAL && compressed.length > 0) {
+                        return compressed;
+                    }
+                }
+            } finally {
+                if (bmp != null && !bmp.isRecycled()) {
+                    bmp.recycle();
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "optimizeWallpaperBytes fallback to raw", t);
+        }
+        return rawBytes;
+    }
 
     public static boolean fetchNextOnlineWallpaper(Context ctx, boolean advanceIndex) {
         if (ctx == null) return false;
@@ -348,10 +626,7 @@ public final class SBrowserXStartPageServer {
             if (bytes == null || bytes.length < 1024) return false;
 
             File outFile = getOnlineWallpaperFile(ctx);
-            try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                fos.write(bytes);
-                fos.flush();
-            }
+            saveOptimizedWallpaperBytes(ctx, bytes, outFile);
             invalidateWallpaperCache();
             String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
             SBrowserXPrefs.setStartPageOnlineWallpaperDate(ctx, today);
@@ -367,7 +642,7 @@ public final class SBrowserXStartPageServer {
         if (ctx == null) return null;
         String mode = SBrowserXPrefs.getStartPageWallpaperMode(ctx);
         if (WALLPAPER_LOCAL.equals(mode)) {
-            return readFileBytesCached(getLocalWallpaperFile(ctx));
+            return readFileBytesCached(ctx, getLocalWallpaperFile(ctx));
         }
         if (WALLPAPER_ONLINE.equals(mode)) {
             File f = getOnlineWallpaperFile(ctx);
@@ -382,15 +657,15 @@ public final class SBrowserXStartPageServer {
                         try { fetchNextOnlineWallpaper(appCtx, true); } finally { sDailyRefreshing.set(false); }
                     });
                 }
-                return readFileBytesCached(f);
+                return readFileBytesCached(ctx, f);
             }
             fetchNextOnlineWallpaper(ctx, false);
-            return readFileBytesCached(f);
+            return readFileBytesCached(ctx, f);
         }
         return null;
     }
 
-    private static byte[] readFileBytesCached(File f) {
+    private static byte[] readFileBytesCached(Context ctx, File f) {
         if (f == null || !f.exists()) return null;
         String key = f.getAbsolutePath() + ":" + f.lastModified() + ":" + f.length();
         byte[] cached = sCachedWpBytes;
@@ -403,6 +678,30 @@ public final class SBrowserXStartPageServer {
             int n;
             while ((n = fis.read(buf)) > 0) baos.write(buf, 0, n);
             byte[] bytes = baos.toByteArray();
+
+            // One-time auto-downscale for existing oversized (>650 KB) wallpapers already saved on disk
+            if (bytes.length > AUTO_OPTIMIZE_THRESHOLD_BYTES) {
+                try {
+                    byte[] optimized = optimizeWallpaperBytes(ctx, bytes);
+                    if (optimized.length > 0 && optimized.length < bytes.length) {
+                        bytes = optimized;
+                        File tmp = new File(f.getParentFile(), f.getName() + ".opt.tmp");
+                        try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                            fos.write(bytes);
+                            fos.flush();
+                        }
+                        if (!tmp.renameTo(f)) {
+                            try (FileOutputStream fos = new FileOutputStream(f)) {
+                                fos.write(bytes);
+                                fos.flush();
+                            }
+                            tmp.delete();
+                        }
+                        key = f.getAbsolutePath() + ":" + f.lastModified() + ":" + f.length();
+                    }
+                } catch (Throwable ignored) {}
+            }
+
             sCachedWpBytesKey = key;
             sCachedWpBytes = bytes;
             return bytes;
@@ -412,6 +711,16 @@ public final class SBrowserXStartPageServer {
     }
 
     // --- Open-Meteo Weather Engine (Free, No API Key, Russian & English City Support) ---
+
+    private static boolean isWeatherCacheFresh(Context ctx) {
+        if (ctx == null || sCachedWeatherJson == null) return false;
+        String cityPref = SBrowserXPrefs.getStartPageWeatherCity(ctx).trim();
+        String unit = SBrowserXPrefs.getStartPageWeatherUnit(ctx);
+        String lang = SBrowserXStrings.getAppLang().startsWith("ru") ? "ru" : "en";
+        String cacheKey = cityPref + "|" + unit + "|" + lang;
+        return cacheKey.equals(sCachedWeatherKey)
+                && (System.currentTimeMillis() - sCachedWeatherTs) < WEATHER_CACHE_TTL_MS;
+    }
 
     private static String fetchWeatherJson(Context ctx) {
         if (ctx == null || !SBrowserXPrefs.isStartPageWeatherEnabled(ctx)) {
@@ -530,6 +839,7 @@ public final class SBrowserXStartPageServer {
         String initBgCss = "";
         String initDimCss = "0";
         String initPosCss = "top:0;height:100lvh;min-height:calc(100vh + 240px);";
+        boolean wxFresh = isWeatherCacheFresh(ctx);
         if (ctx != null) {
             try {
                 String mode = SBrowserXPrefs.getStartPageWallpaperMode(ctx);
@@ -541,7 +851,7 @@ public final class SBrowserXStartPageServer {
                     initBgCss = "background-image:url(/api/wallpaper?v=" + ver + ");";
                     initDimCss = String.format(Locale.US, "%.2f", dim / 100.0f);
                 }
-                android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+                DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
                 float dens = dm.density > 0f ? dm.density : 3.0f;
                 int stPx = 0;
                 int resId = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
@@ -622,6 +932,7 @@ public final class SBrowserXStartPageServer {
                 + "<script>"
                 + "let STATE=" + buildStateJson(ctx) + ";let EDIT_IDX=-1;"
                 + "const INIT_WX=" + (sCachedWeatherJson != null ? sCachedWeatherJson : "null") + ";"
+                + "const INIT_WX_FRESH=" + (wxFresh ? "true" : "false") + ";"
                 + "const T={en:{add:'Add shortcut',edit:'Edit shortcut',name:'Title',url:'https://example.com',cancel:'Cancel',del:'Delete',save:'Save',feels:'Feels like'},"
                 + "ru:{add:'Новый ярлык',edit:'Изменить ярлык',name:'Название',url:'https://example.com',cancel:'Отмена',del:'Удалить',save:'Сохранить',feels:'Ощущается'}};"
                 + "function wxIcon(c,day){if(c===0)return day?'&#9728;':'&#127769;';if(c<=2)return day?'&#9925;':'&#9729;';if(c===3)return '&#9729;';if(c<=48)return '&#127787;';if(c<=67)return '&#127783;';if(c<=77)return '&#10052;';if(c<=82)return '&#127782;';return '&#9928;';}"
@@ -636,7 +947,7 @@ public final class SBrowserXStartPageServer {
                 + "    const a=document.createElement('a');a.className='tile';a.href=s.url;"
                 + "    const ico=document.createElement('div');ico.className=STATE.tileFill?'tile-ico fill':'tile-ico';"
                 + "    const host=getHost(s.url);const letter=((s.title||host||'?')[0]||'?').toUpperCase();"
-                + "    if(host){const img=document.createElement('img');img.src='https://www.google.com/s2/favicons?domain='+encodeURIComponent(host)+'&sz=128';"
+                + "    if(host){const img=document.createElement('img');img.decoding='async';img.src='/api/icon?h='+encodeURIComponent(host);"
                 + "      img.onerror=()=>{ico.textContent=letter;};ico.appendChild(img);}else{ico.textContent=letter;}"
                 + "    const lbl=document.createElement('div');lbl.className='tile-lbl';lbl.textContent=s.title||host||s.url;"
                 + "    a.appendChild(ico);a.appendChild(lbl);"
@@ -705,7 +1016,7 @@ public final class SBrowserXStartPageServer {
                 + "    if(wpChanged){"
                 + "      const bgEl=document.getElementById('bg');"
                 + "      if(s.hasWallpaper&&s.wallpaperMode!=='amoled'){"
-                + "        const u='url(\"/wallpaper?v='+(s.wallpaperVer||1)+'\")';"
+                + "        const u='url(\"/api/wallpaper?v='+(s.wallpaperVer||1)+'\")';"
                 + "        bgEl.style.backgroundImage=u;document.documentElement.style.backgroundImage=u;"
                 + "      }else{bgEl.style.backgroundImage='none';document.documentElement.style.backgroundImage='none';}"
                 + "    }"
@@ -717,8 +1028,8 @@ public final class SBrowserXStartPageServer {
                 + "  }catch(e){}"
                 + "}"
                 + "document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshState();});"
-                + "window.addEventListener('pageshow',()=>refreshState());"
-                + "loadAll();"
+                + "window.addEventListener('pageshow',e=>{if(e.persisted)refreshState();});"
+                + "if(STATE.weatherEnabled&&!INIT_WX_FRESH){loadAll();}"
                 + "</script></body></html>";
     }
 }

@@ -1,24 +1,30 @@
 #!/usr/bin/env bash
 # Execute Twitch's actual native recommendation OFF path on ART, stopping before timer creation.
 source "$(dirname "$0")/lib/common.sh"
+# --stock <stock.apk> runs the unpatched app's code as the negative control; the names still come from the patched APK.
 compile_only=false
-stock=false
+stock=""
 while [[ ${1:-} == --* ]]; do
     case $1 in
         --compile-only) compile_only=true ;;
-        --stock) stock=true ;;
+        --stock) stock="${2:?--stock needs the stock APK}"; shift ;;
         *) die "unknown option: $1" ;;
     esac
     shift
 done
-[[ $# == 1 && -f "$1" ]] || die "usage: bash bin/test-twitch-playback [--compile-only] [--stock] <apk>"
+[[ $# == 1 && -f "$1" && ( -z "$stock" || -f "$stock" ) ]] ||
+    die "usage: bash bin/test-twitch-playback [--compile-only] [--stock <stock.apk>] <patched.apk>"
 serial=${ANDROID_SERIAL:-emulator-5580}
 out="$WORK/twitch-playback/art-probe"
 remote=/data/local/tmp/lurk-twitch-playback
+# Start clean: a class left from an earlier probe source would be dexed with the new ones.
+rm -rf "$out/classes" "$out/dex"
 mkdir -p "$out/classes" "$out/dex" "$out/tmp"
 export TMPDIR="$out/tmp"
 android="$ANDROID_HOME/platforms/android-36/android.jar"
-javac --release 17 -classpath "$android" -d "$out/classes" "$ROOT/tests/twitch/PlaybackArtProbe.java"
+rm -rf "$out/classes"/*
+javac --release 17 -classpath "$android" -d "$out/classes" "$ROOT/tests/twitch/PlaybackArtProbe.java" \
+    "$ROOT/tests/twitch/ProbeLocators.java" "$ROOT/tests/twitch/ProbeRunner.java"
 "$(build_tool d8)" --min-api 29 --lib "$android" --output "$out/dex" "$out/classes/"*.class
 (cd "$out/dex" && jar cf "$out/probe.jar" classes.dex)
 if $compile_only; then
@@ -29,6 +35,9 @@ adb -s "$serial" shell mkdir -p "$remote"
 trap 'adb -s "$serial" shell rm -rf "$remote" >/dev/null 2>&1 || true' EXIT
 adb -s "$serial" push "$1" "$remote/app.apk" >/dev/null
 adb -s "$serial" push "$out/probe.jar" "$remote/probe.jar" >/dev/null
-mode=patched
-if $stock; then mode=stock; fi
-adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin PlaybackArtProbe $mode"
+code="$remote/app.apk" mode=patched
+if [[ -n "$stock" ]]; then
+    adb -s "$serial" push "$stock" "$remote/stock.apk" >/dev/null
+    code="$remote/stock.apk" mode=stock
+fi
+adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$code app_process /system/bin ProbeRunner PlaybackArtProbe $remote/app.apk $mode"

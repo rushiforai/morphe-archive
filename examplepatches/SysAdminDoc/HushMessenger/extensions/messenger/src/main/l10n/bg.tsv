@@ -327,6 +327,18 @@ home_header_font_help	Този шрифт се използва само за т
 home_header_font_saved	Шрифтът е запазен.
 home_header_font_removed	Шрифтът е премахнат.
 home_header_font_remove_failed	Шрифтът не се премахна.
+emoji_font	Ваш шрифт за емоджи
+emoji_font_none	Емоджитата са от набора на телефона. Изберете .ttf шрифт с емоджи до %1$d MB, за да използвате свой.
+emoji_font_using	Емоджитата използват %1$s.
+emoji_font_missing	Копието на %1$s в HushMessenger липсва, затова емоджитата са от набора на телефона. Изберете файла отново.
+emoji_font_choose	Избор на шрифт за емоджи
+emoji_font_remove	Премахване на шрифта за емоджи
+emoji_font_help	Работи, докато „Системни емоджи“ е включено. Messenger го използва след рестарт. „Запазване на настройките във файл“ не включва този шрифт, затова го изберете отново след възстановяване.
+emoji_font_saved	Шрифтът за емоджи е запазен.
+emoji_font_removed	Шрифтът за емоджи е премахнат.
+emoji_font_remove_failed	Шрифтът за емоджи не се премахна.
+emoji_font_no_emoji	Шрифтът няма емоджи. Емоджитата не се промениха.
+emoji_font_too_large	Шрифтът е над %1$d MB. Емоджитата не се промениха.
 tab_icons_help	Всеки раздел получава обикновена контурна икона в цвета, който Messenger вече използва. Изберете изображение за който и да е раздел, за да сложите свое вместо нея. Най-добре изглежда квадратно изображение с прозрачен фон. Изображенията могат да са до %1$d MB.
 tab_icons_choose	Избор
 tab_icons_remove	Премахване
@@ -475,6 +487,11 @@ pause_help	Пауза на всички промени изключва врем
 account_help	Изборът ви важи за всеки акаунт в Messenger в тази инсталация.
 missing	Липсва функция?
 missing_help	Изберете я в Morphe Manager и приложете корекциите към Messenger отново. Само обновяването на източника на корекции не добавя нови функции.
+# context: app_lock, the App tab row that opens Messenger's own App lock page. App lock is Messenger's name for that page and for its row under Privacy and safety, so use Messenger's words for both.
+app_lock	Заключване на приложението
+app_lock_help	Отваря страницата Заключване на приложението на самия Messenger, за да можете да включите или изключите заключването, дори когато Поверителност и безопасност не я показва.
+app_lock_unavailable	Страницата Заключване на приложението на Messenger не е намерена в тази версия. Потърсете я в Поверителност и безопасност в настройките на Messenger.
+app_lock_failed	Заключването на Messenger не се отвори
 log_out	Изход
 log_out_help	Излизате от този акаунт на този телефон по същия начин, както с Изход на самия Messenger.
 log_out_unavailable	Изход на Messenger не е намерен в тази версия, затова използвайте този в менюто на Messenger.
@@ -588,6 +605,8 @@ tab_settings_show_pending_on	Разделът с настройки се пок�
 tab_settings_show_pending_off	Разделът с настройки изчезва след рестарт на Messenger
 tab_instants_show_pending_on	Разделът Instants се показва след рестарт на Messenger
 tab_instants_show_pending_off	Разделът Instants изчезва след рестарт на Messenger
+tab_menu_show_pending_on	Разделът Меню се показва след рестарт на Messenger
+tab_menu_show_pending_off	Разделът Меню изчезва след рестарт на Messenger
 tab_notifications_pending_on	Разделът Известия се скрива след рестарт на Messenger
 tab_notifications_pending_off	Разделът Известия се връща след рестарт на Messenger
 tab_stories_pending_on	Разделът Истории се скрива след рестарт на Messenger
@@ -729,6 +748,14 @@ auto_reply_remove	Премахване
 auto_reply_add	Добавяне на отговор
 auto_reply_save	Запазване
 auto_reply_groups	Отговор и в групови чатове
+auto_reply_wait_title	Колко често чатът получава отговор
+auto_reply_wait_0	Всяко съобщение
+auto_reply_wait_1	Веднъж на минута
+auto_reply_wait_5	Веднъж на 5 минути
+auto_reply_wait_15	Веднъж на 15 минути
+auto_reply_wait_60	Веднъж на час
+auto_reply_wait_picked	Автоматичен отговор: %1$s
+auto_reply_wait_help	Всеки отговор завършва с невидим знак, затова съобщение с такъв знак идва от друг автоматичен отговор и никога не получава отговор. Същото важи за съобщение, което идва до 2 секунди след отговор, или което повтаря последното съобщение с отговор в този чат. Един чат получава най-много 5 отговора в минута, така че два телефона не могат да си отговарят безкрай.
 auto_reply_full	Това е максималният брой отговори (%s)
 auto_reply_saved	Запазени отговори: %s
 auto_reply_saved_none	Няма запазени отговори, затова няма да се отговаря
@@ -882,6 +909,9 @@ profile_menu_items.description	Скрива избраните от вас ел�
 # context: remove_contact, the Chat menu switch that adds Remove contact to the menu you get by holding a person who isn't a friend
 remove_contact.title	Показване на „Премахване на контакта“
 remove_contact.description	Връща „Премахване на контакта“ в менюто, което се отваря, когато задържите някого в Хора, в контактите си или в търсенето, за хора, с които не сте приятели. Премахва ги от контактите ви в Messenger, без да ги блокира.
+# context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
+hide_customize.title	Скриване на „Персонализиране“
+hide_customize.description	Премахва бутона „Персонализиране“ от страницата с подробности, която отваряте с докосване на името на чата, в групови чатове и в чатове с един човек.
 facebook.title	Скриване на преките пътища към Facebook
 facebook.description	Скрива бутоните на Facebook, преките пътища към профила и споделянето и секциите Още от Meta и Абонаменти в раздела Меню. Удобно, ако използвате само Messenger.
 meta_ai.title	Скриване на Meta AI
@@ -900,6 +930,8 @@ tab_settings_show.title	Показване на раздела с настрой
 tab_settings_show.description	Слага собствения раздел с настройки на Messenger в края на лентата долу, с вашата снимка, за да са настройките на акаунта ви на едно докосване разстояние. Рестартирайте Messenger, за да видите раздела.
 tab_instants_show.title	Показване на раздела Instants
 tab_instants_show.description	Слага Instants в средата на лентата долу, където Messenger го има в някои акаунти. Включете и Скриване на бутона Instants, за да махнете + от Чатове. Рестартирайте Messenger, за да видите раздела.
+tab_menu_show.title	Показване на раздела Меню
+tab_menu_show.description	Слага собствения раздел Меню на Messenger в лентата долу в акаунтите, които вместо него получават странично меню. Рестартирайте Messenger, за да видите раздела.
 tab_badges.title	Скриване на значките на разделите
 tab_badges.description	Скрива червените точки и броячите по разделите долу и по бутона Facebook горе. Включете съответното Запазване на значката за тези, които още искате. Рестартирайте Messenger, за да видите промяната.
 hide_tab_labels.title	Скриване на имената на разделите
@@ -940,6 +972,9 @@ business_suggestions.title	Без бизнес предложения при п�
 business_suggestions.description	Скрива бизнес предложенията, които изскачат, докато пишете.
 event_prompts.title	Скриване на подканите за събития
 event_prompts.description	Скрива подканите с промоции на събития в чатовете.
+# context: hide_add_friend, the Conversations switch that hides the Add friend button Messenger puts in the top bar of a chat with someone who isn't a friend. Use Messenger's own label for that button.
+hide_add_friend.title	Скриване на „Добави като приятел“
+hide_add_friend.description	Махва бутона „Добави като приятел“ от горната лента на чат с човек, с когото не сте приятели. Пак можете да го добавите от страницата с подробности за чата.
 typing.title	Скриване на индикатора за писане
 typing.description	Не позволява на Messenger да показва на другите, че пишете, дори в чатове, шифровани от край до край.
 use_system_emoji.title	Системни емоджи
@@ -949,7 +984,7 @@ disappearing_swipe.description	Плъзгането нагоре в долнат
 message_actions.title	Персонализиране на действията със съобщения
 message_actions.description	Изберете подредбата на действията, които получавате при докосване и задържане на съобщение, и скрийте тези, които не използвате, отделно за изпратени и получени съобщения. Първите се показват в реда под съобщението, а останалите под Още. Докоснете и задръжте веднъж съобщение и действията му ще се появят по-долу.
 auto_reply.title	Автоматичен отговор
-auto_reply.description	Отговаря на съобщение с отговор, който напишете по-долу, когато в него има избрани от вас думи, или на всяко съобщение, ако оставите думите празни. Отговорите се изпращат чрез отговора от известието на самия Messenger, и в шифровани чатове, най-много веднъж на всеки пет минути за чат. Само в чатове един на един, освен ако не разрешите групи. Чат с включени изчезващи съобщения не получава отговор от известие от Messenger, затова на него не се отговаря.
+auto_reply.description	Отговаря на съобщение с отговор, който напишете по-долу, когато в него има избрани от вас думи, или на всяко съобщение, ако оставите думите празни. Отговорите се изпращат чрез отговора от известието на самия Messenger, и в шифровани чатове, веднъж на всеки пет минути за чат, освен ако не изберете друго изчакване по-долу. Само в чатове един на един, освен ако не разрешите групи. Чат с включени изчезващи съобщения не получава отговор от известие от Messenger, затова на него не се отговаря.
 text_style.title	Удебелен и курсивен текст
 text_style.description	Маркирайте написани от вас думи и изберете Удебелен или Курсив в изскачащото меню (може да е зад трите точки). Изберете го отново, за да го отмените. Удебелен променя латинските букви от A до Z (и тези с ударение) и цифрите. Курсив променя само буквите, а другите азбуки, като кирилицата, остават както са. Това са специални Unicode букви, затова се виждат на всеки телефон, но екранните четци може да ги четат странно.
 quiet_calls.title	Тихи входящи обаждания

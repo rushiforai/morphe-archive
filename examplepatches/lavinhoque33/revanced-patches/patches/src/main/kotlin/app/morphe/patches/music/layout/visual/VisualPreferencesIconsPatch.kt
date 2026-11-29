@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-11-25.
  *
  * ------------------------------------------------------------------------
@@ -1738,6 +1739,7 @@ private val rvxPreferenceKey = mapOf(
     "morphe_dark_theme_custom_color" to "revanced_custom_navigation_bar_color_value",
     "morphe_music_download_method" to "morphe_music_jam_download",
     "morphe_music_download_quality" to "morphe_music_jam_download",
+    "morphe_music_download_video_quality" to "morphe_music_jam_download",
     "morphe_music_downloaded_checkmarks" to "morphe_music_jam_download",
     "morphe_music_start_downloaded_in_audio" to "morphe_music_jam_download",
     "morphe_music_open_downloads" to "morphe_music_jam_download",

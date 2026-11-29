@@ -18,7 +18,8 @@ private const val KEY = "hide_mature_warning"
 val hideMatureWarningPatch = bytecodePatch(
     name = "Hide mature content warning",
     description = "Skips the content warning on streams, videos and clips with mature content labels, as if " +
-        "you had chosen Start Watching. Age, region, guardian and account restrictions still apply. Off by default.",
+        "you had chosen Start Watching. Age, region, guardian and account restrictions still apply. Not selected " +
+        "by default; once included, its switch starts off. Turn it on in Lurk settings > Interface.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)

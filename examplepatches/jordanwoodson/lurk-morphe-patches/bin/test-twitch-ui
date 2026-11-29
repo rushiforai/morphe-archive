@@ -5,6 +5,8 @@ source "$(dirname "$0")/lib/common.sh"
 serial=${ANDROID_SERIAL:-emulator-5580}
 out="$WORK/tests/twitch-ui"
 remote=/data/local/tmp/morphe-twitch-ui-test
+# Start clean: a class left from an earlier probe source would be dexed with the new ones.
+rm -rf "$out/classes" "$out/dex"
 mkdir -p "$out/classes" "$out/dex" "$WORK/tmp"
 export TMPDIR="$WORK/tmp"
 javac --release 17 -classpath "$ANDROID_HOME/platforms/android-36/android.jar" \
@@ -17,8 +19,8 @@ trap 'adb -s "$serial" shell rm -rf "$remote" >/dev/null 2>&1 || true' EXIT
 adb -s "$serial" push "$1" "$remote/app.apk" >/dev/null
 adb -s "$serial" push "$out/probe.jar" "$remote/probe.jar" >/dev/null
 failures=0
-for scenario in ${2:-overlay-navigation overlay-recreated overlay-channel overlay-off overlay-off-idle refresh-off gesture-hook overlay-destroy-view overlay-owner overlay-portrait-owner overlay-blocked overlay-unicode overlay-lifecycle gesture-off gesture-pointer gesture-cancel gesture-boundaries gesture-brightness}; do
-    case "$scenario" in overlay-navigation|overlay-recreated|overlay-channel|overlay-off|overlay-off-idle|refresh-off|gesture-hook|overlay-destroy-view|overlay-owner|overlay-portrait-owner|overlay-blocked|overlay-unicode|overlay-lifecycle|gesture-off|gesture-pointer|gesture-cancel|gesture-boundaries|gesture-brightness) ;; *) die "unknown scenario: $scenario" ;; esac
+for scenario in ${2:-overlay-navigation overlay-recreated overlay-channel overlay-off overlay-off-idle refresh-off gesture-hook overlay-destroy-view overlay-owner overlay-portrait-owner overlay-blocked overlay-name overlay-unicode overlay-lifecycle gesture-off gesture-pointer gesture-cancel gesture-boundaries gesture-brightness}; do
+    case "$scenario" in overlay-navigation|overlay-recreated|overlay-channel|overlay-off|overlay-off-idle|refresh-off|gesture-hook|overlay-destroy-view|overlay-owner|overlay-portrait-owner|overlay-blocked|overlay-name|overlay-unicode|overlay-lifecycle|gesture-off|gesture-pointer|gesture-cancel|gesture-boundaries|gesture-brightness) ;; *) die "unknown scenario: $scenario" ;; esac
     adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin UiBoundaryProbe $scenario $remote/app.apk" || failures=$((failures + 1))
 done
 [[ $failures == 0 ]]

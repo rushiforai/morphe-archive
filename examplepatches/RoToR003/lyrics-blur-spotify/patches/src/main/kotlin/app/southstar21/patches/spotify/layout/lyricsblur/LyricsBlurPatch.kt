@@ -2,6 +2,7 @@ package app.southstar21.patches.spotify.layout.lyricsblur
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.southstar21.patches.spotify.misc.extension.spotifySharedExtensionPatch
@@ -77,9 +78,46 @@ val spotifyLyricsBlurPatch = bytecodePatch(
 
         val method = LyricsLineFingerprint.method
 
+        // Unblock the Compose changed-check in this composable. Spotify's lyrics list call
+        // site passes the $changed/$default/$changed2 parameters as constant 0 ("nothing
+        // changed"), so Compose always takes the "reuse the cached group" path and the
+        // composable BODY never re-executes after the first composition: the blur injection
+        // below (and Spotify's own modifier chain) would be dead code. The `if-eqz v2` that
+        // guards the skip path (right after the p.sw50.Y call) is replaced by a nop; the
+        // changed bits stay computed (v2 is unused afterwards) but no longer skip.
+        // The body is small; the recomposition traffic observed on-device is ~16 Hz.
+        // DexFormatter writes NO separator between parameter types: Y(IZ)Z, not Y(I Z)Z.
+        // Guarded: if the call or the if-eqz is not where expected, the patch still applies and
+        // logs one marker instead of aborting — the blur injection below is the essential part.
+        val impl = method.implementation!!
+        runCatching {
+            val yIndex = impl.instructions.withIndex().firstOrNull { (_, instruction) ->
+                instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                    ((instruction as ReferenceInstruction).reference as? MethodReference)
+                        ?.let { DexFormatter.INSTANCE.getMethodDescriptor(it) == "Lp/sw50;->Y(IZ)Z" } == true
+            }?.index
+                ?: error("p.sw50.Y call not found")
+            val ifEqzIndex = (yIndex + 1 until minOf(impl.instructions.size, yIndex + 6))
+                .firstOrNull { impl.instructions[it].opcode == Opcode.IF_EQZ }
+                ?: error("changed-check if-eqz not found")
+            // One instruction replaced by one instruction: code-unit layout shrinks by one unit
+            // and branch targets are re-resolved by dexlib2 (builder labels), so everything else
+            // stays valid.
+            method.replaceInstructions(ifEqzIndex, "nop")
+        }.onFailure {
+            method.addInstructions(
+                0,
+                """
+                    const-string v0, "LB: changed-check not found"
+                    invoke-static { v0 }, $EXTENSION_CLASS->marker(Ljava/lang/String;)V
+                """
+            )
+        }
+
         // The one call of ANCHOR_CALL in the method, with exactly (v0, v15) as arguments.
         // DexFormatter produces the same "Lclass;->name(params)return" string as the deprecated
-        // ReferenceUtil.getMethodDescriptor, which this replaces.
+        // ReferenceUtil.getMethodDescriptor, which this replaces. Recomputed here because the
+        // diagnostic injections above shifted the instruction indices.
         val anchors = method.implementation!!.instructions.withIndex().filter { (_, instruction) ->
             instruction.opcode == Opcode.INVOKE_STATIC &&
                     ((instruction as ReferenceInstruction).reference as? MethodReference)

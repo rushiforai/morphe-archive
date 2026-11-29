@@ -16,6 +16,7 @@ cp "$REPO/loader/aml/libs/arm64-v8a/libAML.so" \
    "$M/cleo/libs/arm64-v8a/libcleo.so" "$M/pakloader/libs/arm64-v8a/libpakloader.so" \
    "$M/loadingmusic/libs/arm64-v8a/libloadingmusic.so" "$M/loadingmusic/LoadingMusic.ini" \
    "$M/rubbish/libs/arm64-v8a/librubbish.so" "$M/rubbish/Rubbish-DE.ini" \
+   "$M/qol/libs/arm64-v8a/libqol.so" "$M/qol/QoL.ini" \
    "$DST/"
 ls "$DST"
 # CLEO Android's SA scripts (BSD-3), DE-adapted where needed: copied to Android/data/<game>/cleo/ by the CLEO patch

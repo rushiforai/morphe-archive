@@ -88,6 +88,9 @@ public final class UiBoundaryProbe {
   @Override public boolean isInMultiWindowMode(){return multi;}
  }
  public static final class Token {public final String text;Token(String text){this.text=text;}@Override public String toString(){return "Token(text="+text+")";}}
+ /** Twitch's sender model as it prints itself; the fields are in its order (ID, login, display name). */
+ public static final class Sender {public final String a,b,c;Sender(String a,String b,String c){this.a=a;this.b=b;this.c=c;}
+  @Override public String toString(){return "ChatMessageUser(userId="+a+", username="+b+", displayName="+c+")";}}
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
  static Object field(Class<?> type,String name)throws Exception{Field f=type.getDeclaredField(name);f.setAccessible(true);return f.get(null);}
  static void message(Screen screen)throws Exception{overlay.getMethod("onMessage",Context.class,Object.class,List.class).invoke(null,screen,null,List.of(new Token("hello")));}
@@ -155,6 +158,16 @@ public final class UiBoundaryProbe {
     Method text=overlay.getDeclaredMethod("text",List.class);text.setAccessible(true);
     String actual=(String)text.invoke(null,List.of(new Token("a".repeat(119)+"😀end")));
     check(actual.equals("a".repeat(119)+"😀…"),"overlay truncation keeps supplementary character");finish(()->{},scenario);
+   } else if(scenario.equals("overlay-name")) {
+    // The first sender's display name is spelled like the login: both fields print after "displayName=", and
+    // the login's comes first. It must not become the name field for everyone after.
+    Method name=overlay.getDeclaredMethod("name",Object.class);name.setAccessible(true);
+    check("lowercase".equals(name.invoke(null,new Sender("1","lowercase","lowercase"))),"a name spelled like its login");
+    check("MixedCase".equals(name.invoke(null,new Sender("2","mixedcase","MixedCase"))),"the next sender is shown by display name, not login");
+    check("名前".equals(name.invoke(null,new Sender("3","namae","名前"))),"a localized display name");
+    check("again".equals(name.invoke(null,new Sender("4","again","again"))),"and alike again");
+    check("Last".equals(name.invoke(null,new Sender("5","last","Last"))),"still the display name");
+    finish(()->{},scenario);
    } else if(scenario.equals("overlay-blocked")) {
     prefs.put("chat_keywords",true);prefs.put("chat_blocked_words","hello");message(first);
     handler.post(()->finish(()->check(current.get(null)==null,"blocked message never reaches overlay"),scenario));
@@ -212,7 +225,7 @@ public final class UiBoundaryProbe {
     // The patched VerticalTheatreFragment.onDestroyView itself: its injected call retires the view's chat
     // feeder before Twitch's own teardown runs (which needs an attached fragment, so it fails here).
     Class<?> fragmentType=Class.forName("tv.twitch.android.feature.theatre.vertical.VerticalTheatreFragment");
-    Class<?> feederType=fragmentType.getDeclaredMethod(ProbeLocators.method("twitch.match.viewer_overlay_feeder","P")).getReturnType();
+    Class<?> feederType=fragmentType.getDeclaredMethod(ProbeLocators.method("twitch.match.viewer_overlay_feeder")).getReturnType();
     Field unsafeField=Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");unsafeField.setAccessible(true);
     Object unsafe=unsafeField.get(null);Method allocate=unsafe.getClass().getMethod("allocateInstance",Class.class);
     Object fragment=allocate.invoke(unsafe,fragmentType),feeder=allocate.invoke(unsafe,feederType);

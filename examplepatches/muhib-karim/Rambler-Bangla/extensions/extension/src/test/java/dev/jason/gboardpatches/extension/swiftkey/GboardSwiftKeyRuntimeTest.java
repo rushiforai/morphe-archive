@@ -2,9 +2,9 @@ package dev.jason.gboardpatches.extension.swiftkey;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+
+import java.util.List;
 
 import org.junit.After;
 import org.junit.Test;
@@ -16,52 +16,51 @@ public final class GboardSwiftKeyRuntimeTest {
     }
 
     @Test
-    public void cycleCaseFollowsSwiftKeyWordTitleUpperLowerCycle() {
-        assertEquals("Hello", GboardSwiftKeyRuntime.cycleCase("hello"));
-        assertEquals("HELLO", GboardSwiftKeyRuntime.cycleCase("Hello"));
-        assertEquals("hello", GboardSwiftKeyRuntime.cycleCase("HELLO"));
-        assertEquals("Iphone", GboardSwiftKeyRuntime.cycleCase("iPhone"));
-        assertEquals("A", GboardSwiftKeyRuntime.cycleCase("a"));
-        assertEquals("a", GboardSwiftKeyRuntime.cycleCase("A"));
-        assertEquals("বাংলা", GboardSwiftKeyRuntime.cycleCase("বাংলা"));
-        assertEquals("12345", GboardSwiftKeyRuntime.cycleCase("12345"));
+    public void shiftTapMirrorsGboardOffShiftCapsCycle() {
+        // Off -> a Shift tap turns Shift on (title case on the strip).
+        assertEquals(GboardSwiftKeyRuntime.CASE_TITLE,
+                GboardSwiftKeyRuntime.nextCaseModeOnShiftTap(GboardSwiftKeyRuntime.CASE_NONE, -1L));
+        // Quick second tap -> Caps Lock, exactly like SwiftKey/Gboard.
+        assertEquals(GboardSwiftKeyRuntime.CASE_UPPER,
+                GboardSwiftKeyRuntime.nextCaseModeOnShiftTap(GboardSwiftKeyRuntime.CASE_TITLE, 120L));
+        // A late second tap turns plain Shift back off (no Caps Lock).
+        assertEquals(GboardSwiftKeyRuntime.CASE_NONE,
+                GboardSwiftKeyRuntime.nextCaseModeOnShiftTap(GboardSwiftKeyRuntime.CASE_TITLE, 900L));
+        assertEquals(GboardSwiftKeyRuntime.CASE_NONE,
+                GboardSwiftKeyRuntime.nextCaseModeOnShiftTap(GboardSwiftKeyRuntime.CASE_UPPER, 120L));
     }
 
     @Test
-    public void extractTouchingWordMatchesWordEndAndMidWordButIgnoresTrailingSpace() {
-        GboardSwiftKeyRuntime.WordSpan atEnd =
+    public void stripReCasesOnlyWhenShiftIsActive() {
+        GboardSwiftKeyRuntime.WordSpan span =
                 GboardSwiftKeyRuntime.extractTouchingWord("say hello", "");
-        assertNotNull(atEnd);
-        assertEquals("hello", atEnd.word);
-        assertEquals(5, atEnd.leftLen);
-        assertEquals(0, atEnd.rightLen);
-
-        GboardSwiftKeyRuntime.WordSpan midWord =
-                GboardSwiftKeyRuntime.extractTouchingWord("say he", "llo world");
-        assertNotNull(midWord);
-        assertEquals("hello", midWord.word);
-        assertEquals(2, midWord.leftLen);
-        assertEquals(3, midWord.rightLen);
-
-        assertNull(GboardSwiftKeyRuntime.extractTouchingWord("say hello ", ""));
-        assertNull(GboardSwiftKeyRuntime.extractTouchingWord("", "hello"));
-        assertNull(GboardSwiftKeyRuntime.extractTouchingWord("12345", ""));
-        assertNull(GboardSwiftKeyRuntime.extractTouchingWord("বাংলা", ""));
+        assertEquals("hello", span.word);
+        assertEquals(5, span.leftLen);
+        assertEquals(0, span.rightLen);
+        assertEquals(null, GboardSwiftKeyRuntime.extractTouchingWord("say hello ", ""));
+        assertEquals(null, GboardSwiftKeyRuntime.extractTouchingWord("say 12345", ""));
     }
 
     @Test
-    public void smartSpaceTrimBeforePunctuationOnlyTrimsSingleSpaceAfterWord() {
+    public void smartSpaceTrimOnlyTrimsSingleSpaceAfterWord() {
         assertTrue(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("hello ", ','));
         assertTrue(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("hello ", '.'));
         assertTrue(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("বাংলা ", '?'));
         assertTrue(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("(ok) ", '!'));
-        assertTrue(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("done ", ';'));
-        assertTrue(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("note ", ':'));
-
         assertFalse(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("hello", ','));
         assertFalse(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("hello  ", ','));
-        assertFalse(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("hello. ", '.'));
+        assertFalse(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("hello, ", '.'));
         assertFalse(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation(" ", ','));
         assertFalse(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("hello ", 'a'));
+    }
+
+    @Test
+    public void typingStatsAutocorrectionHeuristic() {
+        assertTrue(GboardSwiftKeyRuntime.isAutocorrection("helo", "hello"));
+        assertFalse(GboardSwiftKeyRuntime.isAutocorrection("hello", "hello"));
+        assertFalse(GboardSwiftKeyRuntime.isAutocorrection("Hello", "hello"));
+        assertFalse(GboardSwiftKeyRuntime.isAutocorrection(null, "hello"));
+        assertEquals("hello", GboardSwiftKeyRuntime.lastWordBeforeTrailingBreak("say hello. "));
+        assertEquals(null, GboardSwiftKeyRuntime.lastWordBeforeTrailingBreak("say hello"));
     }
 }

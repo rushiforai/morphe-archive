@@ -585,6 +585,60 @@
           "values": null
         },
         {
+          "key": "save_whole_profile",
+          "title": "Default: save whole profile",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "whole_profile_posts",
+          "title": "Default: whole profile posts",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 50,
+          "values": null
+        },
+        {
+          "key": "whole_profile_quality",
+          "title": "Default: whole profile quality",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "same",
+          "values": null
+        },
+        {
+          "key": "follow_list_export_button",
+          "title": "Default: follow list export button",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "follow_list_export_count",
+          "title": "Default: follow list export count",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 500,
+          "values": null
+        },
+        {
+          "key": "follow_list_export_format",
+          "title": "Default: follow list export format",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "csv",
+          "values": null
+        },
+        {
           "key": "download_video_path",
           "title": "Default: download video path",
           "description": null,
@@ -2639,8 +2693,161 @@
           "values": null
         },
         {
+          "key": "copy_sheets",
+          "title": "Default: copy sheets",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "account_facts",
           "title": "Default: account facts",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_bars",
+          "title": "Default: account facts bars",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_joined",
+          "title": "Default: account facts hide joined",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_region",
+          "title": "Default: account facts hide region",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_language",
+          "title": "Default: account facts hide language",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_gifter_level",
+          "title": "Default: account facts hide gifter level",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_gifter_points",
+          "title": "Default: account facts hide gifter points",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_posts",
+          "title": "Default: account facts hide posts",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_liked",
+          "title": "Default: account facts hide liked",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_favorites",
+          "title": "Default: account facts hide favorites",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_reposts",
+          "title": "Default: account facts hide reposts",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_username_change",
+          "title": "Default: account facts hide username change",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_name_change",
+          "title": "Default: account facts hide name change",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_private",
+          "title": "Default: account facts hide private",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_sec_uid",
+          "title": "Default: account facts hide sec uid",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_pictures",
+          "title": "Default: account facts hide pictures",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_facts_hide_cover",
+          "title": "Default: account facts hide cover",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -3425,7 +3632,7 @@
     },
     {
       "name": "Double-tap controls",
-      "description": "Lets a double tap on a video do nothing, open its comments, copy the link, save the sound or the frame on screen, name the song with Shazam, speed the video up, or set a sleep timer instead of liking it, so you don't like videos by accident. Each corner of the video can get its own action too. Starts off. Pick an action in Hushfeed settings > Feed screen.",
+      "description": "Lets a double tap on a video do nothing, open its comments, copy the link, save the sound or the frame on screen, name the song with Shazam, speed the video up, jump back or forward, or set a sleep timer instead of liking it, so you don't like videos by accident. Each corner of the video can get its own action too. Starts off. Pick an action in Hushfeed settings > Feed screen.",
       "category": "Interaction",
       "use": true,
       "dependencies": [
@@ -3478,6 +3685,15 @@
           "required": false,
           "type": "kotlin.String",
           "default": "default",
+          "values": null
+        },
+        {
+          "key": "double_tap_seek_seconds",
+          "title": "Default: double tap seek seconds",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 10,
           "values": null
         },
         {
@@ -7100,6 +7316,15 @@
         {
           "key": "glass_tab_lens",
           "title": "Default: glass tab lens",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "glass_sheets",
+          "title": "Default: glass sheets",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -11093,6 +11318,15 @@
           "values": null
         },
         {
+          "key": "animated_text",
+          "title": "Default: animated text",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "off",
+          "values": null
+        },
+        {
           "key": "morphe_show_menu_icons",
           "title": "Default: morphe show menu icons",
           "description": null,
@@ -11692,7 +11926,7 @@
     },
     {
       "name": "Show follow status",
-      "description": "Shows on a profile whether that person follows you back, and marks accounts in your follow lists that don't. On by default. Turn it off in Hushfeed settings > App. Separate switches add the month an account was made and what changed on a profile since your last visit. Optional local counts and appearance controls apply to your own profile.",
+      "description": "Shows on a profile whether that person follows you back, and marks accounts in your follow lists that don't. On by default. Turn it off in Hushfeed settings > App. Separate switches add the month an account was made and what changed on a profile since your last visit. Optional local counts and appearance controls apply to your own profile, and local edits to other people's profiles show only on this phone.",
       "category": "Interaction",
       "use": true,
       "dependencies": [
@@ -11783,6 +12017,15 @@
           "values": null
         },
         {
+          "key": "local_other_profiles",
+          "title": "Default: local other profiles",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "local_profile_verified_badge",
           "title": "Default: local profile verified badge",
           "description": null,
@@ -11803,6 +12046,15 @@
         {
           "key": "local_profile_count_values",
           "title": "Default: local profile count values",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "local_other_profile_values",
+          "title": "Default: local other profile values",
           "description": null,
           "required": false,
           "type": "kotlin.String",

@@ -33,6 +33,7 @@ import app.hushgram.extension.instagram.download.FileNameTemplate;
 import app.hushgram.extension.instagram.download.SaveFolder;
 import app.hushgram.extension.instagram.download.SavedProfiles;
 import app.hushgram.extension.instagram.direct.MessageBox;
+import app.hushgram.extension.instagram.explore.SearchDates;
 import app.hushgram.extension.instagram.feed.MenuItems;
 import app.hushgram.extension.instagram.profile.NotificationKinds;
 import app.hushgram.extension.instagram.profile.ProfileTabs;
@@ -166,10 +167,18 @@ public final class ConfigurationBackup {
         if (PatchFamily.STORY_PROGRESS_BAR.inBuild()) settings.put(Settings.STORY_BAR_THICKNESS.key, Settings.STORY_BAR_THICKNESS);
         if (PatchFamily.STORIES_TRAY.inBuild()) settings.put(Settings.TRAY_BADGE.key, Settings.TRAY_BADGE);
         if (PatchFamily.SPOOF_LOCATION.inBuild()) settings.put(Settings.SPOOF_LOCATION_PLACE.key, Settings.SPOOF_LOCATION_PLACE);
+        if (PatchFamily.EXPLORE_GRID.inBuild()) {
+            settings.put(Settings.SEARCH_DATE_FROM.key, Settings.SEARCH_DATE_FROM);
+            settings.put(Settings.SEARCH_DATE_TO.key, Settings.SEARCH_DATE_TO);
+        }
         if (PatchFamily.APP_PROXY.inBuild()) settings.put(Settings.APP_PROXY_SERVER.key, Settings.APP_PROXY_SERVER);
         if (PatchFamily.MEDIA_CACHE.inBuild()) settings.put(Settings.MEDIA_CACHE_LIMIT_MB.key, Settings.MEDIA_CACHE_LIMIT_MB);
+        if (PatchFamily.COMMENT_TRANSLATE.inBuild()) {
+            settings.put(Settings.AUTO_TRANSLATE_SKIP_LANGUAGES.key, Settings.AUTO_TRANSLATE_SKIP_LANGUAGES);
+        }
         if (PatchFamily.CAPTION_WORD_REELS.inBuild()) {
             settings.put(Settings.REELS_BLOCKED_WORDS.key, Settings.REELS_BLOCKED_WORDS);
+            settings.put(Settings.CAPTION_WORDS_AS_PATTERNS.key, Settings.CAPTION_WORDS_AS_PATTERNS);
             settings.put(Settings.REELS_KEPT_LANGUAGES.key, Settings.REELS_KEPT_LANGUAGES);
             settings.put(Settings.HIDE_CAPTION_WORD_COMMENTS.key, Settings.HIDE_CAPTION_WORD_COMMENTS);
             settings.put(Settings.HIDE_CAPTION_WORD_SEARCH.key, Settings.HIDE_CAPTION_WORD_SEARCH);
@@ -280,6 +289,9 @@ public final class ConfigurationBackup {
         }
         if (PatchFamily.REEL_DOUBLE_TAP_SKIP.inBuild()) {
             settings.put(Settings.DOUBLE_TAP_SKIP_REELS_SECONDS.key, Settings.DOUBLE_TAP_SKIP_REELS_SECONDS);
+        }
+        if (PatchFamily.STORY_SWIPE_REPLY.inBuild()) {
+            settings.put(Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.key, Settings.STORY_DOUBLE_TAP_SKIP_SECONDS);
         }
         if (PatchFamily.FEED_AUTO_SCROLL.inBuild()) {
             settings.put(Settings.FEED_AUTO_SCROLL_SECONDS.key, Settings.FEED_AUTO_SCROLL_SECONDS);
@@ -596,7 +608,7 @@ public final class ConfigurationBackup {
             return given < number.minimum() || given > number.maximum() ? null : value;
         }
         int longest = setting == Settings.REELS_BLOCKED_WORDS || setting == Settings.REELS_KEPT_LANGUAGES
-                || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
+                || setting == Settings.AUTO_TRANSLATE_SKIP_LANGUAGES || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
                 || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.HIDDEN_SETTINGS_ROWS
                 || setting == Settings.MUTED_NOTIFICATION_CHANNELS || setting == Settings.HIDDEN_NOTIFICATION_KINDS
                 ? MAX_WORDS_TEXT : MAX_TEXT;
@@ -656,6 +668,8 @@ public final class ConfigurationBackup {
         if (setting == Settings.SETTINGS_HEADER_NAME) return text.equals(SettingsHeader.cleanName(text));
         // The Place row keeps what was typed, spaces too, and takes blank as no place.
         if (setting == Settings.SPOOF_LOCATION_PLACE) return text.trim().isEmpty() || SpoofLocation.parse(text) != null;
+        // The From and To rows save a day as yyyy-MM-dd, or blank for today (#898).
+        if (setting == Settings.SEARCH_DATE_FROM || setting == Settings.SEARCH_DATE_TO) return SearchDates.isDay(text);
         // The row saves the server as host:port, so a file holds it that way or blank.
         if (setting == Settings.APP_PROXY_SERVER) return text.equals(AppProxy.normalize(text));
         // The row saves the custom color as #RRGGBB, so a file holds it that way or blank.
@@ -691,6 +705,7 @@ public final class ConfigurationBackup {
         }
         // The words Hide reels by caption words looks for: any text without control characters but line breaks.
         if (setting == Settings.REELS_BLOCKED_WORDS || setting == Settings.REELS_KEPT_LANGUAGES
+                || setting == Settings.AUTO_TRANSLATE_SKIP_LANGUAGES
                 || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
                 || setting == Settings.CALL_BLOCK_ACCOUNTS) {
             return blockedWordsAllowed(text);

@@ -165,6 +165,33 @@ public final class GboardClipboardSettingsFeature
                     clearAllRow.setDecoration(new GboardPatchesSettingsContract.RowDecoration().highlightDot(true));
                 }
                 generalRows.add(clearAllRow);
+                GboardPatchesSettingsContract.ToggleRow backspaceRow =
+                        new GboardPatchesSettingsContract.ToggleRow(
+                                GboardSettingsText.get(
+                                        context,
+                                        R.string.gboard_patches_clipboard_backspace_button_title),
+                                GboardSettingsText.get(
+                                        context,
+                                        R.string.gboard_patches_clipboard_backspace_button_summary),
+                                clipboardEnabled,
+                                GboardClipboardSettings.readClipboardBackspaceButton(preferences),
+                                value -> {
+                                    GboardNewSettingsHighlight.markItemViewed(
+                                            context,
+                                            GboardNewSettingsHighlight.ITEM_CLIPBOARD_BACKSPACE);
+                                    preferences.edit()
+                                            .putBoolean(
+                                                    GboardClipboardSettings
+                                                            .PREF_KEY_CLIPBOARD_BACKSPACE_BUTTON,
+                                                    value)
+                                            .apply();
+                                });
+                if (GboardNewSettingsHighlight.isItemHighlighted(
+                        context, GboardNewSettingsHighlight.ITEM_CLIPBOARD_BACKSPACE)) {
+                    backspaceRow.setDecoration(
+                            new GboardPatchesSettingsContract.RowDecoration().highlightDot(true));
+                }
+                generalRows.add(backspaceRow);
                 generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
                         GboardSettingsText.get(
                                 context,

@@ -32,8 +32,8 @@ public final class SettingsEntry {
     }
 
     public static String subtitle() {
-        return NyandexSettings.text("Bottom bar tabs and other Nyandex options",
-                "Вкладки нижней панели и другие настройки Nyandex");
+        return NyandexSettings.text("Lyrics, F_ckCensor, bottom bar and other Nyandex options",
+                "Тексты песен, F_ckCensor, нижняя панель и другие настройки Nyandex");
     }
 
     /**

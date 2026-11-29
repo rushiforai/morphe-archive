@@ -66,7 +66,7 @@ val amoledThemePatch = resourcePatch(
             "android:colorBackgroundFloating",
             "android:windowBackground",
             "android:colorSurface",
-            "android:colorPrimarySurface",
+            "colorPrimarySurface",
         )
         if (blackenStatusBar == true) baseTargets.add("android:statusBarColor")
         if (blackenNavigationBar == true) baseTargets.add("android:navigationBarColor")
@@ -217,7 +217,7 @@ val amoledThemePatch = resourcePatch(
                             }
                             // Auto-fix text contrast: ensure onSurface stays light on pure black
                             if (blackenSurfaces == true) {
-                                for (textAttr in listOf("colorOnSurface", "android:colorOnSurface")) {
+                                for (textAttr in listOf("colorOnSurface")) {
                                     if (!textAttr.startsWith("android:") && textAttr !in knownAppAttrs) {
                                         skippedAttrs.add(textAttr)
                                         continue

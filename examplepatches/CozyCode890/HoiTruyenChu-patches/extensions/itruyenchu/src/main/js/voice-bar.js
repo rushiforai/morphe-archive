@@ -1,8 +1,7 @@
 // java: app/hoitruyenchu/extension/itruyenchu/patches/media/VoiceBarScript.java
 (function () {
   var TAG = '[HTC-VoiceBar] ';
-  function log(m) { try { var s0 = globalThis.__htcS; if (s0 && s0.debug === false) return; console.log(TAG + m); } catch (e) {} }
-  function S(k, d) { try { var s0 = globalThis.__htcS; var v = s0 ? s0[k] : undefined; return v === undefined || v === null ? d : v; } catch (e) { return d; } }
+  var log = globalThis.__htcLog(TAG), S = globalThis.__htcGet;
   try {
     var g = typeof globalThis !== 'undefined' ? globalThis : this;
     if (typeof g.__r !== 'function') { log('no __r'); return; }
@@ -56,34 +55,6 @@
       return true;
     }
 
-    // Widget next / previous set to move lines: like tapping that line (stop, mark, play again).
-    function moveLines(delta) {
-      if (mounted <= 0 || typeof bar.play !== 'function') return false;
-      var s = V.getState();
-      var target = Math.max(0, (s.activeLine > 0 ? s.activeLine : 0) + delta);
-      log('move ' + delta + ' lines to ' + target);
-      if (target === s.activeLine) return true;
-      s.setActiveLine(target);
-      if (!bar.playing) return true;
-      bar.play();
-      var tries = 0;
-      var again = function () {
-        try {
-          if (!bar.playing && typeof bar.play === 'function') {
-            if (V.getState().activeLine !== target) V.getState().setActiveLine(target);
-            bar.play();
-            return;
-          }
-          if (++tries < 20) setTimeout(again, 100);
-        } catch (e) { log('move failed ' + e); }
-      };
-      setTimeout(again, 100);
-      return true;
-    }
-
-    // Used by the mini player while the reader is under another screen.
-    g.__htcBarCtl = { next: goNext, prev: goPrev };
-
     function onPrevPressed() {
       try { if (!goPrev()) log('no previous chapter'); } catch (e) { log('prev failed ' + e); }
     }
@@ -109,13 +80,6 @@
       log('voice bar hooked' + (icons ? '' : ' (no icons)'));
     }
 
-    function assign(src, extra) {
-      var out = {}, k;
-      for (k in src) out[k] = src[k];
-      for (k in extra) out[k] = extra[k];
-      return out;
-    }
-
     // Returns new props for the element, or null to keep them.
     function inspect(type, props) {
       if (type && typeof type === 'object' && type.type && typeof type.type === 'function'
@@ -132,7 +96,7 @@
         var ct = child && typeof child === 'object' ? child.type : null;
         if (ct) {
           if (ct === icons.SkipBack) {
-            if (typeof props.onPress !== 'function' && S('media.enabled', true)) return assign(props, { onPress: onPrevPressed });
+            if (typeof props.onPress !== 'function' && S('media.enabled', true)) return Object.assign({}, props, { onPress: onPrevPressed });
           } else if (ct === icons.SkipForward) {
             if (typeof props.onPress === 'function') bar.next = props.onPress;
           } else if (ct === icons.Play || ct === icons.Pause) {
@@ -183,10 +147,6 @@
       }
       if (cmd === 'next') return goNext();
       if (cmd === 'prev') return goPrev();
-      if (cmd.indexOf('line') === 0) {
-        var delta = parseInt(cmd.substring(4), 10);
-        return delta ? moveLines(delta) : false;
-      }
       return false;
     }
 
@@ -199,8 +159,6 @@
     }
 
     RN.DeviceEventEmitter.addListener('htcMediaCommand', function (msg) {
-      // The mini player reads (the reader is closed): it answers.
-      try { if (mounted <= 0 && typeof g.__htcPlayerActive === 'function' && g.__htcPlayerActive()) return; } catch (e) {}
       var s = String(msg);
       var i = s.indexOf('#');
       var cmd = i >= 0 ? s.substring(0, i) : s;

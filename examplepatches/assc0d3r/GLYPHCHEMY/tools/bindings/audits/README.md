@@ -304,3 +304,198 @@ Expect `resolved: 4`, `unresolved: 0`, the three-instruction forward on `Lagyn;-
 release, so a port starts from a shortlist instead of a fresh search. It re-derives every
 unresolved target by shape, reports the class hypotheses and successor classes it relied on, and
 `--emit-audit` writes the accepted proposals back in the format above so `BindingAudit` can re-check them.
+
+## Four 18.6.3-only patches on 18.8.0
+
+AMOLED dark keyboard, Web Clipboard, Custom Theme and the Zhuyin toggle worked on 18.6.3 and failed
+on 18.8.1. Each was re-derived against
+**18.8.1.1022711984-beta-arm64-v8a**, sha256
+`cfcfda213cc2d8b4ed88e6a13e2aa6f3bf78cf33771b90a217aa783f80c67f6e` (the 18.8.0 upload,
+`d1406caa270011aaea2a58bf828a3ffd94a58927a53688dc7bcd26e537c4d34b`, differs only in
+`classes.dex`), and each is proven by its own `INFO: Applied:` line.
+
+### AMOLED dark keyboard — `Lajeb;`
+
+18.6.3 built the Material palette in `Lrgr;`; 18.8 renamed it to `Lajeb;` and every shape survived:
+`<init>(Context;Z)` with fourteen registers, the is-light flag as `a:Z`, and one `int` field per
+`color_gm3_*` token. The four surfaces the patch blacks out are named by the tokens in
+`Lajeb;->a()Lajmv;`:
+
+```
+iget v1, v3, Lajeb;->P:I   const-string "color_gm3_surface_dim"
+iget v1, v3, Lajeb;->Q:I   const-string "color_gm3_surface_container"
+iget v1, v3, Lajeb;->R:I   const-string "color_gm3_surface_container_low"
+iget v1, v3, Lajeb;->S:I   const-string "color_gm3_surface_container_lowest"
+```
+
+The letters match 18.6.3 because the constructor feeds the same token table in the same order; the
+tokens, not the letters, are the evidence. Recorded in `GboardAmoledDarkTargets.kt`.
+
+### Web Clipboard — `Lafae;`
+
+Only the IME service class moved (`Lpbk;` → `Lafae;`); the rest of the stock contract holds on its
+`onCreate()V`: twelve registers, receiver in v11, and three catchall THROWs across six try blocks
+with three shared handlers. The proven-dead local moved from v9 to v10 — 18.8 reuses v9 for the
+tracing array length up to the monitor notification, so v10, whose last use is the
+`aput-object v1, v2, v10` that closes the tracing arguments, is the dead register the receiver save
+anchors to.
+
+`MethodDump` used to print only two registers of a three-register instruction, which hides exactly
+that anchor; it now prints all three.
+
+### Custom Theme — `Lvmj;`, `Lvmb;`, `Lvku;`, `Lajgb;`
+
+18.8 renames the theme-listing cluster while keeping the shapes:
+
+- plus handler `Lkbl;->f(Lkbf;Lkbo;I)V` → `Lvmj;->c(Lvmh;Lvmn;I)V`: `public final`, six registers,
+  and it is the enum method that builds the `ThemeBuilderActivity` intent and calls the presenter's
+  launcher with request code 101/102;
+- presenter `Lkbf;` → `Lvmb;`: `b:Landroid/content/Context;`, `t:Lvku;` (the launcher) and
+  `j(Landroid/content/Intent;)V` all resolve on it;
+- launcher `Lquw;->E(Intent;I;Bundle)V` → `Lvku;->b(Landroid/content/Intent;ILandroid/os/Bundle;)V`;
+- activity result `ThemeListingFragment;->W(II,Intent)V` → the same class's `X(II,Intent)V`;
+- validator `Lrhw;->h(File)Z` → `Lajgb;->h(Ljava/io/File;)Z`, on the archive reader that turns a
+  file into a theme (`e(Context,File)` → `Lajgb;`, `f(File,List)` → a colour map).
+
+Both register counts (6 and 5) carry over unchanged. The stock fingerprints are new:
+
+```
+Lvmj;->c(Lvmh;Lvmn;I)V                      4a43629ebfda38c5d74e14116833f177c261c890b3231a4f56192f87eb557739
+ThemeListingFragment;->X(II,Intent;)V       113d1137ff039d25b4e1a925a3513a8ef8fe7d588f45243c9a6317884e3b9324
+```
+
+They were reproduced independently with
+`StructuralFingerprint.java <apk> 'Lvmj;' c 'Lvmh;Lvmn;I' V`, which agrees with the value the patch
+reports when it is handed a wrong expected hash.
+
+### Zhuyin toggle — `Lagmb;`
+
+`BasicPopupView;->b(SoftKeyboardView;View;FF;ActionDef;[I;Z)` keeps its class, name and every
+parameter, and only renames the key-data type it returns: `Lpva;` → `Lagmb;`, the same class the 18.8
+SoftKey metadata table already calls a key data. The stock body also changes, so the accepted set
+gains `8de88d6378242fbcafbf522264798fceda0f9d64a95bbc6802da99d72bbe6f5f`.
+
+### Re-checking
+
+```bash
+JAVA="/c/Users/…/tools/jdk-21.0.13+9/bin/java"
+./tools/apply-patch.sh "<the 18.8.1 APK>" /tmp/out.apk "AMOLED dark keyboard"
+./tools/apply-patch.sh "<the 18.8.1 APK>" /tmp/out.apk "Web Clipboard"
+./tools/apply-patch.sh "<the 18.8.1 APK>" /tmp/out.apk "Custom Theme"
+./tools/apply-patch.sh "<the 18.8.1 APK>" /tmp/out.apk "Zhuyin Quick Traditional/Simplified Toggle"
+```
+
+Each prints `applied: <name>`; nothing was run on a device, so only resolution and smali placement
+are proven.
+## Twelve features still unported on 18.8.1
+
+Twelve features that do not apply on 18.8.1 are published with `name = null`, so the bundle does not
+offer them and selecting one cannot break a run. Each was run on its own with
+`./tools/apply-patch.sh` to record where its bindings stop. The binding below is the first one a
+patch reports; later bindings in the same patch may have moved too.
+
+| Feature | Failing binding, and what 18.8.1 offers instead |
+| --- | --- |
+| Add Gboard Signature Bypass | Wants exactly one `Lrzu;->a(Landroid/content/Context;Ljava/lang/String;)Z`. The dex has two of that shape, `Lakqp;->a` (static) and `Lancz;->a`, so the uniqueness check needs a discriminator before the target can be named. |
+| Clipboard Enhancements | `Lfnb;->call()Ljava/lang/Object;` - an anonymous `Callable`. 18.8.1 has 316 members with that exact shape, so the successor has to be found from a string or field reference rather than from the shape. |
+| Cursor trackpad mode | `Lqpn;->am(Ljava/lang/String;ZZ)Z`. Exactly one 18.8.1 method has that shape, `Lahws;->am`, but `Lqpn;` also backs the clipboard and cursor preference bindings in `GboardVersionBindings.kt`, so the rename has to be confirmed per binding instead of applied globally. |
+| Custom Symbols | `Lgva;->a(Landroid/view/inputmethod/EditorInfo;Z)Lwhe;`. No 18.8.1 method takes that shape and returns `Lwhe;`, so the owner and the key-data type both moved. |
+| Dictionaries & Predictions | `Lftj;->j(Ljava/util/Locale;Ljava/lang/String;)Lfui;` has no match, and neither does the `Lfui;` return type. |
+| Incognito Mode Toggle | `Lpbk;->onStartInput(Landroid/view/inputmethod/EditorInfo;Z)V`. The IME class is `Lafae;` in 18.8.1 and does carry `onStartInput`, `onStartInputView`, `onUpdateSelection(IIIIII)V` and `onWindowHidden()V`, so those three targets only need the new owner. Its other four - `Lesj;->I()Z`, `Lfok;->onPrimaryClipChanged()V`, `Luya;->aQ(Context;EditorInfo;Z)Z` and `Lsnd;->b(Leqh;ZZ)Lkql;` - have no match yet. |
+| Long-Press Editing Shortcuts | Applies on its own; `./tools/apply-patch.sh` prints `applied: Long-Press Editing Shortcuts`. It fails in a full run only while the eight ports that are still in progress are selected, so this is collateral damage rather than a broken binding. |
+| Simple Calculator | `Lpbk;->i:Lcom/google/android/libraries/inputmethod/inputview/InputView;`. The IME field `i` still exists but is typed `Laenz;`, and the patch refuses a host that does not inherit the frame layout type, so `Laenz;`'s superclass chain has to be confirmed before the type is swapped. |
+| Rounded Keyboard Panel | `Lrjv;->a:[F`. Many classes declare an `a:[F`, so the theme style-array holder has to be identified from its consumers first. |
+| Parakeet personal dictionary | Stops on a runtime check rather than a method target: `m()[B depends on the Lite recognizer`. |
+| Parakeet voice typing | Reaches the same check: `m()[B depends on the Lite recognizer`. |
+| Rambler contact names | `Expected one voice correction list import, found 0` - the import call it matches is not present in 18.8.1. |
+
+Re-check any of them with:
+
+```bash
+./tools/apply-patch.sh "<the 18.8.1 APK>" /tmp/out.apk "<name>"
+```
+
+The command fails unless the log shows `applied: <name>`, so a clean exit here means the patch
+resolved and placed its edits on 18.8.1. Nothing below the APK level was checked.
+## The eight features still in progress, measured against 18.8.1
+
+`ProposeRetarget` run over the generated 18.6.3 table
+(`shared/generated/GboardVersionBindings.kt`) with the 18.8.1 APK:
+
+```
+targets:  252, unresolved 233
+bands:    probable 7 (>=0.85), review 51 (0.60-0.85), weak 11 (<0.60), no candidate 164
+```
+
+That is the input the eight ports need: most of their members are in the "no candidate" band, so
+each feature is a re-derivation rather than a rename. The per-feature tables already exist
+(`GboardOcrPatchTargets`, `GboardSplitKeyboardTargets`, `GboardEditingAccessPointsTargets`,
+`GboardLanguageModelTargets`, `GboardAccessPointContributionsTargets`, …); what is missing is their
+18.8 values, not the wiring.
+
+### Class names that survived into a different class
+
+The tool lists the descriptors that still exist but declare none of the members the bindings expect,
+which is what makes several bindings fail at once:
+
+```
+Lwim;  Lmmm;  Lmpb;  Lpbk;  Lfob;  Lfof;  Lfnz;  Lfnb;
+Lfnc;  Lfna;  Lju;   Lqpn;  Lcei;  Ljci;   Lgve;  Lgle;
+Lgoc;  Lpjp;
+```
+
+`Lpbk;` is the one to watch: it was the 18.6.3 IME service and carried 19 of the bindings, and in
+18.8.1 the name belongs to an unrelated class. Every lifecycle target written against it fails
+together.
+
+### Where each of the eight stops
+
+| Feature | First failure, with the tool's hint |
+| --- | --- |
+| AI Writing Tools | `Lgzz;->a(Lhai;)Lmcv;` - not in the table's projection, so the tool has no candidate for it. |
+| Advanced Voice Typing | `Lsmi;->a()Z` - "method exists as `(Ljava/lang/Object;)Lavvx;`", i.e. the name survived on the same class with a different prototype. |
+| Enable OCR / Scan Text | `Laaby;->b()Ljava/lang/String;` - no method of that name left in the class; the only same-class candidates are arity matches at 0.57, which are not evidence. |
+| Enable split keyboard | `Lsze;->d:Ljava/lang/Object;` - no such field; the other seven `split*` bindings (`splitEligibility`, `splitModeAttach`, `splitModeCurrent`, `splitModeManual`, `splitModeReload`, `splitModeRestore`, `splitState`) are all "no method of that name in the class", so the whole `Lpks;` mode chain moved. |
+| Floating Web Search | `Lmob;->m(Context;Lnbt;Lnru;Lwim;Lwim;)Lmob;` - the access-point order factory is gone, along with `Lwim;`, `Lmmm;` and `Lmpb;`. |
+| Toolbar Editing Buttons | `Could not find class: Ljava/lang/Object;` - not a missing member. `GboardEditingAccessPointsTargets.validate` climbs superclasses until `InputMethodService`, and with `Lpbk;` no longer being the IME it climbs out of the dex and asks for `java/lang/Object`. The walk needs a terminal case before this patch can report its real target. |
+| iOS QWERTY layout | `GboardKeyboardDefCacheKeyFingerprint` does not match, so the cache-refresh dependency fails and both layout patches with it. This one is a fingerprint, not a table. |
+| iOS flick layout | Same fingerprint, same dependency. |
+
+### What this does not establish
+
+Nothing below the APK was checked, and none of the eight applies yet: each still fails with its own
+`ERROR: Failed: <name>` on 18.8.1. Turning this table into an applied patch means taking one feature
+at a time, filling its target table from the review band and above, and proving it with
+`./tools/apply-patch.sh "<apk>" /tmp/out.apk "<name>"` printing `applied: <name>`.
+### The iOS layout resource-id table
+
+`tools/map_resource_ids.py` is the mapper that `gboard-ios-layouts/ids/*.txt` names. It reads each
+build's `resources.arsc` and pivots through the 18.6.3 table, so no 18.5.4 APK is needed and the
+table can be regenerated for any build:
+
+```
+18.5.4 id --(table)--> 18.6.3 id --(arsc)--> key --(arsc)--> id in the target build
+```
+
+It is checked against the table already in the tree: generating for the 18.6.3 build reproduces all
+88 lines exactly, and `--check` re-verifies a checked-in table against a build. An incomplete run
+writes nothing, because the lookup accepts every line it is given.
+
+Two keys are used, because no single one survives a release:
+
+| Key | Works for | Why |
+| --- | --- | --- |
+| entry name | nothing across releases | 18.6.3 names entries `id_0x7f0b0412` (the name *is* the id) and 18.8.1 names them `0_resource_name_obfuscated`; only 464 of 10,652 ids keep a real name, and none of the 88 is among them. |
+| `res/...` path value | layout, xml, drawable, raw, … | a file-backed entry's value is its path, and 8,832 of 8,876 such paths are identical in both builds. |
+
+Against 18.8.1 the mapper resolves **21 of 88** lines this way. The remaining **67** are 40 `id`,
+24 `style` and 3 `attr` entries, and none of them can be keyed by name or value: an `id` carries no
+value at all, a `style` is a map whose bytes change between builds, and an `attr` likewise.
+
+So a complete 18.8.1 table needs a third pass that the tool does not have: match the layouts that
+*do* resolve by path, parse their binary XML, and align the ids and styles they reference. That is a
+reference-graph matcher, not a table lookup, and it is the next piece of work for these two patches.
+
+One further thing to decide before that table is worth generating: `GboardLayoutResourceIds.ref()`
+turns an id into `@type/name`, and on 18.8.1 those names are the obfuscation sentinel. Emitting a raw
+id instead (`@0x7f0e0abc`, which aapt2 accepts) would stop the patch depending on names at all.

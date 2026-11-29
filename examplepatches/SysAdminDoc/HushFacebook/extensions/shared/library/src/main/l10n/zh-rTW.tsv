@@ -2752,6 +2752,8 @@ Couldn't open Block for this person.	無法為這個人開啟封鎖。
 this person	這個人
 Most viewed on profile Reels	個人檔案 Reels 依觀看次數排序
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	個人檔案的 Reels 分頁會先列出觀看次數最多的 Reels，而不是最新的。關閉時維持 Facebook 的順序。只會排序分頁已載入的 Reels，沒有觀看次數的 Reels 會排在其餘之後。
+Sort buttons on profile Reels	個人檔案 Reels 排序按鈕
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	個人檔案的 Reels 分頁上方會出現 Facebook 內建的最新、熱門和最舊按鈕，可以直接在那裡改順序。Facebook 會為這個個人檔案的所有 Reels 排序，不只是已載入的。
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	此建置版本未包含，所以深色模式仍是 Facebook 的深灰色。Morphe Manager 預設不會選取。請在 Manager 開啟專家模式，選取 %1$s 修補項目並重新修補。
 Cast button on reels	Reels 上的投放按鈕
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	在 Reels 的「下載」按鈕下方加入投放按鈕。它會把 Reel 交給你已安裝的投放應用程式（例如 Web Video Caster），由它傳送到電視。
@@ -2857,7 +2859,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	隱藏回覆列
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	移除別人限時動態底部的那一列，連同轉發按鈕、傳送訊息框和快速心情回應。從你開啟的下一則限時動態開始生效。
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	移除別人限時動態底部的那一列，連同轉發按鈕、傳送訊息框和快速心情回應。向上滑動也不會再開啟回覆面板。從你開啟的下一則限時動態開始生效。
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	隱藏「接下來」卡片
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	立即開始播放接下來的限時動態，不再顯示在第一則上倒數的「接下來」卡片。下次開啟限時動態時生效。
@@ -3292,3 +3294,42 @@ The icon Morphe drew when you patched. Another pick shows once you leave Faceboo
 Pick the app icon	選擇應用程式圖示
 Hide stories from people	隱藏個人的限時動態
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	限時動態橫幅只顯示你追蹤的粉絲專頁的限時動態，不含個人的限時動態。你自己的限時動態會保留。從 Facebook 下次載入橫幅起生效。
+Times on the story seek bar	限時動態進度列上的時間
+With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.	開啟「限時動態上的進度列」後，已播放時間和限時動態長度會顯示在進度列右端，例如 0:03 / 0:15.
+Hide posts older than	隱藏發布超過指定時間的貼文
+12 hours	12 小時
+1 week	1 週
+Posts stay however old they are.	無論發布多久，都會保留貼文。
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	依每則貼文的發布時間，隱藏發布超過 %1$s 的貼文。廣告會保留。
+The feed won't hide posts for how old they are.	動態消息不會依發布時間隱藏貼文。
+The feed will hide posts older than %1$s.	動態消息將隱藏發布超過 %1$s 的貼文。
+Open the full post menu	開啟完整的貼文選單
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	貼文的三點選單在第一次點按時就顯示所有項目，不必多走一步才能看到其餘項目。
+Ask before adding or following from a profile	從個人檔案加朋友或追蹤前先詢問
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	點按個人檔案或粉絲專頁頂端的「加朋友」「追蹤」或「讚」會先詢問，只有點「繼續」才會執行。
+Send a friend request?	要送出交友邀請嗎？
+Like or unlike this Page?	要對這個粉絲專頁按讚還是收回讚？
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	在個人檔案選單中隱藏 Meta Verified
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	從你自己個人檔案的三個點選單中移除 Meta Verified 的推廣「顯示你的個人檔案已驗證」。
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	在個人檔案選單中隱藏專業模式
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	從你自己個人檔案的三個點選單中移除「開啟專業模式」。「關閉專業模式」會保留。
+Search inside profiles and Pages	在個人檔案和粉絲專頁內搜尋
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	個人檔案或粉絲專頁頂端的搜尋按鈕只會在該頁面內搜尋，不用捲動就能找到較早的貼文。
+Plain emoji in comments	留言中使用一般表情符號
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	留言框的貼圖按鈕會開啟一般表情符號，而不是 Facebook 的貼圖。點一下就會把表情符號輸入到你的留言裡，在你點傳送之前不會送出任何內容。
+Hide stickers in comments	隱藏留言中的貼圖
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	留言框不再顯示貼圖和虛擬分身按鈕，GIF 按鈕開啟的面板裡也沒有貼圖，誤點不會送出貼圖。開啟「留言中使用一般表情符號」後，貼圖按鈕會保留並開啟表情符號。
+Facebook was closed. Import the file again.	Facebook 已關閉。請重新匯入檔案。
+Hide suggested groups in Discover	隱藏「探索」中的推薦社團
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	讓社團分頁的「探索」頁面保持空白，就不會誤點推薦社團。
+No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	此分頁和選單頂端你名字旁的箭頭上不顯示圓點或數字。開啟選單時仍會顯示新內容。
+Hide Message on profiles	隱藏個人檔案上的訊息
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	從個人檔案和粉絲專頁頂端移除訊息按鈕，包括傳送訊息。從下次開啟個人檔案起生效。
+Hide Add friend on profiles	隱藏個人檔案上的加朋友
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	從可以傳送交友邀請的對象的個人檔案頂端移除加朋友。朋友、已送出邀請和回覆保留。從下次開啟個人檔案起生效。
+Hide Follow on profiles and Pages	隱藏個人檔案和粉絲專頁上的追蹤
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	從個人檔案和粉絲專頁頂端移除追蹤按鈕，包括追蹤中。粉絲專頁的讚保留。從下次開啟個人檔案起生效。

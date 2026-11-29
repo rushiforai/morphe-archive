@@ -23,6 +23,7 @@ import app.nyandex.patches.yandexmusic.misc.telemetry.disableTelemetryPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -71,16 +72,15 @@ class YandexMusicSignatureSpoofTest {
         assertTrue(output.isFile && output.length() > 0, "Patched APK was not written")
         val dexFiles = loadDexFiles(output)
 
-        // RelayService's certificate allow-list. The class is Lb14; in 2026.11.1 and
-        // y74; in 2026.11.2, so locate the policy method by its signature and patched call.
+        // RelayService's certificate allow-list. R8 renames its class and method between builds,
+        // so locate the policy method by its signature and patched call.
         val relayParameterTypes =
             "Landroid/content/pm/PackageManager;ILjava/util/List;"
         val relayMethod = dexFiles.asSequence()
             .flatMap { it.classes.asSequence() }
             .flatMap { classDef -> classDef.methods.asSequence() }
             .firstOrNull { method ->
-                method.name == "g" &&
-                    method.parameterTypes.joinToString("") == relayParameterTypes &&
+                method.parameterTypes.joinToString("") == relayParameterTypes &&
                     method.implementation?.instructions?.any { instruction ->
                         val reference =
                             (instruction as? ReferenceInstruction)?.reference as? MethodReference
@@ -116,7 +116,7 @@ class YandexMusicSignatureSpoofTest {
             ?: spoofClass.methods.first { it.name == "<clinit>" }.let { clinit ->
                 clinit.implementation!!.instructions.mapNotNull { instruction ->
                     val reference = (instruction as? ReferenceInstruction)?.reference
-                    (reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string
+                    (reference as? StringReference)?.string
                 }.firstOrNull { it == "ru.yandex.music" }
             }
         assertEquals("ru.yandex.music", packageName, "SignatureSpoof package name was not set")
@@ -126,7 +126,7 @@ class YandexMusicSignatureSpoofTest {
             ?: spoofClass.methods.first { it.name == "<clinit>" }.let { clinit ->
                 clinit.implementation!!.instructions.mapNotNull { instruction ->
                     val reference = (instruction as? ReferenceInstruction)?.reference
-                    (reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string
+                    (reference as? StringReference)?.string
                 }.firstOrNull { it.length > 500 }
             }
         assertTrue(

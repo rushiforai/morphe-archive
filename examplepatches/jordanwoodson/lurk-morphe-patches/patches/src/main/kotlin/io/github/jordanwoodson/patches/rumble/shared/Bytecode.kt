@@ -8,6 +8,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
+import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.compose.AppCode
 import io.github.jordanwoodson.patches.shared.compose.ComposableFingerprint
 import io.github.jordanwoodson.patches.shared.compose.enumConstant
@@ -16,6 +17,7 @@ import io.github.jordanwoodson.patches.shared.compose.kotlinObject
 import io.github.jordanwoodson.patches.shared.compose.single
 import io.github.jordanwoodson.patches.shared.compose.singleMethod
 import io.github.jordanwoodson.patches.shared.compose.unitReference
+import io.github.jordanwoodson.patches.shared.matchKey
 
 // Rumble's side of patches/shared/compose: the app-agnostic lookups with Rumble's name and target version in
 // their error messages. See that package for how each finds code without obfuscated names.
@@ -23,9 +25,14 @@ import io.github.jordanwoodson.patches.shared.compose.unitReference
 /** Rumble, for the shared lookups' error messages. */
 internal val RUMBLE = AppCode(COMPATIBILITY_RUMBLE)
 
-/** The one match of this fingerprint, or a PatchException naming [what]. */
+/**
+ * The one match of this fingerprint, or a PatchException naming [what]. The match is recorded as the locator
+ * `rumble.match.<fingerprint>` (see matchKey in patches/shared/Locators.kt), so probes find the obfuscated
+ * method in the patched APK.
+ */
 context(context: BytecodePatchContext)
-internal fun Fingerprint.single(what: String): Match = single(RUMBLE, what)
+internal fun Fingerprint.single(what: String): Match =
+    single(RUMBLE, what).also { Locators.record(matchKey("rumble", what), it.originalMethod) }
 
 /** A Rumble composable, found by its Compose trace label ("com.rumble.battles.….Name (File.kt:line)"). */
 internal fun composableFingerprint(qualifiedName: String) = ComposableFingerprint(qualifiedName)

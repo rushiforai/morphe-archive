@@ -18,6 +18,9 @@ instructions fail the run. Covered, when the APK has them:
   buffer, for each choice.
 - Hide mature-content warning: the preferences selector state => state.isOver18 returns true when on, the stored
   value when off.
+- Hide chat highlights' Hide leaderboard: LeaderboardRow, run with its store, queries and jsx as doubles, returns null
+  at entry and calls none of its hooks when on; when off Kick's own code draws the row for a channel with gifts, and
+  nothing when Kick's own Show leaderboard preference is off, gifts are off or the channel is still loading.
 - Lurk in account menu: AccountScreen's developer settings row, run from its role check for an account without
   staff roles, is drawn when on as an AccountMenuItem labelled "Lurk" whose href is Lurk's link, one expo-router
   hands to Linking.openURL; when off nothing is drawn, as in stock.
@@ -119,6 +122,12 @@ class Bundle:
         self.reader.file_buffer = BytesIO(data)
         return {i.original_pos: i for i in parse_hbc_bytecode(header, self.reader)}
 
+    def closure(self, header, data, environment):
+        """A function value for CreateClosure: called as (this, *arguments), it runs [header] and returns its result."""
+        def call(this, *arguments):
+            return returns(self, header, data, environments=(environment,), params=arguments)
+        return call
+
     def literal(self, value):
         if value == "undefined":
             return UNDEFINED
@@ -174,6 +183,8 @@ class Bundle:
                 array[a[2]] = r[a[1]]
             elif op == "Mov":
                 r[a[0]] = r[a[1]]
+            elif op == "CreateClosure":
+                r[a[0]] = self.closure(self.reader.function_headers[a[2]], data, r[a[1]])
             elif op in ("JmpTrue", "JmpTrueLong", "JmpFalse", "JmpFalseLong"):
                 truth = r[a[1]] is not UNDEFINED and bool(r[a[1]])
                 if truth == op.startswith("JmpTrue"):
@@ -348,6 +359,54 @@ def mature(bundle):
         check(returns(bundle, header, on, params=(state,)) is True, f"on: the selector returns true over a stored {stored}")
 
 
+def leaderboard(bundle):
+    """Hide leaderboard: LeaderboardRow renders nothing, as with Kick's own Show leaderboard preference off."""
+    key = "hide_leaderboard"
+    header = bundle.named("LeaderboardRow")
+    on, off = bundle.state({key: "true"}), bundle.state({key: "false"})
+    check(off == bundle.state({}) and bundle.code(header, off)[0].inst.name == "GetParentEnvironment",
+          f"{key}: LeaderboardRow is Kick's own code when off")
+
+    class Modules(dict):
+        """LeaderboardRow's environment: every slot is one module with all its imports (a slot it uses as a component too)."""
+        def __getitem__(self, slot):
+            return self
+
+        def get(self, name, default=None):
+            return dict.get(self, name, default)
+
+    def render(data, shown=True, gifting=True, loading=False):
+        """LeaderboardRow({channelSlug}) with its imports as doubles: what it returned and the hooks it called."""
+        called = []
+
+        def hook(name, result):
+            def call(this, *arguments):
+                called.append(name)
+                return result(*arguments)
+            return call
+
+        modules = Modules({
+            # Zustand's hook runs the selector the row passes, Kick's own `state => state.showLeaderboard`.
+            "usePreferencesStore": hook("usePreferencesStore", lambda selector: selector(None, {"showLeaderboard": shown})),
+            "ChannelQueries": {"info": lambda this, slug: ("ChannelQueries.info", slug)},
+            "useQuery": hook("useQuery", lambda query: {"isLoading": loading}),
+            "useHasChannelGiftsEnabled": hook("useHasChannelGiftsEnabled", lambda props: {"isGiftingEnabled": gifting}),
+            "jsx": lambda this, kind, props: ("element", kind, props),
+        })
+        return returns(bundle, header, data, environments=(modules,), params=({"channelSlug": "lurk"},)), called
+
+    hooks = ["usePreferencesStore", "useQuery", "useHasChannelGiftsEnabled"]
+    element, called = render(off)
+    check(isinstance(element, tuple) and element[0] == "element" and element[2] == {"channelSlug": "lurk"} and
+          called == hooks, f"{key} off: a channel with gifts gets Kick's leaderboard row")
+    for what, state in (("Kick's Show leaderboard preference off", {"shown": False}),
+                        ("gifts off", {"gifting": False}), ("the channel still loading", {"loading": True})):
+        element, called = render(off, **state)
+        check(element is None and called == hooks, f"{key} off: no row with {what}, as in stock")
+    for state in ({}, {"shown": False}, {"gifting": False}, {"loading": True}):
+        check(render(on, **state) == (None, []), f"{key} on: no row and no hook runs ({state or 'gifts on'})")
+
+
 def lurk_menu(bundle):
     """Lurk in account menu: the developer settings row of AccountScreen, from its role check to the element."""
     key = "lurk_menu_entry"
@@ -452,6 +511,9 @@ def main():
     if "hide_mature_warning" in keys:
         mature(bundle)
         covered.append("Hide mature-content warning")
+    if "hide_leaderboard" in keys:
+        leaderboard(bundle)
+        covered.append("Hide leaderboard")
     if "lurk_menu_entry" in keys:
         lurk_menu(bundle)
         covered.append("Lurk in account menu")

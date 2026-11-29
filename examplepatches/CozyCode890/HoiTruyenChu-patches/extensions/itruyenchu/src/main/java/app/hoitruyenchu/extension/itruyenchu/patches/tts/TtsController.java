@@ -1,11 +1,7 @@
 package app.hoitruyenchu.extension.itruyenchu.patches.tts;
 
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.media.AudioManager;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -23,7 +19,6 @@ import java.lang.ref.WeakReference;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -104,6 +99,15 @@ public final class TtsController {
         long startedAt;
         /** Position the line was stopped at (before the "start from" setting), -1 none. */
         int parkedAt = -1;
+        /** Number of the current send to the engine: parts of older sends are ignored. */
+        int sendSerial;
+        /** Highest part of the current send (its onDone is the line's onDone). */
+        int lastPart;
+        /** The line as prepared for the engine (pieces between ellipses, index maps). */
+        SpeechText.Prepared prepared;
+        /** Piece being spoken (-1 none) and since when (estimate when the engine reports no words). */
+        int piece = -1;
+        long pieceStartedAt;
 
         Utterance(String id, String text, String language, Float pitch, Float rate, String voice) {
             this.id = id;
@@ -117,10 +121,6 @@ public final class TtsController {
 
     /** Utterances requested by JS that have not finished yet, in request order. */
     private static final LinkedHashMap<String, Utterance> pending = new LinkedHashMap<>();
-    /** Utterances stopped by us (call interruption) whose onStop must not reach JS. */
-    private static final Set<String> suppressStop = new HashSet<>();
-    /** Utterances stopped by us after a speed change and already sent again: drop the old one's onStop/onError. */
-    private static final Set<String> respoken = new HashSet<>();
 
     // Engine settings already applied to the current engine instance.
     private static Float appliedPitch;
@@ -166,7 +166,6 @@ public final class TtsController {
     /** Engine package the current engine was created with ("" = system default). */
     private static String engineInUse = "";
     private static boolean settingsListening;
-    private static boolean noisyRegistered;
 
     private TtsController() {
     }
@@ -175,7 +174,7 @@ public final class TtsController {
     // Resume from the exact word
     //
     // The engine reports the word it is saying (onRangeStart). When a line is stopped in the middle
-    // (pause button, media controls, call, headphones, sleep timer, speed change) the position is
+    // (pause button, media controls, call, speed change) the position is
     // kept: lines kept in "pending" are sent again from that word, and for a stop by the app
     // (Speech.stop(), the line is dropped) the position is remembered per line text, also across
     // restarts (SharedPreferences htc_word_points). The next time that line is the first one spoken
@@ -193,7 +192,7 @@ public final class TtsController {
     private static final HashMap<String, long[]> hints = new HashMap<>();
     /** Characters per second at speed 1 (measured on finished lines). */
     private static float charsPerSecond = 14f;
-    private static final String WORD_EVENT = "htcWord";
+    private static final String SPEED_EVENT = "htcReadSpeed";
     private static boolean rangeEventsSeen;
 
     private static boolean wordEnabled() {
@@ -296,6 +295,108 @@ public final class TtsController {
         }, 2_000);
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // A line is spoken in pieces (SpeechText: "~" and "..." made speakable), with a silence where
+    // an ellipsis was. Engine ids: <app id> PART <send> PART <part>; even parts are pieces (part / 2),
+    // odd parts silences. The app sees one utterance: started by part 0, done by the last part.
+
+    private static final char PART = '\u0001';
+    private static final Pattern ENDS_WITH_ELLIPSIS = Pattern.compile(
+            "(?:\u2026|\\.[ \\t\u00A0]*\\.)[\\s\"'\u201D\u2019)\\]]*$");
+    /** App ids whose onStop was already forwarded (a stopped line gets one per part). */
+    private static final LinkedHashMap<String, Boolean> stopForwarded = new LinkedHashMap<String, Boolean>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+            return size() > 64;
+        }
+    };
+
+    private static String partId(Utterance u, int part) {
+        return u.id + PART + u.sendSerial + PART + part;
+    }
+
+    private static final class PartRef {
+        final String base;
+        final Utterance u;
+        final int part;
+        /** The part belongs to the current send of a line still pending. */
+        final boolean current;
+
+        PartRef(String base, Utterance u, int part, boolean current) {
+            this.base = base;
+            this.u = u;
+            this.part = part;
+            this.current = current;
+        }
+
+        boolean last() {
+            return current && part == u.lastPart;
+        }
+    }
+
+    private static PartRef resolveLocked(String id) {
+        int a = id == null ? -1 : id.indexOf(PART);
+        if (a < 0) {
+            Utterance u = id == null ? null : pending.get(id);
+            return new PartRef(id, u, u != null ? u.lastPart : 0, u != null);
+        }
+        String base = id.substring(0, a);
+        int b = id.indexOf(PART, a + 1);
+        int serial = -1, part = 0;
+        try {
+            serial = Integer.parseInt(id.substring(a + 1, b));
+            part = Integer.parseInt(id.substring(b + 1));
+        } catch (Throwable ignored) {
+        }
+        Utterance u = pending.get(base);
+        return new PartRef(base, u, part, u != null && u.sendSerial == serial);
+    }
+
+    private static int ellipsisPauseMs() {
+        return Math.max(0, Math.min(2_000, HtcSettings.integer(HtcSettings.TTS_ELLIPSIS_PAUSE)));
+    }
+
+    /** Sends the line (from u.offset) as pieces and silences. @return the engine's result. */
+    private static int speakPartsLocked(Utterance u) {
+        u.sendSerial++;
+        int from = u.offset > 0 && u.offset < u.text.length() ? u.offset : 0;
+        SpeechText.Prepared prepared;
+        try {
+            prepared = SpeechText.prepare(u.text, from);
+        } catch (Throwable t) {
+            Log.w(TAG, "could not prepare the line, speaking it as is", t);
+            prepared = null;
+        }
+        u.prepared = prepared;
+        u.piece = -1;
+        if (prepared == null) {
+            u.lastPart = 0;
+            return tts.speak(from > 0 ? u.text.substring(from) : u.text, TextToSpeech.QUEUE_ADD, null, partId(u, 0));
+        }
+        int pause = ellipsisPauseMs();
+        int n = prepared.pieces.size();
+        if (n == 0) {
+            // Nothing to say (only "..." and quotes): a silence.
+            u.lastPart = 0;
+            return tts.playSilentUtterance(Math.max(pause, 200), TextToSpeech.QUEUE_ADD, partId(u, 0));
+        }
+        boolean endPause = pause > 0 && ENDS_WITH_ELLIPSIS.matcher(u.text).find();
+        if (n > 1 || endPause || !prepared.pieces.get(0).equals(u.text.substring(from).trim())) {
+            Log.i(TAG, "line spoken as " + n + " piece(s)" + (endPause ? " + pause at the end" : "")
+                    + ": " + prepared.pieces);
+        }
+        int result = TextToSpeech.SUCCESS;
+        for (int k = 0; k < n && result == TextToSpeech.SUCCESS; k++) {
+            u.lastPart = 2 * k;
+            result = tts.speak(prepared.pieces.get(k), TextToSpeech.QUEUE_ADD, null, partId(u, 2 * k));
+            if (result == TextToSpeech.SUCCESS && pause > 0 && (k < n - 1 || endPause)) {
+                u.lastPart = 2 * k + 1;
+                result = tts.playSilentUtterance(pause, TextToSpeech.QUEUE_ADD, partId(u, 2 * k + 1));
+            }
+        }
+        return result;
+    }
+
     private static boolean isWordChar(char c) {
         return !Character.isWhitespace(c);
     }
@@ -343,15 +444,24 @@ public final class TtsController {
         return Math.max(0, p);
     }
 
+    /** Speech rate of the current engine (1 before one is set). */
+    private static float rateLocked() {
+        return appliedRate != null ? appliedRate : 1f;
+    }
+
     /** Index in u.text the engine has reached. */
     private static int progressOfLocked(Utterance u) {
         if (!u.sent) return u.parkedAt >= 0 ? u.parkedAt : u.offset;
         if (u.progress >= 0) return u.progress;
+        if (u.prepared != null && u.piece >= 0 && u.piece < u.prepared.pieces.size() && u.pieceStartedAt > 0) {
+            int[] map = u.prepared.starts.get(u.piece);
+            int chars = Math.round((SystemClock.elapsedRealtime() - u.pieceStartedAt) / 1000f * charsPerSecond * rateLocked());
+            return map.length == 0 ? u.offset : map[Math.max(0, Math.min(map.length - 1, chars - 2))];
+        }
         if (u.startedAt <= 0) return u.offset;
         // No word events from this engine: estimate from the time spoken.
-        float rate = appliedRate != null ? appliedRate : 1f;
         long ms = SystemClock.elapsedRealtime() - u.startedAt;
-        int chars = Math.round(ms / 1000f * charsPerSecond * rate);
+        int chars = Math.round(ms / 1000f * charsPerSecond * rateLocked());
         return Math.min(u.text.length(), u.offset + Math.max(0, chars - 2));
     }
 
@@ -365,19 +475,39 @@ public final class TtsController {
         } else {
             int at = progressOfLocked(u);
             u.parkedAt = at;
-            u.offset = resumeFrom(u.text, at, appliedRate != null ? appliedRate : 1f, exactWord);
+            u.offset = resumeFrom(u.text, at, rateLocked(), exactWord);
         }
         u.progress = -1;
         u.startedAt = 0;
+        u.piece = -1;
+        // The parts already queued belong to the stopped send: their callbacks are ignored.
+        u.sendSerial++;
     }
 
-    private static void emitWord(final Utterance u, final int start, final int end) {
-        if (u == null || "off".equals(HtcSettings.string(HtcSettings.WORD_KARAOKE))
-                || !HtcSettings.bool(HtcSettings.WORD_ENABLED)) return;
+    /** Parks every line sent to the engine (the stopped parts are ignored: older send); true if there was one. */
+    private static boolean parkSentLocked(boolean exactWord) {
+        boolean any = false;
+        for (Utterance u : pending.values()) {
+            if (u.sent) {
+                parkLocked(u, exactWord);
+                any = true;
+            }
+            u.sent = false;
+        }
+        return any;
+    }
+
+    private static void stopEngineLocked() {
         try {
-            JSONObject o = new JSONObject().put("s", start).put("e", end).put("k", lineKey(u.text))
-                    .put("c", (double) charsPerSecond);
-            JsBridge.emit(WORD_EVENT, o.toString());
+            if (tts != null) tts.stop();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Reading speed measured on finished lines, for the time left shown by the speed menu. */
+    private static void emitSpeed() {
+        try {
+            JsBridge.emit(SPEED_EVENT, new JSONObject().put("c", (double) charsPerSecond).toString());
         } catch (Throwable ignored) {
         }
     }
@@ -399,10 +529,6 @@ public final class TtsController {
         return enabled() ? HtcSettings.string(HtcSettings.TTS_CALL) : "none";
     }
 
-    private static boolean applySpeedNow() {
-        return HtcSettings.on(HtcSettings.TTS_ENABLED, HtcSettings.TTS_APPLY_SPEED);
-    }
-
     private static String chosenEngine() {
         return enabled() ? HtcSettings.string(HtcSettings.TTS_ENGINE) : "";
     }
@@ -422,48 +548,6 @@ public final class TtsController {
                 }
             }
         });
-    }
-
-    /** Headphones unplugged / Bluetooth audio disconnected: pause like the app's pause button. */
-    private static void registerNoisyLocked() {
-        if (noisyRegistered || appContext == null) return;
-        noisyRegistered = true;
-        try {
-            BroadcastReceiver receiver = new BroadcastReceiver() {
-                @Override
-                public void onReceive(Context context, Intent intent) {
-                    if (!AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) return;
-                    if (!HtcSettings.on(HtcSettings.TTS_ENABLED, HtcSettings.TTS_NOISY) || !isReading()) return;
-                    Log.i(TAG, "headphones / Bluetooth disconnected, pausing");
-                    requestPause();
-                }
-            };
-            IntentFilter filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
-            if (Build.VERSION.SDK_INT >= 33) {
-                appContext.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
-            } else {
-                appContext.registerReceiver(receiver, filter);
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "could not watch headphones", t);
-        }
-    }
-
-    /**
-     * Pauses the reading the way the app's pause button does: the engine stops at once (the line is
-     * kept), and the scripts are asked to press the voice bar's pause button so the app shows it.
-     */
-    public static void requestPause() {
-        pauseByUser();
-        try {
-            JSONObject command = new JSONObject().put("cmd", "pause").put("id", SystemClock.elapsedRealtime());
-            JsBridge.emit(JsBridge.EVENT_COMMAND, command.toString());
-        } catch (Throwable ignored) {
-        }
-    }
-
-    static boolean isEndOfChapter(String text) {
-        return END_OF_CHAPTER.equals(text);
     }
 
     /** "Chương 12: Tên chương", the first line of a chapter text. */
@@ -502,7 +586,6 @@ public final class TtsController {
             }
             if (listener != null) appListener = listener;
             listenToSettingsLocked();
-            registerNoisyLocked();
             if (tts == null) createLocked("first use");
             return tts;
         }
@@ -533,13 +616,6 @@ public final class TtsController {
             // changes chapter, so a stop in between does not count).
             boolean continuous = !userPaused && lastDoneAt > 0
                     && SystemClock.elapsedRealtime() - lastDoneAt < CONTINUOUS_MS;
-            if (HtcPatches.backgroundReading() && SleepTimer.shouldStop(continuous)) {
-                // Sleep timer over: keep the line, stop here and let the app show "paused".
-                spokeSinceStop = true;
-                pending.put(id, new Utterance(id, text, language, pitch, rate, voice));
-                stopForSleepLocked();
-                return;
-            }
             spokeSinceStop = true;
             if (userPaused) {
                 // Play pressed in the app (e.g. a voice bar mounted again, showing "play") while the
@@ -548,8 +624,6 @@ public final class TtsController {
                 Log.i(TAG, "new reading while paused from the media controls, dropping " + pending.size() + " kept line(s)");
                 userPaused = false;
                 pending.clear();
-                suppressStop.clear();
-                respoken.clear();
             }
             Utterance u = new Utterance(id, text, language, pitch, rate, voice);
             u.offset = startOffsetLocked(text, continuous);
@@ -584,23 +658,9 @@ public final class TtsController {
         if (chained || !wordEnabled()) return 0;
         long[] point = pointsLocked().get(key);
         if (point == null) return 0;
-        int from = resumeFrom(text, (int) point[0], appliedRate != null ? appliedRate : 1f, false);
+        int from = resumeFrom(text, (int) point[0], rateLocked(), false);
         if (from > 0) Log.i(TAG, "going on from character " + from + " of the line (stopped at " + point[0] + ")");
         return from;
-    }
-
-    /** Sleep timer over before a new line: the line stays queued, the app is asked to show "paused". */
-    private static void stopForSleepLocked() {
-        userPaused = true;
-        final long id = SystemClock.elapsedRealtime();
-        main.post(() -> {
-            notifyMedia();
-            try {
-                JSONObject command = new JSONObject().put("cmd", "pause").put("id", id).put("sleep", true);
-                JsBridge.emit(JsBridge.EVENT_COMMAND, command.toString());
-            } catch (Throwable ignored) {
-            }
-        });
     }
 
     /** Replaces textToSpeech.stop() called by JS Speech.stop(). */
@@ -618,8 +678,6 @@ public final class TtsController {
                 }
             }
             pending.clear();
-            suppressStop.clear();
-            respoken.clear();
             interrupted = false;
             userPaused = false;
             normalModeTicks = 0;
@@ -670,22 +728,11 @@ public final class TtsController {
             chosenRate = rate;
             if (previous == null || previous == rate) return;
             Log.i(TAG, "speed changed to " + rate);
-            if (!applySpeedNow()) return; // used from the next play, like the original app
+            if (!enabled()) return; // used from the next play, like the original app
             if (tts == null || !ready || blockedLocked()) return;
             // Speak the current line again at the new speed (the engine cannot change it mid-line).
-            boolean restart = false;
-            for (Utterance u : pending.values()) {
-                if (!u.sent) continue;
-                respoken.add(u.id);
-                parkLocked(u, true);
-                u.sent = false;
-                restart = true;
-            }
-            if (!restart) return;
-            try {
-                tts.stop();
-            } catch (Throwable ignored) {
-            }
+            if (!parkSentLocked(true)) return;
+            stopEngineLocked();
             flushLocked();
         }
     }
@@ -734,8 +781,6 @@ public final class TtsController {
                 initializing = false;
             }
             pending.clear();
-            suppressStop.clear();
-            respoken.clear();
             interrupted = false;
             userPaused = false;
         }
@@ -829,12 +874,7 @@ public final class TtsController {
         appliedLocale = null;
         appliedVoice = null;
         resolvedLocales.clear();
-        for (Utterance u : pending.values()) {
-            if (u.sent) parkLocked(u, true);
-            u.sent = false;
-        }
-        suppressStop.clear();
-        respoken.clear();
+        parkSentLocked(true);
 
         if (old != null) {
             try {
@@ -931,9 +971,10 @@ public final class TtsController {
         int result;
         try {
             applyOptionsLocked(u);
-            String text = u.offset > 0 && u.offset < u.text.length() ? u.text.substring(u.offset) : u.text;
-            if (text != u.text) Log.i(TAG, "speaking from character " + u.offset + "/" + u.text.length());
-            result = tts.speak(text, TextToSpeech.QUEUE_ADD, null, u.id);
+            if (u.offset > 0 && u.offset < u.text.length()) {
+                Log.i(TAG, "speaking from character " + u.offset + "/" + u.text.length());
+            }
+            result = speakPartsLocked(u);
         } catch (Throwable t) {
             Log.w(TAG, "speak threw", t);
             result = TextToSpeech.ERROR;
@@ -953,7 +994,7 @@ public final class TtsController {
             tts.setPitch(u.pitch);
             appliedPitch = u.pitch;
         }
-        Float rate = chosenRate != null && applySpeedNow() ? chosenRate : u.rate;
+        Float rate = chosenRate != null && enabled() ? chosenRate : u.rate;
         if (rate != null && !rate.equals(appliedRate)) {
             tts.setSpeechRate(rate);
             appliedRate = rate;
@@ -1041,34 +1082,42 @@ public final class TtsController {
             if (stale()) return;
             String text;
             Float rate;
-            Utterance u;
+            String base;
             synchronized (lock) {
                 stallTicks = 0;
-                u = pending.get(id);
-                text = u != null ? u.text : null;
-                rate = appliedRate;
-                if (u != null) {
-                    u.startedAt = SystemClock.elapsedRealtime();
-                    u.progress = -1;
-                    u.parkedAt = -1;
+                PartRef r = resolveLocked(id);
+                if (!r.current) return;
+                Utterance u = r.u;
+                base = r.base;
+                if (r.part % 2 == 0) {
+                    u.piece = r.part / 2;
+                    u.pieceStartedAt = SystemClock.elapsedRealtime();
                 }
+                if (r.part != 0) return;
+                text = u.text;
+                rate = appliedRate;
+                u.startedAt = SystemClock.elapsedRealtime();
+                u.progress = -1;
+                u.parkedAt = -1;
             }
-            if (u != null) emitWord(u, u.offset, u.offset);
             ReadingProgress.onLineStarted(text, rate);
             notifyMedia();
             UtteranceProgressListener l = appListener;
-            if (l != null) l.onStart(id);
+            if (l != null) l.onStart(base);
         }
 
         @Override
         public void onDone(String id) {
             if (stale()) return;
             String text;
+            String base;
+            boolean measured = false;
             synchronized (lock) {
-                Utterance u = pending.remove(id);
+                PartRef r = resolveLocked(id);
+                if (!r.last()) return; // a piece / silence in the middle, or an older send
+                base = r.base;
+                Utterance u = pending.remove(base);
                 text = u != null ? u.text : null;
-                suppressStop.remove(id);
-                respoken.remove(id);
                 touchLocked();
                 lastDoneAt = SystemClock.elapsedRealtime();
                 if (u != null) {
@@ -1076,47 +1125,64 @@ public final class TtsController {
                     dropPointLocked(u.text);
                     int chars = u.text.length() - u.offset;
                     long ms = u.startedAt > 0 ? lastDoneAt - u.startedAt : 0;
-                    float rate = appliedRate != null ? appliedRate : 1f;
+                    float rate = rateLocked();
                     if (chars >= 20 && ms >= 1_000 && rate > 0) {
                         float cps = chars / (ms / 1000f) / rate;
                         if (cps > 3 && cps < 60) charsPerSecond = charsPerSecond * 0.8f + cps * 0.2f;
                     }
+                    measured = true;
                 }
             }
-            if (HtcPatches.backgroundReading()) SleepTimer.onLineDone(text);
+            if (measured) emitSpeed();
             ReadingProgress.onLineDone();
             notifyMedia();
             notifyMediaLater(PLAYING_GRACE_MS + 200);
             UtteranceProgressListener l = appListener;
-            if (l != null) l.onDone(id);
+            if (l != null) l.onDone(base);
         }
 
         @Override
         public void onStop(String id, boolean wasInterrupted) {
             if (stale()) return;
+            String base;
             synchronized (lock) {
-                if (respoken.remove(id) || suppressStop.remove(id)) return;
-                pending.remove(id);
+                PartRef r = resolveLocked(id);
+                base = r.base;
+                if (r.u != null && !r.current) return; // an older send, stopped by us
+                if (r.u != null) pending.remove(base);
+                // One onStop per line for the app (every queued part of a stopped line gets one).
+                if (base == null || stopForwarded.containsKey(base)) return;
+                stopForwarded.put(base, Boolean.TRUE);
             }
             UtteranceProgressListener l = appListener;
-            if (l != null) l.onStop(id, wasInterrupted);
+            if (l != null) l.onStop(base, wasInterrupted);
         }
 
         @Override
         public void onRangeStart(String id, int start, int end, int frame) {
             if (stale()) return;
-            Utterance u;
+            String base;
             synchronized (lock) {
-                u = pending.get(id);
-                if (u != null && u.sent) u.progress = Math.min(u.text.length(), u.offset + Math.max(0, start));
+                PartRef r = resolveLocked(id);
+                if (!r.current) return;
+                base = r.base;
+                Utterance u = r.u;
+                int k = r.part / 2;
+                if (u.sent && r.part % 2 == 0) {
+                    if (u.prepared != null && k < u.prepared.starts.size()) {
+                        int[] map = u.prepared.starts.get(k);
+                        if (map.length > 0) u.progress = map[Math.max(0, Math.min(map.length - 1, start))];
+                    } else {
+                        u.progress = Math.min(u.text.length(), u.offset + Math.max(0, start));
+                    }
+                }
                 if (!rangeEventsSeen) {
                     rangeEventsSeen = true;
                     Log.i(TAG, "the engine reports the word being spoken");
                 }
             }
-            if (u != null && u.sent) emitWord(u, u.offset + start, u.offset + end);
             UtteranceProgressListener l = appListener;
-            if (l != null) l.onRangeStart(id, start, end, frame);
+            if (l != null) l.onRangeStart(base, start, end, frame);
         }
 
         @SuppressWarnings("deprecation")
@@ -1131,13 +1197,21 @@ public final class TtsController {
         }
     }
 
-    private static void handleError(final int gen, String id, final int code) {
+    private static void handleError(final int gen, String engineId, final int code) {
+        String id;
         synchronized (lock) {
             if (gen != generation) return;
-            if (respoken.remove(id)) return;
+            PartRef r = resolveLocked(engineId);
+            if (r.u != null && !r.current) return; // an older send
+            if (r.u != null && !r.last()) {
+                // A piece in the middle failed: the rest of the line is still queued and goes on.
+                Log.w(TAG, "part " + r.part + " of utterance " + r.base + " failed (" + code + ")");
+                return;
+            }
+            id = r.base;
             Utterance u = pending.get(id);
             if (u != null) {
-                if (blockedLocked() || suppressStop.remove(id)) {
+                if (blockedLocked()) {
                     // Caused by our own call interruption, it will be spoken again.
                     u.sent = false;
                     return;
@@ -1195,17 +1269,8 @@ public final class TtsController {
             if (userPaused || pending.isEmpty()) return;
             Log.i(TAG, "paused from the media controls");
             userPaused = true;
-            for (Utterance u : pending.values()) {
-                if (u.sent) {
-                    suppressStop.add(u.id);
-                    parkLocked(u, false);
-                }
-                u.sent = false;
-            }
-            try {
-                if (tts != null) tts.stop();
-            } catch (Throwable ignored) {
-            }
+            parkSentLocked(false);
+            stopEngineLocked();
         }
         ReadingProgress.onLineInterrupted();
         notifyMedia();
@@ -1239,10 +1304,7 @@ public final class TtsController {
     }
 
     private static void notifyMedia() {
-        try {
-            app.hoitruyenchu.extension.itruyenchu.patches.media.TtsMediaSession.notifyChanged(0);
-        } catch (Throwable ignored) {
-        }
+        notifyMediaLater(0);
     }
 
     private static void notifyMediaLater(long delayMs) {
@@ -1315,17 +1377,8 @@ public final class TtsController {
             if (!interrupted && !pending.isEmpty()) {
                 Log.i(TAG, "call detected (audio mode " + mode + "), pausing speech");
                 interrupted = true;
-                for (Utterance u : pending.values()) {
-                    if (u.sent) {
-                        suppressStop.add(u.id);
-                        parkLocked(u, false);
-                    }
-                    u.sent = false;
-                }
-                try {
-                    if (tts != null) tts.stop();
-                } catch (Throwable ignored) {
-                }
+                parkSentLocked(false);
+                stopEngineLocked();
                 ReadingProgress.onLineInterrupted();
                 notifyMedia();
             }

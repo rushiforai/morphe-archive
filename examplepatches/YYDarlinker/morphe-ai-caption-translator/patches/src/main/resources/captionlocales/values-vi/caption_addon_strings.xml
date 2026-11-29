@@ -5,6 +5,7 @@
     <string name="cap_api_config" formatted="false">"Cấu hình API"</string>
     <string name="cap_api_key" formatted="false">"Khóa API"</string>
     <string name="cap_api_test_ok" formatted="false">"API khả dụng: %s"</string>
+    <string name="cap_api_test_reasoning" formatted="false">"Mô hình hoặc API vẫn đang dùng chế độ suy luận, có thể làm tăng độ trễ và chi phí."</string>
     <string name="cap_cache_diagnostics" formatted="false">"Bộ nhớ đệm và chẩn đoán"</string>
     <string name="cap_cancel" formatted="false">"Hủy"</string>
     <string name="cap_caption_translating" formatted="false">"Đang dịch…"</string>

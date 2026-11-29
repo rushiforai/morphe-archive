@@ -454,6 +454,9 @@ Hide group buttons	隱藏群組按鈕
 Leaves New group out of the share sheet, and the button that sends to the people you picked as a group. Send separately stays, and you can still start a group from your messages.	從分享表單移除「新群組」與將所選對象組成群組傳送的按鈕。「分別傳送」仍會保留，也仍可從私訊建立群組。
 Hide the search bar	隱藏搜尋列
 Takes the search bar off the top of the share sheet. The people you can send to still show.	移除分享表單頂端的搜尋列。可傳送的對象仍會顯示。
+# context: Sharing > title and summary of Hide people until you search (#899), the switch that keeps the people on the share sheet hidden while its search bar is empty, so a tap on Copy link (Instagram's button under them) can't land on a person
+Hide people until you search	搜尋前隱藏對象
+The people on the share sheet stay hidden until you type in its search bar, so a tap meant for Copy link can't land on someone.	分享表單上的對象會先隱藏，直到你在搜尋列輸入文字，這樣想點「複製連結」時就不會誤點到別人。
 Story ring size	限時動態光圈尺寸
 Hide rings outside the stories row	隱藏限時動態橫列以外的光圈
 Takes the story and live rings off profile pictures on posts, comments, reels and profiles. The pictures stay, and so do the rings in the stories row.	移除貼文、留言、Reels 和個人檔案中大頭貼照上的限時動態光圈和直播光圈。大頭貼照會保留，限時動態橫列中的光圈也會保留。
@@ -502,6 +505,9 @@ Hide Featured in notifications	隱藏通知中的精選內容
 Takes the Featured section off the top of your notifications, the posts and threads Instagram picks to show you there. Everything under it stays.	移除通知頂端的精選區塊，也就是 Instagram 挑選給你的貼文與串文。下方內容仍會保留。
 Keep Featured off the heart's dot	不讓精選內容點亮愛心上的紅點
 Stops the red dot on the heart from showing up for Featured alone. Likes, comments and new followers still light it.	避免愛心上的紅點只因精選內容而出現。按讚、留言和新追蹤者仍會讓它亮起。
+# context: Notifications > title and summary of Hide the heart's badge (#908), the switch that keeps the red dot and the popup with counts off the heart (Activity) icon at the top of Home; the messages badge is a different one and stays
+Hide the heart's badge	隱藏愛心上的標記
+The red dot and the popup with numbers on the heart don't show, so likes, comments and replies wait until you open it. Messages keep their badge.	愛心上的紅點和帶數字的彈出視窗不會出現，按讚、留言和回覆會等到你打開時再看。訊息仍保留自己的標記。
 Hide highlights	隱藏限時動態精選
 Takes the row of story highlights off profiles, yours included. Bios, counts and posts stay, and so does Add to highlight on your stories.	移除個人檔案的限時動態精選橫列，自己的個人檔案也適用。個人簡介、各項數量與貼文仍會保留，限時動態中的「新增至精選」也不受影響。
 # context: "Followers" and "Following" are the two buttons under a profile's name, beside the post count; use the words Instagram shows there in this language (#771)
@@ -628,6 +634,8 @@ Bigger seek bar on reels	加大 Reels 進度列
 Makes the seek bar thicker, with a round white handle and the time above it, over a soft dark fade so it shows on any video. Drag it to seek. It also keeps the bar on short reels.	加粗進度列，加入白色圓形拖曳鈕與上方時間，並以柔和的深色漸層為背景，讓任何影片上都清楚可見。拖曳即可跳轉，也會保留短 Reels 的進度列。
 Seek bar like DM videos	使用私訊影片樣式的進度列
 Gives reels the seek bar of a video in a chat, a thin gray line that turns white as it plays, with a big round white handle. The time shows above it. Drag it to seek. When Bigger seek bar on reels is on too, this look wins. It also keeps the bar on short reels.	讓 Reels 使用聊天影片的進度列：播放時由灰轉白的細線，搭配大型白色圓形拖曳鈕，上方顯示時間。拖曳即可跳轉。同時啟用「加大 Reels 進度列」時，會優先使用此樣式。也會保留短 Reels 的進度列。
+Line up the seek bar	對齊進度列
+Gives the seek bar on reels rounded ends and the same gap on each side, so it starts where the name and caption start and ends at the edge of the buttons. The time sits at its right end.	讓 Reels 的進度列兩端變圓、左右留出相同間距，從名稱和說明文字開始的位置起，到按鈕邊緣為止。時間顯示在進度列右端。
 Seek bar on photos with music	在含音樂的相片上顯示進度列
 Reels that are a photo with a song get the same seek bar and time as a video reel, following the song. Drag it to seek.	相片搭配歌曲的 Reels 會顯示與影片 Reels 相同的進度列和時間，並跟著歌曲前進。拖曳即可跳轉。
 Hide the seek bar on reels	隱藏 Reels 的進度列
@@ -828,6 +836,9 @@ Takes the gift button off the right end of the comment box. The box itself stays
 # context: Comments: a Hide comments switch (#869) that hides the round (i) info button some comment sheets draw at the top right, just above the first comment. Write (i) as is.
 Hide the (i) button in comments	隱藏留言中的 (i) 按鈕
 Takes the (i) button off the top right of a post's or reel's comments, and the row with an (i) that can sit above a reel's first comment. Not every post has them.	移除貼文或 Reels 留言右上角的 (i) 按鈕，以及可能出現在 Reels 第一則留言上方、帶有 (i) 的那一列。不是每則貼文都有。
+# context: Comments: a Hide comments switch (#869) that hides the row "18 comments from Facebook" at the end of a post's comments, which opens the comments people left on Facebook. Keep Facebook as is.
+Hide comments from Facebook	隱藏來自 Facebook 的留言
+Takes the row that opens a post's comments from Facebook, like 18 comments from Facebook, out of its comments. Not every post has one.	從貼文的留言中移除開啟其 Facebook 留言的那一列，例如「18 則來自 Facebook 的留言」。不是每則貼文都有。
 # context: Comments: the switch that hides the row of quick emoji above the comment box (#248). Comment box is the field where you type a comment.
 Hide the emoji row	隱藏表情符號列
 Takes the row of quick emoji off above the comment box. The box itself stays.	移除留言輸入框上方的快速表情符號列，輸入框本身仍會保留。
@@ -843,6 +854,24 @@ Searching...	搜尋中...
 No more matches	沒有更多結果
 Open comments without the keyboard	開啟留言時不彈出鍵盤
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	開啟留言時不顯示鍵盤。點擊留言輸入框或「回覆」仍會彈出鍵盤。
+# context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
+Back closes the comment photo	返回時關閉留言照片
+Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	在從留言開啟的照片上按返回，會關閉照片並保留留言，而不是關閉下方的留言。
+# context: Comments: the switch that stops a tap on a comment's text from opening the reply bar and the keyboard (#917). The Reply link under each comment still replies
+Don't reply on comment tap	點按留言時不回覆
+Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	點按留言不再開啟回覆列和鍵盤。留言下方的回覆仍然可以使用。
+# context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
+Open comment GIFs full screen	以全螢幕開啟留言 GIF
+Tapping a GIF in a comment opens it full screen instead of starting a reply.	點按留言中的 GIF 會以全螢幕開啟，而不是開始回覆。
+# context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
+Translate comments automatically	自動翻譯留言
+Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Instagram 提供翻譯的留言會在顯示時自動翻譯，就像你點了查看翻譯一樣，每秒一則。
+# context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
+Languages to leave alone	不翻譯的語言
+Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	語言代碼或名稱，以逗號或換行分隔，例如 en、Hindi 或 Español。這些語言的留言保持原文。留空則翻譯所有語言。
+Translates every language	翻譯所有語言
+Leaves %1$s alone	不翻譯 %1$s
+Leaves %1$s alone. Didn't recognize: %2$s	不翻譯 %1$s。無法辨識：%2$s
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	隱藏貼文上的追蹤按鈕
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	移除動態首頁貼文頂端的「追蹤」與「訂閱」按鈕。名稱、時間與選單仍會保留。
@@ -851,6 +880,9 @@ Hide Subscribe on posts	隱藏貼文上的訂閱按鈕
 Takes only the Subscribe button off the top of posts in your feed. Follow stays.	只移除動態首頁貼文頂端的「訂閱」按鈕。「追蹤」仍會保留。
 Takes the memories, recaps, follow anniversaries and birthday cards Instagram makes out of the row of stories at the top of Home. Stories people post stay.	移除首頁頂端限時動態橫列中，Instagram 產生的回憶、回顧、追蹤週年紀念與生日卡片。使用者發佈的限時動態仍會保留。
 Hides the rewind cards, which bring back old highlights, from the row of stories at the top of Home.	隱藏首頁頂端限時動態橫列中，重新呈現舊精選的往事回顧卡片。
+# context: Stories > title and summary of Hide lives in the Stories tray (#886), the switch that takes accounts live right now out of the row of stories at the top of Home; use the word Instagram shows for a live broadcast in this language
+Hide lives in the Stories tray	隱藏限時動態橫列中的直播
+Takes accounts that are live right now out of the row of stories at the top of Home. Pull down on Home to refresh after changing it.	將正在直播的帳號從首頁頂端的限時動態橫列中移除。變更後請在首頁下拉以重新整理。
 A double tap on a comment doesn't like it. Starts off, so comments keep double tap to like until you turn this on.	雙擊留言不會按讚。預設關閉，因此留言會保留雙擊按讚功能，直到你啟用此選項。
 On messages	訊息
 A double tap on a message in a chat doesn't react to it. Starts off. A long press still shows the reactions.	雙擊聊天中的訊息不會傳送心情回應。預設關閉。長按仍會顯示心情回應選項。
@@ -958,7 +990,7 @@ Hide the comment bar on all reels	隱藏所有 Reels 的留言列
 The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	隱藏每則 Reel 下方的「新增留言」列，包括 Reels 分頁中的影片。仍可透過留言按鈕開啟留言。
 Keep the comment bar's space	保留留言列的空間
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	在 Reels 分頁以外的 Reel 上，例如從探索或個人檔案開啟的，於隱藏的留言列原處留下一條黑色空白帶，讓 Reel、按鈕和進度列不會往下移。
-Adds Copy username and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	在他人個人檔案的選單中新增「複製使用者名稱」與「複製個人簡介」，依帳號原文完整複製。
+Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	在他人個人檔案的選單中新增「複製使用者名稱」、「複製全名」與「複製個人簡介」，依帳號原文完整複製。
 Adds View profile picture to the menu on someone's profile. Opens their picture full screen at the largest size Instagram has, with pinch zoom and a Save button.	在他人個人檔案的選單中新增「檢視個人檔案相片」，以 Instagram 提供的最大尺寸全螢幕開啟，支援雙指縮放並提供儲存按鈕。
 Bio	個人簡介
 Bio copied	已複製個人簡介
@@ -1265,7 +1297,7 @@ Keep the zoom open	保持放大畫面
 The zoom stays up after you let go. Drag to look around, pinch to zoom from 1x to 4x, and tap or press Back to close it.	放開手指後仍維持放大。拖曳可查看其他區域，雙指可在 1 至 4 倍間縮放，點擊或按返回即可關閉。
 # context: Feed settings, right under Keep the zoom open, and the toast when a post's video can't be opened in the full screen viewer. Close matches the viewer's Close button.
 Long press a post for full screen	長按貼文以全螢幕顯示
-Press and hold a post in a feed to open it full screen. Pinch a photo to zoom and tap it to close. A video plays with a slider and a Close button. While this is on, it goes before the zoom and Instagram's own long press.	在動態中長按貼文即可全螢幕開啟。以雙指縮放相片，輕觸即可關閉。影片會以滑桿和「關閉」按鈕播放。開啟後，會優先於縮放和 Instagram 原本的長按動作。
+Press and hold a post in a feed to open it full screen. Pinch a photo to zoom and tap it to close. A video plays with a slider and a Close button. While this is on, it goes before the zoom and Instagram's own long press. With Hold for 2x on feed videos on, holding a video's left or right third plays it at 2x.	在動態中長按貼文即可全螢幕開啟。以雙指縮放相片，輕觸即可關閉。影片會以滑桿和「關閉」按鈕播放。開啟後，會優先於縮放和 Instagram 原本的長按動作。開啟「長按動態首頁影片以 2 倍速播放」時，長按影片左側或右側三分之一處會以 2 倍速播放。
 Couldn't play this video	無法播放這部影片
 # context: what TalkBack reads for the zoomed photo left open over the feed
 Zoomed photo	放大的照片
@@ -1483,6 +1515,10 @@ Words or phrases, with a comma or a new line between them. Capital letters don't
 No words yet	尚無字詞
 %1$d word	%1$d 個字詞
 %1$d words	%1$d 個字詞
+# context: Reels > Blocked words as regular expressions (#883): the switch right under the Blocked words row that reads each entry of that list as a regular expression, and the line the Blocked words row adds naming the entries it matches as plain words instead (%1$s is those entries as typed, already joined into a list); keep Blocked words as that row's name above
+Blocked words as regular expressions	以規則運算式比對封鎖字詞
+Reads each entry in Blocked words as a regular expression, whatever the case. One that isn't valid, or could take too long to check, is matched as plain words, and Blocked words says which.	將封鎖字詞中的每個項目當作規則運算式讀取，不分大小寫。無效或檢查可能太久的項目會當作一般字詞比對，封鎖字詞會列出是哪些。
+Matched as plain words: %1$s	以一般字詞比對：%1$s
 # context: Reels > Show a reel's exact time: how long ago a reel was posted (#195). %1$s is a short span like 1d 2h 5m, already in this language.
 Show how long ago a reel was posted	顯示 Reel 發佈至今的時間
 Shows the days, hours and minutes since it went up on a line under the time, like 1d 2h 5m ago.	在時間下方另外顯示發佈至今的天數、時數與分鐘數，例如 1 天 2 小時 5 分鐘前。
@@ -1702,7 +1738,9 @@ Icons in the accent color	圖示使用強調色
 Reel buttons in the accent color	Reels 按鈕使用強調色
 The buttons beside a reel and their counts take the color you picked instead of white. Restart Instagram to see the change.	Reels 旁邊的按鈕和數字會改用你選擇的顏色，不再是白色。請重新啟動 Instagram 以查看變更。
 Text in the accent color	文字使用強調色
+Gray text in the accent color	灰色文字使用強調色
 Names, captions and other main text take the same color as the icons. Gray text stays gray. Restart Instagram to see the change.	名稱、說明文字和其他主要文字會改用與圖示相同的顏色。灰色文字維持灰色。請重新啟動 Instagram 以查看變更。
+Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	時間和標籤等灰色文字會改用同一顏色較柔和的色調。請重新啟動 Instagram 以查看變更。
 # context: Layout > Accent color switch. Saved is Instagram's own Saved page, in its label for this language.
 Filters in the accent color	篩選器使用強調色
 The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.	我的珍藏頂端和搜尋下方的篩選器會改用你選擇的顏色，目前所在的篩選器會以該顏色填滿。請重新啟動 Instagram 以查看變更。
@@ -2129,6 +2167,7 @@ Pause a reel and Burn-in guard brings the buttons back to full brightness until 
 Grow the heart	放大愛心
 Double tap the same post again within a second and a half and the heart pops up bigger, up to nearly twice its size. A pause and it starts small again.	在一秒半內再次連點兩下同一則貼文，愛心會彈出得更大，最多接近兩倍大。停一下就會從小的重新開始。
 Instagram in pink	粉紅色 Instagram
+Instagram in glass	玻璃質感 Instagram
 # context: Stories settings: a speed button in a video story's header, cycling 1x, 1.5x and 2x (#469)
 Speed button on stories	限時動態速度按鈕
 Puts a speed button at the top of a video story, beside the three dots. Tap it for 1.5x, again for 2x and once more for 1x. Later video stories keep the speed until you change it or restart Instagram. Ads play at normal speed.	在影片限時動態頂端的三個點旁加入速度按鈕。點一下切換為 1.5x，再點一下為 2x，再點一次回到 1x。之後的影片限時動態會沿用這個速度，直到你更改或重新啟動 Instagram。廣告以正常速度播放。
@@ -2179,6 +2218,8 @@ Takes the little round pictures off posts and reels that show a friend liked, co
 # context: a switch for foldable phones and tablets. Instagram normally moves its tab bar to a rail down the side on a wide screen; this keeps the narrow phone layout instead.
 Phone layout on big screens	大螢幕使用手機版面
 On a foldable or tablet, Instagram keeps its phone layout across the whole screen, with the tab bar at the bottom instead of down the side. Restart Instagram to see the change.	在摺疊手機或平板上，Instagram 會在整個螢幕維持手機版面，分頁列留在底部而不是側邊。請重新啟動 Instagram 以套用變更。
+See-through status bar	透明狀態列
+Home's posts scroll up behind the clock instead of stopping under a strip. Home's top bar stays below the clock, and other pages look as they always do.	首頁的貼文會捲動到時鐘後方，不再停在色帶下方。首頁的頂端列仍留在時鐘下方，其他頁面維持原樣。
 # context: a switch on the Messages page. It adds a Preview row to the menu a long press on a chat in the inbox opens; Preview shows the chat's newest messages in a box without opening the chat, so no seen receipt goes out. "Seen" is Instagram's own read receipt label in a chat.
 Preview chats	預覽聊天
 Long press a chat in your messages and tap Preview to read its newest messages without opening it, so nobody sees Seen. You can reply from there too.	在訊息中長按聊天並點擊「預覽」，就能在不開啟聊天的情況下閱讀最新訊息，對方不會看到「已讀」。你也可以直接在那裡回覆。
@@ -2383,6 +2424,9 @@ Photo and carousel reels go in Instagram's small window for reels too. A carouse
 # context: a switch on the Playback page under Picture in picture for reels; Android's own name for picture in picture, and it keeps moving on to the next stories inside the small window
 Picture in picture for stories	限時動態子母畫面
 Leaving Instagram while a story plays shrinks it into a small window over your other apps, where it keeps going through the stories.	在限時動態播放時離開 Instagram，它會縮成浮在其他應用程式上方的小視窗，並在其中繼續播放限時動態.
+# context: Playback settings switch under Picture in picture for stories (#497)
+Keep the window playing with the screen off	螢幕關閉時小視窗繼續播放
+A reel or story playing in its small window keeps going when you turn the screen off. A notification lets you pause or stop it.	在小視窗中播放的 Reel 或限時動態，在你關閉螢幕後會繼續播放，通知可讓你暫停或停止播放.
 # context: a switch on the Profiles page under Mark who doesn't follow you back; it means the mark goes on each profile picture of your own Following list
 Show it on the profile picture	顯示在大頭貼照上
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	在有回追你的帳號大頭貼照上加綠色勾勾，在未回追的帳號上加紅色叉叉，取代文字。
@@ -2664,6 +2708,9 @@ Time on each post	每則貼文的時間
 Hide posts when you block someone	封鎖某人時隱藏其貼文
 # context: Summary of Hide posts when you block someone, a Feed switch (#861)
 When you block someone, their posts in Home go away right away instead of after you refresh it.	封鎖某人後，首頁裡此人的貼文會立即消失，不必先重新整理.
+# context: Feed > title and summary of Skip the message after you block someone (#888), the switch that keeps the confirmation Instagram shows at the bottom of the screen after a block from showing; the block itself still happens
+Skip the message after you block someone	封鎖某人後略過提示訊息
+The message Instagram shows at the bottom of the screen once you block someone doesn't show. The block goes through as always.	封鎖某人後，Instagram 在畫面底部顯示的提示訊息不會出現。封鎖仍會照常完成。
 # context: Reels settings: switch that lets a tap on the reel shown above an open comments sheet pause or play it, and a hold play it at 2x, without closing the comments (#665)
 Control the reel above comments	控制留言上方的 Reel
 # context: Summary of Control the reel above comments (#665)
@@ -2676,7 +2723,7 @@ Remove hidden data from saved photos	移除已儲存照片中的隱藏資料
 Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	從你儲存的每張照片中移除 Meta 的 FBMD 追蹤標記，以及相機、地點和時間等資訊。圖片和色彩保持不變。開啟「在儲存的照片和影片中加入來源資訊」時，之後仍會寫入來源。僅適用於 JPEG 照片。
 Ask for VP9 instead of AV1	改要求 VP9 而非 AV1
 # context: summary under Ask for VP9 instead of AV1 in HushGram settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
-Tells Instagram your phone has no AV1 decoder, which takes a restart. A post or reel that still comes as AV1 is saved as VP9 from Instagram's website when it offers one. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	告訴 Instagram 你的手機沒有 AV1 解碼器，需要重新啟動。仍以 AV1 傳來的貼文或 Reels，會在 Instagram 網站提供時改從網站儲存為 VP9。限時動態仍可能是 AV1，轉換格式以保留完整尺寸會把它們轉成 H.264。
+Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	告訴 Instagram 你的手機沒有 AV1 解碼器，需要重新啟動。公開貼文或 Reels 若網站上的版本是 VP9 而 App 只有 AV1，或畫面更清晰、更流暢，會改從 Instagram 網站儲存，最高 1440p 60 fps。限時動態仍可能是 AV1，轉換格式以保留完整尺寸會把它們轉成 H.264。
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
 Two arrows flash on the side you double tapped, with the seconds skipped under them.	在你點兩下的那一側閃現兩個箭頭，下方顯示跳過的秒數.
 # context: Feed settings: choice under Seek bar shape that gives the seek bar on feed videos a shape of its own (#567)
@@ -3010,13 +3057,16 @@ Queued: @%1$s	已加入佇列：@%1$s
 Not saved: %1$d saves are already waiting	未儲存：已有 %1$d 個在等待
 # context: a waiting save's notification text and its line in Downloads (#792)
 Waiting for the saves before it	正在等待前面的儲存
-# context: Feed settings: a switch under Start feed videos with sound that starts them with sound while the phone is on silent or vibrate too (#762)
+# context: Feed and Stories settings: a switch under Start feed videos with sound (#762) and under Start stories with sound (#907) that starts them with sound while the phone is on silent or vibrate too
 Even on silent	靜音時也播放聲音
 # context: Summary of Even on silent, a switch under Start feed videos with sound (#762)
 Feed videos start with sound with the phone on silent or vibrate too. Only the media volume counts.	手機處於靜音或震動模式時，動態影片也會以有聲方式開始播放。只看媒體音量.
 Also in search	同時套用至搜尋
 Takes rows of the Explore grid and of search results out when a post in them holds a word or phrase from the list, or comes from an account the list names with @.	當探索格狀畫面或搜尋結果中的某一列有貼文含有清單中的字詞，或來自清單用 @ 指名的帳號時，會移除該列.
 Holding a post's Share button shows a row of people to send it to. Instagram shows four, and this shows as many as fit across the screen.	長按貼文的分享按鈕會顯示一排可以傳送的對象。Instagram 顯示四位，這個選項會顯示螢幕寬度放得下的人數。
+# context: Sharing > title and summary of Turn on Hold Share to send (#889), the switch that turns on Instagram's row of people a long press on a post's Share button opens, for accounts Instagram hasn't given it to
+Turn on Hold Share to send	開啟長按分享傳送
+Holding a post's Share button opens a row of people to send it to, on accounts Instagram hasn't given it to yet. Experimental.	長按貼文的分享按鈕會開啟一排可以傳送的對象，適用於 Instagram 還沒開放這項功能的帳號。實驗性功能。
 More people when you hold Share	長按分享時顯示更多人
 Copy hashtags	複製主題標籤
 Hashtags	主題標籤
@@ -3144,3 +3194,79 @@ Gives each saved photo and video the time its post went up, so your gallery sort
 Select all in Your activity	在「你的動態」中全選
 # context: Profiles > summary of Select all in Your activity (#762). Select, Delete and Unlike are Instagram's own buttons on those grids; use the words Instagram shows there in this language
 Adds Select all beside Select on the photo and video grids in Your activity, like your posts, reels and likes. Tick one first and it shows. It only ticks them. Nothing goes until you press Delete or Unlike yourself.	在「你的動態」的相片和影片格狀檢視中，於「選取」旁加入「全選」，例如你的貼文、Reels 和按讚內容。勾選一項後就會出現。它只會勾選項目。在你自己按下「刪除」或「收回讚」之前，什麼都不會消失。
+# context: Explore > title of the switch that leaves out the tall reels of the Explore grid, the ones one tile wide and two rows high, below Hide You may also like in search; Explore as in the Explore category's name (#880)
+Hide tall reels in Explore	隱藏探索中的長條 Reels
+# context: Explore > summary of Hide tall reels in Explore; the few posts are the small tiles sharing the tall reel's block of the grid; pull down means the swipe down that refreshes the Explore grid (#880)
+Leaves the reels that take up two rows out of the Explore grid, with the few posts beside each one. Pull down on Explore to refresh it.	從探索網格中移除佔兩列高的 Reels，以及每支旁邊的幾則貼文。在探索中下拉即可重新整理。
+# context: Explore > title of the switch that keeps only the search results posted between two days, below Hide tall reels in Explore; search results are the posts Instagram shows for a search (#898)
+Filter search results by date	依日期篩選搜尋結果
+# context: Explore > summary of Filter search results by date; From and To are the two rows right below it, so use the same words as their titles in this language (#898)
+Keeps only the search results posted from the From day through the To day, both today to start. It filters what Instagram sent back, so a search can show few posts or none.	只保留在「開始」日期到「結束」日期之間發布的搜尋結果，起初兩者都是今天。它篩選的是 Instagram 傳回的內容，所以搜尋可能只顯示很少的貼文，甚至沒有。
+# context: Explore > title of the row below Filter search results by date that picks the first day of posts to keep; a short label like a date range's start (#898)
+From	開始
+# context: Explore > title of the row below From that picks the last day of posts to keep; a short label like a date range's end (#898)
+To	結束
+# context: Explore > what the From and To rows show when no day is picked, and the date picker's button that sets the row back to today (#898)
+Today	今天
+# context: Stories > title of the switch that stops a tap on the left or right side of a story from moving to the previous or next story, below Stop swipe up to reply (#887)
+Stop story side taps	停用限時動態兩側點擊
+# context: Stories > summary of Stop story side taps; the one before or after means the previous or next story; swipe means the sideways swipe that moves to the next person's stories (#887)
+A tap on the left or right of a story no longer moves to the one before or after, and the story keeps playing. Swipe to go to the next person's stories.	點擊限時動態的左側或右側不再切換到上一則或下一則，限時動態會繼續播放。滑動即可前往下一位的限時動態。
+# context: Summary of Even on silent, a switch under Start stories with sound (#907)
+Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.	手機處於靜音或震動模式時，限時動態也會以有聲方式開啟。只看媒體音量.
+# context: Stories > title of a switch under Keep story buttons below the story that moves the story's header and its reply box off the picture into the black space around it (#902)
+Move story controls off the story	將控制項移出限時動態
+# context: Stories > summary of Move story controls off the story; the name is the account name row at the top of a story, the progress bar the segments over it, the reply box the Send message box (#902)
+Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box moves down to the bottom.	限時動態上下留有黑色空間時，名稱和進度列會移到上方空間，回覆框會移到最下方。
+# context: Reels > title of the switch that hides the caption text on reels only, right before Expand captions on reels (#893)
+Hide captions on reels	隱藏 Reels 的說明文字
+# context: Reels > summary of Hide captions on reels; posts in your feed are the photo and video posts on Home, whose captions stay (#893)
+Takes the caption off reels and leaves the caption on posts in your feed.	移除 Reels 的說明文字，保留動態中貼文的說明文字。
+# context: Row in the menu on someone's profile that copies the account's full name, the name the profile shows over the bio (#912)
+Copy full name	複製全名
+# context: Label of the clipboard entry that Copy full name puts on the clipboard, the account's full name (#912)
+Full name	全名
+# context: Toast after Copy full name put the account's full name on the clipboard (#912)
+Full name copied	已複製全名
+# context: Toast when Copy full name couldn't put the account's full name on the clipboard (#912)
+Couldn't copy the full name	無法複製全名
+# context: Feed settings, under Seek bar button on feed videos; photo posts that play a song, a carousel of photos included, get no seek bar (#912)
+No seek bar on photos with music	有音樂的相片不顯示拖曳列
+# context: Feed settings > summary of No seek bar on photos with music; the button is Seek bar button on feed videos and the time is Time on the seek bar (#912)
+Photo posts that play a song don't get the seek bar, its button or the time. Videos keep theirs.	會播放歌曲的相片貼文不顯示拖曳列、拖曳列按鈕和時間。影片則照常顯示。
+# context: Reels settings, under Hide captions on reels; a reel's comments sheet starts with the reel's caption (#893)
+Caption at the top of reel comments	Reels 留言頂端顯示說明文字
+# context: Reels settings > summary of Caption at the top of reel comments; a post's comments already start with its caption (#893)
+A reel's comments open with its caption at the top, the way a post's comments do.	Reels 的留言會像貼文留言一樣，在頂端顯示說明文字。
+# context: Comments settings, under Search comments; reopening the same post's or reel's comments scrolls back to where you were (#895)
+Keep your place in comments	記住留言的閱讀位置
+# context: Comments settings > summary of Keep your place in comments (#895)
+Opening the same post's or reel's comments again takes you back to where you left off in them.	再次開啟同一則貼文或 Reels 的留言時，會回到你上次看到的地方。
+# context: Stories settings, under Hide Follow on stories; hides the line under a story's name that names the camera tool (Layout, Boomerang) or effect it was made with (#866)
+Hide camera credits on stories	隱藏限時動態上的相機標示
+# context: Stories settings > summary of Hide camera credits on stories; Layout and Boomerang are Instagram's camera tool names, keep Instagram's own label for them in your language (#866)
+Takes the line naming the camera tool or effect a story was made with, like Layout or Boomerang, out from under the name. The story stays.	移除名稱下方標示限時動態所用相機工具或效果的那一行，例如 Layout 或 Boomerang。限時動態本身會保留。
+# context: Stories settings, under Hide camera credits on stories; See translation is Instagram's own link under a story's name, use Instagram's label for it in your language (#866)
+Hide See translation on stories	隱藏限時動態上的查看翻譯
+# context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)
+Takes the See translation line out from under a story's name. The story stays as it was posted.	移除限時動態名稱下方的「查看翻譯」那一行。限時動態維持發佈時的樣子。
+# context: Stories settings, under Stop story side taps; a tap in the middle of a story pauses it, another plays it on (#887)
+Tap the middle to pause	點一下中間即可暫停
+# context: Stories settings > summary of Tap the middle to pause (#887)
+A tap in the middle of a story pauses it, and a pause mark shows there. Another tap in the middle plays it on.	點一下限時動態中間即可暫停，並在該處顯示暫停標記。再點一下中間即可繼續播放.
+# context: Stories settings, under Tap the middle to pause; a double tap on a side of a video story moves it back or ahead (#887)
+Double tap to skip on stories	點兩下即可在限時動態中跳轉
+# context: Stories settings > summary of Double tap to skip on stories; Skip length is the slider right under it (#887)
+A double tap on the left of a video story goes back and on the right goes ahead, as far as Skip length says. A single tap there waits a moment before it moves to another story.	在影片限時動態左側點兩下會倒轉，右側點兩下會快轉，長度依跳轉長度而定。在該處點一下會稍候片刻再切換到其他限時動態.
+# context: Stories settings, under Skip length; two buttons on a story's edges that move to the story before or after (#887)
+Previous and next story buttons	上一則與下一則限時動態按鈕
+# context: Stories settings > summary of Previous and next story buttons; Stop story side taps is the switch above (#887)
+Puts a button on the left and right edges of a story that moves to the story before or after. They work with Stop story side taps on too.	在限時動態左右兩側邊緣各放一個按鈕，可切換到上一則或下一則限時動態。開啟停用限時動態兩側點擊時也能使用.
+# context: Screen reader label of the button on a story's left edge that moves to the story before (#887)
+Previous story	上一則限時動態
+# context: Screen reader label of the button on a story's right edge that moves to the story after (#887)
+Next story	下一則限時動態
+# context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
+Reel buttons in a row	Reels 按鈕排成一列
+# context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
+Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	將 Reels 旁的按鈕欄改為排在作者名稱旁的一列，不再擋住影片。在清爽模式和防烙印保護下仍會淡出.

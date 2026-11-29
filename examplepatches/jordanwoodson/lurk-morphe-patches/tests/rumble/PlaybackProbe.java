@@ -70,7 +70,7 @@ public final class PlaybackProbe {
     }
 
     private static void sleepTimer() throws Exception {
-        Class<?> listenerType = ProbeSupport.type("rumble.sleep_timer.listener", "L" + SERVICE.replace('.', '/') + "$b;");
+        Class<?> listenerType = ProbeSupport.type("rumble.sleep_timer.listener", "L" + SERVICE.replace('.', '/') + "$c;");
         Method pause = listenerType.getMethod("lurkPause", Object.class);
         Method rumblePause = ProbeSupport.method("rumble.sleep_timer.player_pause", "Lcom/rumble/videoplayer/player/a;->L3()V");
         Object listener = ProbeSupport.allocate(listenerType);
@@ -107,5 +107,62 @@ public final class PlaybackProbe {
         ProbeSupport.check(Boolean.TRUE.equals(outcome) || reached,
                 "the listener's pause reaches " + rumblePause.getDeclaringClass().getName() + "." + rumblePause.getName()
                         + ", got " + outcome);
+        playWhenReady(listenerType, listener, service, serviceType, player);
+    }
+
+    /**
+     * The timer tells a stream that buffers from one that was paused by the player's playWhenReady, read through
+     * lurkPlayWhenReady, which the patch adds to the listener: listener, service, Rumble's player, the ExoPlayer the
+     * service put the listener on, Media3's getPlayWhenReady. Then the extension's use of it with the real listener.
+     */
+    private static void playWhenReady(Class<?> listenerType, Object listener, Object service, Class<?> serviceType,
+            Object player) throws Exception {
+        Method ready = listenerType.getMethod("lurkPlayWhenReady", Object.class);
+        Method getter = ProbeSupport.method("rumble.sleep_timer.play_when_ready", "LV3/h0;->W0()Z");
+        Method listened = ProbeSupport.method("rumble.sleep_timer.listened_player",
+                "Lcom/rumble/videoplayer/player/c;->z2()Landroidx/media3/exoplayer/ExoPlayer;");
+        ProbeSupport.check(Boolean.FALSE.equals(ready.invoke(null, new Object())), "not a listener: not set to play");
+        ProbeSupport.check(Boolean.FALSE.equals(ready.invoke(null, ProbeSupport.allocate(listenerType))), "no service: not set to play");
+        ProbeSupport.check(Boolean.FALSE.equals(ready.invoke(null, listener)), "a player without an ExoPlayer: not set to play");
+
+        // An ExoPlayer that only answers getPlayWhenReady, in every ExoPlayer field of Rumble's player.
+        Class<?> exoPlayer = listened.getReturnType();
+        boolean[] set = {true};
+        int[] asked = {0};
+        Object exo = java.lang.reflect.Proxy.newProxyInstance(exoPlayer.getClassLoader(), new Class<?>[]{exoPlayer}, (proxy, method, args) -> {
+            if (method.getName().equals(getter.getName()) && method.getParameterCount() == 0) {
+                asked[0]++;
+                return set[0];
+            }
+            Class<?> type = method.getReturnType();
+            return type == boolean.class ? (Object) false : type == int.class ? (Object) 0 : type == long.class ? (Object) 0L
+                    : type == float.class ? (Object) 0f : null;
+        });
+        for (Field f : player.getClass().getDeclaredFields()) {
+            if (f.getType() == exoPlayer) {
+                f.setAccessible(true);
+                f.set(player, exo);
+            }
+        }
+        ProbeSupport.check(listened.invoke(player) == exo, "the listened-to ExoPlayer is the player's own");
+        ProbeSupport.check(Boolean.TRUE.equals(ready.invoke(null, listener)) && asked[0] == 1, "set to play, asked of Media3's getPlayWhenReady");
+        set[0] = false;
+        ProbeSupport.check(Boolean.FALSE.equals(ready.invoke(null, listener)), "paused: not set to play");
+
+        // The extension: a stall (not playing, still set to play) keeps the listener started; a pause stops it.
+        Class<?> playback = Class.forName("io.github.jordanwoodson.extension.shared.rumble.RumblePlayback");
+        Method changed = playback.getMethod("onPlayingChanged", Object.class, boolean.class);
+        Method started = Class.forName("io.github.jordanwoodson.extension.shared.SleepTimer").getMethod("started");
+        ProbeSupport.setting("sleep_timer", "30");
+        set[0] = true;
+        changed.invoke(null, listener, true);
+        ProbeSupport.check(((java.util.List<?>) started.invoke(null)).contains(listener), "playing: started");
+        changed.invoke(null, listener, false);
+        ProbeSupport.check(((java.util.List<?>) started.invoke(null)).contains(listener), "buffering: still started, the timer keeps its time");
+        changed.invoke(null, listener, true);
+        set[0] = false;
+        changed.invoke(null, listener, false);
+        ProbeSupport.check(!((java.util.List<?>) started.invoke(null)).contains(listener), "paused: stopped");
+        ProbeSupport.setting("sleep_timer", "0");
     }
 }

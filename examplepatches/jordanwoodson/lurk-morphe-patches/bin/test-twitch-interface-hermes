@@ -18,10 +18,13 @@ if not libraries:
 classpath = os.pathsep.join(map(str, libraries[-1].parent.glob("*.jar")))
 stub = root / "PatchException.kt"
 stub.write_text('package app.morphe.patcher.patch\nclass PatchException(message: String): RuntimeException(message)\n')
-sources = [repo / "patches/src/main/kotlin/io/github/jordanwoodson/patches/twitch/shared/Hermes.kt",
+# The Hermes layer every app shares, Twitch's side of it, the transforms and the probes.
+sources = [*sorted((repo / "patches/src/main/kotlin/io/github/jordanwoodson/patches/shared/hermes").glob("*.kt")),
+           repo / "patches/src/main/kotlin/io/github/jordanwoodson/patches/twitch/shared/Hermes.kt",
            repo / "patches/src/main/kotlin/io/github/jordanwoodson/patches/twitch/clips/HermesInterface.kt",
            repo / "patches/src/main/kotlin/io/github/jordanwoodson/patches/twitch/home/HermesHomeTabs.kt",
            repo / "patches/src/main/kotlin/io/github/jordanwoodson/patches/twitch/home/HermesHomeStories.kt",
+           repo / "tests/twitch/HermesMachine.kt",
            repo / "tests/twitch/InterfaceHermesProbe.kt", repo / "tests/twitch/InterfaceClipNavigationProbe.kt",
            repo / "tests/twitch/HomeLiveTabProbe.kt", repo / "tests/twitch/HomeStoriesProbe.kt",
            repo / "tests/twitch/HermesEditSafetyProbe.kt", stub]

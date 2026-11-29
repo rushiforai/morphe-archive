@@ -3,13 +3,9 @@ package io.github.jordanwoodson.extension.shared.twitch;
 import android.util.JsonReader;
 import android.util.JsonToken;
 
-import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -19,16 +15,19 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.LurkHttp;
 
 /**
  * Network access for the opt-in third-party chat add-ons (emotes and badges). Every request runs on a
  * small pool of background threads with short timeouts, sends no cookies or Twitch credentials, and
  * identifies itself only as Lurk (not the device model). Callers never wait for it on a UI or chat thread.
+ * The requests go through {@link LurkHttp}, which has no cookie jar: the one Twitch sets for the whole process
+ * (for its web views and its video player) is never read or written.
  */
 final class TwitchThirdParty {
     private static final int CONNECT_TIMEOUT_MS = 5_000;
     private static final int READ_TIMEOUT_MS = 15_000;
-    private static final String USER_AGENT = "Lurk (+https://github.com/jordanwoodson/lurk-morphe-patches)";
+    private static final int MAX_REDIRECTS = 5;
 
     private static final ThreadPoolExecutor POOL = lane("third-party", 3, 50);
 
@@ -102,7 +101,8 @@ final class TwitchThirdParty {
                 try {
                     ACTIVE_REQUEST.set(wanted);
                     if (wanted.getAsBoolean()) task.run();
-                } catch (RuntimeException e) {
+                } catch (RuntimeException | OutOfMemoryError e) {
+                    // Out of memory over a list or an image costs that list or image, not the app.
                     Logger.d("third-party: " + what + " failed: " + e);
                 } finally {
                     ACTIVE_REQUEST.remove();
@@ -125,54 +125,39 @@ final class TwitchThirdParty {
 
     /** {@link #getJson(String, JsonParser, Object)} with its own read timeout, for small, frequent requests. */
     static <T> T getJson(String url, JsonParser<T> parser, T notFound, int readTimeoutMs) throws IOException {
-        HttpURLConnection connection = open(url, "application/json");
-        connection.setReadTimeout(readTimeoutMs);
-        try {
-            int status = connection.getResponseCode();
-            if (status == HttpURLConnection.HTTP_NOT_FOUND) return notFound;
-            if (status != HttpURLConnection.HTTP_OK) throw new IOException("HTTP " + status);
-            try (JsonReader reader = new JsonReader(new InputStreamReader(
-                    new BufferedInputStream(connection.getInputStream()), StandardCharsets.UTF_8))) {
+        try (LurkHttp.Response response = open(url, "application/json", readTimeoutMs)) {
+            if (response.status == 404) return notFound;
+            if (response.status != 200) throw new IOException("HTTP " + response.status);
+            try (JsonReader reader = new JsonReader(new InputStreamReader(response.body, StandardCharsets.UTF_8))) {
                 reader.setLenient(true);
                 return parser.parse(reader);
             }
-        } finally {
-            connection.disconnect();
         }
     }
 
     /** GETs {@code url} as bytes, at most {@code max} of them. */
     static byte[] getBytes(String url, int max) throws IOException {
-        HttpURLConnection connection = open(url, "image/png,image/*");
-        try {
-            int status = connection.getResponseCode();
-            if (status != HttpURLConnection.HTTP_OK) throw new IOException("HTTP " + status);
-            try (InputStream in = connection.getInputStream()) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = in.read(buffer)) != -1) {
-                    out.write(buffer, 0, read);
-                    if (out.size() > max) throw new IOException("too large");
-                }
-                return out.toByteArray();
+        try (LurkHttp.Response response = open(url, "image/png,image/*", READ_TIMEOUT_MS)) {
+            if (response.status != 200) throw new IOException("HTTP " + response.status);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = response.body.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+                if (out.size() > max) throw new IOException("too large");
             }
-        } finally {
-            connection.disconnect();
+            return out.toByteArray();
         }
     }
 
-    private static HttpURLConnection open(String url, String accept) throws IOException {
+    private static LurkHttp.Response open(String url, String accept, int readTimeoutMs) throws IOException {
         BooleanSupplier wanted = ACTIVE_REQUEST.get();
         if (wanted != null && !wanted.getAsBoolean()) throw new Cancelled();
-        HttpURLConnection connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
-        connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-        connection.setReadTimeout(READ_TIMEOUT_MS);
-        connection.setUseCaches(false);
-        connection.setInstanceFollowRedirects(true);
-        connection.setRequestProperty("User-Agent", USER_AGENT);
-        connection.setRequestProperty("Accept", accept);
-        return connection;
+        return LurkHttp.open(new LurkHttp.Request(url)
+                .header("User-Agent", LurkHttp.USER_AGENT)
+                .header("Accept", accept)
+                .timeouts(CONNECT_TIMEOUT_MS, readTimeoutMs)
+                .redirects(MAX_REDIRECTS));
     }
 
     // JsonReader helpers. Every value of an unexpected type is skipped, so a changed field can't fail a whole list.

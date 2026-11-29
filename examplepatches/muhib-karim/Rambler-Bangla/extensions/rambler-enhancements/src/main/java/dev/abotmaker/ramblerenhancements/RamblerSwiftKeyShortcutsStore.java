@@ -85,6 +85,29 @@ public final class RamblerSwiftKeyShortcutsStore {
         }
     }
 
+    /** Short summary of up to {@code maxItems} saved shortcuts for the Settings page. */
+    public static String readShortcutsPreview(Context context, int maxItems) {
+        List<Shortcut> all = readShortcuts(context);
+        if (all.isEmpty() || maxItems <= 0) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        int limit = Math.min(all.size(), maxItems);
+        for (int i = 0; i < limit; i++) {
+            Shortcut s = all.get(i);
+            if (s == null || s.trigger == null || s.expansion == null) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append(", ");
+            }
+            String expansion = s.expansion.length() > 24
+                    ? s.expansion.substring(0, 23) + "\u2026" : s.expansion;
+            sb.append(s.trigger).append(" \u2192 ").append(expansion);
+        }
+        return sb.toString();
+    }
+
     public static boolean putShortcut(Context context, String rawTrigger, String rawExpansion) {
         String trigger = sanitizeTrigger(rawTrigger);
         String expansion = sanitizeExpansion(rawExpansion);

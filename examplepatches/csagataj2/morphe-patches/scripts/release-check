@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Verify the next semantic-release version and assets without publishing.
+# Requires a valid GITHUB_TOKEN in .env.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec "$root/scripts/dev" -lc 'npx semantic-release --dry-run'

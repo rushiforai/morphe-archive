@@ -170,6 +170,11 @@ function Test-WalkAlive([string]$Step) {
     Update-DeviceLease -Lease $script:lease -LeaseMinutes 30
     $now = Get-WalkPid
     $top = Get-WalkForeground
+    if ($top -match '^[\w.]*permissioncontroller/') {
+        # Android's notification question, which Get-WalkScreen turns down. It isn't the app leaving.
+        [void](Get-WalkScreen "permission question during $Step")
+        $top = Get-WalkForeground
+    }
     if (-not $now) { $faults.Add("$appName's process was gone after $Step"); return $false }
     if ($now -ne $script:appPid) { $faults.Add("$appName's process changed from $($script:appPid) to $now during $Step"); $script:appPid = $now; return $false }
     if (-not $top.StartsWith("$WalkPackage/", [StringComparison]::Ordinal)) { $faults.Add("$appName left the foreground during $Step ($top was on top)"); return $false }
@@ -191,6 +196,7 @@ function Suspend-WalkVideo {
 }
 
 function Get-WalkScreen([string]$Name, [switch]$AllowPause) {
+    $denied = 0
     for ($attempt = 1; $attempt -le 3; $attempt++) {
         $local = Join-Path $dumps 'last.xml'
         Remove-Item -LiteralPath $local -Force -ErrorAction SilentlyContinue
@@ -203,6 +209,17 @@ function Get-WalkScreen([string]$Name, [switch]$AllowPause) {
                 $safe = ($Name -replace '[^\w]+', '-').Trim('-')
                 Move-Item -LiteralPath $local -Destination (Join-Path $dumps ('{0:d3}-{1}.xml' -f $script:dumpCount, $safe)) -Force
                 $nodes = @(ConvertFrom-UiDump -Xml $xml)
+                # A fresh install asks for the notification permission a few seconds after its feed
+                # first shows, over every screen the walk wants. Turn it down, as a new user would,
+                # by the button's id (its text is translated and has a curly apostrophe).
+                $deny = @($nodes | Where-Object {
+                        $_.Package -match 'permissioncontroller$' -and $_.Id -match '^permission_deny(_and_dont_ask_again)?_button$'
+                    }) | Select-Object -First 1
+                if ($deny -and $denied -lt 2) {
+                    $denied++; $attempt--
+                    Invoke-WalkTap $deny "the permission question's '$($deny.Text)'" 1500
+                    continue
+                }
                 if ($nodes.Count -gt 0) { return , $nodes }
             }
         }
@@ -246,6 +263,12 @@ function Close-WalkKeyboard {
     if ((Invoke-WalkAdb shell 'dumpsys input_method | grep -c "mInputShown=true"') -join '' -match '^[1-9]') {
         Invoke-WalkBack 'the keyboard'
     }
+}
+
+# A top tab: starts in the top strip and ends close by. 48.0.3's top tabs reach 252 of 1,600
+# pixels, past the strip's 240, and the full-screen video view (labeled Video) starts at 0.
+function Test-WalkTopTab($Node, [int]$Height) {
+    $Node.Top -lt $Height * 0.15 -and $Node.Bottom -lt $Height * 0.2
 }
 
 function Find-WalkNav($Nodes, [string]$Label, [int]$Height) {
@@ -406,7 +429,14 @@ function Open-WalkHushPine([string]$HubLabel, [int]$Width, [int]$Height) {
         }
     }
     $nodes = Restore-WalkTabs 'the settings route' $Height
-    $topTab = @(Find-UiNode -Nodes $nodes -Label $WalkLabels.MainTab | Where-Object { $_.Bottom -lt $Height * 0.15 }) | Select-Object -First 1
+    # The restore can stop on Profile, whose title sits where the feed's top tabs do (a signed-out
+    # install, emulator-5570, 2026-11-28), so the long press starts from Home.
+    $homeNav = Find-WalkNav $nodes $WalkLabels.Home $Height
+    if ($homeNav) {
+        Invoke-WalkTap $homeNav 'Home' 2500
+        $nodes = Get-WalkScreen 'home for the long press' -AllowPause
+    }
+    $topTab = @(Find-UiNode -Nodes $nodes -Label $WalkLabels.MainTab | Where-Object { Test-WalkTopTab $_ $Height }) | Select-Object -First 1
     if (-not $topTab) { Write-WalkLog 'no top tab to long press'; return $false }
     if (-not (Test-WalkTapAllowed -Node $topTab)) { throw "Refused to long press '$($topTab.Text)$($topTab.Desc)'." }
     Write-WalkLog "long press the top tab at $($topTab.X),$($topTab.Y)"
@@ -455,25 +485,42 @@ try {
         throw "$appName isn't in front after launch ($focus). If the phone is locked, unlock $Serial and run the walk again."
     }
 
-    $feed = @(); $W = 0; $H = 0
+    $feed = @(); $W = 0; $H = 0; $lastGate = ''; $hintSwiped = $false
     for ($i = 0; $i -lt 8 -and -not $feed; $i++) {
         $nodes = Get-WalkScreen 'launch' -AllowPause
         if ($nodes) {
             $W = ($nodes | Measure-Object -Property Right -Maximum).Maximum
             $H = ($nodes | Measure-Object -Property Bottom -Maximum).Maximum
+        } elseif (-not $hintSwiped -and (Get-WalkForeground).StartsWith("$WalkPackage/", [StringComparison]::Ordinal)) {
+            # A fresh install opens its feed under an animated "Swipe up for more" hint, and
+            # uiautomator never sees that screen go idle, paused or not. The swipe it asks for
+            # clears it (emulator-5570, 48.0.3, 2026-11-28).
+            $hintSwiped = $true
+            $size = [regex]::Matches(((Invoke-WalkAdb shell wm size) -join "`n"), 'size: (\d+)x(\d+)') | Select-Object -Last 1
+            if ($size) {
+                Write-WalkLog 'no launch dump: one swipe up past the first-run swipe hint'
+                Invoke-WalkSwipe ([int]$size.Groups[1].Value) ([int]$size.Groups[2].Value)
+                continue
+            }
         }
         if ($nodes -and (Find-WalkNav $nodes $WalkLabels.Home $H)) { $feed = $nodes; break }
         # A fresh install can open on a sign-in sheet or an age question first. Close the sheet
-        # and answer the age question; nothing here signs in or touches an account.
-        $gate = @(Find-UiNode -Nodes $nodes -Label $WalkLaunchGateLabel) | Select-Object -First 1
-        if ($gate) { Invoke-WalkTap $gate "launch gate '$($gate.Text)$($gate.Desc)'" 2500 } else { Start-Sleep -Seconds 2 }
+        # and answer the age question; nothing here signs in or touches an account. The age
+        # question shows its answer and Continue together, and an answered question looks the same
+        # in a dump, so a gate tapped last time goes after any other gate on screen.
+        $gates = @(Find-UiNode -Nodes $nodes -Label $WalkLaunchGateLabel)
+        $gate = @(@($gates | Where-Object { "$($_.Text)$($_.Desc)" -cne $lastGate }) + $gates) | Select-Object -First 1
+        if ($gate) {
+            $lastGate = "$($gate.Text)$($gate.Desc)"
+            Invoke-WalkTap $gate "launch gate '$lastGate'" 2500
+        } else { Start-Sleep -Seconds 2 }
     }
     if (-not $feed) { throw "$appName's bottom tabs never showed after launch." }
     Complete-WalkScreen 'launch'
 
     # The main feed, with swipes.
     $mainName = $appProfile.MainFeedName
-    $main = @(Find-UiNode -Nodes $feed -Label $WalkLabels[$appProfile.MainFeed] | Where-Object { $_.Bottom -lt $H * 0.15 }) | Select-Object -First 1
+    $main = @(Find-UiNode -Nodes $feed -Label $WalkLabels[$appProfile.MainFeed] | Where-Object { Test-WalkTopTab $_ $H }) | Select-Object -First 1
     if ($main -and -not $main.Selected) { Invoke-WalkTap $main $mainName 3000 }
     $alive = $true
     for ($i = 0; $i -lt 5 -and $alive; $i++) {
@@ -507,14 +554,22 @@ try {
         for ($i = 0; $i -lt 2 -and $alive; $i++) { Invoke-WalkSwipe $W $H; Start-Sleep -Milliseconds 1500; $alive = Test-WalkAlive "$other swipe $($i + 1)" }
         if ($alive) { Complete-WalkScreen "feed: $other" }
         $nodes = Restore-WalkTabs $other $H
-        $main = @(Find-UiNode -Nodes $nodes -Label $WalkLabels[$appProfile.MainFeed] | Where-Object { $_.Bottom -lt $H * 0.15 }) | Select-Object -First 1
+        $main = @(Find-UiNode -Nodes $nodes -Label $WalkLabels[$appProfile.MainFeed] | Where-Object { Test-WalkTopTab $_ $H }) | Select-Object -First 1
         if ($main) { Invoke-WalkTap $main $mainName 2500 }
     }
 
     # Search with a harmless query.
     $nodes = Get-WalkScreen 'before search' -AllowPause
     $search = @(Find-UiNode -Nodes $nodes -Label $WalkLabels.Search | Where-Object { $_.Top -lt $H * 0.15 }) | Select-Object -First 1
-    if ($search) {
+    if (-not $search) {
+        # 48.0.3's search button has no text or description: it's the unlabeled button at the
+        # top right, beside the top tabs. The search page's text field below confirms it.
+        $search = @($nodes | Where-Object {
+                $_.Clickable -and -not $_.Text -and -not $_.Desc -and $_.Top -lt $H * 0.15 -and $_.Left -ge $W * 0.8
+            }) | Select-Object -First 1
+    }
+    if (-not $search) { Write-WalkLog 'no search button' }
+    else {
         Invoke-WalkTap $search 'Search' 2500
         $page = Get-WalkScreen 'search page'
         $field = @($page | Where-Object { $_.Class -match 'EditText' }) | Select-Object -First 1

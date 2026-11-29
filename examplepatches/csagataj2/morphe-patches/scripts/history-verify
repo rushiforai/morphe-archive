@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Verify that the purged files are gone from every local ref.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+
+echo "== commits touching purged paths =="
+git log --all --oneline -- morphe-data downloaded_patches.mpp jadx logcat_output.txt \
+    signed_mobilkincstar.apk.idsig || true
+
+echo "== key/object references =="
+if git rev-list --objects --all | grep -E 'morphe\.keystore|downloaded_patches\.mpp|signed_mobilkincstar' ; then
+    echo "ERROR: purged objects are still reachable." >&2
+    exit 1
+fi
+echo "OK: purged objects are not reachable from local refs."

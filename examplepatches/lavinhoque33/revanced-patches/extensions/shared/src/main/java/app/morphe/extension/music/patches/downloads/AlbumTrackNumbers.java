@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-07.
+ * Modified by lavinhoque33, 2026-11-28.
  */
 package app.morphe.extension.music.patches.downloads;
 
@@ -12,7 +13,9 @@ import java.util.List;
 /**
  * The track numbers an album page shows in its rows, and whether they can be trusted to name the tracks of the
  * recorded track list of that album. A row that is not laid out yet or shows an icon instead of a number has no
- * number; it is never guessed from its neighbours. Pure logic, so it can be tested without Android.
+ * number; it is never guessed from its neighbours alone (the playing row, which shows the now-playing indicator,
+ * is numbered only when the playback agrees, see {@link AlbumPlayingRow}). Pure logic, so it can be tested without
+ * Android.
  */
 final class AlbumTrackNumbers {
     /** A row whose number is not known. */

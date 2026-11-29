@@ -225,6 +225,7 @@ function Test-DeviceFree([string]$Device) {
 
 function Get-Attached { @(adb.exe devices | Select-String '^(\S+)\s+device$' | ForEach-Object { $_.Matches[0].Groups[1].Value }) }
 
+# 4 GB: PineDrama's walk ran out of RAM at 3 GB (2026-11-25).
 function Start-Avd([string]$Name) {
     foreach ($running in Get-Attached | Where-Object { $_ -like 'emulator-*' }) {
         if ("$(adb.exe -s $running emu avd name 2>$null)" -like "$Name *") {
@@ -235,7 +236,7 @@ function Start-Avd([string]$Name) {
     $started = "emulator-$(5600 + 2 * (Get-Random -Maximum 40))"
     Say "starting $Name on $started"
     Start-Process (Join-Path $env:ANDROID_HOME 'emulator/emulator.exe') -WindowStyle Hidden -ArgumentList @(
-        '-avd', $Name, '-port', $started.Substring(9), '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot-save', '-gpu', 'host', '-cores', '2', '-memory', '3072')
+        '-avd', $Name, '-port', $started.Substring(9), '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot-save', '-gpu', 'host', '-cores', '2', '-memory', '4096')
     $deadline = (Get-Date).AddMinutes(5)
     while ((Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 5

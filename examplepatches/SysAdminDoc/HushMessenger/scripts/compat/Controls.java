@@ -73,6 +73,7 @@ final class Controls {
         found.get("facebook_badge").addAll(facebookBadgeChecks(classes));
         found.get("facebook_profile_header").addAll(profileHeaders(classes));
         found.get("tab_config").addAll(tabConfigurations(classes));
+        found.get("tab_menu_flag").addAll(menuTabFlag(classes));
         found.get("tab_labels").addAll(tabDescriptions(classes));
         found.get("tab_icons").addAll(tabIconBuilders(classes));
         found.get("ai_mentions").addAll(aiMentionDispatchers(classes));
@@ -84,6 +85,7 @@ final class Controls {
         found.get("ai_summary").addAll(aiSummary(classes));
         found.get("xhe_audio").addAll(shareCopies(classes));
         found.get("disappearing_swipe").addAll(disappearingSwipeStarts(classes));
+        found.get("allow_screenshot").addAll(screenRecordingSites(classes));
         found.get("recent_media").addAll(recentMediaDetectors(classes));
         found.get("instants_button").addAll(instantsButtonAttaches(classes));
         found.get("save_voice").addAll(voiceDownloads(classes));

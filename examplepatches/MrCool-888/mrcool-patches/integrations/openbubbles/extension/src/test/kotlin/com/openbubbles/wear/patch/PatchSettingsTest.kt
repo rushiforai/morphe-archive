@@ -78,6 +78,34 @@ class PatchSettingsTest {
         assertTrue(PatchSettings.isEnabled(context))
     }
 
+    @Test fun sendRetryToggleAppearsWithThePatchAndPersistsWithoutRestarting() {
+        val packageManager = shadowOf(context.packageManager)
+        packageManager.removeService(bridgeService)
+        val label = "Retry iMessage send timeouts"
+        val unpatched = Robolectric.buildActivity(PatchSettingsActivity::class.java).setup()
+        assertFalse(switches(unpatched.get().findViewById(android.R.id.content)).any { it.text == label })
+        unpatched.pause().stop().destroy()
+
+        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_META_DATA)
+        info.applicationInfo!!.metaData = Bundle().apply {
+            putBoolean("com.openbubbles.wear.patch.SEND_RETRY", true)
+        }
+        packageManager.installPackage(info)
+        val controller = Robolectric.buildActivity(PatchSettingsActivity::class.java).setup()
+        fun retryToggle() = switches(controller.get().findViewById(android.R.id.content))
+            .single { it.text == label }
+
+        assertTrue(retryToggle().isChecked)
+        retryToggle().performClick()
+        assertFalse(PatchSettings.isSendRetryEnabled(context))
+        assertTrue(PatchSettings.isEnabled(context))
+        controller.recreate()
+        assertFalse(retryToggle().isChecked)
+        retryToggle().performClick()
+        assertTrue(PatchSettings.isSendRetryEnabled(context))
+        controller.pause().stop().destroy()
+    }
+
     @Test fun classicReplyMenuIsIndependentAndPersistsWhenInstalled() {
         val packageManager = shadowOf(context.packageManager)
         packageManager.removeService(bridgeService)

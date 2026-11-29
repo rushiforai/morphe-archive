@@ -57,9 +57,10 @@ class SkipAuditTest {
             val z = sk[1]
             // The matched spots around the passage (anchors come in pairs: start and end of a matched chunk).
             val before = anchors.filter { it.word < a }.maxByOrNull { it.word }!!
-            val after = anchors.filter { it.word > z }.minByOrNull { it.word }!!
+            // A passage at the end of the book has no matched spot after it: up to the end of the audio.
+            val after = anchors.filter { it.word > z }.minByOrNull { it.word }
             val fromMs = (before.seconds * 1000).toLong() - 2000
-            val toMs = (after.seconds * 1000).toLong() + 2000
+            val toMs = if (after != null) (after.seconds * 1000).toLong() + 2000 else ft.durationMs
             val window = heard.filter { it.t0 in fromMs..toMs }
             val windowWords = window.map { BookText.normalize(it.text) }.filter { it.isNotEmpty() }
             val passage = (a..z).map { text.words[it] }
@@ -72,7 +73,7 @@ class SkipAuditTest {
             val share = found.toDouble() / passage.size
             out.put(JSONObject()
                     .put("first", a).put("last", z).put("words", passage.size)
-                    .put("at", before.seconds).put("until", after.seconds)
+                    .put("at", before.seconds).put("until", after?.seconds ?: ft.durationMs / 1000.0)
                     .put("found", share)
                     .put("verdict", if (share >= 0.6) "in the audio" else if (share <= 0.25) "skipped" else "unclear")
                     .put("text", passageText(text, a, z))

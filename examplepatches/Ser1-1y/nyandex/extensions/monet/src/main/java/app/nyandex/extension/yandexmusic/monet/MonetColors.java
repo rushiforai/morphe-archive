@@ -74,7 +74,7 @@ public final class MonetColors {
         return type instanceof String ? ((String) type).toLowerCase(Locale.ROOT) : null;
     }
 
-    /** The value of the field annotated with {@code @SerializedName(name)}. */
+    /** The value of the field with the JSON name: annotated with {@code @SerializedName(name)} or named so. */
     static Object jsonField(Object target, String name) {
         for (Class<?> type = target.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
@@ -86,13 +86,30 @@ public final class MonetColors {
                             field.setAccessible(true);
                             return field.get(target);
                         }
-                    } catch (Throwable ignored) {
+                    } catch (Throwable throwable) {
+                        if (!reflectionFailureLogged) {
+                            reflectionFailureLogged = true;
+                            Log.w(TAG, "Cannot read @SerializedName(" + name + ")", throwable);
+                        }
                     }
                 }
             }
         }
+        // Builds that keep the DTO field names have no annotations: Gson uses the names.
+        for (Class<?> type = target.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+            try {
+                Field field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(target);
+            } catch (NoSuchFieldException ignored) {
+            } catch (Throwable throwable) {
+                return null;
+            }
+        }
         return null;
     }
+
+    private static volatile boolean reflectionFailureLogged;
 
     private static Context context() {
         Context current = context;

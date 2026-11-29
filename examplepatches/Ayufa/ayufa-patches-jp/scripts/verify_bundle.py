@@ -16,7 +16,7 @@ Checks that the single bundle really contains all three patch sets:
   from the build is given, it must contain exactly the patches of the
   three source copies -- 51 for X (com.twitter.android), 14 for
   Twitch (tv.twitch.android.app; upstream 13 plus one Ayufa original)
-  and 76 for KakaoTalk
+  and 79 for KakaoTalk
   (com.kakao.talk) -- plus upstream's named universal patch
   "Disable Sentry telemetry" (no compatible packages; the KakaoTalk
   "Disable Sentry" patch depends on it, and it is part of upstream's
@@ -173,6 +173,7 @@ EXPECTED_PATCHES = {
         "Disable Pay banner ad",
         "Disable S2Event",
         "Disable SDK Tracker",
+        "Disable SSL pinning",
         "Disable Sentry",
         "Disable ShortForm ad",
         "Disable Talk Share Log",
@@ -190,6 +191,7 @@ EXPECTED_PATCHES = {
         "Hide More tab components",
         "Hook Package Manager",
         "Ignore forward restriction",
+        "Open chat member memo",
         "Open profile from open chat feed",
         "Override feature flag",
         "Register settings activity",
@@ -209,6 +211,7 @@ EXPECTED_PATCHES = {
         "Show message details",
         "Show message read receipts",
         "Show messages restricted to mobile",
+        "Show who hid messages or removed members",
         "Spoof App ID",
         "Spoof apk checksums",
         "Spoof attestation package name",

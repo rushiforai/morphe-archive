@@ -1,7 +1,7 @@
 package app.revanced.patches.kakaotalk.interaction.media
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.util.findInstructionIndicesReversedOrThrow
@@ -20,7 +20,7 @@ private const val SANITIZE =
     "$EXTENSION_CLASS->sanitize(Ljava/io/File;)Ljava/io/File;"
 
 @Suppress("unused")
-val stripImageMetadataPatch = bytecodePatch(
+val stripImageMetadataPatch = patch(
     name = "Strip image metadata",
     description = "オリジナル画質で送信される画像から、GPSの撮影位置を含むEXIFメタデータを除去します。画像とその向きはそのまま保持されます。",
 ) {
@@ -45,7 +45,7 @@ val stripImageMetadataPatch = bytecodePatch(
                 addInstructionsAtControlFlowLabel(
                     index,
                     """
-                        invoke-static { v$register }, $SANITIZE
+                        invoke-static/range { v$register .. v$register }, $SANITIZE
                         move-result-object v$register
                     """,
                 )

@@ -40,6 +40,9 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
     private TextView weatherUnitSummary;
     private TextView shortcutsCountSummary;
     private TextView gridColsSummary;
+    private TextView fabPosSummary;
+    private TextView startupModeSummary;
+    private TextView weatherStyleSummary;
     private LinearLayout weatherCityRow;
     private LinearLayout weatherUnitRow;
 
@@ -73,33 +76,7 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         root.addView(SBrowserXSettingsActivity.buildOneUiHeader(
                 this, SBrowserXStrings.get(SBrowserXStrings.SP_TITLE), night, textPrimary, v -> finish()));
 
-        // --- Card 1: Enable & Open ---
-        LinearLayout mainCard = card(cardColor);
-        addSwitchRow(mainCard,
-                SBrowserXStrings.get(SBrowserXStrings.SP_ENABLE_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.SP_ENABLE_SUM),
-                SBrowserXPrefs.isStartPageEnabled(this), night, textPrimary, textSecondary,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setStartPageEnabled(this, checked);
-                    SBrowserXHooks.applyStartPageHomepageSetting(this, checked);
-                    Toast.makeText(this,
-                            checked ? SBrowserXStrings.get(SBrowserXStrings.SP_ENABLED_TOAST)
-                                    : SBrowserXStrings.get(SBrowserXStrings.SP_DISABLED_TOAST),
-                            Toast.LENGTH_SHORT).show();
-                });
-        mainCard.addView(divider(night));
-        addRow(mainCard,
-                SBrowserXStrings.get(SBrowserXStrings.SP_OPEN_NOW),
-                SBrowserXStrings.get(SBrowserXStrings.SP_OPEN_NOW_SUM),
-                textPrimary, textSecondary, v -> {
-                    SBrowserXStartPageServer.ensureStarted(this);
-                    SBrowserXHooks.allowStartPagePreviewBriefly();
-                    SBrowserXHooks.openInternalUrl(this, SBrowserXStartPageServer.getBaseUrl());
-                    finish();
-                });
-        root.addView(mainCard);
-
-        // --- Card 2: Wallpaper ---
+        // --- Card 1: Wallpaper ---
         root.addView(sectionHeader(SBrowserXStrings.get(SBrowserXStrings.SP_CAT_WALLPAPER), textSecondary));
         LinearLayout wpCard = card(cardColor);
         wallpaperModeSummary = addRow(wpCard,
@@ -124,6 +101,8 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 textPrimary, textSecondary, v -> fetchNextWallpaperAsync());
         wpCard.addView(divider(night));
         addDimSliderRow(wpCard, textPrimary, textSecondary);
+        wpCard.addView(divider(night));
+        addGlassOpacitySlider(wpCard, textPrimary);
         root.addView(wpCard);
 
         // --- Card 3: Weather (Open-Meteo, OFF by default) ---
@@ -154,6 +133,12 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 "F".equalsIgnoreCase(SBrowserXPrefs.getStartPageWeatherUnit(this)) ? "°F (Fahrenheit)" : "°C (Celsius)",
                 textPrimary, textSecondary, v -> showUnitDialog(night));
         wxCard.addView(weatherUnitRow);
+        wxCard.addView(divider(night));
+        boolean ruWx = SBrowserXStrings.getAppLang().startsWith("ru");
+        weatherStyleSummary = addRow(wxCard,
+                SBrowserXStrings.get("sp_wx_style"),
+                weatherStyleLabel(),
+                textPrimary, textSecondary, v -> showWeatherStyleDialog(night));
         root.addView(wxCard);
 
         // --- Card 4: Shortcuts ---
@@ -168,7 +153,20 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 SBrowserXStrings.get(SBrowserXStrings.SP_SC_TILE_FILL),
                 SBrowserXStrings.get(SBrowserXStrings.SP_SC_TILE_FILL_SUM),
                 SBrowserXPrefs.isStartPageTileFillEnabled(this), night, textPrimary, textSecondary,
-                (btn, checked) -> SBrowserXPrefs.setStartPageTileFillEnabled(this, checked));
+                (btn, checked) -> {
+                    SBrowserXPrefs.setStartPageTileFillEnabled(this, checked);
+                    dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+                });
+        scCard.addView(divider(night));
+        boolean ruLang = SBrowserXStrings.getAppLang().startsWith("ru");
+        addSwitchRow(scCard,
+                SBrowserXStrings.get("sp_hide_labels"),
+                SBrowserXStrings.get("sp_hide_labels_sum"),
+                SBrowserXPrefs.isStartPageHideLabels(this), night, textPrimary, textSecondary,
+                (btn, checked) -> {
+                    SBrowserXPrefs.setStartPageHideLabels(this, checked);
+                    dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+                });
         scCard.addView(divider(night));
         addRow(scCard,
                 SBrowserXStrings.get(SBrowserXStrings.SP_SC_ADD),
@@ -179,6 +177,29 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 SBrowserXStrings.get(SBrowserXStrings.SP_SC_CLEAR),
                 shortcutsLabel(),
                 textPrimary, textSecondary, v -> confirmClearShortcuts(night));
+        scCard.addView(divider(night));
+        addTileSizeSlider(scCard, textPrimary);
+        scCard.addView(divider(night));
+        addTopOffsetSlider(scCard, textPrimary);
+        scCard.addView(divider(night));
+        addSwitchRow(scCard,
+                SBrowserXStrings.get("sp_hide_fabs"),
+                SBrowserXStrings.get("sp_hide_fabs_sum"),
+                SBrowserXPrefs.isStartPageHideFabs(this), night, textPrimary, textSecondary,
+                (btn, checked) -> {
+                    SBrowserXPrefs.setStartPageHideFabs(this, checked);
+                    dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+                });
+        scCard.addView(divider(night));
+        fabPosSummary = addRow(scCard,
+                SBrowserXStrings.get("sp_fab_pos"),
+                fabPosLabel(),
+                textPrimary, textSecondary, v -> showFabPosDialog(night));
+        scCard.addView(divider(night));
+        startupModeSummary = addRow(scCard,
+                SBrowserXStrings.get("sp_startup_mode"),
+                startupModeLabel(),
+                textPrimary, textSecondary, v -> showStartupModeDialog(night));
         root.addView(scCard);
 
         scroll.addView(root);
@@ -186,7 +207,14 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         refreshState();
     }
 
+    @Override
+    protected void onPause() {
+        super.onPause();
+        dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+    }
+
     private void refreshState() {
+        dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
         if (wallpaperModeSummary != null) {
             wallpaperModeSummary.setText(wallpaperModeLabel(SBrowserXPrefs.getStartPageWallpaperMode(this)));
         }
@@ -223,6 +251,92 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         return (city == null || city.trim().isEmpty())
                 ? SBrowserXStrings.get(SBrowserXStrings.SP_WX_CITY_AUTO)
                 : city.trim();
+    }
+
+    private String weatherStyleLabel() {
+        String st = SBrowserXPrefs.getStartPageWeatherStyle(this);
+        if ("compact".equals(st)) return SBrowserXStrings.get("sp_wx_style_compact");
+        if ("hero".equals(st)) return SBrowserXStrings.get("sp_wx_style_hero");
+        return SBrowserXStrings.get("sp_wx_style_std");
+    }
+
+    private void showWeatherStyleDialog(boolean night) {
+        final String[] keys = { "standard", "compact", "hero" };
+        final String[] labels = new String[] {
+                SBrowserXStrings.get("sp_wx_style_std"),
+                SBrowserXStrings.get("sp_wx_style_compact"),
+                SBrowserXStrings.get("sp_wx_style_hero")
+        };
+        String cur = SBrowserXPrefs.getStartPageWeatherStyle(this);
+        int checked = 0;
+        for (int i = 0; i < keys.length; i++) if (keys[i].equals(cur)) checked = i;
+        new AlertDialog.Builder(this, night ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+                .setTitle(SBrowserXStrings.get("sp_wx_style"))
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    SBrowserXPrefs.setStartPageWeatherStyle(this, keys[which]);
+                    if (weatherStyleSummary != null) weatherStyleSummary.setText(weatherStyleLabel());
+                    dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+                    d.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private String fabPosLabel() {
+        String pos = SBrowserXPrefs.getStartPageFabPos(this);
+        if ("bottom_right".equals(pos)) return SBrowserXStrings.get("sp_fab_br");
+        if ("top_left".equals(pos)) return SBrowserXStrings.get("sp_fab_tl");
+        if ("bottom_left".equals(pos)) return SBrowserXStrings.get("sp_fab_bl");
+        return SBrowserXStrings.get("sp_fab_tr");
+    }
+
+    private void showFabPosDialog(boolean night) {
+        final String[] keys = { "top_right", "bottom_right", "top_left", "bottom_left" };
+        final String[] labels = new String[] {
+                SBrowserXStrings.get("sp_fab_tr"),
+                SBrowserXStrings.get("sp_fab_br"),
+                SBrowserXStrings.get("sp_fab_tl"),
+                SBrowserXStrings.get("sp_fab_bl")
+        };
+        String cur = SBrowserXPrefs.getStartPageFabPos(this);
+        int checked = 0;
+        for (int i = 0; i < keys.length; i++) if (keys[i].equals(cur)) checked = i;
+        new AlertDialog.Builder(this, night ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+                .setTitle(SBrowserXStrings.get("sp_fab_pos"))
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    SBrowserXPrefs.setStartPageFabPos(this, keys[which]);
+                    if (fabPosSummary != null) fabPosSummary.setText(fabPosLabel());
+                    dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+                    d.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private String startupModeLabel() {
+        String mode = SBrowserXPrefs.getStartPageStartupMode(this);
+        if ("clean_start_page".equals(mode)) {
+            return SBrowserXStrings.get("sp_startup_clean");
+        }
+        return SBrowserXStrings.get("sp_startup_last");
+    }
+
+    private void showStartupModeDialog(boolean night) {
+        final String[] keys = { "last_tab", "clean_start_page" };
+        final String[] labels = new String[] {
+                SBrowserXStrings.get("sp_startup_last"),
+                SBrowserXStrings.get("sp_startup_clean")
+        };
+        int checked = "clean_start_page".equals(SBrowserXPrefs.getStartPageStartupMode(this)) ? 1 : 0;
+        new AlertDialog.Builder(this, night ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+                .setTitle(SBrowserXStrings.get("sp_startup_mode"))
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    SBrowserXPrefs.setStartPageStartupMode(this, keys[which]);
+                    if (startupModeSummary != null) startupModeSummary.setText(startupModeLabel());
+                    d.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private String gridColsLabel() {
@@ -420,13 +534,9 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
             new Thread(() -> {
                 try {
                     File dst = SBrowserXStartPageServer.getLocalWallpaperFile(this);
-                    try (InputStream is = getContentResolver().openInputStream(uri);
-                         FileOutputStream fos = new FileOutputStream(dst)) {
+                    try (InputStream is = getContentResolver().openInputStream(uri)) {
                         if (is == null) throw new IllegalStateException("Cannot read image");
-                        byte[] buf = new byte[8192];
-                        int n;
-                        while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
-                        fos.flush();
+                        SBrowserXStartPageServer.saveOptimizedWallpaper(this, is, dst);
                     }
                     SBrowserXPrefs.setStartPageWallpaperMode(this, SBrowserXStartPageServer.WALLPAPER_LOCAL);
                     SBrowserXStartPageServer.invalidateWallpaperCache();
@@ -440,6 +550,133 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 }
             }, "SBrowserX-WpCopy").start();
         }
+    }
+
+    private void addGlassOpacitySlider(LinearLayout parent, int textPrimary) {
+        boolean ru = SBrowserXStrings.getAppLang().startsWith("ru");
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(20), dp(14), dp(20), dp(16));
+
+        LinearLayout hdr = new LinearLayout(this);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(SBrowserXStrings.get("sp_glass_opacity"));
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        tvTitle.setTextColor(textPrimary);
+        hdr.addView(tvTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        int cur = SBrowserXPrefs.getStartPageGlassOpacity(this);
+        final TextView tvVal = new TextView(this);
+        tvVal.setText(cur + "%");
+        tvVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tvVal.setTextColor(0xFF3E82F7);
+        hdr.addView(tvVal);
+        row.addView(hdr);
+
+        SeekBar sb = new SeekBar(this);
+        sb.setMax(90);
+        sb.setProgress(cur);
+        SBrowserXSettingsActivity.styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
+        sb.setPadding(0, dp(10), 0, 0);
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                tvVal.setText(p + "%");
+                if (fromUser) {
+                    SBrowserXPrefs.setStartPageGlassOpacity(SBrowserXStartPageSettingsActivity.this, p);
+                    dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {}
+            @Override public void onStopTrackingTouch(SeekBar s) {}
+        });
+        row.addView(sb);
+        parent.addView(row);
+    }
+
+    private void addTileSizeSlider(LinearLayout parent, int textPrimary) {
+        boolean ru = SBrowserXStrings.getAppLang().startsWith("ru");
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(20), dp(14), dp(20), dp(16));
+
+        LinearLayout hdr = new LinearLayout(this);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(SBrowserXStrings.get("sp_tile_size"));
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        tvTitle.setTextColor(textPrimary);
+        hdr.addView(tvTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        int cur = SBrowserXPrefs.getStartPageTileSize(this);
+        final TextView tvVal = new TextView(this);
+        tvVal.setText(cur + " dp");
+        tvVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tvVal.setTextColor(0xFF3E82F7);
+        hdr.addView(tvVal);
+        row.addView(hdr);
+
+        SeekBar sb = new SeekBar(this);
+        sb.setMax(24);
+        sb.setProgress(cur - 48);
+        SBrowserXSettingsActivity.styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
+        sb.setPadding(0, dp(10), 0, 0);
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                int val = 48 + p;
+                tvVal.setText(val + " dp");
+                if (fromUser) {
+                    SBrowserXPrefs.setStartPageTileSize(SBrowserXStartPageSettingsActivity.this, val);
+                    dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {}
+            @Override public void onStopTrackingTouch(SeekBar s) {}
+        });
+        row.addView(sb);
+        parent.addView(row);
+    }
+
+    private void addTopOffsetSlider(LinearLayout parent, int textPrimary) {
+        boolean ru = SBrowserXStrings.getAppLang().startsWith("ru");
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(20), dp(14), dp(20), dp(16));
+
+        LinearLayout hdr = new LinearLayout(this);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(SBrowserXStrings.get("sp_top_offset"));
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        tvTitle.setTextColor(textPrimary);
+        hdr.addView(tvTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        int cur = SBrowserXPrefs.getStartPageTopOffset(this);
+        final TextView tvVal = new TextView(this);
+        tvVal.setText(cur + " dp");
+        tvVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tvVal.setTextColor(0xFF3E82F7);
+        hdr.addView(tvVal);
+        row.addView(hdr);
+
+        SeekBar sb = new SeekBar(this);
+        sb.setMax(240);
+        sb.setProgress(cur);
+        SBrowserXSettingsActivity.styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
+        sb.setPadding(0, dp(10), 0, 0);
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                tvVal.setText(p + " dp");
+                if (fromUser) {
+                    SBrowserXPrefs.setStartPageTopOffset(SBrowserXStartPageSettingsActivity.this, p);
+                    dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {}
+            @Override public void onStopTrackingTouch(SeekBar s) {}
+        });
+        row.addView(sb);
+        parent.addView(row);
     }
 
     private void addDimSliderRow(LinearLayout parent, int textPrimary, int textSecondary) {

@@ -7,7 +7,11 @@ android {
 // This existing harness uses small Android doubles and runs independently of AGP.
 val widgetTestClasses = layout.buildDirectory.dir("widget-tests")
 val compileWidgetTests by tasks.registering(JavaCompile::class) {
-    source("src/main/java", "src/test/java")
+    source(
+        "src/main/java/app/mrcool/extension/smartlauncher/WidgetConfiguration.java",
+        "src/main/java/app/mrcool/extension/smartlauncher/WidgetSizing.java",
+        "src/test/java"
+    )
     classpath = files()
     destinationDirectory.set(widgetTestClasses)
     sourceCompatibility = "17"

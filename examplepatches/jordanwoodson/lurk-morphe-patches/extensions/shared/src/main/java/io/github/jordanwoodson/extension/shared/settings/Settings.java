@@ -14,15 +14,19 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
+import android.widget.Toast;
 
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.SleepTimer;
 
 /**
  * Runtime switches for the patches in a patched app. A patch that can be switched off asks
@@ -31,8 +35,9 @@ import io.github.jordanwoodson.extension.shared.Logger;
  *
  * <p>Lurk fails closed: a key no included patch registered is off, and when the registry can't be read
  * every key is. "Pause Lurk" turns every switch off from the next start, except the ones a patch marked to
- * keep (lockout protection such as Block update prompts), without changing what is stored. Lurk pauses
- * itself when the app crashes within a minute of starting three times in a row.
+ * keep (lockout protection such as Block update prompts), and makes every choice and text read as if its
+ * patch weren't included (the app's own behavior), without changing what is stored. Lurk pauses itself when
+ * the app crashes within a minute of starting three times in a row, and says so when the app is opened next.
  */
 @SuppressWarnings("unused")
 public final class Settings {
@@ -69,11 +74,12 @@ public final class Settings {
 
     private static final AtomicLong CHANGES = new AtomicLong();
     /** SharedPreferences keeps its listeners weakly, so this one lives here. */
-    private static final SharedPreferences.OnSharedPreferenceChangeListener WATCHER = (preferences, key) -> {
-        CHANGES.incrementAndGet();
-        Logger.refresh();
-        AppIcon.changed(key);
-    };
+    private static final SharedPreferences.OnSharedPreferenceChangeListener WATCHER =
+            (preferences, key) -> changed(key);
+    /** Things the screen should tell the user about this process (title, summary), in the order they came up. */
+    private static final List<String[]> PROBLEMS = Collections.synchronizedList(new ArrayList<>());
+    private static volatile boolean pauseAnnounced;
+    private static volatile boolean noShortcutLogged;
     private static volatile SharedPreferences watched;
     private static volatile SharedPreferences unwatchable;
 
@@ -101,6 +107,18 @@ public final class Settings {
             AppIcon.apply(appContext);
             publishShortcut();
         }, "lurk-shortcut").start();
+    }
+
+    /**
+     * What follows a changed setting ({@code key} null: all of them). The listener calls it, and so does
+     * {@link #reset()}, because clearing the preferences tells listeners nothing before Android 11.
+     */
+    private static void changed(String key) {
+        CHANGES.incrementAndGet();
+        Logger.refresh();
+        AppIcon.changed(key);
+        // The timer follows the screen: a time chosen while something plays counts from now, Off cancels.
+        if (key == null || SleepTimer.KEY.equals(key)) SleepTimer.settingChanged();
     }
 
     /**
@@ -135,6 +153,37 @@ public final class Settings {
     }
 
     /**
+     * Whether stored values can be read now: there is a context and its storage is unlocked. False before the
+     * first unlock after the device restarted, when a push message can start the app; defaults apply until then,
+     * and nothing read in that state is kept.
+     */
+    public static boolean ready() {
+        return context != null && preferences() != null;
+    }
+
+    /** Whether this process runs with Lurk paused, for Lurk's own additions to the app's screens. */
+    public static boolean isPaused() {
+        return pausedNow();
+    }
+
+    /**
+     * Something this process couldn't do that changes what the settings mean (a JavaScript bundle that couldn't
+     * be prepared, so its switches don't apply). The settings screen shows it at the top.
+     */
+    public static void report(String title, String summary) {
+        synchronized (PROBLEMS) {
+            for (String[] problem : PROBLEMS) if (problem[0].equals(title)) return;
+            if (PROBLEMS.size() < 8) PROBLEMS.add(new String[]{title, summary});
+        }
+    }
+
+    static List<String[]> problems() {
+        synchronized (PROBLEMS) {
+            return new ArrayList<>(PROBLEMS);
+        }
+    }
+
+    /**
      * A number that changes whenever a Lurk setting changes in this process, so code that turns settings into
      * something costly (patterns, lists) can keep the result until then. -1 when changes can't be watched
      * (no context yet, or preferences that take no listeners): read the settings every time.
@@ -160,7 +209,10 @@ public final class Settings {
         return CHANGES.get();
     }
 
-    /** Injection point. The value picked for the choice {@code key} as a number, or 0 if it isn't one. */
+    /**
+     * Injection point. The value picked for the choice {@code key} as a number, or 0 if it isn't one. While Lurk
+     * is paused it is 0, as for a key no patch registered: every hook takes that as the app's own behavior.
+     */
     public static int getInt(String key) {
         try {
             return Integer.parseInt(getString(key));
@@ -169,7 +221,10 @@ public final class Settings {
         }
     }
 
-    /** The text typed for the text setting {@code key}, or its patch-time default (usually empty). Never null. */
+    /**
+     * The text typed for the text setting {@code key}, or its patch-time default (usually empty). Never null.
+     * Empty while Lurk is paused.
+     */
     public static String getText(String key) {
         String text = getString(key);
         return text == null ? "" : text;
@@ -238,15 +293,27 @@ public final class Settings {
         return true;
     }
 
-    /** The value of the choice or text {@code key}: as changed on the screen, its patch-time default, or "". */
+    /**
+     * The value of the choice or text {@code key} as patched code reads it: as changed on the screen, its
+     * patch-time default, or "" for a key no patch registered. While Lurk is paused it is "" too, so a paused
+     * Lurk leaves quality, tabs, timers, lists and the rest to the app, as it does with every switch. The one
+     * exception is Lurk icon's App icon, which names a launcher entry rather than a behavior: the app's icon
+     * must not change because Lurk was paused.
+     */
     static String getString(String key) {
         Registry.Entry entry = registry().get(key);
         if (entry == null) return "";
+        if (!entry.keepWhenPaused && !AppIcon.KEY.equals(entry.key) && pausedNow()) return "";
+        return storedString(entry);
+    }
+
+    /** The choice or text's own value, as changed on the screen or its default, whether or not Lurk is paused. */
+    static String storedString(Registry.Entry entry) {
         String fallback = entry.defaultValue;
         SharedPreferences preferences = preferences();
         if (preferences == null) return fallback;
         try {
-            return preferences.getString(key, fallback);
+            return preferences.getString(entry.key, fallback);
         } catch (ClassCastException e) {
             return fallback;
         }
@@ -266,7 +333,7 @@ public final class Settings {
 
     /** The entry's value as text: "true"/"false" for a switch (whether or not Lurk is paused), else its value. */
     static String value(Registry.Entry entry) {
-        return Registry.SWITCH.equals(entry.type) ? String.valueOf(storedBoolean(entry)) : getString(entry.key);
+        return Registry.SWITCH.equals(entry.type) ? String.valueOf(storedBoolean(entry)) : storedString(entry);
     }
 
     /** Every registered setting's value as text, in screen order. */
@@ -337,7 +404,9 @@ public final class Settings {
         SharedPreferences preferences = preferences();
         if (preferences != null) preferences.edit().clear().apply();
         setPaused(false);
-        Logger.refresh();
+        // Clearing notifies listeners (with a null key) only from Android 11 on. Before that, what is kept
+        // until a setting changes (keyword lists, the launcher entry, the sleep timer) would stay as it was.
+        changed(null);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -368,6 +437,31 @@ public final class Settings {
     /** Whether Lurk paused itself after early crashes (and hasn't been unpaused since). */
     static boolean autoPaused() {
         return stateBoolean(AUTO_PAUSED) && pauseRequested();
+    }
+
+    /**
+     * What tells the user that Lurk paused itself when the app is opened. Short: Android shows two lines of a
+     * toast. The settings screen has the long version.
+     */
+    static String autoPauseNotice(Registry registry) {
+        return registry.name + " paused itself after " + CRASHES_TO_PAUSE + " crashes. Turn it back on in "
+                + registry.name + " settings.";
+    }
+
+    /**
+     * The first screen of a start that runs paused because Lurk paused itself: says so, once per start. Without
+     * it the only sign would be on the Lurk settings screen, while every protection is off.
+     */
+    static void announceAutoPause(Activity activity) {
+        if (pauseAnnounced) return;
+        pauseAnnounced = true;
+        try {
+            // The settings screen has the notice itself.
+            if (activity == null || activity instanceof SettingsActivity || !pausedNow() || !autoPaused()) return;
+            Toast.makeText(activity, autoPauseNotice(registry()), Toast.LENGTH_LONG).show();
+        } catch (RuntimeException e) {
+            Logger.d("settings: auto-pause notice: " + e);
+        }
     }
 
     /** Pauses or unpauses Lurk from the next start. Either way, a pause Lurk made itself is forgotten. */
@@ -550,13 +644,27 @@ public final class Settings {
     }
 
     private static SharedPreferences preferences() {
-        Context current = context();
-        return current == null ? null : current.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+        return file(PREFERENCES);
     }
 
     private static SharedPreferences state() {
+        return file(STATE);
+    }
+
+    /**
+     * The preferences file {@code name}, or null when it can't be read: no context yet, or the device hasn't
+     * been unlocked since it restarted. Android then refuses credential-protected preferences with an
+     * IllegalStateException, and both Twitch and Kick have components (push messages) that can start the app
+     * in that state. Null reads as the patch-time defaults, and nothing is kept from such a read.
+     */
+    private static SharedPreferences file(String name) {
         Context current = context();
-        return current == null ? null : current.getSharedPreferences(STATE, Context.MODE_PRIVATE);
+        if (current == null) return null;
+        try {
+            return current.getSharedPreferences(name, Context.MODE_PRIVATE);
+        } catch (IllegalStateException locked) {
+            return null;
+        }
     }
 
     private static Context context() {
@@ -593,6 +701,21 @@ public final class Settings {
             String shortLabel = registry.name;
             String longLabel = registry.name + " settings";
             Intent intent = new Intent(Intent.ACTION_VIEW).setClassName(current, SettingsActivity.class.getName());
+            if (!declared(current, intent)) {
+                // A root mount install keeps the original manifest, which has no settings activity: the
+                // shortcut would open nothing. One published by an earlier version goes.
+                for (ShortcutInfo published : manager.getDynamicShortcuts()) {
+                    if (SHORTCUT_ID.equals(published.getId())) {
+                        manager.removeDynamicShortcuts(Collections.singletonList(SHORTCUT_ID));
+                    }
+                }
+                if (!noShortcutLogged) {
+                    noShortcutLogged = true;
+                    Logger.i("settings: the installed app doesn't declare the settings activity (a root mount "
+                            + "install keeps the original manifest), so there is no launcher shortcut");
+                }
+                return;
+            }
             ShortcutInfo shortcut = new ShortcutInfo.Builder(current, SHORTCUT_ID)
                     .setShortLabel(shortLabel)
                     .setLongLabel(longLabel)
@@ -616,7 +739,9 @@ public final class Settings {
             }
             boolean sameLabels = shortLabel.contentEquals(String.valueOf(existing.getShortLabel()))
                     && longLabel.contentEquals(String.valueOf(existing.getLongLabel()));
-            if (!sameLabels || !shortcutStamp(current, registry).equals(state().getString(SHORTCUT_STAMP, ""))) {
+            SharedPreferences state = state();
+            String stamp = state == null ? "" : state.getString(SHORTCUT_STAMP, "");
+            if (!sameLabels || !shortcutStamp(current, registry).equals(stamp)) {
                 manager.updateShortcuts(Collections.singletonList(shortcut));
                 rememberShortcut(current, registry);
             }

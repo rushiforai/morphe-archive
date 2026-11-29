@@ -2675,4 +2675,74 @@ final class Media {
         for (var send : sends.entrySet()) if (known.contains(send.getValue())) found.add(send.getKey());
         return found;
     }
+
+    static final String SCREEN_RECORD_OBSERVER = "Lcom/facebook/screenshot/ScreenRecordContentObserver;";
+    static final String CHAT_HEAD_SERVICE = "Lcom/facebook/messaging/chatheads/service/ChatHeadService;";
+    static final String INSTANTS_FILTER_SHEET = "Lcom/facebook/messaging/quicksnap/consumption/viewer/uicomponents/MsgrInstantsFilterDetailsSheet;";
+    static final String ADD_SCREEN_RECORDING_CALLBACK =
+        "Landroid/view/WindowManager;->addScreenRecordingCallback(Ljava/util/concurrent/Executor;Ljava/util/function/Consumer;)I";
+
+    /**
+     * allow_screenshot's recording sites (#262): the media store recording observer's instance onChange(boolean, Uri), the
+     * chat head service's instance (Intent) step that loads EXTRA_SCREENSHOT_BLOCKED and calls getBooleanExtra, the Instants
+     * filter details sheet's instance no-argument step that loads FLAG_SECURE and calls Window.addFlags, all void, and
+     * Android 15's recording Consumer: of the classes implementing Consumer whose only instance field has the type of the
+     * one class calling addScreenRecordingCallback, the single one with one instance void accept(Object) and no switch in
+     * it. Mirrors ScreenRecording.kt.
+     */
+    static List<Method> screenRecordingSites(List<ClassDef> classes) {
+        var sites = new ArrayList<Method>();
+        var detectors = new LinkedHashSet<String>();
+        var named = Set.of(SCREEN_RECORD_OBSERVER, CHAT_HEAD_SERVICE, INSTANTS_FILTER_SHEET);
+        for (var cls : classes) for (var method : cls.getMethods()) {
+            var impl = method.getImplementation();
+            if (impl == null) continue;
+            String type = cls.getType();
+            boolean site = named.contains(type);
+            boolean secure = false, addFlags = false, booleanExtra = false, extra = false;
+            for (var i : impl.getInstructions()) {
+                if (site && i instanceof NarrowLiteralInstruction lit && lit.getNarrowLiteral() == 0x2000) secure = true;
+                if (!(i instanceof ReferenceInstruction ri)) continue;
+                if (ri.getReference() instanceof MethodReference mr) {
+                    if ("addScreenRecordingCallback".equals(mr.getName()) && ADD_SCREEN_RECORDING_CALLBACK.equals(mr.toString())) detectors.add(type);
+                    if (site && "Landroid/view/Window;->addFlags(I)V".equals(mr.toString())) addFlags = true;
+                    if (site && "Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z".equals(mr.toString())) booleanExtra = true;
+                } else if (site && ri.getReference() instanceof StringReference sr &&
+                    "com.facebook.orca.chatheads.EXTRA_SCREENSHOT_BLOCKED".equals(sr.getString())) extra = true;
+            }
+            if (!site || !"V".equals(method.getReturnType()) || AccessFlags.STATIC.isSet(method.getAccessFlags())) continue;
+            var params = new ArrayList<String>();
+            for (var t : method.getParameterTypes()) params.add(t.toString());
+            if ((type.equals(SCREEN_RECORD_OBSERVER) && "onChange".equals(method.getName()) && params.equals(List.of("Z", "Landroid/net/Uri;"))) ||
+                (type.equals(CHAT_HEAD_SERVICE) && params.equals(List.of("Landroid/content/Intent;")) && extra && booleanExtra) ||
+                (type.equals(INSTANTS_FILTER_SHEET) && params.isEmpty() && secure && addFlags)) sites.add(method);
+        }
+        if (detectors.size() != 1) return sites;
+        String detector = detectors.iterator().next();
+        var consumers = new ArrayList<Method>();
+        for (var cls : classes) {
+            if (!cls.getInterfaces().contains("Ljava/util/function/Consumer;")) continue;
+            var fields = new ArrayList<String>();
+            for (Field field : cls.getFields()) if (!AccessFlags.STATIC.isSet(field.getAccessFlags())) fields.add(field.getType());
+            if (!fields.equals(List.of(detector))) continue;
+            Method accept = null;
+            int accepts = 0;
+            for (var m : cls.getMethods()) {
+                if (m.getImplementation() == null || !"accept".equals(m.getName()) || !"V".equals(m.getReturnType()) ||
+                    AccessFlags.STATIC.isSet(m.getAccessFlags())) continue;
+                var params = new ArrayList<String>();
+                for (var t : m.getParameterTypes()) params.add(t.toString());
+                if (!params.equals(List.of("Ljava/lang/Object;"))) continue;
+                accept = m;
+                accepts++;
+            }
+            if (accepts != 1) continue;
+            boolean switches = false;
+            for (var i : accept.getImplementation().getInstructions())
+                if (i.getOpcode() == Opcode.PACKED_SWITCH || i.getOpcode() == Opcode.SPARSE_SWITCH) switches = true;
+            if (!switches) consumers.add(accept);
+        }
+        if (consumers.size() == 1) sites.add(consumers.get(0));
+        return sites;
+    }
 }

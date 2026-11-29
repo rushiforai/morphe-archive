@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.Compatibility
 internal val OPENBOT_VERSIONS = listOf(
     "1.4.13",
     "1.4.14",
+    "1.4.15",
 )
 
 internal val OPENBOT_COMPATIBILITY = Compatibility(

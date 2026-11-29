@@ -1,14 +1,19 @@
-# Rumble 3.22.0
+# Rumble 3.24.0
 
-The Rumble patches target `com.rumble.battles` **3.22.0 / versionCode 913**, with the signing certificate pinned
-in `rumble/shared/Constants.kt`. Google Play released it on 2026-11-04; APKMirror now lists it too, as a universal
-APKM (all four architectures, 120-640dpi, Android 8.0+) whose base APK is byte-identical to Google Play's. The
-patches were written against 3.21.0 (versionCode 887, APKMirror's APKM), moved to 3.22.0 on 2026-11-04 on Google
-Play's arm64-v8a xxhdpi split APKs, and checked again on APKMirror's APKM on 2026-11-18 (see [Validation on
-2026-11-18](#validation-on-2026-11-18-rumble-3220)). Notes below that name 3.21.0 were traced or checked on it.
+The Rumble patches target `com.rumble.battles` **3.24.0 / versionCode 930** (APKMirror's universal APKM: all four
+architectures, 120-640dpi, Android 8.0+), with the signing certificate pinned in `rumble/shared/Constants.kt`. The
+patches were written against 3.21.0 (versionCode 887, APKMirror's APKM), moved to 3.22.0 (versionCode 913) on
+2026-11-04 on Google Play's arm64-v8a xxhdpi split APKs, checked again on APKMirror's APKM on 2026-11-18 (see [Validation on
+2026-11-18](#validation-on-2026-11-18-rumble-3220)).
 
-Morphe Manager's download link for 3.22.0 doesn't reach APKMirror yet: as of 2026-11-18 Morphe's API sends it to
-apkcube.com and `bin/manager-link rumble 3.22.0` fails, so the move stays on a branch until it passes.
+The move to 3.24.0 on 2026-11-28 needed no patch changes: `bin/bump rumble 3.24.0` applies every patch, and
+`bin/verify-hooks`, `bin/test-rumble` (every probe, `PremiumProbe` included, which finds the profile mapper by its
+signature instead of pinning its name) and the emulator start pass on it. 3.22.0 was no longer at hand then, so the
+patch-time checks added that day were only ever run on 3.24.0; that is why the target moved although Morphe
+Manager's download link doesn't reach 3.24.0 yet (`bin/manager-link rumble 3.24.0` fails: Morphe's API sends it to
+apkcube.com). Until it does, the README tells people to take the bundle from APKMirror's 3.24.0 page themselves;
+`version-watch.yml` and `bin/manager-link` say when the link works. Notes below that name 3.21.0 or 3.22.0 were
+traced or checked on that version.
 
 What changed from 3.21.0 to 3.22.0 for the patches:
 
@@ -29,7 +34,7 @@ What changed from 3.21.0 to 3.22.0 for the patches:
   Shorts](#hide-shorts)).
 
 The other patches apply unchanged. The probes that pinned 3.21.0's R8 names now read them from the locators
-or find them by type (`KeywordsProbe`, `RefreshProbe`); `PremiumProbe`'s profile mapper is pinned to 3.22.0's.
+or find them by type (`KeywordsProbe`, `RefreshProbe`); `PremiumProbe` finds the profile mapper by its signature.
 
 For `Unlock Premium`, sign in, or sign out and back in after installing, to fetch a fresh profile. The patch
 overrides the profile's local premium flag; a signed-out session never fetches that
@@ -108,12 +113,13 @@ bash bin/test-rumble ~/build/lurk-morphe-patches/out/rumble-3.22.0-patched.apk
 | `AdsProbe` | Block ads: the repository's ad answers, Boosted videos left out of the five video lists, `Video.boosted`, `ad_block` sections |
 | `PrivacyProbe` | Disable analytics and Keep watch progress, Block cookie notice (Ketch, cached consent, the Airship-only start loop, Airship features), Clean share links |
 | `HideProbe` | Hide Shorts (parser, channel tabs, My Feed's pills, `ShortsListView`), Hide Premium upsells, Hide tipping and Rants |
-| `PlaybackProbe` | Fill screen (Media3's real `AspectRatioFrameLayout` measured in landscape and portrait), Seek interval, the sleep timer's pause through the listener |
+| `PlaybackProbe` | Fill screen (Media3's real `AspectRatioFrameLayout` measured in landscape and portrait), Seek interval, the sleep timer's pause through the listener, and its play-when-ready read (a stall keeps the timer, a pause stops it) |
 | `ChatProbe`, `KeywordsProbe` | Hide chat clutter, Show deleted messages, Chat timestamps, Chat keywords |
 | `CountProbe`, `InterfaceProbe`, `SearchProbe`, `UpdateProbe` | Show exact counts, startup tab and Home sections, Don't save searches, Block update prompts |
 | `ThemeProbe` | AMOLED black: the theme's color set and the palette |
 | `PlayerProbe`, `QualityProbe`, `RefreshProbe` | Remember speed, audio focus, keep screen on; Default video quality; Refresh stream |
 | `PremiumProbe` | Unlock Premium's getter and mapper |
+| `PausedInfoProbe` | Video info while paused: the player's video, its title and channel name, the Media3 position and duration, the time texts |
 
 Disable autoplay changes DataStore defaults inside coroutine readers that can't run under `app_process`;
 `verify_switch_reads.py` checks that its keys are read, and the 2026-10-14 walk-through covers the behavior.
@@ -126,17 +132,23 @@ getter and mapper on `emulator-5580` using free and paid fixtures, including abs
 metadata. It also checks unrelated account state. No probe uses a Rumble account or sends API
 requests.
 
-The probes reach obfuscated classes, methods and fields through locators: while patching, each patch records
-what it matched with `Locators.record("rumble.<patch>.<what>", …)` (79 entries with the default patches:
-classes as `Lpkg/A;`, methods as `Lpkg/A;->name(…)R`, fields as `Lpkg/A;->name:T`), and the settings patch
+The probes reach obfuscated classes, methods and fields through locators: while patching, `single()` records
+the method each fingerprint matched as `rumble.match.<fingerprint>`, and each patch records what else it
+found with `Locators.record("rumble.<patch>.<what>", …)` (157 entries in 3.24.0 with every patch, 67 of them
+`rumble.match.*`: classes as `Lpkg/A;`, methods as `Lpkg/A;->name(…)R`, fields as `Lpkg/A;->name:T`), and the settings patch
 writes them into the patched APK as `assets/lurk/locators.json`. `ProbeSupport.locate`, `type`, `method` and `fieldName` read that
 file from the APK on the probe's classpath and fall back to the names of the version the probe was written
 against while it is absent (the stock APK, or a build from before the asset). A new Rumble version then needs
 no probe edits for anything a patch matches. `RefreshProbe` finds what no patch touches by type: ExoPlayer and
 Kotlin's function interfaces keep their names, Compose state is the interface with `getValue`, the Composer
 and the panel's arguments come from the error panel's parameters, and ExoPlayer's renamed methods are told
-apart by signature. The profile mapper in `PremiumProbe` stays pinned (to 3.22.0's `Be.a.t`) and has to be
-re-derived for a new version; other lookups go by type or signature (`ProbeSupport.bySignature`,
+apart by signature. `PremiumProbe` does the same for the profile mapper, which no patch touches (`Be.a.t` in
+3.22.0, `Ve.a.t` in 3.24.0): it is the one static method among the APK's classes that takes a `UserProfile` and
+three strings. The profile's premium getter is `UserProfile`'s one boolean getter, and in a patched APK it must be
+the method recorded as `rumble.unlock_premium.profile_premium`: the probe names no fallback for it and stops
+when the locator is missing. Only the entity's `x` (premium) and `w` (account validation) are still the names
+R8 gave them in 3.22.0; 3.24.0's entity has boolean getters of the same names, and a third, so they can't be
+told apart by signature. Other lookups go by type or signature (`ProbeSupport.bySignature`,
 `staticOfType`).
 
 To confirm the negative control, the same probe against the original base APK must
@@ -197,7 +209,9 @@ each app's `LurkApp.icon`; Twitch and Kick keep their own icon untouched and add
   defaults and Import) and at every start, which repairs a state with both or neither enabled. If enabling
   fails nothing is disabled, so the app always keeps a launcher entry. Android drops the Lurk settings
   launcher shortcut with the entry it was published for, so the extension publishes it again after a switch.
-  The choice isn't a switch: Pause Lurk leaves it alone.
+  Pause Lurk leaves the choice alone (it is the one choice that keeps its value while paused: the icon must
+  not change because Lurk was paused), and so does a start before the device's first unlock, when the choice
+  can't be read.
 - A root mount install keeps the original manifest, which has neither alias: the choice does nothing there
   and logs `app icon: the installed app has no Lurk launcher entries` once per process.
 - Around a switch, Android and the launcher do the rest: the launcher can take a moment to update; Pixel
@@ -362,9 +376,10 @@ finds its switch off after updating, unless it was changed on the screen before.
 | Fill screen | `fill_screen` | when the player is laid out again |
 | Player gestures | `player_gestures` | at the next touch |
 | Remote control | `remote_keys` | at the next key |
+| Video info while paused (under Remote control) | `remote_paused_info` | at the next key |
 | Keep playing during other sounds (a choice; "Pause" is 0) | `audio_focus` | at the next interruption |
 | Keep screen on while paused | `keep_screen_on_paused` | at the next pause |
-| Sleep timer (a choice in minutes; "Off" is 0) | `sleep_timer` | when playback next starts |
+| Sleep timer (a choice in minutes; "Off" is 0) | `sleep_timer` | at once: it counts from the change for what is playing, and Off cancels |
 | Refresh stream | `refresh_stream` | when the error panel is drawn again |
 | Seek interval (a choice in seconds; "15 seconds (Rumble's)" is 0) | `seek_seconds` | at the next tap |
 | Default startup tab (a choice; "Rumble's choice" is -1) | `startup_tab` | after a restart |
@@ -963,7 +978,10 @@ video frame, at least half the window wide), away from its top 15% and bottom 20
 bar). It becomes a swipe once it moves vertically past the touch slop and twice as far as sideways; the rest of
 the app then gets `ACTION_CANCEL`, so Rumble's taps, double-taps and drags work as before. Up on the left raises
 the window's brightness, on the right the media volume, with an indicator over the video. Back in portrait, the
-next touch hands brightness back to the system.
+next touch hands brightness back to the system; so does the first touch in landscape with no video frame at
+least half the window wide on screen (a tablet or a phone locked to landscape, where the override used to stay
+on the app's window). The swipe starts from the system's brightness as a share of the device's own range
+(`ScreenBrightness`; not run on a device with a range above 255).
 
 Rumble already skips 15 s on a double-tap at either side of the video (Seek interval changes that distance
 through the same default-argument twins), so the patch adds no double-tap.
@@ -1047,6 +1065,67 @@ keyboard) and `input dpad keyevent` (a D-pad):
 Not checked: a real TV box and remote; a comment or chat field (signed in); Back on Android 15 and older, where
 the extension's `onBackPressed()` runs; a live stream without rewind (Rumble's own "can seek" decides).
 
+### Video info while paused
+
+Rumble's phone player shows its title, time and seek bar only after a touch (the controls a tap brings up stay
+while the video is paused), so a video paused with the remote says nothing about itself: in full screen there is
+only the picture ([issue #113](https://github.com/jordanwoodson/lurk-morphe-patches/issues/113)).
+The *Video info while paused* patch (its switch, `remote_paused_info`, sits under Remote control's and starts off)
+draws a bar over the bottom of the video while Remote control has it paused: the title, the channel, a progress line and "1:18 / 1:14:44". Left and right move it
+with the skip. It goes when the video plays again (the remote's OK, a touch on Rumble's own Play, or Rumble itself:
+the bar looks twice a second), when the video's place on screen changes (full screen, Back into the mini player,
+another page) and when the switch is turned off. A live stream shows where it is in its rewind window; a stream or
+video without a length shows the title and channel alone. The bar is a plain view added to the window over the part
+of the video frame that is on screen. It takes no touches and no focus, and Rumble's own controls are untouched.
+
+`RumbleRemote` tells `RumblePausedInfo` after each key what it left the player doing. The patch
+(`player/PausedInfoPatch.kt`) depends on Remote control and builds on what that patch matched (the player, its
+"is playing" and seek forward, the Media3 player view). It is a patch of its own so that a Rumble version where its
+lookups fail still gets Remote control; without it the extension's stubs stay empty and the switch isn't registered.
+
+- The video is the one type among the player's fields whose `toString()` starts with `RumbleVideo(videoId=`, read
+  through the player's plain public getter of it (the one method that only returns that field). Its title and
+  channel name are the getters of the fields `toString()` prints after `, title=` and `, channelName=`.
+- Position and duration are Media3's, on the player the video frame's `PlayerView` shows. Their names come from
+  the player's seek forward, which is `position + step`, capped at the duration: it must call exactly two `()J`
+  methods of the Media3 player, the position first, or the patch fails.
+
+Checked on 2026-11-28 on the emulator, signed out, at 1600x900 and 200 dpi with `input dpad keyevent`, on
+Rumble 3.24.0:
+
+- The video page, a 54-minute VOD: OK paused it and the bar showed its title, "WWE", and "0:33 / 54:03"; right moved it to "0:43 / 54:03" without redrawing the bar; OK played and
+  the bar went. Paused again, a tap on the video and on Rumble's Play removed it within half a second, and Back
+  (the page into the mini player) removed it too.
+- Full screen (1920x1080 at 320 dpi, a phone-sized layout, which Rumble shows full screen when turned to
+  landscape): the same, "1:18 / 1:14:44"
+  while the media session reported 78.8 s, and "1:28" after a skip.
+- A live stream with rewind: its title, channel and "1:19:08 / 1:19:14".
+- The switch off (its default): OK paused with only Remote control's "Paused" label, as before.
+
+`PausedInfoProbe` (in `bin/test-rumble`) runs the bridged stubs on ART: Rumble's real video class gives its title
+and channel name, the real player its video, a stand-in Media3 player that answers only the two matched methods its
+position and duration, and anything that isn't a Media3 player neither; and the texts ("1:18 / 1:14:44", a position
+past the end, no clock without a length).
+
+After the code moved out of the Remote control patch into its own (no extension code changed), on a fresh
+install: the probe passed, OK paused with no bar at the default (off), and with the switch on the bar showed
+"0:27 / 54:03".
+
+When Rumble's own controls are up at the same time (after a touch, or on coming back to a paused video from another
+screen), the bar lies over Rumble's time and seek bar along the bottom of the video until the video plays.
+
+Not checked: a real TV box; an ad break (the bar would show the ad's position and length under the video's
+title); Rumble 3.22.0, which isn't stored here (the lookups are by `toString()` labels and the shape of seek forward,
+and the patch fails by itself if they don't hold).
+
+On the other half of that request, titles missing while scrolling a feed with the remote: Rumble's video lists
+(seen on Home sections' View all) have two views, picked with
+the two buttons at the top right. The tiles view draws each video across the list's whole width, so on a landscape
+screen one video fills the screen and its title and channel sit below the fold (at 1920x1080 and 320 dpi the first
+tile runs from the header to the bottom bar). The list view puts a small thumbnail next to the title, channel and
+age, four rows to a screen. Rumble keeps the choice across lists and restarts, so nothing was patched. My Feed
+needs an account and wasn't seen.
+
 ### Keep playing during other sounds
 
 `RumblePlayerService` (named in the manifest) is the player's `OnAudioFocusChangeListener`: it resumes on
@@ -1080,6 +1159,22 @@ and the service's media session player (an inner class of the service) overrides
 even when another app owns the active media session. Only if no listener could be paused does the extension
 send `KEYCODE_MEDIA_PAUSE` through `AudioManager.dispatchMediaKeyEvent`, which the system routes to the active
 media session. Twitch's sleep timer uses the same class with Twitch's own pause action.
+
+`onIsPlayingChanged(false)` is also what a stream that buffers reports, with the player still set to play. Taken
+as a stop, every stall started the chosen time over, and a time that ran out during a stall paused nothing: a
+live stream that stalled now and then was never paused. So the extension asks the player's `playWhenReady`,
+through `lurkPlayWhenReady`, a second method the patch adds to the listener: the listener's service, the
+service's player, the ExoPlayer the service puts this listener on (the one no-argument ExoPlayer getter of
+Rumble's player that the service calls where it creates the listener; Rumble's player holds a second ExoPlayer)
+and Media3's `getPlayWhenReady()`, found as the one `()Z` call in `BasePlayer.isPlaying()` (playback state
+`== 3`, play-when-ready, suppression reason). Not playing but set to play is a stall or the gap before the next
+video: the timer keeps its time, still pauses when it runs out, and the picture coming back doesn't start it
+over. Not set to play is a pause, which stops the timer, and the play after it starts it again. Two limits: a
+pause made while the stream is buffering reports nothing, so the resume after it doesn't start the time over;
+and after the last video of a row ended the timer still runs out and says so. `tests/rumble/test_state_transitions.py`
+(`sleep`) runs stalls, a time running out during a stall, pauses and resumes through the production classes;
+`PlaybackProbe` calls `lurkPlayWhenReady` on ART with the real listener, service and player classes and an
+ExoPlayer double. A real stall wasn't produced on the emulator.
 
 Checked on 2026-10-22 with a test build that counts minutes as seconds, "Keep playing during other sounds"
 at "Keep playing" and the timer at 30: Rumble played a VOD, then a cloned Rumble (Clone app) played another

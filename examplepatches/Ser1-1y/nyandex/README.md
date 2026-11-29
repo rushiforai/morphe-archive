@@ -6,8 +6,22 @@
 > **Nyandex is fully vibe-coded.** All of the actual coding work has 
 > been done by AI.
 
-Yandex Music patches for [Morphe](https://morphe.software): lyrics from LRCLIB, a Material You
-theme, hideable bottom-bar tabs, haptic feedback, an in-app settings page, and privacy fixes.
+Yandex Music and Yandex Keyboard patches for [Morphe](https://morphe.software).
+
+Yandex Music:
+- Uncensored tracks restored with F_ckCensor
+- Lyrics from LRCLIB
+- Material You theme
+- Hideable bottom bar tabs
+- Haptic feedback
+- An in-app settings page
+- Telemetry removal
+
+Yandex Keyboard:
+- Telemetry removal
+- Online features you can switch off one by one
+- Hidden promo
+- Deleting downloaded themes
 
 Nyandex is not affiliated with Yandex or Morphe.
 
@@ -21,35 +35,43 @@ Add to Morphe Manager as a patch source:
 
 - Keep **Spoof app signature** enabled.
   Without it Yandex ID login fails with "application signature mismatch".
-- After patching, Nyandex options are in the app: **Settings → Nyandex → Nyandex Settings**.
+- After patching, Nyandex options are in Music: **Settings → Nyandex → Nyandex Settings**.
 
 ### Supported versions
 
 | App | Versions |
 |---|---|
 | Yandex Music (`ru.yandex.music`) | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr` |
+| Yandex Keyboard (`ru.yandex.androidkeyboard`) | `132.6` |
 
 Only those versions are tested on.
 
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.8.0](https://github.com/Ser1-1y/nyandex/releases/tag/v1.8.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**15 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.13.0](https://github.com/Ser1-1y/nyandex/releases/tag/v1.13.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**31 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Yandex Music**](PATCHES.md#yandex-music-ruyandexmusic) | 15 | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr` | [`ru.yandex.music`](https://play.google.com/store/apps/details?id=ru.yandex.music) |
+| 1 | [**Yandex Keyboard**](PATCHES.md#yandex-keyboard-ruyandexandroidkeyboard) | 14 | `132.6` | [`ru.yandex.androidkeyboard`](https://play.google.com/store/apps/details?id=ru.yandex.androidkeyboard) |
+| 2 | [**Yandex Music**](PATCHES.md#yandex-music-ruyandexmusic) | 17 | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr` | [`ru.yandex.music`](https://play.google.com/store/apps/details?id=ru.yandex.music) |
 <!-- PATCHES_END -->
 
 ## Notes
 
-- **Custom Lyrics** come from LRCLIB, a free community database.
+- **Custom Lyrics** come from [LRCLIB](https://lrclib.net), a free community database.
+- **F_ckCensor** replaces the audio and titles of censored tracks and restores removed ones from the [F_ckCensor](https://github.com/S4YN3X/F_ckCensor) list; replaced tracks are marked with an octagon.
 - **Clean share links** removes `utm_*` and `ref_id` from shared and copied links.
 - **Monet** theme for Android 12+.
 - **Hide tabs** from the Bottom bar (Settings -> Nyandex settings).
 - **Hide promo** blocks, Plus offers and banners (Settings -> Nyandex settings).
 - **Haptic feedback** adds a short vibration to taps on buttons and tabs, long presses and
   pull-to-refresh. You can configure what triggers the vibrations in Nyandex settings.
+
+### Yandex Keyboard
+
+- **Online features**: with all patches on, the keyboard doesn't access the network at all, because the app loses its internet permission.
+- **Delete themes**: removes themes downloaded by accident.
 
 ## Building
 
@@ -63,6 +85,7 @@ Requirements: JDK 17 or newer and the Android SDK (`ANDROID_HOME`).
 
 ```bash
 YM_APK=/path/to/stock/base.apk ./gradlew :patches:test --rerun
+YK_APK=/path/to/keyboard/base.apk ./gradlew :patches:test --tests '*YandexKeyboardPatchApplyTest*' --rerun
 ```
 
 ## License

@@ -1,6 +1,6 @@
 package app.revanced.patches.kakaotalk.layout.tab
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.util.setExtensionIsPatchIncluded
 import app.revanced.patches.kakaotalk.misc.settings.PreferenceScreen
@@ -8,7 +8,7 @@ import app.revanced.patches.kakaotalk.misc.settings.addSettingsTabPatch
 import app.revanced.patches.kakaotalk.shared.Constants.COMPATIBILITY_KAKAO
 
 @Suppress("unused")
-val removeShopTabPatch = bytecodePatch(
+val removeShopTabPatch = patch(
     name = "Remove shop tab",
     description = "下部ナビゲーションバーからショッピングタブを除去するオプションを追加します。",
 ) {

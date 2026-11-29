@@ -98,7 +98,7 @@ final class ResponseNoteIndicator {
                             }
                         }
                         if(!hasNote)continue;
-                        alive.add(child);TextView id=idText(child);float font=id==null?12*list.getResources().getDisplayMetrics().scaledDensity:id.getTextSize();int size=Math.max(1,Math.round(font));
+                        alive.add(child);TextView id=idText(child);float font=id==null?12*list.getResources().getDisplayMetrics().scaledDensity:id.getTextSize();int size=Math.max(1,Math.round(font*Math.max(50,Math.min(250,prefs.getInt("responseNoteIndicatorSize",100)))/100f));
                         String url=NativeThreadContext.url(board,version,no);View button=icons.get(child);
                         if(button==null){button=new View(list.getContext());button.setContentDescription("レスのメモを表示・編集");button.setTag("haiagaru.noteIndicator");button.setFocusable(true);icons.put(child,button);layer.addView(button,new FrameLayout.LayoutParams(1,1));}
                         final String noteUrl=urls.get(key(SiteNativeBoards.copiedText(url)));
@@ -107,8 +107,8 @@ final class ResponseNoteIndicator {
                         int[] childAt=new int[2],hostAt=new int[2];child.getLocationOnScreen(childAt);layer.getLocationOnScreen(hostAt);
                         int right=childAt[0]-hostAt[0]+child.getWidth()-child.getPaddingRight()-Math.round(3*list.getResources().getDisplayMetrics().density),bottom=childAt[1]-hostAt[1]+child.getHeight()-child.getPaddingBottom();
                         button.setX(right-hit);button.setY(bottom-hit);android.graphics.Rect visible=new android.graphics.Rect();boolean shown=child.getGlobalVisibleRect(visible)&&visible.contains(childAt[0]+child.getWidth()-child.getPaddingRight()-size/2,childAt[1]+child.getHeight()-child.getPaddingBottom()-size/2);button.setVisibility(shown?View.VISIBLE:View.GONE);
-                        int color=id==null?0xff888888:id.getCurrentTextColor();String style=size+":"+hit+":"+color;
-                        if(!style.equals(button.getTag(0x48690d02))){button.setTag(0x48690d02,style);android.graphics.drawable.Drawable icon=ToolbarIcons.noteIcon(list.getContext(),color);button.setBackground(new android.graphics.drawable.InsetDrawable(icon,hit-size,hit-size,0,0));}
+                        int color=prefs.getInt("responseNoteIndicatorColor",0xff9575cd);int shape=prefs.getInt("responseNoteIndicatorShape",0);String style=size+":"+hit+":"+color+":"+shape;
+                        if(!style.equals(button.getTag(0x48690d02))){button.setTag(0x48690d02,style);android.graphics.drawable.Drawable icon=(shape==0?ToolbarIcons.noteIcon(list.getContext(),color):list.getContext().getDrawable(shape==1?android.R.drawable.ic_menu_edit:android.R.drawable.ic_menu_agenda).mutate());icon.setTint(color);button.setBackground(new android.graphics.drawable.InsetDrawable(icon,hit-size,hit-size,0,0));}
 
                     }
                 }
@@ -226,7 +226,7 @@ final class ResponseNoteIndicator {
             for(View row:new ArrayList<>(controls.keySet()))if(!active.contains(row))layer.removeView(controls.remove(row));
         }
         public void onSharedPreferenceChanged(android.content.SharedPreferences p,String key){
-            if(KEY.equals(key)||"animanchHeart".equals(key))list.postInvalidate();
+            if(key.startsWith("responseNoteIndicator")||"animanchHeart".equals(key))list.postInvalidate();
         }
         public void onViewAttachedToWindow(View view){}
         public void onViewDetachedFromWindow(View view){prefs.unregisterOnSharedPreferenceChangeListener(this);if(list.getViewTreeObserver().isAlive())list.getViewTreeObserver().removeOnPreDrawListener(this);list.removeOnAttachStateChangeListener(this);for(View child:new ArrayList<>(icons.keySet()))layer.removeView(icons.remove(child));if(layer.getParent() instanceof ViewGroup)((ViewGroup)layer.getParent()).removeView(layer);removeActions(hearts,Collections.emptySet());removeActions(deletes,Collections.emptySet());SESSIONS.remove(list);}

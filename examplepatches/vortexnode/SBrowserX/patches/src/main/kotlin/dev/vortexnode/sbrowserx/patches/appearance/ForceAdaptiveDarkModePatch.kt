@@ -2,6 +2,7 @@ package dev.vortexnode.sbrowserx.patches.appearance
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcode
 import dev.vortexnode.sbrowserx.patches.core.sbrowserXCorePatch
 import dev.vortexnode.sbrowserx.shared.Constants.COMPATIBILITY_SBROWSER
 import dev.vortexnode.sbrowserx.shared.findMethodOrThrow
@@ -18,6 +19,8 @@ private const val TIN_TERRACE_INTERNALS_CLASS =
     "Lcom/sec/terrace/TinTerraceInternals;"
 private const val TAB_EVENT_HANDLER_CLASS =
     "Lcom/sec/android/app/sbrowser/sbrowser_tab/TabEventHandler;"
+private const val APP_MENU_CLASS =
+    "Lcom/sec/android/app/sbrowser/main_view/menu/AppMenu;"
 
 @Suppress("unused")
 val forceAdaptiveDarkModePatch = bytecodePatch(
@@ -252,5 +255,50 @@ val forceAdaptiveDarkModePatch = bytecodePatch(
                 invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onTabLoadFinishedDarkCss(Ljava/lang/Object;)V
             """.trimIndent(),
         )
+
+        // 14. DarkModeUtils.setContentDarkModeEnabled(Z)V -> record manual Light/Dark sites toggle
+        findMethodOrThrow(
+            classType = DARK_MODE_UTILS_CLASS,
+            methodName = "setContentDarkModeEnabled",
+            parameterTypes = listOf("Z"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onManualContentDarkModeToggled(Z)V
+            """.trimIndent(),
+        )
+
+        // 15. DarkModeUtils.setNightModeEnabled(Z)V -> reset manual override when browser theme itself changes
+        findMethodOrThrow(
+            classType = DARK_MODE_UTILS_CLASS,
+            methodName = "setNightModeEnabled",
+            parameterTypes = listOf("Z"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onBrowserNightModeChanged(Z)V
+            """.trimIndent(),
+        )
+
+        // 16. AppMenu.handleNightModeMenu(MenuItem, SBrowserTab)V -> keep Light/Dark sites clickable in BOTH Light & Dark browser modes
+        val handleNightMenuMethod = findMethodOrThrow(
+            classType = APP_MENU_CLASS,
+            methodName = "handleNightModeMenu",
+            parameterTypes = listOf("Landroid/view/MenuItem;", "Lcom/sec/android/app/sbrowser/sbrowser_tab/SBrowserTab;"),
+            returnType = "V",
+        )
+        handleNightMenuMethod.implementation!!.instructions
+            .mapIndexedNotNull { idx, insn -> if (insn.opcode == Opcode.RETURN_VOID) idx else null }
+            .reversed()
+            .forEach { retIdx ->
+                handleNightMenuMethod.addInstructions(
+                    retIdx,
+                    """
+                        invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->ensureDarkModeMenuItemEnabled(Landroid/view/MenuItem;)V
+                    """.trimIndent(),
+                )
+            }
     }
 }

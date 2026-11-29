@@ -95,6 +95,7 @@ private fun BytecodePatchContext.hookBadgeRegistry() {
         if ("BadgeKey(setId=" !in printed || ", version=" !in printed) {
             throw PatchException("Twitch: the badge registry's key no longer prints its set and version")
         }
+        Locators.record("twitch.emote_badge_info.badge_key", keyType)
         val key = (instructions[created] as OneRegisterInstruction).registerA
         if (instructions.withIndex().any { (i, it) ->
                 i != created && it.opcode.setsRegister() && (it as OneRegisterInstruction).registerA == key

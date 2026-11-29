@@ -5,9 +5,6 @@ import android.os.SystemClock;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.FutureTask;
@@ -16,10 +13,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
 
+import io.github.jordanwoodson.extension.shared.LurkHttp;
+
 /** Bounded Twitch I/O. A caller can leave even when a platform provider ignores interruption. */
-@SuppressWarnings("deprecation") // URL(String) remains available on the pinned Android runtime.
 final class TwitchRequest {
-    /** The Android app's own Client-ID, the only identity anonymous Lurk requests to Twitch send. */
+    /**
+     * The Android app's own Client-ID, the only identity anonymous Lurk requests to Twitch send: they go through
+     * {@link LurkHttp}, which has no cookie jar, so the cookies of Twitch's web views never go with them.
+     */
     static final String CLIENT_ID = "kd1unb4b3q4t58fwlpcbzcbnm76a8fp";
     static final int MAX_BYTES = 1024 * 1024;
     private static final ThreadPoolExecutor IO = new ThreadPoolExecutor(3, 3, 30, TimeUnit.SECONDS,
@@ -87,36 +88,22 @@ final class TwitchRequest {
 
     static String http(String url, String json, String clientId, long deadline, BooleanSupplier enabled) {
         return run(deadline, enabled, () -> {
-            HttpURLConnection connection = null;
-            try {
+            check();
+            int timeout = (int) Math.max(1, Math.min(1000, deadline - now()));
+            // No redirects are followed: they would escape both the checked request chain and its privacy boundary.
+            LurkHttp.Request request = new LurkHttp.Request(url).timeouts(timeout, timeout);
+            // What the platform's own HTTP client calls itself, as these requests always have: never Lurk.
+            String agent = System.getProperty("http.agent");
+            if (agent != null && !agent.isEmpty()) request.header("User-Agent", agent);
+            if (json != null) {
+                request.header("Client-ID", clientId);
+                request.post("application/json", json.getBytes(StandardCharsets.UTF_8));
+            }
+            // Closing stays on the bounded worker: it may read what is left of the answer.
+            try (LurkHttp.Response response = LurkHttp.open(request)) {
                 check();
-                connection = (HttpURLConnection) new URL(url).openConnection();
-                int timeout = (int) Math.max(1, Math.min(1000, deadline - now()));
-                connection.setConnectTimeout(timeout);
-                connection.setReadTimeout(timeout);
-                // Redirects would escape both the checked request chain and its privacy boundary.
-                connection.setInstanceFollowRedirects(false);
-                if (json != null) {
-                    connection.setRequestMethod("POST");
-                    connection.setDoOutput(true);
-                    connection.setRequestProperty("Client-ID", clientId);
-                    connection.setRequestProperty("Content-Type", "application/json");
-                    check();
-                    try (OutputStream out = connection.getOutputStream()) {
-                        check();
-                        out.write(json.getBytes(StandardCharsets.UTF_8));
-                    }
-                }
-                check();
-                if (connection.getResponseCode() != 200) return null;
-                check();
-                if (connection.getContentLengthLong() > MAX_BYTES) return null;
-                try (InputStream in = connection.getInputStream()) {
-                    return new String(read(in), StandardCharsets.UTF_8);
-                }
-            } finally {
-                // Cleanup stays on the bounded worker: disconnect itself can wait on a blocked read.
-                if (connection != null) connection.disconnect();
+                if (response.status != 200) return null;
+                return new String(read(response.body), StandardCharsets.UTF_8);
             }
         });
     }

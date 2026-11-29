@@ -1,6 +1,7 @@
 import io.github.jordanwoodson.extension.shared.twitch.TwitchEmotes;
 import io.github.jordanwoodson.extension.shared.twitch.TwitchBadges;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
+import io.github.jordanwoodson.extension.shared.LurkHttp;
 import java.lang.reflect.*;
 import java.net.*;
 import java.util.*;
@@ -82,12 +83,8 @@ public final class TwitchProvidersProbe {
             }
             case "rn-dispose": case "rn-native-demand": case "rn-badges-dispose": case "rn-pronouns-dispose": {
                 AtomicInteger requests=new AtomicInteger();
-                URL.setURLStreamHandlerFactory(protocol -> "https".equals(protocol) ? new URLStreamHandler() {
-                    protected URLConnection openConnection(URL url) { requests.incrementAndGet(); return new HttpURLConnection(url) {
-                        public void connect(){} public void disconnect(){} public boolean usingProxy(){return false;}
-                        public int getResponseCode(){return 404;}
-                    }; }
-                } : null);
+                LurkHttp.exchange = request -> { requests.incrementAndGet();
+                    return new LurkHttp.Response(404, new java.io.ByteArrayInputStream(new byte[0])); };
                 boolean pronouns=args[0].equals("rn-pronouns-dispose"), badges=args[0].equals("rn-badges-dispose");
                 ThreadPoolExecutor pool=pronouns?(ThreadPoolExecutor)field("TwitchPronouns","LOOKUPS")
                     :badges?(ThreadPoolExecutor)field("TwitchThirdParty","POOL"):emoteLane(0);
@@ -152,12 +149,8 @@ public final class TwitchProvidersProbe {
             }
             case "queued-disable": case "badges-disable": case "pronouns-disable": {
                 AtomicInteger requests=new AtomicInteger();
-                URL.setURLStreamHandlerFactory(protocol -> "https".equals(protocol) ? new URLStreamHandler() {
-                    protected URLConnection openConnection(URL url) { requests.incrementAndGet(); return new HttpURLConnection(url) {
-                        public void connect(){} public void disconnect(){} public boolean usingProxy(){return false;}
-                        public int getResponseCode(){return 404;}
-                    }; }
-                } : null);
+                LurkHttp.exchange = request -> { requests.incrementAndGet();
+                    return new LurkHttp.Response(404, new java.io.ByteArrayInputStream(new byte[0])); };
                 boolean pronouns=args[0].equals("pronouns-disable"), badges=args[0].equals("badges-disable");
                 ThreadPoolExecutor pool=pronouns?(ThreadPoolExecutor)field("TwitchPronouns","LOOKUPS")
                     :badges?(ThreadPoolExecutor)field("TwitchThirdParty","POOL"):emoteLane(0);

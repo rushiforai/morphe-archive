@@ -1,8 +1,16 @@
+import dalvik.system.DexFile;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Enumeration;
+import java.util.List;
+import java.util.zip.ZipFile;
 
 /**
  * Unlock Premium: runs the real profile getter and profile mapper on Android, without an account or network
- * requests, with free and paid fixtures and absent subscription metadata.
+ * requests, with free and paid fixtures and absent subscription metadata. The getter is the one the patch
+ * recorded; the mapper, which no patch touches, is found by its signature.
  */
 public final class PremiumProbe {
     private static final String PROFILE = "com.rumble.network.dto.profile.";
@@ -25,13 +33,23 @@ public final class PremiumProbe {
         ProbeSupport.set(onboarding, "isPending", true);
         ProbeSupport.set(profile, "onboarding", onboarding);
 
-        // The getter is the one the patch matched. The mapper and the entity's getters aren't patched, so
-        // their names stay pinned to the APK this probe was written against.
-        Method premiumGetter = ProbeSupport.method("rumble.unlock_premium.profile_premium",
-                "Lcom/rumble/network/dto/profile/UserProfile;->l()Z");
-        Method mapper = ProbeSupport.method("rumble.unlock_premium.profile_mapper",
-                "LBe/a;->t(Lcom/rumble/network/dto/profile/UserProfile;Ljava/lang/String;Ljava/lang/String;"
-                        + "Ljava/lang/String;)Lrf/h;");
+        // UserProfile is a Gson DTO that keeps its name; is_premium is its one boolean, so its one boolean getter.
+        Method premiumGetter = ProbeSupport.bySignature(profileClass, boolean.class);
+        if (lurkBuild()) {
+            // In a patched APK that getter must be the method Unlock Premium matched. No name is written here to
+            // fall back on: without the locator the probe stops.
+            String recorded = ProbeSupport.locate("rumble.unlock_premium.profile_premium", null);
+            ProbeSupport.check(recorded != null, "No locator rumble.unlock_premium.profile_premium: the APK lacks "
+                    + "Unlock Premium, or the patch no longer records the getter it changes");
+            ProbeSupport.check(premiumGetter.equals(ProbeSupport.method("rumble.unlock_premium.profile_premium", recorded)),
+                    "Unlock Premium matched " + recorded + ", which is not UserProfile's boolean getter " + premiumGetter);
+        }
+        // No patch touches the mapper, so no locator names it: it is found by what it is. So are the two DTOs'
+        // boolean getters, one each. The entity has three, which only their names tell apart: x (premium) and w
+        // (account validation) are the names R8 gave them in 3.22.0, and 3.24.0's entity has getters of those names.
+        Method mapper = profileMapper(profileClass);
+        Method ageRequired = ProbeSupport.bySignature(age.getClass(), boolean.class);
+        Method onboardingPending = ProbeSupport.bySignature(onboarding.getClass(), boolean.class);
         Method premiumData = ProbeSupport.bySignature(profileClass, Class.forName(PROFILE + "PremiumData"));
         for (boolean serverPremium : new boolean[] {false, true}) {
             ProbeSupport.set(profile, "isPremium", serverPremium);
@@ -43,10 +61,8 @@ public final class PremiumProbe {
             ProbeSupport.check(premiumData.invoke(profile) == null, "Missing subscription metadata must remain null");
             ProbeSupport.check(Boolean.FALSE.equals(entity.getClass().getMethod("w").invoke(entity)),
                     "Account validation must not change");
-            ProbeSupport.check(Boolean.TRUE.equals(age.getClass().getMethod("b").invoke(age)),
-                    "Age verification must not change");
-            ProbeSupport.check(Boolean.TRUE.equals(onboarding.getClass().getMethod("e").invoke(onboarding)),
-                    "Onboarding must not change");
+            ProbeSupport.check(Boolean.TRUE.equals(ageRequired.invoke(age)), "Age verification must not change");
+            ProbeSupport.check(Boolean.TRUE.equals(onboardingPending.invoke(onboarding)), "Onboarding must not change");
         }
 
         ProbeSupport.setting("unlock_premium", "false");
@@ -54,5 +70,41 @@ public final class PremiumProbe {
         ProbeSupport.check(Boolean.FALSE.equals(premiumGetter.invoke(profile)), "off: the server's is_premium=false");
         ProbeSupport.set(profile, "isPremium", true);
         ProbeSupport.check(Boolean.TRUE.equals(premiumGetter.invoke(profile)), "off: the server's is_premium=true");
+    }
+
+    /** Whether the APK is a Lurk build, which records what its patches matched; the stock APK (the negative control) isn't. */
+    private static boolean lurkBuild() throws Exception {
+        try (ZipFile zip = new ZipFile(ProbeSupport.apk())) {
+            return zip.getEntry("assets/lurk/locators.json") != null;
+        }
+    }
+
+    /**
+     * The profile mapper: the app's one static method that takes the profile DTO and three strings (the user name
+     * and two IDs) and makes the entity the session keeps. R8 renames it and its class with every version
+     * (Be.a.t in 3.22.0, Ve.a.t in 3.24.0), so it is looked for among all of the APK's classes by its parameters.
+     */
+    private static Method profileMapper(Class<?> profileClass) throws Exception {
+        Class<?>[] wanted = {profileClass, String.class, String.class, String.class};
+        List<Method> found = new ArrayList<>();
+        @SuppressWarnings("deprecation") DexFile dex = new DexFile(ProbeSupport.apk());
+        for (Enumeration<String> names = dex.entries(); names.hasMoreElements(); ) {
+            Method[] methods;
+            try {
+                methods = Class.forName(names.nextElement(), false, PremiumProbe.class.getClassLoader()).getDeclaredMethods();
+            } catch (Throwable unloadable) {
+                // A class that refers to one the APK doesn't have (an optional dependency): not the mapper.
+                continue;
+            }
+            for (Method method : methods) {
+                if (Modifier.isStatic(method.getModifiers()) && Arrays.equals(method.getParameterTypes(), wanted)) found.add(method);
+            }
+        }
+        ProbeSupport.check(found.size() == 1, "Expected one static method from (UserProfile, String, String, String), the "
+                + "profile mapper, found " + found);
+        ProbeSupport.check(!found.get(0).getReturnType().isPrimitive() && found.get(0).getReturnType() != Object.class,
+                "The profile mapper returns no entity: " + found.get(0));
+        found.get(0).setAccessible(true);
+        return found.get(0);
     }
 }

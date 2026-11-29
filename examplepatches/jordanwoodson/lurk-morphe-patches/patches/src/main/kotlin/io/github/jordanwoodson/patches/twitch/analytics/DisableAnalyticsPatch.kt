@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.twitch.shared.addInstructionsIfEnabled
@@ -22,6 +23,7 @@ import io.github.jordanwoodson.patches.twitch.shared.twitchHermes
 import io.github.jordanwoodson.patches.twitch.shared.twitchHermesPatch
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 import io.github.jordanwoodson.patches.shared.invokeStatic
+import io.github.jordanwoodson.patches.shared.localCount
 import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.twitch.portals.PORTALS
 import io.github.jordanwoodson.patches.twitch.portals.portalClients
@@ -53,16 +55,20 @@ val disableAnalyticsPatch = bytecodePatch(
             AccessFlags.ABSTRACT.isSet(it.accessFlags) && it.returnType == "V" &&
                 it.parameterTypes.map { type -> type.toString() } == listOf("Ljava/lang/Object;")
         } ?: throw PatchException("Twitch: Spade callback has no unique success completion")
+        Locators.record("twitch.disable_analytics.spade_success", success)
         // Coroutine callers await this callback. Complete success exactly once, including when no
         // network request is made; queued events pass null and need no completion. Minute-watched still goes
         // while Auto-claim channel points or Auto-claim Drops is on: channel points, bonus chests and Drops depend on it
         // (issue 69).
+        // (name, properties, callback, flush)
+        val eventName = event.argumentRegister(0, "Ljava/lang/String;")
+        val eventCallback = event.argumentRegister(2)
         event.addInstructionsIfEnabled(KEY, """
-            move-object/from16 v1, p1
+            move-object/from16 v1, v$eventName
             invoke-static { v1 }, $PRIVACY->keepSpadeEvent(Ljava/lang/String;)Z
             move-result v0
             if-nez v0, :lurk_off
-            move-object/from16 v1, p3
+            move-object/from16 v1, v$eventCallback
             if-eqz v1, :done
             const/4 v0, 0x0
             invoke-virtual { v1, v0 }, $callbackType->${success.name}(Ljava/lang/Object;)V
@@ -70,12 +76,15 @@ val disableAnalyticsPatch = bytecodePatch(
             return-void
         """, locals = 2)
         // Queued events upload in batches; minute-watched flushes the queue at once. Only kept events stay in it.
-        SpadeBatchFingerprint.twitchMatch("Spade batch transport").method.addInstructionsIfEnabled(KEY, """
-            invoke-static/range { p1 .. p1 }, $PRIVACY->keepSpadeBatch(Ljava/util/ArrayList;)Z
-            move-result v0
-            if-nez v0, :lurk_off
-            return-void
-        """)
+        SpadeBatchFingerprint.twitchMatch("Spade batch transport").method.apply {
+            val batch = argumentRegister(0, "Ljava/util/ArrayList;")
+            addInstructionsIfEnabled(KEY, """
+                invoke-static/range { v$batch .. v$batch }, $PRIVACY->keepSpadeBatch(Ljava/util/ArrayList;)Z
+                move-result v0
+                if-nez v0, :lurk_off
+                return-void
+            """)
+        }
         BranchEventFingerprint.twitchMatch("Branch analytics event").method.addInstructionsIfEnabled(KEY, "return-void")
 
         // Use Branch's own tracking-disabled state. Its queue completes denied operations with
@@ -96,10 +105,14 @@ val disableAnalyticsPatch = bytecodePatch(
             invoke-static/range { v$register .. v$register }, $PRIVACY->disableBranchTracking(Z)Z
             move-result v$register
         """)
-        BranchTrackingSetterFingerprint.twitchMatch("Branch tracking state setter").method.addInstructions(0, """
-            invoke-static/range { p2 .. p2 }, $PRIVACY->disableBranchTracking(Z)Z
-            move-result p2
-        """)
+        BranchTrackingSetterFingerprint.twitchMatch("Branch tracking state setter").method.apply {
+            // (context, disabled)
+            val disabled = argumentRegister(1, "Z")
+            addInstructions(0, """
+                invoke-static/range { v$disabled .. v$disabled }, $PRIVACY->disableBranchTracking(Z)Z
+                move-result v$disabled
+            """)
+        }
 
         val consent = UserDataConsentFingerprint.twitchMatch("local user data consent").classDef
         val comscore = consent.methods.singleOrNull {
@@ -152,27 +165,21 @@ val disableAnalyticsPatch = bytecodePatch(
         permission.addInstructionsIfEnabled(KEY, "const/4 v0, 0x0\nreturn v0")
         val crashlytics = "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;"
         Fingerprint(definingClass = crashlytics, name = "setCrashlyticsCollectionEnabled", returnType = "V", parameters = listOf("Z"))
-            .twitchMatch("Crashlytics primitive collection setter").method.addInstructions(0, """
-                invoke-static/range { p1 .. p1 }, $PRIVACY->allowAnalyticsCollection(Z)Z
-                move-result p1
-            """)
-        Fingerprint(definingClass = crashlytics, name = "setCrashlyticsCollectionEnabled", returnType = "V", parameters = listOf("Ljava/lang/Boolean;"))
-            .twitchMatch("Crashlytics nullable collection setter").method.addInstructions(0, """
-                invoke-static/range { p1 .. p1 }, $PRIVACY->allowAnalyticsCollectionBoxed(Ljava/lang/Boolean;)Ljava/lang/Boolean;
-                move-result-object p1
-            """)
-        // These are fire-and-forget APIs; no Task or callback is left unresolved. The arbiter also
-        // prevents stored reports being sent during startup before these public setters run.
-        mutableClassDefBy(crashlytics).methods.filter { it.returnType == "V" &&
-            it.name in setOf("sendUnsentReports", "log", "recordException", "setUserId", "setCustomKey", "setCustomKeys") &&
-            it.implementation != null }.forEach { method ->
-            // Some optimized overloads have no locals for the switch lookup: setCustomKeys only
-            // throws, and every setCustomKey overload hands its key to the method guarded below.
-            val locals = method.implementation!!.registerCount - 1 - method.parameterTypes.sumOf {
-                if (it.toString() in setOf("J", "D")) 2 else 1
+            .twitchMatch("Crashlytics primitive collection setter").method.apply {
+                val enabled = argumentRegister(0, "Z")
+                addInstructions(0, """
+                    invoke-static/range { v$enabled .. v$enabled }, $PRIVACY->allowAnalyticsCollection(Z)Z
+                    move-result v$enabled
+                """)
             }
-            if (locals >= 1) method.addInstructionsIfEnabled(KEY, "return-void")
-        }
+        Fingerprint(definingClass = crashlytics, name = "setCrashlyticsCollectionEnabled", returnType = "V", parameters = listOf("Ljava/lang/Boolean;"))
+            .twitchMatch("Crashlytics nullable collection setter").method.apply {
+                val enabled = argumentRegister(0, "Ljava/lang/Boolean;")
+                addInstructions(0, """
+                    invoke-static/range { v$enabled .. v$enabled }, $PRIVACY->allowAnalyticsCollectionBoxed(Ljava/lang/Boolean;)Ljava/lang/Boolean;
+                    move-result-object v$enabled
+                """)
+            }
         val stringPair = listOf("Ljava/lang/String;", "Ljava/lang/String;")
         val setCustomKey = mutableClassDefBy(crashlytics).methods.single {
             it.name == "setCustomKey" && it.parameterTypes.map { type -> type.toString() } == stringPair
@@ -181,16 +188,47 @@ val disableAnalyticsPatch = bytecodePatch(
             (it as? ReferenceInstruction)?.reference as? MethodReference
         }.singleOrNull { it.returnType == "V" && it.parameterTypes.map { type -> type.toString() } == stringPair }
             ?: throw PatchException("Twitch: Crashlytics custom key storage changed")
+        Locators.record("twitch.disable_analytics.crashlytics_key_storage", storeKey)
+        // These are fire-and-forget APIs; no Task or callback is left unresolved. The arbiter also
+        // prevents stored reports being sent during startup before these public setters run.
+        // An overload R8 left without a local register can't ask the switch. That is fine only while it
+        // can't report anything by itself: it calls nothing (setCustomKeys only throws), or nothing but
+        // java.lang conversions and the key storage guarded below (every setCustomKey overload). Any other
+        // overload without a local fails the patch, and so does a reporting method without a hooked overload.
+        val reporting = setOf("sendUnsentReports", "log", "recordException", "setUserId")
+        val hooked = mutableSetOf<String>()
+        mutableClassDefBy(crashlytics).methods.filter { it.returnType == "V" &&
+            it.name in reporting + setOf("setCustomKey", "setCustomKeys") && it.implementation != null }.forEach { method ->
+            if (method.localCount() >= 1) {
+                method.addInstructionsIfEnabled(KEY, "return-void")
+                hooked += method.name
+                return@forEach
+            }
+            val unguarded = method.implementation!!.instructions.mapNotNull {
+                (it as? ReferenceInstruction)?.reference as? MethodReference
+            }.filterNot { it.definingClass.startsWith("Ljava/lang/") || it.toString() == storeKey.toString() }
+            if (unguarded.isNotEmpty()) {
+                throw PatchException(
+                    "Twitch: Crashlytics ${method.name}(${method.parameterTypes.joinToString("")}) has no local " +
+                        "register for the switch and calls ${unguarded.joinToString()}",
+                )
+            }
+        }
+        (reporting - hooked).takeIf { it.isNotEmpty() }?.let {
+            throw PatchException("Twitch: Crashlytics ${it.joinToString()} left without a hook")
+        }
         mutableClassDefBy(storeKey.definingClass).methods.single {
             it.name == storeKey.name && it.returnType == "V" && it.parameterTypes.map { type -> type.toString() } == stringPair
         }.addInstructionsIfEnabled(KEY, "return-void")
 
         // Synchronous reporter methods return undefined; the reporter object and its page/session
         // APIs stay available. Identify anonymous/shared names by unique actual instruction anchors.
-        val enqueue = twitchHermes.matchingFunction(hex("34 05 00 89 08 01 34 06 01 3b 09 06 0a"))
+        // Each anchor stops before the environment slot its last instruction reads: the slot numbers move whenever
+        // the module gains a variable (10 to 11 and 33 to 36 between two releases), the rest doesn't.
+        val enqueue = twitchHermes.matchingFunction(hex("34 05 00 89 08 01 34 06 01 3b 09 06"))
         if (enqueue.name != "enqueue") throw PatchException("Twitch: unexpected Spade enqueue function")
         twitchHermes.returnUndefined(enqueue, KEY)
-        val flush = twitchHermes.matchingFunction(hex("34 03 00 93 00 93 0c 93 05 3b 01 03 21"))
+        val flush = twitchHermes.matchingFunction(hex("34 03 00 93 00 93 0c 93 05 3b 01 03"))
         if (flush.name != "flush") throw PatchException("Twitch: unexpected Spade flush function")
         twitchHermes.returnUndefined(flush, KEY)
 

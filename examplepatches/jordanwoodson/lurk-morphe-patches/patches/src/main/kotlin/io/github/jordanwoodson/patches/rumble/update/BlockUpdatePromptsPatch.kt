@@ -50,6 +50,7 @@ val blockUpdatePromptsPatch = bytecodePatch(
                 Section.INTERFACE,
                 default = true,
                 restart = true,
+                keepWhenPaused = true,
             ),
         )
     }

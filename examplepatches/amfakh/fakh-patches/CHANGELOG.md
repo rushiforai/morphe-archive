@@ -1,3 +1,16 @@
+## [2.19.0](https://github.com/amfakh/fakh-patches/compare/v2.18.2...v2.19.0) (2026-11-29)
+
+### New Features
+
+* **GitHub:** add Return to repository from links ([ad96843](https://github.com/amfakh/fakh-patches/commit/ad9684340e17c44eb12496107b49b374f441a97d)), closes [#16](https://github.com/amfakh/fakh-patches/issues/16)
+* **detikcom:** add Hide related products ([c03577b](https://github.com/amfakh/fakh-patches/commit/c03577b9c9ac2fba517c0851d1fdafc6994bfe3a))
+* **detikcom:** add Static Milidetik icon ([c03577b](https://github.com/amfakh/fakh-patches/commit/c03577b9c9ac2fba517c0851d1fdafc6994bfe3a))
+
+### Bug Fixes
+
+* **detikcom:** remove video ad slots in Hide ads ([c03577b](https://github.com/amfakh/fakh-patches/commit/c03577b9c9ac2fba517c0851d1fdafc6994bfe3a)), closes [#18](https://github.com/amfakh/fakh-patches/issues/18)
+* **Facer:** merge Wear OS patches into multi-form-factor entries (requires Morphe Manager `v2.9.0-dev.4`+) ([4d836b4](https://github.com/amfakh/fakh-patches/commit/4d836b4ba88ef8387bd41e5e4e9db26d6ddbe344))
+
 ## [2.18.2](https://github.com/amfakh/fakh-patches/compare/v2.18.1...v2.18.2) (2026-11-28)
 
 ### Bug Fixes

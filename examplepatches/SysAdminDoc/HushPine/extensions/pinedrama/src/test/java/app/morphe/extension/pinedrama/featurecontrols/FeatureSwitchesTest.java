@@ -94,6 +94,17 @@ public class FeatureSwitchesTest {
         assertEquals(pendant, FeatureControls.filterNormalPendant(pendant));
     }
 
+    /** The reward task card and coin toast go with the pendants, and only while the switch is on (#13). */
+    @Test public void rewardPopupsStayAwayOnlyWithTheSwitchOn() {
+        Object card = new Object();
+        Settings.HIDE_HOMEPAGE_COIN.save(false);
+        assertFalse("the switch is off, so the card shows", FeatureControls.hideRewardPopup(card));
+
+        Settings.HIDE_HOMEPAGE_COIN.save(true);
+        assertTrue("the switch is on, so the card never draws", FeatureControls.hideRewardPopup(card));
+        assertFalse("no card, nothing to hide", FeatureControls.hideRewardPopup(null));
+    }
+
     @Test public void aHiddenFeedButtonIsGoneAndAShownOneKeepsItsVisibility() {
         Settings.HIDE_FEED_FOLLOW_BUTTON.save(false);
         Settings.HIDE_FEED_SAVE_BUTTON.save(false);

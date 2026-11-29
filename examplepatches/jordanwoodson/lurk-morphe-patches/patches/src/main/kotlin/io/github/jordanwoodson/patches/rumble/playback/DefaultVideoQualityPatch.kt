@@ -1,7 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.playback
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
@@ -11,12 +9,15 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_PLAYBACK
-import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.rumble.shared.toStringField
 import io.github.jordanwoodson.patches.rumble.shared.toStringGetter
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstruction
+import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
+import io.github.jordanwoodson.patches.shared.argumentRegister
+import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
@@ -80,15 +81,19 @@ val defaultVideoQualityPatch = bytecodePatch(
         Locators.record("rumble.default_video_quality.chooser", chooser)
         chooser.apply {
             requireLocals(1)
+            val sources = argumentRegister(0, "Ljava/util/List;")
+            val startHeight = argumentRegister(1, "I")
+            val allowAuto = argumentRegister(2, "Z")
+            val dataSaver = argumentRegister(3, "Z")
             addInstructionsWithLabels(
                 0,
                 """
-                    invoke-static/range { p1 .. p4 }, $RUMBLE_PLAYBACK->startHeight(Ljava/util/List;IZZ)I
+                    invoke-static/range { v$sources .. v$dataSaver }, $RUMBLE_PLAYBACK->startHeight(Ljava/util/List;IZZ)I
                     move-result v0
                     if-ltz v0, :original
-                    move/from16 p2, v0
+                    move/from16 v$startHeight, v0
                     const/4 v0, 0x0
-                    move/from16 p3, v0
+                    move/from16 v$allowAuto, v0
                 """,
                 ExternalLabel("original", getInstruction(0)),
             )

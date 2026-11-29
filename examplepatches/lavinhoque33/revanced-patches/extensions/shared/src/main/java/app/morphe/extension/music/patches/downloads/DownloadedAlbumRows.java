@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-28.
  * Written by lavinhoque33, 2026-11-07.
  * Modified by lavinhoque33, 2026-11-10
  */
@@ -25,8 +26,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.music.shared.VideoInformation;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
+import app.morphe.extension.shared.utils.Utils;
 
 /**
  * The green checks on the track rows of an album page. The rows are Litho views that are mounted by the page's list
@@ -36,7 +39,9 @@ import app.morphe.extension.shared.utils.ResourceUtils;
  * {@link DownloadedHeaders}), the row that shows the number n is the n-th track of that list, and it gets a
  * check when that track has a stream copy, drawn at the end of the row, next to its action menu (a row without a
  * menu cell gets none). The numbers must make sense (see {@link AlbumTrackNumbers#problem}): otherwise no row of the
- * page is marked. A row whose number is unknown is never marked.
+ * page is marked. A row whose number is unknown is never marked, with one exception: the row that shows the
+ * now-playing indicator instead of its number gets the number of the playing track when the order of the other
+ * rows and the playing video agree on it (see {@link AlbumPlayingRow}).
  *
  * <p>A scanner belongs to ONE page: the list that its header's own page layout holds. The header that was bound
  * last owns the list ({@link AlbumPageGuard#mayScan}), a header that is detached, hidden or not the owner clears its
@@ -65,6 +70,7 @@ final class DownloadedAlbumRows {
     /** The scanner that owns each list; the newest bind wins. */
     private static final Map<ViewGroup, State> owners = new WeakHashMap<>();
     private static int binds;
+    private static boolean listeningToPlayback;
 
     /** A cell of a row (its number or its action menu), in the row's pixels. */
     record Cell(int left, int top, int width, int height) {}
@@ -88,6 +94,8 @@ final class DownloadedAlbumRows {
         @Nullable
         CharSequence title;
         boolean marked;
+        /** Whether the number was not read from the row but given to it as the now-playing row. */
+        boolean playing;
 
         Row(View view) {
             this.view = new WeakReference<>(view);
@@ -218,6 +226,7 @@ final class DownloadedAlbumRows {
         state.claimPending = true;
         state.container = new WeakReference<>(container);
         state.retries = 0;
+        listenToPlayback();
     }
 
     /** The header was bound or laid out, or the stream copies changed: look at the page again. */
@@ -356,6 +365,7 @@ final class DownloadedAlbumRows {
         if (problem == null && !fitsAlbum(rows, AlbumPageGuard.titlesOf(state.sourceId))) {
             problem = "not this album: the rows show other titles";
         }
+        if (problem == null && unnumbered && numberPlayingRow(rows, state, tracks, registry)) unnumbered = false;
 
         for (Row known : state.rows.values()) known.marked = false;
         for (Row row : rows) {
@@ -417,6 +427,7 @@ final class DownloadedAlbumRows {
             Row row = rows.get(place);
             View view = row.view.get();
             row.number = view == null ? AlbumTrackNumbers.UNKNOWN : readNumber(view, row, state.reader);
+            row.playing = false;
             state.numbers[place] = row.number;
             unnumbered |= row.number == AlbumTrackNumbers.UNKNOWN;
             state.highestNumber = Math.max(state.highestNumber, row.number);
@@ -452,8 +463,56 @@ final class DownloadedAlbumRows {
         }
 
         List<Integer> marked = new ArrayList<>();
-        for (Row row : rows) if (row.marked) marked.add(row.number);
-        state.log.marked(state.sourceId, recorded, marked);
+        int playingRow = 0;
+        for (Row row : rows) {
+            if (!row.marked) continue;
+
+            marked.add(row.number);
+            if (row.playing) playingRow = row.number;
+        }
+        state.log.marked(state.sourceId, recorded, marked, rows.size(), playingRow);
+    }
+
+    /**
+     * Gives the one row that shows no number the number of the playing track, when the other rows number their places
+     * consecutively, that row is at the place of the playing track, and the playing video is that track (or the music
+     * video of it, see {@link AlbumPlayingRow#playingNumber}). Stock draws the now-playing indicator in the number
+     * cell of the playing row, so its number cannot be read. Any other case leaves the row without a number and so
+     * unmarked.
+     *
+     * @return whether a row was numbered
+     */
+    private static boolean numberPlayingRow(List<Row> rows, State state, List<String> tracks,
+                                            DownloadedRegistry registry) {
+        int place = AlbumPlayingRow.lonePlace(state.numbers, rows.size());
+        if (place == AlbumPlayingRow.NONE) return false;
+
+        int playing = AlbumPlayingRow.playingNumber(tracks, VideoInformation.getVideoId(),
+                VideoCopyStore.pairsIfLoaded(), registry::canonicalId);
+        if (!AlbumPlayingRow.agrees(state.numbers, rows.size(), place, playing)) return false;
+
+        Row row = rows.get(place);
+        row.number = playing;
+        row.playing = true;
+        return true;
+    }
+
+    /** Looks at the album pages again each time the playing video changes: the indicator moves to another row. */
+    private static void listenToPlayback() {
+        if (listeningToPlayback) return;
+
+        listeningToPlayback = true;
+        VideoInformation.addVideoIdListener(videoId -> Utils.runOnMainThread(DownloadedAlbumRows::onPlaybackMoved));
+    }
+
+    private static void onPlaybackMoved() {
+        for (State state : owners.values()) {
+            ViewGroup container = state.container.get();
+            if (container == null || state.sourceId == null) continue;
+
+            state.retries = 0;
+            scanLater(container, state);
+        }
     }
 
     /**

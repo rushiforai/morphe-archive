@@ -11,6 +11,6 @@ object Constants {
         description = "The Straits Times news app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x002F5F,
-        targets = listOf(AppTarget("8.5.20.PO(ST)REL", versionCode = 22471, isExperimental = true))
+        targets = listOf(AppTarget("11.11.0", versionCode = 26482, isExperimental = true))
     )
 }

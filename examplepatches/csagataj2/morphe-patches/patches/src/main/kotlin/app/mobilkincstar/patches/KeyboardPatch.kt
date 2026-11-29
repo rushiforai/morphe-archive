@@ -1,11 +1,11 @@
 package app.mobilkincstar.patches
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.mobilkincstar.patches.shared.Constants.COMPATIBILITY_MOBILKINCSTAR
 
 @Suppress("unused")
-val keyboardPatch = bytecodePatch(
+val keyboardPatch = patch(
     name = "Disable Keyboard Discrimination",
     description = "Prevents the app from detecting specific keyboards.",
     default = true

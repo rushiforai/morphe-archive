@@ -54,8 +54,11 @@ public final class KickAds {
     /** The kinds of metadata already logged, so IVS's per-segment ID3 frames don't flood the log. */
     private static final Set<String> SEEN = new HashSet<>();
     private static final Pattern COMMAND = Pattern.compile("\"cmd\":\"([^\"]*)\"");
-    /** While Lurk itself calls a player's setMuted, so muteRequest lets the call through. Main thread only. */
-    private static boolean applying;
+    /**
+     * While Lurk itself calls a player's setMuted, so muteRequest lets the call through. Written on the main
+     * thread; muteRequest may read it on another.
+     */
+    private static volatile boolean applying;
 
     private KickAds() {
     }

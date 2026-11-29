@@ -140,21 +140,26 @@ public final class BundleProbe {
         check(calls.equals(List.of("resolve[null]")), "PAL nonce: " + calls);
         calls.clear();
 
-        for (String[] visitor : new String[][]{
-                locate("fingerprintjs_visitor_data", "com.fingerprintjs.reactnative.RNFingerprintjsProModule", "getVisitorDataWithTimeout"),
-                locate("fingerprintjs_visitor_id", "com.fingerprintjs.reactnative.RNFingerprintjsProModule", "getVisitorIdWithTimeout")}) {
-            Class<?> fpjs = Class.forName(visitor[0]);
-            Object module = allocate.invoke(unsafe, fpjs);
-            String name = visitor[1];
-            Method method = fpjs.getMethod(name, readableMap, String.class, Integer.class, reactPromise);
-            switches.put("block_fingerprinting", false);
+        String[] visitor = locate("fingerprintjs_visitor_data", "com.fingerprint.reactnative.RNFingerprintModule", "getVisitorData");
+        Class<?> fpjs = Class.forName(visitor[0]);
+        Object module = allocate.invoke(unsafe, fpjs);
+        String name = visitor[1];
+        Method method = fpjs.getMethod(name, readableMap, String.class, Double.class, reactPromise);
+        switches.put("block_fingerprinting", true);
+        method.invoke(module, null, null, null, promise);
+        // The code and message the module itself rejects with for the SDK's NetworkError.
+        check(calls.equals(List.of("reject[network_error, Network error]")), name + ": " + calls);
+        calls.clear();
+        // Off, Kick's own code runs: on a module made without its constructor it ends in the module's own
+        // rejection ("unknown_error" with the exception), never in Lurk's.
+        switches.put("block_fingerprinting", false);
+        try {
             method.invoke(module, null, null, null, promise);
-            check(calls.isEmpty(), name + " ran Lurk's rejection with the switch off: " + calls);
-            switches.put("block_fingerprinting", true);
-            method.invoke(module, null, null, null, promise);
-            check(calls.equals(List.of("reject[Error: , NetworkError]")), name + ": " + calls);
-            calls.clear();
+        } catch (java.lang.reflect.InvocationTargetException expected) {
+            // The stock method ran and failed on the unconstructed module.
         }
+        check(!calls.contains("reject[network_error, Network error]"), name + " ran Lurk's rejection with the switch off: " + calls);
+        calls.clear();
         System.out.println("PASS: Firebase, Datadog and PAL stubs resolve their promise; FingerprintJS rejects only "
             + "with its switch on");
         verifyPlayerAnalytics(unsafe, allocate);
@@ -166,17 +171,17 @@ public final class BundleProbe {
      * on to make its Datazoom monitor, which fails here on a view made without its constructor.
      */
     private static void verifyPlayerAnalytics(Object unsafe, Method allocate) throws Exception {
-        String[] mux = locate("mux_options", "com.kick.mobile.playerv3.MuxDataMonitor", "setOptions");
+        String[] mux = locate("mux_options", "com.kick.mobile.playerv3.mux.MuxDataMonitor", "setOptions");
         Class<?> monitorType = Class.forName(mux[0]);
-        Class<?> muxOptions = Class.forName("com.kick.mobile.playerv3.records.MuxDataOptions");
-        Method setOptions = monitorType.getMethod(mux[1], muxOptions, Class.forName("androidx.media3.exoplayer.ExoPlayer"));
+        Class<?> muxOptions = Class.forName("com.kick.mobile.playerv3.mux.MuxDataOptions");
+        Method setOptions = monitorType.getMethod(mux[1], muxOptions);
         Object options = allocate.invoke(unsafe, muxOptions);
         field(muxOptions, "environmentKey").set(options, "");
         Field kept = field(monitorType, "options");
         for (boolean on : new boolean[]{true, false}) {
             switches.put("disable_analytics", on);
             Object monitor = allocate.invoke(unsafe, monitorType);
-            setOptions.invoke(monitor, options, null);
+            setOptions.invoke(monitor, options);
             check((kept.get(monitor) == null) == on, "Mux options kept with Disable analytics " + (on ? "on" : "off"));
         }
 

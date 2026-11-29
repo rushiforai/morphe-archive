@@ -47,6 +47,16 @@ public final class SBrowserXPrefs {
     public static final String KEY_SP_SHORTCUTS = "start_page_shortcuts_json";
     public static final String KEY_SP_GRID_COLS = "start_page_grid_cols";
     public static final String KEY_SP_TILE_FILL = "start_page_tile_fill";
+    private static final String KEY_SP_HIDE_LABELS = "sp_hide_labels";
+    private static final String KEY_SP_FAB_POS = "start_page_fab_pos";
+    private static final String KEY_SP_STARTUP_MODE = "start_page_startup_mode";
+    private static final String KEY_SP_TILE_SIZE = "start_page_tile_size";
+    private static final String KEY_SP_TOP_OFFSET = "start_page_top_offset";
+    private static final String KEY_SP_WEATHER_COMPACT = "start_page_weather_compact";
+    private static final String KEY_SP_WEATHER_STYLE = "start_page_weather_style";
+    private static final String KEY_SP_GLASS_OPACITY = "start_page_glass_opacity";
+    private static final String KEY_SP_HIDE_FABS = "start_page_hide_fabs";
+    private static final String KEY_AMOLED_V141_RESET_DONE = "amoled_v141_reset_done";
     public static final String KEY_AMOLED_BLACK = "amoled_black_enabled";
     public static final String KEY_FORCE_ADAPTIVE_DARK = "force_adaptive_dark_enabled";
     public static final String KEY_DARK_BRIGHT_IMAGES = "dark_bright_images_enabled";
@@ -124,6 +134,17 @@ public final class SBrowserXPrefs {
         if (context != null) {
             sAppContext = context.getApplicationContext();
             ensureFeatureTimestamps(sAppContext);
+            // One-time silent migration for v1.4.1: switch AMOLED users back to standard Dark Mode
+            // (AMOLED is now marked Experimental; users can still re-enable it manually anytime).
+            try {
+                SharedPreferences p = prefs(sAppContext);
+                if (!p.getBoolean(KEY_AMOLED_V141_RESET_DONE, false)) {
+                    p.edit()
+                            .putBoolean(KEY_AMOLED_BLACK, false)
+                            .putBoolean(KEY_AMOLED_V141_RESET_DONE, true)
+                            .apply();
+                }
+            } catch (Throwable ignored) {}
         }
     }
 
@@ -472,6 +493,90 @@ public final class SBrowserXPrefs {
 
     public static void setStartPageTileFillEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_SP_TILE_FILL, enabled).apply();
+    }
+
+    public static boolean isStartPageHideLabels(Context context) {
+        return prefs(context).getBoolean(KEY_SP_HIDE_LABELS, false);
+    }
+
+    public static void setStartPageHideLabels(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_SP_HIDE_LABELS, enabled).apply();
+    }
+
+    public static String getStartPageFabPos(Context context) {
+        String v = prefs(context).getString(KEY_SP_FAB_POS, "top_right");
+        if ("bottom_right".equals(v) || "top_left".equals(v) || "bottom_left".equals(v)) return v;
+        return "top_right";
+    }
+
+    public static void setStartPageFabPos(Context context, String pos) {
+        prefs(context).edit().putString(KEY_SP_FAB_POS, pos != null ? pos : "top_right").apply();
+    }
+
+    public static String getStartPageStartupMode(Context context) {
+        String v = prefs(context).getString(KEY_SP_STARTUP_MODE, "last_tab");
+        return "clean_start_page".equals(v) ? "clean_start_page" : "last_tab";
+    }
+
+    public static void setStartPageStartupMode(Context context, String mode) {
+        prefs(context).edit().putString(KEY_SP_STARTUP_MODE, mode != null ? mode : "last_tab").apply();
+    }
+
+    public static int getStartPageTileSize(Context context) {
+        int v = prefs(context).getInt(KEY_SP_TILE_SIZE, 56);
+        return Math.max(48, Math.min(72, v));
+    }
+
+    public static void setStartPageTileSize(Context context, int dpSize) {
+        prefs(context).edit().putInt(KEY_SP_TILE_SIZE, Math.max(48, Math.min(72, dpSize))).apply();
+    }
+
+    public static int getStartPageTopOffset(Context context) {
+        int v = prefs(context).getInt(KEY_SP_TOP_OFFSET, 56);
+        return Math.max(0, Math.min(240, v));
+    }
+
+    public static void setStartPageTopOffset(Context context, int dpOffset) {
+        prefs(context).edit().putInt(KEY_SP_TOP_OFFSET, Math.max(0, Math.min(240, dpOffset))).apply();
+    }
+
+    public static boolean isStartPageWeatherCompact(Context context) {
+        return prefs(context).getBoolean(KEY_SP_WEATHER_COMPACT, false);
+    }
+
+    public static void setStartPageWeatherCompact(Context context, boolean compact) {
+        prefs(context).edit().putBoolean(KEY_SP_WEATHER_COMPACT, compact).apply();
+    }
+
+    public static String getStartPageWeatherStyle(Context context) {
+        String s = prefs(context).getString(KEY_SP_WEATHER_STYLE, null);
+        if ("compact".equals(s) || "hero".equals(s) || "standard".equals(s)) return s;
+        return isStartPageWeatherCompact(context) ? "compact" : "standard";
+    }
+
+    public static void setStartPageWeatherStyle(Context context, String style) {
+        String norm = ("compact".equals(style) || "hero".equals(style)) ? style : "standard";
+        prefs(context).edit()
+                .putString(KEY_SP_WEATHER_STYLE, norm)
+                .putBoolean(KEY_SP_WEATHER_COMPACT, "compact".equals(norm))
+                .apply();
+    }
+
+    public static int getStartPageGlassOpacity(Context context) {
+        int v = prefs(context).getInt(KEY_SP_GLASS_OPACITY, 54);
+        return Math.max(0, Math.min(90, v));
+    }
+
+    public static void setStartPageGlassOpacity(Context context, int pct) {
+        prefs(context).edit().putInt(KEY_SP_GLASS_OPACITY, Math.max(0, Math.min(90, pct))).apply();
+    }
+
+    public static boolean isStartPageHideFabs(Context context) {
+        return prefs(context).getBoolean(KEY_SP_HIDE_FABS, false);
+    }
+
+    public static void setStartPageHideFabs(Context context, boolean hide) {
+        prefs(context).edit().putBoolean(KEY_SP_HIDE_FABS, hide).apply();
     }
 
     public static boolean isExternalDownloaderEnabled(Context context) {

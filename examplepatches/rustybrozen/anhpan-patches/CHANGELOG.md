@@ -1,3 +1,47 @@
+## [1.3.6](https://github.com/rustybrozen/anhpan-patches/compare/v1.3.5...v1.3.6) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **zalo:** preserve chat list filters when highlight is disabled ([ec76581](https://github.com/rustybrozen/anhpan-patches/commit/ec76581f2d7572d0219ef2c7003c02e8a98e685e))
+
+## [1.3.5](https://github.com/rustybrozen/anhpan-patches/compare/v1.3.4...v1.3.5) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* preserve chat list filters when highlight is disabled ([cbb76ba](https://github.com/rustybrozen/anhpan-patches/commit/cbb76ba6c5cdad6079138f44b0d57122949ea241))
+* re-apply chat list filters via view.post after bind ([6c5f451](https://github.com/rustybrozen/anhpan-patches/commit/6c5f45115522fc4437e4aa70ce1df5b1d78c9651))
+
+## [1.3.4](https://github.com/rustybrozen/anhpan-patches/compare/v1.3.3...v1.3.4) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* restore entry hook on NormalMsgModuleView.T to fix VerifyError ([1083e3a](https://github.com/rustybrozen/anhpan-patches/commit/1083e3abe83bfa592e1698737c1d875db2a478d0))
+
+## [1.3.3](https://github.com/rustybrozen/anhpan-patches/compare/v1.3.2...v1.3.3) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* add startup crash fix patch ([5badeee](https://github.com/rustybrozen/anhpan-patches/commit/5badeee37ea5ff13f2da398ed991851f152c68f3))
+
+## [1.3.2](https://github.com/rustybrozen/anhpan-patches/compare/v1.3.1...v1.3.2) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* apply chat list filters after bind so hidden avatar and preview persist ([2d583be](https://github.com/rustybrozen/anhpan-patches/commit/2d583bef9313586bf8781668d0c955098a3360d7))
+
+## [1.3.1](https://github.com/rustybrozen/anhpan-patches/compare/v1.3.0...v1.3.1) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* add high quality video upload patch ([c3e4be7](https://github.com/rustybrozen/anhpan-patches/commit/c3e4be7653db9d2a11d07949212972365a4c8ac2))
+* rename video quality patch and remove buggy read-only highlight toggle ([d23a22c](https://github.com/rustybrozen/anhpan-patches/commit/d23a22ce86a59d8fb144ebcc5efd3ec9e6bca286))
+
+## [1.3.1-dev.1](https://github.com/rustybrozen/anhpan-patches/compare/v1.3.0...v1.3.1-dev.1) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* add high quality video upload patch ([c3e4be7](https://github.com/rustybrozen/anhpan-patches/commit/c3e4be7653db9d2a11d07949212972365a4c8ac2))
+
 ## [1.3.0](https://github.com/rustybrozen/anhpan-patches/compare/v1.2.0...v1.3.0) (2026-11-28)
 
 ### ✨ New Features

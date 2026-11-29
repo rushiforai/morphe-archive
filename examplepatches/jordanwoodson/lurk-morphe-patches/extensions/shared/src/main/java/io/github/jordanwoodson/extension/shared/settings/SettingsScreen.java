@@ -455,14 +455,21 @@ final class SettingsScreen {
             notice.warning = true;
             notice.title = registry.name + " paused itself.";
             notice.summary = registry.app + " stopped " + Settings.CRASHES_TO_PAUSE + " times in a row within a "
-                    + "minute of starting, so every switch is off. Turn off Pause " + registry.name + " to try again, "
-                    + "and report a problem if it keeps happening.";
+                    + "minute of starting, so every switch is off and no choice applies. Turn off Pause "
+                    + registry.name + " to try again, and report a problem if it keeps happening.";
             rows.add(notice);
         } else if (Settings.pausedNow() && Settings.pauseRequested()) {
             Row notice = new Row(NOTICE);
             notice.title = registry.name + " is paused.";
-            notice.summary = "Every switch is off until you turn Pause " + registry.name + " off. Your settings are "
-                    + "kept and come back then.";
+            notice.summary = "Every switch is off and no choice applies until you turn Pause " + registry.name
+                    + " off. Your settings are kept and come back then.";
+            rows.add(notice);
+        }
+        for (String[] problem : Settings.problems()) {
+            Row notice = new Row(NOTICE);
+            notice.warning = true;
+            notice.title = problem[0];
+            notice.summary = problem[1];
             rows.add(notice);
         }
     }
@@ -474,8 +481,9 @@ final class SettingsScreen {
         row.icon = Icons.PAUSE;
         row.checked = requested;
         String kept = keptWhenPaused();
-        row.summary = "Turns every switch off from the next start of " + registry.app + ", without forgetting "
-                + "your settings." + (kept.isEmpty() ? "" : " Stays on: " + kept + ".")
+        row.summary = "Turns every switch off and every choice back to " + registry.app + "'s own from the next "
+                + "start of " + registry.app + ", without forgetting your settings."
+                + (kept.isEmpty() ? "" : " Stays on: " + kept + ".")
                 + (requested != Settings.pausedNow() ? " Applies after a restart." : "");
         row.click = () -> {
             Settings.setPaused(!Settings.pauseRequested());
@@ -535,6 +543,10 @@ final class SettingsScreen {
         }
         tools.add(tool("Report a problem", "Open a bug report on GitHub with your versions and switches filled "
                 + "in.", Icons.BUG, this::reportProblem));
+        // Most people get Lurk through Manager and never see its page. A link only: nothing is asked or sent,
+        // and the browser opens when the row is tapped.
+        tools.add(tool("Star Lurk on GitHub", "Like " + registry.name + "? A star on its project page helps "
+                + "other people find it.", Icons.STAR, this::openProject));
         if (registry.readable) {
             tools.add(tool("Reset to defaults", "Go back to the settings chosen when " + registry.app
                     + " was patched.", Icons.RESET, this::confirmReset));
@@ -916,7 +928,8 @@ final class SettingsScreen {
     }
 
     private void showChoice(Registry.Entry entry) {
-        String current = Settings.getString(entry.key);
+        // The stored value: a paused Lurk still shows and changes what comes back when it is unpaused.
+        String current = Settings.storedString(entry);
         int checked = -1;
         for (int i = 0; i < entry.choiceValues.length; i++) {
             if (entry.choiceValues[i].equals(current)) checked = i;
@@ -934,7 +947,7 @@ final class SettingsScreen {
     /** Free text, edited in a dialog. Saved trimmed; an empty text is a valid value. */
     private void showText(Registry.Entry entry) {
         EditText field = new EditText(context);
-        field.setText(Settings.getText(entry.key));
+        field.setText(Settings.storedString(entry));
         field.setSelection(field.getText().length());
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -1121,6 +1134,14 @@ final class SettingsScreen {
                         toast("No browser on this device.");
                     }
                 }));
+    }
+
+    private void openProject() {
+        try {
+            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Report.PROJECT)));
+        } catch (ActivityNotFoundException e) {
+            toast("No browser on this device.");
+        }
     }
 
     private void toast(String text) {

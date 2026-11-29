@@ -225,6 +225,7 @@ private fun BytecodePatchContext.hidePrivateCallouts() {
     }
     val (owner, name) = sites.singleOrNull() ?: throw PatchException("Twitch: expected one private callout dispatch, found ${sites.size}")
     val method = mutableClassDefBy(owner).methods.single { it.name == name && it.returnType == "Ljava/lang/Object;" }
+    Locators.record("twitch.hide_chat_highlights.callout_dispatch", method)
     val instructions = method.implementation!!.instructions.toList()
     val create = instructions.indices.single {
         instructions[it].opcode == Opcode.NEW_INSTANCE &&

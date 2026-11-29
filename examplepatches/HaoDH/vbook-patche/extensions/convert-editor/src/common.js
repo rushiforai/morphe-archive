@@ -144,7 +144,7 @@ var CE_PROVIDERS = {
 // The vBook model picker (model.js) doubles as the provider picker: each entry carries its provider and the id sent upstream.
 // remote:'' means the upstream model id is typed into that provider's config field (openrouter_model/groq_model/custom_model).
 var CE_MODELS = [
-    {id:'deepseek-flash',    provider:'deepseek',   remote:'deepseek-flash',           name:'DeepSeek Flash',                description:'Trả phí, rẻ, mặc định; không suy luận dài.'},
+    {id:'deepseek-flash',    provider:'deepseek',   remote:'deepseek-flash',           name:'DeepSeek Flash',                description:'Trả phí, cần bật cho phép nguồn trả phí; không suy luận dài.'},
     {id:'deepseek-v4-pro',   provider:'deepseek',   remote:'deepseek-v4-pro',          name:'DeepSeek V4 Pro',               description:'Trả phí, ưu tiên chất lượng; đắt hơn Flash.'},
     {id:'gemini-flash-lite', provider:'gemini',     remote:'gemini-flash-lite-latest', name:'Gemini Flash-Lite (miễn phí)',  description:'Miễn phí ~500 lượt/ngày. Dữ liệu bản free có thể được Google dùng để huấn luyện.'},
     {id:'gemini-flash',      provider:'gemini',     remote:'gemini-flash-latest',      name:'Gemini Flash (miễn phí)',       description:'Miễn phí, chất lượng hơn nhưng rất ít lượt/ngày.'},
@@ -157,7 +157,7 @@ var CE_MODELS = [
 
 function ceModelInfo(id) {
     for (var i = 0; i < CE_MODELS.length; i++) if (CE_MODELS[i].id === id) return CE_MODELS[i];
-    return CE_MODELS[0];
+    return CE_MODELS[2];
 }
 
 function ceNormalizeUrl(url) {
@@ -223,7 +223,7 @@ function ceRememberModel(id) {
 }
 
 // Model for flows without an explicit pick (the A–B batch action): an explicit override, else the reader's last-used
-// model, else vBook's stored selection, else DeepSeek Flash. vBook passes the reader's model only to translate(), not
+// model, else vBook's stored selection, else Gemini Flash-Lite. vBook passes the reader's model only to translate(), not
 // to the action script, so A–B must not silently fall back to DeepSeek when the user picked another source.
 function ceDefaultModel() {
     var override = ceConfig('batch_model', '').trim();
@@ -231,7 +231,7 @@ function ceDefaultModel() {
     var active;
     try { active = localDatabase.get('', 'ce_runtime', 'active_model'); } catch (e) { active = null; }
     if (active && ceModelById(String(active))) return String(active);
-    return ceConfig('translate_model', 'deepseek-flash');
+    return ceConfig('translate_model', 'gemini-flash-lite');
 }
 
 function ceSettings(model, style) {
@@ -251,7 +251,7 @@ function ceSettings(model, style) {
     options.memoryRows = options.useMemory ? ceLoadMemory(id) : [];
     options.prompt = cePrompt(options);
     options.providerCtx = ceProviderContext(model);
-    options.fallback = ceConfig('fallback_deepseek', 'true') === 'true';
+    options.fallback = ceConfig('fallback_deepseek', 'false') === 'true' && ceConfig('allow_paid','false') === 'true';
     options.autoSplit = ceConfig('auto_split', 'true') === 'true';
     // DeepSeek signatures stay byte-identical to 1.3.x so paid chapters are reused; other providers also key on the
     // upstream model id, so changing openrouter_model/groq_model/custom_model re-edits instead of serving a stale result.
@@ -338,7 +338,7 @@ function ceError(message, retryable, transient, truncated) {
 
 // One OpenAI-style chat-completions call against a single provider. Retryable errors (quota/rate/auth/server/cut-off/bad
 // output) let ceChapterRequest fall back to DeepSeek; a non-retryable error surfaces as-is.
-function ceProviderRequest(prompt, text, ctx) {
+function ceProviderRequest(prompt, text, ctx, bookId) {
     if (!ctx.url) throw ceError('Chưa cấu hình endpoint cho ' + ctx.name + ' trong cài đặt extension.', true);
     if (!ctx.key) throw ceError('Chưa nhập API key ' + ctx.name + ' trong cài đặt extension.', true);
     if (!ctx.remote) throw ceError('Chưa nhập ID model cho ' + ctx.name + ' trong cài đặt extension.', true);
@@ -347,7 +347,8 @@ function ceProviderRequest(prompt, text, ctx) {
     if (ctx.jsonMode) payload.response_format = {type:'json_object'};
     if (ctx.maxTokens) payload.max_tokens = ctx.maxTokens;
     if (ctx.thinking) payload.thinking = {type:'disabled'};
-    var response;
+    ceSpendCheck(ctx);
+    var entry=ceUsageStart(ctx,bookId), response;
     try {
         response = fetch(ctx.url, {
             method:'POST', timeout:ctx.timeout || 180000,
@@ -355,6 +356,9 @@ function ceProviderRequest(prompt, text, ctx) {
             body:JSON.stringify(payload)
         });
     } catch (e) { throw ceError('Không kết nối được ' + ctx.name + '. Kiểm tra mạng rồi thử lại.', true, true); }
+    var result=null;
+    try { result=JSON.parse(response.text()); } catch(usageError) {}
+    ceUsageFinish(entry,result && result.usage);
     if (!response.ok) {
         // 5xx (e.g. Gemini free "high demand" 503) is a transient spike: retry the same provider before paying DeepSeek.
         // 429 means the free source is out of daily quota, so fall back to DeepSeek is the whole point.
@@ -367,8 +371,8 @@ function ceProviderRequest(prompt, text, ctx) {
             503:ctx.name + ' đang quá tải (thử lại).'};
         throw ceError(messages[response.status] || (ctx.name + ' báo lỗi HTTP ' + response.status + '.'), retry, transient);
     }
-    var result, choice;
-    try { result = JSON.parse(response.text()); choice = result.choices[0]; }
+    var choice;
+    try { choice = result.choices[0]; }
     catch (e2) { throw ceError(ctx.name + ' trả về dữ liệu không hợp lệ; chưa lưu chương.', true); }
     // finish_reason 'length' means the model ran out of output budget mid-chapter; flag it so ceChapterRequest can split and retry.
     if (!choice || choice.finish_reason !== 'stop') throw ceError('Kết quả ' + ctx.name + ' chưa hoàn chỉnh hoặc bị cắt; chưa lưu chương.', true, false, choice && choice.finish_reason === 'length');
@@ -421,7 +425,7 @@ function ceChapterRequest(text, options) {
     // before ever paying DeepSeek. DeepSeek itself gets one attempt to keep its single-call, no-double-billing contract.
     var attempts = primary.provider === 'deepseek' ? 1 : 3, lastErr;
     for (var i = 0; i < attempts; i++) {
-        try { return ceProviderRequest(prompt, text, primary); }
+        try { return ceProviderRequest(prompt, text, primary, options.bookId); }
         catch (e) {
             lastErr = e;
             // Re-sending the same oversized chapter just truncates again; break out to split it instead of burning retries.
@@ -446,25 +450,43 @@ function ceChapterRequest(text, options) {
     // Fall back once to paid DeepSeek Flash only when the free source is genuinely unavailable. Never DeepSeek -> DeepSeek.
     if (lastErr.retryable && options.fallback && primary.provider !== 'deepseek' && ceConfig('api_key', '').trim()) {
         console.log('Nguồn ' + primary.name + ' lỗi: ' + lastErr.message + ' Tự chuyển sang DeepSeek Flash (tính phí DeepSeek).');
-        return ceProviderRequest(prompt, text, ceProviderContext('deepseek-flash'));
+        return ceProviderRequest(prompt, text, ceProviderContext('deepseek-flash'), options.bookId);
     }
     throw lastErr;
 }
 
-function ceEdit(value, options) {
+// Probe before acquiring; supported hosts must fail closed on lock errors.
+function ceAcquire(options, text) {
+    if (!options.bookId || typeof __ !== 'function') return null;
+    var supported;
+    try { supported = __(['HaoDH_AI_capabilities']); } catch (e) { return null; }
+    if (supported !== true) return null;
+    var token = __(['HaoDH_AI_lock', String(options.bookId), ceKey(text, options.signature)]);
+    if (typeof token !== 'string' || !/^[0-9a-f-]{36}$/.test(token)) throw new Error('Không lấy được khóa biên tập chương.');
+    return token;
+}
+
+function ceEdit(value, options, force) {
     var text = cePlainText(value);
     if (!text) return '';
     var cached = ceCached(text, options);
-    if (cached !== null) { console.log('Editor 1.4.7: dùng lại toàn chương đã lưu (' + options.providerCtx.label + ').'); return cached; }
-    console.log('Editor 1.4.7: nguồn ' + options.providerCtx.label + ' [' + (options.providerCtx.remote || '—') + ']; gửi nguyên chương ' + text.length + ' ký tự trong 1 lượt.');
-    var result = ceChapterRequest(text, options);
-    if (options.bookId) {
-        var saved = localDatabase.upsert(options.bookId, CE_TABLE, ceKey(text, options.signature),
-            JSON.stringify({source:text,signature:options.signature,text:result.text}));
-        if (saved === false) throw new Error('Không lưu được bộ nhớ nguyên chương trên máy.');
+    if (!force && cached !== null) return cached;
+    var token = ceAcquire(options, text);
+    try {
+        cached = ceCached(text, options);
+        if (!force && cached !== null) return cached;
+        console.log('Editor 1.6.0: nguồn ' + options.providerCtx.label + ' [' + (options.providerCtx.remote || '—') + ']; gửi nguyên chương ' + text.length + ' ký tự trong 1 lượt.');
+        var result = ceChapterRequest(text, options);
+        if (options.bookId) {
+            var saved = localDatabase.upsert(options.bookId, CE_TABLE, ceKey(text, options.signature),
+                JSON.stringify({source:text,signature:options.signature,text:result.text}));
+            if (saved === false) throw new Error('Không lưu được bộ nhớ nguyên chương trên máy.');
+        }
+        ceRemember(result.terms, text, result.text, options);
+        return result.text;
+    } finally {
+        if (token !== null && __(['HaoDH_AI_unlock', token]) !== true) throw new Error('Không giải phóng được khóa biên tập chương.');
     }
-    ceRemember(result.terms, text, result.text, options);
-    return result.text;
 }
 
 function ceChapters() {
@@ -489,4 +511,57 @@ function ceTitle(item) {
     var title = item && item.title;
     if (typeof title === 'string') return title;
     return title && (title.raw || title['']) ? String(title.raw || title['']) : '(không có tên)';
+}
+
+var CE_USAGE_TABLE='ce_usage';
+function ceUsageDay() { var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function ceUsageNumber(n) { return typeof n==='number' && isFinite(n) && n>=0 ? n : null; }
+function ceUsageTotals(bookId,today) {
+    var rows=[], page, offset=0, totals={}, day=ceUsageDay();
+    do { page=localDatabase.list('',CE_USAGE_TABLE,offset,500)||[]; rows=rows.concat(page); offset+=page.length; } while(page.length===500);
+    for(var i=0;i<rows.length;i++) {
+        var r; try { r=JSON.parse(rows[i].value); } catch(e) { continue; }
+        if (!r || typeof r.day!=='string' || typeof r.provider!=='string' || bookId!==null && r.book!==bookId || today && r.day!==day) continue;
+        var key=r.day+' / '+r.provider, t=totals[key] || (totals[key]={requests:0,tokens:0,input:0,output:0,missing:0,cost:0,costMissing:0});
+        t.requests++; var input=ceUsageNumber(r.input),output=ceUsageNumber(r.output),tokens=ceUsageNumber(r.tokens),cost=ceUsageNumber(r.cost);
+        if(input!==null)t.input+=input; if(output!==null)t.output+=output; if(tokens===null)t.missing++;else t.tokens+=tokens;
+        if(cost===null)t.costMissing++;else t.cost+=cost;
+    } return totals;
+}
+function ceSpendCheck(ctx) {
+    if ((ctx.provider==='deepseek' || ctx.provider==='custom' || ctx.provider==='openrouter' && ctx.remote!=='openrouter/free' && !/:free$/.test(ctx.remote)) && ceConfig('allow_paid','false')!=='true')
+        throw ceError('Nguồn có thể tính phí bị khóa. Bật Cho phép nguồn trả phí trong cấu hình để dùng.',false);
+    var names=['daily_request_limit','daily_token_limit'], limits=[];
+    for(var i=0;i<names.length;i++) { var raw=ceConfig(names[i],'0'); if(!/^\d+$/.test(raw))throw ceError('Hạn mức phải là số nguyên không âm; 0 = không giới hạn.',false); if(!isFinite(Number(raw)) || Number(raw)>9007199254740991)throw ceError('Hạn mức quá lớn.',false); limits.push(Number(raw)); }
+    var totals=ceUsageTotals(null,true), requests=0,tokens=0,missing=0;
+    for(var k in totals){requests+=totals[k].requests;tokens+=totals[k].tokens;missing+=totals[k].missing;}
+    if(limits[0] && requests>=limits[0])throw ceError('Đã chạm giới hạn lượt gọi hôm nay trên máy.',false);
+    if(limits[1] && (tokens>=limits[1] || missing))throw ceError(missing?'Thiếu usage của lượt trước; dừng theo giới hạn token. Xem thống kê.':'Đã chạm giới hạn token hôm nay trên máy.',false);
+}
+// No text, endpoint or API key is stored in the usage ledger.
+function ceUsageStart(ctx,bookId) {
+    var entry={key:String(new Date().getTime())+'-'+String(Math.random()).slice(2),row:{day:ceUsageDay(),book:String(bookId||''),provider:ctx.provider,input:null,output:null,tokens:null,cost:null}};
+    if(localDatabase.upsert('',CE_USAGE_TABLE,entry.key,JSON.stringify(entry.row))===false)throw ceError('Không lưu được thống kê; chưa gọi AI.',false);
+    return entry;
+}
+function ceUsageFinish(entry,usage) {
+    var r=entry.row; usage=usage||{}; r.input=ceUsageNumber(usage.prompt_tokens);r.output=ceUsageNumber(usage.completion_tokens);r.tokens=ceUsageNumber(usage.total_tokens);
+    if(r.tokens===null && r.input!==null && r.output!==null)r.tokens=r.input+r.output;
+    r.cost=ceUsageNumber(usage.cost);
+    if(localDatabase.upsert('',CE_USAGE_TABLE,entry.key,JSON.stringify(r))===false)throw ceError('Đã gọi AI nhưng không cập nhật được usage; lượt được ghi là chưa rõ.',false);
+}
+function ceReeditTarget(chapters) {
+    var raw=ceConfig('reedit_chapter',''),index,book=ceBook();
+    if(raw) { if(!/^[1-9]\d*$/.test(raw))throw new Error('Mục chương phải là số thứ tự mục lục từ 1.'); index=Number(raw)-1; }
+    else { var position=book && book.lastReadChapterIndex; for(var i=0;i<chapters.length;i++)if(position!==null && position!==undefined && Number(chapters[i].position)===Number(position)){index=i;break;} }
+    if(index===undefined || index<0 || index>=chapters.length)throw new Error('Không xác định được chương hiện tại; nhập mục chương biên tập lại trong cấu hình.');
+    return {item:chapters[index],number:index+1};
+}
+function ceNextRange(chapters) {
+    var count=ceConfig('prepare_count','3');
+    if(!/^(?:[1-9]|10)$/.test(count))throw new Error('Số chương chuẩn bị phải từ 1 đến 10.');
+    var current=ceBook(),position=current && current.lastReadChapterIndex,index=-1;
+    for(var i=0;i<chapters.length;i++)if(position!==null && position!==undefined && Number(chapters[i].position)===Number(position)){index=i;break;}
+    if(index<0)throw new Error('Chưa xác định được chương đang đọc. Mở một chương rồi thử lại.');
+    return {from:index+1,to:Math.min(chapters.length,index+1+Number(count))};
 }

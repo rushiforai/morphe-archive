@@ -72,6 +72,7 @@ final class GboardSettingsSearchIndexData {
                     "dev.jason.gboardpatches.extension.backuprestore.flagstore.GboardFlagStoreSettingsFeature"},
             {"dev.jason.gboardpatches.extension.settings.GboardMoreSettingsGroupFeature",
                     "dev.jason.gboardpatches.extension.developeroptions.GboardDeveloperOptionsSettingsFeature"},
+            {"dev.jason.gboardpatches.extension.settings.GboardSupportCoffeeFeature"},
     };
 
     /** {path index, title, summary or 0, 1 when the entry names the page}. */
@@ -178,6 +179,7 @@ final class GboardSettingsSearchIndexData {
             {28, R.string.gboard_patches_clipboard_title, R.string.gboard_patches_clipboard_summary, 1},
             {28, R.string.gboard_patches_clipboard_samsung_mode_title, R.string.gboard_patches_clipboard_samsung_mode_summary, 0},
             {28, R.string.gboard_patches_clipboard_clear_all_button_title, R.string.gboard_patches_clipboard_clear_all_button_summary, 0},
+            {28, R.string.gboard_patches_clipboard_backspace_button_title, R.string.gboard_patches_clipboard_backspace_button_summary, 0},
             {28, R.string.gboard_patches_clipboard_show_sensitive_content_title, R.string.gboard_patches_clipboard_show_sensitive_content_summary, 0},
             {28, R.string.gboard_patches_clipboard_card_preview_limit_title, R.string.gboard_patches_clipboard_card_preview_limit_summary, 0},
             {28, R.string.gboard_patches_pref_show_expiry_countdown, R.string.gboard_patches_pref_show_expiry_countdown_summary, 0},
@@ -201,5 +203,10 @@ final class GboardSettingsSearchIndexData {
             {32, R.string.gboard_flag_store_replacement_export_file, 0, 0},
             {32, R.string.gboard_flag_store_replacement_choose_title, 0, 0},
             {33, R.string.gboard_patches_developer_options_title, R.string.gboard_patches_developer_options_summary, 1},
+            {34, R.string.gboard_patches_support_coffee_title, R.string.gboard_patches_support_coffee_summary, 1},
+            {34, R.string.gboard_patches_support_boosty_title, R.string.gboard_patches_support_boosty_summary, 0},
+            {34, R.string.gboard_patches_support_usdt_trc20_title, 0, 0},
+            {34, R.string.gboard_patches_support_usdt_ton_title, 0, 0},
+            {34, R.string.gboard_patches_support_btc_title, 0, 0},
     };
 }

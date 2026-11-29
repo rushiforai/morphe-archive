@@ -1,3 +1,10 @@
+## [0.3.11](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.3.10...v0.3.11) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* support OpenBot 1.4.15
+
+
 ## [0.3.10](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.3.9...v0.3.10) (2026-11-28)
 
 ### 🐛 Bug Fixes

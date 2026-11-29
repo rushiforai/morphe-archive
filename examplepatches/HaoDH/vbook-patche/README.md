@@ -1,5 +1,7 @@
 # HaoDH vBook Patches
 
+**APK ARM64 mới:** [vBook1.3.1 AI Controls4](https://github.com/HaoDH/vbook-patche/releases/tag/vbook-1.3.1-ai.4) — giữ vị trí đọc sau biên tập, giữ bản gốc khi API lỗi và bỏ phản hồi điều hướng cũ. [Chi tiết và giới hạn](docs/apk-builds/vbook-1.3.1-ai-controls-4.md).
+
 Custom Morphe patches for the authorized local vBook 1.2.5, 1.2.6, 1.2.7 and 1.2.9 test builds (`com.vbook.android`, original version codes 27, 28, 29 and 31).
 
 **Android device behavior has not yet been verified end to end through Morphe. Use only published release artifacts whose build completed successfully.**
@@ -40,7 +42,7 @@ No APKs, user data, account tokens or signing keys are included. This is an inde
 ## Available patches
 
 <!-- PATCHES_START -->
-> **[v1.3.1](https://github.com/HaoDH/vbook-patche/releases/tag/v1.3.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v1.3.2](https://github.com/HaoDH/vbook-patche/releases/tag/v1.3.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
 <details open>
 <summary>📦 vBook&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>

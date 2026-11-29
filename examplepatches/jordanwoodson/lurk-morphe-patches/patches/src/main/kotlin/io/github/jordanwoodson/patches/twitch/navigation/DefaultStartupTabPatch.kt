@@ -20,7 +20,8 @@ private const val INTERFACE = "Lio/github/jordanwoodson/extension/shared/twitch/
 val defaultStartupTabPatch = bytecodePatch(
     name = "Default startup tab",
     description = "Adds a choice of the screen Twitch opens on instead of Home: Browse, Following or Activity. " +
-        "Links and notifications still open what they point to.",
+        "Links and notifications still open what they point to. Starts on Home. Choose another in Lurk settings > " +
+        "Interface.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

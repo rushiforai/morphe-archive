@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Execute the patched Twitch ad hooks (Block display ads, Mute stitched ads) on Android.
-# The APK must include both patches. LURK_SERIAL picks the device (default emulator-5580).
+# The APK must include both patches. ANDROID_SERIAL picks the device (default emulator-5580).
 source "$(dirname "$0")/lib/common.sh"
 [[ $# == 1 && -f "$1" ]] || die "usage: bash bin/test-twitch-ads <patched.apk>"
 serial=${ANDROID_SERIAL:-emulator-5580}
@@ -45,7 +45,7 @@ JAVA
 javac --release 17 -d "$out/stub-classes" $(find "$out/stub-src" -name '*.java')
 (cd "$out/stub-classes" && jar cf "$out/stubs.jar" com)
 rm -rf "$out/classes"/*
-javac --release 17 -classpath "$android:$out/stubs.jar" -d "$out/classes" "$ROOT/tests/twitch/AdsProbe.java" "$ROOT/tests/twitch/ProbeLocators.java"
+javac --release 17 -classpath "$android:$out/stubs.jar" -d "$out/classes" "$ROOT/tests/twitch/AdsProbe.java" "$ROOT/tests/twitch/ProbeLocators.java" "$ROOT/tests/twitch/ProbeRunner.java"
 # Only the probe enters DEX; every Twitch class and the extension come from the patched APK.
 "$(build_tool d8)" --min-api 30 --lib "$android" --classpath "$out/stubs.jar" --output "$out/dex" "$out/classes/"*.class
 (cd "$out/dex" && jar cf "$out/probe.jar" classes.dex)
@@ -53,4 +53,4 @@ adb -s "$serial" shell mkdir -p "$remote"
 trap 'adb -s "$serial" shell rm -rf "$remote" >/dev/null 2>&1 || true' EXIT
 adb -s "$serial" push "$1" "$remote/app.apk" >/dev/null
 adb -s "$serial" push "$out/probe.jar" "$remote/probe.jar" >/dev/null
-adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin AdsProbe $remote/app.apk"
+adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin ProbeRunner AdsProbe $remote/app.apk"

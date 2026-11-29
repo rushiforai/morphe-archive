@@ -6,7 +6,6 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.rumble.shared.RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.enumConstant
 import io.github.jordanwoodson.patches.rumble.shared.kotlinObject
 import io.github.jordanwoodson.patches.shared.compose.parameters
@@ -37,9 +36,7 @@ val blockAdsPatch = bytecodePatch(
     dependsOn(settingsPatch, videoListsPatch)
 
     execute {
-        val useCase = VideoAdUseCaseFingerprint.matchAllOrNull()?.singleOrNull()
-            ?: throw PatchException("Rumble: expected exactly one video ad use case. " +
-                "This patch targets Rumble ${RUMBLE.version}; recheck the ad code before updating compatibility.")
+        val useCase = VideoAdUseCaseFingerprint.single("video ad use case")
         val repositoryInterface = useCase.originalMethod.parameterTypes.first().toString()
 
         val implementations = mutableListOf<ClassDef>()

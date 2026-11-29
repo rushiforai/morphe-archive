@@ -13,7 +13,8 @@
 # finds versions through APKMirror, so a version APKMirror doesn't list as stable (a Google Play release
 # it hasn't posted yet) lands on a beta with the same number, or on a web search. A link is right when it
 # ends on APKMirror's release page of exactly that version, or on an Uptodown build page (whose version
-# this can't read). Exits 1 when a link is wrong: don't target that version yet.
+# this can't read). Exits 1 when a link is wrong: don't target that version yet. Exits 2 when the API
+# itself didn't answer the way it does, with --newer too: then nothing was checked.
 source "$(dirname "$0")/lib/common.sh"
 
 API="https://api.morphe.software/v2/web-search"
@@ -30,24 +31,28 @@ done
 target_version() { sed -n 's/.*AppTarget(version = "\([^"]*\)".*/\1/p' "$(app_constants "$1")" | head -1; }
 
 # The URL the API's redirects end on, stopping once they leave the API (APKMirror refuses scripts, and
-# where the API points is what decides the page).
+# where the API points is what decides the page). The API answers every lookup with a redirect, to a web
+# search for a version it doesn't know. Any other answer (an error, a rate limit, a moved endpoint that
+# serves a page) is the API failing, not a version that can't be downloaded: that returns 2.
 resolve() {
-    local url="$API/$1" next hop
+    local url="$API/$1" answer code hop
     for hop in 1 2 3 4 5 6; do
-        next="$(curl -s -o /dev/null -I --max-time 15 -A "lurk-morphe-patches/manager-link" \
-            -w '%{redirect_url}' "$url")" || return 1
-        [[ -n "$next" ]] || break
-        url="$next"
-        [[ "$url" == "$API"* || "$url" == https://api.morphe.software/* ]] || break
+        answer="$(curl -s -o /dev/null -I --max-time 15 -A "lurk-morphe-patches/manager-link" \
+            -w '%{http_code} %{redirect_url}' "$url")" || { note "no answer from $url"; return 2; }
+        code="${answer%% *}"
+        [[ "$code" == 3[0-9][0-9] && -n "${answer#* }" ]] || { note "HTTP $code instead of a redirect from $url"; return 2; }
+        url="${answer#* }"
+        [[ "$url" == https://api.morphe.software/* ]] || { echo "$url"; return 0; }
     done
-    echo "$url"
+    note "Morphe's API still redirects to itself after 6 hops: $url"
+    return 2
 }
 
 check() {
     local slug="$1" version="$2" package url host path dashed
     package="$(app_package "$slug")"
     [[ -n "$package" ]] || die "no package name in $(app_constants "$slug")"
-    url="$(resolve "$package~$version~$abi")" || { echo "$slug $version: Morphe's API didn't answer"; return 1; }
+    url="$(resolve "$package~$version~$abi")" || { echo "ERROR $slug $version: Morphe's API didn't answer with a redirect"; return 2; }
     host="$(sed -E 's#^https?://([^/]+).*#\1#' <<<"$url" | tr 'A-Z' 'a-z')"
     path="${url#*://"$host"}"
     dashed="${version//./-}"
@@ -64,10 +69,11 @@ check() {
     fi
 }
 
-# Whether Manager's link for this version is right, quietly; prints the URL when it is.
+# Whether Manager's link for this version is right, quietly; prints the URL when it is. Returns 1 when it
+# isn't and 2 when the API failed.
 downloadable() {
     local line
-    line="$(check "$1" "$2")" || return 1
+    line="$(check "$1" "$2")" || return
     sed -E 's/.*\((.*)\)$/\1/' <<<"$line"
 }
 
@@ -81,9 +87,10 @@ candidates() {
     echo "$((major + 1)).1.0"
 }
 
-# Follows hits: a found version's own next numbers are tried too, a few rounds deep.
+# Follows hits: a found version's own next numbers are tried too, a few rounds deep. Returns 2 as soon as
+# the API fails: "nothing newer" has to mean the API said so.
 newer_versions() {
-    local slug="$1" from seen=" " queue=() next candidate url round=0 major minor patch
+    local slug="$1" from seen=" " queue=() next candidate url round=0 major minor patch found
     from="$(target_version "$slug")"
     [[ "$from" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$slug: target $from isn't major.minor.patch, not searched" >&2; return 0; }
     queue=("$from")
@@ -94,10 +101,13 @@ newer_versions() {
             for candidate in $(candidates "$major" "$minor" "$patch"); do
                 [[ "$seen" == *" $candidate "* ]] && continue
                 seen+="$candidate "
-                if url="$(downloadable "$slug" "$candidate")"; then
-                    echo "newer $slug $candidate $url"
-                    next+=("$candidate")
-                fi
+                found=0
+                url="$(downloadable "$slug" "$candidate")" || found=$?
+                case "$found" in
+                    0) echo "newer $slug $candidate $url"; next+=("$candidate") ;;
+                    1) ;;
+                    *) return 2 ;;
+                esac
             done
         done
         queue=("${next[@]}")
@@ -107,18 +117,31 @@ newer_versions() {
 
 if (( newer )); then
     [[ -z "$version" ]] || die "--newer takes an app, not a version"
-    for app in ${slug:-$(app_slugs)}; do newer_versions "$app"; done
+    for app in ${slug:-$(app_slugs)}; do
+        newer_versions "$app" ||
+            { note "Morphe's API didn't answer the way it does while looking past $app's target: the search is incomplete"; exit 2; }
+    done
     exit 0
 fi
 
+# The worst result wins: 2 (the API failed) over 1 (a wrong link).
 status=0
+checked() {
+    local result=0
+    check "$@" || result=$?
+    (( result <= status )) || status=$result
+}
 if [[ -n "$slug" ]]; then
-    check "$slug" "${version:-$(target_version "$slug")}" || status=1
+    checked "$slug" "${version:-$(target_version "$slug")}"
 else
     [[ -z "$version" ]] || die "give the app with the version"
     for slug in $(app_slugs); do
-        check "$slug" "$(target_version "$slug")" || status=1
+        checked "$slug" "$(target_version "$slug")"
     done
 fi
-(( status == 0 )) || note "a version Manager can't download shouldn't be a target yet; wait until APKMirror lists it as stable"
+case "$status" in
+    0) ;;
+    1) note "a version Manager can't download shouldn't be a target yet; wait until APKMirror lists it as stable" ;;
+    *) note "Morphe's API didn't answer the way it does, so not every link above was checked: try again later" ;;
+esac
 exit "$status"

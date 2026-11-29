@@ -13,7 +13,7 @@ _Avoid_: text recognition (nothing is recognised in the document; the audio is t
 
 **Transcription progress**: how much of the audiobook's audio has a transcript, shown as "X of Y transcribed (Z%)".
 
-**Skipped passage**: text in the document that the narrator never reads, confirmed by transcribed audio on both sides of it. Small differences (under about two sentences) are recognition noise, not skipped passages.
+**Skipped passage**: text in the document that the narrator never reads, confirmed by transcribed audio on both sides of it, or, once the whole audio is transcribed, text after the last narrated passage (a book whose audio stops before its text does). Small differences (under about two sentences) are recognition noise, not skipped passages.
 _Avoid_: missing text, missing part.
 
 **Not yet transcribed**: document text the transcript hasn't reached. It may or may not be narrated, so it is never treated as a skipped passage.
@@ -24,6 +24,9 @@ _Avoid_: missing text, missing part.
 _Avoid_: force read, read all the file.
 
 **Skipped-passage crossing**: the moment normal playback reaches a skipped passage and the narration carries on after it. Seeking or jumping over a skipped passage is not a crossing.
+
+**Pause at skipped passages**: a switch on each device (phone, tablet, PC), for every book, that makes a skipped-passage crossing pause playback and tell the listener, even when the app isn't in front, instead of only offering a pause. A minimum size (any, 50, 100 or 200 words) leaves smaller passages with only the offer.
+_Avoid_: pause on missing text, auto-pause.
 
 **Full-screen reading**: the read-along text over the whole screen, with a mini player at the bottom, opened from the Read tab or the Read chip. The Read tab in the player stays as it is.
 _Avoid_: reading mode, full-screen player.

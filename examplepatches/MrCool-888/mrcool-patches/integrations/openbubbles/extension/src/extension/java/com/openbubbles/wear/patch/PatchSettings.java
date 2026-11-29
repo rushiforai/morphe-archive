@@ -21,6 +21,8 @@ public final class PatchSettings {
     static final String ENABLED = "wear_bridge_enabled";
     private static final String CLASSIC_REPLY_MENU = "classic_reply_menu";
     private static final String CLASSIC_REPLY_MENU_INSTALLED = "com.openbubbles.wear.patch.CLASSIC_REPLY_MENU";
+    private static final String SEND_RETRY = "send_retry_enabled";
+    private static final String SEND_RETRY_INSTALLED = "com.openbubbles.wear.patch.SEND_RETRY";
     private static final String REVERSE_SWIPE_TO_REPLY = "reverse_swipe_to_reply";
     private static Boolean classicReplyMenuActive;
     private static Boolean reverseSwipeToReplyActive;
@@ -30,13 +32,29 @@ public final class PatchSettings {
     private PatchSettings() { }
 
     static boolean hasClassicReplyMenu(Context context) {
+        return hasPatch(context, CLASSIC_REPLY_MENU_INSTALLED);
+    }
+
+    static boolean hasSendRetryPatch(Context context) {
+        return hasPatch(context, SEND_RETRY_INSTALLED);
+    }
+
+    private static boolean hasPatch(Context context, String marker) {
         try {
             Bundle metadata = context.getPackageManager().getApplicationInfo(
                     context.getPackageName(), PackageManager.GET_META_DATA).metaData;
-            return metadata != null && metadata.getBoolean(CLASSIC_REPLY_MENU_INSTALLED);
+            return metadata != null && metadata.getBoolean(marker);
         } catch (PackageManager.NameNotFoundException ignored) {
             return false;
         }
+    }
+
+    static boolean isSendRetryEnabled(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(SEND_RETRY, true);
+    }
+
+    static void setSendRetryEnabled(Context context, boolean enabled) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(SEND_RETRY, enabled).apply();
     }
 
     public static boolean isClassicReplyMenuEnabled(Context context) {

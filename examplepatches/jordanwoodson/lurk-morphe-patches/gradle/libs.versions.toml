@@ -4,13 +4,17 @@ morphe-patcher = "1.15.1"
 smali = "d92701d947"
 gson = "2.15.0"
 morphe-patches-library = "1.8.0"
-# The version Kick ships, for KickHttp to compile against.
-okhttp = "5.5.1"
+# The version Kick ships (its dex says "okhttp/4.12.0"), for KickHttp to compile against: the library is
+# compileOnly and Kick's own copy runs. It follows the app, not OkHttp's releases, so Dependabot is told to
+# leave it alone (.github/dependabot.yml). Check the string again when Kick moves to a new version.
+okhttp = "4.12.0"
 
 [libraries]
 morphe-patches-library = { module = "app.morphe:morphe-patches-library", version.ref = "morphe-patches-library" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
-# Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
+# Morphe's Gradle plugin adds this dependency (and smali) during the build with the versions above; the
+# declaration only keeps the entry in use. Dependabot can't update the Morphe artifacts: they are on
+# GitHub Packages, which it has no token for. bin/morphe-versions compares them with what is published.
 #noinspection UnusedVersionCatalogEntry
 morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }

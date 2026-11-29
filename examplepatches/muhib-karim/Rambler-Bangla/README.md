@@ -47,7 +47,7 @@
 Ordinary users don't need any coding or command line. Follow these 4 quick steps:
 
 ### Step 1 — Install (Choose Either Option)
-- **Option A — Direct APK (Fastest):** Download `RamblerBangla-v32.4.0-gboard-18.5.4-arm64-v8a.apk` from the **[Latest Release](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)** and install it. It installs **side-by-side** alongside stock Gboard (`Rambler Bangla`) with its own `র` logo.
+- **Option A — Direct APK (Fastest):** Download `RamblerBangla-v32.6.0-gboard-18.5.4-arm64-v8a.apk` from the **[Latest Release](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)** and install it. It installs **side-by-side** alongside stock Gboard (`Rambler Bangla`) with its own `র` logo.
 - **Option B — 1-Click Morphe Manager:** Install [Morphe Manager](https://morphe.software), tap **[Add Patch Source to Morphe](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)**, pick official Gboard `18.5.4.993608717-release-arm64-v8a`, choose your patches, and tap **Patch**.
 
 ### Step 2 — Add Only These 3 Keyboards (No `Bangla (Latin)` Needed!)
@@ -62,7 +62,7 @@ Open **Rambler Bangla → Settings → Languages → Add keyboard** and keep **j
 Open **Rambler Bangla → Settings → Voice typing** and enable **Rambler+**. It activates immediately on non-Pixel and Pixel Android phones without waiting for Google rollout gates.
 
 ### Step 4 — Tap the Mic & Switch Keyboards Anytime
-Switch keyboards with the globe key or spacebar — **Rambler Bangla v32.4.0** automatically instructs Google's live Gemini Rambler+ engine and the 0 ms post-commit orthography net to match whichever keyboard is active:
+Switch keyboards with the globe key or spacebar — **Rambler Bangla v32.6.0** automatically instructs Google's live Gemini Rambler+ engine and the 0 ms post-commit orthography net to match whichever keyboard is active:
 
 | Active Keyboard | Dictation Mode | What You Speak → What You Get |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ Switch keyboards with the globe key or spacebar — **Rambler Bangla v32.4.0** a
 | **`বাংলা (বাংলাদেশ)` — `abc → বাংলা`** | **True Mixed Bangla + English** | Spoken Bangla words & clauses come out in **বাংলা** while English words & clauses stay in **English** inside the **same sentence** (`তাহলে এখন কি বাংলা English লেখলে সব বুঝতে পারে? So it understands everything Bangla and English exactly as well.`) |
 
 ### Step 5 — Optional: Turn On SwiftKey Mode & Personalized Strip
-- **Coming from Microsoft SwiftKey?** Open **Settings → Patches → Keyboard → SwiftKey Mode** and flip the toggle ON for in-place **Shift-to-Capitalize at word end**, **smart punctuation space trim**, **custom text expansion shortcuts**, and the **reversible 1-tap SwiftKey Preset**.
+- **Coming from Microsoft SwiftKey?** Open **Settings → Patches → Keyboard → SwiftKey Mode**. Everything is **OFF by default** (stock Gboard behaviour). Turn on only what you miss: **SwiftKey-style Shift on the suggestion strip**, **smart punctuation space trim**, **custom text expansion shortcuts**, and **typing stats**.
 - **Want instant `@handles`, emails & 1-digit suggestions?** Already ON by default under **Settings → Patches → Keyboard → @Mention, Email & Digit Strip** — type `@` for learned handles or just **`1`** to immediately suggest **`11name@gmail.com`**.
 
 ### Step 6 — Settings Navigation Map (Where Everything Lives)
@@ -89,14 +89,15 @@ Switch keyboards with the globe key or spacebar — **Rambler Bangla v32.4.0** a
 
 ## SwiftKey Mode (Moving from Microsoft SwiftKey)
 
-Switching from **Microsoft SwiftKey** to Gboard is usually frustrating because Gboard hides or lacks several everyday SwiftKey habits. **Rambler Bangla v32.4.0** adds a dedicated **SwiftKey Mode** under **Settings → Patches → Keyboard** so SwiftKey users feel right at home immediately:
+Switching from **Microsoft SwiftKey** to Gboard is usually frustrating because Gboard hides or lacks several everyday SwiftKey habits. **Rambler Bangla v32.6.0** adds a dedicated **SwiftKey Mode** under **Settings → Patches → Keyboard** so SwiftKey users feel right at home immediately:
 
 | SwiftKey Habit | How Rambler Bangla Handles It |
 | --- | --- |
-| **Capitalize last word without highlighting** | Place cursor at the end of (or inside) any word (`hello\|` or `he\|llo`) and **Double-tap Shift** *(default — zero interference with `iPhone`/`camelCase`)* or **Single-tap Shift** *(optional)* to cycle `hello` → `Hello` → `HELLO` → `hello` directly in place — without turning on Caps Lock, while keeping Caps Lock normal after spaces and keeping Shift+Backspace forward delete intact |
+| **Shift case-cycling on the prediction bar** | With the cursor touching a word (`hello\|` or `he\|llo`), **single-tap Shift** cycles its case **on the suggestion strip** (`hello` → `Hello` → `HELLO`) — tap the word to apply it, exactly like SwiftKey. **Double-tap Shift still activates Caps Lock** natively. Gboard is untouched until you enable the toggle |
 | **Clean punctuation spacing** | Typing `,` `.` `?` `!` `;` `:` right after a trailing space (`hello \|`) pulls punctuation back cleanly to `hello,` — working harmoniously *with* Gboard's built-in **Auto-space after punctuation** |
 | **Custom text expansion shortcuts** | Map any short trigger — including symbols or numbers like `!email`, `@@`, `addr`, or `ph` — to a full email, address, or snippet. Typing the trigger immediately surfaces the full expansion right on Gboard's **native suggestion strip** (1 tap to insert) |
-| **1-Tap SwiftKey Keyboard Preset (Reversible)** | One switch turns on **Number Row**, **Long-Press Symbols**, **snappy 200 ms long-press delay** (vs Gboard's sluggish 300 ms), **Auto-space after punctuation**, **Double-space period**, **Undo auto-correct on backspace**, **Swipe-down to dismiss**, **Shift+Backspace forward delete**, and **Extended Persistent Clipboard** — and snapshots your prior settings so turning it OFF restores everything cleanly |
+| **Typing Stats** | On-device words typed, keystrokes, autocorrections, suggestions & efficiency, with a Reset button — never counted in password, PIN or incognito fields |
+| **Clipboard shortcuts** | Give a saved clip a shortcut; typing it shows the clip on the native strip |
 
 ---
 
@@ -104,7 +105,7 @@ Switching from **Microsoft SwiftKey** to Gboard is usually frustrating because G
 
 Gboard's on-device **Rambler / Jetson** voice cleanup rewrites spoken Bengali into Romanized Latin letters (`"ami bhalo achi"` instead of `"আমি ভালো আছি"`), mangles mixed Bangla + English sentences, hides **Rambler+** behind rollout gates on non-Pixel devices, removed the old "Hide app icon" option, gives zero suggestion-strip completions after typing digits or `@`, and misses beloved SwiftKey ergonomics.
 
-**Rambler Bangla v32.4.0** solves all of these in one unified, fail-closed **Morphe 2.1.0** suite for **Gboard 18.5.4** (while keeping the original fail-closed **Gboard 18.3.1** Python smali patcher and 22-check synthetic CI suite intact):
+**Rambler Bangla v32.6.0** solves all of these in one unified, fail-closed **Morphe 2.1.0** suite for **Gboard 18.5.4** (while keeping the original fail-closed **Gboard 18.3.1** Python smali patcher and 22-check synthetic CI suite intact):
 
 - **Live Gemini Rambler+ Bangla & Mixed Fluency + Systemic Orthography Engine:** Refreshes Gboard 18.5.4's active language + layout (`Lpev;` / `ImeDef`) on every mic tap, injects Bangla Academy Unicode script rules straight into **Gemini Rambler+'s live `<custom_instruction>`**, and pairs a **20,609-entry CMU-validated Aksharantar loanword table** (eliminating noisy Banglish homograph collisions like `these → ঠেসে` or `will → বলল`) with a zero-delay offline Bengali lexicon featuring generalized trailing-`ো`, full-lexicon homophone (`পৌশ → পৌষ`), and missing-hasanta conjunct (`ফালগুন → ফাল্গুন`) repair.
 - **SwiftKey Mode + Instant `@Mention`, Full-Email & 1-Digit Personalized Strip:** Dedicated **SwiftKey Mode** under **Patches → Keyboard** plus native suggestion-strip personalization that learns `@handles`, `@domains`, full emails, and digit-starting IDs on-device — so typing **`1`** immediately suggests **`11name@gmail.com`** without typing to `11m` (strictly off in passwords, PIN/OTP fields, and incognito).
@@ -143,7 +144,7 @@ Gboard's on-device **Rambler / Jetson** voice cleanup rewrites spoken Bengali in
 | Pillar | What you get | Verification |
 | --- | --- | --- |
 | **3-Mode Bangla / Mixed / English Voice** | `English (US)` = English & phonetic Latin · `বাংলা` = 100% Bengali Unicode (20.6k CMU-validated Aksharantar loanwords + 190k-lexicon trailing-`ো`, homophone & missing-hasanta repair) · `abc → বাংলা` = true intra-sentence Mixed Bangla + English (with 25k Banglish dictionary) | 22 end-to-end checks, 51 policy assertions, 140+ cold-start & orthography tests, JADX-verified `fja.d` hooks |
-| **SwiftKey Mode (Migration Toggle)** | Dedicated **Patches → Keyboard → SwiftKey Mode**: in-place Shift-to-Capitalize at word end (`word`→`Word`→`WORD`→`word`, Double-tap or Single-tap), smart punctuation space trim, custom text-expansion shortcuts on the native strip, and a reversible 1-tap SwiftKey Preset (Number row, Long-press symbols, 200 ms long-press, Auto-space, Double-space period, Swipe-dismiss, Shift+Delete, Extended Clipboard) | `GboardSwiftKeyRuntimeTest` + `RamblerPersonalizedStripTest` + JADX-verified `phr.dG` hook |
+| **SwiftKey Mode (Migration Toggle)** | Dedicated **Patches → Keyboard → SwiftKey Mode**, all **OFF by default** so a fresh install behaves like stock Gboard: SwiftKey-style Shift case-cycling on the **suggestion strip** (double-tap Caps Lock untouched), smart punctuation space trim, custom text shortcuts, clipboard shortcuts & on-device typing stats. Only features Gboard lacks; no duplicate of Gboard's own settings | `GboardSwiftKeyRuntimeTest` + `RamblerSwiftKeyStripCaseTest` + JADX-verified `phr.dG` hook |
 | **Instant `@`, Full-Email & 1-Digit Strip** | Auto-learns `@handles`, `@domains`, full emails, and digit-starting IDs on-device; typing just **`1`** immediately suggests **`11name@gmail.com`** on Gboard's native strip (matching AMOLED / Material You / Frosted Glass / Custom Themes) with drag-up-to-remove and strict password, PIN/OTP & incognito protection | `RamblerPersonalizedStripTest` + Dexlib2 bytecode tests + JADX-verified `pbh`/`pbo`/`phr` hooks |
 | **Unconditional Rambler+ activation** | Selecting **Rambler+** under Voice typing activates immediately on non-Pixel and Pixel devices without cold-start rollout suppression | Unit tests (`GboardRamblerStockPolicyTest`, `RamblerBanglaRuntimeTest`) + JADX-verified |
 | **Custom Brand Logo, Hide Icon & In-App Updates** | Adaptive Rambler Bangla (`র`) app logo, live **Hide launcher icon** toggle (Issue #39), and toggleable **SHA-256 verified In-App GitHub Auto-Updater** (`INSTALL_SCENARIO_FAST`, 1-tap updates under **Settings → About → App updates**) | Manifest, parser, SHA-256 & asset unit tests + Android 15 KVM smoke test |
@@ -157,7 +158,7 @@ Gboard's on-device **Rambler / Jetson** voice cleanup rewrites spoken Bengali in
 
 ## Included Patches
 
-Rambler Bangla v32.4.0 ships **60 selectable Morphe patches** in one unified `.mpp` bundle targeting Gboard `18.5.4.993608717-release-arm64-v8a`:
+Rambler Bangla v32.6.0 ships **60 selectable Morphe patches** in one unified `.mpp` bundle targeting Gboard `18.5.4.993608717-release-arm64-v8a`:
 
 ### 1. Rambler Bangla — Bengali-First Voice, Personalized `@`/Email/Digit Strip & Clipboard Reorder (4 patches)
 
@@ -526,6 +527,7 @@ The patcher fails closed (`FAIL-CLOSED ABORT`) and writes no output rather than 
 
 ### Released
 
+- **v32.6.0 (2026-11-28)**, tag [v32.6.0](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.0): **SwiftKey-exact Shift on the suggestion strip, all toggles off by default, typing stats, clipboard shortcuts & preset removed** — Shift now cycles case on the native strip (`word` → `Word` → `WORD`, tap to apply) exactly like SwiftKey, while double-tap Caps Lock remains native; Gboard's own settings are no longer mirrored and the previous 1-tap SwiftKey Preset is removed. Added on-device Typing Stats and clipboard shortcuts (each individually toggleable), with strict password/PIN/incognito protection.
 - **v32.4.0 (2026-11-28)**, tag [v32.4.0](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.4.0): **SwiftKey Mode, Instant Full-Email & 1-Digit Personalized Strip, and Systemic Bangla Loanword & Orthography Overhaul** — adds **SwiftKey Mode** under **Patches → Keyboard** (in-place Shift-to-Capitalize word at cursor defaulting to Double-tap with Single-tap option, smart punctuation space trim, custom text-expansion shortcuts on the native suggestion strip, and a reversible 1-tap SwiftKey Preset with snappy 200 ms long-press); upgrades **@Mention, Email & Digit Strip** so full emails and digit-starting IDs auto-learn on-device and trigger from the **1st digit** (`1` → `11name@gmail.com`) while staying strictly off in password/PIN/OTP/incognito fields; runs a full phonetic CMU cross-check across all Aksharantar loanwords (purging 2,540 noisy Banglish homograph collisions like `these→ঠেসে`, `will→বলল`, `who→ভিওএ`, `whose→বেশী`, `each→একই`); and adds generalized trailing-`ো`, full-lexicon single-homophone (`পৌশ→পৌষ`, `শ্রাবন→শ্রাবণ`), missing-hasanta (`ফালগুন→ফাল্গুন`, `কারতিক→কার্তিক`), 12 Bengali months + `মাস`, `আগের চে→আগের চেয়ে`, and `কিবোর্ড এ→কিবোর্ডে` repairs.
 - **v32.3.0 (2026-11-28)**, tag [v32.3.0](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.3.0): **Language-Wide Missing-Hasanta Conjunct Repair, `-তেশি` Verbs, Contextual `এখান→এখন`, 25k Mixed Banglish & App Updates 20–30s Note** — adds hasanta-tolerant & nasal+sibilant (`নস/নশ→ংস`) conjunct repair to Level-3 (`হচছে→হচ্ছে`, `যাচছে→যাচ্ছে`, `খাচছে→খাচ্ছে`, `কিনতু→কিন্তু`, `আনশতুকু→অংশটুকু`), expands `JOIN_PAIRS` (`chchh`, `nt`, `nsh`, etc.) and `-তেশি/-তেশে/-তেশো → -তেছি/-তেছে/-তেছো` (`বলতেশি→বলতেছি`), adds contextual `এখান → এখন` (preserving `এখান থেকে`/`এখান পর্যন্ত`) + `মনচচে`/`মনেহ হচছে`→`মনে হচ্ছে` + `পুরো পুরি`→`পুরোপুরি` + `বাংলা টা`→`বাংলাটা`, wires the 25k Shift-free Banglish dictionary into Mixed (`abc → বাংলা`) classification (`motamuti`→`মোটামুটি`, `ja`→`যা`), and adds a clear 20–30 second Android install timing note to **Settings → About → App updates**.
 - **v32.2.0 (2026-11-28)**, tag [v32.2.0](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.2.0): **Zero Loanword Cold-Miss, True Multilingual Mixed Bangla+English & Faster `INSTALL_SCENARIO_FAST` OTA Updates** — preloads `GboardRamblerLoanSpell` on keyboard activation & mic tap with a 150 ms warm wait (eliminating first-dictation cold-miss letter-by-letter transliteration like `client` → `কলিএনত` / `everything` → `এভেরয়থিং`), adds 9 systematic CMUdict phoneme repairs + 60+ natural Bangladeshi loanwords (`ক্লায়েন্ট`, `এভরিথিং`, `অ্যান্ড্রয়েড`, `ফ্লুয়েন্সি`, `মাল্টিলিঙ্গুয়াল`, `আপডেটেড`, `ডাউনলোডেড`), fixes English-heavy Mixed (`abc → বাংলা`) clauses (`Ajke kalke client meeting and everything.` → `আজকে কালকে client meeting and everything.`), auto-joins lexicon-valid hyphenated Bengali suffixes (`কাল-কে` → `কালকে`, preserving `বাংলা-ইংলিশ`), and enables Android 12+ `INSTALL_SCENARIO_FAST` + 256 KB staging buffer for faster in-app updates.
@@ -565,7 +567,7 @@ The patcher fails closed (`FAIL-CLOSED ABORT`) and writes no output rather than 
 | **CI & Verification** | GitHub Actions (`ci.yml`, `tests.yml`, `android-smoke.yml`): 88 Python tests, 22 static checks, 316 Gradle patch tests, Android 15 KVM ART+IME smoke test |
 
 ```text
-patches/              Unified Morphe Patcher 2.1.0 Gradle module (60 patches -> patches-32.4.0.mpp)
+patches/              Unified Morphe Patcher 2.1.0 Gradle module (60 patches -> patches-32.6.0.mpp)
 extensions/           Morphe Android extensions (gboard-patches.rve, calculator.rve, rambler-enhancements.rve)
 patches-bundle.json   Morphe Manager source manifest (auto-discovered by morphe.software/add-source)
 patches-list.json     Published 60-patch JSON catalog

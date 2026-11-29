@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Run a command inside the development container.
+# Usage: ./scripts/dev <command...>
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+
+if [[ ! -f .env ]]; then
+    echo "Missing .env. Copy .env.example to .env and add your GitHub token." >&2
+    exit 1
+fi
+
+# These directories are bind-mounted into the container.
+mkdir -p "$HOME/.gradle" "$HOME/.android" "$HOME/.local/share/morphe" "$HOME/.config/gh"
+
+# Sign local builds with the same key used by the release workflow, when available.
+if [[ -z "${MORPHE_SIGNING_KEY:-}" && -f "$HOME/.local/share/morphe/keys/morphe-signing.key" ]]; then
+    export MORPHE_SIGNING_KEY="$(cat "$HOME/.local/share/morphe/keys/morphe-signing.key")"
+fi
+
+if ! grep -qE '^GITHUB_TOKEN=.+' .env; then
+    # Fall back to the token stored by `gh auth login` (mounted from ~/.config/gh).
+    if token="$(docker compose run --rm -T dev -lc 'gh auth token' 2>/dev/null | tail -n 1)" && [[ -n "$token" ]]; then
+        export GITHUB_TOKEN="$token"
+    else
+        echo "Warning: GITHUB_TOKEN is empty and gh is not logged in." >&2
+        echo "Run: gh auth login --hostname github.com --git-protocol https --scopes repo,workflow,read:packages --web" >&2
+    fi
+fi
+
+exec docker compose run --rm dev "$@"

@@ -93,7 +93,8 @@ val thirdPartyEmotesPatch = bytecodePatch(
             SwitchSetting("emotes_favorites", "Favorite emotes",
                 "Long-press an emote in the emote picker to add it to a Favorites section at the top; long-press a " +
                     "favorite to remove it. Twitch's and the services' emotes. Emotes with Twitch's own variants " +
-                    "keep their long press. The list stays on this phone.",
+                    "keep their long press. With Emote and badge info on, the sheet of a 7TV, BetterTTV or " +
+                    "FrankerFaceZ emote you tap in chat can add or remove it too. The list stays on this phone.",
                 Section.CHAT, default = false),
         )
     }

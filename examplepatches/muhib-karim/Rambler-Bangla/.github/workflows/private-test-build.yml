@@ -128,3 +128,36 @@ jobs:
           if [ "$INPUT_ASSET" != "$OUTPUT_NAME" ]; then
             gh release delete-asset "$DRAFT_TAG" "$INPUT_ASSET" -R "$REPO" -y
           fi
+
+      # The in-app updater refuses to install without SHA256SUMS.txt on the release
+      # ("Release SHA256SUMS.txt missing or invalid"). Regenerate it here from the assets
+      # that are actually on the release, so a signed build can never ship without it.
+      - name: Publish SHA256SUMS.txt for the release
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/sums"
+          rm -rf "$work"
+          mkdir -p "$work"
+          cd "$work"
+          gh release view "$DRAFT_TAG" -R "$REPO" --json assets --jq '.assets[].name' |
+            while IFS= read -r asset; do
+              case "$asset" in
+                SHA256SUMS.txt) continue ;;
+                *.apk|*.mpp) gh release download "$DRAFT_TAG" -R "$REPO" --pattern "$asset" ;;
+              esac
+            done
+          if ! ls -- *.apk >/dev/null 2>&1; then
+            echo "::error::no .apk asset found on $DRAFT_TAG"
+            exit 1
+          fi
+          sha256sum -- *.apk *.mpp > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$DRAFT_TAG" SHA256SUMS.txt -R "$REPO" --clobber
+          {
+            echo
+            echo "## SHA256SUMS.txt"
+            echo
+            echo '```'
+            cat SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

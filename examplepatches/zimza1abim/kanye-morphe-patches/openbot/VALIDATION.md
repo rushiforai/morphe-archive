@@ -222,3 +222,33 @@ Recorded on 2026-11-27 (Asia/Seoul).
 
 The 1.4.13 adapter stays installed, so the set now holds both versions. On-device
 checks for the new bundle are still open.
+
+## 1.4.15 delta adapter
+
+Recorded on 2026-11-29 (Asia/Seoul).
+
+- Official release: `android-v1.4.15`, package `run.openbot.mobile`.
+- Original APK SHA-256:
+  `b2381e399e86afea9d1227a508b3436ff5d5683466fe005e35bcaf20942b915b`.
+- Original embedded Hermes SHA-256:
+  `46e0c9efec2427f4bffac4adbb6bd24dc40d82b86538aeefaad14cbe38e74b3d`.
+- Patched Hermes SHA-256:
+  `b4ec4fe3a70a7180d248e4abecf2892a356b9b5d7fcd28fdcf58c79a374e9e71`.
+- Original and patched Hermes bytecode version: **99**.
+- Exact adapter and asset checksums are in `resources/openbot/adapters/1.4.15.properties`.
+
+| Check | Result |
+| --- | --- |
+| Source transform (`prepare-source.cjs`) | 1.4.15 moved the startup loaders into one array awaited by `Promise.allSettled`; the script now accepts that layout as well as the per-loader form. 4 transformation tests passed on a pristine 1.4.15 tree |
+| Official APK patch application | `PATCH OpenBot custom font: OK` |
+| Rewritten DEX verification | `SMOKE_OK`; 4 DEX files, the 5 baseline issues only |
+| Adapter size | `1.4.15.bdelta` 2.09 MB, `1.4.15.assets.zip` 872 KB |
+
+The web chunks in this release carry the same module hash but a different
+content hash from the official build, so the previous overlay rule (an APK file
+of the exact same byte length) matched nothing and stored 20 MB of whole files.
+`slimOverlay` now prefers the APK chunk with the same module-hash stem and falls
+back to the nearest sizes, which brings the overlay back to deltas.
+
+The 1.4.13 adapter stays installed, so the set holds 1.4.13, 1.4.14 and 1.4.15.
+On-device checks for the new bundle are still open.

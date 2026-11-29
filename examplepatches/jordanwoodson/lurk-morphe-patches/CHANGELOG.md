@@ -1,3 +1,157 @@
+## [1.23.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.22.0...v1.23.0) (2026-11-28)
+
+### Shared
+
+#### ✨ New Features
+
+* Lurk settings has a Star Lurk on GitHub row ([4e0ee23](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4e0ee2368a74003221b973b014a1c0160372452e))
+
+## [1.23.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.22.0...v1.23.0-dev.1) (2026-11-28)
+
+### Shared
+
+#### ✨ New Features
+
+* Lurk settings has a Star Lurk on GitHub row ([4e0ee23](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4e0ee2368a74003221b973b014a1c0160372452e))
+
+## [1.22.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.21.0...v1.22.0) (2026-11-28)
+
+### Kick
+
+#### ✨ New Features
+
+* **Hide chat highlights** can hide the gift leaderboard line ([815419f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/815419f1323191895fe1f13dda9a7e8db46d8d9a))
+
+#### 🚀 Updated App Support
+
+* support Kick 40.35.7 ([f0f6498](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f0f6498bb1a37d3171d2b49d7bd032de87d83e80))
+
+#### 🐛 Bug Fixes
+
+* **Anonymous chat** says why a message wasn't sent ([394104b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/394104bc062af02e011864f19e7d92648261cd8e))
+* the 7TV emote connection survives an error message ([a2b5fcf](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a2b5fcf50e2755b7e593c60f351b168df3d1d04d))
+* **Third-party emotes:** a 7TV name typed as :name: is sent as the word ([5dd3dda](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5dd3dda576831b82f0d58d32b965d3a735eb47b3))
+
+### Rumble
+
+#### ✨ New Features
+
+* add **Video info while paused** ([04e316c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/04e316cd8917769b6c11f446ddbe000b9b23ba69))
+
+#### 🚀 Updated App Support
+
+* support Rumble 3.24.0 ([4b7fa3a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4b7fa3ae96c253b9b63ee0c2b3eb9d2e4389585a))
+
+#### 🐛 Bug Fixes
+
+* **Sleep timer** no longer starts over when the stream buffers ([7c9a7eb](https://github.com/jordanwoodson/lurk-morphe-patches/commit/7c9a7eb0fcc3467375603a17cba88f30de85933c))
+
+### Twitch
+
+#### ✨ New Features
+
+* add **Compact stream info** ([4808995](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4808995092ef2177c93c2d94e93f2302db31a3cb))
+* add **Hide chat header and input** ([8989ab6](https://github.com/jordanwoodson/lurk-morphe-patches/commit/8989ab6296b17d5cb9487cce2687b6afb33e8703))
+* add **Hold to delete in emote picker** ([0232988](https://github.com/jordanwoodson/lurk-morphe-patches/commit/02329886d3a73b1c7783814bb6a73ebc89026bad))
+* Favorite emotes can be added from the sheet of an emote tapped in chat ([c5bf0c2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c5bf0c2d47ba34840feac995e39344fac966e641))
+* **Hide player buttons** can hide the landscape chat mode button or keep it to the selected modes ([9f94bc4](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9f94bc44b59d211e869639ca4cd353e64f8c8944))
+
+#### 🚀 Updated App Support
+
+* support Twitch 32.2.0 ([0db098a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/0db098a2fda0ced7d1edf690a40325d158bd5784))
+
+#### 🐛 Bug Fixes
+
+* 7TV badges keep arriving after a channel switch ([3140d02](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3140d028f51bd72da815d5e219910848c599eb0f))
+* a JavaScript bundle that can't be prepared is reported ([92f5959](https://github.com/jordanwoodson/lurk-morphe-patches/commit/92f5959be1abef7521a5c22352c8d961f2b7343a))
+* **Chat overlay** keeps showing display names ([9423086](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9423086d2b39de9119ff0bb5b16049b47a194ffb))
+* **Emote and badge info** no longer fetches Twitch's images as Lurk ([b56c034](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b56c0346265c26ae49f3ab1df5b584e20488d609))
+* Hide Live tab marks Following in Home's loading placeholder again ([0c5d0e2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/0c5d0e285f6b9a9fe6591da66b24851dee855bf6))
+* Lurk's own requests no longer use Twitch's cookie jar ([42b8e28](https://github.com/jordanwoodson/lurk-morphe-patches/commit/42b8e28ba89e2ae0a487aab2f8b0d02d2aba661d))
+* the navigation button hider stops working on every layout pass ([d5ee31b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/d5ee31be5eaeef1a5e449923eda6acac6d8a6401))
+
+### Shared
+
+#### 🐛 Bug Fixes
+
+* a **sleep timer** pause that fails no longer stops the app ([462f325](https://github.com/jordanwoodson/lurk-morphe-patches/commit/462f325f09d3208d1bb633eeb6522d91bd138670))
+* always-on log lines no longer name what is being watched ([73b589f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/73b589f340136c1aed731b841019f6482d220bc7))
+* Pause Lurk covers choices, the **sleep timer** follows the settings screen ([e9a90f2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e9a90f27c7a6056a634fe132f50b039e02bcffd6))
+* small hardening found while reading the audit's unverified items ([b5d2b16](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b5d2b16a73a4b69253b22370153663c9a401ff36))
+* swipe brightness is handed back in landscape too ([585c186](https://github.com/jordanwoodson/lurk-morphe-patches/commit/585c18685739096b9556e410acf2b3a383358aef))
+* the notice that Lurk paused itself fits a toast ([990ef95](https://github.com/jordanwoodson/lurk-morphe-patches/commit/990ef9557f6f8abb7929c90e65d3d09c5ee30e3f))
+
+## [1.22.0-dev.2](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.22.0-dev.1...v1.22.0-dev.2) (2026-11-28)
+
+### Rumble
+
+#### 🚀 Updated App Support
+
+* support Rumble 3.24.0 ([4b7fa3a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4b7fa3ae96c253b9b63ee0c2b3eb9d2e4389585a))
+
+## [1.22.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.21.0...v1.22.0-dev.1) (2026-11-28)
+
+### Kick
+
+#### ✨ New Features
+
+* **Hide chat highlights** can hide the gift leaderboard line ([815419f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/815419f1323191895fe1f13dda9a7e8db46d8d9a))
+
+#### 🚀 Updated App Support
+
+* support Kick 40.35.7 ([f0f6498](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f0f6498bb1a37d3171d2b49d7bd032de87d83e80))
+
+#### 🐛 Bug Fixes
+
+* **Anonymous chat** says why a message wasn't sent ([394104b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/394104bc062af02e011864f19e7d92648261cd8e))
+* the 7TV emote connection survives an error message ([a2b5fcf](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a2b5fcf50e2755b7e593c60f351b168df3d1d04d))
+* **Third-party emotes:** a 7TV name typed as :name: is sent as the word ([5dd3dda](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5dd3dda576831b82f0d58d32b965d3a735eb47b3))
+
+### Rumble
+
+#### ✨ New Features
+
+* add **Video info while paused** ([04e316c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/04e316cd8917769b6c11f446ddbe000b9b23ba69))
+
+#### 🐛 Bug Fixes
+
+* **Sleep timer** no longer starts over when the stream buffers ([7c9a7eb](https://github.com/jordanwoodson/lurk-morphe-patches/commit/7c9a7eb0fcc3467375603a17cba88f30de85933c))
+
+### Twitch
+
+#### ✨ New Features
+
+* add **Compact stream info** ([4808995](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4808995092ef2177c93c2d94e93f2302db31a3cb))
+* add **Hide chat header and input** ([8989ab6](https://github.com/jordanwoodson/lurk-morphe-patches/commit/8989ab6296b17d5cb9487cce2687b6afb33e8703))
+* add **Hold to delete in emote picker** ([0232988](https://github.com/jordanwoodson/lurk-morphe-patches/commit/02329886d3a73b1c7783814bb6a73ebc89026bad))
+* Favorite emotes can be added from the sheet of an emote tapped in chat ([c5bf0c2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c5bf0c2d47ba34840feac995e39344fac966e641))
+* **Hide player buttons** can hide the landscape chat mode button or keep it to the selected modes ([9f94bc4](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9f94bc44b59d211e869639ca4cd353e64f8c8944))
+
+#### 🚀 Updated App Support
+
+* support Twitch 32.2.0 ([0db098a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/0db098a2fda0ced7d1edf690a40325d158bd5784))
+
+#### 🐛 Bug Fixes
+
+* 7TV badges keep arriving after a channel switch ([3140d02](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3140d028f51bd72da815d5e219910848c599eb0f))
+* a JavaScript bundle that can't be prepared is reported ([92f5959](https://github.com/jordanwoodson/lurk-morphe-patches/commit/92f5959be1abef7521a5c22352c8d961f2b7343a))
+* **Chat overlay** keeps showing display names ([9423086](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9423086d2b39de9119ff0bb5b16049b47a194ffb))
+* **Emote and badge info** no longer fetches Twitch's images as Lurk ([b56c034](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b56c0346265c26ae49f3ab1df5b584e20488d609))
+* Hide Live tab marks Following in Home's loading placeholder again ([0c5d0e2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/0c5d0e285f6b9a9fe6591da66b24851dee855bf6))
+* Lurk's own requests no longer use Twitch's cookie jar ([42b8e28](https://github.com/jordanwoodson/lurk-morphe-patches/commit/42b8e28ba89e2ae0a487aab2f8b0d02d2aba661d))
+* the navigation button hider stops working on every layout pass ([d5ee31b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/d5ee31be5eaeef1a5e449923eda6acac6d8a6401))
+
+### Shared
+
+#### 🐛 Bug Fixes
+
+* a **sleep timer** pause that fails no longer stops the app ([462f325](https://github.com/jordanwoodson/lurk-morphe-patches/commit/462f325f09d3208d1bb633eeb6522d91bd138670))
+* always-on log lines no longer name what is being watched ([73b589f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/73b589f340136c1aed731b841019f6482d220bc7))
+* Pause Lurk covers choices, the **sleep timer** follows the settings screen ([e9a90f2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e9a90f27c7a6056a634fe132f50b039e02bcffd6))
+* small hardening found while reading the audit's unverified items ([b5d2b16](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b5d2b16a73a4b69253b22370153663c9a401ff36))
+* swipe brightness is handed back in landscape too ([585c186](https://github.com/jordanwoodson/lurk-morphe-patches/commit/585c18685739096b9556e410acf2b3a383358aef))
+* the notice that Lurk paused itself fits a toast ([990ef95](https://github.com/jordanwoodson/lurk-morphe-patches/commit/990ef9557f6f8abb7929c90e65d3d09c5ee30e3f))
+
 ## [1.21.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.20.0...v1.21.0) (2026-11-20)
 
 ### Rumble

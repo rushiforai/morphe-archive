@@ -2743,6 +2743,8 @@ Couldn't open Block for this person.	无法为这个人打开屏蔽。
 this person	这个人
 Most viewed on profile Reels	主页 Reels 按观看次数排序
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	主页的 Reels 标签页先列出观看次数最多的 Reels，而不是最新的。关闭时保持 Facebook 的顺序。只会排序标签页已加载的 Reels，没有观看次数的 Reels 排在其余之后。
+Sort buttons on profile Reels	主页 Reels 排序按钮
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	主页的 Reels 标签上方会出现 Facebook 自带的最新、热门和最早按钮，可以直接在那里改顺序。Facebook 会给这个主页的全部 Reels 排序，不只是已加载的。
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	此版本中没有，所以深色模式仍是 Facebook 的深灰色。Morphe Manager 默认不选它。请在 Manager 中开启专家模式，选择 %1$s 修补项，然后重新修补。
 Cast button on reels	短视频上的投屏按钮
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	在短视频的“下载”按钮下方添加投屏按钮。它会把短视频交给你已安装的投屏应用（如 Web Video Caster），由它发送到电视。
@@ -2848,7 +2850,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	隐藏回复栏
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	去掉别人快拍底部的那一栏，连同转发按钮、发消息框和快速表情回应。从你打开的下一个快拍开始生效。
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	去掉别人快拍底部的那一栏，连同转发按钮、发消息框和快速表情回应。上滑也不会再打开回复面板。从你打开的下一个快拍开始生效。
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	隐藏“接下来”卡片
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	立即开始播放下一组快拍，不再显示在第一个快拍上倒计时的“接下来”卡片。下次打开快拍时生效。
@@ -3283,3 +3285,42 @@ The icon Morphe drew when you patched. Another pick shows once you leave Faceboo
 Pick the app icon	选择应用图标
 Hide stories from people	隐藏用户的快拍
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	快拍栏中只显示你关注的公共主页的快拍，不显示用户的快拍。你自己的快拍会保留。在 Facebook 下次加载快拍栏时生效。
+Times on the story seek bar	快拍进度条上的时间
+With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.	开启“快拍上的进度条”后，已播放时间和快拍时长会显示在进度条右端，例如 0:03 / 0:15.
+Hide posts older than	隐藏发布时间超过以下时长的帖子
+12 hours	12 小时
+1 week	1 周
+Posts stay however old they are.	无论帖子发布多久，都会保留。
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	根据每条帖子的发布时间，隐藏发布超过 %1$s 的帖子。广告会保留。
+The feed won't hide posts for how old they are.	动态消息不会因发布时长而隐藏帖子。
+The feed will hide posts older than %1$s.	动态消息将隐藏发布超过 %1$s 的帖子。
+Open the full post menu	打开完整的帖子菜单
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	帖子的三点菜单在第一次点按时就显示所有项目，无需多走一步才能看到其余项目。
+Ask before adding or following from a profile	从个人主页加好友或关注前先询问
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	点按个人主页或公共主页顶部的“加好友”“关注”或“赞”会先询问，只有点“继续”才会执行。
+Send a friend request?	要发送加好友请求吗？
+Like or unlike this Page?	要赞还是取消赞这个公共主页？
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	在个人主页菜单中隐藏 Meta Verified
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	从你自己个人主页的三个点菜单中移除 Meta Verified 的推广“显示你的个人主页已验证”。
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	在个人主页菜单中隐藏专业模式
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	从你自己个人主页的三个点菜单中移除“开启专业模式”。“关闭专业模式”会保留。
+Search inside profiles and Pages	在个人主页和公共主页内搜索
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	个人主页或公共主页顶部的搜索按钮只在该主页内搜索，不用滚动就能找到较早的帖子。
+Plain emoji in comments	评论中使用普通表情符号
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	评论框的贴纸按钮会打开普通表情符号，而不是 Facebook 的贴纸。点一下就会把表情符号输入到你的评论里，在你点发送之前不会发出任何内容。
+Hide stickers in comments	隐藏评论中的贴纸
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	评论框不再显示贴纸和虚拟形象按钮，GIF 按钮打开的面板里也没有贴纸，误点不会发出贴纸。打开“评论中使用普通表情符号”后，贴纸按钮会保留并打开表情符号。
+Facebook was closed. Import the file again.	Facebook 已关闭。请重新导入文件。
+Hide suggested groups in Discover	隐藏“发现”中的推荐小组
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	让小组标签页的“发现”页面保持空白，这样就不会误点推荐小组。
+No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	此标签页和“菜单”顶部你名字旁的箭头上不显示圆点或数字。打开“菜单”时仍会显示新内容。
+Hide Message on profiles	隐藏个人主页上的发消息
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	从个人主页和公共主页顶部移除发消息按钮，包括发送消息。下次打开个人主页时生效。
+Hide Add friend on profiles	隐藏个人主页上的加好友
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	从可以向其发送好友请求的人的个人主页顶部移除加好友。好友、已发送请求和回应保留。下次打开个人主页时生效。
+Hide Follow on profiles and Pages	隐藏个人主页和公共主页上的关注
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	从个人主页和公共主页顶部移除关注按钮，包括已关注。公共主页的赞保留。下次打开个人主页时生效。

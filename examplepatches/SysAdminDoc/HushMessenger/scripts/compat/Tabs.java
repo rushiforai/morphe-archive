@@ -944,4 +944,43 @@ final class Tabs {
         }
         return found.size() == 1 ? found : new ArrayList<>();
     }
+
+    /** The server flag that gives an account the Menu tab instead of the side menu. Mirrors MenuTab.kt. */
+    static final long MENU_TAB_FLAG = 0x101010e00001612L;
+
+    static boolean readsMenuTabFlag(Instruction i) {
+        return i.getOpcode() == Opcode.CONST_WIDE && ((WideLiteralInstruction) i).getWideLiteral() == MENU_TAB_FLAG;
+    }
+
+    static boolean isConst4(Instruction i, int register, int value) {
+        return i.getOpcode() == Opcode.CONST_4 && register(i) == register && ((NarrowLiteralInstruction) i).getNarrowLiteral() == value;
+    }
+
+    /**
+     * tab_menu_flag: every method that loads the Menu tab flag, when each is an instance (FbUserSession)Z that loads it
+     * once, starts its answer as a const/4 no, and sets it yes with a const/4 right ahead of its one return, in a register
+     * move-result can take. Mirrors MenuTab.kt.
+     */
+    static List<Method> menuTabFlag(List<ClassDef> classes) {
+        var found = new ArrayList<Method>();
+        for (var cls : classes) for (var method : cls.getMethods()) {
+            if (method.getImplementation() == null) continue;
+            for (var i : method.getImplementation().getInstructions()) if (readsMenuTabFlag(i)) { found.add(method); break; }
+        }
+        for (var method : found) {
+            var params = method.getParameterTypes();
+            if (AccessFlags.STATIC.isSet(method.getAccessFlags()) || !"Z".equals(method.getReturnType()) || params.size() != 1 ||
+                !BUBBLE_SESSION.equals(params.get(0).toString())) return List.of();
+            var code = instructions(method);
+            int loads = 0, at = -1, returns = 0;
+            for (int i = 0; i < code.size(); i++) {
+                if (readsMenuTabFlag(code.get(i))) loads++;
+                if (code.get(i).getOpcode() == Opcode.RETURN) { returns++; at = i; }
+            }
+            if (loads != 1 || returns != 1) return List.of();
+            int answer = register(code.get(at));
+            if (answer > 255 || !isConst4(code.get(0), answer, 0) || at < 1 || !isConst4(code.get(at - 1), answer, 1)) return List.of();
+        }
+        return found;
+    }
 }

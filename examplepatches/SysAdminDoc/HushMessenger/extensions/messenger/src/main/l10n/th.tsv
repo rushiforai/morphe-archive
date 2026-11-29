@@ -327,6 +327,18 @@ home_header_font_help	ฟอนต์นี้ใช้กับข้อคว�
 home_header_font_saved	บันทึกฟอนต์แล้ว
 home_header_font_removed	ลบฟอนต์แล้ว
 home_header_font_remove_failed	ไม่สามารถลบฟอนต์ได้
+emoji_font	ฟอนต์อิโมจิของคุณเอง
+emoji_font_none	อิโมจิใช้ชุดของโทรศัพท์ เลือกฟอนต์อิโมจิ .ttf ขนาดไม่เกิน %1$d MB เพื่อใช้ของคุณเอง
+emoji_font_using	อิโมจิใช้ %1$s
+emoji_font_missing	ไฟล์ %1$s ของ HushMessenger หายไป อิโมจิจึงกลับไปใช้ชุดของโทรศัพท์ โปรดเลือกไฟล์อีกครั้ง
+emoji_font_choose	เลือกฟอนต์อิโมจิ
+emoji_font_remove	ลบฟอนต์อิโมจิ
+emoji_font_help	ใช้ได้เมื่อเปิด "ใช้อิโมจิของระบบ" อยู่ Messenger จะใช้ฟอนต์นี้หลังรีสตาร์ท "บันทึกการตั้งค่าลงไฟล์" ไม่ได้เก็บฟอนต์นี้ไว้ จึงต้องเลือกใหม่หลังกู้คืน
+emoji_font_saved	บันทึกฟอนต์อิโมจิแล้ว
+emoji_font_removed	ลบฟอนต์อิโมจิแล้ว
+emoji_font_remove_failed	ไม่สามารถลบฟอนต์อิโมจิได้
+emoji_font_no_emoji	ฟอนต์นี้ไม่มีอิโมจิ อิโมจิของคุณไม่เปลี่ยน
+emoji_font_too_large	ไฟล์ฟอนต์เกิน %1$d MB อิโมจิของคุณไม่เปลี่ยน
 tab_icons_help	ทุกแท็บจะได้ไอคอนลายเส้นเรียบง่ายในสีที่ Messenger ใช้อยู่แล้ว เลือกรูปภาพให้แท็บใดก็ได้เพื่อใส่รูปของคุณแทน รูปสี่เหลี่ยมจัตุรัสที่มีพื้นหลังโปร่งใสจะดูดีที่สุด รูปภาพมีขนาดได้ถึง %1$d MB
 tab_icons_choose	เลือก
 tab_icons_remove	เอาออก
@@ -475,6 +487,11 @@ pause_help	"หยุดการเปลี่ยนแปลงทั้ง�
 account_help	ตัวเลือกของคุณจะถูกนำไปใช้กับทุกบัญชี Messenger ในการติดตั้งนี้
 missing	หาตัวควบคุมไม่เจอใช่ไหม?
 missing_help	เลือกตัวควบคุมนั้นใน Morphe Manager แล้วทำการแพตช์ Messenger ใหม่อีกครั้ง การอัปเดตเฉพาะแหล่งที่มาของแพตช์จะไม่เพิ่มตัวควบคุมใหม่
+# context: app_lock, the App tab row that opens Messenger's own App lock page. App lock is Messenger's name for that page and for its row under Privacy and safety, so use Messenger's words for both.
+app_lock	ล็อกแอป
+app_lock_help	เปิดหน้าล็อกแอปของ Messenger เอง เพื่อให้คุณเปิดหรือปิดการล็อกได้ แม้ความเป็นส่วนตัวและความปลอดภัยจะไม่แสดงหน้านี้
+app_lock_unavailable	ไม่พบหน้าล็อกแอปของ Messenger ในเวอร์ชันนี้ ลองดูที่ความเป็นส่วนตัวและความปลอดภัยในการตั้งค่าของ Messenger
+app_lock_failed	เปิดหน้าล็อกแอปของ Messenger ไม่ได้
 log_out	ออกจากระบบ
 log_out_help	ออกจากระบบของบัญชีนี้บนโทรศัพท์เครื่องนี้ เช่นเดียวกับตัวเลือกออกจากระบบของ Messenger เอง
 log_out_unavailable	ไม่พบตัวเลือกออกจากระบบของ Messenger ในบิลด์นี้ โปรดใช้จากเมนูของ Messenger แทน
@@ -588,6 +605,8 @@ tab_settings_show_pending_on	แท็บการตั้งค่าจะแ
 tab_settings_show_pending_off	แท็บการตั้งค่าจะหายไปหลังจากเริ่มต้น Messenger ใหม่
 tab_instants_show_pending_on	แท็บ Instants จะแสดงขึ้นหลังจากเริ่มต้น Messenger ใหม่
 tab_instants_show_pending_off	แท็บ Instants จะหายไปหลังจากเริ่มต้น Messenger ใหม่
+tab_menu_show_pending_on	แท็บเมนูจะแสดงขึ้นหลังจากเริ่มต้น Messenger ใหม่
+tab_menu_show_pending_off	แท็บเมนูจะหายไปหลังจากเริ่มต้น Messenger ใหม่
 tab_notifications_pending_on	แท็บการแจ้งเตือนจะถูกซ่อนหลังจากเริ่มต้น Messenger ใหม่
 tab_notifications_pending_off	แท็บการแจ้งเตือนจะกลับมาแสดงหลังจากเริ่มต้น Messenger ใหม่
 tab_stories_pending_on	แท็บสตอรี่จะถูกซ่อนหลังจากเริ่มต้น Messenger ใหม่
@@ -729,6 +748,14 @@ auto_reply_remove	ลบ
 auto_reply_add	เพิ่มข้อความตอบกลับ
 auto_reply_save	บันทึก
 auto_reply_groups	ตอบกลับในแชทกลุ่มด้วย
+auto_reply_wait_title	แชทได้รับคำตอบบ่อยแค่ไหน
+auto_reply_wait_0	ทุกข้อความ
+auto_reply_wait_1	นาทีละครั้ง
+auto_reply_wait_5	ทุก 5 นาที
+auto_reply_wait_15	ทุก 15 นาที
+auto_reply_wait_60	ชั่วโมงละครั้ง
+auto_reply_wait_picked	ตอบกลับอัตโนมัติ: %1$s
+auto_reply_wait_help	คำตอบทุกครั้งจะลงท้ายด้วยเครื่องหมายที่มองไม่เห็น ข้อความที่มีเครื่องหมายนี้จึงมาจากการตอบกลับอัตโนมัติอื่นและจะไม่ได้รับคำตอบ ข้อความที่มาถึงภายใน 2 วินาทีหลังคำตอบ หรือข้อความที่ซ้ำกับข้อความล่าสุดที่ตอบไปในแชทนั้นก็จะไม่ได้รับคำตอบเช่นกัน แชทหนึ่งได้รับคำตอบไม่เกิน 5 ครั้งต่อนาที โทรศัพท์สองเครื่องจึงตอบกันไปมาไม่รู้จบไม่ได้
 auto_reply_full	บันทึกข้อความตอบกลับได้สูงสุดแล้ว (%s รายการ)
 auto_reply_saved	บันทึกข้อความตอบกลับแล้ว: %s
 auto_reply_saved_none	ยังไม่ได้บันทึกข้อความตอบกลับใดๆ จึงไม่มีการตอบกลับอัตโนมัติ
@@ -882,6 +909,9 @@ profile_menu_items.description	ซ่อนรายการที่คุณ�
 # context: remove_contact, the Chat menu switch that adds Remove contact to the menu you get by holding a person who isn't a friend
 remove_contact.title	แสดงตัวเลือกลบผู้ติดต่อ
 remove_contact.description	เพิ่มตัวเลือกลบผู้ติดต่อกลับมาในเมนูที่ขึ้นเมื่อกดค้างที่ใครสักคนในแท็บผู้คน รายชื่อติดต่อ หรือการค้นหา สำหรับคนที่ไม่ได้เป็นเพื่อนกับคุณ ตัวเลือกนี้จะนำเขาออกจากผู้ติดต่อใน Messenger โดยไม่บล็อกเขา
+# context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
+hide_customize.title	ซ่อนปุ่มปรับแต่ง
+hide_customize.description	นำปุ่มปรับแต่งออกจากหน้ารายละเอียดที่เปิดขึ้นเมื่อแตะชื่อแชท ทั้งในแชทกลุ่มและแชทกับคนคนเดียว
 facebook.title	ซ่อนปุ่มลัด Facebook
 facebook.description	ลบแถบเครื่องมือ โปรไฟล์ และปุ่มลัดการแชร์ไปยัง Facebook รวมถึงส่วน "อื่นๆ จาก Meta" และ "การสมัครรับข้อมูล" ในแท็บเมนู
 meta_ai.title	ซ่อน Meta AI
@@ -900,6 +930,8 @@ tab_settings_show.title	แสดงแท็บการตั้งค่า
 tab_settings_show.description	เพิ่มแท็บการตั้งค่าของ Messenger ไว้ท้ายแถบด้านล่าง พร้อมรูปของคุณ เพื่อให้เข้าถึงการตั้งค่าบัญชีได้ด้วยการแตะครั้งเดียว เริ่มต้น Messenger ใหม่อีกครั้งเพื่อดูแท็บนี้
 tab_instants_show.title	แสดงแท็บ Instants
 tab_instants_show.description	วาง Instants ไว้ตรงกลางแถบด้านล่าง ตรงที่ Messenger วางไว้ในบางบัญชี เปิด ซ่อนปุ่ม Instants ด้วยเพื่อเอาปุ่ม + ออกจากแชท เริ่มต้น Messenger ใหม่อีกครั้งเพื่อดูแท็บนี้
+tab_menu_show.title	แสดงแท็บเมนู
+tab_menu_show.description	วางแท็บเมนูของ Messenger เองไว้ในแถบด้านล่าง สำหรับบัญชีที่ได้เมนูด้านข้างแทน เริ่มต้น Messenger ใหม่อีกครั้งเพื่อดูแท็บนี้
 tab_badges.title	ซ่อนป้ายแจ้งเตือนบนแท็บ
 tab_badges.description	ซ่อนจุดสีแดงและตัวเลขแจ้งเตือนบนแท็บด้านล่างและปุ่ม Facebook ด้านบน โดยสวิตช์ย่อยด้านล่างสามารถเลือกเปิดไว้ตามต้องการได้ มีผลหลังจากเริ่มต้น Messenger ใหม่
 hide_tab_labels.title	ซ่อนชื่อแท็บ
@@ -940,6 +972,9 @@ business_suggestions.title	ซ่อนคำแนะนำการพิม�
 business_suggestions.description	ซ่อนคำแนะนำธุรกิจที่ปรากฏขึ้นขณะที่คุณกำลังพิมพ์
 event_prompts.title	ซ่อนการแจ้งเตือนกิจกรรม
 event_prompts.description	ซ่อนข้อความโปรโมตกิจกรรมภายในแชท
+# context: hide_add_friend, the Conversations switch that hides the Add friend button Messenger puts in the top bar of a chat with someone who isn't a friend. Use Messenger's own label for that button.
+hide_add_friend.title	ซ่อนปุ่มเพิ่มเพื่อน
+hide_add_friend.description	นำปุ่มเพิ่มเพื่อนออกจากแถบด้านบนของแชทกับคนที่ไม่ได้เป็นเพื่อนกับคุณ คุณยังเพิ่มเขาเป็นเพื่อนได้จากหน้ารายละเอียดของแชท
 typing.title	ซ่อนสถานะกำลังพิมพ์
 typing.description	ผู้อื่นจะไม่เห็นว่าคุณกำลังพิมพ์อยู่ รวมถึงในแชทที่เข้ารหัสแบบต้นทางถึงปลายทาง
 use_system_emoji.title	ใช้อิโมจิของระบบ
@@ -949,7 +984,7 @@ disappearing_swipe.description	การปัดขึ้นที่ด้า�
 message_actions.title	ปรับแต่งการดำเนินการกับข้อความ
 message_actions.description	จัดลำดับการดำเนินการเมื่อกดค้างที่ข้อความและซ่อนรายการที่คุณไม่เคยใช้ ข้อความที่คุณส่งและข้อความที่คุณได้รับจะมีรายการแยกกัน
 auto_reply.title	ตอบกลับอัตโนมัติ
-auto_reply.description	ตอบกลับข้อความโดยอัตโนมัติตามข้อความที่คุณกำหนด สำหรับคำที่ระบุหรือสำหรับทุกข้อความ จำกัดการตอบหนึ่งครั้งต่อแชททุกๆ 5 นาที และสำหรับแชทกลุ่มต้องเปิดอนุญาตก่อน
+auto_reply.description	ตอบกลับข้อความโดยอัตโนมัติตามข้อความที่คุณกำหนด สำหรับคำที่ระบุหรือสำหรับทุกข้อความ ตอบหนึ่งครั้งต่อแชททุกๆ 5 นาที เว้นแต่คุณเลือกระยะเวลาอื่นด้านล่าง และสำหรับแชทกลุ่มต้องเปิดอนุญาตก่อน
 text_style.title	ข้อความตัวหนาและตัวเอียง
 text_style.description	เพิ่มตัวเลือกตัวหนาและตัวเอียงลงในเมนูการเลือกข้อความ โดยจะเปลี่ยนตัวอักษร A ถึง Z รวมถึงตัวเลขในโหมดตัวหนา ตัวอักษรภาษาอื่นจะคงเดิม
 quiet_calls.title	ปิดเสียงสายโทรเข้า

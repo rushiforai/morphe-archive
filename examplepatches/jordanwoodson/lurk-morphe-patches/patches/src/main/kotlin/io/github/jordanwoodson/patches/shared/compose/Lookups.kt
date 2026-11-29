@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import io.github.jordanwoodson.patches.shared.LocatorName
 
 // R8 renames an app's Kotlin classes and methods but keeps the strings Kotlin and the Compose compiler
 // generate: a data object's toString() returns its source name, constructors check each parameter against its
@@ -36,9 +37,13 @@ internal fun Method.newInstanceTypes() = instructionsOf(Opcode.NEW_INSTANCE)
 internal fun Method.staticFieldReads() = instructionsOf(Opcode.SGET_OBJECT)
     .map { (it as ReferenceInstruction).reference as FieldReference }
 
-/** The string a const-string loads, or null for any other instruction. */
+/** The string a const-string (or const-string/jumbo) loads, or null for any other instruction. */
 internal fun Instruction.constString() =
-    if (opcode == Opcode.CONST_STRING) ((this as ReferenceInstruction).reference as StringReference).string else null
+    if (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) {
+        ((this as ReferenceInstruction).reference as StringReference).string
+    } else {
+        null
+    }
 
 /** Every string this method loads with const-string. */
 internal fun Method.constStrings() = implementation?.instructions?.mapNotNull { it.constString() }.orEmpty()
@@ -111,7 +116,10 @@ internal fun Fingerprint.single(app: AppCode, what: String): Match = matchAllOrN
 internal class ComposableFingerprint(val label: String) : Fingerprint(
     returnType = "V",
     filters = listOf(string("$label (", StringComparisonType.STARTS_WITH)),
-)
+), LocatorName {
+    /** The composable's own name: `rumble.match.live_chat_message_view`. */
+    override val locatorName: String get() = label.substringAfterLast('.')
+}
 
 /**
  * The getter of a field in a Gson DTO. R8 keeps those classes' names and field names, since Gson needs them,

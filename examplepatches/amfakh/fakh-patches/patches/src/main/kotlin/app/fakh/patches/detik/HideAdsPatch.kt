@@ -6,50 +6,22 @@
 package app.fakh.patches.detik
 
 import app.fakh.patches.detik.shared.Constants.COMPATIBILITY_DETIK
-import app.fakh.patches.shared.web.wrapWebClients
+import app.fakh.patches.detik.shared.WEB_ADS
+import app.fakh.patches.detik.shared.detikWebClientPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.document
 import org.w3c.dom.Element
 
-private const val WEB_ADS = "Lapp/fakh/extension/detik/WebAds;"
-
-/** The un-obfuscated activities that show detik.com HTML (in-app browser and feature pages). */
-private val WEB_ACTIVITIES = listOf(
-    "Lorg/detikcom/rss/ui/in_app_browser/InAppBrowserDetikActivity;",
-    "Lorg/detikcom/rss/ui/detik_feature/detail_feature/DetikFeatureDetailActivity;",
-)
-
-/** Primary article body row that binds the article HTML into a WebView. */
-private object ArticleBodyWebViewFingerprint : Fingerprint(
-    name = "onBind",
-    strings = listOf("/detiknetwork/detikcom/android %s", "text/html"),
-    filters = listOf(methodCall(definingClass = "Landroid/webkit/WebView;", name = "setWebViewClient")),
-)
-
-/** Secondary article body row that binds the live-counter HTML into a WebView. */
-private object ArticleCounterWebViewFingerprint : Fingerprint(
-    name = "onBind",
-    strings = listOf("android_id", "text/html"),
-    filters = listOf(methodCall(definingClass = "Landroid/webkit/WebView;", name = "setWebViewClient")),
-)
-
-/** Milidetik screen that loads mili.detik.com in a WebView. */
-private object MilidetikWebViewFingerprint : Fingerprint(
-    strings = listOf("https://mili.detik.com/"),
-    filters = listOf(methodCall(definingClass = "Landroid/webkit/WebView;", name = "setWebViewClient")),
-)
-
-/** WebView fragment opened for detik.com links inside the app. */
-private object WebFragmentWebViewFingerprint : Fingerprint(
-    name = "onViewCreated",
-    strings = listOf("/detiknetwork/detikcom/android %s", "<get-onBackPressedDispatcher>(...)"),
-    filters = listOf(methodCall(definingClass = "Landroid/webkit/WebView;", name = "setWebViewClient")),
+/** Switch in the detik WebAds extension that turns on ad blocking and video ad slot removal. */
+private object WebHideAdsFingerprint : Fingerprint(
+    definingClass = WEB_ADS,
+    name = "hideAds",
+    returnType = "Z",
 )
 
 /**
@@ -108,8 +80,7 @@ val hideAdsPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_DETIK)
     category("Ads")
-    extendWith("extensions/extension.mpe")
-    dependsOn(adsProviderPatch)
+    dependsOn(adsProviderPatch, detikWebClientPatch)
 
     execute {
         AdPlacementFingerprint.method.addInstructions(
@@ -140,14 +111,12 @@ val hideAdsPatch = patch(
                 return-void
             """,
         )
-        wrapWebClients(
-            WEB_ACTIVITIES + listOf(
-                ArticleBodyWebViewFingerprint.classDef.type,
-                ArticleCounterWebViewFingerprint.classDef.type,
-                MilidetikWebViewFingerprint.classDef.type,
-                WebFragmentWebViewFingerprint.classDef.type,
-            ),
-            WEB_ADS,
+        WebHideAdsFingerprint.method.addInstructions(
+            0,
+            """
+                const/4 v0, 0x1
+                return v0
+            """,
         )
     }
 }

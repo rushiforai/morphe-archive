@@ -31,7 +31,7 @@ public final class AiCaptionConfig {
     private static final String SHORTS_FLYOUT_MENU = "shorts_flyout_menu";
 
     static final String DEFAULT_BASE_URL = "https://api.deepseek.com";
-    static final String DEFAULT_MODEL = "deepseek-v4-flash";
+    static final String DEFAULT_MODEL = "deepseek-flash";
     static final String DEFAULT_PROMPT =
             "忠实、自然、简洁；优先符合目标语言的母语表达习惯；保留人名、专有名词、数字、语气和必要的标点；不要增加原文没有的解释。";
 

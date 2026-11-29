@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-09.
  * Modified by lavinhoque33, 2026-11-09.
@@ -24,6 +25,10 @@ import java.util.Set;
 
 public class VideoCopyFilesTest {
     private static final String MP4 = "video/mp4; codecs=\"avc1.4D401E\"";
+    private static final String MP4_HD = "video/mp4; codecs=\"avc1.640028\"";
+    private static final String VP9 = "video/webm; codecs=\"vp9\"";
+    private static final String AV1 = "video/mp4; codecs=\"av01.0.12M.08\"";
+    private static final String MUXED = "video/mp4; codecs=\"avc1.42001E, mp4a.40.2\"";
     private static final String OPUS = "audio/webm; codecs=\"opus\"";
     private static final byte[] RESPONSE = {1, 2, 3, 4};
 
@@ -68,6 +73,17 @@ public class VideoCopyFilesTest {
         assertTrue(files.has("omvOne00000"));
         assertEquals(1, files.stats().count());
         assertEquals(150, files.stats().bytes());
+    }
+
+    @Test public void savingAVideoUnderItsOwnIdDoesNotDetachTheExistingCounterpart() throws Exception {
+        assertTrue(retain("omvOne00000", "atvOne00000", 100));
+        assertTrue(new File(temporary.getRoot(), "rvx_video/omvOne00000.resp").delete());
+        files = new VideoCopyFiles(new File(temporary.getRoot(), "rvx_video"));
+        assertTrue(retain("omvOne00000", "omvOne00000", 200));
+
+        assertEquals("atvOne00000", files.find("omvOne00000").songId());
+        assertEquals(200, files.find("omvOne00000").video().length());
+        assertEquals("omvOne00000", files.videoOf("atvOne00000"));
     }
 
     @Test public void artworkReadsOnlyTheRequestedVideoCommitBeforeLoadingPairs() throws Exception {
@@ -126,14 +142,87 @@ public class VideoCopyFilesTest {
 
     @Test public void aCopyThatIsNotAnAdaptivePairOfTheSupportedStreamsIsRefused() throws Exception {
         VideoCopyLogic.Stream audio = new VideoCopyLogic.Stream(251, OPUS, 10, 1);
+        // A video-only stream of the wrong codec for its itag, a muxed stream and an HDR stream are no kind of copy.
         assertFalse(files.retain("omvOne00000", "atvOne00000", null, download(10), download(10),
-                new VideoCopyLogic.Download(new VideoCopyLogic.Stream(137, MP4, 10, 1), audio, 1, RESPONSE)));
+                new VideoCopyLogic.Download(new VideoCopyLogic.Stream(137, VP9, 10, 1), audio, 1, RESPONSE)));
         assertFalse(files.retain("omvOne00000", "atvOne00000", null, download(10), download(10),
-                new VideoCopyLogic.Download(new VideoCopyLogic.Stream(18, MP4, 10, 1), audio, 1, RESPONSE)));
+                new VideoCopyLogic.Download(new VideoCopyLogic.Stream(18, MUXED, 10, 1), audio, 1, RESPONSE)));
+        assertFalse(files.retain("omvOne00000", "atvOne00000", null, download(10), download(10),
+                new VideoCopyLogic.Download(new VideoCopyLogic.Stream(134, MUXED, 10, 1), audio, 1, RESPONSE)));
+        assertFalse(files.retain("omvOne00000", "atvOne00000", null, download(10), download(10),
+                new VideoCopyLogic.Download(new VideoCopyLogic.Stream(337,
+                        "video/webm; codecs=\"vp09.02.51.10.01.09.16.09.00\"", 10, 1), audio, 1, RESPONSE)));
         assertFalse(files.retain("omvOne00000", "atvOne00000", null, download(10), download(10),
                 new VideoCopyLogic.Download(new VideoCopyLogic.Stream(134, MP4, 10, 1),
                         new VideoCopyLogic.Stream(140, "audio/mp4", 10, 1), 1, RESPONSE)));
         assertFalse(files.has("omvOne00000"));
+    }
+
+    @Test public void aCopyOfAnyRungAndCodecIsRetainedAndReopenedBesideTheSmallOnes() throws Exception {
+        assertTrue(retain("omvOne00000", "atvOne00000", 100));
+        Object[][] copies = {{137, MP4_HD}, {248, VP9}, {399, AV1}, {160, MP4}};
+        for (int index = 0; index < copies.length; index++) {
+            int itag = (int) copies[index][0];
+            String mime = (String) copies[index][1];
+            VideoCopyLogic.Download hd = new VideoCopyLogic.Download(new VideoCopyLogic.Stream(itag, mime, 300, 7),
+                    new VideoCopyLogic.Stream(251, OPUS, 50, 456), 213_000, RESPONSE);
+            assertTrue(files.retain("video" + index, "song" + index, "PLlist", download(300), download(50), hd));
+        }
+
+        VideoCopyFiles reopened = new VideoCopyFiles(new File(temporary.getRoot(), "rvx_video"));
+        assertEquals(134, reopened.find("omvOne00000").video().itag());
+        for (int index = 0; index < copies.length; index++) {
+            VideoCopyFiles.Entry entry = reopened.find("video" + index);
+            assertEquals(copies[index][0], entry.video().itag());
+            assertEquals(copies[index][1], entry.video().mime());
+            assertEquals(300, entry.video().length());
+        }
+        assertEquals(5, reopened.stats().count());
+    }
+
+    @Test public void aCopyThatWasHashedWhenPublishedIsNotHashedAgainByAnotherRun() throws Exception {
+        retain("omvOne00000", "atvOne00000", 100);
+        File directory = new File(temporary.getRoot(), "rvx_video");
+        assertTrue(new File(directory, "omvOne00000.ok").isFile());
+        File video = new File(directory, "omvOne00000.video");
+        long modified = video.lastModified();
+        byte[] other = new byte[100];
+        other[3] = 1;
+        Files.write(video.toPath(), other);
+        assertTrue(video.setLastModified(modified));
+
+        // The same path, length and modification time as when the copy was published: trusted without a read.
+        assertNotNull(new VideoCopyFiles(directory).find("omvOne00000"));
+
+        // Another modification time asks for the hash again, which the changed file fails.
+        assertTrue(video.setLastModified(modified + 2_000));
+        assertNull(new VideoCopyFiles(directory).find("omvOne00000"));
+    }
+
+    @Test public void aMissingOrUnreadableVerificationRecordIsHashedAndRecordedAgain() throws Exception {
+        retain("omvOne00000", "atvOne00000", 100);
+        File record = new File(new File(temporary.getRoot(), "rvx_video"), "omvOne00000.ok");
+        assertTrue(record.delete());
+
+        assertNotNull(new VideoCopyFiles(new File(temporary.getRoot(), "rvx_video")).find("omvOne00000"));
+        assertTrue(record.isFile());
+
+        Files.write(record.toPath(), "not json".getBytes());
+        assertNotNull(new VideoCopyFiles(new File(temporary.getRoot(), "rvx_video")).find("omvOne00000"));
+        assertTrue(new String(Files.readAllBytes(record.toPath())).contains("sha256"));
+    }
+
+    @Test public void theVerificationRecordGoesWithItsCopy() throws Exception {
+        retain("omvOne00000", "atvOne00000", 100);
+        retain("omvTwo00000", "atvTwo00000", 100);
+        File directory = new File(temporary.getRoot(), "rvx_video");
+        assertTrue(new File(directory, "omvOne00000.ok").isFile());
+
+        files.delete("omvOne00000");
+        assertFalse(new File(directory, "omvOne00000.ok").exists());
+
+        files.retainOnly(Set.of(), System.currentTimeMillis() + 60_000);
+        assertEquals(0, directory.list().length);
     }
 
     @Test public void aFileOfAnotherLengthThanTheRecordedOneIsRefused() throws Exception {

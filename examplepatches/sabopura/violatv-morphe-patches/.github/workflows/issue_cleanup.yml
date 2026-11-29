@@ -1,0 +1,29 @@
+name: Close reports without the needed details
+
+# A bug report labelled needs-info that nobody has touched for 14 days is closed with a short note.
+# When its author comments or adds the report text, triage.yml opens it again.
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const quiet = 14 * 24 * 60 * 60 * 1000;
+            const waiting = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', labels: 'needs-info', per_page: 100 });
+            for (const issue of waiting) {
+              if (issue.pull_request || Date.now() - Date.parse(issue.updated_at) < quiet) continue;
+              await github.rest.issues.createComment({ owner, repo, issue_number: issue.number,
+                body: "Closing this for now, since the ViolaTV report hasn't been added. It opens again as soon as you add it or reply here." });
+              await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'not_planned' });
+            }

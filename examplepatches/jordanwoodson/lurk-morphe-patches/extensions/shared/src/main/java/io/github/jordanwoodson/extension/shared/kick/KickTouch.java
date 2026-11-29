@@ -25,6 +25,7 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.ScreenBrightness;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -33,7 +34,8 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * player view.
  *
  * Player gestures: in landscape, a vertical swipe on the left of the video changes the window's brightness, on
- * the right the media volume. Kick's own taps and its swipes out of fullscreen (in the middle of the video) are left
+ * the right the media volume. The brightness goes back to the system's with the first touch after the app left
+ * landscape or the player left the screen. Kick's own taps and its swipes out of fullscreen (in the middle of the video) are left
  * alone: a touch only becomes a swipe once it moves vertically past the touch slop, and then the rest of the app
  * gets a cancel.
  *
@@ -85,7 +87,7 @@ public final class KickTouch {
                 case MotionEvent.ACTION_DOWN:
                     state = IDLE;
                     MAIN.removeCallbacks(LONG_PRESS);
-                    resetBrightness(activity);
+                    resetBrightness(activity, playerView);
                     if (begin(activity, event, playerView)) state = CANDIDATE;
                     return false;
                 case MotionEvent.ACTION_MOVE:
@@ -248,7 +250,10 @@ public final class KickTouch {
         }
         boolean video = duration instanceof Long && (Long) duration > 0 && (Long) duration < 1000L * 60 * 60 * 24 * 7;
         if (video && seconds > 0) seek(view, seconds);
-        Logger.i("refresh stream: reloaded" + (video && seconds > 0 ? " at " + seconds + " s" : "") + " (duration " + duration + ")");
+        // Always written, so without the position and the length, which together can name a video.
+        Logger.i("refresh stream: reloaded");
+        Logger.d("refresh stream: " + (video && seconds > 0 ? "back at " + seconds + " s" : "not seeked")
+                + " (duration " + duration + ")");
         return true;
     }
 
@@ -277,14 +282,7 @@ public final class KickTouch {
     private static boolean claim(Activity activity) {
         if (brightness) {
             float current = activity.getWindow().getAttributes().screenBrightness;
-            if (current < 0) {
-                try {
-                    current = android.provider.Settings.System.getInt(activity.getContentResolver(),
-                            android.provider.Settings.System.SCREEN_BRIGHTNESS) / 255f;
-                } catch (android.provider.Settings.SettingNotFoundException e) {
-                    current = 0.5f;
-                }
-            }
+            if (current < 0) current = ScreenBrightness.system(activity);
             start = current;
         } else {
             AudioManager audio = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
@@ -317,10 +315,18 @@ public final class KickTouch {
         showIndicator(activity, text);
     }
 
-    /** Back out of landscape, the window's brightness goes back to the system's, if a swipe changed it. */
-    private static void resetBrightness(Activity activity) {
+    /**
+     * Away from the video, the window's brightness goes back to the system's, if a swipe changed it: out of
+     * landscape, or with no player wide enough for a swipe on screen any more. The second matters where the app
+     * stays in landscape (a tablet, a foldable, a phone locked to landscape): the override is on the app's one
+     * window, and would otherwise outlast the stream for as long as the app runs.
+     */
+    private static void resetBrightness(Activity activity, Class<?> playerView) {
         if (!brightnessSet) return;
-        if (activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) return;
+        if (activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            View decor = activity.getWindow().getDecorView();
+            if (widePlayer(decor, playerView, decor.getWidth() / 2)) return;
+        }
         brightnessSet = false;
         Window window = activity.getWindow();
         WindowManager.LayoutParams attributes = window.getAttributes();
@@ -372,6 +378,19 @@ public final class KickTouch {
         search(root, type, x, y, best, bounds);
         if (found != null) found[0] = best[0];
         return bounds[0];
+    }
+
+    /** Whether a shown player view (an instance of {@code type}) at least {@code width} wide is under {@code view}. */
+    private static boolean widePlayer(View view, Class<?> type, int width) {
+        if (view.getVisibility() != View.VISIBLE) return false;
+        if (type.isInstance(view)) return view.getWidth() >= width && view.getHeight() > 0 && view.isShown();
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (widePlayer(group.getChildAt(i), type, width)) return true;
+            }
+        }
+        return false;
     }
 
     private static void search(View view, Class<?> type, int x, int y, View[] best, Rect[] bounds) {

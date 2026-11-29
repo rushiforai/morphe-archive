@@ -11,23 +11,24 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Version-pinned integration test for Chat keywords, Chat appearance and Emote and badge info: Twitch 32.1.0's
- * real chat line builder and chat image box (with the emitted hooks) and live message models, run on ART with a
- * fake settings store and a fake signed-in account. Each setting is checked on and off; off must give Twitch's own
- * line. The short class and field names below are Twitch 32.1.0's R8 output; the chat image box comes from the
- * APK's locators (the first argument).
+ * Integration test for Chat keywords, Chat appearance and Emote and badge info: Twitch's real chat line builder and
+ * chat image box (with the emitted hooks) and live message models, run on ART with a fake settings store and a fake
+ * signed-in account. Each setting is checked on and off; off must give Twitch's own line. The line builder, the
+ * chat image box and the badge key come from the APK's locators (the first argument); the models the builder takes
+ * are its parameter types, and what those don't say (the text token, the badge view model, the two message styles)
+ * is found by constructor and by what Twitch's own toString prints.
  */
 public final class ChatStyleArtProbe {
     private static final Map<String, Object> settings = new HashMap<>();
     private static final String KEYWORDS = "io.github.jordanwoodson.extension.shared.twitch.TwitchChatKeywords";
-    /** Twitch's chat line builder, from the APK's locators (gb6 in 31.9.0, i96 in 32.1.0). */
-    private static String LINE_BUILDER = "i96";
+    private static final String LINE_BUILDER = "twitch.match.chat_line_builder";
     private static final String STYLE = "io.github.jordanwoodson.extension.shared.twitch.TwitchChatStyle";
     private static Object unsafe;
     private static Context context;
@@ -62,10 +63,6 @@ public final class ChatStyleArtProbe {
         unsafe = theUnsafe.get(null);
     }
 
-    private static Object allocate(String type) throws Exception {
-        return unsafe.getClass().getMethod("allocateInstance", Class.class).invoke(unsafe, Class.forName(type));
-    }
-
     private static Object field(Object target, String name) throws Exception {
         Field field = target.getClass().getDeclaredField(name);
         field.setAccessible(true);
@@ -78,45 +75,137 @@ public final class ChatStyleArtProbe {
         return field.get(null);
     }
 
-    /** A config (click configuration) for channel chat or a whisper thread. */
+    private static Method build;
+
+    /**
+     * Twitch's line builder, the located static method: (builder, context, badges, sender, color, tokens, three
+     * flags, message ID, reply, style, flag, link options, ...) to the line's parts.
+     */
+    private static Method build() throws Exception {
+        if (build != null) return build;
+        int parameters = ProbeLocators.parameters(LINE_BUILDER).size();
+        for (Method method : ProbeLocators.typeClass(LINE_BUILDER).getDeclaredMethods()) {
+            if (method.getName().equals(ProbeLocators.method(LINE_BUILDER)) && method.getParameterCount() == parameters) build = method;
+        }
+        check(build != null && java.lang.reflect.Modifier.isStatic(build.getModifiers()) && parameters == 21, "No line builder");
+        Class<?>[] types = build.getParameterTypes();
+        check(types[0] == build.getDeclaringClass() && types[1] == Context.class && types[2] == List.class && types[5] == List.class
+            && types[9] == String.class, "The line builder takes other parameters: " + java.util.Arrays.toString(types));
+        return build;
+    }
+
+    /** The link options (click configuration) for channel chat or a whisper thread: (clickable, source, listener). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object config(String source) throws Exception {
-        return Class.forName("aa6").getConstructors()[0].newInstance(true, Class.forName("bt90").getField(source).get(null), null);
+        java.lang.reflect.Constructor<?> create = build().getParameterTypes()[13].getConstructors()[0];
+        Class<?>[] types = create.getParameterTypes();
+        check(types.length == 3 && types[0] == boolean.class && types[1].isEnum(), "Unexpected link options constructor");
+        return create.newInstance(true, Enum.valueOf((Class) types[1], source), null);
     }
 
     private static Object sender(String login) throws Exception {
         Class<?> tuid = Class.forName("tv.twitch.android.models.Tuid");
-        return Class.forName("ba6").getConstructor(tuid, String.class, String.class)
+        return build().getParameterTypes()[3].getConstructor(tuid, String.class, String.class)
             .newInstance(null, login, Character.toUpperCase(login.charAt(0)) + login.substring(1));
     }
 
+    private static Class<?> textToken;
+
+    /**
+     * A message of one text token. The token types share a base class, which one of the builder's parameters (the
+     * reply's parent) is a subtype of; the text token is the one of them made from a String.
+     */
     private static List<Object> tokens(String text) throws Exception {
-        return Collections.singletonList(Class.forName("srp").getConstructor(String.class).newInstance(text));
-    }
-
-    /** Twitch's line builder (i96.b) for one message; returns its span group (j96). */
-    private static Object line(String login, String text, String id, boolean action, String source) throws Exception {
-        Method build = null;
-        for (Method method : Class.forName(LINE_BUILDER).getDeclaredMethods()) {
-            if (method.getName().equals("b") && method.getParameterTypes().length == 21) build = method;
+        if (textToken == null) {
+            List<Class<?>> found = new ArrayList<>();
+            for (Class<?> parameter : build().getParameterTypes()) {
+                Class<?> base = parameter.getSuperclass();
+                if (parameter.getName().contains(".") || base == null || base == Object.class || !java.lang.reflect.Modifier.isAbstract(base.getModifiers())) continue;
+                for (Class<?> type : ProbeLocators.all(type -> type != base && base.isAssignableFrom(type) && ProbeLocators.constructs(type, String.class))) {
+                    if (!found.contains(type)) found.add(type);
+                }
+            }
+            check(found.size() == 1, "Expected one text token type, found " + found);
+            textToken = found.get(0);
         }
-        check(build != null, "No line builder");
-        Object style = staticField(action ? "pz30" : "qz30", "a");
-        // Overlay mode (second to last): no reply header or readable-colour lookups.
-        Object builder = allocate(LINE_BUILDER);
-        Field colors = builder.getClass().getDeclaredField("e");
-        colors.setAccessible(true);
-        Object readable = allocate("f5i");
-        Field contrast = readable.getClass().getDeclaredField("c");
-        contrast.setAccessible(true);
-        contrast.set(readable, allocate("xgw"));
-        colors.set(builder, readable);
-        // A near-white sender colour: readable on the overlay's black, so no colour is computed.
-        return build.invoke(null, builder, context, Collections.emptyList(), sender(login), 0xFFFEFEFE, tokens(text),
-            false, false, action, id, null, style, false, config(source), null, null, null, null, null, true, 0);
+        return Collections.singletonList(textToken.getConstructor(String.class).newInstance(text));
     }
 
+    /** Twitch's message style that prints as [name]: Action for /me, ChatMessage otherwise. */
+    private static Object style(String name) throws Exception {
+        Object found = null;
+        for (Object style : ProbeLocators.singletons(build().getParameterTypes()[11])) {
+            if (!style.toString().equals(name)) continue;
+            check(found == null, "Two " + name + " message styles");
+            found = style;
+        }
+        check(found != null, "No " + name + " message style");
+        return found;
+    }
+
+    /** Twitch's line builder for one message; returns the line's parts. */
+    private static Object line(String login, String text, String id, boolean action, String source) throws Exception {
+        return lineFrom(login, Collections.emptyList(), text, id, action, source);
+    }
+
+    /**
+     * Twitch's line builder for [login]'s message with these badge view models. The builder is an empty instance;
+     * what its code needs of it (the readable-colour lookup) is filled in as it asks.
+     */
+    private static Object lineFrom(String login, List<Object> badges, String text, String id, boolean action, String source) throws Exception {
+        Method build = build();
+        Object sender = sender(login), tokens = tokens(text), style = style(action ? "Action" : "ChatMessage"), config = config(source);
+        if (builder == null) {
+            // Filled in once, on a whisper line (which the patches leave alone): filling builds the line several times.
+            Object empty = ProbeLocators.allocate(build.getDeclaringClass());
+            Object whisper = config("Whisper");
+            ProbeLocators.fillDependencies(empty, () -> build.invoke(null, empty, context, Collections.emptyList(), sender, 0xFFFEFEFE, tokens,
+                false, false, false, null, null, style, false, whisper, null, null, null, null, null, true, 0));
+            builder = empty;
+        }
+        // Overlay mode (second to last): no reply header. A near-white sender colour: readable on the overlay's black.
+        return build.invoke(null, builder, context, badges, sender, 0xFFFEFEFE, tokens,
+            false, false, action, id, null, style, false, config, null, null, null, null, null, true, 0);
+    }
+
+    private static Object builder;
+
+    /** The parts of a line, in the order of the class's fields: the CharSequences the builder made. */
+    private static List<CharSequence> parts(Object spans) throws Exception {
+        List<CharSequence> parts = new ArrayList<>();
+        for (Field field : ProbeLocators.fieldsOfType(spans.getClass(), CharSequence.class)) parts.add((CharSequence) field.get(spans));
+        check(parts.size() >= 3, "A line has " + parts.size() + " parts");
+        return parts;
+    }
+
+    /** The one part of the line that has [text]. */
+    private static Spanned part(Object spans, String text) throws Exception {
+        Spanned found = null;
+        for (CharSequence part : parts(spans)) {
+            if (part == null || !part.toString().contains(text)) continue;
+            check(found == null, "Two parts of the line have \"" + text + "\"");
+            found = (Spanned) part;
+        }
+        check(found != null, "No part of the line has \"" + text + "\"");
+        return found;
+    }
+
+    /**
+     * The whole line. The parts have more than one method without parameters that gives a Spanned (one leaves a part
+     * out); the whole line is the one that has every part, so the longest.
+     */
     private static Spanned joined(Object spans) throws Exception {
-        return (Spanned) spans.getClass().getMethod("a").invoke(spans);
+        Spanned whole = null;
+        for (Method method : spans.getClass().getDeclaredMethods()) {
+            if (method.getParameterCount() != 0 || !Spanned.class.isAssignableFrom(method.getReturnType())) continue;
+            Spanned joined = (Spanned) method.invoke(spans);
+            if (whole == null || joined.length() > whole.length()) whole = joined;
+        }
+        check(whole != null, "No way to join a line");
+        for (CharSequence part : parts(spans)) {
+            check(part == null || whole.toString().contains(part.toString()), "The joined line lacks a part: " + part);
+        }
+        return whole;
     }
 
     private static int verdict(Object spans) throws Exception {
@@ -125,8 +214,9 @@ public final class ChatStyleArtProbe {
         return (int) verdict.invoke(null, joined(spans));
     }
 
-    private static boolean italic(Object spans) throws Exception {
-        Spanned message = (Spanned) field(spans, "e");
+    /** Whether the message part of the line, the one with [text], is italic. */
+    private static boolean italic(Object spans, String text) throws Exception {
+        Spanned message = part(spans, text);
         for (StyleSpan span : message.getSpans(0, message.length(), StyleSpan.class)) {
             if (span.getStyle() == Typeface.ITALIC) return true;
         }
@@ -174,9 +264,30 @@ public final class ChatStyleArtProbe {
         return (int) color.invoke(null, joined(spans));
     }
 
+    private static Class<?> badgeModel;
+
+    /**
+     * Twitch's badge view model for the line builder, (name, URL): the one class made from two Strings that prints
+     * as MessageBadgeViewModel(name=..., which is also how the extension reads a badge's set.
+     */
+    private static Object badge(String name, String url) throws Exception {
+        if (badgeModel == null) {
+            badgeModel = ProbeLocators.find("badge view model", type -> {
+                if (!java.lang.reflect.Modifier.isFinal(type.getModifiers()) || type.getDeclaredConstructors().length != 1
+                    || !ProbeLocators.constructs(type, String.class, String.class) || !ProbeLocators.declares(type, "toString")
+                    || ProbeLocators.fieldsOfType(type, String.class).size() != 2 || type.getDeclaredFields().length != 2) return false;
+                try {
+                    return type.getConstructor(String.class, String.class).newInstance("n", "u").toString().equals("MessageBadgeViewModel(name=n, badgeUrl=u)");
+                } catch (ReflectiveOperationException e) {
+                    return false;
+                }
+            });
+        }
+        return badgeModel.getConstructor(String.class, String.class).newInstance(name, url);
+    }
+
     private static Object badge(String name) throws Exception {
-        return Class.forName("knp").getConstructor(String.class, String.class)
-            .newInstance(name, "https://static-cdn.jtvnw.net/badges/v1/00000000-0000-0000-0000-000000000000/2");
+        return badge(name, "https://static-cdn.jtvnw.net/badges/v1/00000000-0000-0000-0000-000000000000/2");
     }
 
     private static void highlightUsers() throws Exception {
@@ -214,13 +325,13 @@ public final class ChatStyleArtProbe {
     private static void appearance() throws Exception {
         reset();
         settings.put("chat_keywords", false);
-        check(italic(line("viewer", "waves", "m1", true, "Chat")), "Twitch's /me is italic");
+        check(italic(line("viewer", "waves", "m1", true, "Chat"), "waves"), "Twitch's /me is italic");
         settings.put("chat_me_style", "1");
         Object plain = line("viewer", "waves", "m2", true, "Chat");
-        check(!italic(plain) && joined(plain).toString().contains("Viewer waves"), "Plain /me: upright, still 'name text'");
-        check(!italic(line("viewer", "hello", "m3", false, "Chat")), "Normal messages stay upright");
+        check(!italic(plain, "waves") && joined(plain).toString().contains("Viewer waves"), "Plain /me: upright, still 'name text'");
+        check(!italic(line("viewer", "hello", "m3", false, "Chat"), "hello"), "Normal messages stay upright");
         settings.put("chat_appearance", false);
-        check(italic(line("viewer", "waves", "m4", true, "Chat")), "Off must keep Twitch's /me");
+        check(italic(line("viewer", "waves", "m4", true, "Chat"), "waves"), "Off must keep Twitch's /me");
 
         Method arrived = Class.forName(STYLE).getMethod("onMessage", String.class, Object.class, List.class);
         Object odd = staticField(STYLE, "ODD_ROW");
@@ -265,8 +376,8 @@ public final class ChatStyleArtProbe {
 
     /** Twitch's chat image box (the size in pixels of an image span's box) and its placeholder drawable. */
     private static Method box() throws Exception {
-        String type = ProbeLocators.type("twitch.match.chat_image_box", "hlj");
-        String name = ProbeLocators.method("twitch.match.chat_image_box", "g");
+        String type = ProbeLocators.type("twitch.match.chat_image_box");
+        String name = ProbeLocators.method("twitch.match.chat_image_box");
         for (Method method : Class.forName(type).getDeclaredMethods()) {
             if (method.getName().equals(name) && method.getReturnType() == int.class && method.getParameterTypes().length == 2) {
                 method.setAccessible(true);
@@ -385,16 +496,17 @@ public final class ChatStyleArtProbe {
         reset();
         settings.put("chat_emote_info", true);
         String url = "https://static-cdn.jtvnw.net/badges/v1/5d9f2208-5dd8-11e7-8513-2ff4adfae661/2";
-        Object model = Class.forName("knp").getConstructor(String.class, String.class).newInstance("subscriber", url);
-        Spanned badges = (Spanned) field(lineWithBadges(Collections.singletonList(model)), "b");
+        Object model = badge("subscriber", url);
+        Spanned badges = badgesPart(Collections.singletonList(model));
         Object badge = infoSpan(badges, 0);
         check(badge != null, "A badge gets a tap");
         settings.put("chat_emote_info", false);
-        check(infoSpan((Spanned) field(lineWithBadges(Collections.singletonList(model)), "b"), 0) == null, "Off: no badge tap");
+        check(infoSpan(badgesPart(Collections.singletonList(model)), 0) == null, "Off: no badge tap");
 
         // Twitch's badge registry reports set and version; the sheet names the badge from them.
         settings.put("chat_emote_info", true);
-        Object key = Class.forName("mh2").getConstructor(String.class, String.class).newInstance("subscriber", "12");
+        Object key = ProbeLocators.typeClass("twitch.emote_badge_info.badge_key").getConstructor(String.class, String.class).newInstance("subscriber", "12");
+        check(key.toString().equals("BadgeKey(setId=subscriber, version=12)"), "Not Twitch's badge key: " + key);
         Class.forName(INFO).getMethod("twitchChannelBadge", String.class, Object.class).invoke(null, url, key);
         Method describe = Class.forName(INFO).getDeclaredMethod("describe", boolean.class, String.class, String.class);
         describe.setAccessible(true);
@@ -432,27 +544,28 @@ public final class ChatStyleArtProbe {
         for (String[] row : urls) check(row[1].equals(larger.invoke(null, row[0])), "Larger copy of " + row[0]);
     }
 
-    /** The real line builder with these badge view models, as in ChatStyleArtProbe#line. */
+    /** The real line builder with these badge view models. */
     private static Object lineWithBadges(List<Object> badges) throws Exception {
         return lineFrom("viewer", badges, "hi", "Chat");
     }
 
+    /** The part of a line that holds its badges: the one that a line without badges doesn't have. */
+    private static Spanned badgesPart(List<Object> badges) throws Exception {
+        List<CharSequence> with = parts(lineWithBadges(badges)), without = parts(lineWithBadges(Collections.emptyList()));
+        Spanned found = null;
+        for (int index = 0; index < with.size(); index++) {
+            boolean empty = without.get(index) == null || without.get(index).length() == 0;
+            if (with.get(index) == null || with.get(index).length() == 0 || !empty) continue;
+            check(found == null, "Two parts of the line change with its badges");
+            found = (Spanned) with.get(index);
+        }
+        check(found != null, "No part of the line holds its badges");
+        return found;
+    }
+
     /** The real line builder for {@code login}'s message with these badge view models. */
     private static Object lineFrom(String login, List<Object> badges, String text, String source) throws Exception {
-        Method build = null;
-        for (Method method : Class.forName(LINE_BUILDER).getDeclaredMethods()) {
-            if (method.getName().equals("b") && method.getParameterTypes().length == 21) build = method;
-        }
-        Object builder = allocate(LINE_BUILDER);
-        Field colors = builder.getClass().getDeclaredField("e");
-        colors.setAccessible(true);
-        Object readable = allocate("f5i");
-        Field contrast = readable.getClass().getDeclaredField("c");
-        contrast.setAccessible(true);
-        contrast.set(readable, allocate("xgw"));
-        colors.set(builder, readable);
-        return build.invoke(null, builder, context, badges, sender(login), 0xFFFEFEFE, tokens(text),
-            false, false, false, "b1", null, staticField("qz30", "a"), false, config(source), null, null, null, null, null, true, 0);
+        return lineFrom(login, badges, text, "b1", false, source);
     }
 
     private static android.content.Context viewContext() throws Exception {
@@ -491,8 +604,7 @@ public final class ChatStyleArtProbe {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length > 0) ProbeLocators.load(args[0]);
-        LINE_BUILDER = ProbeLocators.type("twitch.match.chat_line_builder", "i96");
+        ProbeLocators.load(args[0]);
         install();
         section("chat keywords: mentions, highlight and blocked words, blocked users, live drops", ChatStyleArtProbe::keywords);
         section("chat keywords: highlighted users and roles, with their colors", ChatStyleArtProbe::highlightUsers);

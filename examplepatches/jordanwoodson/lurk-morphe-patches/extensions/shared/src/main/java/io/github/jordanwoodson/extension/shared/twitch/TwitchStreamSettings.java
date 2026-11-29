@@ -36,7 +36,8 @@ public final class TwitchStreamSettings {
     public static void sleepTimerRow(View root) {
         if (root == null) return;
         try {
-            if (!Settings.isRegistered(SleepTimer.KEY)) return;
+            // A paused Lurk adds nothing, and its timer wouldn't run.
+            if (!Settings.isRegistered(SleepTimer.KEY) || Settings.isPaused()) return;
             Resources resources = root.getResources();
             String app = root.getContext().getPackageName();
             View wrapper = root.findViewById(resources.getIdentifier("pip_wrapper", "id", app));
@@ -120,6 +121,8 @@ public final class TwitchStreamSettings {
                 .setTitle("Sleep timer")
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     if (Settings.setChoice(SleepTimer.KEY, values[which])) {
+                        // Settings tells the timer too, as for a change on the Lurk settings screen; this
+                        // call is for preferences that can't be watched.
                         SleepTimer.settingChanged();
                         value.setText(labels[which]);
                         row.setContentDescription("Sleep timer, " + labels[which]);

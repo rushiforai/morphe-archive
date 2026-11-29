@@ -55,7 +55,7 @@ public final class ImgurAlbumAttachments {
             this.body = body; this.mode = mode; this.images = images;
             LinkedHashSet<String> urls = new LinkedHashSet<>();
             if (images) java.util.Collections.addAll(urls, TwimgImageUrls.extract(body));
-            if (mode != 3) {
+            if (mode != 3 || MobileMediaPolicy.manualVideoOnly()) {
                 java.util.Collections.addAll(urls, XMediaAttachments.directVideos(body));
                 java.util.Collections.addAll(urls, ImgurDirectVideos.extract(body));
                 java.util.Collections.addAll(urls, DirectVideoUrls.extract(body));
@@ -177,7 +177,7 @@ public final class ImgurAlbumAttachments {
     public static void prepare(Object model, String bodyFieldName, String cacheFieldName) {
         if (model == null) return;
         int mode = Haiagaru.mediaAutoFetchMode();
-        if (mode == 3 && !Haiagaru.mediaImageFetchEnabled() && Haiagaru.gifAutoFetchMode() == 3) return;
+        if (mode == 3 && !MobileMediaPolicy.manualVideoOnly() && !Haiagaru.mediaImageFetchEnabled() && Haiagaru.gifAutoFetchMode() == 3) return;
         try {
             Field bodyField = model.getClass().getDeclaredField(bodyFieldName);
             bodyField.setAccessible(true);
@@ -413,7 +413,7 @@ public final class ImgurAlbumAttachments {
                     continue;
                 }
                 boolean directVideo = DirectVideoUrls.supported(url);
-                if (directVideo && (mode == 0 || mode == 3)) {
+                if (directVideo && (mode == 0 || mode == 3 && !MobileMediaPolicy.manualVideoOnly())) {
                     changed = true;
                     if (mode == 0) {
                         VIDEO_MODELS.put(model, Boolean.TRUE);
@@ -425,7 +425,7 @@ public final class ImgurAlbumAttachments {
             }
             for (String image : images) {
                 boolean video = DirectVideoUrls.supported(image);
-                if (video && mode == 3) continue;
+                if (video && mode == 3 && !MobileMediaPolicy.manualVideoOnly()) continue;
                 if (!video && XMediaAttachments.isPoster(image) && mode != 0 && mode != 1) continue;
                 if (!video && !imagesEnabled && !XMediaAttachments.isPoster(image)
                         && !GifAutoFetchPolicy.supported(image)) continue;

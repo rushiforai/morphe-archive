@@ -1,6 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.player
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -22,6 +21,8 @@ import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_PLAYER
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.compose.mutableTwin
 import io.github.jordanwoodson.patches.shared.copyDrawablePaths
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
@@ -63,7 +64,8 @@ val seekIntervalPatch = bytecodePatch(
                 method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == RUMBLE_SEEK } == true
         }
         if (twins.size != 2) throw PatchException("Rumble: expected the seek back and forward defaults, found ${twins.size}")
-        twins.forEach { twin ->
+        twins.forEachIndexed { index, twin ->
+            Locators.record("rumble.seek_interval.default_$index", twin)
             val code = twin.implementation!!.instructions.toList()
             val literal = code.indexOfFirst { (it as? NarrowLiteralInstruction)?.narrowLiteral == RUMBLE_SEEK }
             val register = (code[literal] as OneRegisterInstruction).registerA
@@ -93,8 +95,9 @@ val seekIntervalPatch = bytecodePatch(
                 }.forEach { sites += classDef to it }
             }
             if (sites.isEmpty()) throw PatchException("Rumble: nothing draws the $icon icon")
-            sites.forEach { (classDef, site) ->
+            sites.forEachIndexed { index, (classDef, site) ->
                 val method = mutableTwin(classDef, site)
+                Locators.record("rumble.seek_interval.${icon}_site_$index", method)
                 val code = method.implementation!!.instructions.toList()
                 code.indices.filter {
                     code[it].opcode == Opcode.SGET && (code[it] as ReferenceInstruction).reference.toString() in fields

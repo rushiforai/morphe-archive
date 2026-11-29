@@ -140,9 +140,16 @@ public final class TwitchBundle {
             prepared = output.getAbsolutePath();
             Logger.d("Twitch Hermes: selected " + edits.length() + " edits across " + snapshot.size() + " settings");
             return prepared;
-        } catch (Exception e) {
-            // The APK still has the validated patch-time defaults. Do not load a stale private copy.
-            Logger.d("Twitch Hermes: using embedded defaults: " + e);
+        } catch (Throwable e) {
+            // The APK still has the validated patch-time defaults. Do not load a stale private copy. Every
+            // failure ends here, an OutOfMemoryError over the 28 MB copy included: this runs at each start,
+            // also of a paused Lurk, and must not be what stops the app.
+            Logger.w("Twitch Hermes: Lurk settings that change Twitch's JavaScript can't be applied, so their "
+                    + "patch-time defaults are in effect: " + e);
+            Settings.report("Twitch's JavaScript settings don't apply right now.",
+                    "Lurk couldn't prepare Twitch's JavaScript for your settings, so the settings that need a "
+                            + "restart are at their patch-time defaults. Restart Twitch; if this stays, report a "
+                            + "problem below.");
             return null;
         }
     }

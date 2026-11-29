@@ -86,10 +86,12 @@ public class AndroidTargetChangesGuardTest {
      * instance field is not one.
      */
     private static final List<ReviewedWrites> REVIEWED_WRITES = Arrays.asList(
-            new ReviewedWrites("captions/OriginalSound.java", 1,
+            new ReviewedWrites("captions/OriginalSound.java", 2,
                     "safe: writes only the three objects it just built with newInstance (the "
                             + "play address, its TtsInfos entry and the Audio), each a named model "
-                            + "property, and a refused write returns false, so no track is made"),
+                            + "property, and a refused write returns false, so no track is made. "
+                            + "Since #8, copy() also fills a freshly built Audio from the server's "
+                            + "one field by field, skipping every static field"),
             new ReviewedWrites("comment/CommentTools.java", 1,
                     "safe: writes pollInfo on a comment model instance, and skips static fields "
                             + "where it reads them"),
@@ -205,7 +207,7 @@ public class AndroidTargetChangesGuardTest {
         }
         int reviewed = REVIEWED_WRITES.stream().mapToInt(row -> row.writes).sum();
         assertEquals("the reviewed total no longer matches what the scan finds", reviewed, total);
-        assertEquals("the audit counted eleven reflective writes on 2026-11-25", 11, total);
+        assertEquals("the audit counted twelve reflective writes on 2026-11-28", 12, total);
     }
 
     @Test

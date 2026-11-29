@@ -332,8 +332,10 @@ public final class Settings {
     static final String SHOW_SETTINGS_TAB = "tab_settings_show";
     /** Puts Messenger's creation tab, the one Instants lives in, in the bar on accounts whose layout leaves it out. */
     static final String SHOW_INSTANTS_TAB = "tab_instants_show";
+    /** Gives an account that gets the side menu Messenger's own Menu tab, the way it lays out accounts it gives the tab (#207). */
+    static final String SHOW_MENU_TAB = "tab_menu_show";
     /** Bottom tabs with a switch of their own, held for the run like the Meta AI tab. */
-    static final List<String> BOTTOM_TABS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB));
+    static final List<String> BOTTOM_TABS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB));
     /** First answer this process gave for each of {@link #BOTTOM_TABS}, by key, once the bottom bar asked. */
     static final ConcurrentHashMap<String, Boolean> bottomTabs = new ConcurrentHashMap<>();
 
@@ -344,6 +346,26 @@ public final class Settings {
         boolean hidden = heldBottomTab(key);
         if (hidden) activeAt.put(key, System.currentTimeMillis());
         return hidden;
+    }
+
+    /**
+     * Messenger's answer to whether this account gets the Menu tab instead of the side menu, as its check is about to hand
+     * it back. Show Menu tab turns a no into a yes, held for the run like the other tabs, so the tab bar, the side menu and
+     * the Menu screen all see the same layout until a restart. A yes from Messenger stays a yes. Asked before settings are
+     * up, the answer stays Messenger's and nothing is held yet.
+     */
+    public static boolean menuTab(int stock) {
+        if (stock != 0) return true;
+        try {
+            if (!HostScreens.started) HostScreens.initializeLate();
+            if (preferences == null) return false;
+            boolean shown = heldBottomTab(SHOW_MENU_TAB);
+            if (shown) activeAt.put(SHOW_MENU_TAB, System.currentTimeMillis());
+            return shown;
+        } catch (Throwable error) {
+            hookFailed(SHOW_MENU_TAB, "Can't show the Menu tab", error);
+            return false;
+        }
     }
 
     private static boolean heldBottomTab(String key) {
@@ -363,18 +385,20 @@ public final class Settings {
      * marks the open tab by its place in this full list, so a hidden tab ahead of it lit up its neighbor (with People
      * hidden, opening Notifications showed Menu as open). Dropping the hidden tabs here keeps the two in step; every other
      * tab and its order stay as Messenger built them. Show People tab puts People back right after Chats when the server
-     * left it out, unless Hide People tab is on too, Show settings tab puts Messenger's settings tab at the end, and Show
-     * Instants tab puts Instants in the middle once the others have had their say.
+     * left it out, unless Hide People tab is on too, Show settings tab puts Messenger's settings tab at the end, Show Menu
+     * tab puts Menu ahead of it when Messenger's builder still left Menu out, and Show Instants tab puts Instants in the
+     * middle once the others have had their say.
      */
     public static <T> List<T> visibleTabs(List<T> tabs) {
         try {
-            List<T> kept = new ArrayList<>(tabs.size() + 3);
-            boolean hasPeople = false, hasSettings = false, hasInstants = false;
+            List<T> kept = new ArrayList<>(tabs.size() + 4);
+            boolean hasPeople = false, hasSettings = false, hasInstants = false, hasMenu = false;
             for (T tab : tabs) {
                 String name = tab instanceof Enum ? ((Enum<?>) tab).name() : null;
                 if ("PEOPLE".equals(name)) hasPeople = true;
                 else if (SETTINGS_TAB.equals(name)) hasSettings = true;
                 else if (INSTANTS_TAB.equals(name)) hasInstants = true;
+                else if (MENU_TAB.equals(name)) hasMenu = true;
                 String key = name == null ? null : barTabKey(name);
                 if (key == null || !("meta_ai".equals(key) ? hideMetaAiTab() : hideBottomTab(key))) kept.add(tab);
             }
@@ -382,6 +406,11 @@ public final class Settings {
             if (added) activeAt.put(SHOW_PEOPLE_TAB, System.currentTimeMillis());
             if (!hasSettings && heldBottomTab(SHOW_SETTINGS_TAB) && addSettingsTab(kept)) {
                 activeAt.put(SHOW_SETTINGS_TAB, System.currentTimeMillis());
+                added = true;
+            }
+            // Messenger's own builder adds Menu once the check says yes, except on accounts whose settings tab takes its place.
+            if (!hasMenu && heldBottomTab(SHOW_MENU_TAB) && addMenuTab(kept)) {
+                activeAt.put(SHOW_MENU_TAB, System.currentTimeMillis());
                 added = true;
             }
             if (!hasInstants && heldBottomTab(SHOW_INSTANTS_TAB) && addInstantsTab(kept)) {
@@ -443,6 +472,34 @@ public final class Settings {
         return false;
     }
 
+    /** Messenger's own name for the Menu tab in its bottom-bar tab enum. */
+    static final String MENU_TAB = "MORE";
+
+    /**
+     * Puts the Menu constant of the list's own tab enum at the end, or right ahead of the settings tab when the bar has
+     * one, so the tab with the account picture stays last. False, with the list untouched, when the list holds no tab of
+     * that enum or the enum has no Menu constant.
+     */
+    private static <T> boolean addMenuTab(List<T> tabs) {
+        for (T tab : tabs) {
+            if (!(tab instanceof Enum)) continue;
+            for (Object constant : ((Enum<?>) tab).getDeclaringClass().getEnumConstants()) {
+                if (!MENU_TAB.equals(((Enum<?>) constant).name())) continue;
+                @SuppressWarnings("unchecked") T menu = (T) constant;
+                int at = tabs.size();
+                for (int i = 0; i < tabs.size(); i++) {
+                    T held = tabs.get(i);
+                    if (held instanceof Enum && SETTINGS_TAB.equals(((Enum<?>) held).name())) { at = i; break; }
+                }
+                tabs.add(at, menu);
+                return true;
+            }
+            break;
+        }
+        hookFailed(SHOW_MENU_TAB, "Can't find the Menu tab", new IllegalStateException("no " + MENU_TAB + " tab"));
+        return false;
+    }
+
     /** Messenger's own name for the tab Instants lives in, in its bottom-bar tab enum. */
     static final String INSTANTS_TAB = "CREATION";
 
@@ -468,7 +525,7 @@ public final class Settings {
     }
 
     /** Every switch that changes the bottom bar's tabs, so each one's list goes through {@link #visibleTabs}. */
-    static final List<String> TAB_CONTROLS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", "meta_ai", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB));
+    static final List<String> TAB_CONTROLS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", "meta_ai", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB));
 
     /**
      * The switch that hides a bottom tab, by the tab's constant in Messenger's tab enum, or null for a tab with none. MUSE
@@ -2650,6 +2707,17 @@ public final class Settings {
             if (systemEmojiMissing) return null;
             if (systemEmoji != null) return systemEmoji;
             try {
+                // #255: an emoji font picked in settings takes the phone's place. One that won't load leaves the phone's.
+                java.io.File own = OwnEmojiFont.picked(appContext);
+                android.graphics.Typeface picked = own == null ? null : OwnEmojiFont.load(own);
+                if (picked != null) {
+                    systemEmojiShaped = null;
+                    systemEmojiSource = own.getPath();
+                    systemEmoji = picked;
+                    logEmoji("your own emoji font, source " + own.getPath());
+                    return picked;
+                }
+                if (own != null) android.util.Log.w("HushMessenger", "use_system_emoji: your own emoji font didn't load, using the phone's");
                 // Samsung, many other phones and emoji modules draw emoji with a font other than NotoColorEmoji.ttf (#25).
                 String font = systemEmojiFont;
                 android.graphics.Typeface shaped = font == null ? shapedEmojiTypeface() : null;

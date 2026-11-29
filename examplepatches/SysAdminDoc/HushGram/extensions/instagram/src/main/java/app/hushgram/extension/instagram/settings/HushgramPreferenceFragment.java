@@ -8,6 +8,7 @@ package app.hushgram.extension.instagram.settings;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.DatePickerDialog;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -84,6 +85,7 @@ import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TimeZone;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -103,6 +105,7 @@ import app.hushgram.extension.instagram.direct.OnlineHistory;
 import app.hushgram.extension.instagram.direct.PinLock;
 import app.hushgram.extension.instagram.direct.UnlockWith;
 import app.hushgram.extension.instagram.download.DownloadQuality;
+import app.hushgram.extension.instagram.explore.SearchDates;
 import app.hushgram.extension.instagram.media.PlaybackQuality;
 import app.hushgram.extension.instagram.media.TapToPlayScope;
 import app.hushgram.extension.instagram.media.ResumePlayback;
@@ -854,6 +857,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.STORY_RING_COLOR.key.equals(key) || Settings.STORY_RING_THICKNESS.key.equals(key)
                             || Settings.STORY_RING_CUSTOM.key.equals(key) || Settings.STORY_RING_CUSTOM_END.key.equals(key));
                     belongs |= family == PatchFamily.ROUNDED_POST_CORNERS && Settings.ROUNDED_CORNER_SIZE.key.equals(key);
+                    belongs |= family == PatchFamily.EXPLORE_GRID && (Settings.SEARCH_DATE_FROM.key.equals(key)
+                            || Settings.SEARCH_DATE_TO.key.equals(key));
                     belongs |= family == PatchFamily.AMBIENT_LIGHT && (Settings.AMBIENT_LIGHT_SPREAD.key.equals(key)
                             || Settings.AMBIENT_LIGHT_SPEED.key.equals(key) || Settings.AMBIENT_LIGHT_BLEND.key.equals(key));
                     belongs |= family == PatchFamily.STORY_PROGRESS_BAR && Settings.STORY_BAR_THICKNESS.key.equals(key);
@@ -888,6 +893,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.EXPAND_CAPTIONS && Settings.CAPTION_LINES.key.equals(key);
                     belongs |= family == PatchFamily.MEDIA_CACHE && (Settings.MEDIA_CACHE_LIMIT_MB.key.equals(key)
                             || CLEAR_MEDIA_CACHE_NOW.equals(key) || StorageCategory.SPACE_USED.equals(key));
+                    belongs |= family == PatchFamily.STORY_SWIPE_REPLY
+                            && Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.key.equals(key);
                     belongs |= family == PatchFamily.STORY_SEEK_BAR && (Settings.STORY_SEEK_BAR_LOOK.key.equals(key)
                             || Settings.STORY_SEEK_BAR_POSITION.key.equals(key)
                             || Settings.STORY_SEEK_TIME.key.equals(key) || Settings.STORY_SEEK_TIME_LEFT.key.equals(key));
@@ -946,6 +953,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.HIDDEN_OWN_PROFILE_TABS.key.equals(key));
                     belongs |= family == PatchFamily.MESSAGE_BOX && Settings.HIDDEN_MESSAGE_BOX_BUTTONS.key.equals(key);
                     belongs |= family == PatchFamily.MENU_ITEMS && Settings.HIDDEN_MENU_ITEMS.key.equals(key);
+                    belongs |= family == PatchFamily.COMMENT_TRANSLATE && Settings.AUTO_TRANSLATE_SKIP_LANGUAGES.key.equals(key);
                     belongs |= family == PatchFamily.REELS_TAB
                             && (Settings.START_TAB.key.equals(key) || Settings.TAB_ORDER.key.equals(key)
                             || Settings.TAB_ICON_SIZE.key.equals(key));
@@ -953,6 +961,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.SWIPE_TO_CREATE && Settings.HOME_SWIPE_OPENS.key.equals(key);
                     belongs |= family == PatchFamily.LIKE_ANIMATION && Settings.LIKE_ANIMATION.key.equals(key);
                     belongs |= family == PatchFamily.CAPTION_WORD_REELS && (Settings.REELS_BLOCKED_WORDS.key.equals(key)
+                            || Settings.CAPTION_WORDS_AS_PATTERNS.key.equals(key)
                             || Settings.HIDE_CAPTION_WORD_HOME.key.equals(key)
                             || Settings.HIDE_CAPTION_WORD_COMMENTS.key.equals(key)
                             || Settings.HIDE_CAPTION_WORD_SEARCH.key.equals(key)
@@ -1525,6 +1534,64 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             row.setSummary(messageBoxSummary(""));
             for (int i = 0; i < names.size(); i++) dialog.getListView().setItemChecked(i, true);
         });
+    }
+
+    /**
+     * The From or To row under Filter search results by date (#898): it shows its day, Today while
+     * it's blank, and a tap opens a calendar on that day. Today in the calendar puts it back on today,
+     * which moves on with the date.
+     */
+    Row searchDateRow(Context context, StringSetting setting, String title) {
+        Row row = new Row(context);
+        row.setKey(setting.key);
+        row.setPersistent(false);
+        row.setTitle(title);
+        row.setSummary(SearchDates.label(setting.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            pickSearchDate(row, setting);
+            return true;
+        });
+        return row;
+    }
+
+    /** The first day the calendar offers: Instagram's first year. */
+    private static final int FIRST_SEARCH_YEAR = 2010;
+
+    private void pickSearchDate(Row row, StringSetting setting) {
+        Calendar shown = SearchDates.parse(setting.savedValue(), TimeZone.getDefault());
+        if (shown == null) shown = Calendar.getInstance();
+        DatePickerDialog dialog = new DatePickerDialog(row.getContext(), (picker, year, month, day) -> {
+            if (!allowMutation(row, true)) return;
+            setting.save(SearchDates.day(year, month, day));
+            row.setSummary(SearchDates.label(setting.savedValue()));
+        }, shown.get(Calendar.YEAR), shown.get(Calendar.MONTH), shown.get(Calendar.DAY_OF_MONTH));
+        Calendar first = Calendar.getInstance();
+        first.clear();
+        first.set(FIRST_SEARCH_YEAR, Calendar.JANUARY, 1);
+        dialog.getDatePicker().setMinDate(first.getTimeInMillis());
+        dialog.getDatePicker().setMaxDate(System.currentTimeMillis());
+        dialog.setButton(AlertDialog.BUTTON_NEUTRAL, L10n.t("Today"), (shownDialog, which) -> {
+            if (!allowMutation(row, true)) return;
+            setting.save("");
+            row.setSummary(SearchDates.label(""));
+        });
+        showPicker(dialog);
+    }
+
+    /** Shows a dialog built whole, like a calendar, the way {@link #show(AlertDialog.Builder)} shows the rest. */
+    @Nullable
+    private AlertDialog showPicker(AlertDialog dialog) {
+        Activity activity = getActivity();
+        if (getView() == null || activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
+        dialog.show();
+        ScreenColors.dialog(dialog);
+        shownDialogs.add(dialog);
+        mutatingDialogs.add(dialog);
+        dialog.setOnDismissListener(shownDialog -> {
+            shownDialogs.remove(dialog);
+            mutatingDialogs.remove(dialog);
+        });
+        return dialog;
     }
 
     /** The row under Feed that opens the list of items to keep in the three-dot menus (#697, #707). */
@@ -5961,6 +6028,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             case GRADIENT: return L10n.t("Instagram gradient on dark");
             case RETRO: return L10n.t("Retro Instagram");
             case PINK: return L10n.t("Instagram in pink");
+            case GLASS: return L10n.t("Instagram in glass");
             default: return L10n.t("Instagram's own");
         }
     }
@@ -6081,6 +6149,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         SliderRow row = new SliderRow(context, Settings.DOUBLE_TAP_SKIP_REELS_SECONDS, 5, L10n.t("%1$d seconds"));
         row.setTitle(L10n.t("Skip length"));
         row.setText(String.valueOf(Settings.DOUBLE_TAP_SKIP_REELS_SECONDS.savedValue()));
+        return row;
+    }
+
+    /** How far a double tap moves a video story, from a slider in seconds under Double tap to skip on stories (#887). */
+    static SliderRow storySkipLengthRow(Context context) {
+        SliderRow row = new SliderRow(context, Settings.STORY_DOUBLE_TAP_SKIP_SECONDS, 1, L10n.t("%1$d seconds"));
+        row.setTitle(L10n.t("Skip length"));
+        row.setText(String.valueOf(Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.savedValue()));
         return row;
     }
 
@@ -7925,6 +8001,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             preference.setSummary(Settings.FEED_SEEK_TIME_UNDER_TAGS.savedValue()
                     ? L10n.t("Turn off Time under the tags button to use this choice.")
                     : FeedCategory.timeTopSummary());
+        } else if (setting == Settings.SEARCH_DATE_FROM || setting == Settings.SEARCH_DATE_TO) {
+            // A restored backup changes the day under the row, so it shows the one now saved (#898).
+            preference.setSummary(SearchDates.label(((StringSetting) setting).savedValue()));
         } else if (setting == Settings.HIDDEN_MESSAGE_BOX_BUTTONS) {
             // Gallery and microphone in the plus menu changes what the bar shows, so its flip redoes this.
             preference.setSummary(messageBoxSummary(Settings.HIDDEN_MESSAGE_BOX_BUTTONS.savedValue()));
@@ -8725,13 +8804,45 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
+     * The languages Translate comments automatically leaves alone, typed like Languages to keep. Its
+     * summary names what was understood and any piece that wasn't (#920).
+     */
+    static WordsRow skipLanguagesRow(Context context) {
+        WordsRow row = new WordsRow(context) {
+            @Override String summaryFor(String text) {
+                return CaptionLanguage.leftAloneSummary(text);
+            }
+        };
+        row.setKey(Settings.AUTO_TRANSLATE_SKIP_LANGUAGES.key);
+        row.setTitle(L10n.t("Languages to leave alone"));
+        row.setDialogTitle(L10n.t("Languages to leave alone"));
+        row.setDialogMessage(L10n.t("Language codes or names, with a comma or a new line between them, like en, "
+                + "Hindi or Español. Comments in these stay as written. Leave it empty to translate every language."));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        field.setMaxLines(4);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
+        row.setText(Settings.AUTO_TRANSLATE_SKIP_LANGUAGES.savedValue());
+        return row;
+    }
+
+    /**
      * What the blocked words row says under its title: how many words it holds, or that it has none,
-     * and on a line of its own how much they've hidden once they've hidden anything (#807).
+     * and on a line of its own how much they've hidden once they've hidden anything (#807). With
+     * Blocked words as regular expressions on, a line names each entry matched as plain words (#883).
      */
     static String blockedWordsSummary(String stored) {
+        return blockedWordsSummary(stored, Settings.CAPTION_WORDS_AS_PATTERNS.savedValue());
+    }
+
+    static String blockedWordsSummary(String stored, boolean patterns) {
         int count = CaptionWordReels.words(stored).size();
         String words = count == 0 ? L10n.t("No words yet")
                 : L10n.quantity(count, "%1$d word", "%1$d words", count);
+        List<String> plain = patterns ? CaptionWordReels.notPatterns(stored) : null;
+        if (plain != null && !plain.isEmpty()) words += "\n" + L10n.f("Matched as plain words: %1$s", L10n.join(plain));
         String hidden = CaptionWordStats.summary();
         return hidden == null ? words : words + "\n" + hidden;
     }

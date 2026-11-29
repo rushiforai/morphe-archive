@@ -67,7 +67,11 @@ internal val PROFILE_347617503 = ControlProfile(
         "ai_tab" to setOf("LX/1oj;->A03(LX/1oj;)Z"),
         "ai_toolbar" to setOf("LX/2UT;->A06()Z"),
         "allow_screenshot" to setOf(
-            "LX/5rb;->A00(Landroid/view/Window;)V", "LX/ARG;->onScreenCaptured()V", "LX/fHf;->run()V",
+            "LX/5rb;->A00(Landroid/view/Window;)V", "LX/6As;->accept(Ljava/lang/Object;)V",
+            "LX/ARG;->onScreenCaptured()V", "LX/fHf;->run()V",
+            "Lcom/facebook/messaging/chatheads/service/ChatHeadService;->A0a(Landroid/content/Intent;)V",
+            "Lcom/facebook/messaging/quicksnap/consumption/viewer/uicomponents/MsgrInstantsFilterDetailsSheet;->A03()V",
+            "Lcom/facebook/screenshot/ScreenRecordContentObserver;->onChange(ZLandroid/net/Uri;)V",
             "Lcom/facebook/screenshot/ScreenshotContentObserver;->onChange(ZLandroid/net/Uri;)V",
         ),
         "analytics_uploads" to setOf(
@@ -206,6 +210,10 @@ internal val PROFILE_347617503 = ControlProfile(
         "hide_call_lists" to setOf(
             "LX/5nH;->A00(LX/0YG;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/5nH;Lcom/facebook/mig/scheme/interfaces/MigColorScheme;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/map/HeterogeneousMap;Lcom/google/common/collect/ImmutableList;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)Lcom/google/common/collect/ImmutableList;",
             "LX/PGc;->A00(LX/PGc;)V",
+        ),
+        "hide_customize" to setOf(
+            "LX/KE0;->A02()Z", "LX/KE1;->A01()Z", "LX/KE2;->A01()Z", "LX/KE3;->A01()Z", "LX/KE4;->A01()Z",
+            "LX/KE5;->A01()Z",
         ),
         "hide_read_receipts" to setOf("LX/4z4;->A00(Lcom/facebook/auth/usersession/FbUserSession;LX/4z4;Ljava/lang/String;)V"),
         "home_header" to setOf("LX/2W1;->render(LX/2Gk;)LX/1Jx;"),
@@ -392,6 +400,7 @@ internal val PROFILE_347617503 = ControlProfile(
         "tab_config" to setOf("LX/1qP;->A02(Landroid/content/Context;Lcom/facebook/auth/usersession/FbUserSession;)LX/1qt;"),
         "tab_icons" to setOf("LX/1zg;->A02(Lcom/facebook/auth/usersession/FbUserSession;LX/1zg;Lcom/google/common/collect/ImmutableList;IZ)Lcom/google/common/collect/ImmutableList;"),
         "tab_labels" to setOf("LX/20D;-><init>(LX/201;Ljava/lang/String;Ljava/lang/String;Z)V"),
+        "tab_menu_flag" to setOf("LX/1qU;->A02(Lcom/facebook/auth/usersession/FbUserSession;)Z"),
         "tab_notifications" to setOf("LX/1oj;->A09(LX/1oj;)Z"),
         "tab_people" to setOf("LX/1oj;->A0E(LX/1oj;)Z"),
         "tab_swipe" to setOf("LX/1jY;->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"),
@@ -462,7 +471,11 @@ internal val PROFILE_347617497 = ControlProfile(
         "ai_tab" to setOf("LX/1p8;->A03(LX/1p8;)Z"),
         "ai_toolbar" to setOf("LX/2Us;->A06()Z"),
         "allow_screenshot" to setOf(
-            "LX/5us;->A00(Landroid/view/Window;)V", "LX/ATz;->onScreenCaptured()V", "LX/YiL;->run()V",
+            "LX/5us;->A00(Landroid/view/Window;)V", "LX/6EA;->accept(Ljava/lang/Object;)V",
+            "LX/ATz;->onScreenCaptured()V", "LX/YiL;->run()V",
+            "Lcom/facebook/messaging/chatheads/service/ChatHeadService;->A0a(Landroid/content/Intent;)V",
+            "Lcom/facebook/messaging/quicksnap/consumption/viewer/uicomponents/MsgrInstantsFilterDetailsSheet;->A03()V",
+            "Lcom/facebook/screenshot/ScreenRecordContentObserver;->onChange(ZLandroid/net/Uri;)V",
             "Lcom/facebook/screenshot/ScreenshotContentObserver;->onChange(ZLandroid/net/Uri;)V",
         ),
         "analytics_uploads" to setOf(
@@ -601,6 +614,10 @@ internal val PROFILE_347617497 = ControlProfile(
         "hide_call_lists" to setOf(
             "LX/5qY;->A00(LX/0YL;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/5qY;Lcom/facebook/mig/scheme/interfaces/MigColorScheme;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/map/HeterogeneousMap;Lcom/google/common/collect/ImmutableList;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)Lcom/google/common/collect/ImmutableList;",
             "LX/PHj;->A00(LX/PHj;)V",
+        ),
+        "hide_customize" to setOf(
+            "LX/K4j;->A02()Z", "LX/K4k;->A01()Z", "LX/K4l;->A01()Z", "LX/K4m;->A01()Z", "LX/K4n;->A01()Z",
+            "LX/K4o;->A01()Z",
         ),
         "hide_read_receipts" to setOf("LX/52L;->A00(Lcom/facebook/auth/usersession/FbUserSession;LX/52L;Ljava/lang/String;)V"),
         "home_header" to setOf("LX/2WQ;->render(LX/2H9;)LX/1KM;"),
@@ -787,6 +804,7 @@ internal val PROFILE_347617497 = ControlProfile(
         "tab_config" to setOf("LX/1qo;->A02(Landroid/content/Context;Lcom/facebook/auth/usersession/FbUserSession;)LX/1rI;"),
         "tab_icons" to setOf("LX/205;->A02(Lcom/facebook/auth/usersession/FbUserSession;LX/205;Lcom/google/common/collect/ImmutableList;IZ)Lcom/google/common/collect/ImmutableList;"),
         "tab_labels" to setOf("LX/20c;-><init>(LX/20Q;Ljava/lang/String;Ljava/lang/String;Z)V"),
+        "tab_menu_flag" to setOf("LX/1qt;->A02(Lcom/facebook/auth/usersession/FbUserSession;)Z"),
         "tab_notifications" to setOf("LX/1p8;->A09(LX/1p8;)Z"),
         "tab_people" to setOf("LX/1p8;->A0E(LX/1p8;)Z"),
         "tab_swipe" to setOf("LX/1jx;->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"),

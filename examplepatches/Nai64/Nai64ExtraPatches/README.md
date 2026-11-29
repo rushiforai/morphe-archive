@@ -6,7 +6,7 @@
 <div align="center">
 
 ![Morphe](https://img.shields.io/badge/Morphe-Patcher-9b59b6?style=for-the-badge)
-![Patches](https://img.shields.io/badge/430%20Patches-2ecc71?style=for-the-badge)
+![Patches](https://img.shields.io/badge/751%20Patches-2ecc71?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Android-Apps%20%26%20Games-ff7f50?style=for-the-badge)
 
@@ -15,7 +15,7 @@
 A curated collection of Morphe patches that tune, unlock and declutter Android apps and games. Skip ads, bypass license checks, hide root, force orientations, tweak manifest behavior, strip translations and more, all from a single patcher.
 
 > [!NOTE]
-> Companion to **[Nai's Patches](https://github.com/Nai64/Nai64Patches)**, which ships the 6 Featured patches (Unlock Premium, Free In-app Purchases, No Ads, Ads Free Rewards, Unlimited Currencies, Pairip Bypass). Add both sources to cover everything.
+> Companion to **[Nai's Patches](https://github.com/Nai64/Nai64Patches)**, which ships the 5 Featured patches (Unlock Premium, Free In-app Purchases, No Ads, Ads Free Rewards, Pairip Bypass) plus per-title game patches. Add both sources to cover everything.
 
 </div>
 
@@ -124,7 +124,7 @@ Patches are grouped by what they affect. The table below lists every available p
 </details>
 
 > [!TIP]
-> Combine **No Ads** with **Disable Telemetry** for the quietest possible session, and add **Ads Free Rewards** only when an app gates progress behind rewarded ads.
+> Combine **Disable Ad SDK Init** with **Disable Telemetry** for the quietest possible session. Both are aggressive, so test the patched app before relying on it.
 
 ---
 
@@ -149,35 +149,11 @@ Most patches expose friendly dropdowns or toggles instead of raw text fields, so
 Some patches are highly configurable. Expand a section to see its options.
 
 <details>
-<summary><b>Ads Free Rewards</b></summary>
-
-| Option | Type | Default | Notes |
-| :--- | :--- | :--- | :--- |
-| Patch version | Dropdown | 1.19.0 (Current) | Pick a historical implementation, useful when an app only works with an older approach |
-| Reward Strategy | Dropdown | Auto (all networks) | AppLovin MAX, Unity Ads, ironSource or every supported network |
-| Instant reward | Toggle | On | Claim the reward immediately without showing an ad, applies to the current version |
-
-</details>
-
-<details>
 <summary><b>Force Landscape / Portrait</b></summary>
 
 | Option | Type | Default | Notes |
 | :--- | :--- | :--- | :--- |
 | Orientation | Dropdown | Landscape | Landscape, Portrait, Sensor Landscape, Sensor Portrait, User Landscape, User Portrait |
-
-</details>
-
-<details>
-<summary><b>No Ads</b></summary>
-
-| Option | Type | Default | Notes |
-| :--- | :--- | :--- | :--- |
-| Block Interstitials | Toggle | On | Full screen ads between content |
-| Block Banners | Toggle | On | Top or bottom banner ads |
-| Block App Open | Toggle | On | Ads shown on app start |
-| Block MREC | Toggle | On | Medium rectangle banner ads |
-| Block Rewarded | Toggle | On | Rewarded ads, may disable features that require watching them |
 
 </details>
 
@@ -197,7 +173,7 @@ Some patches are highly configurable. Expand a section to see its options.
 | Yandex | Toggle | Off | Kills Yandex MobileAds.initialize |
 | Other networks | Toggle | Off | Kills MyTarget, StartApp, Chartboost, InMobi and Mintegral init |
 
-Aggressive: apps gating content on init callbacks may hang. Do not combine with Ads Free Rewards, which needs live SDKs.
+Aggressive: apps gating content on init callbacks may hang. Do not combine with Ads Free Rewards from Nai's Patches, which needs live SDKs.
 
 </details>
 
@@ -235,7 +211,7 @@ Simple on/off patches with no options. All default to Off.
 <details>
 <summary><b>Disable Telemetry</b></summary>
 
-Twelve independent toggles let you block each analytics SDK on its own. All default to On.
+Thirteen independent toggles let you block each analytics SDK on its own. All default to On except Block Generic Analytics.
 
 | Option | Blocks |
 | :--- | :--- |
@@ -251,6 +227,7 @@ Twelve independent toggles let you block each analytics SDK on its own. All defa
 | Block Unity Analytics | Unity engine analytics |
 | Block Flurry | Yahoo analytics |
 | Block GameAnalytics | Game focused analytics |
+| Block Generic Analytics | Fallback patterns for trackers that match no named SDK. Off by default |
 
 </details>
 
@@ -278,9 +255,9 @@ Twelve independent toggles let you block each analytics SDK on its own. All defa
 | Custom Startup Toast | Toast message | Patched by Nai's Patches | Shown on every launch |
 | Custom Startup Toast | Duration | Long | Short or long toast |
 | Custom Startup Dialog | Dialog title | Patched App | Title of the startup dialog |
-| Custom Startup Dialog | Dialog message | This app has been modified... | Body of the dialog |
+| Custom Startup Dialog | Dialog message | This app has been modified by Nai's Patches. | Body of the dialog |
 | Custom Startup Dialog | Dismissable | On | Allow closing via back button or outside tap |
-| Status Bar Icons | Icon color | White | White icons on dark backgrounds or dark icons on light ones |
+| Status Bar Icons | Icon color | White icons (dark backgrounds) | White icons for dark backgrounds, dark icons for light ones |
 
 </details>
 
@@ -335,15 +312,15 @@ Twelve independent toggles let you block each analytics SDK on its own. All defa
 > [!NOTE]
 > Because each app is different, no single configuration fits all titles. Treat the patch list as a toolkit and tune it per app.
 
-- **Compatibility reports (community):** the maintainer does not test every app — search and contribute via [`COMPATIBILITY.md`](COMPATIBILITY.md) and the [Compatibility Report](.github/ISSUE_TEMPLATE/compatibility-report.yml) issue template ([label:compatibility](https://github.com/Nai64/Nai64ExtraPatches/issues?q=label%3Acompatibility) issues).
-- **Troubleshooting:** see [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) — `Got this error? Try enabling x patch.` Common install errors, save-data preservation (`Preserve App Data` / `Keep Data on Uninstall`), Unity/Il2Cpp limits.
+- **Compatibility reports (community):** the maintainer does not test every app. Search and contribute via [`COMPATIBILITY.md`](COMPATIBILITY.md) and the [Compatibility Report](.github/ISSUE_TEMPLATE/compatibility-report.yml) issue template ([label:compatibility](https://github.com/Nai64/Nai64ExtraPatches/issues?q=label%3Acompatibility) issues).
+- **Troubleshooting:** see [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) for `Got this error? Try enabling x patch.` guidance, common install errors, save data preservation (`Preserve App Data` / `Keep Data on Uninstall`) and Unity or Il2Cpp limits.
 
 ---
 
 <a name="disclaimer"></a>
 ![Disclaimer](images/header-disclaimer.png)
 
-Nai's Extra Patches is provided as is, without warranty of any kind, for **educational and personal use only**. These patches reach deeper into apps than the main source (system spoofs, manifest surgery, telemetry blocks) — treat them as the advanced toolkit and expect a higher chance of side effects.
+Nai's Extra Patches is provided as is, without warranty of any kind, for **educational and personal use only**. These patches reach deeper into apps than the main source (system spoofs, manifest surgery, telemetry blocks). Treat them as the advanced toolkit and expect a higher chance of side effects.
 
 - **You must legally own every app you patch.** These patches are for studying, accessibility tweaks, and personal customization of software you already own or that is free. They are not a piracy tool: do not use them to obtain paid apps, subscriptions, or content you have not licensed, and do not redistribute patched copies of anyone's apps.
 - **No cracked apps are distributed here.** This repository contains only patch definitions (small bytecode recipes applied on your own device by the Morphe patcher). No APKs, no paid content, no activation keys, and no circumvention services are hosted or sold.

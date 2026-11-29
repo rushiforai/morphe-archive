@@ -12,7 +12,7 @@ import java.util.*;
  * order.
  *
  * <p>Only providers whose streaming was verified with the pinned request options are streamed; any
- * other endpoint keeps the non-streamed request. A rejected streamed request falls back once.
+ * other endpoint starts with the non-streamed request.
  */
 final class RebuildStream {
     interface Listener {
@@ -31,47 +31,12 @@ final class RebuildStream {
 
     private RebuildStream() {}
 
-    static boolean wanted(TranslationSettings cfg, String identity) {
+    static boolean wanted(TranslationSettings cfg, EndpointCapabilities capabilities) {
         String host = ProviderEndpoint.host(cfg.baseUrl);
-        return !rejected.contains(identity)
+        return !capabilities.streamRejected()
                 && ("api.deepseek.com".equals(host)
                         || ProviderEndpoint.bailian(host)
                         || !fixtureHost.isEmpty() && fixtureHost.equals(host));
-    }
-
-    static void enable(JSONObject request) throws JSONException {
-        request.put("stream", true)
-                .put("stream_options", new JSONObject().put("include_usage", true));
-    }
-
-    /**
-     * The provider refused the streamed form: use the portable non-streamed request from now on.
-     */
-    static void reject(JSONObject request, String identity) {
-        if (rejected.size() > 128) rejected.clear();
-        rejected.add(identity);
-        disable(request);
-    }
-
-    /** True when the stream was cut by a provider error event: the request is then made plain. */
-    static boolean cut(Reader reader, JSONObject request) {
-        if (reader == null || reader.error().isEmpty()) return false;
-        disable(request);
-        return true;
-    }
-
-    /** The same request once, without streaming; later requests still stream. */
-    static void disable(JSONObject request) {
-        try {
-            request.put("stream", false);
-        } catch (JSONException impossible) {
-            throw new IllegalStateException(impossible);
-        }
-        request.remove("stream_options");
-    }
-
-    static void reset() {
-        rejected.clear();
     }
 
     /**
@@ -101,11 +66,11 @@ final class RebuildStream {
     /** Server-sent events in, assistant content and a non-streamed response object out. */
     static final class Reader {
         private final Listener listener;
-        private final StringBuilder pending = new StringBuilder(), content = new StringBuilder();
+        private final ProviderReply reply = new ProviderReply();
         private final java.io.ByteArrayOutputStream line = new java.io.ByteArrayOutputStream();
         private String finish = "", model = "", error = "";
         private JSONObject usage;
-        private boolean streamed;
+        private boolean streamed, inspected;
         private int offered;
 
         Reader(Listener listener) {
@@ -139,11 +104,15 @@ final class RebuildStream {
             // streamed so far is then only a prefix.
             JSONObject failure = chunk.optJSONObject("error");
             if (failure != null) {
+                inspected |= new ProviderRequestError(data).inspected();
                 error = failure.optString("code", "").replaceAll("[^A-Za-z0-9_.-]", "_");
                 if (error.isEmpty()) error = "error";
                 return;
             }
-            if (chunk.optJSONObject("usage") != null) usage = chunk.optJSONObject("usage");
+            if (chunk.optJSONObject("usage") != null) {
+                usage = chunk.optJSONObject("usage");
+                reply.usage(usage);
+            }
             if (!chunk.optString("model").isEmpty()) model = chunk.optString("model");
             JSONArray choices = chunk.optJSONArray("choices");
             if (choices == null || choices.length() == 0) return;
@@ -151,12 +120,9 @@ final class RebuildStream {
             if (choice == null) return;
             if (!choice.isNull("finish_reason") && !choice.optString("finish_reason").isEmpty())
                 finish = choice.optString("finish_reason");
-            JSONObject delta = choice.optJSONObject("delta");
-            String text =
-                    delta == null || delta.isNull("content") ? "" : delta.optString("content");
-            if (text.isEmpty()) return;
-            content.append(text);
-            offer();
+            int before = reply.prefix().length();
+            reply.accept(choice.optJSONObject("delta"));
+            if (reply.prefix().length() > before) offer();
         }
 
         /**
@@ -164,7 +130,7 @@ final class RebuildStream {
          */
         private void offer() {
             if (listener == null) return;
-            List<String> objects = completedEvents(content);
+            List<String> objects = completedEvents(reply.prefix());
             if (objects.size() <= offered) return;
             JSONArray events = new JSONArray();
             try {
@@ -182,30 +148,40 @@ final class RebuildStream {
 
         /** The provider's code when the stream was cut by an error event, else empty. */
         String error() {
+            finishInput();
+            return error;
+        }
+
+        boolean inspected() {
+            return inspected;
+        }
+
+        String content() {
+            return reply.content();
+        }
+
+        ProviderReply reply() {
+            finishInput();
+            return reply;
+        }
+
+        private void finishInput() {
             if (line.size() > 0) {
                 accept(new String(line.toByteArray(), StandardCharsets.UTF_8).trim());
                 line.reset();
             }
-            return error;
-        }
-
-        String content() {
-            return content.toString();
         }
 
         /** The same shape a non-streamed call returns, for the unchanged downstream path. */
         JSONObject response() throws JSONException {
-            if (line.size() > 0) {
-                accept(new String(line.toByteArray(), StandardCharsets.UTF_8).trim());
-                line.reset();
-            }
+            finishInput();
             JSONObject choice =
                     new JSONObject()
                             .put(
                                     "message",
                                     new JSONObject()
                                             .put("role", "assistant")
-                                            .put("content", content.toString()))
+                                            .put("content", reply.content()))
                             .put("finish_reason", finish.isEmpty() ? JSONObject.NULL : finish);
             JSONObject root = new JSONObject().put("choices", new JSONArray().put(choice));
             if (!model.isEmpty()) root.put("model", model);

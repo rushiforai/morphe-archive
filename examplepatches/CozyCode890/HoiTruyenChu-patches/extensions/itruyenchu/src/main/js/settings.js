@@ -1,8 +1,7 @@
 // java: app/hoitruyenchu/extension/itruyenchu/patches/shared/SettingsScript.java
 (function () {
   var TAG = '[HTC-Settings] ';
-  function log(m) { try { var s0 = globalThis.__htcS; if (s0 && s0.debug === false) return; console.log(TAG + m); } catch (e) {} }
-  function S(k, d) { try { var s0 = globalThis.__htcS; var v = s0 ? s0[k] : undefined; return v === undefined || v === null ? d : v; } catch (e) { return d; } }
+  var log = globalThis.__htcLog(TAG), S = globalThis.__htcGet;
   try {
     var g = typeof globalThis !== 'undefined' ? globalThis : this;
     if (typeof g.__r !== 'function') { log('no __r'); return; }
@@ -31,12 +30,9 @@
       } catch (e) { log('command failed ' + e); }
     }
     g.__htcCmd = cmd;
-    if (!g.__htcSL) g.__htcSL = [];
     RN.DeviceEventEmitter.addListener('htcSettingsChanged', function (json) {
       try {
         g.__htcS = JSON.parse(String(json));
-        var l = g.__htcSL.slice();
-        for (var i = 0; i < l.length; i++) { try { l[i](g.__htcS); } catch (e) {} }
         notify();
         log('settings updated');
       } catch (e) { log('bad settings ' + e); }
@@ -67,8 +63,6 @@
       log('voice bar hooked');
     }
 
-    var lastPause = 0;
-    var sleep = { option: 'off', endAt: 0, chapters: 0 };
     var listeners = [];
     function notify() {
       var l = listeners.slice();
@@ -78,72 +72,13 @@
       try {
         var c = JSON.parse(String(json));
         if (c.cmd === 'pause') {
-          if (c.id && c.id === lastPause) return;
-          lastPause = c.id;
-          if (mounted > 0 && bar.playing && typeof bar.play === 'function') { log('pause (' + (c.sleep ? 'sleep timer' : 'system') + ')'); bar.play(); }
-        } else if (c.cmd === 'sleep') {
-          sleep = { option: c.option || 'off', endAt: c.endAt || 0, chapters: c.chapters || 0 };
-          notify();
+          if (mounted > 0 && bar.playing && typeof bar.play === 'function') { log('pause (system)'); bar.play(); }
         } else if (c.cmd === 'speed') {
           var v = Number(c.value);
           if (v >= 0.1 && v <= 4 && typeof V.getState().setSpeed === 'function') { V.getState().setSpeed(v); log('speed ' + v); }
         }
       } catch (e) { log('command failed ' + e); }
     });
-
-    // ---- Sleep timer button (background reading patch), next to the speed button
-    function sleepLabel() {
-      var o = sleep.option;
-      if (!o || o === 'off') return null;
-      if (o.charAt(0) === 'm') {
-        var left = Math.max(1, Math.ceil((sleep.endAt - Date.now()) / 60000));
-        return left + "'";
-      }
-      return Math.max(1, sleep.chapters) + ' ch';
-    }
-    function SleepButton(props) {
-      var st = React.useState(0);
-      var setTick = st[1];
-      React.useEffect(function () {
-        var fn = function () { setTick(function (n) { return n + 1; }); };
-        listeners.push(fn);
-        var timer = setInterval(fn, 30000);
-        return function () {
-          clearInterval(timer);
-          var i = listeners.indexOf(fn);
-          if (i >= 0) listeners.splice(i, 1);
-        };
-      }, []);
-      if (!S('applied.bg', false) || !S('bg.enabled', true) || !S('bg.sleepButton', true)) return null;
-      var ic = loadIcons();
-      var Icon = ic && (ic.Moon || ic.Timer || ic.AlarmClock || ic.Clock);
-      var label = sleepLabel();
-      var color = props.color || '#888888';
-      var active = label ? '#f5a524' : color;
-      var children = [];
-      if (Icon) children.push(jsx0(Icon, { size: label ? 16 : 18, color: active }, 'i'));
-      else children.push(jsx0(Text, { style: { color: active, fontSize: 14 }, children: 'Zz' }, 'i'));
-      if (label) children.push(jsx0(Text, { numberOfLines: 1, style: { color: active, fontSize: 10, fontWeight: '700', marginTop: 1 }, children: label }, 't'));
-      return jsxs0(Touch, {
-        onPress: function () { cmd('sleep'); },
-        hitSlop: 8,
-        accessibilityLabel: 'H\u1eb9n gi\u1edd t\u1eaft',
-        style: { alignItems: 'center', justifyContent: 'center', minWidth: 30, marginLeft: 6, paddingVertical: 2 },
-        children: children
-      });
-    }
-    g.__htcSleepButton = SleepButton;
-    // The speed button: TouchableOpacity > Text [speed.toFixed(..), 'x'].
-    function speedButtonColor(props) {
-      var t = props && props.children;
-      if (!t || t.type !== Text || !t.props) return null;
-      var c = t.props.children;
-      if (!c || typeof c.length !== 'number' || c[c.length - 1] !== 'x') return null;
-      var style = t.props.style;
-      var flat = null;
-      try { flat = RN.StyleSheet.flatten(style); } catch (e) {}
-      return (flat && flat.color) || '#888888';
-    }
 
     // ---- Entry points of the settings screen
     var ROW_LABEL = 'C\u00e0i \u0111\u1eb7t HoiTruyenChu';
@@ -189,14 +124,9 @@
       return out;
     }
 
-    // ---- Screen shown (navigation state) and the layer above the whole app (floating settings
-    // button, mini player of other scripts: g.__htcOverlays = [component, ...]).
-    var route = { name: '', path: [], params: null };
+    // ---- Screen shown (navigation state) and the floating settings button above the whole app.
+    var route = { name: '', path: [] };
     var navRef = null;
-    if (!g.__htcOverlays) g.__htcOverlays = [];
-    g.__htcRoute = function () { return route; };
-    g.__htcNav = function () { return navRef && navRef.current ? navRef.current : null; };
-    g.__htcNotify = function () { notify(); };
     function focusedPath(state) {
       var names = [];
       for (var i = 0; state && state.routes && i < 10; i++) {
@@ -213,11 +143,7 @@
         if (!path.length) return;
         var name = path[path.length - 1];
         if (name !== route.name) log('screen ' + path.join(' / '));
-        route = { name: name, path: path, params: null };
-        try {
-          var cur = navRef && navRef.current && navRef.current.getCurrentRoute ? navRef.current.getCurrentRoute() : null;
-          if (cur) route.params = cur.params || null;
-        } catch (e) {}
+        route = { name: name, path: path };
         notify();
       } catch (e) { log('route failed ' + e); }
     }
@@ -240,7 +166,7 @@
         if (typeof prevReady === 'function') return prevReady.apply(this, arguments);
         return undefined;
       };
-      return assign(props, extra);
+      return Object.assign({}, props, extra);
     }
 
     // Which screens show the settings button (setting gear.screens): "reader", "tabs" (the main
@@ -319,23 +245,7 @@
       });
     }
 
-    function RootLayer() {
-      useTick();
-      var kids = [];
-      var list = g.__htcOverlays || [];
-      for (var i = 0; i < list.length; i++) if (typeof list[i] === 'function') kids.push(jsx0(list[i], {}, 'o' + i));
-      kids.push(jsx0(Gear, {}, 'gear'));
-      return jsxs0(View, { pointerEvents: 'box-none', style: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }, children: kids });
-    }
-
-    function assign(src, extra) {
-      var out = {}, k;
-      for (k in src) out[k] = src[k];
-      for (k in extra) out[k] = extra[k];
-      return out;
-    }
-
-    // Returns {props, wrapColor} to change the element, or null.
+    // Returns {props} / {props, wrapRoot} to change the element, or null.
     function inspect(type, props) {
       if (type && typeof type === 'object' && type.type && typeof type.type === 'function'
           && type.type.name === 'VoiceBar' && !type.type.__htcCore) {
@@ -350,15 +260,12 @@
         if (ct && (ct === icons.Play || ct === icons.Pause) && typeof props.onPress === 'function') {
           bar.play = props.onPress;
           bar.playing = ct === icons.Pause;
-          return null;
         }
-        var color = speedButtonColor(props);
-        if (color) return { props: null, wrapColor: color };
         return null;
       }
       if ((type === View || type === RN.ScrollView) && props.children && typeof props.children.length === 'number') {
         var list = accountChildren(props.children) || loginChildren(props.children);
-        if (list) return { props: assign(props, { children: list }) };
+        if (list) return { props: Object.assign({}, props, { children: list }) };
       }
       return null;
     }
@@ -373,25 +280,17 @@
           args[1] = r.props;
           var nav = orig.apply(this, args);
           try {
-            return jsxs0(View, { style: { flex: 1 }, children: [nav, jsx0(RootLayer, {}, 'htc-root')] });
+            return jsxs0(View, { style: { flex: 1 }, children: [nav, jsx0(Gear, {}, 'htc-root')] });
           } catch (e) { log('root layer failed ' + e); return nav; }
         }
         if (r.props) { args[1] = r.props; return jsxs0.apply(this, args); }
-        var el = orig.apply(this, args);
-        if (r.wrapColor) {
-          try {
-            return jsxs0(View, { style: { flexDirection: 'row', alignItems: 'center' },
-              children: [el, jsx0(SleepButton, { color: r.wrapColor }, 'htc-sleep')] });
-          } catch (e) { log('sleep button failed ' + e); }
-        }
-        return el;
+        return orig.apply(this, args);
       };
     }
     var jsx = wrapJsx(jsx0), jsxs = wrapJsx(jsxs0);
     JSX.jsx = jsx;
     JSX.jsxs = jsxs;
     if (JSX.jsx !== jsx) { log('jsx not writable'); return; }
-    cmd('sleepState');
     log('ready');
   } catch (e) {
     log('init failed ' + e);

@@ -49,7 +49,7 @@ public final class HexDotScopeRenderer {
         glowPaint.setStyle(Paint.Style.FILL);
     }
 
-    public void draw(
+    public boolean draw(
             Canvas canvas,
             Rect bounds,
             float rawDensity,
@@ -63,16 +63,16 @@ public final class HexDotScopeRenderer {
             HexDotScopeSimulation sim,
             float externalOpacity) {
         if (canvas == null || bounds == null || sim == null || settings == null) {
-            return;
+            return false;
         }
         int widthPx = bounds.width();
         int heightPx = bounds.height();
         if (widthPx <= 4 || heightPx <= 4) {
-            return;
+            return false;
         }
         float opacity = HexDotScopeSimulation.clamp(sim.getOpacity() * externalOpacity, 0.0f, 1.0f);
         if (opacity <= 0.002f) {
-            return;
+            return false;
         }
 
         int cols = sim.getColumns();
@@ -80,7 +80,7 @@ public final class HexDotScopeRenderer {
         float[] dotPower = sim.getDotPower();
         float[] dotFresh = sim.getDotFresh();
         if (cols < 2 || rows < 2 || dotPower.length < cols * rows) {
-            return;
+            return false;
         }
 
         float density = Math.max(1.0f, rawDensity);
@@ -99,7 +99,7 @@ public final class HexDotScopeRenderer {
                 isDark, themeAccentColor, settings, sim.getCool(), sim.getFail());
         float effectiveOpacity = HexDotScopeSimulation.clamp(opacity * colorAlphaScale, 0.0f, 1.0f);
         if (effectiveOpacity <= 0.002f) {
-            return;
+            return false;
         }
 
         boolean clipped = cornerRadiusPx > 0.5f;
@@ -260,6 +260,7 @@ public final class HexDotScopeRenderer {
                 canvas.restoreToCount(saveCount);
             }
         }
+        return true;
     }
 
     /**

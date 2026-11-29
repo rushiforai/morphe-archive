@@ -6,12 +6,14 @@ source "$(dirname "$0")/lib/common.sh"
 serial=${ANDROID_SERIAL:-emulator-5580}
 out="$WORK/tests/kick"
 remote=/data/local/tmp/morphe-kick-test
+# Start clean: a class left from an earlier probe source would be dexed with the new ones.
+rm -rf "$out/classes" "$out/dex"
 mkdir -p "$out/classes" "$out/dex" "$WORK/tmp"
 export TMPDIR="$WORK/tmp"
 
-# The default selection's hooks (tests/kick/expected-hooks.txt): a dropped injected call fails here.
-mapfile -t hooks < <(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' "$ROOT/tests/kick/expected-hooks.txt")
-python3 -I "$ROOT/tests/verify_extension_calls.py" "$1" "${hooks[@]}"
+# The hooks of the default selection and of the other patches this APK has (tests/kick/expected-hooks.txt):
+# a dropped injected call fails here, and so does a hook the list doesn't have.
+python3 -I "$ROOT/tests/verify_extension_calls.py" "$1" --expected "$ROOT/tests/kick/expected-hooks.txt"
 
 javac --release 17 -classpath "$ANDROID_HOME/platforms/android-36/android.jar" \
     -d "$out/classes" "$ROOT/tests/kick/BundleProbe.java" "$ROOT/tests/kick/PlayerProbe.java" \

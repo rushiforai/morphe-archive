@@ -28,13 +28,13 @@ read -r sha bytecode <<<"$found"
 pinned="$(grep -oE 'const val SOURCE_SHA256 = "[0-9a-f]{64}"' "$hermes_kt" | grep -oE '[0-9a-f]{64}' || true)"
 [[ "$(wc -l <<<"$pinned")" == 1 && -n "$pinned" ]] ||
     die "expected one 'const val SOURCE_SHA256 = \"<64 hex digits>\"' in ${hermes_kt#"$ROOT"/}"
-# The bytecode version the patches are written for, from the manifest Hermes.kt writes ("version":98).
-family="$(grep -oE '\\"version\\":[0-9]+' "$hermes_kt" | head -1 | grep -oE '[0-9]+$' || true)"
+# The bytecode version the patches are written for: the format Hermes.kt names (HermesFormat.V98).
+family="$(grep -oE 'HermesFormat\.V[0-9]+' "$hermes_kt" | head -1 | grep -oE '[0-9]+$' || true)"
 
 echo "$slug $version: index.android.bundle SHA-256 $sha (Hermes bytecode v$bytecode)"
 if [[ -n "$family" && "$family" != "$bytecode" ]]; then
     note "the Hermes patches are written for bytecode v$family and this bundle is v$bytecode: they, the" \
-        "runtime code's compiler family and Hermes.kt's parser need porting, not only a new hash"
+        "runtime code's compiler family and the format in shared/hermes/HermesFormat.kt need porting, not only a new hash"
 fi
 if [[ "$sha" == "$pinned" ]]; then
     note "already pinned in ${hermes_kt#"$ROOT"/}"

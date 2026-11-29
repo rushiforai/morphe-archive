@@ -110,7 +110,9 @@ Driven through scrcpy.
 
 Checked without a device: both targets resolve uniquely in SABP 11.7.8's dex (`PlayerService.o0`: the only
 `()V` with `ExitIntent` + `stopSelf`; `LibraryActivity.m0`: the call after `menu_full_scan` in
-`onOptionsItemSelected`); `LibraryRebuildTest` (only `BooksDatabase_v6` and its copy are deleted).
+`onOptionsItemSelected`); `LibraryRebuildTest` (only `BooksDatabase_v6` and its copy are deleted). `LibraryScanTest` (v0.19.4): a new book
+folder is handed to SABP's scan once; nothing is handed over when books went missing or the folder check failed or
+was stopped.
 
 On a device whose library folder was reorganised (the tablet, 2026-11-27):
 - Settings → Diagnostics → Patch hooks lists `exitService=ok` and `fullScan=ok`.
@@ -122,6 +124,11 @@ On a device whose library folder was reorganised (the tablet, 2026-11-27):
   transcribed* in Read along, with no **Download speech model** button.
 - v0.18.1: with a `.stversions` folder holding old book copies (the tablet), Rebuild library lists each book once;
   Diagnostics → Patch hooks lists `skipHiddenFolders=ok`.
+- v0.19.2: on the phone (where v0.18.1–v0.19.0 said `skipHiddenFolders — missing: no unique match` and v0.19.1
+  `no goto after the folder add`), Diagnostics shows `skipHiddenFolders` ✓, and with a `.stversions` folder of old
+  book copies present, Rebuild library lists each book once.
+- v0.19.3: a book whose audio stops before its text (its last chapter half narrated): with the whole audio transcribed,
+  the unread end shows *Not in the audiobook*; a fully narrated book shows nothing at its end.
 - Library manager (no rebuild): add a book folder, Full scan there, back to eppy: the book is listed and stays
   listed after playing and pausing another book (the old list no longer overwrites it).
 
@@ -175,6 +182,24 @@ On the phone, with a book that has a paired EPUB and a transcript:
    passage; Play continues. Starting playback from the mini player hides the Play bar.
 9. Same in full screen. On the home screen: the notice with Read, which opens the passage.
 10. Seek over a skipped passage: no bar, no notice.
+
+## Device checklist: pause at skipped passages (v0.19.0, not yet on a device)
+
+Verified without a device: `SkipPauseTest` (switch off or a passage under the minimum only offers; otherwise pauses)
+and `SkipWatcherTest`.
+
+On the phone, with a book that has a paired EPUB, a transcript and skipped passages:
+1. Read tab ⋮ → Pause at skipped passages shows Off; choose Every skipped passage. On Android 13+ it asks for
+   notifications once. The ⋮ item now says "On · every passage".
+2. Read tab open: at a crossing playback pauses, the text jumps to the passage, the bar says "Paused at a skipped
+   passage · N words" with Play. Play resumes where the narration carries on.
+3. Full screen: the same. Home screen: playback pauses and a bar with Read stays until tapped; Read opens the passage
+   with the Play bar.
+4. eppy in the background (another app in front): playback pauses, the notification sounds and vibrates. Play resumes
+   and the notification goes. Again, then Read: eppy opens on the Read tab at the passage.
+5. Screen off, phone locked: the same pause and notification.
+6. Swipe eppy away from recents and start playback from the notification or a headset: crossings still pause.
+7. Minimum 50: a passage under 50 words only gets the 8-second offer. Off: everything as in v0.18.
 
 ## Device checklist: transcripts made on the PC (v0.12.0, not yet on a device)
 

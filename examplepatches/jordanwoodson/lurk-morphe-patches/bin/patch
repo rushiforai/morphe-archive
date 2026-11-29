@@ -46,6 +46,7 @@ else
 fi
 
 mkdir -p "$WORK/out" "$WORK/tmp" "$MORPHE_DATA_DIR"
+low_space_note 2000 "patching copies the input, unpacks it and writes an APK of up to 300 MB"
 # Morphe extracts APKM components beside its input even with -t. Isolate both
 # that extraction and its explicit temporary files, including overlapping runs.
 run="$(mktemp -d "$WORK/tmp/patch.XXXXXXXX")"

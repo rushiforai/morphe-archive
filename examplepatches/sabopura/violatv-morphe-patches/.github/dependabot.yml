@@ -1,0 +1,9 @@
+# Pull requests that update the GitHub Actions the workflows use, once a month.
+# Gradle dependencies (Morphe's build tools above all) are updated by hand, after checking the new version.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    labels: []

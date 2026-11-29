@@ -327,6 +327,18 @@ home_header_font_help	Chỉ chữ trên tiêu đề dùng phông này. Phần c�
 home_header_font_saved	Đã lưu phông chữ.
 home_header_font_removed	Đã xóa phông chữ.
 home_header_font_remove_failed	Không thể xóa phông chữ.
+emoji_font	Phông biểu tượng cảm xúc của riêng bạn
+emoji_font_none	Biểu tượng cảm xúc đang dùng bộ của điện thoại. Chọn phông biểu tượng cảm xúc .ttf tối đa %1$d MB để dùng phông của bạn.
+emoji_font_using	Biểu tượng cảm xúc đang dùng %1$s.
+emoji_font_missing	Bản sao %1$s của HushMessenger đã mất, nên biểu tượng cảm xúc dùng bộ của điện thoại. Hãy chọn lại tệp.
+emoji_font_choose	Chọn phông biểu tượng cảm xúc
+emoji_font_remove	Xóa phông biểu tượng cảm xúc
+emoji_font_help	Hoạt động khi 'Sử dụng biểu tượng cảm xúc hệ thống' đang bật. Messenger dùng phông này sau khi khởi động lại. 'Lưu cài đặt vào tệp' không lưu phông này, nên hãy chọn lại sau khi khôi phục.
+emoji_font_saved	Đã lưu phông biểu tượng cảm xúc.
+emoji_font_removed	Đã xóa phông biểu tượng cảm xúc.
+emoji_font_remove_failed	Không thể xóa phông biểu tượng cảm xúc.
+emoji_font_no_emoji	Phông này không có biểu tượng cảm xúc.
+emoji_font_too_large	Tệp vượt quá %1$d MB. Biểu tượng cảm xúc không đổi.
 tab_icons_help	Mỗi tab nhận một biểu tượng nét đơn giản theo màu Messenger đang dùng. Chọn một ảnh cho tab bất kỳ để đặt ảnh của bạn vào đó. Ảnh vuông có nền trong suốt trông đẹp nhất. Ảnh có thể nặng tối đa %1$d MB.
 tab_icons_choose	Chọn
 tab_icons_remove	Bỏ
@@ -475,6 +487,11 @@ pause_help	'Tạm dừng mọi thay đổi' sẽ tạm thời vô hiệu hóa t�
 account_help	Cài đặt của bạn sẽ được áp dụng cho tất cả tài khoản Messenger trong phiên bản đã cài đặt này.
 missing	Không tìm thấy điều khiển?
 missing_help	Vui lòng chọn tính năng vá đó trong Morphe Manager và vá lại Messenger. Chỉ cập nhật nguồn vá sẽ không thêm điều khiển mới.
+# context: app_lock, the App tab row that opens Messenger's own App lock page. App lock is Messenger's name for that page and for its row under Privacy and safety, so use Messenger's words for both.
+app_lock	Khóa ứng dụng
+app_lock_help	Mở trang Khóa ứng dụng của chính Messenger để bạn có thể bật hoặc tắt khóa, ngay cả khi Quyền riêng tư và an toàn không hiển thị trang này.
+app_lock_unavailable	Không tìm thấy trang Khóa ứng dụng của Messenger trong bản này. Hãy xem trong Quyền riêng tư và an toàn ở phần cài đặt của Messenger.
+app_lock_failed	Không mở được Khóa ứng dụng
 log_out	Đăng xuất
 log_out_help	Đăng xuất tài khoản này trên điện thoại này, cách thức giống với tính năng 'Đăng xuất' của chính Messenger.
 log_out_unavailable	Không tìm thấy tính năng 'Đăng xuất' của Messenger trong phiên bản này, vui lòng sử dụng tính năng đăng xuất trong menu của Messenger.
@@ -588,6 +605,8 @@ tab_settings_show_pending_on	Tab cài đặt hiện ra sau khi khởi động l�
 tab_settings_show_pending_off	Tab cài đặt biến mất sau khi khởi động lại Messenger
 tab_instants_show_pending_on	Tab Instants hiện ra sau khi khởi động lại Messenger
 tab_instants_show_pending_off	Tab Instants biến mất sau khi khởi động lại Messenger
+tab_menu_show_pending_on	Tab 'Menu' hiện ra sau khi khởi động lại Messenger
+tab_menu_show_pending_off	Tab 'Menu' biến mất sau khi khởi động lại Messenger
 tab_notifications_pending_on	Ẩn tab 'Thông báo' sau khi khởi động lại Messenger
 tab_notifications_pending_off	Hiển thị lại tab 'Thông báo' sau khi khởi động lại Messenger
 tab_stories_pending_on	Ẩn tab 'Tin' sau khi khởi động lại Messenger
@@ -729,6 +748,14 @@ auto_reply_remove	Xóa
 auto_reply_add	Thêm phản hồi
 auto_reply_save	Lưu
 auto_reply_groups	Cũng phản hồi phòng chat nhóm
+auto_reply_wait_title	Mỗi phòng chat nhận phản hồi bao lâu một lần
+auto_reply_wait_0	Mọi tin nhắn
+auto_reply_wait_1	Mỗi phút một lần
+auto_reply_wait_5	5 phút một lần
+auto_reply_wait_15	15 phút một lần
+auto_reply_wait_60	Mỗi giờ một lần
+auto_reply_wait_picked	Phản hồi tự động: %1$s
+auto_reply_wait_help	Mỗi phản hồi kết thúc bằng một dấu vô hình, nên tin nhắn mang dấu đó đến từ một phản hồi tự động khác và không bao giờ được trả lời. Tin nhắn đến trong vòng 2 giây sau một phản hồi, hoặc lặp lại tin nhắn vừa được trả lời trong phòng chat đó, cũng không được trả lời. Mỗi phòng chat nhận tối đa 5 phản hồi mỗi phút, nên hai điện thoại không thể trả lời nhau mãi.
 auto_reply_full	Đã đạt giới hạn phản hồi có thể lưu (%s phản hồi)
 auto_reply_saved	Đã lưu phản hồi: %s
 auto_reply_saved_none	Chưa lưu phản hồi nào nên sẽ không trả lời
@@ -882,6 +909,9 @@ profile_menu_items.description	Ẩn các mục bạn chọn khỏi menu hiện r
 # context: remove_contact, the Chat menu switch that adds Remove contact to the menu you get by holding a person who isn't a friend
 remove_contact.title	Hiện mục Xóa liên hệ
 remove_contact.description	Thêm lại mục Xóa liên hệ vào menu hiện ra khi bạn nhấn giữ một người trong tab 'Liên hệ', danh bạ hoặc tìm kiếm, với những người không phải bạn bè của bạn. Mục này xóa họ khỏi danh bạ Messenger của bạn mà không chặn họ.
+# context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
+hide_customize.title	Ẩn nút Tùy chỉnh
+hide_customize.description	Bỏ nút Tùy chỉnh khỏi trang chi tiết mở ra khi bạn chạm vào tên đoạn chat, ở cả nhóm chat lẫn đoạn chat với một người.
 facebook.title	Ẩn phím tắt Facebook
 facebook.description	Ẩn nút Facebook, phím tắt trang cá nhân và chia sẻ, cũng như phần 'Các sản phẩm khác của Meta' và 'Đăng ký' trong tab 'Menu'. Phù hợp với người dùng chỉ sử dụng Messenger.
 meta_ai.title	Ẩn Meta AI
@@ -900,6 +930,8 @@ tab_settings_show.title	Hiện tab cài đặt
 tab_settings_show.description	Đưa tab cài đặt của Messenger vào cuối thanh điều hướng dưới cùng, kèm ảnh của bạn, để cài đặt tài khoản chỉ cách một lần nhấn. Khởi động lại Messenger để thấy tab.
 tab_instants_show.title	Hiện tab Instants
 tab_instants_show.description	Đưa Instants vào giữa thanh điều hướng dưới cùng, đúng chỗ Messenger đặt nó trên một số tài khoản. Bật thêm 'Ẩn nút Instants' để bỏ nút + khỏi 'Đoạn chat'. Khởi động lại Messenger để thấy tab.
+tab_menu_show.title	Hiện tab 'Menu'
+tab_menu_show.description	Đưa tab 'Menu' của chính Messenger vào thanh điều hướng dưới cùng trên những tài khoản nhận menu bên thay cho tab này. Khởi động lại Messenger để thấy tab.
 tab_badges.title	Ẩn huy hiệu tab
 tab_badges.description	Ẩn các chấm đỏ và số trên các tab dưới cùng và nút Facebook ở trên cùng. Bật tùy chọn 'Giữ lại' tương ứng để giữ lại các huy hiệu cần thiết. Có hiệu lực sau khi khởi động lại Messenger.
 hide_tab_labels.title	Ẩn nhãn các tab
@@ -940,6 +972,9 @@ business_suggestions.title	Ẩn gợi ý nhập liệu của doanh nghiệp
 business_suggestions.description	Ẩn các gợi ý của doanh nghiệp bật lên khi nhập văn bản.
 event_prompts.title	Ẩn nhắc nhở sự kiện
 event_prompts.description	Ẩn lời nhắc quảng cáo sự kiện trong phòng chat.
+# context: hide_add_friend, the Conversations switch that hides the Add friend button Messenger puts in the top bar of a chat with someone who isn't a friend. Use Messenger's own label for that button.
+hide_add_friend.title	Ẩn nút Thêm bạn bè
+hide_add_friend.description	Bỏ nút Thêm bạn bè khỏi thanh trên cùng của đoạn chat với người không phải bạn bè của bạn. Bạn vẫn có thể thêm họ từ trang chi tiết của đoạn chat.
 typing.title	Ẩn trạng thái 'Đang nhập…'
 typing.description	Ngăn Messenger hiển thị trạng thái đang nhập của bạn cho người khác, áp dụng cả cho các phòng chat mã hóa đầu cuối.
 use_system_emoji.title	Sử dụng biểu tượng cảm xúc hệ thống
@@ -949,7 +984,7 @@ disappearing_swipe.description	Khi vuốt lên ở cuối phòng chat, tính nă
 message_actions.title	Tùy chỉnh thao tác tin nhắn
 message_actions.description	Chọn thứ tự các thao tác hiện ra khi bạn nhấn giữ một tin nhắn và ẩn những thao tác bạn không dùng, riêng cho tin nhắn bạn gửi và tin nhắn bạn nhận. Các thao tác đầu tiên hiện ở hàng dưới tin nhắn, phần còn lại nằm trong Xem thêm. Nhấn giữ một tin nhắn một lần để các thao tác của nó hiện bên dưới.
 auto_reply.title	Phản hồi tự động
-auto_reply.description	Khi tin nhắn chứa từ khóa do bạn chỉ định, hãy gửi phản hồi được thiết lập bên dưới; nếu để trống từ khóa, hãy phản hồi tất cả tin nhắn. Phản hồi được gửi qua tính năng trả lời thông báo của chính Messenger, áp dụng cả cho phòng chat mã hóa, tối đa phản hồi năm phút một lần cho mỗi phòng chat. Mặc định chỉ phản hồi phòng chat 1-1 trừ khi bạn cho phép nhóm. Các phòng chat bật tin nhắn tạm thời không thể sử dụng tính năng trả lời thông báo của Messenger, vì vậy sẽ không tự động phản hồi.
+auto_reply.description	Khi tin nhắn chứa từ khóa do bạn chỉ định, hãy gửi phản hồi được thiết lập bên dưới; nếu để trống từ khóa, hãy phản hồi tất cả tin nhắn. Phản hồi được gửi qua tính năng trả lời thông báo của chính Messenger, áp dụng cả cho phòng chat mã hóa, phản hồi năm phút một lần cho mỗi phòng chat, trừ khi bạn chọn khoảng chờ khác bên dưới. Mặc định chỉ phản hồi phòng chat 1-1 trừ khi bạn cho phép nhóm. Các phòng chat bật tin nhắn tạm thời không thể sử dụng tính năng trả lời thông báo của Messenger, vì vậy sẽ không tự động phản hồi.
 text_style.title	Văn bản in đậm và in nghiêng
 text_style.description	Chọn văn bản bạn đã nhập, sau đó chọn 'Đậm' hoặc 'Nghiêng' trong menu bật lên (có thể ẩn trong menu ba chấm). Chọn lại để hoàn tác. 'Đậm' chuyển đổi các chữ cái từ A đến Z (bao gồm cả chữ cái có dấu) và chữ số; 'Nghiêng' chỉ chuyển đổi các chữ cái, các hệ thống văn bản khác giữ nguyên. Đây là các ký tự Unicode đặc biệt nên điện thoại nào cũng hiển thị được, nhưng trình đọc màn hình có thể đọc chúng theo cách không tự nhiên.
 quiet_calls.title	Tắt tiếng cuộc gọi đến

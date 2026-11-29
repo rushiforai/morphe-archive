@@ -28,9 +28,12 @@ import org.json.JSONObject;
  * it, so it goes out the same way as a reply typed into the notification shade, encrypted chats included. A message
  * that never raised a notification (its chat was open, say) gets no answer, and one whose notification is slow to
  * arrive is looked at again on a short beat until it does, so the reply goes out as soon as it can. Each chat gets at
- * most one automatic reply
- * every five minutes, and a message that repeats one of your own replies is never answered, so two phones running
- * auto replies can't keep answering each other.
+ * most one automatic reply every five minutes unless another wait is picked, Every message included (#182).
+ *
+ * Whatever the wait, two phones running auto replies (or a bot) can't keep answering each other: every automatic reply
+ * ends in an invisible mark and a message carrying one is never answered, nor is one that repeats one of your replies,
+ * repeats the last message answered in its chat word for word, or comes within two seconds of the last thing sent
+ * there. One chat also gets at most five answers a minute.
  */
 public final class AutoReply {
     private AutoReply() {}
@@ -48,7 +51,121 @@ public final class AutoReply {
     static final long RECHECK_MS = 250;
     /** How long a message waits for its notification before it's dropped. */
     static final long GIVE_UP_MS = 4_500;
+    /** The wait between answers in one chat when none is picked. */
     static final long COOLDOWN_MS = 5L * 60 * 1000;
+    /** The picked wait, in minutes as text. "0" is Every message. */
+    static final String WAIT = "auto_reply_wait";
+    /** The waits the settings row offers, in minutes. */
+    static final String[] WAITS = {"0", "1", "5", "15", "60"};
+    static final String DEFAULT_WAIT = "5";
+    /**
+     * A message that comes this close to the last thing sent into its chat, before or after it, is never answered. A
+     * bot or another phone's auto reply answering ours lands inside it, so Every message can't start a loop.
+     */
+    static final long FLOOR_MS = 2_000;
+    /** However short the wait, one chat gets at most this many answers in [BURST_MS]. */
+    static final int MAX_BURST = 5;
+    static final long BURST_MS = 60_000;
+    /**
+     * A message word for word the same as the last one answered in its chat, within this long or twice the wait, is
+     * taken for an auto reply repeating itself.
+     */
+    static final long REPEAT_MS = 10L * 60 * 1000;
+    /** How long a chat's sends are remembered: past the longest repeat window, twice an hour's wait. */
+    private static final long KEEP_MS = 2L * 60 * 60 * 1000;
+    /**
+     * Invisible (U+2063) and put at the end of every automatic reply. A message carrying it came from another phone's
+     * auto reply, so it's never answered.
+     */
+    static final char MARK = (char) 0x2063;
+
+    /** The picked wait, one of [WAITS]. A wait this build doesn't offer, or none, reads as five minutes. */
+    static String waitPicked(SharedPreferences prefs) {
+        Object saved;
+        try {
+            saved = prefs == null ? null : prefs.getString(WAIT, null);
+        } catch (ClassCastException damaged) {
+            saved = null;
+        }
+        for (String wait : WAITS) if (wait.equals(saved)) return wait;
+        return DEFAULT_WAIT;
+    }
+
+    /** How long a chat waits after an answer before it gets another, 0 for Every message. */
+    static long waitMs(SharedPreferences prefs) {
+        return Long.parseLong(waitPicked(prefs)) * 60_000L;
+    }
+
+    /** What Hush last sent into one chat. Guarded by [CHATS]. */
+    private static final class Chat {
+        long sent = Long.MIN_VALUE;
+        /** When this chat's recent answers went out, oldest first. A picture isn't an answer. */
+        final java.util.ArrayDeque<Long> answers = new java.util.ArrayDeque<>();
+        /** The last message answered here, as [said] reads it, and when it came in. */
+        String answered;
+        long answeredAt;
+    }
+
+    private static final java.util.HashMap<String, Chat> CHATS = new java.util.HashMap<>();
+
+    /** Records something Hush sent into [thread] at [at]: an answer, or its picture when [answer] is false. */
+    static void noteSent(String thread, long at, boolean answer) {
+        synchronized (CHATS) {
+            CHATS.values().removeIf(chat -> at - chat.sent > KEEP_MS || chat.sent > at);
+            Chat chat = CHATS.get(thread);
+            if (chat == null) CHATS.put(thread, chat = new Chat());
+            chat.sent = Math.max(chat.sent, at);
+            if (answer) {
+                chat.answers.add(at);
+                while (chat.answers.size() > MAX_BURST) chat.answers.removeFirst();
+            }
+        }
+    }
+
+    /** Keeps [text], which came in at [arrived], as the last message answered in [thread]. */
+    private static void noteAnswered(String thread, String text, long arrived) {
+        synchronized (CHATS) {
+            Chat chat = CHATS.get(thread);
+            if (chat == null) return;
+            chat.answered = said(text);
+            chat.answeredAt = arrived;
+        }
+    }
+
+    /** A message as the repeat check compares it. */
+    private static String said(String text) {
+        return text.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** Whether [text] carries the mark every automatic reply ends in. */
+    static boolean marked(String text) {
+        return text.indexOf(MARK) >= 0;
+    }
+
+    /**
+     * Why [text] in [thread], come in at [arrived], gets no answer at [now] whatever the wait, or null when it may get
+     * one. Each reason is logged, so a report's logcat shows why a message went unanswered.
+     */
+    private static String heldBack(String thread, String text, long arrived, long now, long wait) {
+        String why = null;
+        if (marked(text)) why = "that came from another auto reply";
+        else synchronized (CHATS) {
+            Chat chat = CHATS.get(thread);
+            if (chat != null) {
+                while (!chat.answers.isEmpty() && (now - chat.answers.peekFirst() >= BURST_MS || chat.answers.peekFirst() > now))
+                    chat.answers.removeFirst();
+                if (chat.sent != Long.MIN_VALUE && Math.abs(arrived - chat.sent) < FLOOR_MS)
+                    why = "that came within 2 seconds of the last answer in its chat";
+                else if (chat.answered != null && chat.answered.equals(said(text)) && arrived >= chat.answeredAt
+                    && arrived - chat.answeredAt < Math.max(REPEAT_MS, 2 * wait))
+                    why = "that repeats the last one answered in its chat word for word";
+                else if (chat.answers.size() >= MAX_BURST) why = "because its chat already got 5 answers this minute";
+            }
+        }
+        if (why != null) android.util.Log.i("HushMessenger", "auto_reply: skipped a message " + why);
+        return why;
+    }
+
     /** A reply's picture follows its text after this long, so the text shows first in the chat. */
     static final long PICTURE_DELAY_MS = 2_000;
     static final int MAX_RULES = 20;
@@ -157,6 +274,11 @@ public final class AutoReply {
             }
             if (prefs == null || !Settings.wouldUse(KEY)) return;
             if (!oneToOne(thread) && !prefs.getBoolean(GROUPS, false)) return;
+            // Read before the clip, which can cut the mark off a long message's end.
+            if (marked(text)) {
+                android.util.Log.i("HushMessenger", "auto_reply: skipped a message that came from another auto reply");
+                return;
+            }
             long now = clock.getAsLong();
             String kept = MessageLog.clip(text, MAX_TEXT_CHARS);
             // Seen before the reply check, so the second copy of a message nothing answered can't get an answer from a
@@ -170,7 +292,7 @@ public final class AutoReply {
             long generation = GENERATION.get();
             try {
                 long deadline = now + GIVE_UP_MS;
-                scheduler.schedule(() -> run(kept, thread, id, generation, deadline), FIRST_MS);
+                scheduler.schedule(() -> run(kept, thread, id, now, generation, deadline), FIRST_MS);
             } catch (RuntimeException rejected) {
                 PENDING.decrementAndGet();
                 Settings.hookFailedPrivately(KEY, "Can't queue the auto reply", rejected);
@@ -181,27 +303,29 @@ public final class AutoReply {
     }
 
     /**
-     * The cheap half of [attempt], checked before a message takes a place in the queue: not cooling down, and a reply
-     * that matches. A burst of messages that fail here can't crowd out one that passes. The queued run checks all of it
-     * again.
+     * The cheap half of [attempt], checked before a message takes a place in the queue: not waiting out the picked
+     * wait, not held back by the loop guard, and a reply that matches. A burst of messages that fail here can't crowd
+     * out one that passes. The queued run checks all of it again.
      */
     private static boolean answerable(SharedPreferences prefs, String text, String thread, long now) {
+        long wait = waitMs(prefs);
         Long last = lastReply.get(thread);
-        if (last != null && now - last < COOLDOWN_MS && last <= now) return false;
+        if (last != null && now - last < wait && last <= now) return false;
         List<Rule> rules = rules(prefs);
-        return !echoesAReply(rules, text) && match(rules, text) != null;
+        if (echoesAReply(rules, text) || match(rules, text) == null) return false;
+        return heldBack(thread, text, now, now, wait) == null;
     }
 
     /**
-     * One queued message, looked at again every [RECHECK_MS] until its notification is up or [deadline] passes.
-     * Dropped when anything changed since it was queued, and its slot is freed once it's done.
+     * One queued message, which came in at [arrived], looked at again every [RECHECK_MS] until its notification is up
+     * or [deadline] passes. Dropped when anything changed since it was queued, and its slot is freed once it's done.
      */
-    private static void run(String text, String thread, String id, long generation, long deadline) {
+    private static void run(String text, String thread, String id, long arrived, long generation, long deadline) {
         boolean waiting = false;
         try {
             if (generation != GENERATION.get()) return;
-            if (attempt(text, thread, id, generation) == Outcome.NO_NOTIFICATION && clock.getAsLong() < deadline) {
-                scheduler.schedule(() -> run(text, thread, id, generation, deadline), RECHECK_MS);
+            if (attempt(text, thread, id, arrived, generation) == Outcome.NO_NOTIFICATION && clock.getAsLong() < deadline) {
+                scheduler.schedule(() -> run(text, thread, id, arrived, generation, deadline), RECHECK_MS);
                 waiting = true;
             }
         } catch (RuntimeException rejected) {
@@ -236,10 +360,13 @@ public final class AutoReply {
         return PENDING.get();
     }
 
-    /** Forgets queued ids, cooldowns and waiting counts. Tests start each case from a clean queue with it. */
+    /** Forgets queued ids, waits, the loop guard's sends and waiting counts. Tests start each case from a clean queue with it. */
     static void forgetQueued() {
         synchronized (SEEN) {
             SEEN.clear();
+        }
+        synchronized (CHATS) {
+            CHATS.clear();
         }
         lastReply.clear();
         PENDING.set(0);
@@ -248,12 +375,12 @@ public final class AutoReply {
 
     enum Outcome { SENT, SKIPPED, NO_NOTIFICATION }
 
-    /** Matches, checks the cooldown and sends. Returns whether a reply went out. Tests call it directly. */
+    /** Matches, checks the wait and the loop guard, and sends. Returns whether a reply went out. Tests call it directly. */
     static boolean answer(String text, String thread, String id) {
-        return attempt(text, thread, id, GENERATION.get()) == Outcome.SENT;
+        return attempt(text, thread, id, clock.getAsLong(), GENERATION.get()) == Outcome.SENT;
     }
 
-    private static Outcome attempt(String text, String thread, String id, long generation) {
+    private static Outcome attempt(String text, String thread, String id, long arrived, long generation) {
         try {
             SharedPreferences prefs = Settings.preferences;
             Context context = Settings.appContext;
@@ -264,9 +391,12 @@ public final class AutoReply {
             Rule rule = match(rules, text);
             if (rule == null) return Outcome.SKIPPED;
             long now = clock.getAsLong();
-            // A time from the future can't be a cooldown, so it doesn't hold the chat back.
-            lastReply.values().removeIf(at -> now - at >= COOLDOWN_MS || at > now);
+            long wait = waitMs(prefs);
+            // A time from the future can't be a wait, so it doesn't hold the chat back.
+            lastReply.values().removeIf(at -> now - at >= wait || at > now);
             if (lastReply.containsKey(thread)) return Outcome.SKIPPED;
+            // Before the notification is looked for, so a held back message isn't looked at again on every beat.
+            if (heldBack(thread, text, arrived, now, wait) != null) return Outcome.SKIPPED;
             StatusBarNotification shown = ChatNotifications.find(context, thread);
             if (shown == null) return Outcome.NO_NOTIFICATION;
             // A change while the rules were being read (an edited reply, the switch, Pause) drops this message too.
@@ -277,7 +407,7 @@ public final class AutoReply {
             MessageLog.noteNames(thread, id, text, shown.getNotification());
             boolean sent;
             try {
-                sent = ChatNotifications.reply(context, shown.getNotification(), rule.reply);
+                sent = ChatNotifications.reply(context, shown.getNotification(), rule.reply + MARK);
             } catch (PendingIntent.CanceledException replaced) {
                 // Nothing went out: Messenger canceled the token, usually by replacing the notification. Only this
                 // attempt's own reservation is released, and the one retry can answer through the new notification.
@@ -290,6 +420,10 @@ public final class AutoReply {
                 android.util.Log.w("HushMessenger", "auto_reply: the chat's notification has no Reply action");
                 return Outcome.SKIPPED;
             }
+            // Only a reply that went out counts for the loop guard. The single worker runs queued messages one at a
+            // time, so the next one sees this send.
+            noteSent(thread, now, true);
+            noteAnswered(thread, text, arrived);
             Settings.enabled(KEY);
             if (rule.picture != null) queuePicture(context, thread, rule.picture, generation);
             return Outcome.SENT;
@@ -315,6 +449,7 @@ public final class AutoReply {
             if (!wanted.getAsBoolean()) return;
             String why = AutoReplyPicture.send(context, thread, picture, wanted);
             if (why != null) android.util.Log.w("HushMessenger", "auto_reply: sent the text without the picture, " + why);
+            else noteSent(thread, clock.getAsLong(), false);
         } catch (Throwable failure) {
             Settings.hookFailedPrivately(KEY, "Can't send the auto reply picture", failure);
         }

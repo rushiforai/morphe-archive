@@ -102,8 +102,8 @@ final class DownloadsCategory {
                         L10n.t("Adds View profile picture to the menu on someone's profile. Opens their picture full "
                                 + "screen at the largest size Instagram has, with pinch zoom and a Save button.")));
                 downloads.addPreference(toggle(context, Settings.COPY_PROFILE_TEXT, L10n.t("Copy username and bio"),
-                        L10n.t("Adds Copy username and Copy bio to the menu on someone's profile. Each copies the "
-                                + "text exactly as the account has it.")));
+                        L10n.t("Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. "
+                                + "Each copies the text exactly as the account has it.")));
                 downloads.addPreference(toggle(context, Settings.PROFILE_EXTRAS_BUTTON, L10n.t("Profile extras button"),
                         L10n.t("Puts a button next to the three dots on profiles that opens HushGram's profile actions. "
                                 + "Needs Save profile picture, View profile picture or Copy username and bio on. "
@@ -137,10 +137,10 @@ final class DownloadsCategory {
                             + "then converts only VP9.")));
             if (build.contains(PatchFamily.VP9_VIDEO)) {
                 downloads.addPreference(toggle(context, Settings.ASK_FOR_VP9, L10n.t("Ask for VP9 instead of AV1"),
-                        L10n.t("Tells Instagram your phone has no AV1 decoder, which takes a restart. A post or reel "
-                                + "that still comes as AV1 is saved as VP9 from Instagram's website when it offers "
-                                + "one. Stories can still be AV1, and Convert to keep the full size turns those into "
-                                + "H.264.")));
+                        L10n.t("Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or "
+                                + "reel is saved from Instagram's website when that copy is VP9 where the app has AV1, "
+                                + "or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert "
+                                + "to keep the full size turns those into H.264.")));
             }
             downloads.addPreference(toggle(context, Settings.DOWNLOAD_NO_HDR, L10n.t("Never save HDR video"),
                     L10n.t("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram "

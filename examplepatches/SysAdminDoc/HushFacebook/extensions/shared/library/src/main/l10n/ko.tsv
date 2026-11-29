@@ -2748,6 +2748,8 @@ Couldn't open Block for this person.	이 사람의 차단을 열지 못했어요
 this person	이 사람
 Most viewed on profile Reels	프로필 릴스 조회수 많은 순
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	프로필의 릴스 탭에서 최신 릴스 대신 조회수가 가장 많은 릴스를 먼저 보여 줘요. 끄면 Facebook의 순서를 유지해요. 탭에 불러온 릴스만 정렬되며, 조회수가 없는 릴스는 맨 뒤에 남아요.
+Sort buttons on profile Reels	프로필 릴스 정렬 버튼
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	프로필의 릴스 탭 위에 Facebook 자체의 최신순, 인기순, 오래된순 버튼이 생겨서 그 자리에서 순서를 바꿀 수 있어요. 불러온 릴스만이 아니라 프로필의 모든 릴스를 Facebook이 정렬해요.
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	이 빌드에 없어서 다크 모드가 Facebook의 짙은 회색으로 유지돼요. Morphe Manager에서 기본으로 선택되지 않아요. Manager에서 전문가 모드(Expert mode)를 켜고 %1$s 패치를 선택한 다음 다시 패치하세요.
 Cast button on reels	릴스 캐스트 버튼
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	릴스의 다운로드 아래에 캐스트 버튼을 추가해요. Web Video Caster 같은 캐스팅 앱으로 릴스를 넘겨 TV로 보내요.
@@ -2853,7 +2855,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	답장 바 숨기기
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	다른 사람 스토리 하단의 리포스트 버튼, "메시지 보내기" 입력란, 빠른 감정 표현이 있는 바를 없애요. 다음에 여는 스토리부터 적용돼요.
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	다른 사람 스토리 하단의 리포스트 버튼, "메시지 보내기" 입력란, 빠른 감정 표현이 있는 바를 없애요. 위로 밀어도 답장 창이 열리지 않아요. 다음에 여는 스토리부터 적용돼요.
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	다음 스토리 카드 숨기기
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	첫 번째 스토리 위에서 카운트다운하는 "다음" 카드 없이 다음 스토리를 바로 시작해요. 다음에 스토리를 열 때 적용돼요.
@@ -3288,3 +3290,42 @@ The icon Morphe drew when you patched. Another pick shows once you leave Faceboo
 Pick the app icon	앱 아이콘 선택
 Hide stories from people	사람들의 스토리 숨기기
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	스토리 영역에 사람들의 스토리를 빼고 팔로우하는 페이지의 스토리만 표시해요. 내 스토리는 그대로 남아요. Facebook이 다음에 스토리 영역을 불러올 때 적용돼요.
+Times on the story seek bar	스토리 탐색 막대에 시간 표시
+With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.	"스토리 탐색 막대"가 켜져 있으면 지금까지의 시간과 스토리 길이가 막대 오른쪽 끝에 0:03 / 0:15처럼 표시돼요.
+Hide posts older than	일정 기간보다 오래된 게시물 숨기기
+12 hours	12시간
+1 week	1주
+Posts stay however old they are.	오래된 정도와 관계없이 게시물이 그대로 남아요.
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	게시된 시각을 기준으로 %1$s보다 오래된 게시물을 숨겨요. 광고는 그대로 남아요.
+The feed won't hide posts for how old they are.	피드에서 오래된 정도에 따라 게시물을 숨기지 않아요.
+The feed will hide posts older than %1$s.	피드에서 %1$s보다 오래된 게시물을 숨겨요.
+Open the full post menu	게시물 메뉴 전체 열기
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	게시물의 점 3개 메뉴가 처음 탭할 때부터 모든 항목을 보여 줘요. 나머지를 보려고 한 단계 더 거치지 않아도 돼요.
+Ask before adding or following from a profile	프로필에서 친구 추가나 팔로우 전에 확인
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	프로필이나 페이지 위쪽의 친구 추가, 팔로우, 좋아요를 탭하면 먼저 확인하고, 계속을 눌러야만 진행해요.
+Send a friend request?	친구 요청을 보낼까요?
+Like or unlike this Page?	이 페이지에 좋아요를 누르거나 취소할까요?
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	내 프로필 메뉴에서 Meta Verified 숨기기
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	내 프로필의 점 세 개 메뉴에서 Meta Verified 제안인 '프로필 인증 표시하기'를 없애요.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	내 프로필 메뉴에서 프로페셔널 모드 숨기기
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	내 프로필의 점 세 개 메뉴에서 '프로페셔널 모드 켜기'를 없애요. '프로페셔널 모드 끄기'는 그대로 남아요.
+Search inside profiles and Pages	프로필과 페이지 안에서 검색
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	프로필이나 페이지 위쪽의 검색 버튼이 그 프로필이나 페이지 안에서만 검색해서, 스크롤하지 않고도 예전 게시물을 찾을 수 있어요.
+Plain emoji in comments	댓글에 일반 이모티콘 사용
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	댓글 입력란의 스티커 버튼이 Facebook 스티커 대신 일반 이모티콘을 열어요. 누르면 이모티콘이 댓글에 입력되고, 보내기를 누르기 전에는 아무것도 전송되지 않아요.
+Hide stickers in comments	댓글의 스티커 숨기기
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	댓글 입력란에서 스티커와 아바타 버튼이 사라지고, GIF 버튼이 여는 패널에도 스티커가 없어서 실수로 눌러도 스티커가 게시되지 않아요. 댓글에 일반 이모티콘 사용을 켜면 스티커 버튼은 남아서 이모티콘을 열어요.
+Facebook was closed. Import the file again.	Facebook이 닫혔어요. 파일을 다시 가져오세요.
+Hide suggested groups in Discover	둘러보기의 추천 그룹 숨기기
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	그룹 탭의 둘러보기 페이지를 비워 두어 추천 그룹을 실수로 누를 일이 없어요.
+No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	이 탭과 메뉴 맨 위 이름 옆 화살표에 점이나 숫자가 표시되지 않아요. 메뉴를 열면 새 소식은 그대로 보여요.
+Hide Message on profiles	프로필에서 메시지 숨기기
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	프로필과 페이지 상단에서 메시지 버튼을 없애요. 메시지 보내기도 포함돼요. 다음에 프로필을 열 때부터 적용돼요.
+Hide Add friend on profiles	프로필에서 친구 추가 숨기기
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	친구 요청을 보낼 수 있는 사람의 프로필 상단에서 친구 추가를 없애요. 친구, 요청됨, 응답하기는 그대로 있어요. 다음에 프로필을 열 때부터 적용돼요.
+Hide Follow on profiles and Pages	프로필과 페이지에서 팔로우 숨기기
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	프로필과 페이지 상단에서 팔로우 버튼을 없애요. 팔로잉도 포함돼요. 페이지의 좋아요는 그대로 있어요. 다음에 프로필을 열 때부터 적용돼요.

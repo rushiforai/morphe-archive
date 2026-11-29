@@ -1,4 +1,5 @@
 # M3-Redesign
+_this is built completely by AI, no human has ever typed or read any line of code_
 
 A standalone **Material 3 Expressive** navigation bar and miniplayer redesign add-on patch for **YouTube Music**, built for the [Morphe](https://github.com/MorpheApp/morphe-patches) patcher ecosystem.
 

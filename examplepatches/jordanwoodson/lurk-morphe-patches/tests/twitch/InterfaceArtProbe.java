@@ -12,7 +12,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Version-pinned integration test: real Twitch enum/constructors and production helper on ART. */
+/**
+ * Integration test on ART: Twitch's real enum, state constructors and button builders with the production helper.
+ * The classes the patches matched come from the patched APK's locators. The ones no patch names are found by what
+ * they are: a NoDiscount object by its type and text, Twitch's merged button builders by the case that builds
+ * buttons from the located state, the profile tab enum by its constants.
+ * CLASSPATH=probe.jar:app.apk app_process / InterfaceArtProbe patched|stock <patched.apk>
+ * With "stock", app.apk is the unpatched app (the negative control) and the patched APK only gives the names.
+ */
 public final class InterfaceArtProbe {
     private static final Map<String, Boolean> switches = new HashMap<>();
     private static void check(boolean value, String message) {
@@ -38,21 +45,98 @@ public final class InterfaceArtProbe {
         for (Object value : values) names.add(((Enum<?>) value).name());
         return names;
     }
-    private static boolean flag(Object state, String field) throws Exception {
-        Field member = state.getClass().getDeclaredField(field);
-        member.setAccessible(true);
-        return member.getBoolean(state);
-    }
-    private static Object state(String name, boolean stockFlag) throws Exception {
-        Constructor<?> constructor = Class.forName(name).getConstructors()[0];
+    /** A state with every boolean [stockFlag], the first constant of every enum and a stateless object for other types. */
+    private static Object state(Class<?> type, boolean stockFlag) throws Exception {
+        Constructor<?> constructor = type.getConstructors()[0];
         Class<?>[] types = constructor.getParameterTypes();
         Object[] arguments = new Object[types.length];
         for (int index = 0; index < types.length; index++) {
             if (types[index] == boolean.class) arguments[index] = stockFlag;
             else if (types[index].isEnum()) arguments[index] = types[index].getEnumConstants()[0];
-            else if (types[index].getName().equals("fa9")) arguments[index] = Class.forName("ea9").getField("a").get(null);
+            else if (!types[index].isPrimitive() && !types[index].getName().contains(".")) {
+                // A sealed type of Twitch's: the constructor may check it for null, so give it its first object.
+                List<Object> objects = ProbeLocators.singletons(types[index]);
+                if (!objects.isEmpty()) arguments[index] = objects.get(0);
+            }
         }
         return constructor.newInstance(arguments);
+    }
+    /**
+     * The state's boolean fields: the ones the located UI flags name must be [expected], every other [initial].
+     */
+    private static void flags(Object state, boolean expected, boolean initial, String... keys) throws Exception {
+        List<String> filtered = new ArrayList<>();
+        for (String key : keys) {
+            check(ProbeLocators.typeClass(key) == state.getClass(), key + " is a flag of another class than " + state.getClass().getName());
+            filtered.add(ProbeLocators.field(key));
+        }
+        int others = 0;
+        for (Field field : state.getClass().getDeclaredFields()) {
+            if (field.getType() != boolean.class || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+            field.setAccessible(true);
+            boolean hidden = filtered.contains(field.getName());
+            check(field.getBoolean(state) == (hidden ? expected : initial),
+                (hidden ? "Filtered flag " : "Unfiltered flag ") + state.getClass().getName() + "." + field.getName() + " is " + field.getBoolean(state));
+            if (!hidden) others++;
+        }
+        check(others > 0, state.getClass().getName() + " has no flag the patch leaves alone");
+    }
+    /** The stateless object of [type] that prints as "NoDiscount": no promotion on a subscription. */
+    private static Object noDiscount(Class<?> type) {
+        Object found = null;
+        for (Object candidate : ProbeLocators.singletons(type)) {
+            if (!candidate.toString().equals("NoDiscount")) continue;
+            check(found == null, "Two NoDiscount objects of " + type.getName());
+            found = candidate;
+        }
+        check(found != null, "No NoDiscount object of " + type.getName());
+        return found;
+    }
+    /** The chat header's follow state for a channel that is followed or not. */
+    private static Object follow(Class<?> type, boolean following) throws Exception {
+        Object never = Class.forName("tv.twitch.android.models.NotificationsSettingsState$Never").getField("INSTANCE").get(null);
+        Object tuid = Class.forName("tv.twitch.android.models.Tuid").getConstructor(String.class).newInstance("12826");
+        Object follow = null;
+        for (Constructor<?> candidate : type.getConstructors()) {
+            if (candidate.getParameterCount() == 5 && candidate.getParameterTypes()[0] == boolean.class)
+                follow = candidate.newInstance(true, following, false, never, tuid);
+        }
+        check(follow != null, "No follow state constructor in " + type.getName());
+        return follow;
+    }
+    private static Class<?> headerStateType() {
+        return ProbeLocators.typeClass("twitch.match.chat_header_buttons_state");
+    }
+    private static Object headerMapper;
+    /**
+     * Twitch's mapper from the chat header's buttons state to its buttons: R8 merged it with other lambdas into a
+     * Function1 made from a case number. It is the one class with a case that turns [sample] into the header's
+     * Visible or Hidden state; every other lambda rejects the state by its cast, or returns something else.
+     */
+    private static Object headerMapper(Object sample) throws Exception {
+        if (headerMapper != null) return headerMapper;
+        Class<?> function = Class.forName("kotlin.jvm.functions.Function1");
+        Method invoke = function.getMethod("invoke", Object.class);
+        List<Object> found = new ArrayList<>();
+        for (Class<?> type : ProbeLocators.all(type -> function.isAssignableFrom(type) && ProbeLocators.constructs(type, int.class))) {
+            Constructor<?> create = type.getDeclaredConstructor(int.class);
+            create.setAccessible(true);
+            for (int which = 0; which < 96; which++) {
+                Object candidate;
+                try {
+                    candidate = create.newInstance(which);
+                    String mapped = String.valueOf(invoke.invoke(candidate, sample));
+                    if (!mapped.equals("Hidden") && !(mapped.startsWith("Visible(buttons=[") && mapped.contains("isViewerFollowing="))) continue;
+                } catch (Throwable otherLambda) {
+                    continue;
+                }
+                // Case numbers past a class's last one fall into its default case: one hit per class is enough.
+                found.add(candidate);
+                break;
+            }
+        }
+        check(found.size() == 1, "Expected one chat header buttons mapper, found " + found.size());
+        return headerMapper = found.get(0);
     }
     /**
      * The chat header's buttons (issue 45: "Get Bits" and "Gift A Sub" beside the extensions): the real buttons
@@ -60,29 +144,16 @@ public final class InterfaceArtProbe {
      * ("Visible(buttons=[GiftASubButton, BitsButton], isViewerFollowing=true)" or "Hidden").
      */
     private static String chatHeader(boolean following, String subscription, boolean bits, boolean upgrade) throws Exception {
-        // The stock control has no locators, so the fallback is Twitch 32.1.0's name (ax5 in 31.9.0).
-        Class<?> stateType = Class.forName(ProbeLocators.type("twitch.match.chat_header_buttons_state", "fv5"));
+        Class<?> stateType = headerStateType();
         Constructor<?> constructor = stateType.getConstructors()[0];
         Class<?>[] types = constructor.getParameterTypes();
         check(types.length == 5 && types[1].isEnum() && types[3] == boolean.class && types[4] == boolean.class,
             "Unexpected chat header buttons state constructor");
-        Class<?> notifications = Class.forName("tv.twitch.android.models.NotificationsSettingsState$Never");
-        Object never = notifications.getField("INSTANCE").get(null);
-        Object tuid = Class.forName("tv.twitch.android.models.Tuid").getConstructor(String.class).newInstance("12826");
-        Object follow = null;
-        for (Constructor<?> candidate : types[0].getConstructors()) {
-            if (candidate.getParameterCount() == 5 && candidate.getParameterTypes()[0] == boolean.class)
-                follow = candidate.newInstance(true, following, false, never, tuid);
-        }
-        check(follow != null, "No chat header follow state constructor");
         @SuppressWarnings({"unchecked", "rawtypes"})
         Object state = Enum.valueOf((Class) types[1], subscription);
-        // R8 names are Twitch 32.1.0's: hv5 is the promo discount NoDiscount, wo5(11) the buttons mapper.
-        Object noDiscount = Class.forName("hv5").getField("a").get(null);
-        check(noDiscount.toString().equals("NoDiscount") && types[2].isInstance(noDiscount), "hv5 is not NoDiscount");
-        Object eligibility = constructor.newInstance(follow, state, noDiscount, bits, upgrade);
+        Object eligibility = constructor.newInstance(follow(types[0], following), state, noDiscount(types[2]), bits, upgrade);
         check(eligibility.toString().startsWith("ButtonsEligibilityState(followState="), "Not the chat header buttons state");
-        Object mapper = Class.forName("wo5").getConstructor(int.class).newInstance(11);
+        Object mapper = headerMapper(eligibility);
         return String.valueOf(mapper.getClass().getMethod("invoke", Object.class).invoke(mapper, eligibility));
     }
     private static void chatHeaders(boolean stock) throws Exception {
@@ -119,28 +190,40 @@ public final class InterfaceArtProbe {
      * ("[SubscribeButton, GiftASubButton, NoneNotificationsIconButton, UnfollowIconButton]").
      */
     private static String streamInfo(boolean following, String subscription, boolean upgrade) throws Exception {
-        // The stock control has no locators, so the fallbacks are Twitch 32.1.0's names: xt0 the builder (its case
-        // 3), m55 the follow state, mtp NoDiscount, j770 the subscription state.
-        Class<?> builderType = Class.forName(ProbeLocators.type("twitch.hide_subscription_upsells.stream_info_buttons", "xt0"));
-        Object never = Class.forName("tv.twitch.android.models.NotificationsSettingsState$Never").getField("INSTANCE").get(null);
-        Object tuid = Class.forName("tv.twitch.android.models.Tuid").getConstructor(String.class).newInstance("12826");
-        Object follow = null;
-        for (Constructor<?> candidate : Class.forName("m55").getConstructors()) {
-            if (candidate.getParameterCount() == 5 && candidate.getParameterTypes()[0] == boolean.class)
-                follow = candidate.newInstance(true, following, false, never, tuid);
+        String key = "twitch.hide_subscription_upsells.stream_info_buttons";
+        Class<?> builderType = ProbeLocators.typeClass(key);
+        // The follow state and the subscription state are the chat header's; the discount is the row's own type, so
+        // its NoDiscount is the one that isn't the chat header's.
+        Class<?>[] header = headerStateType().getConstructors()[0].getParameterTypes();
+        Object follow = follow(header[0], following);
+        Object headerDiscount = noDiscount(header[2]);
+        Object noDiscount = null;
+        for (Class<?> type : ProbeLocators.all(type -> !header[2].isAssignableFrom(type) && ProbeLocators.declares(type, "toString")
+                && type.getSuperclass() != Object.class && type.getSuperclass() != null)) {
+            Object candidate = ProbeLocators.singleton(type);
+            if (candidate == null || candidate == headerDiscount || !candidate.toString().equals("NoDiscount")) continue;
+            check(noDiscount == null, "Several NoDiscount objects beside the chat header's");
+            noDiscount = candidate;
         }
-        check(follow != null, "No stream info follow state constructor");
-        Object noDiscount = Class.forName("mtp").getField("a").get(null);
-        check(noDiscount.toString().equals("NoDiscount"), "mtp is not NoDiscount");
+        check(noDiscount != null, "No NoDiscount object for the stream info row");
         Object pair = Class.forName("kotlin.Pair").getConstructor(Object.class, Object.class).newInstance(follow, noDiscount);
         @SuppressWarnings({"unchecked", "rawtypes"})
-        Object state = Enum.valueOf((Class) Class.forName("j770"), subscription);
+        Object state = Enum.valueOf((Class) header[1], subscription);
         Object empty = Class.forName("tv.twitch.android.util.Optional").getConstructor(Object.class).newInstance((Object) null);
-        // The builder only stores its presenter (in the result's notification callback).
-        Object builder = builderType.getConstructor(Object.class, int.class).newInstance(null, 3);
-        Method build = builderType.getMethod("k", Object.class, Object.class, Object.class, Object.class);
-        String row = String.valueOf(build.invoke(builder, pair, state, empty, upgrade));
-        check(row.startsWith("Visible(buttons=[") && row.contains("], onNotificationSettingSelected="), "Not the stream info row: " + row);
+        Method build = builderType.getMethod(ProbeLocators.method(key), Object.class, Object.class, Object.class, Object.class);
+        // R8 merged the builder with other four-argument lambdas: (captured presenter, case). The row's case is the
+        // one that builds a row from these arguments; it only stores its presenter, in the row's notification callback.
+        Constructor<?> create = builderType.getConstructor(Object.class, int.class);
+        String row = null;
+        for (int which = 0; which < 96 && row == null; which++) {
+            try {
+                String built = String.valueOf(build.invoke(create.newInstance(null, which), pair, state, empty, upgrade));
+                if (built.startsWith("Visible(buttons=[") && built.contains("], onNotificationSettingSelected=")) row = built;
+            } catch (java.lang.reflect.InvocationTargetException otherCase) {
+                // Another lambda of the merged class, which casts its arguments to its own types.
+            }
+        }
+        check(row != null, "No case of " + builderType.getName() + " builds the stream info row");
         return row.substring("Visible(buttons=".length(), row.indexOf(", onNotificationSettingSelected="));
     }
     private static void streamInfoRows(boolean stock) throws Exception {
@@ -168,7 +251,7 @@ public final class InterfaceArtProbe {
     }
     /** Twitch's Turbo offer ("Try Ad-Free"): the Visible state turboIngress gets, and the hidden one it hands back. */
     private static void turboOffer() throws Exception {
-        Class<?> visibleType = Class.forName(ProbeLocators.type("twitch.match.turbo_ingress_visible", "t550"));
+        Class<?> visibleType = ProbeLocators.typeClass("twitch.match.turbo_ingress_visible");
         Constructor<?> constructor = visibleType.getConstructors()[0];
         check(constructor.getParameterCount() == 1 && constructor.getParameterTypes()[0].isEnum(), "Unexpected Turbo offer constructor");
         Object visible = constructor.newInstance(constructor.getParameterTypes()[0].getEnumConstants()[0]);
@@ -190,16 +273,16 @@ public final class InterfaceArtProbe {
         switches.remove("hide_subscription_upsells");
     }
     public static void main(String[] args) throws Exception {
-        boolean stock = args.length > 0 && args[0].equals("stock");
-        if (args.length > 1) ProbeLocators.load(args[1]);
+        boolean stock = args[0].equals("stock");
+        ProbeLocators.load(args[1]);
         if (!stock) settings();
         chatHeaders(stock);
         streamInfoRows(stock);
         if (!stock) turboOffer();
-        // R8 names are Twitch 32.1.0's: profile tabs shv, chat toolbar state kr70, one-chat state l5s.
-        Class<?> tabType = Class.forName("shv");
-        Object entries = tabType.getMethod("getEntries").invoke(null);
+        // The profile's tabs: the one enum with exactly these constants.
         List<String> original = Arrays.asList("HOME", "ABOUT", "CLIPS", "VIDEOS", "SCHEDULE", "CHAT");
+        Class<?> tabType = ProbeLocators.find("profile tab enum", type -> type.isEnum() && new java.util.HashSet<>(ProbeLocators.enumNames(type)).equals(new java.util.HashSet<>(original)));
+        Object entries = tabType.getMethod("getEntries").invoke(null);
         check(names((List<?>) entries).equals(original), "Unexpected stock profile tab list");
         if (!stock) {
             Method filter = Class.forName("io.github.jordanwoodson.extension.shared.twitch.TwitchInterface").getMethod("clipTabs", Object.class);
@@ -234,13 +317,13 @@ public final class InterfaceArtProbe {
             switches.put("hide_tipping", enabled);
             for (boolean initial : new boolean[]{false, true}) {
                 boolean expected = initial && (stock || !enabled);
-                Object toolbar = state("kr70", initial);
-                check(flag(toolbar, "k") == expected && flag(toolbar, "m") == expected, "Native chat Bits button/tray flags differ");
-                check(flag(toolbar, "n") == initial && flag(toolbar, "p") == initial, "Typed cheer/shared chat state changed");
-                Object oneChat = state("l5s", initial);
-                check(flag(oneChat, "e") == expected && flag(oneChat, "k") == expected, "Native OneChat Bits/one-tap flags differ");
-                // isVisible and isMessageInputVisible (31.9.0 dropped isOneChatIngressEnabled).
-                check(flag(oneChat, "a") == initial && flag(oneChat, "b") == initial, "Ordinary chat visibility changed");
+                // The chat toolbar's Bits button and spending tray, and one-chat's Bits button and one-tap cheer: the
+                // flags the patch filters. Everything else (typed cheers, shared chat, visibility) stays as given.
+                String toolbarFlags = "twitch.ui_flag.chat_toolbar_state.", oneChatFlags = "twitch.ui_flag.one_chat_state.";
+                flags(state(ProbeLocators.typeClass(toolbarFlags + "is_bits_button_visible"), initial), expected, initial,
+                    toolbarFlags + "is_bits_button_visible", toolbarFlags + "is_bits_spending_tray_visible_based_on_input");
+                flags(state(ProbeLocators.typeClass(oneChatFlags + "is_bits_button_visible"), initial), expected, initial,
+                    oneChatFlags + "is_bits_button_visible", oneChatFlags + "is_one_tap_enabled");
             }
         }
         System.out.println(stock ? "PASS: original ART enum, chat flag, chat header and stream info negative controls" : "PASS: real ART EnumEntries ABI/order/immutability/off identity, Keep Clips on channel pages, native Bits constructors on/off without chat changes, chat header and stream info buttons through Twitch's builders, and the Turbo offer swap");

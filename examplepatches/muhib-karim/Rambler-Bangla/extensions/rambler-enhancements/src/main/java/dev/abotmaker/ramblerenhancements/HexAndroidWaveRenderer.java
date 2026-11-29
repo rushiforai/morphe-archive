@@ -32,7 +32,7 @@ public final class HexAndroidWaveRenderer {
         glowPaint.setStyle(Paint.Style.FILL);
     }
 
-    public void draw(
+    public boolean draw(
             Canvas canvas,
             Rect bounds,
             float rawDensity,
@@ -46,12 +46,12 @@ public final class HexAndroidWaveRenderer {
             HexAndroidWaveSimulation sim,
             float externalOpacity) {
         if (canvas == null || bounds == null || sim == null || settings == null) {
-            return;
+            return false;
         }
         int widthPx = bounds.width();
         int heightPx = bounds.height();
         if (widthPx <= 4 || heightPx <= 4) {
-            return;
+            return false;
         }
         float density = Math.max(1.0f, rawDensity);
         float colorAlpha = HexDotScopeRenderer.resolveSlotColors(
@@ -64,7 +64,7 @@ public final class HexAndroidWaveRenderer {
         float effectiveOpacity = HexDotScopeSimulation.clamp(
                 sim.getOpacity() * externalOpacity * colorAlpha, 0.0f, 1.0f);
         if (effectiveOpacity <= 0.002f) {
-            return;
+            return false;
         }
 
         float widthDp = widthPx / density;
@@ -175,5 +175,6 @@ public final class HexAndroidWaveRenderer {
                 canvas.restoreToCount(saveCount);
             }
         }
+        return true;
     }
 }

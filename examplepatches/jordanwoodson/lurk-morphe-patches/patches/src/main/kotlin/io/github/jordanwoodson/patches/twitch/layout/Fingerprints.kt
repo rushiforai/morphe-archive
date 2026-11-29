@@ -2,9 +2,11 @@ package io.github.jordanwoodson.patches.twitch.layout
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.anyInstruction
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
+import com.android.tools.smali.dexlib2.Opcode
 
 internal const val LANDING_ACTIVITY = "Ltv/twitch/android/feature/viewer/landing/ViewerLandingActivity;"
 
@@ -34,18 +36,18 @@ internal object LandingInflateFingerprint : Fingerprint(
 )
 
 // The main screen's window insets listener: it pads the layout for the status bar and sides, and gives the
-// bottom navigation bar's group a bottom margin for the gesture bar. It's the only listener holding the activity.
+// bottom navigation bar's group a bottom margin for the gesture bar. R8 may merge the lambda with others (its
+// owner is then an Object field, cast per case), so it is told apart by what it does: the activity's binding
+// is read between the padding and the margin.
 internal object LandingInsetsFingerprint : Fingerprint(
     name = "onApplyWindowInsets",
     filters = listOf(
         methodCall(definingClass = "Landroid/view/View;", name = "getPaddingBottom"),
         methodCall(definingClass = "Landroid/view/View;", name = "setPadding"),
+        fieldAccess(definingClass = LANDING_ACTIVITY, opcode = Opcode.IGET_OBJECT),
         methodCall(definingClass = "Landroid/view/View;", name = "setLayoutParams"),
     ),
-    custom = { method, classDef ->
-        method.parameterTypes.firstOrNull()?.toString() == "Landroid/view/View;" &&
-            classDef.fields.any { it.type == LANDING_ACTIVITY }
-    },
+    custom = { method, _ -> method.parameterTypes.firstOrNull()?.toString() == "Landroid/view/View;" },
 )
 
 // The player configuration each player presenter makes: the content format (HLS for live channels and

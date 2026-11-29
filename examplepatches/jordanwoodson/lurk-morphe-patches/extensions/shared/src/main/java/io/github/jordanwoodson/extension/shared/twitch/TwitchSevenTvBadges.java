@@ -13,9 +13,7 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
 import java.net.Socket;
-import java.net.URL;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -28,14 +26,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
-import javax.net.ssl.HttpsURLConnection;
-import javax.net.ssl.SSLSocket;
-import javax.net.ssl.SSLSocketFactory;
-
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.LurkHttp;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -57,8 +54,15 @@ final class TwitchSevenTvBadges {
     static final long RETRY_MS = 60_000L;
     private static final int MAX_USERS = 20_000;
     private static final int MAX_FRAME = 1 << 20;
-    private static final int READ_TIMEOUT_MS = 45_000;
-    private static final String USER_AGENT = "Lurk (+https://github.com/jordanwoodson/lurk-morphe-patches)";
+    private static final int CONNECT_TIMEOUT_MS = 10_000;
+    /** How long the server may take over each step of the WebSocket handshake. Shortened by tests. */
+    static volatile int handshakeTimeoutMs = 15_000;
+    /** How often a connection with nothing arriving is looked at (idle, switched off, dead). Shortened by tests. */
+    static volatile int pollMs = 15_000;
+    /** The service's heartbeat interval until its hello names one, as its own clients assume. */
+    private static final int HEARTBEAT_MS = 30_000;
+    /** The current connection's heartbeat interval. */
+    private static volatile int heartbeatMs = HEARTBEAT_MS;
     private static final String GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
     /** 7TV badge ID -> the badge. Definitions arrive as cosmetic events, usually before their first holder. */
@@ -255,37 +259,23 @@ final class TwitchSevenTvBadges {
         return 0;
     }
 
+    /** Through {@link LurkHttp}, which has no cookie jar: 7TV gets the user ID in the address and nothing else. */
     private static String http(String url, String body) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        try {
-            connection.setConnectTimeout(15_000);
-            connection.setReadTimeout(15_000);
-            connection.setUseCaches(false);
-            connection.setInstanceFollowRedirects(false);
-            connection.setRequestProperty("User-Agent", USER_AGENT);
-            connection.setRequestProperty("Accept", "application/json");
-            if (body != null) {
-                connection.setRequestMethod("POST");
-                connection.setDoOutput(true);
-                connection.setRequestProperty("Content-Type", "application/json");
-                try (OutputStream out = connection.getOutputStream()) {
-                    out.write(body.getBytes(StandardCharsets.UTF_8));
-                }
+        LurkHttp.Request request = new LurkHttp.Request(url)
+                .header("User-Agent", LurkHttp.USER_AGENT)
+                .header("Accept", "application/json")
+                .timeouts(15_000, 15_000);
+        if (body != null) request.post("application/json", body.getBytes(StandardCharsets.UTF_8));
+        try (LurkHttp.Response response = LurkHttp.open(request)) {
+            if (response.status == 404) return null;
+            if (response.status != 200) throw new IOException("HTTP " + response.status);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            for (int read; (read = response.body.read(buffer)) != -1; ) {
+                out.write(buffer, 0, read);
+                if (out.size() > 512 * 1024) throw new IOException("response too large");
             }
-            int status = connection.getResponseCode();
-            if (status == HttpURLConnection.HTTP_NOT_FOUND) return null;
-            if (status != HttpURLConnection.HTTP_OK) throw new IOException("HTTP " + status);
-            try (InputStream in = new BufferedInputStream(connection.getInputStream())) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buffer = new byte[8192];
-                for (int read; (read = in.read(buffer)) != -1; ) {
-                    out.write(buffer, 0, read);
-                    if (out.size() > 512 * 1024) throw new IOException("response too large");
-                }
-                return new String(out.toByteArray(), StandardCharsets.UTF_8);
-            }
-        } finally {
-            connection.disconnect();
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 
@@ -304,6 +294,12 @@ final class TwitchSevenTvBadges {
             case 0:
                 dispatch(message.optJSONObject("d"));
                 return true;
+            case 1: { // hello: how often a heartbeat (op 2) follows
+                JSONObject hello = message.optJSONObject("d");
+                int interval = hello == null ? 0 : hello.optInt("heartbeat_interval", 0);
+                heartbeatMs = interval <= 0 ? HEARTBEAT_MS : Math.max(1000, Math.min(60_000, interval));
+                return true;
+            }
             case 4: // reconnect
             case 7: // end of stream
                 return false;
@@ -411,25 +407,30 @@ final class TwitchSevenTvBadges {
     // ---------------------------------------------------------------------------------------------
     // The connection
 
+    /** A TLS connection of Lurk's own (see {@link LurkHttp#connect}): the connect and the handshake are bounded. */
     private static Socket openTls(String host) throws IOException {
-        SSLSocket socket = (SSLSocket) SSLSocketFactory.getDefault().createSocket(host, 443);
-        socket.startHandshake();
-        if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, socket.getSession())) {
-            socket.close();
-            throw new IOException("certificate doesn't match " + host);
-        }
-        return socket;
+        return LurkHttp.connect(host, 443, true, CONNECT_TIMEOUT_MS);
     }
+
+    private static final String[] TYPES = {"entitlement.*", "cosmetic.*"};
+    /**
+     * Sends a resubscription. Chat reports a new channel on the UI thread, where Android refuses network I/O, so
+     * the frames are written here; one thread, so they go out in order.
+     */
+    private static final ThreadPoolExecutor SENDER = TwitchThirdParty.lane("7tv-events-send", 1, 8);
 
     /** One WebSocket session on its own daemon thread. */
     private static final class Connection extends Thread {
-        private volatile String subscribed;
+        /** The channel whose events are wanted now. */
+        private volatile String wanted;
+        /** The channel the service was last told, null before the first subscription. Guarded by this. */
+        private String subscribed;
         private volatile boolean closed;
-        private WebSocket socket;
+        private volatile WebSocket socket;
 
         Connection(String channelId) {
             super("lurk-7tv-events");
-            subscribed = channelId;
+            wanted = channelId;
             setDaemon(true);
         }
 
@@ -437,55 +438,85 @@ final class TwitchSevenTvBadges {
             return !closed && isAlive();
         }
 
-        /** Moves the subscription to {@code channelId} from the reader thread's subscriptions. */
+        /**
+         * Moves the subscription to {@code channelId}. Only notes it and hands the writing to {@link #SENDER}:
+         * the caller may be the UI thread. A connection that is still opening subscribes to it once it is open.
+         */
         void follow(String channelId) {
-            WebSocket open = socket;
-            String previous = subscribed;
-            if (open == null || channelId.equals(previous)) return;
-            subscribed = channelId;
+            if (channelId.equals(wanted)) return;
+            wanted = channelId;
+            if (socket == null || closed) return;
             try {
-                for (String type : new String[]{"entitlement.*", "cosmetic.*"}) {
-                    open.send(subscription(36, type, previous));
-                    open.send(subscription(35, type, channelId));
-                }
-            } catch (IOException e) {
-                shutdown("resubscribe failed: " + e);
+                SENDER.execute(this::resubscribe);
+            } catch (RejectedExecutionException e) {
+                // Not closed here (that writes to the socket): the reader ends at its next look, and the next
+                // chat line opens a connection for the channel that is wanted.
+                shutdown("resubscribe not queued");
             }
+        }
+
+        private void resubscribe() {
+            try {
+                subscribe();
+            } catch (IOException | RuntimeException e) {
+                // Whatever went wrong, the service may not know the channel: start over rather than stay
+                // connected to the previous one.
+                shutdown("resubscribe failed: " + e);
+                WebSocket open = socket;
+                if (open != null) open.abort();
+            }
+        }
+
+        /** Tells the service the channel that is wanted, after taking back the one it was told before. */
+        private synchronized void subscribe() throws IOException {
+            WebSocket open = socket;
+            String target = wanted;
+            if (open == null || closed || target.equals(subscribed)) return;
+            for (String type : TYPES) {
+                if (subscribed != null) open.send(subscription(36, type, subscribed));
+                open.send(subscription(35, type, target));
+            }
+            if (subscribed != null) Logger.d("badges: 7TV events moved to channel " + target);
+            subscribed = target;
         }
 
         @Override
         public void run() {
+            WebSocket open = null;
             try {
-                socket = new WebSocket(transport.open(HOST), HOST, PATH);
-                for (String type : new String[]{"entitlement.*", "cosmetic.*"}) socket.send(subscription(35, type, subscribed));
-                Logger.d("badges: 7TV events connected for channel " + subscribed);
+                heartbeatMs = HEARTBEAT_MS;
+                open = new WebSocket(transport.open(HOST), HOST, PATH);
+                socket = open;
+                subscribe();
+                Logger.d("badges: 7TV events connected for channel " + wanted);
                 while (!closed) {
-                    String text;
                     try {
-                        text = socket.receive();
-                    } catch (SocketTimeoutException idle) {
-                        if (SystemClock.elapsedRealtime() - lastUse > IDLE_MS || !enabled()) {
-                            shutdown("idle");
-                            socket.close();
-                            return;
-                        }
-                        continue;
+                        String text = open.receive();
+                        if (text == null || !handle(text)) break;
+                    } catch (SocketTimeoutException quiet) {
+                        // Nothing arrived for a while; whether that is too long is decided below.
                     }
-                    if (text == null) break;
-                    if (!handle(text)) break;
-                    if (!enabled()) {
-                        shutdown("switched off");
-                        socket.close();
+                    long now = SystemClock.elapsedRealtime();
+                    if (now - lastUse > IDLE_MS || !enabled()) {
+                        shutdown(enabled() ? "idle" : "switched off");
+                        open.close();
                         return;
+                    }
+                    // The service sends a heartbeat every interval. Two missed: the connection is dead (a
+                    // network change, a dropped NAT entry), although nothing ever closed it.
+                    if (now - open.heard > 2L * heartbeatMs + 1000) {
+                        Logger.d("badges: 7TV events went quiet, connecting again");
+                        break;
                     }
                 }
                 retryAt = SystemClock.elapsedRealtime() + (closed ? 0 : 1000);
-                socket.close();
+                open.close();
             } catch (IOException | RuntimeException e) {
                 if (!closed) {
                     retryAt = SystemClock.elapsedRealtime() + RETRY_MS;
                     Logger.d("badges: 7TV events unavailable: " + e);
                 }
+                if (open != null) open.abort();
             } finally {
                 closed = true;
             }
@@ -503,25 +534,35 @@ final class TwitchSevenTvBadges {
         private final InputStream in;
         private final OutputStream out;
         private final SecureRandom random = new SecureRandom();
+        /** When the last frame of any kind arrived (or the connection opened). */
+        volatile long heard;
 
         WebSocket(Socket socket, String host, String path) throws IOException {
             this.socket = socket;
-            socket.setSoTimeout(READ_TIMEOUT_MS);
-            in = new BufferedInputStream(socket.getInputStream());
-            out = socket.getOutputStream();
-            byte[] nonce = new byte[16];
-            random.nextBytes(nonce);
-            String key = Base64.getEncoder().encodeToString(nonce);
-            out.write(("GET " + path + " HTTP/1.1\r\nHost: " + host + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                    + "Sec-WebSocket-Key: " + key + "\r\nSec-WebSocket-Version: 13\r\nUser-Agent: " + USER_AGENT
-                    + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
-            out.flush();
-            String response = readHeaders();
-            String expected = Base64.getEncoder().encodeToString(sha1((key + GUID).getBytes(StandardCharsets.US_ASCII)));
-            if (!response.startsWith("HTTP/1.1 101") || !response.toLowerCase(Locale.ROOT)
-                    .contains("sec-websocket-accept: " + expected.toLowerCase(Locale.ROOT))) {
-                socket.close();
-                throw new IOException("handshake refused: " + response.split("\r\n", 2)[0]);
+            try {
+                // A server that accepts the connection and then says nothing is given up on.
+                socket.setSoTimeout(handshakeTimeoutMs);
+                in = new BufferedInputStream(socket.getInputStream());
+                out = socket.getOutputStream();
+                byte[] nonce = new byte[16];
+                random.nextBytes(nonce);
+                String key = Base64.getEncoder().encodeToString(nonce);
+                out.write(("GET " + path + " HTTP/1.1\r\nHost: " + host + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        + "Sec-WebSocket-Key: " + key + "\r\nSec-WebSocket-Version: 13\r\nUser-Agent: " + LurkHttp.USER_AGENT
+                        + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                out.flush();
+                String response = readHeaders();
+                String expected = Base64.getEncoder().encodeToString(sha1((key + GUID).getBytes(StandardCharsets.US_ASCII)));
+                if (!response.startsWith("HTTP/1.1 101") || !response.toLowerCase(Locale.ROOT)
+                        .contains("sec-websocket-accept: " + expected.toLowerCase(Locale.ROOT))) {
+                    throw new IOException("handshake refused: " + response.split("\r\n", 2)[0]);
+                }
+                // From here a read that times out between two frames only means a quiet moment.
+                socket.setSoTimeout(pollMs);
+                heard = SystemClock.elapsedRealtime();
+            } catch (IOException | RuntimeException e) {
+                abort();
+                throw e;
             }
         }
 
@@ -563,25 +604,30 @@ final class TwitchSevenTvBadges {
             out.flush();
         }
 
-        /** The next text message, or null once the server closed. Pings are answered here. */
+        /**
+         * The next text message, or null once the server closed. Pings are answered here. A read that times out
+         * before a frame starts throws SocketTimeoutException and loses nothing: call again. One that times out
+         * inside a frame or a message in parts would leave the stream out of step, so it ends the connection.
+         */
         String receive() throws IOException {
             ByteArrayOutputStream message = null;
             while (true) {
-                int first = read();
-                int second = read();
+                int first;
+                try {
+                    first = read();
+                } catch (SocketTimeoutException quiet) {
+                    if (message != null) throw new IOException("message cut off");
+                    throw quiet;
+                }
+                byte[] payload;
+                try {
+                    payload = payload(read());
+                } catch (SocketTimeoutException stalled) {
+                    throw new IOException("frame cut off");
+                }
+                heard = SystemClock.elapsedRealtime();
                 boolean fin = (first & 0x80) != 0;
                 int opcode = first & 0x0f;
-                boolean masked = (second & 0x80) != 0;
-                long length = second & 0x7f;
-                if (length == 126) length = (read() << 8) | read();
-                else if (length == 127) {
-                    length = 0;
-                    for (int i = 0; i < 8; i++) length = (length << 8) | read();
-                }
-                if (length > MAX_FRAME || length < 0) throw new IOException("frame too large: " + length);
-                byte[] mask = masked ? readFully(4) : null;
-                byte[] payload = readFully((int) length);
-                if (mask != null) for (int i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
                 switch (opcode) {
                     case 0:
                     case 1:
@@ -601,6 +647,22 @@ final class TwitchSevenTvBadges {
                         break; // pong, binary
                 }
             }
+        }
+
+        /** The rest of a frame after its first byte: the length, the mask if any, and the payload, unmasked. */
+        private byte[] payload(int second) throws IOException {
+            boolean masked = (second & 0x80) != 0;
+            long length = second & 0x7f;
+            if (length == 126) length = (read() << 8) | read();
+            else if (length == 127) {
+                length = 0;
+                for (int i = 0; i < 8; i++) length = (length << 8) | read();
+            }
+            if (length > MAX_FRAME || length < 0) throw new IOException("frame too large: " + length);
+            byte[] mask = masked ? readFully(4) : null;
+            byte[] payload = readFully((int) length);
+            if (mask != null) for (int i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
+            return payload;
         }
 
         private int read() throws IOException {
@@ -623,12 +685,17 @@ final class TwitchSevenTvBadges {
         void close() {
             try {
                 frame(8, new byte[0]);
-            } catch (IOException ignored) {
+            } catch (IOException | RuntimeException ignored) {
                 // Closing anyway.
             }
+            abort();
+        }
+
+        /** Closes the socket without a goodbye, which also ends a read waiting on it. */
+        void abort() {
             try {
                 socket.close();
-            } catch (IOException ignored) {
+            } catch (IOException | RuntimeException ignored) {
                 // Closed.
             }
         }

@@ -245,11 +245,17 @@ public final class TwitchChatOverlay {
         if (sender == null) return "";
         Field field = nameField;
         if (field == null || nameClass != sender.getClass()) {
-            field = labelled(sender, "displayName=");
-            if (field == null) field = labelled(sender, "username=");
+            boolean[] ambiguous = new boolean[1];
+            field = labelled(sender, "displayName=", ambiguous);
+            if (field == null) field = labelled(sender, "username=", ambiguous);
             if (field == null) return "";
-            nameClass = sender.getClass();
-            nameField = field;
+            // A sender whose display name is spelled like the login prints the same text after both labels,
+            // and the login's field comes first: use it for this line (the text is the same), but don't keep
+            // it, or everyone would be shown by login from then on.
+            if (!ambiguous[0]) {
+                nameClass = sender.getClass();
+                nameField = field;
+            }
         }
         Object name = field.get(sender);
         return name instanceof String ? (String) name : "";
@@ -262,8 +268,8 @@ public final class TwitchChatOverlay {
             if (token == null) continue;
             Field field = TEXT_FIELDS.get(token.getClass());
             if (field == null) {
-                field = labelled(token, "text=");
-                if (field == null) field = labelled(token, "url=");
+                field = labelled(token, "text=", null);
+                if (field == null) field = labelled(token, "url=", null);
                 TEXT_FIELDS.put(token.getClass(), field == null ? NO_FIELD : field);
             }
             if (field == NO_FIELD) continue;
@@ -276,9 +282,14 @@ public final class TwitchChatOverlay {
                 ? text.substring(0, text.offsetByCodePoints(0, MAX_TEXT)) + "…" : text;
     }
 
-    /** The String field of {@code model} whose value its toString prints after {@code label}. */
-    private static Field labelled(Object model, String label) throws ReflectiveOperationException {
+    /**
+     * The first String field of {@code model} whose value its toString prints after {@code label}. When
+     * {@code ambiguous} is given, its first element is set if another field prints the same way, so which
+     * field the label names can't be told from this object.
+     */
+    private static Field labelled(Object model, String label, boolean[] ambiguous) throws ReflectiveOperationException {
         String described = model.toString();
+        Field found = null;
         for (Class<?> type = model.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
                 if (field.getType() != String.class || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
@@ -290,11 +301,13 @@ public final class TwitchChatOverlay {
                 if (at < 0) continue;
                 int end = at + after.length();
                 if (end == described.length() || described.charAt(end) == ',' || described.charAt(end) == ')') {
-                    return field;
+                    if (found == null) found = field;
+                    else if (ambiguous != null) ambiguous[0] = true;
+                    if (ambiguous == null) return found;
                 }
             }
         }
-        return null;
+        return found;
     }
 
     // ---------------------------------------------------------------------------------------------

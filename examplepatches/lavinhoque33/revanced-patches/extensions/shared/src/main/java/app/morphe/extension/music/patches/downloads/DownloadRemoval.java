@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-28.
+ * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-17.
  * Modified by lavinhoque33, 2026-11-10.
  * Written by lavinhoque33, 2026-11-10.
@@ -14,6 +16,7 @@ import android.view.WindowManager;
 
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.utils.Logger;
+import app.morphe.extension.shared.utils.StringRef;
 import app.morphe.extension.shared.utils.Utils;
 
 /**
@@ -27,8 +30,7 @@ final class DownloadRemoval {
     static void confirmSong(String songId) {
         Utils.runOnBackgroundThread(() -> {
             int lists = CopyOwnership.listsHolding(songId, OfflineCopyStore.copyTrackLists());
-            String message = lists == 0 ? str("morphe_music_remove_song_message")
-                    : str("morphe_music_remove_song_message_lists", lists);
+            String message = PlaylistText.removeSongMessage(lists, StringRef::str);
             Utils.runOnMainThread(() -> confirm(str("morphe_music_remove_song_title"), message,
                     () -> removeSong(songId)));
         });
@@ -59,10 +61,7 @@ final class DownloadRemoval {
             try {
                 StreamDownloads.remove(songId);
                 Logger.printInfo(() -> "Removed the stream copy of " + songId);
-                Utils.runOnMainThread(() -> {
-                    Utils.showToastShort(str("morphe_music_remove_song_done"));
-                    NoPlaylistDialog.onSongRemoved(songId);
-                });
+                Utils.runOnMainThread(() -> Utils.showToastShort(str("morphe_music_remove_song_done")));
             } catch (Exception ex) {
                 failed(songId, ex);
             }
@@ -74,7 +73,8 @@ final class DownloadRemoval {
             try {
                 int removed = StreamDownloads.removeSource(sourceId);
                 Logger.printInfo(() -> "Removed the download of " + sourceId + ": " + removed + " copies");
-                Utils.runOnMainThread(() -> Utils.showToastShort(str("morphe_music_remove_list_done", removed)));
+                Utils.runOnMainThread(() -> Utils.showToastShort(
+                        PlaylistText.removedText(removed, StringRef::str)));
             } catch (Exception ex) {
                 failed(sourceId, ex);
             }

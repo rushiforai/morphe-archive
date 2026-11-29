@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.copyDrawablePaths
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
 import io.github.jordanwoodson.patches.shared.settings.Section
@@ -63,18 +64,28 @@ val playerGesturesPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch, seekIconsPatch)
     execute {
-        // The classic VOD overlay: -10 and +30 seconds per tap, summed and then seeked by Twitch.
+        // The classic VOD overlay: -10 and +30 (or +10) seconds per tap, summed and then seeked by Twitch. The
+        // forward amount is read from the view's field, so both of Twitch's values pass through the helper.
         VodSeekTouchFingerprint.twitchMatch("VOD seek buttons").let { match ->
-            listOf(2 to "seekForward", 0 to "seekBack").forEach { (filter, helper) ->
-                val literal = match.instructionMatches[filter]
-                val register = (literal.instruction as OneRegisterInstruction).registerA
-                val box = match.method.getInstruction(literal.index + 1) as FiveRegisterInstruction
-                if (box.registerCount != 1 || box.registerC != register) throw PatchException("Twitch: VOD seek changed")
-                match.method.addInstructions(literal.index + 1, """
-                    invoke-static/range { v$register .. v$register }, $PLAYER->$helper(I)I
-                    move-result v$register
-                """)
-            }
+            listOf(2 to "seekForward", 0 to "seekBack").sortedByDescending { match.instructionMatches[it.first].index }
+                .forEach { (filter, helper) ->
+                    val value = match.instructionMatches[filter]
+                    val register = (value.instruction as OneRegisterInstruction).registerA
+                    val box = match.method.getInstruction(value.index + 1) as FiveRegisterInstruction
+                    if (box.registerCount != 1 || box.registerC != register) throw PatchException("Twitch: VOD seek changed")
+                    match.method.addInstructions(value.index + 1, """
+                        invoke-static/range { v$register .. v$register }, $PLAYER->$helper(I)I
+                        move-result v$register
+                    """)
+                }
+        }
+        // Twitch sets the forward button's icon and talkback again whenever it picks +10 or +30: bind Lurk's after it.
+        VodSeekForwardAmountFingerprint.twitchMatch("VOD forward amount").let { match ->
+            val describe = match.instructionMatches.last()
+            val button = (describe.instruction as FiveRegisterInstruction).registerC
+            match.method.requireNotBranchTarget(describe.index + 1, "VOD forward amount")
+            match.method.addInstructions(describe.index + 1,
+                "invoke-static/range { v$button .. v$button }, $PLAYER->bindSeekForward(Landroid/widget/ImageView;)V")
         }
         // Their icons, drawn with "10" and "30", and talkback.
         VodSeekViewFingerprint.twitchMatch("VOD seek view").let { match ->
@@ -129,6 +140,7 @@ val playerGesturesPatch = bytecodePatch(
         val back = setOf(resourceId(ResourceType.DRAWABLE, "ic_rewind_10"), resourceId(ResourceType.DRAWABLE, "skip_backwards_10"))
         val forward = setOf(resourceId(ResourceType.DRAWABLE, "ic_forward_30"), resourceId(ResourceType.DRAWABLE, "skip_forward_30"))
         var icons = 0
+        val iconUsers = sortedSetOf<String>()
         SeekIconFingerprint.matchAll().forEach { match ->
             val method = match.method
             val code = method.implementation!!.instructions
@@ -143,8 +155,11 @@ val playerGesturesPatch = bytecodePatch(
                     move-result v$register
                 """)
                 icons++
+                iconUsers += "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
             }
         }
+        // Found by the drawables they use, so numbered in the order of their names.
+        iconUsers.forEachIndexed { number, user -> Locators.record("twitch.player_gestures.seek_icon_${number + 1}", user) }
         if (icons != EXPECTED_ICON_USES) throw PatchException("Twitch: expected $EXPECTED_ICON_USES seek icon uses, found $icons")
 
         // Brightness and volume swipes on the theatre root shared by every player screen.

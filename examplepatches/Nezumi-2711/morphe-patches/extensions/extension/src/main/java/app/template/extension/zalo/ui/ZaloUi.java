@@ -71,7 +71,20 @@ public final class ZaloUi {
                 context.getResources().getDisplayMetrics());
     }
 
+    /**
+     * Zalo's own Light/Dark/System choice, exposed as the {@code themeId} attr (1 = dark). Zalo
+     * switches themes itself, so the system night mode can disagree with it (dark phone, light Zalo).
+     */
     public static boolean isDarkMode(Context context) {
+        int attr = context.getResources().getIdentifier("themeId", "attr", context.getPackageName());
+        if (attr != 0) {
+            TypedValue value = new TypedValue();
+            if (context.getTheme().resolveAttribute(attr, value, true)
+                    && value.type >= TypedValue.TYPE_FIRST_INT
+                    && value.type <= TypedValue.TYPE_LAST_INT) {
+                return value.data == 1;
+            }
+        }
         return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
     }

@@ -38,7 +38,7 @@ import static org.junit.Assert.*;
 public class SettingsCardsTest {
     private static final int WIDTH = 411, HEIGHT = 914;
     private static final String[] APP_SECTIONS = {"quick_access", "quick_setups", "appearance", "about", "choices", "usage"};
-    private static final String[] OVERVIEW = {"log_out", "source_licenses", "report_problem", "support"};
+    private static final String[] OVERVIEW = {"app_lock", "log_out", "source_licenses", "report_problem", "support"};
 
     @Before public void reset() {
         Settings.initialize(RuntimeEnvironment.getApplication());

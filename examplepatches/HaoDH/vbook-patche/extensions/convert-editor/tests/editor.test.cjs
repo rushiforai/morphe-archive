@@ -4,18 +4,45 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.join(__dirname,'..','src');
+test('prepare-next starts after native reading position, excludes sections and stops at book end',()=>{
+ const h=host({prepare_count:'3'});h.respond=input=>input;
+ const actions=h.run('action.js').data;assert.ok(actions.prepare_next);assert.match(actions.prepare_next.description,/2 chương/);assert.equal(h.calls.length,0);
+ h.position=0;assert.equal(h.run('prepare-next.js').code,0);assert.equal(h.calls.length,2);
+ h.position=4;assert.match(h.run('prepare-next.js').data,/cuối truyện/);assert.equal(h.calls.length,2);
+ h.position=99;assert.equal(h.run('prepare-next.js').code,1);assert.equal(h.calls.length,2);
+ assert.deepEqual(h.calls.map(x=>x.body.messages[1].content),['Đoạn hai.','Đoạn ba.']);
+ h.position=0;assert.equal(h.run('prepare-next.js').code,0);assert.equal(h.calls.length,2);
+});
+test('prepare-next validates count, reports missing local chapters and stops on request budget',()=>{
+ for(const count of ['0','-1','11','3.5','NaN']) {const h=host({prepare_count:count});assert.equal(h.run('prepare-next.js').code,1);assert.equal(h.calls.length,0);}
+ const missing=host({prepare_count:'2'});delete missing.chapters[2];assert.equal(missing.run('prepare-next.js').code,1);assert.equal(missing.calls.length,1);
+ const limited=host({prepare_count:'3',daily_request_limit:'1'});assert.equal(limited.run('prepare-next.js').code,1);assert.equal(limited.calls.length,1);
+ assert.match(limited.run('prepare-next.js').data,/Dừng sau 1/);assert.equal(limited.calls.length,1);
+});
+test('usage pagination counts older rows and malformed numeric usage remains unknown',()=>{
+ const h=host({daily_request_limit:'501'});
+ const day=new Date(),d=day.getFullYear()+'-'+('0'+(day.getMonth()+1)).slice(-2)+'-'+('0'+day.getDate()).slice(-2);
+ for(let i=0;i<501;i++)h.rows.set('|ce_usage|'+i,JSON.stringify({day:d,provider:'deepseek',book:'book-1',tokens:1,input:1,output:0,cost:null}));
+ h.rows.set('|ce_usage|bad',JSON.stringify({day:d,provider:'deepseek',book:'book-1'}));
+ assert.equal(h.run('translate.js','Test.','vi','qaa','chapterContent').code,1);assert.equal(h.calls.length,0);
+ const stats=h.run('usage.js').data;assert.match(stats,/502 lượt/);assert.match(stats,/1 lượt thiếu token/);assert.ok(!stats.includes('NaN'));
+});
+test('OpenRouter free router is permitted with paid generation locked',()=>{
+ const h=host({translate_model:'openrouter-free',openrouter_model:'openrouter/free',openrouter_api_key:'or-test',allow_paid:'false'});
+ assert.equal(h.run('translate.js','Test.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,1);
+});
 function host(settings={}) {
-  const state={settings:{api_key:'test-key',...settings},rows:new Map(),calls:[],logs:[],book:'book-1',status:200,finish:'stop',bad:false,terms:[],
+  const state={settings:{api_key:'test-key',translate_model:'deepseek-flash',allow_paid:'true',fallback_deepseek:'true',...settings},rows:new Map(),calls:[],logs:[],book:'book-1',status:200,finish:'stop',bad:false,terms:[],
     toc:[{id:'a',position:0},{id:'s_section_1',position:1},{id:'b',position:2},{id:'c',position:4}],
     chapters:{0:'Đoạn một.',2:'Đoạn hai.',4:'Đoạn ba.'}};
-  const context=vm.createContext({JSON,Math,Date,String,Number,Array,Object,RegExp,parseInt,isNaN,
+  const context=vm.createContext({JSON,Math,Date,String,Number,Array,Object,RegExp,parseInt,isNaN, __:args=>state.bridge?state.bridge(args):null,
     Response:{success:data=>({code:0,data}),error:data=>({code:1,data})},
     localConfig:{getItem:k=>state.settings[k]??null},
-    localBook:{getInfo:()=>({id:state.book,lastReadChapterIndex:0}),getTableOfContent:()=>state.toc,
+    localBook:{getInfo:()=>({id:state.book,lastReadChapterIndex:state.position??0}),getTableOfContent:()=>state.toc,
       getChapterContent:p=>state.chapters[p]===undefined?null:{content:{raw:state.chapters[p]}}},
     localDatabase:{get:(b,t,k)=>state.rows.get(b+'|'+t+'|'+k)??null,
       count:(b,t)=>[...state.rows.keys()].filter(key=>key.startsWith(b+'|'+t+'|')).length,
-      list:(b,t)=>[...state.rows.entries()].filter(([key])=>key.startsWith(b+'|'+t+'|')).map(([key,value])=>({key:key.slice((b+'|'+t+'|').length),value})),
+      list:(b,t,offset=0,limit=100000)=>[...state.rows.entries()].filter(([key])=>key.startsWith(b+'|'+t+'|')).slice(offset,offset+limit).map(([key,value])=>({key:key.slice((b+'|'+t+'|').length),value})),
       upsert:(b,t,k,v)=>{state.rows.set(b+'|'+t+'|'+k,v);return true;}},
     console:{log:s=>state.logs.push(s)},
     fetch:(url,options)=>{
@@ -26,7 +53,7 @@ function host(settings={}) {
       const content=state.rawContent!==undefined?state.rawContent:(state.bad?'invalid':JSON.stringify(payload));
       const status=state.statusFor?state.statusFor(url,state.calls.length):state.status;
       const finish=state.finishFor?state.finishFor(input,state.calls.length,url):state.finish;
-      return {ok:status===200,status:status,text:()=>status!==200?'{}':JSON.stringify({choices:[{finish_reason:finish,message:{content:content}}]})};
+      return {ok:status===200,status:status,text:()=>JSON.stringify({usage:state.usage,choices:[{finish_reason:finish,message:{content:content}}]})};
     }});
   // vBook 1.2.9 inlines only the entry script's imports; it has no runtime load().
   state.run=(name,...args)=>{
@@ -76,7 +103,7 @@ test('model, prompt and book changes cannot reuse the wrong full chapter',()=>{
 
 test('corrupt cache and exact-input collisions do not display another chapter',()=>{
   const h=host();h.run('translate.js','Nội dung.','vi','qaa','chapterContent');
-  const key=[...h.rows.keys()][0];const row=JSON.parse(h.rows.get(key));row.source='Sai chương';h.rows.set(key,JSON.stringify(row));
+  const key=[...h.rows.keys()].find(k=>k.includes('|edited_chapters|'));const row=JSON.parse(h.rows.get(key));row.source='Sai chương';h.rows.set(key,JSON.stringify(row));
   h.run('translate.js','Nội dung.','vi','qaa','chapterContent');assert.equal(h.calls.length,2);
   h.rows.set(key,'broken');h.run('translate.js','Nội dung.','vi','qaa','chapterContent');assert.equal(h.calls.length,3);
 });
@@ -85,7 +112,7 @@ test('missing API key fails before a paid request and never logs the saved key',
   const h=host({api_key:''});assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,1);assert.equal(h.calls.length,0);
   for(const status of [400,401,402,403,429,500]) {
     const a=host();a.status=status;const result=a.run('translate.js','Nội dung.','vi','qaa','chapterContent');
-    assert.equal(result.code,1);assert.equal(a.calls.length,1);assert.equal(a.rows.size,0);
+    assert.equal(result.code,1);assert.equal(a.calls.length,1);assert.ok(![...a.rows.keys()].some(k=>k.includes('|edited_chapters|')));
     assert.ok(!result.data.includes('test-key'));assert.ok(!a.logs.join('').includes('test-key'));
   }
 });
@@ -94,19 +121,19 @@ test('malformed, empty, old paragraph envelopes and cut-off results are never ca
   for(const payload of [{},{text:''},{text:12},{text:'   '},{paragraphs:['a','b']}]) {
     const h=host();h.payload=()=>payload;
     assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,1);
-    assert.equal(h.calls.length,1);assert.equal(h.rows.size,0);
+    assert.equal(h.calls.length,1);assert.ok(![...h.rows.keys()].some(k=>k.includes('|edited_chapters|')));
   }
   for(const mode of ['json','length']) {
     const h=host();if(mode==='json')h.bad=true;else h.finish='length';
     assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,1);
-    assert.equal(h.calls.length,1);assert.equal(h.rows.size,0);
+    assert.equal(h.calls.length,1);assert.ok(![...h.rows.keys()].some(k=>k.includes('|edited_chapters|')));
   }
 });
 
 test('obvious summary of a long chapter is rejected without using paragraph counts',()=>{
   const h=host();h.respond=()=> 'Tóm tắt ngắn.';
   assert.equal(h.run('translate.js','Nội dung cả chương. '.repeat(100),'vi','qaa','chapterContent').code,1);
-  assert.equal(h.rows.size,0);assert.equal(h.calls.length,1);
+  assert.ok(![...h.rows.keys()].some(k=>k.includes('|edited_chapters|')));assert.equal(h.calls.length,1);
 });
 
 test('nonchapter content passes through and empty chapters never spend tokens',()=>{
@@ -159,7 +186,7 @@ test('memory switches, literal-name validation and per-table cap remain enforced
     h.run('translate.js','Lâm Phàm đến.','vi','qaa','chapterContent');assert.ok(!h.rows.has('book-1|ce_characters|Lâm Phàm'));
   }
   const h=host();h.terms=[['character','Không Có'],['character','Hắn'],['url','Lâm Phàm'],['place','A'.repeat(100)]];
-  h.run('translate.js','Lâm Phàm đến.','vi','qaa','chapterContent');assert.equal([...h.rows.keys()].filter(k=>k.includes('|ce_')).length,0);
+  h.run('translate.js','Lâm Phàm đến.','vi','qaa','chapterContent');assert.equal([...h.rows.keys()].filter(k=>/\|ce_(characters|places|terms)\|/.test(k)).length,0);
   for(let i=0;i<200;i++)h.rows.set('book-1|ce_characters|Nhân Vật '+i,'Nhân Vật '+i);
   h.terms=[['character','Lâm Phàm']];h.run('translate.js','Lâm Phàm về.','vi','qaa','chapterContent');assert.ok(!h.rows.has('book-1|ce_characters|Lâm Phàm'));
 });
@@ -246,7 +273,7 @@ test('a wrong/missing free-provider key (401/403) surfaces instead of silently b
     assert.equal(h.calls.length,1,status);           // only the free provider, no DeepSeek call
     assert.match(h.calls[0].url,/googleapis/);
     assert.ok(h.calls.every(c=>!/api\.deepseek\.com/.test(c.url)),status);
-    assert.equal(h.rows.size,0,status);
+    assert.ok(![...h.rows.keys()].some(k=>k.includes('|edited_chapters|')),status);
   }
 });
 
@@ -449,8 +476,74 @@ test('A–B batch override forces a model without opening the reader',()=>{
   assert.match(h.calls[0].url,/127\.0\.0\.1:8080/);
 });
 
-test('A–B batch still defaults to DeepSeek when nothing else is selected',()=>{
+test('A–B batch uses explicitly configured DeepSeek when paid generation is enabled',()=>{
   const h=host({chapter_from:'1',chapter_to:'1'});h.respond=input=>input;
   assert.equal(h.run('batch.js').code,0);
   assert.match(h.calls[0].url,/api\.deepseek\.com/);
+});
+
+
+test('new defaults choose free provider and lock paid generation but allow existing cache',()=>{
+ const h=host({translate_model:'',allow_paid:'false',fallback_deepseek:'',gemini_api_key:'g'});h.respond=x=>x;
+ assert.equal(h.run('translate.js','Free.','vi','qaa','chapterContent').code,0);assert.match(h.calls[0].url,/googleapis/);
+ const paid=host();paid.run('translate.js','Cached.','vi','qaa','chapterContent');paid.settings.allow_paid='false';paid.settings.daily_request_limit='1';
+ assert.equal(paid.run('translate.js','Cached.','vi','qaa','chapterContent').code,0);assert.equal(paid.calls.length,1);
+ assert.equal(paid.run('translate.js','New.','vi','qaa','chapterContent').code,1);assert.equal(paid.calls.length,1);
+ const quota=host({translate_model:'gemini-flash-lite',gemini_api_key:'g',allow_paid:'false',fallback_deepseek:''});quota.status=429;
+ assert.equal(quota.run('translate.js','Quota.','vi','qaa','chapterContent').code,1);assert.equal(quota.calls.length,1);
+});
+test('usage records returned tokens/cost on failed and successful attempts without content or keys',()=>{
+ const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'secret'});h.usage={prompt_tokens:11,completion_tokens:4,total_tokens:15,cost:0.001};h.statusFor=(url,n)=>n===1?503:200;
+ assert.equal(h.run('translate.js','PRIVATE CHAPTER','vi','qaa','chapterContent').code,0);
+ const rows=[...h.rows.entries()].filter(([k])=>k.includes('|ce_usage|')).map(([,v])=>JSON.parse(v));assert.equal(rows.length,2);assert.ok(rows.every(r=>r.tokens===15 && r.cost===0.001));
+ assert.ok(rows.every(r=>!JSON.stringify(r).includes('PRIVATE') && !JSON.stringify(r).includes('secret')));
+ const stats=h.run('usage.js');assert.match(stats.data,/30 token/);assert.match(stats.data,/Truyện này/);
+});
+test('request limits count retries; token limits stop on missing usage and after observed total',()=>{
+ const h=host({daily_request_limit:'1'});h.run('translate.js','One.','vi','qaa','chapterContent');assert.equal(h.run('translate.js','Two.','vi','qaa','chapterContent').code,1);assert.equal(h.calls.length,1);
+ const missing=host({daily_token_limit:'100'});missing.run('translate.js','One.','vi','qaa','chapterContent');assert.equal(missing.run('translate.js','Two.','vi','qaa','chapterContent').code,1);assert.equal(missing.calls.length,1);assert.match(missing.run('usage.js').data,/1 lượt thiếu token/);
+ const used=host({daily_token_limit:'10'});used.usage={total_tokens:12};used.run('translate.js','One.','vi','qaa','chapterContent');assert.equal(used.run('translate.js','Two.','vi','qaa','chapterContent').code,1);assert.equal(used.calls.length,1);
+});
+test('re-edit selects one-based TOC item, retains cache on failure, replaces only after success',()=>{
+ const h=host({reedit_chapter:'2'});h.respond=x=>'Old '+x;h.run('batch.js');h.run('translate.js',h.chapters[2],'vi','qaa','chapterContent');const before=new Map([...h.rows.entries()].filter(([k])=>k.includes('|edited_chapters|')));
+ const preview=h.run('action.js');assert.match(preview.data.reedit.description,/Mục 2/);h.status=402;assert.equal(h.run('reedit.js').code,1);
+ assert.deepEqual(new Map([...h.rows.entries()].filter(([k])=>k.includes('|edited_chapters|'))),before);
+ h.status=200;h.respond=x=>'New '+x;const n=h.calls.length;assert.equal(h.run('reedit.js').code,0);assert.equal(h.calls.length,n+1);assert.equal(h.calls.at(-1).body.messages[1].content,h.chapters[2]);
+ assert.match(h.run('translate.js',h.chapters[2],'vi','qaa','chapterContent').data,/New/);assert.equal(h.calls.length,n+1);
+});
+
+test('re-edit current chapter maps native position, never filtered TOC array index',()=>{
+ const h=host();h.toc[0].position=2;h.toc[2].position=4;h.toc[3].position=6;
+ assert.match(h.run('action.js').data.reedit.description,/Không xác định/);
+ const n=h.calls.length;assert.equal(h.run('reedit.js').code,1);assert.equal(h.calls.length,n);
+ const normal=host();assert.match(normal.run('action.js').data.reedit.description,/Mục 1/);
+ assert.equal(normal.run('reedit.js').code,0);assert.equal(normal.calls[0].body.messages[1].content,normal.chapters[0]);
+});
+test('new configuration defaults never authorize paid fallback',()=>{
+ const cfg=host().run('config.js').data;assert.equal(cfg.allow_paid.default,'false');assert.equal(cfg.fallback_deepseek.default,'false');
+});
+
+const token='12345678-1234-1234-1234-123456789abc';
+test('lock rechecks cache populated by another runtime before acquisition',()=>{
+ const h=host();let unlocks=0;
+ h.bridge=([cmd,b,key])=>{if(cmd==='HaoDH_AI_capabilities')return true;if(cmd==='HaoDH_AI_lock'){h.rows.set(b+'|edited_chapters|'+key,JSON.stringify({source:'Hello.',signature:'unused',text:'other'}));return token;}unlocks++;return true;};
+ // Capture the actual signature from the saved row using an earlier identical run.
+ h.run('translate.js','Hello.','vi','qaa','chapterContent');const entry=[...h.rows].find(([k])=>k.includes('|edited_chapters|'));assert.ok(entry);h.rows.clear();h.calls.length=0;
+ h.bridge=([cmd,b,key])=>{if(cmd==='HaoDH_AI_capabilities')return true;if(cmd==='HaoDH_AI_lock'){h.rows.set(entry[0],entry[1]);return token;}unlocks++;return true;};
+ assert.equal(h.run('translate.js','Hello.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,0);assert.equal(unlocks,2);
+});
+test('supported lock failures fail closed and provider failures release lease',()=>{
+ const h=host();h.bridge=([cmd])=>{if(cmd==='HaoDH_AI_capabilities')return true;throw Error('lock failed');};assert.equal(h.run('translate.js','Test.','vi','qaa','chapterContent').code,1);assert.equal(h.calls.length,0);
+ const p=host({fallback_deepseek:'false'});let released=0;p.status=400;p.bridge=([cmd])=>cmd==='HaoDH_AI_capabilities'?true:cmd==='HaoDH_AI_lock'?token:(released++,true);assert.equal(p.run('translate.js','Test.','vi','qaa','chapterContent').code,1);assert.equal(released,1);
+});
+
+test('cache write failure releases native lease; force re-edit bypasses cache under lease',()=>{
+ const h=host();let releases=0,locks=0;h.bridge=([cmd])=>cmd==='HaoDH_AI_capabilities'?true:cmd==='HaoDH_AI_lock'?(locks++,token):(releases++,true);
+ assert.equal(h.run('translate.js','Đoạn một.','vi','qaa','chapterContent').code,0);
+ assert.equal(h.run('reedit.js').code,0);assert.equal(h.calls.length,2);assert.equal(locks,2);assert.equal(releases,2);
+ const bad=host();let freed=0;bad.bridge=([cmd])=>cmd==='HaoDH_AI_capabilities'?true:cmd==='HaoDH_AI_lock'?token:(freed++,true);
+ bad.rows.set=()=>{throw Error('disk full');};assert.equal(bad.run('translate.js','Test.','vi','qaa','chapterContent').code,1);assert.equal(freed,1);
+});
+test('old native capability null and unknown command preserve compatibility',()=>{
+ for(const bridge of [()=>null,()=>{throw Error('Unknown function');}]){const h=host();h.bridge=bridge;assert.equal(h.run('translate.js','Test.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,1);}
 });

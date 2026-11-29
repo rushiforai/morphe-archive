@@ -1,6 +1,5 @@
 package io.github.jordanwoodson.patches.shared.compose
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -10,6 +9,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
+import io.github.jordanwoodson.patches.shared.invoke
 import io.github.jordanwoodson.patches.shared.requireLowRegisters
 import io.github.jordanwoodson.patches.shared.settings.isEnabled
 
@@ -38,14 +39,18 @@ internal fun BytecodePatchContext.skipLoopItems(app: AppCode, loop: MutableMetho
         val routeGetter = classDefBy(itemType).methods.singleOrNull {
             it.parameterTypes.isEmpty() && it.returnType == routeType
         } ?: throw app.error("no route getter in the loop's item $itemType")
-        requireLowRegisters("${app.name}: hiding a loop item", scratch, item)
+        // The hook overwrites the scratch register after the cast and puts the next index back.
+        if (scratch == item) throw app.error("the loop's item stays in the register next() returns into")
+        if (increment > itemCast) throw app.error("the loop casts its item before incrementing the index")
+        // instance-of takes four-bit registers; the getter call goes /range for an item above v15.
+        requireLowRegisters("${app.name}: hiding a loop item", scratch)
 
         addInstructionsWithLabels(
             itemCast + 1,
             """
                 ${isEnabled(key, "v$scratch")}
                 if-eqz v$scratch, :keep
-                invoke-virtual { v$item }, $itemType->${routeGetter.name}()$routeType
+                ${invoke("invoke-virtual", "$itemType->${routeGetter.name}()$routeType", item)}
                 move-result-object v$scratch
                 instance-of v$scratch, v$scratch, $route
                 if-eqz v$scratch, :keep

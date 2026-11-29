@@ -16,6 +16,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Premium | Premium unlock | Unlocks Premium on the device: no ads, no upgrade banners and the Premium-only features that do not need the server. |
 | Privacy | Disable analytics | Turns off Firebase Analytics, Crashlytics, Performance and Sessions, and stops the Facebook SDK from logging app events and collecting the advertising id. |
 | Theme | Material You | Uses your wallpaper's colors (Android 12+): the app's greens become the wallpaper accent, and its teal backgrounds and cards become the dark surface colors. |
+| Theme | Themed icon | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
 ## How the unlock works
 

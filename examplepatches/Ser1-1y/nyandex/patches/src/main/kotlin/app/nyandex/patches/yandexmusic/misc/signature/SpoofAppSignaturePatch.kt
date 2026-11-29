@@ -24,6 +24,7 @@ val spoofAppSignaturePatch = patch(
         "другие проверки подписи работают после переподписи APK в Morphe.",
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
+    category("Обязательные")
 
     dependsOn(spoofSignaturePatch)
 }

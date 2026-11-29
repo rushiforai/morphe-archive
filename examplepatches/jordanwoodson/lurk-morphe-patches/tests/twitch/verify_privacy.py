@@ -3,8 +3,7 @@
 
 Usage: python tests/twitch/verify_privacy.py stock-apktool patched-apktool
 This checks emitted DEX, including callback completion and synthetic-branch isolation. Obfuscated names
-come from the patched output's locators (assets/lurk/locators.json); the ones written here are Twitch
-31.7.0's, used while the output has none.
+come from the patched output's locators (assets/lurk/locators.json); a missing one ends the run.
 """
 import re
 import subprocess
@@ -73,7 +72,8 @@ def guarded(original, patched, key, body):
     branch = re.fullmatch(r"if-eqz v0, (:\w+)", code[3])
     assert branch
     end = labels[branch[1]]
-    assert code[4:end] == body, code[4:end]
+    # "{off}" in the expected body is the label of the original code, for a hook that goes on to it itself.
+    assert code[4:end] == [line.replace("{off}", branch[1]) for line in body], code[4:end]
     assert normalized(code[end:], labels, end) == normalized(before, before_labels)
 
 
@@ -86,8 +86,8 @@ def after_prefix(parsed, prefix):
 def verify(stock, patched):
     loc = Locators(patched)
     print(loc.describe())
-    # Each one is a method a privacy hook patches; the fallbacks are Twitch 31.7.0's R8 names.
-    core = loc.method("twitch.match.spade_event", "jn0", "d(Ljava/lang/String;Ljava/util/LinkedHashMap;Lkx50;Z)V")
+    # Each one is a method a privacy hook patches.
+    core = loc.method("twitch.match.spade_event")
     callback_type = re.search(r"L(\w+);Z\)V$", core[1])[1]
     success = abstract_method(stock, callback_type, "(Ljava/lang/Object;)V")
     before, _ = method(stock, *core)
@@ -101,12 +101,16 @@ def verify(stock, patched):
     off = re.fullmatch(r"if-eqz v0, (:\w+)", code[3])
     assert off
     end = labels[off[1]]
-    assert code[4:end] == ["move-object/from16 v1, p3", code[5], "const/4 v0, 0x0",
-                           f"invoke-virtual {{v1, v0}}, L{callback_type};->{success}(Ljava/lang/Object;)V", "return-void"]
-    nullable = re.fullmatch(r"if-eqz v1, (:\w+)", code[5])
+    # An event Lurk keeps (minute-watched while a claim needs it) goes on to the original code too.
+    assert code[4:end] == ["move-object/from16 v1, p1", f"invoke-static {{v1}}, {PRIVACY}->keepSpadeEvent(Ljava/lang/String;)Z",
+                           "move-result v0", code[7], "move-object/from16 v1, p3", code[9], "const/4 v0, 0x0",
+                           f"invoke-virtual {{v1, v0}}, L{callback_type};->{success}(Ljava/lang/Object;)V", "return-void"], code[4:end]
+    kept = re.fullmatch(r"if-nez v0, (:\w+)", code[7])
+    assert kept and labels[kept[1]] == end
+    nullable = re.fullmatch(r"if-eqz v1, (:\w+)", code[9])
     assert nullable and labels[nullable[1]] == end - 1
     assert normalized(code[end:], labels, end) == normalized(before, method(stock, *core)[1])
-    # A coroutine's Spade callback (dn0 in Twitch 31.8.0, fn0 in 32.1.0) resumes with TRUE on success: one
+    # A coroutine's Spade callback resumes with TRUE on success: one
     # subclass of the callback type does, so the empty success above completes coroutine callers too.
     subclasses = subprocess.run(["grep", "-rlx", "--include=*.smali", f".super L{callback_type};", str(stock)],
                                 capture_output=True, text=True).stdout.split()
@@ -121,12 +125,15 @@ def verify(stock, patched):
                 any("->resumeWith(Ljava/lang/Object;)V" in i for i in callback):
             resumes.append(cls)
     assert len(resumes) == 1, f"coroutine Spade callbacks: {resumes}"
-    for cls, signature in (loc.method("twitch.match.spade_batch", "dn00", "a(Ljava/util/ArrayList;)V"),
-                           loc.method("twitch.match.branch_event", "jn0", "c(Ljava/lang/String;)V")):
-        guarded(method(stock, cls, signature), method(patched, cls, signature),
-                "disable_analytics", ["return-void"])
-    branch = loc.method("twitch.match.branch_initialization", "pc3", "<init>(Landroid/content/Context;)V")
-    branch_setter = loc.method("twitch.match.branch_tracking_setter", "u2e", "b(Landroid/content/Context;Z)V")
+    # A batch with a kept event in it still goes out.
+    cls, signature = loc.method("twitch.match.spade_batch")
+    guarded(method(stock, cls, signature), method(patched, cls, signature), "disable_analytics",
+            [f"invoke-static/range {{p1 .. p1}}, {PRIVACY}->keepSpadeBatch(Ljava/util/ArrayList;)Z", "move-result v0",
+             "if-nez v0, {off}", "return-void"])
+    cls, signature = loc.method("twitch.match.branch_event")
+    guarded(method(stock, cls, signature), method(patched, cls, signature), "disable_analytics", ["return-void"])
+    branch = loc.method("twitch.match.branch_initialization")
+    branch_setter = loc.method("twitch.match.branch_tracking_setter")
     original, old_labels = method(stock, *branch)
     code, labels = method(patched, *branch)
     injection, = [i for i, line in enumerate(code) if "->disableBranchTracking(Z)Z" in line]
@@ -139,10 +146,10 @@ def verify(stock, patched):
         f"invoke-static/range {{p2 .. p2}}, {PRIVACY}->disableBranchTracking(Z)Z", "move-result p2"])
     original, old_labels = method(stock, *branch_setter)
     assert normalized(code, labels) == normalized(original, old_labels)
-    user_consent = loc.type("twitch.match.user_data_consent", "wy60")
+    user_consent = loc.type("twitch.match.user_data_consent")
     guarded(method(stock, user_consent, "a()Z"), method(patched, user_consent, "a()Z"),
             "disable_analytics", ["const/4 v0, 0x0", "return v0"])
-    vendor = loc.method("twitch.match.vendor_consent", "pf50", "o(Lwy60;Lw050;)Loy60;")
+    vendor = loc.method("twitch.match.vendor_consent")
     decision = re.search(r"\)L(\w+);$", vendor[1])[1]
     guarded(method(stock, *vendor), method(patched, *vendor), "disable_analytics",
             [f"sget-object v0, L{decision};->Denied:L{decision};", "return-object v0"])
@@ -157,13 +164,13 @@ def verify(stock, patched):
             "move-result-object v0", f"invoke-static {{v0}}, {PRIVACY}->initSettingsOnce(Landroid/content/Context;)V"])
         guarded(method(stock, provider, "onCreate()Z"), gated, "disable_analytics", ["const/4 v0, 0x1", "return v0"])
     # The app's manifest provider inherits onCreate from R8's Firebase provider base.
-    firebase = loc.type("twitch.match.firebase_initialization_provider", "lph")
+    firebase = loc.type("twitch.match.firebase_initialization_provider")
     code, labels = after_prefix(method(patched, firebase, "onCreate()Z"), [
         "invoke-virtual/range {p0 .. p0}, Landroid/content/ContentProvider;->getContext()Landroid/content/Context;",
         "move-result-object v0", f"invoke-static {{v0}}, {PRIVACY}->initSettingsOnce(Landroid/content/Context;)V"])
     original, old_labels = method(stock, firebase, "onCreate()Z")
     assert normalized(code, labels) == normalized(original, old_labels), "Firebase/Messaging initialization changed"
-    permission = loc.method("twitch.disable_analytics.crashlytics_permission", "apc", "b()Z")
+    permission = loc.method("twitch.disable_analytics.crashlytics_permission")
     guarded(method(stock, *permission), method(patched, *permission),
             "disable_analytics", ["const/4 v0, 0x0", "return v0"])
     crashlytics = "com/google/firebase/crashlytics/FirebaseCrashlytics"
@@ -189,8 +196,8 @@ def verify(stock, patched):
     signature = f"{store[2]}(Ljava/lang/String;Ljava/lang/String;)V"
     guarded(method(stock, store[1], signature), method(patched, store[1], signature), "disable_analytics", ["return-void"])
 
-    eligibility = loc.method("twitch.match.client_ad_eligibility", "ms", "h(Lio/reactivex/internal/operators/single/c;)V")
-    request = loc.type("twitch.block_client_ads.request", "os")
+    eligibility = loc.method("twitch.match.client_ad_eligibility")
+    request = loc.type("twitch.block_client_ads.request")
     original, original_labels = method(stock, *eligibility)
     code, labels = method(patched, *eligibility)
     start, = [i for i, line in enumerate(code) if re.fullmatch(r'const-string (v\d+), "block_client_ads"', line)]
@@ -214,7 +221,7 @@ def verify(stock, patched):
                 if pos < start or pos >= end}
     assert normalized(kept, adjusted) == normalized(original, original_labels)
 
-    consent = loc.method("twitch.block_cookie_notice.options_constructor", "u7a", "<init>(ZLi5v;ZZZZ)V")
+    consent = loc.method("twitch.block_cookie_notice.options_constructor")
     original, orig_labels = method(stock, *consent)
     code, labels = method(patched, *consent)
     assert code[:2] == ["invoke-static/range {p3 .. p3}, Lio/github/jordanwoodson/extension/shared/twitch/TwitchPrivacy;->showCookieNotice(Z)Z",

@@ -1,3 +1,30 @@
+## [1.2.1](https://github.com/gogamid/morphed/compare/v1.2.0...v1.2.1) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **projectivy:** make the renamed-icon fallback opt-in ([6962a81](https://github.com/gogamid/morphed/commit/6962a81b156d642985f84ea4d049170bc6b68245))
+
+## [1.2.0](https://github.com/gogamid/morphed/compare/v1.1.1...v1.2.0) (2026-11-28)
+
+### ✨ New Features
+
+* **projectivy:** restore pack icons for renamed apps ([20ab6c5](https://github.com/gogamid/morphed/commit/20ab6c578c95b37f677f0f7196f189415683de1d))
+* **projectivy:** support 4.74 with a name-agnostic preset fix ([f10e561](https://github.com/gogamid/morphed/commit/f10e5619eb1b0ba57c1913634fcdaa4624c379f4))
+
+## [1.1.1](https://github.com/gogamid/morphed/compare/v1.1.0...v1.1.1) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **projectivy:** correct the appearance decryptor key-material offset ([92c0734](https://github.com/gogamid/morphed/commit/92c0734bc64bd77a7e6e0d701abc429f2953e397))
+* **projectivy:** keep the native licensing wrapper untouched ([da5c192](https://github.com/gogamid/morphed/commit/da5c192933734f6103be984c5d2e8cbcc0034fd9))
+* **projectivy:** repair theme preset import ([74d3bb5](https://github.com/gogamid/morphed/commit/74d3bb58fe84dda748a7b635079057c855c9ce57))
+
+## [1.1.0](https://github.com/gogamid/morphed/compare/v1.0.3...v1.1.0) (2026-11-28)
+
+### ✨ New Features
+
+* **projectivy:** unlock premium and fix theme preset import ([081f343](https://github.com/gogamid/morphed/commit/081f3430a0739fcf3611cd0c1d173e301807974b))
+
 ## [1.0.3](https://github.com/gogamid/morphed/compare/v1.0.2...v1.0.3) (2026-11-24)
 
 ### 🐛 Bug Fixes

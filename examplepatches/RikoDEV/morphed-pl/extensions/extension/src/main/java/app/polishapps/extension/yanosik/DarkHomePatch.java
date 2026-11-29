@@ -66,6 +66,89 @@ public final class DarkHomePatch {
         }
     }
 
+    /**
+     * Hooked at the start of `onCreate` of screens whose manifest theme (`AppTheme.Light`) is always
+     * light. In dark mode it switches them to `AppTheme`, the app's own DayNight theme, whose colours
+     * have night values. Must run before the content view is inflated.
+     */
+    public static void followSystemTheme(Activity activity) {
+        setThemeAtNight(activity, "AppTheme");
+    }
+
+    /**
+     * For screens whose Compose content hardcodes light colours (`Color.White`, colour resources with no
+     * night values), so no theme can reach them. In dark mode this switches to `AppTheme.Preferences`,
+     * the light theme the app's settings screen uses with `android:forceDarkAllowed`, so Android darkens
+     * the rendered screen. The screen must be in night mode and allowed by [allowComposeForceDark].
+     */
+    /** Set by [forceDarkTheme]: whether the achievements screen is currently shown in dark mode. */
+    private static boolean achievementsDark;
+
+    /**
+     * Replaces `Color.White` as the achievements header background. The header is drawn in Compose's
+     * root render node together with text, and force dark only lightens such nodes (dark becomes light,
+     * white stays white), so no fill colour there can end up dark. At night it is made transparent
+     * instead, letting the dark window background from [forceDarkTheme] show through. Returns a Compose
+     * `Color` (sRGB ARGB in the top 32 bits); the header only exists on the achievements screen.
+     */
+    public static long achievementsHeaderBackground() {
+        int colour = achievementsDark ? Color.TRANSPARENT : Color.WHITE;
+        return ((long) colour & 0xFFFFFFFFL) << 32;
+    }
+
+    public static void forceDarkTheme(Activity activity) {
+        achievementsDark = isNight(activity.getResources().getConfiguration());
+        if (!achievementsDark) {
+            return;
+        }
+        setThemeAtNight(activity, "AppTheme.Preferences");
+        // Force dark doesn't reach the window background, which shows through transparent Compose areas
+        // such as the header, nor the status bar.
+        android.view.Window window = activity.getWindow();
+        window.setBackgroundDrawable(new ColorDrawable(FORCE_DARK_WINDOW));
+        window.setStatusBarColor(FORCE_DARK_WINDOW);
+        View decor = window.getDecorView();
+        decor.setSystemUiVisibility(decor.getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+    }
+
+    /** What force dark turns the app's white surfaces into, so the window matches the content. */
+    private static final int FORCE_DARK_WINDOW = 0xFF121212;
+
+    /**
+     * Replaces Compose's helper that calls `setForceDarkAllowed(false)` on every `AndroidComposeView`.
+     * The opt-out is kept everywhere except on the activities listed here.
+     */
+    public static void allowComposeForceDark(View view) {
+        Activity activity = activityOf(view.getContext());
+        boolean forced = activity != null && FORCE_DARK_ACTIVITIES.contains(activity.getClass().getName());
+        view.setForceDarkAllowed(forced);
+    }
+
+    private static final java.util.Set<String> FORCE_DARK_ACTIVITIES = new java.util.HashSet<>(
+            java.util.Collections.singletonList("pl.neptis.feature.newgamification.NewGamificationActivity"));
+
+    private static Activity activityOf(android.content.Context context) {
+        while (context instanceof android.content.ContextWrapper) {
+            if (context instanceof Activity) {
+                return (Activity) context;
+            }
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
+    private static void setThemeAtNight(Activity activity, String name) {
+        if (!isNight(activity.getResources().getConfiguration())) {
+            return;
+        }
+        int theme = activity.getResources().getIdentifier(name, "style", activity.getPackageName());
+        if (theme != 0) {
+            activity.setTheme(theme);
+        } else {
+            Log.w(LOG_TAG, name + " not found, " + activity.getClass().getName() + " stays light");
+        }
+    }
+
     /** Replaces `setTextColor` where the shortcut adapter sets each label's colour on every bind. */
     public static void setTextColor(TextView view, int colour) {
         boolean darkOnNight = isNight(view.getResources().getConfiguration())
@@ -168,6 +251,15 @@ public final class DarkHomePatch {
         int hint = view.getCurrentHintTextColor();
         if (Color.alpha(hint) > 0 && luminance(hint) < 0.35) {
             view.setHintTextColor(withAlphaOf(hint, ON_SURFACE));
+        }
+
+        // Input field icons, tinted with a hardcoded `@color/black` by the app's `EditTextStyle`.
+        ColorStateList drawableTint = view.getCompoundDrawableTintList();
+        if (drawableTint != null) {
+            int iconColour = drawableTint.getDefaultColor();
+            if (Color.alpha(iconColour) > 0 && luminance(iconColour) < 0.35) {
+                view.setCompoundDrawableTintList(ColorStateList.valueOf(withAlphaOf(iconColour, ON_SURFACE)));
+            }
         }
     }
 

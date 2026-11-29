@@ -74,7 +74,7 @@ public final class GboardSettingsTextTest {
                 "System default (English)",
                 GboardSettingsText.resolveStableTextForTesting(
                         R.string.gboard_patches_language_system_value,
-                        "fr-FR",
+                        "sv-SE",
                         "English"));
     }
 
@@ -118,17 +118,16 @@ public final class GboardSettingsTextTest {
     @Test
     public void everyGeneratedSettingsStringHasEnglishAndRussianCoverage()
             throws Exception {
-        for (Field field : R.string.class.getDeclaredFields()) {
-            if (!Modifier.isStatic(field.getModifiers()) || field.getType() != int.class) {
-                continue;
+        for (String lang : GboardSettingsLocaleManager.SUPPORTED_LANGUAGES) {
+            for (Field field : R.string.class.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers()) || field.getType() != int.class) {
+                    continue;
+                }
+                int resId = field.getInt(null);
+                Assert.assertNotNull(
+                        field.getName() + " missing " + lang + " settings text",
+                        GboardSettingsText.resolveStableTextForTesting(resId, lang));
             }
-            int resId = field.getInt(null);
-            Assert.assertNotNull(
-                    field.getName() + " missing English settings text",
-                    GboardSettingsText.resolveStableTextForTesting(resId, "en"));
-            Assert.assertNotNull(
-                    field.getName() + " missing Russian settings text",
-                    GboardSettingsText.resolveStableTextForTesting(resId, "ru"));
         }
     }
 }

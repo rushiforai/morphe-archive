@@ -1,0 +1,17 @@
+Single-flight integration
+
+Files are staged only; no E: sources, publishing checkout, or device were modified.
+
+1. Copy java/haodh/AiSingleFlight.java into native helper sources. Production allowlist contains only the two HaoDH engine IDs.
+2. For the TEST APK only, add 3e8c1d89a3115ef035d69d75018c6219 to ENGINES. Never ship that ID in production.
+3. Merge the compiled helper into smali. dex/classes.dex is D8 output (Java 8 target, min API 24), production allowlist; excludes test classes.
+4. Run node install-hook.cjs against the staging decoded smali_classes3/mf4.smali. It adds command dispatch ahead of the existing NativeAiQueue.databaseMutation hook without replacing it. mf4.smali here is a review copy of the combined result. Reapply this installer to latest root bridge if root hook changed.
+5. Copy convert-editor contents over the corresponding extension checkout only when root assembles changes. Manifest metadata 19; package outputs 1.6.0. Update extensions/plugin.json remote catalog version/url/hash using the packaged ZIP, regenerate any release metadata. Do not use stale 1.5.1 hash.
+
+Behavior: capability returns Boolean.TRUE for allowed extension contexts. Lock scope is engine + book + ceKey. The script rechecks persisted cache while holding the lease before sending, saves before release, and releases even on request/cache failure. Forced re-edit deliberately generates again but is serialized. Unsupported old APKs retain previous behavior. After confirmed capability, lock errors stop the provider call. Locks are process-local, never expire while active, use opaque UUID tokens, allow release from a different bridge thread, preserve interruption, and remove unused entries. No source text or keys are logged. Main UI thread acquisition fails immediately; intended synchronous bridge worker thread may wait.
+
+Checks passed: Node extension suite 66/66 including post-acquisition cache recheck, closed lock failure, release on provider/cache failures, forced re-edit, and old-host compatibility. Java concurrency check passed (same-key exclusion, different-book progress, cross-thread release, wrong-engine and double release rejection, interruption and cleanup). Java source target8 compile and Android D8 min24 compile passed.
+
+Native guard still needs assembled APK/device integration confirmation that JS bridge commands execute on worker threads. A main-thread host fails safely instead of blocking or sending an unprotected duplicate. The background queue must execute the same ceEdit path and cache table; different scripts that bypass ceEdit cannot participate.
+
+Local-only follow-up: convert-editor-local is staged at version 1.0.2 / metadata 3. Only generic locking/cache recheck/finally release was transplanted; local provider restrictions, defaults, cache version, and extension identity are preserved. Update its catalog version/url/hash when packaging. Local suite 20/20 passed, including lock/cache/error/old-host bridge checks.

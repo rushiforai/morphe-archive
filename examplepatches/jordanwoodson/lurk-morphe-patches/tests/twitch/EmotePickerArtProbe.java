@@ -29,7 +29,7 @@ import java.util.Map;
  * </ul>
  *
  * The emote lists are put in Lurk's cache as if the services had answered, so nothing is fetched.
- * Obfuscated names come from the APK's locators (31.7.0 names as the fallback).
+ * Obfuscated names come from the APK's locators.
  */
 public final class EmotePickerArtProbe {
     private static final Map<String, Object> settings = new HashMap<>();
@@ -126,16 +126,16 @@ public final class EmotePickerArtProbe {
     private static Object surface;
 
     private static void pickerSetup() throws Exception {
-        Class<?> picker = Class.forName(ProbeLocators.type("twitch.match.emote_picker", "exf"));
+        Class<?> picker = Class.forName(ProbeLocators.type("twitch.match.emote_picker"));
         Method section = null;
-        String sectionName = ProbeLocators.method("twitch.emote_picker.section", "G2");
+        String sectionName = ProbeLocators.method("twitch.emote_picker.section");
         for (Method candidate : picker.getDeclaredMethods()) {
             if (candidate.getName().equals(sectionName) && candidate.getParameterTypes().length == 3) section = candidate;
         }
         check(section != null, "No section builder " + sectionName);
         surface = enumValue(section.getParameterTypes()[2], "Chat");
         // The emote class's asset type decides whether the presenter asks its animation setting.
-        Class<?> emote = Class.forName(ProbeLocators.type("twitch.match.client_emote", "lvf"));
+        Class<?> emote = Class.forName(ProbeLocators.type("twitch.match.client_emote"));
         Class<?> assetType = null;
         for (Constructor<?> constructor : emote.getDeclaredConstructors()) {
             if (constructor.getParameterTypes().length == 6) assetType = constructor.getParameterTypes()[3];
@@ -152,7 +152,7 @@ public final class EmotePickerArtProbe {
                 }
             }
         }
-        Class<?> lambda = Class.forName(ProbeLocators.type("twitch.match.emote_picker_sets", "y81"));
+        Class<?> lambda = Class.forName(ProbeLocators.type("twitch.match.emote_picker_sets"));
         sets = lambda.getMethod("invoke", Object.class, Object.class, Object.class);
         setsCase = lambda.getDeclaredConstructor(int.class, Object.class, Object.class, Object.class);
         setsCase.setAccessible(true);
@@ -235,7 +235,7 @@ public final class EmotePickerArtProbe {
     private static Object twitchSource;
 
     private static void autocompleteSetup() throws Exception {
-        Class<?> filterClass = Class.forName(ProbeLocators.type("twitch.match.autocomplete_filter", "iv1"));
+        Class<?> filterClass = Class.forName(ProbeLocators.type("twitch.match.autocomplete_filter"));
         filter = filterClass.getDeclaredMethod("performFiltering", CharSequence.class);
         filter.setAccessible(true);
         // The filter's constructor that takes its adapter (R8 merges the filter class with others since 32.1.0).
@@ -246,7 +246,7 @@ public final class EmotePickerArtProbe {
         check(make != null, "No autocomplete filter constructor with its adapter");
         Class<?> adapter = make.getParameterTypes()[0];
         kv1 = allocate(adapter);
-        Class<?> sourceType = Class.forName(ProbeLocators.type("twitch.match.emote_autocomplete", "foa"));
+        Class<?> sourceType = Class.forName(ProbeLocators.type("twitch.match.emote_autocomplete"));
         for (Field field : adapter.getDeclaredFields()) {
             if (field.getType().isInterface() && field.getType().isAssignableFrom(sourceType)) current = field;
         }
@@ -255,10 +255,10 @@ public final class EmotePickerArtProbe {
         // Twitch's emote source with one emote of its own: its code-to-emote map, and a sort order that is
         // never asked (a group of one isn't sorted).
         twitchSource = allocate(sourceType);
-        Field order = sourceType.getDeclaredField(ProbeLocators.field("twitch.emote_picker.autocomplete_order", "d"));
+        Field order = sourceType.getDeclaredField(ProbeLocators.field("twitch.emote_picker.autocomplete_order"));
         order.setAccessible(true);
-        order.set(twitchSource, allocate(Class.forName(ProbeLocators.type("twitch.emote_picker.autocomplete_order_type", "mr5"))));
-        Class<?> emote = Class.forName(ProbeLocators.type("twitch.match.client_emote", "lvf"));
+        order.set(twitchSource, allocate(Class.forName(ProbeLocators.type("twitch.emote_picker.autocomplete_order_type"))));
+        Class<?> emote = Class.forName(ProbeLocators.type("twitch.match.client_emote"));
         Constructor<?> emoteInit = null;
         for (Constructor<?> constructor : emote.getDeclaredConstructors()) {
             if (constructor.getParameterTypes().length == 6) emoteInit = constructor;
@@ -268,7 +268,7 @@ public final class EmotePickerArtProbe {
             Collections.emptyList(), enumValue(types[5], "OTHER"));
         LinkedHashMap<String, Object> byCode = new LinkedHashMap<>();
         byCode.put("peepoTwitch", own);
-        Field map = sourceType.getDeclaredField(ProbeLocators.field("twitch.emote_picker.autocomplete_map", "c"));
+        Field map = sourceType.getDeclaredField(ProbeLocators.field("twitch.emote_picker.autocomplete_map"));
         map.setAccessible(true);
         map.set(twitchSource, byCode);
         filterInstance = make.newInstance(kv1);
@@ -316,7 +316,7 @@ public final class EmotePickerArtProbe {
 
     /** The real chat input tokenizer: where the token to complete starts in {@code text}, cursor at its end. */
     private static int tokenStart(String text) throws Exception {
-        Class<?> type = Class.forName(ProbeLocators.type("twitch.emote_picker.tokenizer", "awp"));
+        Class<?> type = Class.forName(ProbeLocators.type("twitch.emote_picker.tokenizer"));
         Constructor<?> make = type.getDeclaredConstructors()[0];
         Class<?>[] parameters = make.getParameterTypes();
         check(parameters.length == 3 && parameters[0] == parameters[2], "Unexpected tokenizer constructor");
@@ -396,7 +396,7 @@ public final class EmotePickerArtProbe {
     }
 
     private static Object emote(String id, String code, boolean variants) throws Exception {
-        Class<?> type = Class.forName(ProbeLocators.type("twitch.match.client_emote", "lvf"));
+        Class<?> type = Class.forName(ProbeLocators.type("twitch.match.client_emote"));
         for (Constructor<?> constructor : type.getDeclaredConstructors()) {
             Class<?>[] types = constructor.getParameterTypes();
             if (types.length != 6) continue;
@@ -482,7 +482,6 @@ public final class EmotePickerArtProbe {
 
     public static void main(String[] args) throws Exception {
         ProbeLocators.load(args[0]);
-        System.out.println(ProbeLocators.loaded() ? "names from the APK's locators" : "no locators in the APK: 31.7.0 names");
         install();
         android.os.Looper.prepare();
         settings.put("emotes_7tv", true);

@@ -1,9 +1,16 @@
 package gtade.patches
 
 import app.morphe.patcher.patch.PatchException
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.net.URL
 import java.net.URLEncoder
+import java.net.UnknownHostException
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 
 /**
  * Builds ProjectPropsDE.dat like the mod repo's mods/projectpropsde/build_props.py, on the device while patching:
@@ -12,8 +19,10 @@ import java.net.URLEncoder
  */
 internal object ProjectPropsData {
     private const val COMMIT = "0e1f3d50c93275cbd953dd2988da56859cb3d76c"  // user-grinch/Project-Props
-    private const val BASE = "https://raw.githubusercontent.com/user-grinch/Project-Props/$COMMIT/" +
-        "modloader/Project%20Props%204/Project%20Props%204/"
+    private const val HOST = "raw.githubusercontent.com"
+    private const val PATH = "/user-grinch/Project-Props/$COMMIT/modloader/Project%20Props%204/Project%20Props%204/"
+    private const val BASE = "https://$HOST$PATH"
+    private val IPV4 = Regex(""""data"\s*:\s*"(\d{1,3}(?:\.\d{1,3}){3})"""")
     private val LOADERS = listOf("Stock Props", "Community Maps")  // the mod's default set, in its loader.txt order
     private val NUM = Regex("""[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?""")
     private const val MAX_INST = 4096  // CFileLoader::LoadScene keeps one IPL's instances in a 4096-entry array
@@ -80,17 +89,61 @@ internal object ProjectPropsData {
         return out
     }
 
+    private var hostIp: String? = null  // set once HOST failed to resolve; later files go straight to it
+
     private fun download(path: String): String {
-        val c = URL(BASE + path).openConnection() as HttpURLConnection
+        try {
+            hostIp?.let { return fetchAt(it, PATH + path) }
+            return fetch(URL(BASE + path))
+        } catch (e: UnknownHostException) {
+            // Morphe Manager 2.7+ patches in a glibc JVM, which finds no resolv.conf on Android: no host name resolves
+            // there, while IP addresses still connect. So HOST is looked up over DNS-over-HTTPS at an IP address.
+            val ip = resolveOverHttps(HOST)
+                ?: throw PatchException("Project Props needs internet while patching: $HOST could not be resolved")
+            hostIp = ip
+            return try { fetchAt(ip, PATH + path) } catch (e: IOException) { throw offline(e) }
+        } catch (e: IOException) {
+            throw offline(e)
+        }
+    }
+
+    private fun offline(e: IOException) = PatchException("Project Props needs internet while patching: ${e.message}")
+
+    private fun fetch(url: URL, accept: String? = null): String {
+        val c = url.openConnection() as HttpURLConnection
         c.connectTimeout = 15000
         c.readTimeout = 30000
+        accept?.let { c.setRequestProperty("Accept", it) }
         try {
-            if (c.responseCode != 200) throw PatchException("Project Props download failed (${c.responseCode}): $path")
+            if (c.responseCode != 200) throw PatchException("Project Props download failed (${c.responseCode}): $url")
             return c.inputStream.use { String(it.readBytes(), Charsets.UTF_8) }
-        } catch (e: java.io.IOException) {
-            throw PatchException("Project Props needs internet while patching: ${e.message}")
         } finally {
             c.disconnect()
+        }
+    }
+
+    /** The first IPv4 address of [host] from Cloudflare's, else Google's DNS-over-HTTPS, both reached by IP. */
+    private fun resolveOverHttps(host: String): String? = listOf(
+        "https://1.1.1.1/dns-query?name=$host&type=A",
+        "https://8.8.8.8/resolve?name=$host&type=A",
+    ).firstNotNullOfOrNull { url ->
+        runCatching { IPV4.find(fetch(URL(url), "application/dns-json"))?.groupValues?.get(1) }.getOrNull()
+    }
+
+    /** GET [path] from HOST at [ip]: TLS with HOST as SNI and its certificate checked against HOST, as for a URL. */
+    private fun fetchAt(ip: String, path: String): String {
+        val raw = Socket()
+        raw.connect(InetSocketAddress(InetAddress.getByAddress(HOST, InetAddress.getByName(ip).address), 443), 15000)
+        raw.soTimeout = 30000
+        val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(raw, HOST, 443, true) as SSLSocket
+        tls.use { s ->
+            s.sslParameters = s.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
+            // HTTP/1.0 so the body is never chunked: it is everything after the headers
+            s.outputStream.write("GET $path HTTP/1.0\r\nHost: $HOST\r\nConnection: close\r\n\r\n".toByteArray())
+            val response = String(s.inputStream.readBytes(), Charsets.UTF_8)
+            val status = response.substringBefore("\r\n").split(' ').getOrNull(1)
+            if (status != "200") throw PatchException("Project Props download failed ($status): $path")
+            return response.substringAfter("\r\n\r\n")
         }
     }
 }

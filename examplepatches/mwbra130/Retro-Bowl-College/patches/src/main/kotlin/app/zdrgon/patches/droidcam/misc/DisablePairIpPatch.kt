@@ -62,11 +62,8 @@ private const val SIG_SPOOF =
  */
 @Suppress("unused")
 val disablePairIpPatch = bytecodePatch(
-    name = "Disable PairIP protection",
-    description = "Lets the patched app run: replaces PairIP's VM startup with harvested " +
-        "vault/handle data, removes the signature check and license dialog, installs " +
-        "the decrypted native libraries and runtime classes, and fixes camera " +
-        "streaming. DroidCam 10.0 only.",
+    name = "Disable PairIP license check",
+    description = "Disables PairIP license verification, VM checks, and repeated background checks.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_DROIDCAM)
@@ -88,14 +85,14 @@ val disablePairIpPatch = bytecodePatch(
     // The resource patch is defined INLINE inside dependsOn() so
     // PatchLoader never discovers it as a separate top-level entry
     // (see the KDoc above). Its execute body is the former standalone
-    // "Disable PairIP protection (runtime files)" patch, unchanged:
+    // "Disable PairIP license check (runtime files)" patch, unchanged:
     // it registers the runtime-dex supplier before this patch's
     // extendWithAll provider is evaluated, and swaps the libraries.
     dependsOn(
         resourcePatch(
-            name = "Disable PairIP protection (runtime files)",
+            name = "Disable PairIP license check (runtime files)",
             description = "Swaps the VM-encrypted native libraries (libmjpg, libmdns) for " +
-                "decrypted builds that 'Disable PairIP protection' needs. " +
+                "decrypted builds that 'Disable PairIP license check' needs. " +
                 "Enable both together. DroidCam 10.0 only.",
             default = true,
         ) {
@@ -103,7 +100,7 @@ val disablePairIpPatch = bytecodePatch(
 
             execute {
                 // Expose the runtime-only lifecycle classes dex to
-                // 'Disable PairIP protection' (it dependsOn this patch,
+                // 'Disable PairIP license check' (it dependsOn this patch,
                 // so this runs before its extendWithAll provider is
                 // evaluated).
                 if (droidcamRuntimeDex.isEmpty()) {

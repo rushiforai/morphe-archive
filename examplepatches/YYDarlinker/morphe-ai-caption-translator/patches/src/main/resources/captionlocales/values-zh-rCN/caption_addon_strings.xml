@@ -5,6 +5,7 @@
     <string name="cap_api_config" formatted="false">"API 配置"</string>
     <string name="cap_api_key" formatted="false">"API Key"</string>
     <string name="cap_api_test_ok" formatted="false">"API 可用：%s"</string>
+    <string name="cap_api_test_reasoning" formatted="false">"模型或 API 仍在使用思考模式，可能增加延迟和费用。"</string>
     <string name="cap_cache_diagnostics" formatted="false">"缓存与诊断"</string>
     <string name="cap_cancel" formatted="false">"取消"</string>
     <string name="cap_caption_translating" formatted="false">"翻译中…"</string>

@@ -17,7 +17,8 @@ import io.github.jordanwoodson.extension.shared.Logger;
  * start it does the same, which also repairs a state with both or neither enabled.
  *
  * <p>A root mount install keeps the original app's manifest, which has neither alias: the choice then does
- * nothing, and says so in the log. The choice isn't a switch, so Pause Lurk leaves it alone.
+ * nothing, and says so in the log. Pause Lurk leaves the choice alone: it names a launcher entry, not something
+ * the app does differently, and the icon must not change because Lurk was paused.
  */
 public final class AppIcon {
     /** The choice's key, registered only when Lurk icon is included. Never renamed. */
@@ -52,7 +53,8 @@ public final class AppIcon {
      * anything.
      */
     static synchronized boolean apply(Context context) {
-        if (context == null || !Settings.isRegistered(KEY)) return false;
+        // Not on a locked device's defaults: the choice can't be read then, and the entry must not flip.
+        if (context == null || !Settings.isRegistered(KEY) || !Settings.ready()) return false;
         boolean original = Settings.getInt(KEY) == ORIGINAL_CHOICE;
         String packageName = context.getPackageName();
         ComponentName chosen = new ComponentName(packageName, original ? ORIGINAL : LURK);

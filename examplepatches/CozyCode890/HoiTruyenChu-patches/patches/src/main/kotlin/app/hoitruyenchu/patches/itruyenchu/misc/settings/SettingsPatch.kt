@@ -6,14 +6,12 @@ import app.hoitruyenchu.patches.itruyenchu.shared.Constants.EXTENSION_PATCH_FLAG
 import app.hoitruyenchu.patches.itruyenchu.shared.Constants.EXTENSION_SETTINGS
 import app.hoitruyenchu.patches.itruyenchu.shared.Constants.SETTINGS_ACTIVITY
 import app.hoitruyenchu.patches.itruyenchu.shared.READABLE_ARRAY
-import app.hoitruyenchu.patches.itruyenchu.shared.ReactInstanceLoadJSBundleFingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.hoitruyenchu.patches.itruyenchu.shared.callAfterMainBundle
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.returnEarly
-import com.android.tools.smali.dexlib2.Opcode
 
 /** Version of the patches (gradle.properties), written into the jar by the build. */
 private val PATCHES_VERSION: String = try {
@@ -54,8 +52,8 @@ private val settingsActivityPatch = patch {
  * on it, so it is in the app whenever one of them is.
  */
 val settingsPatch = patch(
-    description = "Adds the \"Cài đặt HoiTruyenChu\" screen with the options of all patches, and a " +
-            "floating settings button (top right, red dot when a new release is out).",
+    description = "Adds the \"Cài đặt HoiTruyenChu\" settings screen for all patches and an optional " +
+            "floating settings button. The button shows a red dot when a newer patch release is available.",
 ) {
     dependsOn(sharedExtensionPatch, settingsActivityPatch)
 
@@ -64,23 +62,13 @@ val settingsPatch = patch(
         mutableClassDefBy(EXTENSION_PATCH_FLAGS).methods.first { it.name == "version" }
             .returnEarly(PATCHES_VERSION)
 
-        // Commands of the scripts (open the screen, sleep timer) written to AsyncStorage.
+        // Commands of the scripts (open the screen, word positions) written to AsyncStorage.
         AsyncStorageMultiSetFingerprint.method.addInstructions(
             0,
             "invoke-static { p1 }, $EXTENSION_SETTINGS->onStorageSet($READABLE_ARRAY)V",
         )
 
         // Settings script: entry in the account tab, settings for the other scripts.
-        ReactInstanceLoadJSBundleFingerprint.method.apply {
-            val instructions = implementation!!.instructions.toList()
-            instructions.indices.reversed()
-                .filter { instructions[it].opcode == Opcode.RETURN_VOID }
-                .forEach { index ->
-                    addInstruction(
-                        index,
-                        "invoke-static { p0 }, $EXTENSION_SETTINGS->afterMainBundle(Ljava/lang/Object;)V",
-                    )
-                }
-        }
+        callAfterMainBundle(EXTENSION_SETTINGS)
     }
 }

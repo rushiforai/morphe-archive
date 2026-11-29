@@ -8,8 +8,6 @@ import java.util.Locale;
 
 public final class GboardSettingsText {
     private static final String LANGUAGE_ENGLISH = "en";
-    private static final String LANGUAGE_RUSSIAN = "ru";
-    private static final Locale LOCALE_RUSSIAN = Locale.forLanguageTag(LANGUAGE_RUSSIAN);
 
     private GboardSettingsText() {
     }
@@ -85,9 +83,9 @@ public final class GboardSettingsText {
         if (args == null || args.length == 0) {
             return template;
         }
-        Locale formatLocale = LANGUAGE_RUSSIAN.equals(languageTag)
-                ? LOCALE_RUSSIAN
-                : Locale.US;
+        Locale formatLocale = LANGUAGE_ENGLISH.equals(languageTag)
+                ? Locale.US
+                : Locale.forLanguageTag(languageTag);
         return String.format(formatLocale, template, args);
     }
 
@@ -103,9 +101,7 @@ public final class GboardSettingsText {
                 // Static feature initialization can request stable text without a usable context.
             }
         }
-        return isRussian(locale)
-                ? LANGUAGE_RUSSIAN
-                : LANGUAGE_ENGLISH;
+        return GboardSettingsLocaleManager.matchSupportedLocale(locale);
     }
 
     private static Locale extractLocale(Context context) {
@@ -135,20 +131,14 @@ public final class GboardSettingsText {
     }
 
     private static String normalizeLanguageTag(String languageTag) {
-        if (LANGUAGE_RUSSIAN.equals(languageTag)) {
-            return LANGUAGE_RUSSIAN;
-        }
         if (languageTag != null && !languageTag.isBlank()) {
-            Locale locale = Locale.forLanguageTag(languageTag);
-            if (isRussian(locale)) {
-                return LANGUAGE_RUSSIAN;
+            if (GboardSettingsLocaleManager.isSupportedLanguageTag(languageTag)) {
+                return languageTag;
             }
+            return GboardSettingsLocaleManager.matchSupportedLocale(
+                    Locale.forLanguageTag(languageTag));
         }
         return LANGUAGE_ENGLISH;
-    }
-
-    private static boolean isRussian(Locale locale) {
-        return locale != null && "ru".equalsIgnoreCase(locale.getLanguage());
     }
 
     private static Context requireContext(Context context) {

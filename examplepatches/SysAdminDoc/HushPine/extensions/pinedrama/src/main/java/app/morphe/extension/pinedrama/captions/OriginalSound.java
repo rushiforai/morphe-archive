@@ -13,6 +13,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import org.json.JSONObject;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -27,6 +28,10 @@ import java.util.Map;
  * Force original dub had nothing to turn off. Such a video gets the sound of PineDrama's own
  * download file as an audio track, built the way the server sends a dub, and the player switches
  * to it the way it switches to any dub. The picture and its subtitles stay.
+ *
+ * <p>In Vietnamese many of those copies also list an AI dub, or come as split tracks. Clearing the
+ * dub's language left the player on the copy's own sound, which has the same dub mixed in, so they
+ * get the track as well, beside any dub they list.
  */
 public final class OriginalSound {
     /** The language code of that track. No dub the server sends uses it. */
@@ -49,25 +54,95 @@ public final class OriginalSound {
     private OriginalSound() {}
 
     /**
-     * Aweme.getAudio(): the video's own audio, or with Force original dub on, the original sound
-     * for a copy made for the app's language, which comes with none.
+     * Aweme.getAudio(): the video's own audio, or with Force original dub on and a copy made for
+     * the app's language, that audio with the original sound added as one more track. A copy that
+     * lists an AI dub keeps it beside the new track, in a copy of its audio, so the server's own
+     * stays as it came.
      */
     public static Object audio(Object aweme, Object stock) {
-        if (stock != null || aweme == null || !Settings.FORCE_ORIGINAL_DUB.get()) return stock;
+        if (aweme == null || !Settings.FORCE_ORIGINAL_DUB.get()) return stock;
         HookStatus.bound(TrackPreference.FAMILY, "original sound");
         Object video = Reflect.invoke(aweme, "getVideo");
-        if (video == null) return null;
-        String key = Reflect.string(aweme, "getAid", "aid") + '#' + System.identityHashCode(video);
+        if (video == null) return stock;
+        String key = Reflect.string(aweme, "getAid", "aid") + '#' + System.identityHashCode(video)
+            + (stock == null ? "" : "/" + System.identityHashCode(stock));
         Object made = MADE.get(key);
         if (made == null) {
-            Class<?> type = audioType(aweme);
-            made = type == null ? null : build(type, video);
-            MADE.put(key, made == null ? NO_TRACK : made);
-            if (made != null) {
-                Logger.printDebug(() -> "Original sound: " + key + " gets the download file as a track");
+            Object built = withOriginal(aweme, stock, video);
+            made = built == null ? NO_TRACK : built;
+            MADE.put(key, made);
+            String listed = stock == null ? "" : " beside " + languages(stock);
+            if (built != null) {
+                Logger.printDebug(() -> "Original sound: " + key + " gets the download file as a track" + listed);
+            } else {
+                Logger.printDebug(() -> "Original sound: " + key + " gets no track" + listed + ", " + shape(aweme, video));
             }
         }
-        return made == NO_TRACK ? null : made;
+        return made == NO_TRACK ? stock : made;
+    }
+
+    /** The audio with the original sound as its last track, or null when there's none to add. */
+    private static Object withOriginal(Object aweme, Object stock, Object video) {
+        Class<?> type = audioType(aweme);
+        Object track = type == null ? null : track(type, video);
+        if (track == null) return null;
+        List<Object> infos = new ArrayList<>();
+        Object listed = stock == null ? null : Reflect.invoke(stock, "getTtsInfos");
+        if (listed instanceof List<?>) infos.addAll((List<?>) listed);
+        infos.add(track);
+        try {
+            Object audio = stock == null ? type.getConstructor().newInstance() : copy(stock);
+            return set(audio, "TtsInfos", infos) ? audio : null;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException exception) {
+            Logger.printDebug(() -> "Original sound: no audio for the track: " + exception);
+            return null;
+        }
+    }
+
+    /** A field by field copy of the server's audio. */
+    static Object copy(Object original) throws ReflectiveOperationException {
+        Object copy = original.getClass().getConstructor().newInstance();
+        for (Class<?> type = original.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers())) continue;
+                field.setAccessible(true);
+                field.set(copy, field.get(original));
+            }
+        }
+        return copy;
+    }
+
+    /** The language codes of an audio's tracks, for the debug log. */
+    static List<Object> languages(Object audio) {
+        List<Object> codes = new ArrayList<>();
+        Object infos = Reflect.invoke(audio, "getTtsInfos");
+        if (infos instanceof List<?>) {
+            for (Object info : (List<?>) infos) codes.add(Reflect.readField(info, "languageCode"));
+        }
+        return codes;
+    }
+
+    /**
+     * What a copy holds that decides whether it gets an original track, for the debug log: its
+     * kind of rendition, the address it plays, its two download files, its separate audio
+     * files and its translated copy.
+     */
+    static String shape(Object aweme, Object video) {
+        if (video == null) return "no video";
+        StringBuilder out = new StringBuilder("dash=").append(Reflect.invoke(video, "hasDashBitrate"))
+            .append(" played=").append(Reflect.string(played(video), "getUri", "uri"));
+        for (String field : new String[]{"downloadNoWatermarkAddr", "downloadAddr"}) {
+            Object address = Reflect.readField(video, field);
+            out.append(' ').append(field).append('=').append(Reflect.string(address, "getUri", "uri"))
+                .append('/').append(VideoDownloads.urls(address).size());
+        }
+        Object tracks = Reflect.readField(video, "bitRateAudio");
+        out.append(" audioFiles=").append(tracks instanceof List<?> ? ((List<?>) tracks).size() : 0);
+        Object translated = Reflect.invoke(aweme, "getTranslatedVideo");
+        out.append(" translated=").append(translated == null ? "none"
+            : Reflect.readField(translated, "languageCode")
+                + (Reflect.readField(translated, "video") == null ? " (no video)" : ""));
+        return out.toString();
     }
 
     /** Whether the video's audio is the original sound made here. */
@@ -89,8 +164,11 @@ public final class OriginalSound {
             : Reflect.invoke(video, "getPlayAddr");
     }
 
-    /** One audio holding one track, the download file, or null when the video is its own file. */
-    static Object build(Class<?> audioType, Object video) {
+    /**
+     * The download file as a track, or null when the video plays that file. Split tracks get one
+     * too: their renditions can be the dubbed copy, sound and all, which the player falls back to.
+     */
+    static Object track(Class<?> audioType, Object video) {
         Object original = VideoDownloads.originalAddress(video, played(video));
         if (original == null) return null;
         String uri = Reflect.string(original, "getUri", "uri");
@@ -116,12 +194,7 @@ public final class OriginalSound {
             set(info, "voiceType", "UNKNOWN");
             set(info, "subInfo", "");
             set(info, "volumeInfo", volume(Reflect.readField(video, "meta")));
-
-            Object audio = audioType.getConstructor().newInstance();
-            List<Object> infos = new ArrayList<>();
-            infos.add(info);
-            if (!set(audio, "TtsInfos", infos)) return null;
-            return audio;
+            return info;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException exception) {
             Logger.printDebug(() -> "Original sound: no track for " + uri + ": " + exception);
             return null;

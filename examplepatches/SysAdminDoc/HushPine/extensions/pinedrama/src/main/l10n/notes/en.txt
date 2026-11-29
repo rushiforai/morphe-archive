@@ -1,3 +1,10 @@
+## 0.4.0 (2026-11-28)
+
+* Retargeted to PineDrama 48.0.3 (version code 2024800030). All 103 patches apply to it, and every patch that hooks the app's own code was checked again against 48.0.3's code. 47.7.3 isn't a target anymore, so update PineDrama before you repatch.
+* The patches are built with Morphe patcher 2.6.0, the version stable Morphe Manager 2.8.0, morphe-desktop 2.4.0 and morphe-cli 2.4.0 ship with. This bundle needs Manager 2.8.0 or newer, or morphe-desktop 2.4.0 on a computer. Older Managers won't load it.
+* `Hide floating promotions` also hides the reward task card that slides down over the feed ("You have completed 10% of the task...", with a Claim button) and the coin toast at the top. Neither one shows up, and nothing gets claimed for you.
+* `Force original dub` works on dramas that come with PineDrama's AI dub in your app language, like Vietnamese. The copy those play has the same dub mixed into its sound, so the dubbed voice kept playing with the switch on. They now switch to the original voices from PineDrama's own download file, and so do dramas that stream picture and sound separately.
+
 ## 0.3.0 (2026-11-25)
 
 * `List search and tap to top` (on by default) puts a search bar above the History and Favorites lists, on your profile and on the My list tab some accounts have. Type part of a title and it looks through the whole list, loading the rest as it goes. Tap a result to open it. Tapping the tab you're already on, like Dramas in History, also takes that list back to the top. Each half has its own switch in HushPine settings > Profile.

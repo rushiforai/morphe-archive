@@ -1,0 +1,82 @@
+name: Bug report
+description: Something in ViolaTV doesn't work as it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The quickest way to report: in ViolaTV's settings, open **About this patch → Report a problem → GitHub**. It fills in the versions, your settings and ViolaTV's log, with no account, channel or anything you typed.
+
+        Please look through [open and closed reports](https://github.com/sabopura/violatv-morphe-patches/issues?q=is%3Aissue) first. If yours is already there, add a 👍 or a comment to it instead.
+  - type: input
+    id: feature
+    attributes:
+      label: Feature
+      description: As it's named in ViolaTV's settings (e.g. Danmaku, Avoid ads in the stream). "Not sure" is fine.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw. Screenshots or a screen recording help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      placeholder: |
+        1. Open a live stream
+        2. Turn the phone sideways
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often
+      options:
+        - Every time
+        - Sometimes
+        - Only once so far
+    validations:
+      required: true
+  - type: dropdown
+    id: paused
+    attributes:
+      label: With ViolaTV paused
+      description: About this patch → Pause ViolaTV, then restart the app. If it still happens, it's likely Twitch itself.
+      options:
+        - It goes away
+        - It still happens
+        - Didn't try
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: ViolaTV report
+      description: About this patch → Report a problem → Copy, then paste it here.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: detailed
+    attributes:
+      label: Detailed log
+      description: Optional, and a big help when nothing shows an error. About this patch → Record a detailed log, make the problem happen, then Save the detailed log and attach the file here.
+  - type: checkboxes
+    id: searched
+    attributes:
+      label: Before sending
+      options:
+        - label: I looked through the existing reports and this isn't one of them.
+          required: true

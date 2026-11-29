@@ -1,6 +1,8 @@
 package app.polishapps.patches.yanosik.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.polishapps.patches.shared.Constants.COMPATIBILITY_YANOSIK
 import app.polishapps.patches.shared.Constants.YANOSIK_26_10_0
@@ -10,6 +12,12 @@ import app.polishapps.patches.shared.forceInstanceOfTrue
 import app.polishapps.patches.shared.methodFingerprint
 import app.polishapps.patches.shared.replaceBody
 import app.polishapps.patches.shared.targetsFor
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.value.ArrayEncodedValue
+import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 
 private const val ADVERT_SERVICE = "Lpl/neptis/features/adsbanners/adsservice/AdvertService;"
 private const val START_APP_ADVERT_SERVICE = "Lpl/neptis/data/startappadvert/StartAppAdvertService;"
@@ -107,10 +115,76 @@ private val targetsByVersion = mapOf(
     ),
 )
 
+private fun Method.strings(): List<String> =
+    implementation?.instructions?.mapNotNull { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+    } ?: emptyList()
+
+/** The method's generic signature (`dalvik.annotation.Signature`), joined into one string. */
+private fun Method.genericSignature(): String =
+    annotations.firstOrNull { it.type == "Ldalvik/annotation/Signature;" }
+        ?.elements?.firstOrNull { it.name == "value" }
+        ?.let { element -> (element.value as? ArrayEncodedValue)?.value }
+        ?.joinToString("") { (it as? StringEncodedValue)?.value.orEmpty() }
+        .orEmpty()
+
+/**
+ * Sponsored map POIs (Biedronka, KFC, petrol stations, workshops, ...).
+ *
+ * The POI-alert network responses (`MobilePoiAlertsResponseMessage` and its route variant) carry a list
+ * of advertising POIs next to the regular alerts. Each one wraps an `AdvertisingPoi` with map, banner,
+ * audio and stop formats, which the app turns into map pins, the "AdvertRoutePoi" route card, voice
+ * adverts and "AdvertStopPoi" suggestions. Every consumer reads the list through one getter per response
+ * class, so returning an empty list there removes them all at the source.
+ *
+ * Located by structure, not by obfuscated names: the list's element is a `Serializable` wrapper whose
+ * `toString` starts with "AdvertPoi{", and the getter is the no-argument `List` method whose generic
+ * signature names that wrapper.
+ */
+private fun BytecodePatchContext.blockAdvertPois() {
+    val wrappers = mutableSetOf<String>()
+    classDefForEach { classDef ->
+        if ("Ljava/io/Serializable;" in classDef.interfaces &&
+            classDef.methods.any { method ->
+                method.name == "toString" && method.strings().any { it.startsWith("AdvertPoi{") }
+            }
+        ) {
+            wrappers += classDef.type
+        }
+    }
+    if (wrappers.isEmpty()) throw PatchException("Advert POI wrapper class not found")
+
+    val getters = mutableListOf<Pair<ClassDef, Method>>()
+    classDefForEach { classDef ->
+        classDef.methods.forEach { method ->
+            if (method.parameterTypes.isEmpty() &&
+                method.returnType == "Ljava/util/List;" &&
+                method.implementation != null &&
+                method.genericSignature().let { signature -> wrappers.any { it in signature } }
+            ) {
+                getters += classDef to method
+            }
+        }
+    }
+    if (getters.isEmpty()) throw PatchException("No advert POI list getter found for $wrappers")
+
+    getters.forEach { (classDef, method) ->
+        mutableClassDefBy(classDef).methods.first {
+            it.name == method.name && it.returnType == method.returnType && it.parameterTypes.isEmpty()
+        }.replaceBody(
+            """
+                invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
+                move-result-object p0
+                return-object p0
+            """,
+        )
+    }
+}
+
 @Suppress("unused")
 val removeAdsPatch = bytecodePatch(
     name = "Remove Yanosik ads",
-    description = "Removes banner ads, splash/start adverts, voice adverts, advert-based navigation POIs " +
+    description = "Removes banner ads, splash/start adverts, voice adverts, sponsored map and route POIs " +
         "and selects the ad-free map style.",
     default = true,
 ) {
@@ -168,6 +242,9 @@ val removeAdsPatch = bytecodePatch(
         targets.premiumGates.forEach { gate ->
             gate.fingerprint().method.forceInstanceOfTrue(targets.entitlement)
         }
+
+        // Sponsored POIs on the map and along the route.
+        blockAdvertPois()
 
         // Map: always load the PRO ("no ads") style. Overriding the style argument at the selector
         // covers every map screen and does not depend on the remote `NO_ADS_MAP_STYLE` flag.

@@ -9,7 +9,7 @@ function host(settings={}) {
   const state={settings:{local_base_url:'http://192.168.1.10:1234/v1',local_model:'qwen',...settings},rows:new Map(),calls:[],logs:[],book:'book-1',status:200,finish:'stop',bad:false,terms:[],
     toc:[{id:'a',position:0},{id:'s_section_1',position:1},{id:'b',position:2},{id:'c',position:4}],
     chapters:{0:'Đoạn một.',2:'Đoạn hai.',4:'Đoạn ba.'}};
-  const context=vm.createContext({JSON,Math,Date,String,Number,Array,Object,RegExp,parseInt,isNaN,
+  const context=vm.createContext({JSON,Math,Date,String,Number,Array,Object,RegExp,parseInt,isNaN, __:args=>state.bridge?state.bridge(args):null,
     Response:{success:data=>({code:0,data}),error:data=>({code:1,data})},
     localConfig:{getItem:k=>state.settings[k]??null},
     localBook:{getInfo:()=>({id:state.book,lastReadChapterIndex:0}),getTableOfContent:()=>state.toc,
@@ -158,4 +158,25 @@ test('Vietnamese editing target still passes the base-language gate',()=>{
   assert.equal(languages.find(x=>x.type==='to').id,'qaa');
   assert.equal(h.run('check-language.js').code,1);  // target not set yet
   h.settings.translate_to_language='qaa';assert.equal(h.run('check-language.js').code,0);
+});
+
+const token='12345678-1234-1234-1234-123456789abc';
+test('lock rechecks cache populated by another runtime before acquisition',()=>{
+ const h=host();let unlocks=0;
+ h.bridge=([cmd,b,key])=>{if(cmd==='HaoDH_AI_capabilities')return true;if(cmd==='HaoDH_AI_lock'){h.rows.set(b+'|edited_chapters|'+key,JSON.stringify({source:'Hello.',signature:'unused',text:'other'}));return token;}unlocks++;return true;};
+ // Capture the actual signature from the saved row using an earlier identical run.
+ h.run('translate.js','Hello.','vi','qaa','chapterContent');const entry=[...h.rows].find(([k])=>k.includes('|edited_chapters|'));assert.ok(entry);h.rows.clear();h.calls.length=0;
+ h.bridge=([cmd,b,key])=>{if(cmd==='HaoDH_AI_capabilities')return true;if(cmd==='HaoDH_AI_lock'){h.rows.set(entry[0],entry[1]);return token;}unlocks++;return true;};
+ assert.equal(h.run('translate.js','Hello.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,0);assert.equal(unlocks,2);
+});
+test('supported lock failures fail closed and provider failures release lease',()=>{
+ const h=host();h.bridge=([cmd])=>{if(cmd==='HaoDH_AI_capabilities')return true;throw Error('lock failed');};assert.equal(h.run('translate.js','Test.','vi','qaa','chapterContent').code,1);assert.equal(h.calls.length,0);
+ const p=host({fallback_deepseek:'false'});let released=0;p.status=400;p.bridge=([cmd])=>cmd==='HaoDH_AI_capabilities'?true:cmd==='HaoDH_AI_lock'?token:(released++,true);assert.equal(p.run('translate.js','Test.','vi','qaa','chapterContent').code,1);assert.equal(released,1);
+});
+
+test('old native capability null and unknown command preserve compatibility',()=>{
+ for(const bridge of [()=>null,()=>{throw Error('Unknown function');}]){const h=host();h.bridge=bridge;assert.equal(h.run('translate.js','Test.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,1);}
+});
+test('local cache write failure releases native lease without any cloud fallback',()=>{
+ const h=host();let released=0;h.bridge=([cmd])=>cmd==='HaoDH_AI_capabilities'?true:cmd==='HaoDH_AI_lock'?token:(released++,true);h.rows.set=()=>{throw Error('disk full');};assert.equal(h.run('translate.js','Test.','vi','qaa','chapterContent').code,1);assert.equal(released,1);assert.ok(h.calls.every(c=>c.url.startsWith('http://192.168.1.10:1234/')));
 });

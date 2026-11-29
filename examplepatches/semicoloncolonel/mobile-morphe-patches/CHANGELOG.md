@@ -1,3 +1,16 @@
+## [1.2.1](https://github.com/semicoloncolonel/mobile-morphe-patches/compare/v1.2.0...v1.2.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **C-SPAN Now:** skip the cookie consent shown on first launch ([c17a796](https://github.com/semicoloncolonel/mobile-morphe-patches/commit/c17a796096bc2156052076919dfd32585cad731b))
+* **CBS News:** collapse the ad slots that leave blank space ([734b42a](https://github.com/semicoloncolonel/mobile-morphe-patches/commit/734b42aa6d557869bd2f841bf65012288d41f1f0))
+* **CGTN:** drop it from the issue forms and app counts ([8d97484](https://github.com/semicoloncolonel/mobile-morphe-patches/commit/8d974844b798b4a74cf41bcf305e0f0f460b6c44))
+* **CGTN:** remove the app until its hardening can be bypassed ([90177ea](https://github.com/semicoloncolonel/mobile-morphe-patches/commit/90177ea507c9f74139693a0de413792c067b62df))
+* **CNA:** support 4.5.2 ([c16e66e](https://github.com/semicoloncolonel/mobile-morphe-patches/commit/c16e66e5f50883194774407080c33993cae75e33))
+* **The Straits Times:** remove the full-screen ad shown on launch ([f29de1c](https://github.com/semicoloncolonel/mobile-morphe-patches/commit/f29de1c37291167d7298c4fb70c9ccf44693c50b))
+* **The Straits Times:** support 11.11.0 ([1c4c47e](https://github.com/semicoloncolonel/mobile-morphe-patches/commit/1c4c47e47c07ee52f0e78864debca63e3d5d34be))
+
 # [1.2.0](https://github.com/semicoloncolonel/mobile-morphe-patches/compare/v1.1.2...v1.2.0) (2026-11-28)
 
 

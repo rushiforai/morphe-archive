@@ -5,6 +5,7 @@
     <string name="cap_api_config" formatted="false">"إعدادات API"</string>
     <string name="cap_api_key" formatted="false">"مفتاح API"</string>
     <string name="cap_api_test_ok" formatted="false">"API متاح: %s"</string>
+    <string name="cap_api_test_reasoning" formatted="false">"لا يزال النموذج أو واجهة API يستخدم وضع الاستدلال، مما قد يزيد زمن الاستجابة والتكلفة."</string>
     <string name="cap_cache_diagnostics" formatted="false">"ذاكرة التخزين والتشخيص"</string>
     <string name="cap_cancel" formatted="false">"إلغاء"</string>
     <string name="cap_caption_translating" formatted="false">"تجري الترجمة…"</string>

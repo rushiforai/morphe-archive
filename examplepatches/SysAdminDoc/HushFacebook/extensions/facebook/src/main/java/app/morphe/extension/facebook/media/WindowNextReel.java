@@ -5,6 +5,7 @@
 package app.morphe.extension.facebook.media;
 
 import android.app.Activity;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+import app.morphe.extension.facebook.reels.ReelLoop;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -37,19 +39,51 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * bound for that page before, as it binds the reel a page ahead early: it's armed for the
  * window as a swipe arms it, and the window's viewer is closed and opened again for it, the way
  * Facebook closes it as the window closes, so the video it held goes back to its page and the next
- * reel's moves in, in that reel's own shape. When nothing is bound within {@link #WAIT_MS}, the viewer
- * goes back a page and the reel plays again as before.
+ * reel's moves in, in that reel's own shape. The window's viewer moves in the video of the player
+ * ReelsPipUtil keeps as armed, which its own arming leaves alone while the window is open, so the
+ * next reel is handed to it first ({@link #viewerPlayer}): without that the viewer opened again
+ * around the reel that ended, black, while the next one played behind it (#626). The next reel's
+ * page can bind after that and take its video back, so the video is looked at a few times after the
+ * viewer opened, and the viewer opened around it again when it's back on its page. With nothing
+ * bound, the viewer goes back a page and on again, then is laid out by hand ({@link #nudge}), and
+ * when still nothing is bound within {@link #WAIT_MS}, it goes back a page and the reel plays again.
  *
- * <p>Off, paused, with Picture-in-picture off, or when anything here fails, the window is left as
+ * <p>On or off, a reel left at its end in the window that isn't playing {@link #REPLAY_MS} later is
+ * started again from its start, the way reels loop on the Reels tab: Facebook took it back to its
+ * first frame and it stood there with no sound (#626). Not when the end's loop check said no, as Play
+ * reels once has it and Facebook does for a video that isn't a reel.
+ *
+ * <p>Paused, with Picture-in-picture off, or when anything here fails, the window is left as
  * Facebook has it.
  */
 public final class WindowNextReel {
     /** How long after the scroll a reel may be bound before the viewer goes back a page. */
     static final long WAIT_MS = 2500;
+    /**
+     * How long after the scroll, with no reel bound, the viewer goes back a page and on again, and
+     * as long again before it's laid out by hand (#626).
+     */
+    static final long NUDGE_MS = 700;
     /** Counted each time the window went on to the next reel. */
     static final String MOVED_ON = "window went on to the next reel";
     /** Counted each time the window's reel ended with no next reel bound, so it played again. */
     static final String NONE_BOUND = "no next reel for the window, the reel played again";
+    /**
+     * How long a reel left in the window at its end, or after the viewer went back, gets to play
+     * again on its own before it's started from its start (#626).
+     */
+    static final long REPLAY_MS = 700;
+    /** Counted each time a reel that stood still at its end in the window was started again from its start. */
+    static final String REPLAYED = "reel standing still in the window started again";
+    /**
+     * How long after the window's viewer opened around the next reel, and between looks after
+     * that, its video is looked at to see its page didn't take it back (#626).
+     */
+    static final long TAKEN_BACK_MS = 400;
+    /** How many times the next reel's video is looked at after the viewer opened around it. */
+    static final int TAKEN_BACK_TRIES = 3;
+    /** Counted each time the next reel's page took its video back and the window's viewer opened around it again. */
+    static final String TAKEN_BACK = "next reel's video taken back by its page, the window opened around it again";
     /** Facebook's config for its window viewer, which keeps its name: an int, a string and the video's aspect. */
     static final String CONFIG = "com.facebook.video.reels.pip.ui.ReelsPipViewerConfig";
     /** The aspect the window viewer gets for a video of no known shape: 9 by 16, as Facebook's own window. */
@@ -57,6 +91,7 @@ public final class WindowNextReel {
 
     private static final String FAMILY = FamilyNames.PICTURE_IN_PICTURE;
     private static final String HOOK = "next reel in the window";
+    private static final String REPLAY_HOOK = "reel replay in the window";
 
     /** What a move on does to Facebook, apart from reading its views. Tests stand in for it. */
     interface Window {
@@ -71,6 +106,25 @@ public final class WindowNextReel {
 
         /** Starts [player] when it isn't playing. */
         void play(Object player) throws Exception;
+
+        /**
+         * Makes [player] the one the window's viewer moves its video in from as it opens, the player
+         * ReelsPipUtil keeps as armed. False when it can't.
+         */
+        boolean hand(Object player) throws Exception;
+
+        /** Whether [player] is playing. */
+        boolean playing(Object player) throws Exception;
+
+        /** Puts [player] back at its start and starts it. */
+        void replay(Object player) throws Exception;
+
+        /**
+         * Whether the loop check of the video end at [endedAt] said the video plays again, as Play
+         * reels once left it, or null when no loop check was heard then.
+         */
+        @Nullable
+        Boolean loops(long endedAt);
     }
 
     static volatile Window window = new Facebooks();
@@ -82,6 +136,8 @@ public final class WindowNextReel {
     private static WeakReference<Activity> screen = new WeakReference<>(null);
     private static WeakReference<Object> from = new WeakReference<>(null);
     private static WeakReference<ViewGroup> movedPager = new WeakReference<>(null);
+    /** When the reel the move on is for ended, for its loop check. */
+    private static long endedAt;
     private static int movedBy;
     private static int round;
     /** The last move on that's over: a reel was taken for it, or the viewer went back. */
@@ -110,20 +166,38 @@ public final class WindowNextReel {
         return false;
     }
 
+    /**
+     * Filled in by the patch: [player] becomes the player ReelsPipUtil keeps as armed (588
+     * `LX/0DYo;->A06`), the one whose video the window's viewer moves in as it opens, true once it
+     * is. ReelsPipUtil's own arming changes nothing while the window is open (#626). False until the
+     * patch fills it in.
+     */
+    public static boolean viewerPlayer(Object player) {
+        return false;
+    }
+
     // Hooks, through Picture-in-picture's.
 
     private static boolean on() {
         return Utils.settingsReady() && Settings.NEXT_REEL_IN_WINDOW.get();
     }
 
-    /** [player]'s video ended. When it's the reel in the window, the viewer behind is moved on a page. */
+    /**
+     * [player]'s video ended. When it's the reel in the window, the viewer behind is moved on a page
+     * with the switch on, and without it the reel is looked at again to see it plays.
+     */
     static void ended(Object player) {
         try {
-            if (!on()) return;
             Activity floating = PictureInPicture.windowScreen(player);
             if (floating == null) return;
+            long at = SystemClock.uptimeMillis();
+            if (!on()) {
+                HookStatus.bound(FAMILY, REPLAY_HOOK);
+                replayLater(player, at);
+                return;
+            }
             HookStatus.bound(FAMILY, HOOK);
-            Utils.runOnMainThread(() -> moveOn(floating, player));
+            Utils.runOnMainThread(() -> moveOn(floating, player, at));
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
         }
@@ -154,7 +228,7 @@ public final class WindowNextReel {
 
     // The move on.
 
-    static void moveOn(Activity floating, Object ended) {
+    static void moveOn(Activity floating, Object ended, long at) {
         try {
             if (!on() || PictureInPicture.windowScreen(ended) != floating) return;
             synchronized (WindowNextReel.class) {
@@ -164,6 +238,7 @@ public final class WindowNextReel {
             int by = pager == null ? 0 : NextReel.pageHeight(pager);
             if (pager == null || by <= 0) {
                 Logger.printDebug(() -> "Picture-in-picture: the reel in the window ended with no Reels viewer behind it to move on");
+                replayLater(ended, at);
                 return;
             }
             int look;
@@ -174,11 +249,14 @@ public final class WindowNextReel {
                 from = new WeakReference<>(ended);
                 movedPager = new WeakReference<>(pager);
                 movedBy = by;
+                endedAt = at;
             }
             pager.scrollBy(0, by);
             Logger.printDebug(() -> "Picture-in-picture: the reel in the window ended, the Reels viewer behind it moved on a "
                     + by + " page");
             Utils.runOnMainThread(() -> boundAhead(look));
+            Utils.runOnMainThreadDelayed(() -> nudge(look, 1), NUDGE_MS);
+            Utils.runOnMainThreadDelayed(() -> nudge(look, 2), 2 * NUDGE_MS);
             Utils.runOnMainThreadDelayed(() -> gaveUp(look), WAIT_MS);
         } catch (Throwable failure) {
             synchronized (WindowNextReel.class) {
@@ -220,16 +298,73 @@ public final class WindowNextReel {
             if (!facebook.arm(player)) {
                 Logger.printDebug(() -> "Picture-in-picture: the next reel isn't one the window takes, the reel plays again");
                 back(pager, look);
+                replayLater(endedReel(), endedAt());
                 return;
             }
-            double aspect = PictureInPicture.lastAspect;
-            float shape = aspect > 0 ? (float) aspect : PORTRAIT;
+            if (!facebook.hand(player)) {
+                // The viewer would open again around the reel that ended: it stays the window's reel.
+                Object ended = endedReel();
+                if (ended != null) facebook.arm(ended);
+                Logger.printDebug(() -> "Picture-in-picture: the window's viewer can't be handed the next reel, the reel plays again");
+                back(pager, look);
+                replayLater(ended, endedAt());
+                return;
+            }
+            float shape = shape();
             boolean closed = facebook.close(floating);
             boolean opened = facebook.open(floating, shape);
             facebook.play(player);
             HookStatus.counted(FAMILY, MOVED_ON);
             Logger.printDebug(() -> "Picture-in-picture: the window went on to player " + System.identityHashCode(player)
                     + " (viewer closed " + closed + ", opened " + opened + ", " + shape + " wide)");
+            if (opened) lookAgainLater(look, player, TAKEN_BACK_TRIES);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+        }
+    }
+
+    /** The shape the window's viewer opens in: the next reel's, as its arming read it, or portrait. */
+    private static float shape() {
+        double aspect = PictureInPicture.lastAspect;
+        return aspect > 0 ? (float) aspect : PORTRAIT;
+    }
+
+    private static void lookAgainLater(int look, Object player, int tries) {
+        if (tries <= 0) return;
+        WeakReference<Object> held = new WeakReference<>(player);
+        Utils.runOnMainThreadDelayed(() -> takenBack(look, held.get(), tries), TAKEN_BACK_MS);
+    }
+
+    /**
+     * [player], the reel the window just went on to, looked at again: when its video is back on its
+     * page, the window's viewer is handed it, closed and opened around it again. The next reel's
+     * page binds after the viewer opened and moves the video back onto the page, so the window
+     * stayed black while the reel played behind it (S22, 588, #626). Over once the window goes on
+     * again, closes, or the switch is off.
+     */
+    static void takenBack(int look, @Nullable Object player, int tries) {
+        try {
+            if (player == null) return;
+            Activity floating;
+            ViewGroup pager;
+            synchronized (WindowNextReel.class) {
+                if (look != round) return;
+                floating = screen.get();
+                pager = movedPager.get();
+            }
+            if (floating == null || pager == null || !floating.isInPictureInPictureMode() || !on()) return;
+            if (pageOf(player, pager) != null) {
+                Window facebook = window;
+                if (!facebook.hand(player)) return;
+                float shape = shape();
+                boolean closed = facebook.close(floating);
+                boolean opened = facebook.open(floating, shape);
+                facebook.play(player);
+                HookStatus.counted(FAMILY, TAKEN_BACK);
+                Logger.printDebug(() -> "Picture-in-picture: " + TAKEN_BACK + " (player " + System.identityHashCode(player)
+                        + ", viewer closed " + closed + ", opened " + opened + ")");
+            }
+            lookAgainLater(look, player, tries - 1);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
         }
@@ -273,6 +408,39 @@ public final class WindowNextReel {
         }
     }
 
+    /**
+     * Still nothing bound since the scroll, {@link #NUDGE_MS} on: at [stage] 1 the viewer goes back a
+     * page and on again, so the page the scroll had to build is put back as one built ahead, and at 2
+     * the screen is laid out by hand and the viewer scrolled a pixel there and back. Facebook binds
+     * the next reel inside a scroll only when the page was built ahead, and the second reel's end in
+     * the window had none: the window's own handoff left the viewer behind it unsettled, so it never
+     * built the page after (S22, 588, #626; Background play's move on, 2026-11-22).
+     */
+    static void nudge(int look, int stage) {
+        try {
+            ViewGroup pager;
+            int by;
+            synchronized (WindowNextReel.class) {
+                if (look != round || settled == look || !waiting) return;
+                pager = movedPager.get();
+                by = movedBy;
+            }
+            if (pager == null || by <= 0 || !on()) return;
+            if (stage == 1) {
+                pager.scrollBy(0, -by);
+                pager.scrollBy(0, by);
+                Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window went back a page and on again");
+            } else {
+                NextReel.layOut(pager);
+                Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window was laid out by hand");
+            }
+            // A reel bound for the page left on the way back took the wait, so the one bound on top is looked for too.
+            Utils.runOnMainThread(() -> boundAhead(look));
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+        }
+    }
+
     /** No reel was taken within {@link #WAIT_MS}: the viewer goes back a page and the reel plays again. */
     static void gaveUp(int look) {
         try {
@@ -287,8 +455,47 @@ public final class WindowNextReel {
             HookStatus.counted(FAMILY, NONE_BOUND);
             Logger.printDebug(() -> "Picture-in-picture: no next reel was bound behind the window, the reel plays again");
             back(pager, look);
+            replayLater(endedReel(), endedAt());
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
+        }
+    }
+
+    @Nullable
+    private static synchronized Object endedReel() {
+        return from.get();
+    }
+
+    private static synchronized long endedAt() {
+        return endedAt;
+    }
+
+    /** Looks at [player], the reel left in the window at its end at [at], once {@link #REPLAY_MS} have gone by. */
+    private static void replayLater(@Nullable Object player, long at) {
+        if (player == null) return;
+        WeakReference<Object> held = new WeakReference<>(player);
+        Utils.runOnMainThreadDelayed(() -> replay(held.get(), at), REPLAY_MS);
+    }
+
+    /**
+     * [player], the reel in the window whose video ended at [at], starts again from its start when
+     * it stands still: not when it's out of the window or playing again on its own, or when the end's
+     * loop check said it plays once.
+     */
+    static void replay(@Nullable Object player, long at) {
+        try {
+            if (player == null || PictureInPicture.windowScreen(player) == null) return;
+            Window facebook = window;
+            if (Boolean.FALSE.equals(facebook.loops(at))) {
+                Logger.printDebug(() -> "Picture-in-picture: the reel in the window plays once, it stays at its end");
+                return;
+            }
+            if (facebook.playing(player)) return;
+            facebook.replay(player);
+            HookStatus.counted(FAMILY, REPLAYED);
+            Logger.printDebug(() -> "Picture-in-picture: the reel in the window stood still at its end, started again from its start");
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, REPLAY_HOOK, failure);
         }
     }
 
@@ -379,6 +586,29 @@ public final class WindowNextReel {
         public void play(Object player) throws Exception {
             BackgroundPlay.PlayerReader reader = BackgroundPlay.reader;
             if (!reader.playing(player)) reader.play(player);
+        }
+
+        @Override
+        public boolean hand(Object player) {
+            return viewerPlayer(player);
+        }
+
+        @Override
+        public boolean playing(Object player) throws Exception {
+            return BackgroundPlay.reader.playing(player);
+        }
+
+        @Override
+        public void replay(Object player) throws Exception {
+            BackgroundPlay.PlayerReader reader = BackgroundPlay.reader;
+            reader.seek(player, 0);
+            reader.play(player);
+        }
+
+        @Nullable
+        @Override
+        public Boolean loops(long endedAt) {
+            return ReelLoop.answeredAround(endedAt, PictureInPicture.LOOP_MS);
         }
     }
 }

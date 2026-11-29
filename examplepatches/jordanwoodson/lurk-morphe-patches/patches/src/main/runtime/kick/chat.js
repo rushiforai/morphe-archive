@@ -114,7 +114,18 @@
                 !commands || typeof commands.setTextAndSelection !== 'function' ||
                 !input.__INTERNAL_VIEW_CONFIG || input.__INTERNAL_VIEW_CONFIG.uiViewClassName !== 'AndroidTextInput' ||
                 typeof state.insertEmote !== 'function' || typeof state.autofillEmote !== 'function' ||
-                typeof state.setEmotes !== 'function' || files !== 'https://files.kick.com/') throw new Error('Lurk Kick contract mismatch');
+                typeof state.setEmotes !== 'function' || files !== 'https://files.kick.com/' ||
+                typeof global.fetch !== 'function') throw new Error('Lurk Kick contract mismatch');
+            // Kick's send turns a typed :name: into [emote:id:name] with the allowed emote of that name
+            // (parseChatMessageToAPI), and allowedEmotes holds the 7TV entries for autocomplete. Their ids are
+            // Lurk's, not Kick's, so such a token leaves as the plain word, which is what picking the emote types.
+            const originalFetch = global.fetch;
+            global.fetch = function(input, init) {
+                const body = init && init.body;
+                if (typeof body !== 'string' || body.indexOf('[emote:lurk7tv_') < 0) return originalFetch.apply(this,arguments);
+                return originalFetch.call(this,input,Object.assign({},init,
+                    {body:body.replace(/\[emote:lurk7tv_[A-Za-z0-9]+:([A-Za-z0-9_-]*)\]/g,'$1')}));
+            };
             const originalImage = cache.getImage;
             cache.getImage = function(url) {
                 const prefix = [files + 'emotes/', 'https://files.cdn.kick.com/emotes/']

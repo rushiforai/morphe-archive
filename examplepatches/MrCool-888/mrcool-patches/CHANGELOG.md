@@ -1,3 +1,95 @@
+## [1.5.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.4.0...v1.5.0) (2026-11-29)
+
+### ✨ New Features
+
+* **SmartLauncher:** add persistent toggle for true app hiding ([d3bbd04](https://github.com/MrCool-888/mrcool-patches/commit/d3bbd043430e0f37eb6365c0eec45263a7f1c34e))
+* **SmartLauncher:** support 6.6 build 029 and add true app hiding ([9cd68f4](https://github.com/MrCool-888/mrcool-patches/commit/9cd68f42d07254e70e3869b587668413d9c0d5fe))
+
+### 🐛 Bug Fixes
+
+* **OpenBubbles:** add a runtime switch for send-timeout retries ([3d1a1ed](https://github.com/MrCool-888/mrcool-patches/commit/3d1a1ed7549a5fe7608272f248feb08a6169045b))
+* **OpenBubbles:** let Morphe select send-timeout retry separately ([7374bec](https://github.com/MrCool-888/mrcool-patches/commit/7374bec59e6383926634a3a4e82c8d8243e85c74))
+* **OpenBubbles:** retry native iMessage send timeouts ([b3fceb3](https://github.com/MrCool-888/mrcool-patches/commit/b3fceb38034b3c9fe07f34b0e8ab45cf27568ad4))
+* **OpenBubbles:** show status during automatic send retries ([9bf2698](https://github.com/MrCool-888/mrcool-patches/commit/9bf269824f9d7e8d93823ec78862fb684423e29c))
+* **SmartLauncher:** avoid DrawerPanel verifier error ([a02059a](https://github.com/MrCool-888/mrcool-patches/commit/a02059aecabdf65f39a34d42b31f2fe399c5a5e3))
+* **SmartLauncher:** default true hiding on and widen its gesture target ([519bf1e](https://github.com/MrCool-888/mrcool-patches/commit/519bf1eb185290200267dfe03527e397c62d4c6b))
+* **SmartLauncher:** hold any category bar button for app hiding ([96e5d3e](https://github.com/MrCool-888/mrcool-patches/commit/96e5d3ec8ece0517af8e5a8ef714175eb52cfd64))
+* **SmartLauncher:** make true app hiding work in the drawer ([e8ca802](https://github.com/MrCool-888/mrcool-patches/commit/e8ca802f86d76b53edaa586adbf10872a5eb6dcb))
+* **SmartLauncher:** prevent Pro patch startup crash on build 029 ([45e2497](https://github.com/MrCool-888/mrcool-patches/commit/45e24977589719dd56156e5d304f50698a6168c5))
+
+### 🚀 Updated App Support
+
+* **OpenBubbles:** support build 20002296 and photo collections ([2d79ac0](https://github.com/MrCool-888/mrcool-patches/commit/2d79ac064a1349a6e85a7cdfc5051b2c5e9715d2))
+* **OpenBubbles:** support editing messages from Wear OS ([54ffc19](https://github.com/MrCool-888/mrcool-patches/commit/54ffc19136c7aff7e6fe57af4aba1ac07ff05c41))
+
+## [1.5.0-dev.8](https://github.com/MrCool-888/mrcool-patches/compare/v1.5.0-dev.7...v1.5.0-dev.8) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **OpenBubbles:** add a runtime switch for send-timeout retries ([3d1a1ed](https://github.com/MrCool-888/mrcool-patches/commit/3d1a1ed7549a5fe7608272f248feb08a6169045b))
+* **OpenBubbles:** let Morphe select send-timeout retry separately ([7374bec](https://github.com/MrCool-888/mrcool-patches/commit/7374bec59e6383926634a3a4e82c8d8243e85c74))
+* **OpenBubbles:** show status during automatic send retries ([9bf2698](https://github.com/MrCool-888/mrcool-patches/commit/9bf269824f9d7e8d93823ec78862fb684423e29c))
+
+## [1.5.0-dev.7](https://github.com/MrCool-888/mrcool-patches/compare/v1.5.0-dev.6...v1.5.0-dev.7) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **SmartLauncher:** make true app hiding work in the drawer ([e8ca802](https://github.com/MrCool-888/mrcool-patches/commit/e8ca802f86d76b53edaa586adbf10872a5eb6dcb))
+
+## [1.5.0-dev.6](https://github.com/MrCool-888/mrcool-patches/compare/v1.5.0-dev.5...v1.5.0-dev.6) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **SmartLauncher:** avoid DrawerPanel verifier error ([a02059a](https://github.com/MrCool-888/mrcool-patches/commit/a02059aecabdf65f39a34d42b31f2fe399c5a5e3))
+
+## [1.5.0-dev.5](https://github.com/MrCool-888/mrcool-patches/compare/v1.5.0-dev.4...v1.5.0-dev.5) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **SmartLauncher:** hold any category bar button for app hiding ([96e5d3e](https://github.com/MrCool-888/mrcool-patches/commit/96e5d3ec8ece0517af8e5a8ef714175eb52cfd64))
+
+## [1.5.0-dev.4](https://github.com/MrCool-888/mrcool-patches/compare/v1.5.0-dev.3...v1.5.0-dev.4) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **SmartLauncher:** default true hiding on and widen its gesture target ([519bf1e](https://github.com/MrCool-888/mrcool-patches/commit/519bf1eb185290200267dfe03527e397c62d4c6b))
+
+## [1.5.0-dev.3](https://github.com/MrCool-888/mrcool-patches/compare/v1.5.0-dev.2...v1.5.0-dev.3) (2026-11-28)
+
+### ✨ New Features
+
+* **SmartLauncher:** add persistent toggle for true app hiding ([d3bbd04](https://github.com/MrCool-888/mrcool-patches/commit/d3bbd043430e0f37eb6365c0eec45263a7f1c34e))
+
+## [1.5.0-dev.2](https://github.com/MrCool-888/mrcool-patches/compare/v1.5.0-dev.1...v1.5.0-dev.2) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **SmartLauncher:** prevent Pro patch startup crash on build 029 ([45e2497](https://github.com/MrCool-888/mrcool-patches/commit/45e24977589719dd56156e5d304f50698a6168c5))
+
+## [1.5.0-dev.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.4.1-dev.3...v1.5.0-dev.1) (2026-11-28)
+
+### ✨ New Features
+
+* **SmartLauncher:** support 6.6 build 029 and add true app hiding ([9cd68f4](https://github.com/MrCool-888/mrcool-patches/commit/9cd68f42d07254e70e3869b587668413d9c0d5fe))
+
+## [1.4.1-dev.3](https://github.com/MrCool-888/mrcool-patches/compare/v1.4.1-dev.2...v1.4.1-dev.3) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* **OpenBubbles:** retry native iMessage send timeouts ([b3fceb3](https://github.com/MrCool-888/mrcool-patches/commit/b3fceb38034b3c9fe07f34b0e8ab45cf27568ad4))
+
+## [1.4.1-dev.2](https://github.com/MrCool-888/mrcool-patches/compare/v1.4.1-dev.1...v1.4.1-dev.2) (2026-11-22)
+
+### 🚀 Updated App Support
+
+* **OpenBubbles:** support editing messages from Wear OS ([54ffc19](https://github.com/MrCool-888/mrcool-patches/commit/54ffc19136c7aff7e6fe57af4aba1ac07ff05c41))
+
+## [1.4.1-dev.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.4.0...v1.4.1-dev.1) (2026-11-21)
+
+### 🚀 Updated App Support
+
+* **OpenBubbles:** support build 20002296 and photo collections ([2d79ac0](https://github.com/MrCool-888/mrcool-patches/commit/2d79ac064a1349a6e85a7cdfc5051b2c5e9715d2))
+
 ## [1.4.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.3.4...v1.4.0) (2026-11-18)
 
 ### ✨ New Features

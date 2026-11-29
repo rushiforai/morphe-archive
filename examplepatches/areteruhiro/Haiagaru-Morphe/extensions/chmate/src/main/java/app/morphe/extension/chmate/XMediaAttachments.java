@@ -38,8 +38,8 @@ public final class XMediaAttachments {
     public static Object nativeVideo(String url, String className) {
         if (!isVideo(url)) return null;
         int mode = Haiagaru.mediaAutoFetchMode();
-        if (mode == 0 || mode == 3) return null;
-        if (!POSTERS.containsKey(url) || VideoFrameThumbnail.fourAllowed()) VideoFrameThumbnail.request(url);
+        if (mode == 0 || mode == 3 && !MobileMediaPolicy.manualVideoOnly()) return null;
+        if (!MobileMediaPolicy.manualVideoOnly() && (!POSTERS.containsKey(url) || VideoFrameThumbnail.fourAllowed())) VideoFrameThumbnail.request(url);
         try {
             java.lang.reflect.Constructor<?> constructor = Class.forName(className)
                     .getDeclaredConstructor(String.class, String.class);

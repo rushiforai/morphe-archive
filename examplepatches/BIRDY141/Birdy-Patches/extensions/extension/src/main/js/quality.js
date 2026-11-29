@@ -175,7 +175,7 @@
         var cap = response && response.captions && response.captions.playerCaptionsTracklistRenderer;
         if (!cap || !Array.isArray(cap.captionTracks) || !cap.captionTracks.length) return;
 
-        if (moreAutoTranslate) {
+        if (moreAutoTranslate || (captionLang && captionLang !== "auto" && captionLang !== "video")) {
             for (var i = 0; i < cap.captionTracks.length; i++) {
                 if (cap.captionTracks[i]) cap.captionTracks[i].isTranslatable = true;
             }
@@ -184,15 +184,22 @@
             for (var e = 0; e < existing.length; e++) {
                 if (existing[e] && existing[e].languageCode) seen[existing[e].languageCode] = true;
             }
-            for (var l = 0; l < TRANSLATION_LANGUAGES.length; l++) {
-                var tl = TRANSLATION_LANGUAGES[l];
-                if (!seen[tl.code]) {
-                    existing.push({
-                        languageCode: tl.code,
-                        languageName: { runs: [{ text: tl.name }] }
-                    });
-                    seen[tl.code] = true;
+            if (moreAutoTranslate) {
+                for (var l = 0; l < TRANSLATION_LANGUAGES.length; l++) {
+                    var tl = TRANSLATION_LANGUAGES[l];
+                    if (!seen[tl.code]) {
+                        existing.push({
+                            languageCode: tl.code,
+                            languageName: { simpleText: tl.name }
+                        });
+                        seen[tl.code] = true;
+                    }
                 }
+            } else if (!seen[captionLang]) {
+                existing.push({
+                    languageCode: captionLang,
+                    languageName: { simpleText: findLangName(captionLang) }
+                });
             }
             cap.translationLanguages = existing;
         }
@@ -218,21 +225,9 @@
                     if (tr.kind !== "asr") break;
                 }
             }
-            // If no native track exists, synthesize an auto-translated track via &tlang=
-            if (chosenIdx === -1) {
-                var base = cap.captionTracks[0];
-                if (base && base.baseUrl) {
-                    var sep = base.baseUrl.indexOf("?") !== -1 ? "&" : "?";
-                    var transTrack = {
-                        baseUrl: base.baseUrl + sep + "tlang=" + encodeURIComponent(captionLang),
-                        name: { runs: [{ text: findLangName(captionLang) + " (Auto)" }] },
-                        vssId: "." + captionLang + ".tlang",
-                        languageCode: captionLang,
-                        isTranslatable: false
-                    };
-                    cap.captionTracks.push(transTrack);
-                    chosenIdx = cap.captionTracks.length - 1;
-                }
+            // Let enforceCaptions() apply translationLanguage on the real base track.
+            if (chosenIdx === -1 && cap.captionTracks.length > 0) {
+                chosenIdx = 0;
             }
         }
 
@@ -570,8 +565,10 @@
 
     function enforceCaptions(player, isShort, vid, forceNow) {
         var desiredLang = getStringSetting(isShort ? SHORTS_CAPTION_KEY : VIDEO_CAPTION_KEY, "auto");
-        if (!desiredLang || desiredLang === "auto") {
-            lastCaptionLang = "auto";
+        if (!desiredLang || desiredLang === "auto" || desiredLang === "video") {
+            // "video" is already forced at playerResponse level in applyCaptionsToResponse;
+            // do not call setOption later so Video Settings -> Captions / Auto-translate works freely.
+            lastCaptionLang = desiredLang || "auto";
             return;
         }
         if (!forceNow && lastCaptionVid === vid && lastCaptionLang === desiredLang) return;
@@ -580,11 +577,16 @@
             if (typeof player.loadModule === "function") player.loadModule("captions");
             var tracklist = (typeof player.getOption === "function") ? player.getOption("captions", "tracklist") : null;
             if (!Array.isArray(tracklist) || !tracklist.length) {
-                var pr = (typeof player.getPlayerResponse === "function") ? player.getPlayerResponse() : null;
-                var cap = pr && pr.captions && pr.captions.playerCaptionsTracklistRenderer;
-                if (cap && Array.isArray(cap.captionTracks)) tracklist = cap.captionTracks;
+                if (!enforceCaptions._retryScheduled && vid) {
+                    enforceCaptions._retryScheduled = true;
+                    setTimeout(function () {
+                        enforceCaptions._retryScheduled = false;
+                        var p = findPlayer();
+                        if (p) enforceCaptions(p, isCurrentShort(p), getVideoId(p), false);
+                    }, 800);
+                }
+                return;
             }
-            if (!Array.isArray(tracklist) || !tracklist.length) return;
 
             var chosen = null;
             if (desiredLang === "video") {
@@ -617,12 +619,32 @@
                 }
                 if (!chosen) {
                     var base = tracklist[0];
+                    var tObj = null;
+                    try {
+                        var tLangs = (typeof player.getOption === "function") ? player.getOption("captions", "translationLanguages") : null;
+                        if (Array.isArray(tLangs)) {
+                            for (var tlIdx = 0; tlIdx < tLangs.length; tlIdx++) {
+                                if (tLangs[tlIdx] && langMatches(tLangs[tlIdx].languageCode, desiredLang)) {
+                                    tObj = tLangs[tlIdx];
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (e) {}
+                    var tName = findLangName(desiredLang);
+                    if (tObj && typeof tObj.languageName === "string") {
+                        tName = tObj.languageName;
+                    } else if (tObj && tObj.languageName && tObj.languageName.simpleText) {
+                        tName = tObj.languageName.simpleText;
+                    } else if (tObj && tObj.languageName && Array.isArray(tObj.languageName.runs) && tObj.languageName.runs[0]) {
+                        tName = tObj.languageName.runs[0].text || tName;
+                    }
                     chosen = {
                         languageCode: base.languageCode,
                         vssId: base.vssId,
                         translationLanguage: {
                             languageCode: desiredLang,
-                            languageName: findLangName(desiredLang)
+                            languageName: tName
                         }
                     };
                 }
@@ -647,7 +669,10 @@
 
                 var activeTrack = (typeof player.getOption === "function") ? player.getOption("captions", "track") : null;
                 var activeLang = activeTrack && ((activeTrack.translationLanguage && activeTrack.translationLanguage.languageCode) || activeTrack.languageCode);
-                if (desiredLang === "video" || (activeLang && langMatches(activeLang, desiredLang)) || lastCaptionVid === vid) {
+                if (activeLang && langMatches(activeLang, desiredLang)) {
+                    lastCaptionVid = vid;
+                    lastCaptionLang = desiredLang;
+                } else {
                     lastCaptionVid = vid;
                     lastCaptionLang = desiredLang;
                 }

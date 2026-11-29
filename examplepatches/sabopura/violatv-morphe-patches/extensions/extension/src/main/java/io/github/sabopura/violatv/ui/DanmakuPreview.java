@@ -1,0 +1,142 @@
+package io.github.sabopura.violatv.ui;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.os.SystemClock;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Iterator;
+import java.util.List;
+
+import io.github.sabopura.violatv.core.Features;
+import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.danmaku.Layer;
+
+/**
+ * The danmaku's preview: sample messages fly across a video-sized box with the danmaku's own speed, size,
+ * opacity, area and lanes (Layer's), white with a black outline, a highlighted one in purple while the chat
+ * filters are on. It moves only while the switch is on. The video outside the area is dimmed, and the samples
+ * take the lanes in turn, so the whole area shows (a busy chat fills it too, but a sample's few would stay on top).
+ */
+final class DanmakuPreview extends PreviewFrame {
+    private static final long EVERY_MILLIS = 450;
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint video = new Paint();
+    private final Paint outside = new Paint();
+    private final List<Flight> flights = new ArrayList<>();
+    private final String[] samples;
+    private long[] lanes = new long[0];
+    private long next;
+    private int sent;
+    private int lastLane = -1;
+
+    /** One message on its way across. */
+    private static final class Flight {
+        final String text;
+        final int color;
+        final int lane;
+        final long start;
+        final float width;
+
+        Flight(String text, int color, int lane, long start, float width) {
+            this.text = text;
+            this.color = color;
+            this.lane = lane;
+            this.start = start;
+            this.width = width;
+        }
+    }
+
+    DanmakuPreview(Context context, Palette palette, TwitchStyle style, boolean japanese) {
+        super(context, palette, style, japanese);
+        samples = japanese ? new String[] {"こんばんは", "88888", "神回", "初見です", "wwww", "ナイス！", "GG", "今の見た？"}
+                : new String[] {"hello", "GG", "LUL", "nice play", "first time here", "Pog", "lol", "did you see that?"};
+        outline.setStyle(Paint.Style.STROKE);
+        outline.setColor(0xFF000000);
+        outside.setColor(0x8C000000);
+    }
+
+    @Override
+    int heightDp() {
+        return 168;
+    }
+
+    @Override
+    void draw(Canvas canvas, RectF box) {
+        // The box keeps its size once laid out, so its gradient is made once rather than each frame.
+        if (video.getShader() == null) video.setShader(new LinearGradient(box.left, box.top, box.right, box.bottom, 0xFF2B1650, 0xFF0E3A4A, Shader.TileMode.CLAMP));
+        canvas.drawRect(box, video);
+        boolean on = Settings.working(Features.DANMAKU_CHAT);
+        float size = Layer.size(Settings.choice(Features.CHOICE_DANMAKU_CHAT_SIZE)) * getResources().getDisplayMetrics().scaledDensity;
+        fill.setTextSize(size);
+        outline.setTextSize(size);
+        outline.setStrokeWidth(Math.max(1f, size / 8f));
+        if (!on) flights.clear();
+        if (!on) fill.setColor(0xB3FFFFFF);
+        if (!on) canvas.drawText(japanese ? "弾幕はオフです" : "Danmaku is off", box.left + dp(16), box.centerY(), fill);
+        if (on) fly(canvas, box, size);
+    }
+
+    /** Sends the next sample when its lane is free, moves every message on, and asks for the next frame. */
+    private void fly(Canvas canvas, RectF box, float size) {
+        long now = SystemClock.uptimeMillis();
+        long duration = Layer.duration(Settings.choice(Features.CHOICE_DANMAKU_CHAT_SPEED));
+        int width = Math.round(box.width());
+        float area = Layer.area(Settings.choice(Features.CHOICE_DANMAKU_CHAT_AREA));
+        canvas.drawRect(box.left, box.top + box.height() * area, box.right, box.bottom, outside);
+        int count = Layer.laneCount(Math.round(box.height()), size, area);
+        if (lanes.length != count) resize(count);
+        int lane = now >= next ? freeLaneInTurn(now) : -1;
+        if (lane >= 0) send(lane, now, duration, width, size);
+        int alpha = Layer.opacity(Settings.choice(Features.CHOICE_DANMAKU_CHAT_OPACITY));
+        for (Iterator<Flight> it = flights.iterator(); it.hasNext(); ) {
+            Flight flight = it.next();
+            float x = box.left + Layer.x(width, flight.width, now - flight.start, duration);
+            float y = box.top + (flight.lane + 1) * size * 1.25f;
+            outline.setAlpha(alpha);
+            canvas.drawText(flight.text, x, y, outline);
+            fill.setColor(flight.color);
+            fill.setAlpha(alpha);
+            canvas.drawText(flight.text, x, y, fill);
+            if (now - flight.start >= duration) it.remove();
+        }
+        postInvalidateOnAnimation();
+    }
+
+    /** Makes [count] lanes, those kept still busy until their message moves on; messages in lanes that are gone leave at once. */
+    private void resize(int count) {
+        lanes = Arrays.copyOf(lanes, count);
+        for (Iterator<Flight> it = flights.iterator(); it.hasNext(); ) if (it.next().lane >= count) it.remove();
+    }
+
+    /** The first lane free at [now] after the last one used, round again from the top; -1 when none is. */
+    private int freeLaneInTurn(long now) {
+        // From the farthest in turn back to the nearest, so the nearest free one is kept.
+        int free = -1;
+        for (int i = lanes.length; i >= 1; i--) {
+            int lane = (lastLane + i) % lanes.length;
+            if (lanes[lane] <= now) free = lane;
+        }
+        return free;
+    }
+
+    /** Sends the next sample in [lane]; the lane is free again once the message's tail has left a gap behind it. */
+    private void send(int lane, long now, long duration, int width, float size) {
+        String text = samples[sent % samples.length];
+        // Every fifth message stands for one the chat filters highlight.
+        int color = sent % 5 == 4 && Settings.working(Features.CHAT_FILTERS) ? Layer.PURPLE : Layer.WHITE;
+        float textWidth = fill.measureText(text);
+        float speed = (width + textWidth) / duration;
+        lanes[lane] = now + (long) ((textWidth + size) / Math.max(speed, 0.001f));
+        flights.add(new Flight(text, color, lane, now, textWidth));
+        lastLane = lane;
+        next = now + EVERY_MILLIS;
+        sent++;
+    }
+}

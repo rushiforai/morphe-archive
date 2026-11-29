@@ -21,6 +21,7 @@ final class ResumedActivityTracker implements Application.ActivityLifecycleCallb
     @Override
     public void onActivityResumed(Activity activity) {
         resumed = new WeakReference<>(activity);
+        Settings.announceAutoPause(activity);
     }
 
     @Override

@@ -230,18 +230,18 @@ private fun BytecodePatchContext.hideStreamInfoSubscriptionButtons() {
         if (instructions[call + 1].opcode != Opcode.MOVE_RESULT) throw PatchException("Twitch: $name result isn't kept")
         call + 1
     }.toMutableList()
-    // `upgrade = flag ? UpgradeSubButton : null`: move-result, if-eqz, then the button's sget.
+    // `upgrade = flag ? UpgradeSubButton : null`: the flag's move-result and if-eqz sit right before the button's
+    // sget or, with the button loaded first, right after it (sget, booleanValue(), move-result, if-eqz).
     val upgrade = instructions.indices.singleOrNull { index ->
         instructions[index].opcode == Opcode.SGET_OBJECT &&
             namedClass(((instructions[index] as ReferenceInstruction).reference as FieldReference).type, "UpgradeSubButton")
     } ?: throw PatchException("Twitch: stream info buttons have no single Upgrade button")
-    val test = instructions[upgrade - 1]
-    val result = instructions[upgrade - 2]
-    if (test.opcode != Opcode.IF_EQZ || result.opcode != Opcode.MOVE_RESULT ||
-        (test as OneRegisterInstruction).registerA != (result as OneRegisterInstruction).registerA) {
-        throw PatchException("Twitch: unexpected stream info Upgrade flag")
-    }
-    flags += upgrade - 2
+    flags += listOf(upgrade - 2, upgrade + 2).singleOrNull { index ->
+        val result = instructions.getOrNull(index)
+        val test = instructions.getOrNull(index + 1)
+        result?.opcode == Opcode.MOVE_RESULT && test?.opcode == Opcode.IF_EQZ &&
+            (test as OneRegisterInstruction).registerA == (result as OneRegisterInstruction).registerA
+    } ?: throw PatchException("Twitch: unexpected stream info Upgrade flag")
     flags.sortedDescending().forEach { at ->
         val register = (instructions[at] as OneRegisterInstruction).registerA
         method.requireNotBranchTarget(at + 1, "stream info buttons flag")

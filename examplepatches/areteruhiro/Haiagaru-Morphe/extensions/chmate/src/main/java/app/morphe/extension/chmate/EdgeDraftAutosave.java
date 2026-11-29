@@ -11,11 +11,13 @@ import java.util.WeakHashMap;
 /** Restores the live Edge reply body when ChMate serializes a stale ViewModel snapshot. */
 public final class EdgeDraftAutosave {
     private static final Map<Object, Entry> EDITORS = new WeakHashMap<>();
+    private static long nextSequence;
 
     private static final class Entry {
         final String url;
         final WeakReference<EditText> body;
-        Entry(String url, EditText body) { this.url = url; this.body = new WeakReference<>(body); }
+        final long sequence;
+        Entry(String url, EditText body) { this.url = url; this.body = new WeakReference<>(body); this.sequence = ++nextSequence; }
     }
 
     public static void bind(Object fragment, EditText body, String threadUrl) {
@@ -28,23 +30,25 @@ public final class EdgeDraftAutosave {
         if (data == null || Looper.myLooper() != Looper.getMainLooper() || !isEdgeThread(url)) return false;
         String currentUrl = canonical(url);
         synchronized (EDITORS) {
+            Entry latest = null;
             java.util.Iterator<Map.Entry<Object, Entry>> iterator = EDITORS.entrySet().iterator();
             while (iterator.hasNext()) {
                 Map.Entry<Object, Entry> item = iterator.next();
                 Entry entry = item.getValue();
                 EditText body = entry.body.get();
-                if (item.getKey() == null || body == null) { iterator.remove(); continue; }
-                if (!currentUrl.equals(canonical(entry.url))) continue;
-                try {
-                    CharSequence text = body.getText();
-                    if (text == null || text.length() == 0) return false;
-                    Field field = NativeFields.find(data.getClass(), bodyField);
-                    field.set(data, text.toString());
-                    return true;
-                } catch (Exception failure) {
-                    android.util.Log.w("Haiagaru.Posting", "Live Edge draft body restore failed", failure);
-                    return false;
-                }
+                if (body == null) { iterator.remove(); continue; }
+                // An old dismissed editor must never resurrect its previous body.
+                if (!body.isAttachedToWindow() || !currentUrl.equals(canonical(entry.url))) continue;
+                if (latest == null || entry.sequence > latest.sequence) latest = entry;
+            }
+            if (latest != null) try {
+                EditText body = latest.body.get();
+                if (body == null) return false;
+                String text = body.getText().toString();
+                NativeFields.find(data.getClass(), bodyField).set(data, text);
+                return !text.isEmpty();
+            } catch (Exception failure) {
+                android.util.Log.w("Haiagaru.Posting", "Live Edge draft body restore failed", failure);
             }
         }
         return false;

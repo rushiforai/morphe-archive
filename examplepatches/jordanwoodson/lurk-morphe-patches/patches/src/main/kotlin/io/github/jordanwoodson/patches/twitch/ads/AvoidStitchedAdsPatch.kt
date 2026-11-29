@@ -10,6 +10,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.requireLocals
@@ -51,7 +52,7 @@ val avoidStitchedAdsPatch = bytecodePatch(
             val move = instructions.getOrNull(call + 1)
             if (move?.opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("Twitch: IVS request URL unused")
             val url = (move as OneRegisterInstruction).registerA
-            val request = implementation!!.registerCount - 2 // p1
+            val request = argumentRegister(0, IVS_REQUEST)
             if (url > 15 || request > 15) throw PatchException("Twitch: IVS request registers above v15")
             addInstructions(call + 2, """
                 invoke-static { v$request, v$url }, $BACKUP_STREAM->requestUrl(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;

@@ -2,7 +2,7 @@ package app.revanced.patches.kakaotalk.misc.hook
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.p0Register
 import app.revanced.patches.kakaotalk.misc.extension.addExtensionPatch
@@ -19,7 +19,7 @@ private const val PACKET_HOOK_CLASS = "Lapp/revanced/extension/kakaotalk/packet/
 private const val REMOTE_PACKET_HANDLER_CLASS = "Lapp/revanced/extension/kakaotalk/packet/RemotePacketHandler;"
 
 @Suppress("unused")
-val addPacketHandlerPatch = bytecodePatch(
+val addPacketHandlerPatch = patch(
     name = "Add Packet Handler",
     description = "Locoパケットハンドラーを追加すると、外部アプリがこのアプリのパケットを処理できるようになりますが、セキュリティが損なわれる可能性があります。\n一部の環境では競合が発生することがあります。",
     default = false

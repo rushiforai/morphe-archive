@@ -1,5 +1,6 @@
 package io.github.jordanwoodson.patches.twitch.account
 
+import io.github.jordanwoodson.patches.twitch.shared.addInstructions
 import io.github.jordanwoodson.patches.twitch.shared.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
@@ -7,6 +8,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -20,6 +22,7 @@ import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWI
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 
 private const val KEY = "watch_without_login"
+private const val PRIVACY = "Lio/github/jordanwoodson/extension/shared/twitch/TwitchPrivacy;"
 
 @Suppress("unused")
 val watchWithoutSigningInPatch = bytecodePatch(
@@ -62,8 +65,35 @@ val watchWithoutSigningInPatch = bytecodePatch(
             return v0
         """, ExternalLabel("lurk_off", method.getInstruction(0)))
 
+        // Since 32.2.0 two more places send a signed-out launch to the Log In screen without asking the experiment:
+        // the intent router (every destination but the Family Center) and the main screen's navigation controller.
+        // Each one's signed-in test passes through TwitchPrivacy, which answers yes while the switch is on, so the
+        // main screen opens in the signed-out mode the getter above keeps on.
+        listOf(
+            IntentRouterDestinationFingerprint to "intent router destination",
+            NavigationControllerStartFingerprint to "navigation controller start",
+        ).forEach { (fingerprint, what) ->
+            fingerprint.twitchMatch(what).method.apply {
+                val code = implementation!!.instructions
+                val call = code.indices.singleOrNull { index ->
+                    ((code[index] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == isSignedIn.toString()
+                } ?: throw PatchException("Twitch: the $what has no single signed-in test")
+                val result = code[call + 1]
+                val test = code[call + 2]
+                if (result.opcode != Opcode.MOVE_RESULT || (test.opcode != Opcode.IF_NEZ && test.opcode != Opcode.IF_EQZ) ||
+                    (test as OneRegisterInstruction).registerA != (result as OneRegisterInstruction).registerA) {
+                    throw PatchException("Twitch: unexpected signed-in test in the $what")
+                }
+                val register = result.registerA
+                addInstructions(call + 2, """
+                    invoke-static/range { v$register .. v$register }, $PRIVACY->opensMainScreen(Z)Z
+                    move-result v$register
+                """)
+            }
+        }
+
         twitchSettings.add(SwitchSetting(KEY, "Watch without signing in",
             "Skip the Log In / Sign Up screen while signed out. Account actions still ask you to sign in.",
-            Section.PRIVACY, restart = true))
+            Section.PRIVACY, restart = true, keepWhenPaused = true))
     }
 }

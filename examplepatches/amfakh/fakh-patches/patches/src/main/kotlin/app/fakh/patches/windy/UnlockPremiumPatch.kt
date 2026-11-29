@@ -81,7 +81,7 @@ private val PATCHES = listOf(
 @Suppress("unused")
 val windyUnlockPremiumPatch = patch(
     name = "Premium unlock",
-    description = "Unlocks Windy Pro: deeper map zoom, 1-hour forecast steps and the premium screens.",
+    description = "Unlocks client-side Windy Pro features (deeper map zoom, premium screens and settings). Server-gated features like 1-hour and 15-day location forecasts remain unchanged.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_WINDY)

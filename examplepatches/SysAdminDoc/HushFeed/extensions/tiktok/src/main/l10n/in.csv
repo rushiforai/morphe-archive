@@ -1033,6 +1033,9 @@ Search by name or gate key,Cari berdasarkan nama atau kunci gate
 "Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.","Detik. Nol menyimpan semua durasi. Kalau semua yang baru dikirim feed akan tersaring habis, video yang paling dekat dengan batasmu tetap ada agar feed tidak kosong."
 "Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.","Detik. Nol menyimpan semua durasi. Postingan foto dan video yang durasinya tidak diketahui tetap ada. Kalau semua yang baru dikirim feed akan tersaring habis, video yang paling dekat dengan batasmu tetap ada."
 Seek by,Jarak lompatan
+Seek back / forward,Mundur / maju
+Double tap seeks by,Jarak lompatan ketuk dua kali
+How far a double tap on the left or right third moves the video. A double tap in the middle still likes it.,Seberapa jauh ketuk dua kali di sepertiga kiri atau kanan memindahkan video. Ketuk dua kali di tengah tetap menyukai video.
 Seek from the edges,Lompat dari tepi layar
 Seen,Terlihat
 Seen this session,Terlihat di sesi ini
@@ -1308,6 +1311,7 @@ Tracking,Pelacakan
 Transparent,Transparan
 Try a different word or clear the search.,Coba kata lain atau hapus pencarian.
 "Try again, or go back to TikTok.","Coba lagi, atau kembali ke TikTok."
+Turn off %1$s first.,Matikan %1$s dulu.
 Turn on %1$s first.,Nyalakan %1$s dulu.
 Put %1$s in %2$s first.,Isi %2$s dengan %1$s dulu.
 Turn on overrides,Nyalakan penimpaan
@@ -2260,6 +2264,8 @@ Recording stopped early. Saved to %1$s,Rekaman berhenti lebih awal. Disimpan di 
 "There isn't enough room on the phone to record","Ruang di ponsel tidak cukup untuk merekam"
 "Nothing was recorded","Tidak ada yang terekam"
 The recording couldn't be saved. Try again.,Rekaman tidak bisa disimpan. Coba lagi.
+An earlier recording is waiting. Retry or delete it.,Rekaman lama menunggu. Coba lagi atau hapus.
+The recording couldn't start. Try again.,Rekaman tidak bisa dimulai. Coba lagi.
 Can't retry those photos. Save the post again.,Foto itu tak bisa diulang. Simpan postingan lagi.
 Show the time zone,Tampilkan zona waktu
 "Puts your time zone after the time to the second, like EDT.","Menaruh zona waktumu setelah waktu hingga detik, seperti EDT."
@@ -2687,6 +2693,10 @@ Done. %1$d removed.,Selesai. %1$d dihapus.
 Stopped. %1$d removed.,Dihentikan. %1$d dihapus.
 TikTok refused. %1$d removed.,TikTok menolak. %1$d dihapus.
 Network error. %1$d removed.,Kesalahan jaringan. %1$d dihapus.
+"Done. %1$d removed, %2$d skipped.","Selesai. %1$d dihapus, %2$d dilewati."
+"Stopped. %1$d removed, %2$d skipped.","Dihentikan. %1$d dihapus, %2$d dilewati."
+"TikTok refused. %1$d removed, %2$d skipped.","TikTok menolak. %1$d dihapus, %2$d dilewati."
+"Network error. %1$d removed, %2$d skipped.","Kesalahan jaringan. %1$d dihapus, %2$d dilewati."
 Not available on this TikTok version,Tidak tersedia di versi TikTok ini
 Sign in to TikTok first,Masuk ke TikTok terlebih dahulu
 A removal is already running,Penghapusan sedang berjalan
@@ -3048,6 +3058,8 @@ UI size,Ukuran antarmuka
 Show how long a LIVE has been on,Tampilkan sudah berapa lama LIVE berlangsung
 "Adds a small line to LIVE rooms with how long the host has been live, counted from when the room started. With the room ID on too, it goes under that. Tap the line to shrink it to a dot.","Menambahkan baris kecil di ruang LIVE berisi sudah berapa lama host siaran langsung, dihitung sejak ruang dimulai. Jika ID ruang juga aktif, baris ini ada di bawahnya. Ketuk baris itu untuk mengecilkannya jadi titik."
 LIVE for %1$s,LIVE selama %1$s
+%1$s watching,%1$s menonton
+Open %1$s's profile,Buka profil %1$s
 Show exact LIVE battle scores,Tampilkan skor pertarungan LIVE yang tepat
 "In a LIVE battle, TikTok caps the big scores viewers see while the host sees the whole number. This shows the whole score in the battle bar and the co-host windows.","Dalam pertarungan LIVE, TikTok membatasi skor besar yang dilihat penonton, sementara host melihat angka lengkapnya. Ini menampilkan skor lengkap di bilah pertarungan dan jendela co-host."
 Start LIVEs at,Mulai LIVE dengan kualitas
@@ -3118,6 +3130,19 @@ Profile picture (small),Foto profil (kecil)
 Profile picture (medium),Foto profil (sedang)
 Profile picture (large),Foto profil (besar)
 Profile cover,Sampul profil
+Account facts in rounded bars,Fakta akun dalam bilah membulat
+"Each line on the Account facts sheet sits in a rounded bar of its own, its name small over its value, so long values are easier to read. Tap a bar to copy its value.","Setiap baris di jendela Fakta akun berada di bilah membulatnya sendiri, dengan namanya kecil di atas nilainya, sehingga nilai yang panjang lebih mudah dibaca. Ketuk sebuah bilah untuk menyalin nilainya."
+Hide lines in Account facts,Sembunyikan baris di Fakta akun
+Pick what to leave off the Account facts sheet. The rest stays on it.,Pilih apa yang mau dihapus dari jendela Fakta akun. Sisanya tetap ada.
+Profile picture links,Tautan foto profil
+Every line is hidden. Clear some boxes under Hide lines in Account facts in Hushfeed settings.,Semua baris disembunyikan. Hapus centang beberapa kotak di Sembunyikan baris di Fakta akun di pengaturan Hushfeed.
+Show the value before copying,Tampilkan nilai sebelum menyalin
+"The Copy name, Copy username, Copy user ID and Copy video ID buttons on a share sheet open a small sheet with the value and a Copy button instead of copying right away. Account facts opens at the bottom with a Copy button on every line.","Tombol Salin nama, Salin nama pengguna, Salin ID pengguna, dan Salin ID video di lembar bagikan membuka jendela kecil berisi nilainya dan tombol Salin, bukan langsung menyalin. Fakta akun terbuka di bagian bawah layar dengan tombol Salin di setiap baris."
+Display name,Nama tampilan
+Username,Nama pengguna
+User ID,ID pengguna
+Video ID,ID video
+Copy all,Salin semua
 Copied to the clipboard,Disalin ke papan klip
 "A profile's share sheet gets an Account facts button. It shows what TikTok already sent about the account: when it joined, its region and language, its gifter level and SecUID, how many posts, liked videos, favorites and reposts it has, when its username and display name last changed, whether it's private and whether its liked videos are public. Links to its profile picture and cover come last. Tap a value to copy just that one. Nothing extra is fetched.","Lembar bagikan profil mendapat tombol Fakta akun. Tombol ini menampilkan apa yang sudah dikirim TikTok tentang akun itu: kapan bergabung, wilayah dan bahasanya, level pemberi hadiah dan SecUID-nya, berapa banyak postingan, video yang disukai, favorit, dan postingan ulangnya, kapan nama pengguna dan nama tampilannya terakhir diubah, apakah akunnya privat, dan apakah video yang disukainya publik. Tautan foto profil dan sampulnya ada di bagian akhir. Ketuk sebuah nilai untuk menyalin nilai itu saja. Tidak ada data tambahan yang diambil."
 Yellow counts for private lists,Angka kuning untuk daftar privat
@@ -3150,3 +3175,55 @@ Show notices at the top,Tampilkan pemberitahuan di atas
 "Put Hushfeed's notices, like a finished save or a block's Undo, just under the status bar instead of above the tab bar. Swipe a notice left or right to close it.","Taruh pemberitahuan Hushfeed, seperti simpanan yang selesai atau Urungkan setelah memblokir, tepat di bawah bilah status, bukan di atas bilah tab. Geser pemberitahuan ke kiri atau kanan untuk menutupnya."
 Blur behind notices,Buramkan di belakang pemberitahuan
 Blur the video behind Hushfeed's notices so they look like frosted glass. Needs Android 12 and up. Away from a video they keep the plain dark look.,"Buramkan video di belakang pemberitahuan Hushfeed sehingga terlihat seperti kaca buram. Perlu Android 12 ke atas. Jauh dari video, pemberitahuan tetap berwarna gelap biasa."
+Glass sheets and menus,Panel dan menu kaca
+"Draws the comment sheet, the share sheet, a video's long-press menu, the profile's side menu and Hushfeed's own windows as glass in their own color, with a thin bright edge. On Android 12 and up what's behind them is blurred. Glass opacity and Pill corners set how solid and how round they are. A LIVE room's own panels stay as they are.","Menampilkan panel komentar, panel bagikan, menu tekan lama pada video, menu samping profil, dan jendela Hushfeed sendiri sebagai kaca dengan warnanya sendiri, dengan tepi tipis yang terang. Di Android 12 ke atas, apa yang ada di belakangnya dibuat buram. Kepekatan kaca dan Sudut kapsul mengatur seberapa pekat dan seberapa bulat tampilannya. Panel milik ruang LIVE tetap seperti biasa."
+Local edits on other profiles,Edit lokal di profil lain
+"Adds an Edit on this phone button under the @username on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. A cover shows only where TikTok shows a picture background. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.","Menambahkan tombol Edit di ponsel ini di bawah @nama pengguna pada profil orang lain. Atur jumlah pengikut, mengikuti, dan suka, lalu pilih foto profil dan sampul untuk akun itu. Sampul hanya tampil di tempat TikTok menampilkan latar belakang gambar. Semuanya disimpan di ponsel ini, tidak ada yang dikirim ke TikTok, dan Nilai TikTok di editor mengembalikan profil seperti semula."
+Edit on this phone,Edit di ponsel ini
+"Leave a field empty to show TikTok's count. Only this phone shows these, and nothing is sent to TikTok.","Biarkan kolom kosong untuk menampilkan jumlah dari TikTok. Hanya ponsel ini yang menampilkan nilai ini, dan tidak ada yang dikirim ke TikTok."
+Pick a profile picture,Pilih foto profil
+Pick a cover,Pilih sampul
+Use TikTok's,Nilai TikTok
+Picture saved on this phone,Gambar disimpan di ponsel ini
+Couldn't use that picture. Pick another.,Gambar itu tidak bisa dipakai. Pilih yang lain.
+Saved. Open the profile again.,Tersimpan. Buka lagi profilnya.
+Reset to TikTok's. Open the profile again.,Dipulihkan. Buka lagi profilnya.
+Animated text,Teks animasi
+Gradient,Gradasi
+Rainbow,Pelangi
+"Moves colors along the row titles in these settings and along your name and @username at the top of your profile. When the phone's animations are off, the colors hold still.","Menggerakkan warna di sepanjang judul baris di pengaturan ini dan di nama serta @username-mu di bagian atas profilmu. Saat animasi ponsel mati, warnanya diam."
+"Moves colors along the row titles in these settings. When the phone's animations are off, the colors hold still.","Menggerakkan warna di sepanjang judul baris di pengaturan ini. Saat animasi ponsel mati, warnanya diam."
+Save whole profile in the share sheet,Simpan seluruh profil di menu bagikan
+"Adds Save whole profile when you share someone's profile. It scrolls their grid at a person's pace to load posts, then saves the profile picture, the cover, a details file and the posts in one folder named for the account, in Download. Anything that opens over the profile, like a CAPTCHA, stops it.","Menambahkan Simpan seluruh profil saat kamu membagikan profil seseorang. Fitur ini menggulir kisi mereka dengan kecepatan manusia untuk memuat postingan, lalu menyimpan foto profil, sampul, file detail, dan postingan dalam satu folder bernama akun itu, di Download. Apa pun yang terbuka di atas profil, seperti CAPTCHA, akan menghentikannya."
+Posts in a whole profile save,Postingan saat menyimpan seluruh profil
+"How many posts to save, counted from the top of the profile grid, up to %1$s. With 0 it saves only the picture, the cover and the details file.","Berapa postingan yang disimpan, dihitung dari atas kisi profil, hingga %1$s. Dengan 0 hanya foto, sampul, dan file detail yang disimpan."
+%1$s post,%1$s postingan
+%1$s posts,%1$s postingan
+Whole profile video quality,Kualitas video seluruh profil
+Same as Video download quality,Sama dengan Kualitas unduhan video
+Save whole profile,Simpan seluruh profil
+Loading the profile's posts,Memuat postingan profil
+Close the share sheet and try again,Tutup menu bagikan dan coba lagi
+A profile is already being saved,Sebuah profil sedang disimpan
+Stopped. Something opened over the profile.,Berhenti. Ada yang terbuka di atas profil.
+Stopped because you left the profile,Berhenti karena kamu keluar dari profil
+The profile couldn't be saved. Try again.,Profil tidak bisa disimpan. Coba lagi.
+Saved the profile to %1$s,Profil disimpan ke %1$s
+TikTok stopped loading more posts,TikTok berhenti memuat lebih banyak postingan
+TikTok showed no posts to save,TikTok tidak menampilkan postingan untuk disimpan
+Whole profile,Seluruh profil
+Export button on Followers and Following,Tombol Ekspor di Pengikut dan Mengikuti
+"Adds an Export button to anyone's Followers and Following lists. It scrolls the list at a person's pace to load more accounts, then saves each one's username, name, user ID and follow status in Download/Hushfeed. A private list stays private, and anything that opens over the list, like a CAPTCHA, stops it.","Menambahkan tombol Ekspor ke daftar Pengikut dan Mengikuti milik siapa pun. Fitur ini menggulir daftar dengan kecepatan manusia untuk memuat lebih banyak akun, lalu menyimpan nama pengguna, nama, ID pengguna, dan status mengikuti setiap akun di Download/Hushfeed. Daftar privat tetap privat, dan apa pun yang terbuka di atas daftar, seperti CAPTCHA, akan menghentikannya."
+Accounts in a list export,Akun dalam ekspor daftar
+"How many accounts to save, counted from the top of the list, up to %1$s. With 0 it saves only the accounts already loaded.","Berapa akun yang disimpan, dihitung dari atas daftar, hingga %1$s. Dengan 0 hanya akun yang sudah dimuat yang disimpan."
+%1$s account,%1$s akun
+%1$s accounts,%1$s akun
+List export file type,Jenis file ekspor daftar
+CSV,CSV
+JSON,JSON
+No accounts are showing in this list,Tidak ada akun yang tampil di daftar ini
+Loading more of the list,Memuat lebih banyak daftar
+Stopped. Something opened over the list.,Berhenti. Ada yang terbuka di atas daftar.
+Stopped because you left the list,Berhenti karena kamu keluar dari daftar
+Stopped. TikTok asked for a check.,Berhenti. TikTok meminta verifikasi.
+Stopped. TikTok showed an error.,Berhenti. TikTok menampilkan galat.

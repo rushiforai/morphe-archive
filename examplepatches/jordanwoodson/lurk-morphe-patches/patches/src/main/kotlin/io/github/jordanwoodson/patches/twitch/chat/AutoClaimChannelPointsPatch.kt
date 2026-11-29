@@ -142,7 +142,8 @@ private fun BytecodePatchContext.requireNullableChatMode(action: String, claim: 
                     instruction.opcode != Opcode.INVOKE_STATIC
                 is RegisterRangeInstruction -> instruction.registerCount > 0 && instruction.startRegister == chatMode &&
                     instruction.opcode != Opcode.INVOKE_STATIC_RANGE
-                is TwoRegisterInstruction -> instruction.registerB == chatMode && (name.startsWith("IGET") || name.startsWith("IPUT"))
+                // Opcode.name is the smali mnemonic.
+                is TwoRegisterInstruction -> instruction.registerB == chatMode && (name.startsWith("iget") || name.startsWith("iput"))
                 else -> false
             }
         }

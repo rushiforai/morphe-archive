@@ -122,6 +122,8 @@ class ExpandedControlsTest {
                 val a = (instruction as? OneRegisterInstruction)?.registerA
                 val reference = (instruction as? ReferenceInstruction)?.reference?.toString()
                 when (instruction.opcode) {
+                    Opcode.MOVE_OBJECT_FROM16 -> registers[a!!] = registers[(instruction as TwoRegisterInstruction).registerB]
+                    Opcode.GOTO -> { jump(instruction); continue }
                     Opcode.IGET_OBJECT -> registers[a!!] = fields[reference]
                     Opcode.IPUT_OBJECT -> fields[reference!!] = registers[a!!]
                     Opcode.SGET_OBJECT -> registers[a!!] = reference!!.intern()
@@ -187,6 +189,61 @@ class ExpandedControlsTest {
         val next = GateRun(method("Lfixture/Gate;", "gate", 8, "Z", cachingGate).apply { injectPluginGate("people") })
         next.switchOn = true
         assertFalse(next.call())
+    }
+
+    // #207: the Customize gates take 22 registers, so the hook reaches the composite through v0 and v1 as the gate does.
+    @Test fun aWideGateKeepsOneAnswerAndItsStockCode() {
+        val body = widePluginBody("anchor")
+        val hidden = GateRun(method("Lfixture/Gate;", "gate", WIDE_GATE_REGISTERS, "Z", body).apply { injectPluginGate("hide_customize") })
+        hidden.switchOn = true
+        assertFalse(hidden.call())
+        assertEquals("LX/1dj;->A03:Ljava/lang/Object;", hidden.fields["Lfixture/Gate;->cache:Ljava/lang/Object;"])
+        hidden.switchOn = false
+        assertFalse(hidden.call(), "turning the switch off reopened a composite that already left Customize out")
+        assertEquals(1, hidden.switchReads)
+
+        val shown = GateRun(method("Lfixture/Gate;", "gate", WIDE_GATE_REGISTERS, "Z", body).apply { injectPluginGate("hide_customize") })
+        assertTrue(shown.call())
+        assertEquals("LX/1dj;->A02:Ljava/lang/Object;", shown.fields["Lfixture/Gate;->cache:Ljava/lang/Object;"])
+        shown.switchOn = true
+        assertTrue(shown.call(), "turning the switch on removed a button the composite had already shown")
+
+        val gate = method("Lfixture/Gate;", "gate", WIDE_GATE_REGISTERS, "Z", body)
+        val original = gate.implementation!!.instructions.toList()
+        gate.injectPluginGate("hide_customize")
+        val code = gate.implementation!!.instructions.toList()
+        val added = code.size - original.size
+        assertEquals(original, code.drop(added))
+        val reads = code.take(added).filter { it.opcode == Opcode.MOVE_OBJECT_FROM16 }.map { it as TwoRegisterInstruction }
+        assertEquals(listOf(0 to 21, 1 to 21), reads.map { it.registerA to it.registerB })
+        val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+        for ((index, branch) in code.withIndex().take(added).filter { it.value.opcode == Opcode.IF_NEZ || it.value.opcode == Opcode.IF_EQZ }) {
+            assertEquals(addresses[added], addresses[index] + (branch as OffsetInstruction).codeOffset)
+        }
+    }
+
+    @Test fun compatReportTakesAndRefusesTheSameWideGates() {
+        fun takenBy(text: String): Pair<Boolean, Boolean> {
+            val gate = method("Lfixture/Gate;", "gate", WIDE_GATE_REGISTERS, "Z", text)
+            return runCatching { gate.validatePluginGate() }.isSuccess to CompatMirror.pluginGate(gate)
+        }
+        val body = widePluginBody("anchor")
+        // Each case's find text is in the body once, so no case runs on the body unchanged.
+        fun changed(old: String, new: String): String {
+            assertEquals(1, body.split(old).size - 1, old)
+            return body.replace(old, new)
+        }
+        assertEquals(true to true, takenBy(body))
+        for (case in listOf(
+            changed("move-object/from16 v0, v21", "move-object/from16 v0, v20"),
+            changed("move-object/from16 v0, v21", "move-object/from16 v2, v21"),
+            changed("iget-object v1, v0, Lfixture/Gate;->cache:Ljava/lang/Object;\nconst/4 v7", "iget-object v2, v0, Lfixture/Gate;->cache:Ljava/lang/Object;\nconst/4 v7"),
+            changed(":cached\niget-object v1, v0", ":cached\niget-object v1, v2"),
+            changed("goto :cached", "const/4 v0, 0x0\ngoto :cached"),
+            changed("throw v1", "throw v2"),
+            changed("return v6", "return v7"),
+            changed("const/4 v6, 0x0", "const/4 v6, 0x1"),
+        )) assertEquals(false to false, takenBy(case), case)
     }
 
     @Test fun pluginGateLatchRejectsAChangedGateBeforeEditing() {

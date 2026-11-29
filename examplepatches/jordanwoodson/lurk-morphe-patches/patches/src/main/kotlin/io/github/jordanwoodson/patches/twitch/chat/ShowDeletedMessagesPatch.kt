@@ -8,13 +8,14 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.smali.ExternalLabel
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import io.github.jordanwoodson.patches.shared.localCount
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
+import io.github.jordanwoodson.patches.shared.writes
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettings
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettingsPatch
 import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
@@ -73,10 +74,7 @@ private fun BytecodePatchContext.keepMessagesDeletedBeforeShown() {
         instructions[it].opcode == Opcode.NEW_INSTANCE && instructions[it].typeRef == BUILDER
     } ?: throw PatchException("Twitch: no deleted message placeholder")
     val test = instructions[start - 1]
-    val parameters = method.parameterTypes.map { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }.sum() +
-        if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
-    if (test.opcode != Opcode.IF_EQZ ||
-        (test as OneRegisterInstruction).registerA < method.implementation!!.registerCount - parameters) {
+    if (test.opcode != Opcode.IF_EQZ || (test as OneRegisterInstruction).registerA < method.localCount()) {
         throw PatchException("Twitch: the deleted message placeholder isn't guarded by its isDeleted parameter")
     }
     val shown = method.branchTarget(start - 1)
@@ -90,9 +88,7 @@ private fun BytecodePatchContext.keepMessagesDeletedBeforeShown() {
     val scratch = (instructions[start] as OneRegisterInstruction).registerA
     if (body > 15 || scratch > 15 || body == scratch) throw PatchException("Twitch: unexpected placeholder registers")
     (start until reveal).forEach {
-        val write = instructions[it] as? OneRegisterInstruction
-        if (write != null && write.registerA == body && !instructions[it].opcode.name.startsWith("INVOKE") &&
-            !instructions[it].opcode.name.startsWith("IF_")) {
+        if (instructions[it].writes(body)) {
             throw PatchException("Twitch: the deleted message text is overwritten before the placeholder")
         }
     }

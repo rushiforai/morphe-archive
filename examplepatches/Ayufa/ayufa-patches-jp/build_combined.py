@@ -23,19 +23,24 @@ The build itself adds no patch machinery of its own:
 
 1. Copy sources/piko into a temporary directory (it is the build
    host: a full Piko tree with the Morphe Gradle plugin).
-2. Report the Japanese translation coverage of the Piko settings UI
+2. Pin the Morphe patcher version in the temporary tree's version
+   catalog (see _override_patcher_version): the host catalog's
+   patcher is too old for the KakaoTalk patch set. Accompanying
+   that, rewrite the host utility's one pre-2.4 generic
+   PatchContext bound (see _adapt_piko_patch_context).
+3. Report the Japanese translation coverage of the Piko settings UI
    (untranslated keys fall back to English at runtime).
-3. Inject the Twitch patch set from sources/twitch: patch sources,
+4. Inject the Twitch patch set from sources/twitch: patch sources,
    patch resources (reactnative/, hermes/), the extensions/twitch
    module and the shared/ivs-api compile-only sources it needs.
-4. Inject the KakaoTalk patch set from sources/kakao: the KakaoTalk
+5. Inject the KakaoTalk patch set from sources/kakao: the KakaoTalk
    patch sources and the shared/all helpers they import, the patch
    resources (kakaotalk/, settings/, addresources), the
    extensions/kakaotalk module (with its nested stub project) and
    the shared-library preference sources it compiles against.
-5. Rewrite the bundle metadata (name/description/source/author) in
+6. Rewrite the bundle metadata (name/description/source/author) in
    the temporary tree and set the bundle version.
-6. Run ``./gradlew clean buildAndroid`` and copy out
+7. Run ``./gradlew clean buildAndroid`` and copy out
    patches-<version>.mpp. A patches list is generated afterwards on a
    best-effort basis for verification/release metadata; the release
    workflow fails if the list is missing (v1.1.0 shipped without one).
@@ -319,12 +324,103 @@ def inject_twitch_sources(piko_directory: Path) -> None:
 # upstream's own patches-list.json with no compatible packages).
 _KAKAO_SHARED_FILES = (
     "shared/misc/packagename/ChangePackageNamePatch.kt",
-    "shared/misc/string/ReplaceStringPatch.kt",
     "shared/misc/privacy/DisableSentryTelemetry.kt",
     "all/misc/build/BaseSpoofBuildInfoPatch.kt",
     "all/misc/versioncode/ChangeVersionCodePatch.kt",
     "all/misc/transformation/TransformInstructionsPatch.kt",
 )
+
+# The Morphe patcher version the combined build pins in the build
+# tree's version catalog, overriding the host (sources/piko)
+# catalog's 2.3.0. KakaoTalk upstream v1.6.0 requires APIs the host's
+# patcher does not have: the replaceStrings patch API added in
+# patcher 2.5.0 and the lazy-evaluation fingerprint form
+# (parameters/returnType lambdas) used with patcher 2.6. 2.6.0 is
+# the patcher version of the KakaoTalk upstream's own base. The
+# override was approved by the user on 2026-11-28; retire it when
+# the piko base's catalog catches up (the count assertion in
+# _override_patcher_version fails the build if the host line
+# changes, which is the signal).
+PATCHER_VERSION_OVERRIDE = "2.6.0"
+_HOST_PATCHER_VERSION = "2.3.0"
+
+
+def _override_patcher_version(piko_directory: Path) -> None:
+    """Pin the build tree's Morphe patcher to PATCHER_VERSION_OVERRIDE.
+
+    Build-tree only: the sources/piko copy keeps upstream's catalog
+    untouched. Only the [versions] entry ``morphe-patcher`` is
+    rewritten, and the replacement is count-asserted so a host
+    catalog change fails the build here instead of silently
+    pinning over a newer host version.
+    """
+    catalog = piko_directory / "gradle" / "libs.versions.toml"
+    text = catalog.read_text(encoding="utf-8")
+    old_line = f'morphe-patcher = "{_HOST_PATCHER_VERSION}"'
+    count = text.count(old_line)
+    if count != 1:
+        raise ValueError(
+            f"Expected 1 occurrence of {old_line!r} in {catalog}, "
+            f"found {count}"
+        )
+    text = text.replace(
+        old_line, f'morphe-patcher = "{PATCHER_VERSION_OVERRIDE}"'
+    )
+    catalog.write_text(text, encoding="utf-8")
+    print(
+        "Overrode catalog morphe-patcher: "
+        f"{_HOST_PATCHER_VERSION} -> {PATCHER_VERSION_OVERRIDE}"
+    )
+
+
+# Companion adaptation to the patcher override above: patcher
+# 2.4.0 made PatchContext non-generic, and the host piko code has
+# exactly one pre-2.4 bound, ``<C : PatchContext<*>>`` in
+# InstallAvailability.kt. That file's unsupportedOnMount helper is
+# called from the NewX patch files, so the one stale token fails
+# the whole :patches compile under the pinned patcher. The token
+# occurs exactly once across the piko/twitch source copies. The
+# rewrite below drops the star projection in the build tree only;
+# the sources/piko copy keeps upstream's code untouched. Approved
+# by the user on 2026-11-28; retire this adaptation when upstream
+# piko adapts to patcher 2.4+ (the count assertion in
+# _adapt_piko_patch_context fails the build once the token is
+# gone, which is the signal).
+def _adapt_piko_patch_context(piko_directory: Path) -> None:
+    """Rewrite the host's one generic PatchContext bound for patcher 2.4+.
+
+    Build-tree only. The replacement is count-asserted: exactly
+    one occurrence of ``PatchContext<*>`` must be present in
+    InstallAvailability.kt, so an upstream change to that file
+    fails the build here instead of silently adapting more (or
+    less) than intended.
+    """
+    target = (
+        piko_directory
+        / "patches"
+        / "src"
+        / "main"
+        / "kotlin"
+        / "app"
+        / "crimera"
+        / "patches"
+        / "newx"
+        / "utils"
+        / "InstallAvailability.kt"
+    )
+    text = target.read_text(encoding="utf-8")
+    old_token = "PatchContext<*>"
+    count = text.count(old_token)
+    if count != 1:
+        raise ValueError(
+            f"Expected 1 occurrence of {old_token!r} in {target}, "
+            f"found {count}"
+        )
+    target.write_text(
+        text.replace(old_token, "PatchContext"), encoding="utf-8"
+    )
+    print("Adapted InstallAvailability.kt: PatchContext<*> -> PatchContext")
+
 
 # Version-catalog entries the KakaoTalk extension module needs but
 # the Piko build tree's gradle/libs.versions.toml does not carry.
@@ -592,36 +688,6 @@ def _rewrite_kakao_read_all_bytes(piko_directory: Path) -> None:
     print("Adapted KakaoTalk patches: readAllBytes() -> readBytes() (2 sites)")
 
 
-def _adapt_kakao_debug_setting(extension_file: Path) -> None:
-    """Drop the KakaoTalk extension's binding to BaseSettings.DEBUG.
-
-    morphe-extensions-library 2.2.0-dev.4 (pulled in by the piko
-    base) removed the BooleanSetting BaseSettings.DEBUG and replaced
-    it with the EnumSetting BaseSettings.DEBUG_LEVEL, so the upstream
-    bindSwitch(PREF_DEBUG, BaseSettings.DEBUG) call no longer
-    compiles; upstream has not adapted yet. A switch cannot bind an
-    enum setting, so in the build tree only the binding line is
-    replaced with removePreference(PREF_DEBUG) — the same call the
-    activity itself uses for preferences whose patch is not included.
-    The debug switch disappears from the KakaoTalk settings screen
-    and the library default (debug level DISABLED, the old DEBUG =
-    false equivalent) applies. The replacement count is asserted so
-    an upstream fix surfaces as an error instead of a silent rewrite.
-    """
-    old = "bindSwitch(PREF_DEBUG, BaseSettings.DEBUG);"
-    text = extension_file.read_text(encoding="utf-8")
-    count = text.count(old)
-    if count != 1:
-        raise ValueError(
-            f"Expected 1 BaseSettings.DEBUG binding in {extension_file}, "
-            f"found {count}"
-        )
-    extension_file.write_text(
-        text.replace(old, "removePreference(PREF_DEBUG);"), encoding="utf-8"
-    )
-    print("Adapted KakaoTalk extension: BaseSettings.DEBUG binding removed")
-
-
 def inject_kakao_sources(piko_directory: Path) -> None:
     """Copy the KakaoTalk patch set from sources/kakao into the build tree.
 
@@ -676,20 +742,6 @@ def inject_kakao_sources(piko_directory: Path) -> None:
     _adapt_kakao_extension_build(
         piko_directory / "extensions" / "kakaotalk" / "build.gradle.kts"
     )
-    _adapt_kakao_debug_setting(
-        piko_directory
-        / "extensions"
-        / "kakaotalk"
-        / "src"
-        / "main"
-        / "java"
-        / "app"
-        / "revanced"
-        / "extension"
-        / "kakaotalk"
-        / "settings"
-        / "SettingsActivity.java"
-    )
     # The KakaoTalk extension compiles against the Morphe preference
     # UI classes (app.morphe.extension.shared.settings.preference.*)
     # that upstream vendors as sources in its own shared library.
@@ -725,6 +777,39 @@ def inject_kakao_sources(piko_directory: Path) -> None:
         / "shared"
         / "settings"
         / "preference",
+    )
+    # Upstream v1.6.0 added settings/DebugSettings.java next to the
+    # preference/ tree (the KakaoTalk extension's Settings class and
+    # the vendored AbstractPreferenceFragment both reference it for
+    # the debug-level preference). It is an unmodified upstream copy,
+    # added to the same build-tree shared library the same way.
+    _copy_file(
+        KAKAO_SOURCES
+        / "extensions"
+        / "shared"
+        / "library"
+        / "src"
+        / "main"
+        / "java"
+        / "app"
+        / "morphe"
+        / "extension"
+        / "shared"
+        / "settings"
+        / "DebugSettings.java",
+        piko_directory
+        / "extensions"
+        / "shared"
+        / "library"
+        / "src"
+        / "main"
+        / "java"
+        / "app"
+        / "morphe"
+        / "extension"
+        / "shared"
+        / "settings"
+        / "DebugSettings.java",
     )
     _add_kakao_catalog_aliases(piko_directory)
 
@@ -899,6 +984,8 @@ def build_combined(
         piko_directory = Path(temporary_directory) / "piko"
 
         prepare_build_tree(piko_directory)
+        _override_patcher_version(piko_directory)
+        _adapt_piko_patch_context(piko_directory)
         report_translation_coverage(piko_directory)
         inject_twitch_sources(piko_directory)
         inject_kakao_sources(piko_directory)

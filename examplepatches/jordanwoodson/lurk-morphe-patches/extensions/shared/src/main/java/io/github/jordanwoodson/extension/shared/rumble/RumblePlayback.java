@@ -6,7 +6,10 @@ import android.media.AudioManager;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Network;
@@ -174,14 +177,20 @@ public final class RumblePlayback {
         if (normal == null) return null;
         String name = null;
         if (on(REMEMBER_SPEED)) {
-            SharedPreferences state = state();
-            name = state != null ? state.getString(SPEED, null) : speedInMemory;
+            try {
+                SharedPreferences state = state();
+                name = state != null ? state.getString(SPEED, null) : speedInMemory;
+            } catch (RuntimeException e) {
+                // Storage that can't be read, or a value of another type: no remembered speed.
+                name = null;
+            }
         }
         if (name == null && !pickedSinceReset) name = defaultSpeedName();
         if (name == null) return null;
         try {
             return Enum.valueOf((Class) normal.getDeclaringClass(), name);
-        } catch (IllegalArgumentException e) {
+        } catch (RuntimeException e) {
+            // Not a speed of this version, or an enum whose values the runtime can't list: Rumble's own.
             return null;
         }
     }
@@ -248,15 +257,47 @@ public final class RumblePlayback {
     // Sleep timer
 
     private static volatile boolean pauseActionSet;
+    /** Listeners whose player stopped playing without being paused: it buffers, or one video ended in a row. */
+    private static final Set<Object> WAITING = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<>()));
 
-    /** Injection point: the player service's listener seeing playback start or stop. */
+    /**
+     * Injection point: the player service's listener seeing playback start or stop (Media3's
+     * onIsPlayingChanged). "Not playing" is also what a stream that buffers reports, with the player still set
+     * to play. That is not a stop: the timer keeps counting, pauses the stream even if its time runs out
+     * during the stall, and doesn't start over when the picture comes back. (It used to start over at every
+     * stall, so a stream that stalled now and then was never paused.) Only a real pause, which clears the
+     * player's play-when-ready, stops the timer, and the play after it starts it again.
+     */
     public static void onPlayingChanged(Object listener, boolean playing) {
         if (!pauseActionSet) {
             pauseActionSet = true;
             SleepTimer.setPauseAction(RumblePlayback::pauseStarted);
         }
-        if (playing) SleepTimer.onPlay(listener);
-        else SleepTimer.onStop(listener);
+        if (listener == null) return;
+        if (playing) {
+            if (!WAITING.remove(listener)) SleepTimer.onPlay(listener);
+        } else if (wantsToPlay(listener)) {
+            WAITING.add(listener);
+        } else {
+            WAITING.remove(listener);
+            SleepTimer.onStop(listener);
+        }
+    }
+
+    private static boolean wantsToPlay(Object listener) {
+        try {
+            return playWhenReady(listener);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Replaced at patch time: whether the listener's player is set to play (Media3's playWhenReady), which
+     * stays true while it buffers. False without the bridge, when every "not playing" counts as a stop.
+     */
+    private static boolean playWhenReady(Object listener) {
+        return false;
     }
 
     /**
@@ -272,6 +313,8 @@ public final class RumblePlayback {
             } catch (Throwable t) {
                 Logger.d("sleep timer: " + t);
             }
+            // A player paused while it was buffering reports nothing more: it is stopped as of now.
+            if (WAITING.remove(listener)) SleepTimer.onStop(listener);
         }
         if (paused > 0) {
             Logger.d("sleep timer: paused " + paused + " player" + (paused == 1 ? "" : "s"));

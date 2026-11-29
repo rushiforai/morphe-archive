@@ -164,8 +164,7 @@ public final class AdsProbe {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length > 0) ProbeLocators.load(args[0]);
-        System.out.println(ProbeLocators.loaded() ? "names from the APK's locators" : "no locators in the APK: 31.7.0 names");
+        ProbeLocators.load(args[0]);
         Looper.prepareMainLooper();
         settings();
         Class<?> ads = Class.forName(ADS);
@@ -173,15 +172,24 @@ public final class AdsProbe {
         // Block display ads: the AdEdgeApi proxy answers with Retrofit's network-failure Result.
         Class<?> edgeType = Class.forName("tv.twitch.android.shared.ad.edge.api.AdEdgeApi");
         final int[] edgeCalls = new int[1];
-        final Object original = allocate(Class.forName("io.reactivex.internal.operators.observable.x0"));
+        Method midFeed = null;
+        for (Method method : edgeType.getMethods()) if (method.getName().equals("requestMidFeedAd")) midFeed = method;
+        // What the service itself would answer: any instance of the request's return type (RxJava's Single, renamed
+        // by R8), here an empty one of its first concrete subclass. Only its identity matters.
+        Class<?> singleType = midFeed.getReturnType();
+        Class<?> concrete = null;
+        for (Class<?> type : ProbeLocators.inPackage(singleType.getName().substring(0, singleType.getName().lastIndexOf('.') + 1))) {
+            if (singleType.isAssignableFrom(type) && !java.lang.reflect.Modifier.isAbstract(type.getModifiers())
+                && (concrete == null || type.getName().compareTo(concrete.getName()) < 0)) concrete = type;
+        }
+        check(concrete != null, "No concrete " + singleType.getName());
+        final Object original = allocate(concrete);
         Object edge = Proxy.newProxyInstance(edgeType.getClassLoader(), new Class<?>[]{edgeType}, (proxy, method, values) -> {
             edgeCalls[0]++;
             return original;
         });
         Object wrapped = ads.getMethod("wrapAdEdge", Object.class).invoke(null, edge);
         check(edgeType.isInstance(wrapped) && wrapped != edge, "AdEdgeApi must be wrapped in its own interface");
-        Method midFeed = null;
-        for (Method method : edgeType.getMethods()) if (method.getName().equals("requestMidFeedAd")) midFeed = method;
         Object[] midFeedArgs = new Object[midFeed.getParameterTypes().length];
         for (int i = 0; i < midFeedArgs.length; i++) if (midFeed.getParameterTypes()[i] == int.class) midFeedArgs[i] = 0;
         switches.put("block_display_ads", true);
@@ -208,7 +216,7 @@ public final class AdsProbe {
 
         // Brand surveys: the real state constructor.
         Class<?> itemType = Class.forName("tv.twitch.android.shared.viewer.pub.FeedItem$BrandSurveyItem");
-        Class<?> stateType = Class.forName("tv.twitch.android.shared.viewer.pub.s");
+        Class<?> stateType = ProbeLocators.typeClass("twitch.match.brand_survey_state");
         // The state's second constructor parameter: the survey's completion enum.
         Class<?> completion = null;
         for (Constructor<?> candidate : stateType.getConstructors()) {
@@ -217,9 +225,10 @@ public final class AdsProbe {
         Object notStarted = completion.getField("NOT_STARTED").get(null);
         Object item = allocate(itemType);
         Constructor<?> state = stateType.getConstructor(itemType, completion);
-        check(get(state.newInstance(item, notStarted), stateType, "a") == null, "Brand survey kept while blocked");
+        Field surveyItem = ProbeLocators.fieldOfType(stateType, itemType);
+        check(surveyItem.get(state.newInstance(item, notStarted)) == null, "Brand survey kept while blocked");
         switches.put("block_display_ads", false);
-        check(get(state.newInstance(item, notStarted), stateType, "a") == item, "Brand survey dropped while switched off");
+        check(surveyItem.get(state.newInstance(item, notStarted)) == item, "Brand survey dropped while switched off");
 
         // React Native VAST player: Twitch's own no-fill error instead of a parse.
         Class<?> playerType = Class.forName("tv.twitch.android.feature.discovery.feed.rn.runtime.TwitchRNVideoAdPlayer");
@@ -246,17 +255,16 @@ public final class AdsProbe {
         System.out.println("PASS: AdEdgeApi Result.error and pass-through, RN ad URL filter, brand survey state, RN VAST noAd/off");
 
         // Mute stitched ads, native player: the real metadata handler and stream load.
-        // Names from the APK's locators; the fallbacks are Twitch 31.7.0's: native player aoa, ad overlay vw
-        // with state rw (playing). The hidden state isn't located: it is Twitch 32.1.0's sw (rw in 31.9.0, pw in
-        // 31.8.0); 32.1.0's playing state is rw, from the locators.
-        Class<?> nativeType = Class.forName(ProbeLocators.type("twitch.match.native_ad_cue", "aoa"));
-        Method cue = nativeType.getMethod(ProbeLocators.method("twitch.match.native_ad_cue", "h"), JSONObject.class);
+        // Names from the APK's locators; the overlay's hidden state, which no patch matches, is the stateless object
+        // beside the located playing state.
+        Class<?> nativeType = Class.forName(ProbeLocators.type("twitch.match.native_ad_cue"));
+        Method cue = nativeType.getMethod(ProbeLocators.method("twitch.match.native_ad_cue"), JSONObject.class);
         Method load = null;
-        String loadName = ProbeLocators.method("twitch.match.native_player_load", "T");
+        String loadName = ProbeLocators.method("twitch.match.native_player_load");
         for (Method method : nativeType.getMethods()) if (method.getName().equals(loadName) && method.getParameterTypes().length == 2) load = method;
         FakePlayer first = new FakePlayer();
         Object owner = allocate(nativeType);
-        set(owner, nativeType, ProbeLocators.field("twitch.mute_stitched_ads.native_player", "t"), first.player);
+        set(owner, nativeType, ProbeLocators.field("twitch.mute_stitched_ads.native_player"), first.player);
         switches.put("mute_stitched_ads", false);
         originalContinues(cue, owner, ad("15", "2", "0"));
         check(first.mutes.isEmpty(), "Switched-off native player was muted");
@@ -287,15 +295,16 @@ public final class AdsProbe {
         // Native cover: the real overlay renderer with Twitch's ad-playing and hidden states.
         Context context = systemContext();
         FrameLayout overlay = new FrameLayout(context);
-        Class<?> overlayType = Class.forName(ProbeLocators.type("twitch.match.stitched_ad_overlay", "vw"));
+        Class<?> overlayType = Class.forName(ProbeLocators.type("twitch.match.stitched_ad_overlay"));
         Object renderer = allocate(overlayType);
         set(renderer, Class.forName("tv.twitch.android.core.mvp.viewdelegate.BaseViewDelegate"),
-            ProbeLocators.field("twitch.mute_stitched_ads.root_view", "b"), overlay);
-        Method render = overlayType.getMethod(ProbeLocators.method("twitch.match.stitched_ad_overlay", "u"),
+            ProbeLocators.field("twitch.mute_stitched_ads.root_view"), overlay);
+        Method render = overlayType.getMethod(ProbeLocators.method("twitch.match.stitched_ad_overlay"),
             Class.forName("tv.twitch.android.core.mvp.viewdelegate.ViewDelegateState"));
-        Object playing = allocate(Class.forName(ProbeLocators.type("twitch.match.stitched_ad_playing", "rw")));
-        Object hidden = Class.forName("sw").getField("a").get(null);
-        check(hidden.getClass().getSuperclass() == playing.getClass().getSuperclass(), "sw is not the overlay's hidden state");
+        Object playing = allocate(Class.forName(ProbeLocators.type("twitch.match.stitched_ad_playing")));
+        List<Object> others = ProbeLocators.singletons(playing.getClass().getSuperclass());
+        check(others.size() == 1 && others.get(0).getClass() != playing.getClass(), "Expected one hidden overlay state beside the playing one, found " + others);
+        Object hidden = others.get(0);
         switches.put("mute_stitched_ads", true);
         originalContinues(render, renderer, playing);
         check(overlay.getBackground() != null && overlay.getBackground().getClass().getName().endsWith("AdCover"),
@@ -337,11 +346,8 @@ public final class AdsProbe {
         // hooks, and the two helpers the patch adds to the session (its display as a View, and the
         // metadata hook with the session's own player). The display is the player view in the app.
         // An allocated session's original code may return early or fail on a null field; both are fine.
-        // Names from the APK's locators; the fallbacks are Twitch 31.8.0's (PlaybackSlot, attached to a PlaybackEdge).
-        Class<?> sessionType = Class.forName(ProbeLocators.type("twitch.mute_stitched_ads.rn_session",
-            "com.twitchrn.player.PlaybackSlot"));
-        Class<?> displayType = Class.forName(ProbeLocators.fieldType("twitch.mute_stitched_ads.rn_display",
-            "com.twitchrn.player.PlaybackEdge"));
+        Class<?> sessionType = Class.forName(ProbeLocators.type("twitch.mute_stitched_ads.rn_session"));
+        Class<?> displayType = Class.forName(ProbeLocators.fieldType("twitch.mute_stitched_ads.rn_display"));
         Class<?> custodyType = Class.forName("com.twitchrn.player.PlayerCustody");
         Object session = allocate(sessionType);
         SessionDisplay display = new SessionDisplay(context);
@@ -389,7 +395,7 @@ public final class AdsProbe {
         switches.put("mute_stitched_ads", true);
         FakePlayer lost = new FakePlayer();
         Object timed = allocate(nativeType);
-        set(timed, nativeType, ProbeLocators.field("twitch.mute_stitched_ads.native_player", "t"), lost.player);
+        set(timed, nativeType, ProbeLocators.field("twitch.mute_stitched_ads.native_player"), lost.player);
         originalContinues(cue, timed, ad("0.5", "1", "0"));
         check(lost.mutes.equals(List.of(true)), "Timer test break did not start");
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
@@ -408,9 +414,31 @@ public final class AdsProbe {
         }
     }
 
-    /** RxJava 2 Single.subscribe(SingleObserver), renamed by R8; returns the success value. */
+    /**
+     * RxJava 2's Single.subscribe(SingleObserver), both renamed by R8: the observer is the interface with onSuccess
+     * that the Single's one abstract method takes, subscribe the public method that takes the same. Returns the
+     * success value.
+     */
     private static Object subscribe(Object single) throws Exception {
-        Class<?> observerType = Class.forName("io.reactivex.v");
+        Class<?> singleType = single.getClass();
+        while (!java.lang.reflect.Modifier.isAbstract(singleType.getModifiers())) singleType = singleType.getSuperclass();
+        Class<?> observerType = null;
+        for (Method method : singleType.getDeclaredMethods()) {
+            if (!java.lang.reflect.Modifier.isAbstract(method.getModifiers()) || method.getParameterCount() != 1) continue;
+            check(observerType == null, "Single has several abstract methods");
+            observerType = method.getParameterTypes()[0];
+        }
+        check(observerType != null && observerType.isInterface(), "No SingleObserver for " + singleType.getName());
+        observerType.getMethod("onSuccess", Object.class);
+        Method subscribe = null;
+        for (Method method : singleType.getDeclaredMethods()) {
+            if (java.lang.reflect.Modifier.isAbstract(method.getModifiers()) || java.lang.reflect.Modifier.isStatic(method.getModifiers())
+                || !java.lang.reflect.Modifier.isPublic(method.getModifiers()) || method.getReturnType() != void.class
+                || method.getParameterCount() != 1 || method.getParameterTypes()[0] != observerType) continue;
+            check(subscribe == null, "Several Single.subscribe(SingleObserver)");
+            subscribe = method;
+        }
+        check(subscribe != null, "No Single.subscribe(SingleObserver)");
         final Object[] value = new Object[1];
         Object observer = Proxy.newProxyInstance(observerType.getClassLoader(), new Class<?>[]{observerType}, (proxy, method, values) -> {
             if (method.getName().equals("onSuccess")) value[0] = values[0];
@@ -419,7 +447,7 @@ public final class AdsProbe {
             }
             return null;
         });
-        Class.forName("io.reactivex.u").getMethod("m", observerType).invoke(single, observer);
+        subscribe.invoke(single, observer);
         check(value[0] != null, "Single did not emit");
         return value[0];
     }

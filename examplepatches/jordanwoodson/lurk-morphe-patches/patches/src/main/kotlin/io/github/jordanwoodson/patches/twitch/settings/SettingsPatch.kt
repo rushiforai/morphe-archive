@@ -24,9 +24,10 @@ import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.apps.TWITCH
 import io.github.jordanwoodson.patches.shared.apps.lurkSettings
 import io.github.jordanwoodson.patches.shared.apps.reactNativeBundleLoader
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.invokeStatic
-import io.github.jordanwoodson.patches.shared.parameterRegister
+import io.github.jordanwoodson.patches.shared.localCount
 import io.github.jordanwoodson.patches.shared.settings.SETTINGS_CLASS
 import io.github.jordanwoodson.patches.twitch.shared.addInstruction
 import io.github.jordanwoodson.patches.twitch.shared.addInstructions
@@ -187,12 +188,11 @@ private fun BytecodePatchContext.addListRow() {
             methodCall(parameters = listOf(destination), returnType = "V", opcode = Opcode.INVOKE_INTERFACE),
         ),
     ).twitchMatch("Settings menu row tap").method
-    val free = tap.implementation!!.registerCount - tap.parameterTypes.size - 1
-    if (free < 1) throw PatchException("Twitch: the Settings menu row tap has no local register")
+    if (tap.localCount() < 1) throw PatchException("Twitch: the Settings menu row tap has no local register")
     tap.addInstructionsWithLabels(
         0,
         """
-            ${invokeStatic("$SETTINGS_ROW->menuRowClicked(Ljava/lang/Object;)Z", tap.parameterRegister(1))}
+            ${invokeStatic("$SETTINGS_ROW->menuRowClicked(Ljava/lang/Object;)Z", tap.argumentRegister(0, rowType))}
             move-result v0
             if-eqz v0, :lurk_original
             return-void

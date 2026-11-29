@@ -2804,6 +2804,8 @@ Couldn't open Block for this person.	Не удалось открыть экра
 this person	этого человека
 Most viewed on profile Reels	Самые просматриваемые Reels в профиле
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	На вкладке Reels профиля сначала показываются ролики с наибольшим количеством просмотров, а не самые новые. Если выключено, используется порядок Facebook. Сортируются только загруженные вкладкой Reels; ролики без счетчика просмотров остаются в конце.
+Sort buttons on profile Reels	Кнопки сортировки в Reels профиля
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	На вкладке Reels профиля появляются кнопки самого Facebook Новые, Популярные и Старые над роликами, чтобы менять порядок прямо там. Facebook сортирует все Reels профиля, а не только загруженные.
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	В этой сборке этого нет, поэтому в темном режиме сохраняется темно-серый цвет Facebook. Morphe Manager не выбирает этот патч по умолчанию. Включите режим Expert в Manager, выберите патч %1$s и выполните патчинг повторно.
 Cast button on reels	Кнопка трансляции в Reels
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	Добавляет кнопку трансляции в Reels под кнопкой «Скачать». Она передает Reels в установленное приложение для трансляции, например Web Video Caster, которое отправляет видео на телевизор.
@@ -2909,7 +2911,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	Скрыть панель ответа
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	Убирает панель внизу чужих Историй вместе с кнопкой репоста, полем «Отправить сообщение» и быстрыми реакциями. Действует со следующей открытой Истории.
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	Убирает панель внизу чужих Историй вместе с кнопкой репоста, полем «Отправить сообщение» и быстрыми реакциями. Свайп вверх тоже больше не открывает панель ответа. Действует со следующей открытой Истории.
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Скрыть карточку «Далее»
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Сразу запускает следующие Истории без карточки «Далее», которая ведёт обратный отсчёт поверх первой. Действует при следующем открытии Историй.
@@ -3346,3 +3348,42 @@ The icon Morphe drew when you patched. Another pick shows once you leave Faceboo
 Pick the app icon	Выбор значка приложения
 Hide stories from people	Скрывать Истории людей
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	В панели Историй показываются только Истории Страниц, на которые вы подписаны, без Историй людей. Ваша История остаётся. Применяется при следующей загрузке панели Facebook.
+Times on the story seek bar	Время на полосе перемотки Историй
+With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.	Когда включена «Полоса перемотки в Историях», прошедшее время и длина Истории показываются у правого края полосы, например 0:03 / 0:15.
+Hide posts older than	Скрывать публикации старше
+12 hours	12 часов
+1 week	1 неделя
+Posts stay however old they are.	Публикации остаются независимо от возраста.
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	Скрывает публикации старше выбранного срока (%1$s), по времени публикации каждой. Реклама остается.
+The feed won't hide posts for how old they are.	Лента не будет скрывать публикации по возрасту.
+The feed will hide posts older than %1$s.	Лента будет скрывать публикации старше выбранного срока (%1$s).
+Open the full post menu	Открывать полное меню публикации
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	Меню с тремя точками у публикации показывает все пункты с первого нажатия, без лишнего шага к остальным.
+Ask before adding or following from a profile	Спрашивать перед добавлением в друзья или подпиской из профиля
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	Нажатие на «Добавить в друзья», «Подписаться» или «Нравится» вверху профиля или Страницы сначала спрашивает, и только «Продолжить» выполняет действие.
+Send a friend request?	Отправить запрос на добавление в друзья?
+Like or unlike this Page?	Поставить или снять отметку «Нравится» для этой Страницы?
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	Скрывать Meta Verified в меню профиля
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	Убирает «Покажите, что ваш профиль подтвержден», предложение Meta Verified, из меню за тремя точками в вашем профиле.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	Скрывать профессиональный режим в меню профиля
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	Убирает «Включить профессиональный режим» из меню за тремя точками в вашем профиле. «Отключить профессиональный режим» остается.
+Search inside profiles and Pages	Поиск внутри профилей и Страниц
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	Кнопка поиска вверху профиля или Страницы ищет только в этом профиле или на этой Странице, чтобы найти старые публикации без прокрутки.
+Plain emoji in comments	Обычные эмодзи в комментариях
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	Кнопка стикеров в поле комментария открывает обычные эмодзи вместо стикеров Facebook. Нажатие вписывает эмодзи в комментарий, и ничего не отправляется, пока вы не нажмёте «Отправить».
+Hide stickers in comments	Скрывать стикеры в комментариях
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	Из поля комментария удаляются кнопки стикеров и аватаров, а в панели, которую открывает кнопка GIF, нет стикеров, так что случайное нажатие не опубликует стикер. Если включены «Обычные эмодзи в комментариях», кнопка стикеров остаётся и открывает эмодзи.
+Facebook was closed. Import the file again.	Facebook был закрыт. Импортируйте файл ещё раз.
+Hide suggested groups in Discover	Скрывать рекомендации групп в разделе «Обзор»
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	Оставляет страницу «Обзор» на вкладке «Группы» пустой, чтобы не нажать на рекомендованную группу случайно.
+No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	Без точки и числа на этой вкладке и у стрелки рядом с вашим именем вверху «Меню». «Меню» всё равно показывает новое, когда вы его открываете.
+Hide Message on profiles	Скрыть «Сообщение» в профилях
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	Убирает кнопку «Сообщение» вверху профилей и Страниц, включая «Отправить сообщение». Применяется при следующем открытии профиля.
+Hide Add friend on profiles	Скрыть «Добавить в друзья» в профилях
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	Убирает «Добавить в друзья» вверху профилей людей, которым можно отправить запрос. «Друзья», «Запрос отправлен» и «Ответить» остаются. Применяется при следующем открытии профиля.
+Hide Follow on profiles and Pages	Скрыть «Подписаться» в профилях и на Страницах
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Убирает кнопку «Подписаться» вверху профилей и Страниц, включая «Вы подписаны». «Нравится» на Странице остаётся. Применяется при следующем открытии профиля.

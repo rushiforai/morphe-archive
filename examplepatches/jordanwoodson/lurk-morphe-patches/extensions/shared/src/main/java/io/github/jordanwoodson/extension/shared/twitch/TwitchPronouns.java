@@ -296,8 +296,16 @@ final class TwitchPronouns {
         if (other != null) label = main[0] + "/" + other[0];
         else if ("singular".equals(main[2]) || main[1] == null) label = main[0];
         else label = main[0] + "/" + main[1];
+        // The words come from the service's list and set the badge's width: a broken or hostile list must
+        // not ask for a bitmap as wide as its longest string.
+        if (label.codePointCount(0, label.length()) > MAX_LABEL) {
+            label = label.substring(0, label.offsetByCodePoints(0, MAX_LABEL));
+        }
         return label.toLowerCase(Locale.ROOT);
     }
+
+    /** The longest label drawn, in code points; the service's own are at most "she/they" long. */
+    static final int MAX_LABEL = 24;
 
     /** Draws {@code label} as a grey pill badge, stores it as a PNG data URI and marks it wide. */
     private static void image(String label) {

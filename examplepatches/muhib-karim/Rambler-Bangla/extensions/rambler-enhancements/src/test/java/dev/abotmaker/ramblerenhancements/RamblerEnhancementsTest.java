@@ -140,6 +140,43 @@ public final class RamblerEnhancementsTest {
         assertTrue(RamblerWaveformRuntime.maybeDraw(drawable, canvas));
     }
 
+    /**
+     * The patcher turns a {@code true} result into "Gboard, skip your own light bar". A frame the
+     * renderer painted nothing in must therefore report {@code false}, otherwise Gboard's bar is
+     * suppressed for an empty frame and the whole bar goes blank (S10+ v32.6.0 report).
+     */
+    @Test
+    public void zeroExternalAlphaNeverSuppressesGboardsOwnBar() {
+        RamblerDynamicConfig.DRAWABLE_SHADER_FIELD = "renamedShader";
+        RamblerDynamicConfig.DRAWABLE_CORNER_RADIUS_FIELD = "renamedRadius";
+        RamblerDynamicConfig.SHADER_PROCESSING_FIELD = "renamedProc";
+        RamblerDynamicConfig.SHADER_COLLAPSING_FIELD = "renamedCollapse";
+        RamblerDynamicConfig.SHADER_EXIT_FADE_FIELD = "renamedFade";
+        RamblerDynamicConfig.SHADER_GLOBAL_ALPHA_FIELD = "renamedAlpha";
+
+        Context context = RuntimeEnvironment.getApplication();
+        FrameLayout header = new FrameLayout(context);
+        header.layout(0, 0, 1080, 144);
+        RenamedRamblerDrawable drawable = new RenamedRamblerDrawable();
+        drawable.setBounds(0, 0, 1080, 144);
+
+        RamblerWaveformRuntime.onAttach(header, drawable);
+        RamblerWaveformRuntime.onSpeechLevel(70, drawable, header);
+        RamblerWaveformRuntime.setSnapshotOverrideForTesting(
+                new RamblerWaveformSettings.SettingsSnapshot(
+                        RamblerWaveformSettings.LISTENING_HEX_ANDROID_WAVE,
+                        RamblerWaveformSettings.PROCESSING_PULSE,
+                        "#FF614F",
+                        "#22D3EE"));
+
+        // A Gboard build that reports a permanently faded-out shader must not blank the bar.
+        drawable.renamedShader.renamedFade = true;
+        drawable.renamedShader.renamedAlpha = 0.0f;
+        Canvas canvas = new Canvas(Bitmap.createBitmap(1080, 144, Bitmap.Config.ARGB_8888));
+        assertTrue("Hex animation must still paint when globalAlpha reads 0",
+                RamblerWaveformRuntime.maybeDraw(drawable, canvas));
+    }
+
     @Test
     public void flagRuntimeGatesBySelectedFeatureAndRefreshesLive() {
         FakeOkiFlag surroundingLimit = new FakeOkiFlag(

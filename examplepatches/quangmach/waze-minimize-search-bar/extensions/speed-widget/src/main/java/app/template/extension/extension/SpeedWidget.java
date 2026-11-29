@@ -33,12 +33,14 @@ public class SpeedWidget extends AppWidgetProvider {
     @Override
     public void onDeleted(Context context, int[] widgetIds) {
         for (int id : widgetIds) SpeedWidgetService.widgetDeleted(id);
+        if (!SpeedWidgetAuto.hasWidgets(context)) SpeedWidgetService.noWidgetsRemain(context);
     }
 
     @Override
     public void onDisabled(Context context) {
         if (SpeedWidgetAuto.hasWidgets(context)) return;
         SpeedWidgetAuto.removeWatchers(context);
+        SpeedWidgetService.noWidgetsRemain(context);
         context.stopService(new Intent(context, SpeedWidgetService.class));
     }
 

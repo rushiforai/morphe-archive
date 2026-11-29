@@ -364,4 +364,99 @@ public class TabListTest {
         assertEquals("tab_bar", SettingsActivity.CONTROLS[instants][3]);
         assertFalse(Settings.preferences.getBoolean(Settings.SHOW_INSTANTS_TAB, false));
     }
+
+    @Test public void showMenuTabTurnsMessengersNoIntoAYesUntilARestart() {
+        assertTrue("A yes from Messenger stays a yes", Settings.menuTab(1));
+        assertFalse("Off leaves Messenger's no", Settings.menuTab(0));
+        assertNull(Settings.activeAt.get(Settings.SHOW_MENU_TAB));
+
+        restart();
+        Settings.preferences.edit().putBoolean(Settings.SHOW_MENU_TAB, true).commit();
+        assertTrue(Settings.menuTab(0));
+        assertTrue(Settings.lastActive(Settings.SHOW_MENU_TAB) > 0);
+        Settings.preferences.edit().putBoolean(Settings.SHOW_MENU_TAB, false).commit();
+        assertTrue("The side menu and the bar keep the first answer until a restart", Settings.menuTab(0));
+        assertEquals(Boolean.TRUE, Settings.heldUntilRestart(Settings.SHOW_MENU_TAB));
+
+        restart();
+        assertFalse(Settings.menuTab(0));
+        Settings.preferences.edit().putBoolean(Settings.SHOW_MENU_TAB, true).putBoolean("paused", true).commit();
+        restart();
+        assertFalse("Pause gives Messenger's answer back after the restart", Settings.menuTab(0));
+        Settings.preferences.edit().putBoolean("paused", false).commit();
+        Settings.installed = Collections.emptySet();
+        restart();
+        assertFalse("Without the patch the answer is Messenger's", Settings.menuTab(0));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /** 588's bar on an account that gets the side menu: no Menu tab, which the enum calls MORE (#207). */
+    private static List<SettingsBar> sideMenuBar() {
+        return new ArrayList<>(List.of(SettingsBar.INBOX, SettingsBar.PEOPLE, SettingsBar.JEWEL));
+    }
+
+    @Test public void showMenuTabPutsMenuInABarThatStillLacksIt() {
+        List<SettingsBar> stock = sideMenuBar();
+        assertSame("Off leaves Messenger's bar alone", stock, Settings.visibleTabs(stock));
+
+        restart();
+        Settings.preferences.edit().putBoolean(Settings.SHOW_MENU_TAB, true).commit();
+        assertEquals(List.of(SettingsBar.INBOX, SettingsBar.PEOPLE, SettingsBar.JEWEL, SettingsBar.MORE), Settings.visibleTabs(sideMenuBar()));
+        assertTrue(Settings.lastActive(Settings.SHOW_MENU_TAB) > 0);
+        assertTrue(Settings.hookErrors.isEmpty());
+
+        // Where Messenger's settings tab took Menu's place, Menu goes ahead of it so the account picture stays last.
+        List<SettingsBar> withSettings = new ArrayList<>(List.of(SettingsBar.INBOX, SettingsBar.PEOPLE, SettingsBar.JEWEL, SettingsBar.ME_SETTING));
+        assertEquals(List.of(SettingsBar.INBOX, SettingsBar.PEOPLE, SettingsBar.JEWEL, SettingsBar.MORE, SettingsBar.ME_SETTING),
+            Settings.visibleTabs(withSettings));
+
+        Settings.activeAt.clear();
+        List<SettingsBar> already = withoutSettings();
+        assertSame("Once the check's yes put Menu in, Messenger's own list stays", already, Settings.visibleTabs(already));
+        assertNull("Nothing was added, so it isn't a use", Settings.activeAt.get(Settings.SHOW_MENU_TAB));
+    }
+
+    @Test public void menuGoesAheadOfTheSettingsTabThatShowSettingsTabAdds() {
+        Settings.preferences.edit().putBoolean(Settings.SHOW_MENU_TAB, true).putBoolean(Settings.SHOW_SETTINGS_TAB, true).commit();
+        assertEquals(List.of(SettingsBar.INBOX, SettingsBar.PEOPLE, SettingsBar.JEWEL, SettingsBar.MORE, SettingsBar.ME_SETTING),
+            Settings.visibleTabs(sideMenuBar()));
+        assertTrue(Settings.lastActive(Settings.SHOW_MENU_TAB) > 0);
+        assertTrue(Settings.lastActive(Settings.SHOW_SETTINGS_TAB) > 0);
+    }
+
+    @Test public void theBarAndTheCheckHoldTheSameAnswer() {
+        Settings.preferences.edit().putBoolean(Settings.SHOW_MENU_TAB, true).commit();
+        assertTrue(Settings.menuTab(0));
+        Settings.preferences.edit().putBoolean(Settings.SHOW_MENU_TAB, false).commit();
+        assertTrue("The bar keeps the answer the check gave first", Settings.visibleTabs(sideMenuBar()).contains(SettingsBar.MORE));
+
+        restart();
+        assertFalse(Settings.visibleTabs(sideMenuBar()).contains(SettingsBar.MORE));
+        Settings.preferences.edit().putBoolean(Settings.SHOW_MENU_TAB, true).commit();
+        assertFalse("The check keeps the bar's answer too", Settings.menuTab(0));
+    }
+
+    /** Messenger's tab enum if a build drops its Menu constant. */
+    enum NoMenuBar { INBOX, PEOPLE, JEWEL }
+
+    @Test public void withNoMenuTabToAddTheBarStaysAsBuiltAndTheRowSaysSo() {
+        Settings.preferences.edit().putBoolean(Settings.SHOW_MENU_TAB, true).commit();
+        List<NoMenuBar> noConstant = new ArrayList<>(Arrays.asList(NoMenuBar.values()));
+        assertSame(noConstant, Settings.visibleTabs(noConstant));
+        assertEquals(List.of(NoMenuBar.values()), noConstant);
+        assertNotNull(Settings.hookErrors.get(Settings.SHOW_MENU_TAB));
+        assertNull(Settings.activeAt.get(Settings.SHOW_MENU_TAB));
+    }
+
+    @Test public void theMenuRowSitsUnderTheInstantsRowAndStartsOff() {
+        int instants = -1, menu = -1;
+        for (int i = 0; i < SettingsActivity.CONTROLS.length; i++) {
+            if (SettingsActivity.CONTROLS[i][0].equals(Settings.SHOW_INSTANTS_TAB)) instants = i;
+            if (SettingsActivity.CONTROLS[i][0].equals(Settings.SHOW_MENU_TAB)) menu = i;
+        }
+        assertEquals(instants + 1, menu);
+        assertEquals("Show Menu tab", SettingsActivity.CONTROLS[menu][1]);
+        assertEquals("tab_bar", SettingsActivity.CONTROLS[menu][3]);
+        assertFalse(Settings.preferences.getBoolean(Settings.SHOW_MENU_TAB, false));
+    }
 }

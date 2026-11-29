@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Download the current Google Play release of an app with apkeep, then bin/apk-add it.
 # Usage: bin/apk-fetch <app>
-# Needs a Google account token in ~/.config/apkeep/apkeep.ini (see README). Google Play only
+# Needs a Google account token in ~/.config/apkeep/apkeep.ini (docs/development.md, "Getting APKs"). Google Play only
 # serves the latest version; for older ones use APKMirror or Uptodown and bin/apk-add.
 source "$(dirname "$0")/lib/common.sh"
 
 slug="${1:?usage: bin/apk-fetch <app>}"
 package="$(app_package "$slug")"
 ini="${XDG_CONFIG_HOME:-$HOME/.config}/apkeep/apkeep.ini"
-[[ -f "$ini" ]] || die "no $ini. Create it with a [google] section holding email and aas_token (README: Google Play)"
+[[ -f "$ini" ]] || die "no $ini. Create it with a [google] section holding email and aas_token (docs/development.md, Getting APKs)"
 
 mkdir -p "$WORK"
 tmp="$(mktemp -d "$WORK/apk-fetch.XXXXXX")"

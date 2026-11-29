@@ -74,6 +74,18 @@ public final class GboardBackupRestoreSettingsFeature
     public GboardPatchesSettingsContract.Screen buildScreen(
             GboardPatchesSettingsContract.FeatureHost host) {
         Context context = host.getContext();
+        List<GboardPatchesSettingsContract.Row> migrationRows = new ArrayList<>();
+        migrationRows.add(new GboardPatchesSettingsContract.CommandRow(
+                text(context, R.string.gboard_migration_export_title),
+                text(context, R.string.gboard_migration_export_summary),
+                true,
+                () -> GboardMigrationCoordinator.startExport(host)));
+        migrationRows.add(new GboardPatchesSettingsContract.CommandRow(
+                text(context, R.string.gboard_migration_import_title_row),
+                text(context, R.string.gboard_migration_import_summary),
+                true,
+                () -> GboardMigrationCoordinator.startImport(host)));
+
         List<GboardPatchesSettingsContract.Row> patchesRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
         patchesRows.add(new GboardPatchesSettingsContract.CommandRow(
@@ -97,6 +109,11 @@ public final class GboardBackupRestoreSettingsFeature
 
         List<GboardPatchesSettingsContract.Section> sections =
                 new ArrayList<GboardPatchesSettingsContract.Section>();
+        sections.add(new GboardPatchesSettingsContract.Section(
+                text(context, R.string.gboard_migration_section_title),
+                text(context, R.string.gboard_migration_section_description),
+                GboardPatchesSettingsContract.SectionStyle.DEFAULT,
+                migrationRows));
         sections.add(new GboardPatchesSettingsContract.Section(
                 text(context, R.string.gboard_patches_backup_section_patches),
                 null,

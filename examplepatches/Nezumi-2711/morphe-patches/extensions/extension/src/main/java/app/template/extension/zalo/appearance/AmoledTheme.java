@@ -1,8 +1,6 @@
 package app.template.extension.zalo.appearance;
 
 import android.content.Context;
-import android.content.res.Configuration;
-import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -10,6 +8,7 @@ import android.widget.FrameLayout;
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.ui.ZaloUi;
 
 /**
  * Remaps server-driven Zinstant background colors (Me tab and other Zinstant
@@ -53,7 +52,7 @@ public final class AmoledTheme {
     public static void dimCallBackground(ViewGroup root, View background) {
         try {
             Context context = root.getContext();
-            if (!isZaloDarkTheme(context)) return;
+            if (!ZaloUi.isDarkMode(context)) return;
 
             View scrim = new View(context);
             boolean trueBlack = NezumiPrefs.bool(context, NezumiPrefs.TRUE_BLACK_CALL_SCREEN, false);
@@ -69,20 +68,5 @@ public final class AmoledTheme {
             // Never break the call screen.
             NezumiLog.swallowedOnce(Patch.AMOLED_DARK_THEME, "AmoledTheme", "call screen scrim failed", failure);
         }
-    }
-
-    /** Zalo's own Light/Dark/System choice, exposed as the {@code themeId} attr (1 = dark). */
-    private static boolean isZaloDarkTheme(Context context) {
-        int attr = context.getResources().getIdentifier("themeId", "attr", context.getPackageName());
-        if (attr != 0) {
-            TypedValue value = new TypedValue();
-            if (context.getTheme().resolveAttribute(attr, value, true)
-                    && value.type >= TypedValue.TYPE_FIRST_INT
-                    && value.type <= TypedValue.TYPE_LAST_INT) {
-                return value.data == 1;
-            }
-        }
-        int night = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        return night == Configuration.UI_MODE_NIGHT_YES;
     }
 }

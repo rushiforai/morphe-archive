@@ -1,9 +1,16 @@
 package io.github.jordanwoodson.extension.shared.kick;
 
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.widget.Toast;
+
 import java.io.IOException;
 import java.util.regex.Pattern;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.settings.Settings;
 import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
@@ -27,6 +34,11 @@ public final class KickHttp implements Interceptor {
     /** What posts to a chat: messages/send/{chatroom} (messages, replies, quick emotes) and a celebration's action. */
     private static final Pattern SEND =
             Pattern.compile("/api/v2/(?:messages/send/[^/]+|chatrooms/[^/]+/celebrations/[^/]+/action)/?");
+    /** What the toast says for a refused send, the same words as Rumble's Anonymous chat. */
+    static final String SEND_REFUSED = "Anonymous chat is on: sending is disabled";
+    /** A short toast stays up for about two seconds; another refusal within that adds none. */
+    private static final long NOTICE_GAP_MS = 2000;
+    private static volatile long noticeAt;
 
     private final boolean channels;
     private final boolean sends;
@@ -55,8 +67,10 @@ public final class KickHttp implements Interceptor {
         String host = url.host();
         boolean kick = "kick.com".equals(host) || host.endsWith(".kick.com");
         if (sends && kick && "POST".equals(request.method()) && SEND.matcher(url.encodedPath()).matches()) {
-            // React Native's fetch rejects as on a network error, and Kick's send mutation runs its onError.
+            // React Native's fetch rejects as on a network error, and Kick's send mutation runs its onError, which
+            // shows Kick's own "We encountered an issue sending your message" (issue 110). The toast says why.
             Logger.blocked("chat message, Anonymous chat is on");
+            sayWhy();
             throw new IOException("Lurk: sending is off while Anonymous chat is on");
         }
         Response response = chain.proceed(request);
@@ -68,5 +82,26 @@ public final class KickHttp implements Interceptor {
             }
         }
         return response;
+    }
+
+    /** Posts the toast to the main thread (the interceptor runs on OkHttp's). The refusal never depends on it. */
+    private static void sayWhy() {
+        try {
+            long now = SystemClock.elapsedRealtime();
+            if (noticeAt != 0 && now - noticeAt < NOTICE_GAP_MS) return;
+            Context context = Settings.appContext();
+            Looper main = Looper.getMainLooper();
+            if (context == null || main == null) return;
+            noticeAt = now;
+            new Handler(main).post(() -> {
+                try {
+                    Toast.makeText(context, SEND_REFUSED, Toast.LENGTH_SHORT).show();
+                } catch (RuntimeException e) {
+                    Logger.d("anonymous chat: toast: " + e);
+                }
+            });
+        } catch (RuntimeException e) {
+            Logger.d("anonymous chat: toast: " + e);
+        }
     }
 }

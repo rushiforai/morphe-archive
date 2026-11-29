@@ -97,8 +97,14 @@ public class AutoReplyTest {
         return intent;
     }
 
-    /** What the Reply action received, or null when nothing was sent. */
+    /** What the Reply action received, without the auto reply's own mark, or null when nothing was sent. */
     private String sent() {
+        String text = rawSent();
+        return text == null ? null : text.replace(String.valueOf(AutoReply.MARK), "");
+    }
+
+    /** What the Reply action received, exactly, or null when nothing was sent. */
+    private String rawSent() {
         List<Intent> broadcasts = shadowOf(RuntimeEnvironment.getApplication()).getBroadcastIntents();
         String text = null;
         for (Intent intent : broadcasts) {
@@ -107,6 +113,160 @@ public class AutoReplyTest {
             text = results == null ? null : String.valueOf(results.getCharSequence("reply_text"));
         }
         return text;
+    }
+
+    /** How many replies the Reply action has received. */
+    private int sentCount() {
+        int count = 0;
+        for (Intent intent : shadowOf(RuntimeEnvironment.getApplication()).getBroadcastIntents())
+            if (REPLY_ACTION.equals(intent.getAction())) count++;
+        return count;
+    }
+
+    private void waitMinutes(String minutes) {
+        Settings.preferences.edit().putString(AutoReply.WAIT, minutes).commit();
+    }
+
+    /** #182: each wait the row offers holds a chat back exactly that long after an answer, and nothing picked is five minutes. */
+    @Test public void eachWaitHoldsAChatBackForAsLongAsItSays() {
+        replies(false, "", "Away");
+        notification(CHAT);
+        assertEquals("5", AutoReply.waitPicked(Settings.preferences));
+        assertEquals(AutoReply.COOLDOWN_MS, AutoReply.waitMs(Settings.preferences));
+        for (String minutes : new String[] {"1", "5", "15", "60"}) {
+            AutoReply.forgetQueued();
+            waitMinutes(minutes);
+            long wait = Long.parseLong(minutes) * 60_000L;
+            assertEquals(minutes, wait, AutoReply.waitMs(Settings.preferences));
+            assertTrue(minutes, AutoReply.answer("one", CHAT, null));
+            now[0] += wait - 1;
+            assertFalse(minutes, AutoReply.answer("two", CHAT, null));
+            now[0] += 1;
+            assertTrue(minutes, AutoReply.answer("three", CHAT, null));
+            now[0] += AutoReply.BURST_MS;
+        }
+        // A wait this build doesn't offer reads as five minutes.
+        waitMinutes("7");
+        assertEquals("5", AutoReply.waitPicked(Settings.preferences));
+    }
+
+    /** #182: Every message answers each message that comes in, once the floor after the last answer has passed. */
+    @Test public void everyMessageAnswersEachMessage() {
+        replies(false, "", "Away");
+        notification(CHAT);
+        waitMinutes("0");
+        assertEquals(0, AutoReply.waitMs(Settings.preferences));
+        for (int i = 0; i < 3; i++) {
+            assertTrue("message " + i, AutoReply.answer("message " + i, CHAT, "mid." + i));
+            now[0] += AutoReply.FLOOR_MS;
+        }
+        assertEquals(3, sentCount());
+    }
+
+    /**
+     * #182: a bot that answers our answer at once would loop with Every message, so a message that lands within the floor
+     * of the last answer in its chat isn't answered. Another chat isn't held back by it.
+     */
+    @Test public void aMessageRightAfterOurAnswerIsNeverAnswered() {
+        replies(true, "", "Away");
+        notification(CHAT);
+        notification(GROUP);
+        waitMinutes("0");
+        assertTrue(AutoReply.answer("hello", CHAT, "mid.1"));
+        now[0] += AutoReply.FLOOR_MS - 1;
+        assertFalse("the bot's answer", AutoReply.answer("Thanks for your message!", CHAT, "mid.2"));
+        assertTrue("another chat", AutoReply.answer("hello", GROUP, "g.1"));
+        now[0] += 1;
+        assertTrue(AutoReply.answer("are you there?", CHAT, "mid.3"));
+    }
+
+    /** #182: the floor counts from when the message came in, so one that waited for its notification can't slip past it. */
+    @Test public void theFloorCountsFromWhenTheMessageCameIn() {
+        replies(false, "", "Away");
+        notification(CHAT);
+        waitMinutes("0");
+        AutoReply.received("hello", CHAT, "mid.1");
+        runQueued();
+        assertEquals(1, sentCount());
+        now[0] += AutoReply.FLOOR_MS / 2;
+        AutoReply.received("Thanks for your message!", CHAT, "mid.2");
+        assertEquals("never queued", 0, AutoReply.pending());
+        assertTrue(queued.isEmpty());
+        now[0] += AutoReply.FLOOR_MS;
+        AutoReply.received("are you there?", CHAT, "mid.3");
+        runQueued();
+        assertEquals(2, sentCount());
+    }
+
+    /**
+     * #182: every automatic reply ends in an invisible mark, and a message carrying it came from another phone's auto
+     * reply, so two phones with Every message on answer each other once, not forever.
+     */
+    @Test public void aMarkedMessageCameFromAnAutoReplyAndIsNeverAnswered() {
+        replies(false, "", "Away");
+        notification(CHAT);
+        waitMinutes("0");
+        assertTrue(AutoReply.answer("hello", CHAT, "mid.1"));
+        assertEquals("Away" + AutoReply.MARK, rawSent());
+        now[0] += AutoReply.BURST_MS;
+        String theirs = "Driving, I'll text you later" + AutoReply.MARK;
+        assertFalse(AutoReply.answer(theirs, CHAT, "mid.2"));
+        AutoReply.received(theirs, CHAT, "mid.3");
+        assertEquals(0, AutoReply.pending());
+        assertTrue(queued.isEmpty());
+        assertEquals(1, sentCount());
+        // Our own reply comes back marked too, and even without the mark it's one of ours.
+        assertFalse(AutoReply.answer("Away" + AutoReply.MARK, CHAT, "mid.4"));
+        assertFalse(AutoReply.answer("away", CHAT, "mid.5"));
+    }
+
+    /** #182: however short the wait, one chat gets at most MAX_BURST answers a minute, so a slower bot can't loop either. */
+    @Test public void aChatGetsAtMostAFewAnswersAMinute() {
+        replies(false, "", "Away");
+        notification(CHAT);
+        waitMinutes("0");
+        long start = now[0];
+        for (int i = 0; i < AutoReply.MAX_BURST; i++) {
+            assertTrue("answer " + i, AutoReply.answer("message " + i, CHAT, "mid." + i));
+            now[0] += AutoReply.FLOOR_MS + 1;
+        }
+        assertFalse(AutoReply.answer("one too many", CHAT, "mid.x"));
+        now[0] = start + AutoReply.BURST_MS;
+        assertTrue(AutoReply.answer("a minute later", CHAT, "mid.y"));
+        assertEquals(AutoReply.MAX_BURST + 1, sentCount());
+    }
+
+    /** #182: a picture sent after the reply counts as our send too, so an answer to the picture isn't answered. */
+    @Test public void anAnswerToTheReplysPictureFallsUnderTheFloor() {
+        waitMinutes("0");
+        AutoReply.noteSent(CHAT, now[0], false);
+        replies(false, "", "Away");
+        notification(CHAT);
+        now[0] += AutoReply.FLOOR_MS - 1;
+        assertFalse(AutoReply.answer("nice picture", CHAT, "mid.1"));
+        now[0] += 1;
+        assertTrue("a picture doesn't count as an answer", AutoReply.answer("nice picture", CHAT, "mid.2"));
+    }
+
+    /**
+     * #182: a slower bot that sends the same words back each time, without the mark, gets one answer. The same words
+     * are answered again once the repeat window has passed, and other words at any time.
+     */
+    @Test public void anAutoReplyThatRepeatsItselfIsAnsweredOnce() {
+        replies(false, "", "Away");
+        notification(CHAT);
+        waitMinutes("0");
+        long start = now[0];
+        assertTrue(AutoReply.answer("Thanks for contacting us!", CHAT, "mid.1"));
+        now[0] += 3 * AutoReply.FLOOR_MS;
+        assertFalse(AutoReply.answer("  THANKS for contacting us! ", CHAT, "mid.2"));
+        now[0] = start + AutoReply.REPEAT_MS - 1;
+        assertFalse(AutoReply.answer("Thanks for contacting us!", CHAT, "mid.3"));
+        now[0] = start + AutoReply.REPEAT_MS;
+        assertTrue(AutoReply.answer("Thanks for contacting us!", CHAT, "mid.4"));
+        now[0] += 3 * AutoReply.FLOOR_MS;
+        assertTrue("other words", AutoReply.answer("When are you back?", CHAT, "mid.5"));
+        assertEquals(3, sentCount());
     }
 
     @Test public void matchesWholeWordsIgnoringCase() {

@@ -16,6 +16,7 @@ import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAc
 import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAccessPointsMenuFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAccessPointsMenuFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.atmention.gboardAtMentionSuggestionsPatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreFeatureMarkerPatch
@@ -115,7 +116,8 @@ import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCurs
 @Suppress("unused")
 val gboardLanguageModelVersionsPatch = gboardPublicResourcePatch(
     featureId = "language_model_versions",
-    name = "Dictionaries & Predictions",
+    // Not offered on 18.8.1; the code stays in the tree for a later port.
+    name = null,
     description = "可選擇字典、預測及輸入修正的資源版本\nChoose resource versions for dictionaries, predictions, and input correction.",
     default = true,
 ) {
@@ -140,7 +142,8 @@ val gboardKeypressHapticsPatch = gboardPublicResourcePatch(
 
 private fun gboardPublicResourcePatch(
     featureId: String,
-    name: String,
+    // Null publishes nothing: the registry builds an unnamed patch that the bundle does not offer.
+    name: String?,
     description: String,
     default: Boolean,
     block: ResourcePatchBuilder.() -> Unit,
@@ -191,7 +194,8 @@ val gboardEnglishQwertySlideUppercaseTogglePatch = gboardPublicResourcePatch(
 @Suppress("unused")
 val gboardLongPressQuickActionsPatch = gboardPublicResourcePatch(
     featureId = "long_press_editing_shortcuts",
-    name = "Long-Press Editing Shortcuts",
+    // Not offered on 18.8.1; the code stays in the tree for a later port.
+    name = null,
     description = "在英文 QWERTY 與注音鍵盤加入全選、復原、複製、剪下、貼上與重做長按快捷鍵\n" +
         "Add Select all, Undo, Copy, Cut, Paste, and Redo long-press shortcuts " +
         "to English QWERTY and Zhuyin.",
@@ -450,7 +454,8 @@ val gboardZhuyinQuickTraditionalSimplifiedTogglePatch = gboardPublicResourcePatc
 @Suppress("unused")
 val gboardCustomSymbolsPatch = gboardPublicResourcePatch(
     featureId = "custom_symbols",
-    name = "Custom Symbols",
+    // Not offered on 18.8.1; the code stays in the tree for a later port.
+    name = null,
     description = "新增獨立的特殊符號分頁，長按逗號->愛心\nAdd a dedicated custom symbols tab and replace the long-press comma entry with a heart shortcut.",
     // Verified on Gboard 18.6.3 arm64: the provider/receiver wrapper is
     // Lpey; (KeyboardProviderReceiverWrapper, per its own log strings), the keyboard
@@ -650,7 +655,8 @@ val gboardSettingsHomepagePatch = gboardPublicResourcePatch(
 @Suppress("unused")
 val gboardLatinGlobeKeyIgnoreIntervalPatch = gboardPublicResourcePatch(
     featureId = "latin_globe_key_ignore_interval",
-    name = "Latin Globe Key Ignore Interval",
+    // Not offered on 18.8.1; the code stays in the tree for a later port.
+    name = null,
     description = "新增英文鍵盤地球鍵忽略時間覆寫，可獨立控制輸入後切語言延遲\nAdd an independent English globe key ignore interval override for post-typing language-switch delay.",
     // Not verified on Gboard 18.6.3: its fingerprints still resolve to the older
     // (mitigated) binding set and the patch refuses to apply. Kept disabled by default.
@@ -700,7 +706,8 @@ val gboardZhuyinBottomRowWeightPatch = gboardPublicResourcePatch(
 // a copy that nothing compiles into the bundle.
 // ---------------------------------------------------------------------------
 private fun gboardDirectResourcePatch(
-    name: String,
+    // Null publishes nothing: the registry builds an unnamed patch that the bundle does not offer.
+    name: String?,
     description: String,
     default: Boolean,
     block: ResourcePatchBuilder.() -> Unit,
@@ -714,7 +721,8 @@ private fun gboardDirectResourcePatch(
 
 @Suppress("unused")
 val gboardClipboardEnhancementsPublicPatch = gboardDirectResourcePatch(
-    name = "Clipboard Enhancements",
+    // Not offered on 18.8.1; the code stays in the tree for a later port.
+    name = null,
     description = "Enhance clipboard retention time, item count limit, preview lines, countdown/creation time labels, order index, and column count.",
     default = true,
 ) {
@@ -767,7 +775,8 @@ val gboardEditingAccessPointsPatch = gboardDirectResourcePatch(
 
 @Suppress("unused")
 val gboardCursorTrackpadPatch = gboardDirectResourcePatch(
-    name = "Cursor trackpad mode",
+    // Not offered on 18.8.1; the code stays in the tree for a later port.
+    name = null,
     description = "Long-press the space bar to use cursor trackpad and lock modes.",
     default = true,
 ) {
@@ -783,7 +792,8 @@ val gboardCursorTrackpadPatch = gboardDirectResourcePatch(
 
 @Suppress("unused")
 val gboardManualIncognitoModePatch = gboardDirectResourcePatch(
-    name = "Incognito Mode Toggle",
+    // Not offered on 18.8.1; the code stays in the tree for a later port.
+    name = null,
     description = "Add an Incognito toggle to the Access Point toolbar and configure clipboard and voice typing availability while Incognito mode is active.",
     default = true,
 ) {
@@ -800,7 +810,8 @@ val gboardManualIncognitoModePatch = gboardDirectResourcePatch(
 
 @Suppress("unused")
 val gboardSimpleCalculatorPatch = gboardDirectResourcePatch(
-    name = "Simple Calculator",
+    // Not offered on 18.8.1; the code stays in the tree for a later port.
+    name = null,
     description = "Type an expression and show a scrollable equation plus its answer in Gboard's suggestion row.",
     default = true,
 ) {
@@ -975,6 +986,7 @@ object GboardPublishedPatchCatalog {
         gintypeThiccTopBarPatch,
         gintypeCustomHoldPopupsPatch,
         gintypeTypingEffectsPatch,
+        gboardAtMentionSuggestionsPatch,
     ).filterTo(linkedSetOf()) { patch -> patch.name != null }
 
     fun publishedInventory(version: String): String {

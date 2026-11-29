@@ -1,0 +1,22 @@
+package patches.unity
+
+import app.morphe.patcher.patch.bytecodePatch
+import java.util.logging.Logger
+import patches.universal.misc.noOpVoidInvoke
+
+@Suppress("unused")
+val blockUnitySendMessagePatch = bytecodePatch(
+    name = "Block Unity Send Message",
+    default = false,
+) {
+    category("Unity")
+    execute {
+        val logger = Logger.getLogger(this::class.java.name)
+        val patched = noOpVoidInvoke(
+            "Lcom/unity3d/player/UnityPlayer;",
+            setOf("UnitySendMessage"),
+        )
+        if (patched > 0) logger.info("Block Unity Send Message: neutralized $patched call(s)")
+        else logger.warning("Block Unity Send Message: no matching calls found. No changes applied.")
+    }
+}

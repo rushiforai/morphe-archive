@@ -2,6 +2,7 @@ package io.github.jordanwoodson.patches.twitch.clips
 
 import app.morphe.patcher.patch.PatchException
 import io.github.jordanwoodson.patches.twitch.shared.HermesBundle
+import io.github.jordanwoodson.patches.twitch.shared.HermesFunction
 import io.github.jordanwoodson.patches.twitch.shared.hex
 
 /** Keep the home pager and tab bar on the same following/live tab source. */
@@ -20,27 +21,26 @@ internal fun HermesBundle.hideClipDiscoveryTabs() {
     // `TABS = Object.keys(FEED_TAB_INDEX).sort(...)`, found by its string operands.
     val objectId = id16("Object")
     val keys = id8("keys")
-    val model = matchingFunction(hex("48 04 03 00 $objectId 44 03 04 02 $keys 6e 04 03 04 05 45 03 04 03 ${id16("sort")}"))
+    val model = feedTabModel()
     replace(model, "hide_clips", model.body.copyOfRange(0x7a, 0x9a),
         hex("90 07 ${id16("clips")} 63 07 05 07 00 48 04 03 00 $objectId 44 03 04 02 $keys 6e 04 03 04 05 10 01 04 93 00 93 00"))
 
-    // DiscoveryFeedContent's offsets and registers are the compiler's for the supported version: its pager children
-    // array is r97, built from r98; the page after the second child starts at 0x6f93.
+    // DiscoveryFeedContent's pager children, `[FollowingPage, LiveFeedPage, ClipsFeedPage]`: two entries instead.
     val content = function("DiscoveryFeedContent")
-    replace(content, "hide_clips", hex("08 61 03 00 5a 61 62 00"), hex("08 61 02 00 5a 61 62 00"))
+    val pager = pagerChildren(content)
+    val children = "%02x".format(pager.array)
+    replaceAt(content, "hide_clips", pager.first, hex("08 $children 03 00"), hex("08 $children 02 00"))
     // Skip creation and insertion of ClipsFeedPage. The first two children, parent JSX call,
     // scroll ranges and initial selection now all use the same two-entry TABS model. Nothing
     // outside the skipped range jumps into it, and it writes none of the registers read after it.
     // After `children[1] = page`, the clips page's first instruction (GetByIdShort jsxs) becomes a long jump to the
-    // parent props after the third child (0x711b). Hide Live tab jumps from the Live page to the same instruction.
-    val secondPage = hex("5a 61 62 01 44 66 63 ff ${id8("jsxs")}")
-    if (!content.body.copyOfRange(0x6f8f, 0x6f98).contentEquals(secondPage))
-        throw PatchException("Twitch: unexpected clip pager children")
-    replaceAt(content, "hide_clips", 0x6f93, secondPage.copyOfRange(4, 9), hex("af 88 01 00 00"))
+    // parent props after the third child. Hide Live tab jumps from the Live page to the same instruction.
+    replaceAt(content, "hide_clips", pager.clips, content.body.copyOfRange(pager.clips, pager.clips + 5),
+        hex("af") + address(pager.props - pager.clips))
 
     // Explicit in-feed clip requests use Twitch's existing native clip pager instead. The
     // original t86 callback selected index 2 before injecting a clip, which is no longer valid.
-    val entry = matchingFunction(hex("45 03 03 00 ${id16("FEED_TAB_INDEX")} 45 03 03 01 ${id16("clips")}"))
+    val entry = clipEntry()
     if (entry.body.size != 71 || entry.frameSize < 6 || entry.numberRegisters + entry.nonPointerRegisters > 2)
         throw PatchException("Twitch: unexpected explicit clip callback registers")
     fun get(dst: Int, src: Int, cache: Int, property: String): ByteArray {
@@ -49,7 +49,8 @@ internal fun HermesBundle.hideClipDiscoveryTabs() {
         return byteArrayOf(0x45, dst.toByte(), src.toByte(), cache.toByte(), id.toByte(), (id ushr 8).toByte())
     }
     val empty = stringId("")
-    val native = hex("34 02 01 3b 02 02 04") + // Discovery module's React Native namespace.
+    // The Discovery module's React Native namespace, one environment above the component's.
+    val native = hex("34 02 01 3b 02 02 %02x".format(reactNativeSlot(content))) +
         get(2, 2, 0, "NativeModules") + get(2, 2, 1, "TwitchRNHostNavigation") +
         // A read cache index must be below the function's cache size (2 here): 255 would read past it.
         get(3, 2, 1, "openClip") + hex("89 04 01") +
@@ -60,45 +61,168 @@ internal fun HermesBundle.hideClipDiscoveryTabs() {
     // The native pager fetches the requested slug itself. The old readiness gate waited for
     // Home feed edges, which could remain empty after falling back from initialTab=clips.
     // The effect still requires a non-empty initialClipSlug and deduplicates it through its ref.
-    // `ready = Boolean(clipSlug && !loading && edges.length > 0)`: the Call2 becomes LoadConstTrue r81.
-    replace(content, "hide_clips", hex("6e 51 4a 05 23"), hex("95 51 10 51 51"))
+    // `ready = Boolean(clipSlug && !loading && edges.length > 0)`: Not; JmpFalse; GetByIdShort length; Greater; then
+    // the Call2 of Boolean, which becomes LoadConstTrue in its result register.
+    val body = content.body
+    val readiness = clipReadiness(content)
+    val undefined = "%02x".format(readiness.undefined)
+    val ready = "%02x".format(readiness.ready)
+    replaceAt(content, "hide_clips", readiness.call, body.copyOfRange(readiness.call, readiness.call + 5), hex("95 $ready 10 $ready $ready"))
 
     // Give initial clipSlug effects and pending deep-link events the same native callback.
-    // Omit one memo dependency save (slot 220), so this small props block recomputes safely.
-    // The block builds { initialClipSlug, initialClipReady, collapseStoriesShelf, onTabRequested,
-    // onSubfeedRequested, onEntrySurfaceRequested, onEntry, openClipDeepLink, setActiveIndex, scrollToTop } in r35;
-    // openClipDeepLink (slot 7) is r86.
-    val props = content.body.copyOfRange(0x2391, 0x240c)
-    val oldSave = hex("8b 00 dc 60 10 00 56")
-    val saveAt = props.indices.singleOrNull { at -> at + oldSave.size <= props.size && props.copyOfRange(at, at + oldSave.size).contentEquals(oldSave) }
-        ?: throw PatchException("Twitch: missing clip props memo dependency")
+    // Omit one memo dependency save, so this small props block recomputes safely.
+    val block = clipProps(content, entry)
+    val props = body.copyOfRange(block.start, block.end)
     val updatedProps = props.copyOf()
-    if (!updatedProps.copyOfRange(38, 42).contentEquals(hex("52 23 56 07")))
-        throw PatchException("Twitch: missing initial clip callback prop")
-    // r163 holds the stock clip callback closure, which is created right after this block, so it is
-    // free here; r105 is the component's function environment.
-    if (!content.body.copyOfRange(3, 5).contentEquals(hex("40 69")))
-        throw PatchException("Twitch: unexpected clip feed environment register")
-    updatedProps[40] = 163.toByte()
-    val closure = byteArrayOf(0x84.toByte(), 163.toByte(), 105, entry.id.toByte(), (entry.id ushr 8).toByte())
-    replace(content, "hide_clips", props, closure + updatedProps.copyOfRange(0, saveAt) +
-        updatedProps.copyOfRange(saveAt + oldSave.size, updatedProps.size) + hex("93 05"))
+    updatedProps[10 + 4 * ClipProps.CALLBACK + 2] = block.free.toByte()
+    val closure = byteArrayOf(0x84.toByte(), block.free.toByte(), block.environment.toByte(), entry.id.toByte(), (entry.id ushr 8).toByte())
+    replaceAt(content, "hide_clips", block.start, props, closure + updatedProps.copyOfRange(0, block.save) +
+        updatedProps.copyOfRange(block.save + 7, updatedProps.size) + hex("93 $undefined"))
 
     // The former hook handler awaited the in-feed data injector then scrolled that page.
     // Its replacement delegates once and returns undefined, matching all fire-and-forget callers.
-    val hookEntry = matchingFunction(hex("3b 03 03 03 70 05 03 01 06 05 04"))
+    val hookEntry = clipHookEntry()
     if (hookEntry.body.size != 86) throw PatchException("Twitch: unexpected clip hook callback")
     replace(hookEntry, "hide_clips", hookEntry.body,
         hex("34 02 00 3b 02 02 03 89 03 01 93 01 6e 02 02 01 03 76 01").copyOf(hookEntry.body.size))
 
     // Initial params were previously injected by the feed query. Open them through the native
     // callback once; keep the existing slug/ref checks so ordinary rerenders do not reopen it.
-    val initial = matchingFunction(hex("34 01 00 3b 03 01 00 b2 27 03 3b 02 01 01 b2 20 02 3b 02 01 08"))
+    val initial = initialClipEffect()
     if (initial.body.size != 50) throw PatchException("Twitch: unexpected initial clip effect")
     val initialBody = hex("93 00 34 01 00 3b 03 01 00 b2 1f 03 3b 02 01 08 44 04 02 00 ${id8("current")} d3 13 04 03 " +
         "4a 02 03 00 ${id16("current")} 3b 01 01 03 6e 01 01 00 03 76 00")
         .copyOf(initial.body.size)
     replace(initial, "hide_clips", initial.body, initialBody)
+}
+
+/**
+ * DiscoveryFeedContent's pager children, `[FollowingPage, LiveFeedPage, ClipsFeedPage]`: `NewArray array, 3` and
+ * `array[0] = value` at [first]; then each page is built into `value` by a jsxs call and stored, `array[1] = value`
+ * at [second] and `array[2] = value` at [third], which the pager's props follow. The registers are the compiler's
+ * for the version at hand and are read from the instructions.
+ */
+internal class PagerChildren(val first: Int, val second: Int, val third: Int, val array: Int, val value: Int,
+                             val parent: Int, val slot: Int) {
+    /** The Live page's first instruction, GetByIdShort jsxs. */
+    val live get() = first + 8
+    /** The Clips page's first instruction, the same read. */
+    val clips get() = second + 4
+    /** The pager's props, after the last child: PutOwnBySlotIdx [parent], [array], [slot] (its children). */
+    val props get() = third + 4
+}
+
+internal fun HermesBundle.pagerChildren(content: HermesFunction): PagerChildren {
+    val body = content.body
+    val first = findWild(content, "08 ?? 03 00 5a ?? ?? 00 44 ?? ?? ff ${id8("jsxs")}")
+    val array = body[first + 1].toInt() and 255
+    val value = body[first + 6].toInt() and 255
+    if ((body[first + 5].toInt() and 255) != array) throw PatchException("Twitch: unexpected pager children array")
+    val store = "5a %02x %02x".format(array, value)
+    val second = find(content, hex("$store 01") + body.copyOfRange(first + 8, first + 13))
+    val third = findWild(content, "$store 02 52 ?? %02x ??".format(array))
+    if (!(first < second && second < third)) throw PatchException("Twitch: unexpected pager children order")
+    return PagerChildren(first, second, third, array, value, body[third + 5].toInt() and 255, body[third + 7].toInt() and 255)
+}
+
+/** A 32-bit little-endian jump displacement or string ID. */
+internal fun address(value: Int) = ByteArray(4) { i -> (value ushr (8 * i)).toByte() }
+
+/**
+ * The module function that defines the Home tabs: `FEED_TAB_INDEX = {following: 0, live: 1, clips: 2}` and
+ * `TABS = Object.keys(FEED_TAB_INDEX).sort(...)`, found by the string operands of the latter.
+ */
+internal fun HermesBundle.feedTabModel(): HermesFunction =
+    matchingFunction(hex("48 04 03 00 ${id16("Object")} 44 03 04 02 ${id8("keys")} 6e 04 03 04 05 45 03 04 03 ${id16("sort")}"))
+
+/**
+ * The slot of the Discovery module's environment that holds the React Native namespace: the one
+ * DiscoveryFeedContent reads `useWindowDimensions` from, through its parent environment.
+ */
+internal fun HermesBundle.reactNativeSlot(content: HermesFunction): Int {
+    val body = content.body
+    if ((body[0].toInt() and 255) != 0x34 || body[2].toInt() != 0) throw PatchException("Twitch: unexpected feed prologue")
+    val at = findWild(content, "3b ?? %02x ?? 45 ?? ?? ?? ${id16("useWindowDimensions")}".format(body[1].toInt() and 255))
+    if (body[at + 6] != body[at + 1]) throw PatchException("Twitch: unexpected React Native namespace read")
+    return body[at + 3].toInt() and 255
+}
+
+/** The stock in-feed clip callback, which selected the Clips tab (`FEED_TAB_INDEX.clips`) and injected the clip. */
+internal fun HermesBundle.clipEntry(): HermesFunction =
+    matchingFunction(hex("45 03 03 00 ${id16("FEED_TAB_INDEX")} 45 03 03 01 ${id16("clips")}"))
+
+/** useClipDeepLinkSurface's handler, which awaited the stock callback (environment slot 3) and scrolled the page. */
+internal fun HermesBundle.clipHookEntry(): HermesFunction = matchingFunction(hex("3b 03 03 03 70 05 03 01 06 05 04"))
+
+/** useClipDeepLinkSurface's effect for an initial clip slug (slot 0), once ready (slot 1), deduplicated by a ref (slot 8). */
+internal fun HermesBundle.initialClipEffect(): HermesFunction =
+    matchingFunction(hex("34 01 00 3b 03 01 00 b2 27 03 3b 02 01 01 b2 20 02 3b 02 01 08"))
+
+/**
+ * DiscoveryFeedContent's `ready = Boolean(clipSlug && !loading && edges.length > 0)`: Not; JmpFalse; GetByIdShort
+ * length; Greater; then at [call] the Call2 of Boolean, with its result in [ready] and `this` in [undefined], the
+ * function's undefined register.
+ */
+internal class ClipReadiness(val call: Int, val ready: Int, val callee: Int, val undefined: Int, val condition: Int)
+
+internal fun HermesBundle.clipReadiness(content: HermesFunction): ClipReadiness {
+    val body = content.body
+    fun u8(at: Int) = body[at].toInt() and 255
+    val gate = findWild(content, "13 ?? ?? b2 0c ?? 44 ?? ?? ?? ${id8("length")} 1c ?? ?? ?? 6e ?? ?? ?? ??")
+    val call = gate + 15
+    val condition = u8(gate + 1)
+    if (u8(gate + 5) != condition || u8(gate + 12) != condition || u8(gate + 13) != u8(gate + 7) || u8(call + 4) != condition) {
+        throw PatchException("Twitch: unexpected clip readiness check")
+    }
+    findWild(content, "48 %02x ?? ?? ${id16("Boolean")}".format(u8(call + 2))) // The callee register holds the global Boolean.
+    return ClipReadiness(call, u8(call + 1), u8(call + 2), u8(call + 3), condition)
+}
+
+/**
+ * DiscoveryFeedContent's props for useClipDeepLinkSurface, [start] until [end]: NewObjectWithBufferLong into [built],
+ * ten PutOwnBySlotIdx (from [values], in the order of [KEYS]), ten memo saves into [cache] (LoadConstUInt8 r0, slot;
+ * PutByValLoose) and a Mov into [result]. [save], from [start], is the save of the dependency openClipDeepLink.
+ * The stock clip callback is made right after the block, into [free]: a memo read, or CreateClosure in the
+ * component's function [environment]. That register is written on both paths before anything reads it, so it is
+ * free inside the block.
+ */
+internal class ClipProps(val start: Int, val built: Int, val values: List<Int>, val cache: Int, val save: Int,
+                         val result: Int, val free: Int, val environment: Int) {
+    val end get() = start + 123
+
+    companion object {
+        val KEYS = listOf("initialClipSlug", "initialClipReady", "collapseStoriesShelf", "onTabRequested",
+            "onSubfeedRequested", "onEntrySurfaceRequested", "onEntry", "openClipDeepLink", "setActiveIndex", "scrollToTop")
+        /** openClipDeepLink's place in [KEYS]. */
+        const val CALLBACK = 7
+    }
+}
+
+internal fun HermesBundle.clipProps(content: HermesFunction, entry: HermesFunction): ClipProps {
+    val body = content.body
+    fun u8(at: Int) = body[at].toInt() and 255
+    val shape = objectShape(*ClipProps.KEYS.toTypedArray())
+    val start = findWild(content, "02 ?? " + (0..3).joinToString(" ") { "%02x".format((shape ushr (8 * it)) and 255) } +
+        " ?? ?? ?? ??")
+    val built = u8(start + 1)
+    val cache = u8(start + 54)
+    val puts = (0 until 10).all { i -> u8(start + 10 + 4 * i) == 0x52 && u8(start + 11 + 4 * i) == built && u8(start + 13 + 4 * i) == i }
+    val saves = (0 until 10).all { i -> u8(start + 50 + 7 * i) == 0x8b && u8(start + 51 + 7 * i) == 0 && u8(start + 53 + 7 * i) == 0x60 &&
+        u8(start + 54 + 7 * i) == cache && u8(start + 55 + 7 * i) == 0 }
+    if (!puts || !saves || u8(start + 120) != 0x10 || u8(start + 122) != built) throw PatchException("Twitch: unexpected clip props block")
+    val values = (0 until 10).map { u8(start + 10 + 4 * it + 2) }
+    val callback = values[ClipProps.CALLBACK]
+    val save = (0 until 9).map { 50 + 7 * it }.singleOrNull { u8(start + it + 6) == callback }
+        ?: throw PatchException("Twitch: missing clip props memo dependency")
+    val entryId = "%02x %02x".format(entry.id and 255, entry.id ushr 8)
+    if (entry.id > 65535) throw PatchException("Twitch: the clip callback's ID exceeds CreateClosure's width")
+    val stock = findWild(content, "5e ?? ?? ?? ae ?? 84 ?? ?? $entryId")
+    val free = u8(stock + 1)
+    val environment = u8(stock + 8)
+    if (stock < start + 123 || u8(3) != 0x40 || u8(4) != environment || free == built || free == callback) {
+        throw PatchException("Twitch: unexpected clip callback registers")
+    }
+    return ClipProps(start, built, values, cache, save, u8(start + 121), free, environment)
 }
 
 /**
@@ -204,16 +328,40 @@ internal fun HermesBundle.hideSubscriptionInterface() {
         0x94.toByte(), 4, // LoadConstNull for a non-subscriber.
         0x76, 4, // Ret.
     )
-    // Text button: slots 44/45, element r16, cache hit JmpLong at 0x3e5 (to the Ret at 0x47f, now 0x471).
-    replace(function, "hide_subscription_upsells",
-        hex("8b 00 2c 60 06 00 0e 8b 00 2d 60 06 00 10 10 04 10 76 04"), guard(16))
-    replace(function, "hide_subscription_upsells", hex("af 9a 00 00 00"), hex("af 8c 00 00 00"))
-    // Icon button: slots 34/35, element r14, cache hit Jmp at 0x55d (to 0x5d3, now 0x5c5).
-    replace(function, "hide_subscription_upsells",
-        hex("8b 00 22 60 06 00 07 8b 00 23 60 06 00 0e 10 04 0e 76 04"), guard(14))
-    replace(function, "hide_subscription_upsells", hex("ae 76"), hex("ae 68"))
-    // Primary button: slots 23/24, element r5, cache hit Jmp at 0x60b (to 0x672, now 0x664).
-    replace(function, "hide_subscription_upsells",
-        hex("8b 00 17 60 06 00 07 8b 00 18 60 06 00 05 10 04 05 76 04"), guard(5))
-    replace(function, "hide_subscription_upsells", hex("ae 67"), hex("ae 59"))
+    // The text, icon and primary buttons, in that order.
+    val results = subscribeResults(function)
+    if (results.size != 3) throw PatchException("Twitch: expected three SubscribeButton results, found ${results.size}")
+    val body = function.body
+    results.forEach { result ->
+        replaceAt(function, "hide_subscription_upsells", result.save, body.copyOfRange(result.save, result.save + 19),
+            guard(result.element))
+        // The cache-hit jump went to the Ret; it lands on the guard's LoadParam, after the element copy.
+        val jump = body.copyOfRange(result.jump, result.jump + if (result.long) 5 else 2)
+        val displacement = result.save + 3 - result.jump
+        if (!result.long && displacement > 127) throw PatchException("Twitch: subscribed result guard is out of the jump's reach")
+        replaceAt(function, "hide_subscription_upsells", result.jump, jump,
+            if (result.long) hex("af") + address(displacement) else byteArrayOf(jump[0], displacement.toByte()))
+    }
+}
+
+/**
+ * One of SubscribeButton's return paths. At [save] its last 19 bytes: two memo saves (LoadConstUInt8 r0, slot;
+ * PutByValLoose cache, r0, value), the second of the JSX [element], then `Mov r4, element; Ret r4`. At [jump] the
+ * path's cache-hit branch, a Jmp ([long]: JmpLong) to that Ret with the cached element already in r4.
+ */
+internal class SubscribeResult(val save: Int, val element: Int, val jump: Int, val long: Boolean)
+
+internal fun HermesBundle.subscribeResults(function: HermesFunction): List<SubscribeResult> {
+    val body = function.body
+    fun u8(at: Int) = body[at].toInt() and 255
+    val flow = controlFlow(function)
+    return findAllWild(function, "8b 00 ?? 60 ?? 00 ?? 8b 00 ?? 60 ?? 00 ?? 10 04 ?? 76 04").map { save ->
+        val element = u8(save + 13)
+        if (u8(save + 16) != element || u8(save + 4) != u8(save + 11)) throw PatchException("Twitch: unexpected SubscribeButton result")
+        val ret = save + 17
+        val jump = flow.filter { (at, targets) -> ret in targets && (at < save || at >= save + 19) }.singleOrNull()?.first
+            ?: throw PatchException("Twitch: expected one cache-hit jump to a SubscribeButton result")
+        if (u8(jump) != 0xae && u8(jump) != 0xaf) throw PatchException("Twitch: unexpected SubscribeButton cache-hit jump")
+        SubscribeResult(save, element, jump, u8(jump) == 0xaf)
+    }
 }

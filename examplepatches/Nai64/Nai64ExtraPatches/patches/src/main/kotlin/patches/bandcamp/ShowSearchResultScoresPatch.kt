@@ -2,6 +2,7 @@ package patches.bandcamp
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
@@ -86,7 +87,7 @@ val showSearchResultScoresPatch = bytecodePatch(
     default = false,
 ) {
     category("Bandcamp")
-    compatibleWith("com.bandcamp.android")
+    compatibleWith(Compatibility(packageName = "com.bandcamp.android", name = "Bandcamp"))
 
     execute {
         val logger = Logger.getLogger(this::class.java.name)

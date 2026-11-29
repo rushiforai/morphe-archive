@@ -84,15 +84,6 @@ public final class AnhpanSettings {
         ZaloUi.toggleRow(
             list,
             context,
-            "Chat highlight toggle",
-            "eye_off",
-            prefs.getBoolean(AnhpanPrefs.CHAT_HIGHLIGHT_TOGGLE, false),
-            darkMode,
-            (button, checked) -> prefs.edit().putBoolean(AnhpanPrefs.CHAT_HIGHLIGHT_TOGGLE, checked).apply()
-        );
-        ZaloUi.toggleRow(
-            list,
-            context,
             "Hide media quick heart",
             "heart",
             prefs.getBoolean(AnhpanPrefs.HIDE_QUICK_HEART, false),
@@ -110,15 +101,6 @@ public final class AnhpanSettings {
         );
 
         ZaloUi.addGroup(list, context, "Read-only", darkMode);
-        ZaloUi.toggleRow(
-            list,
-            context,
-            "Disable highlight in Read-only",
-            "eye_off",
-            prefs.getBoolean(AnhpanPrefs.READ_ONLY_NO_HIGHLIGHT, false),
-            darkMode,
-            (button, checked) -> prefs.edit().putBoolean(AnhpanPrefs.READ_ONLY_NO_HIGHLIGHT, checked).apply()
-        );
         ZaloUi.toggleRow(
             list,
             context,

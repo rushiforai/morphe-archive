@@ -82,7 +82,7 @@ final class FontFile {
         void undo();
     }
 
-    private static final Choice FILE_ONLY = new Choice() {
+    static final Choice FILE_ONLY = new Choice() {
         @Override public boolean save() { return true; }
         @Override public void undo() { }
     };
@@ -114,6 +114,11 @@ final class FontFile {
      * limit. An interrupt stops the reading, and the name and file change under {@link #LOCK}.
      */
     static void copy(InputStream input, File target, Check check, Choice choice) throws Refused {
+        copy(input, target, check, choice, MAX_BYTES);
+    }
+
+    /** As the copy above, with a limit of its own: an emoji font is larger than a text font (#255). */
+    static void copy(InputStream input, File target, Check check, Choice choice, long maxBytes) throws Refused {
         if (input == null) throw new Refused(Refusal.UNREADABLE, "No stream to read");
         File partial = null;
         boolean kept = false;
@@ -123,7 +128,7 @@ final class FontFile {
             if (got < head.length || !isFontTag(tagOf(head)))
                 throw new Refused(Refusal.NOT_A_FONT, got < head.length ? "Shorter than a font header" : "No font tag");
             partial = newPartial(target.getParentFile());
-            write(input, head, partial);
+            write(input, head, partial, maxBytes);
             // Closed before anything saves, so a provider that stalls in close holds up a copy that can still be stopped.
             close(input);
             boolean loads;
@@ -193,7 +198,7 @@ final class FontFile {
         }
     }
 
-    private static void write(InputStream input, byte[] head, File partial) throws Refused {
+    private static void write(InputStream input, byte[] head, File partial, long maxBytes) throws Refused {
         OutputStream output = null;
         try {
             output = new FileOutputStream(partial);
@@ -205,7 +210,7 @@ final class FontFile {
                 if (count == 0 && ++empty > MOST_EMPTY_READS) throw new Refused(Refusal.UNREADABLE, "Reads return nothing");
                 if (count > 0) empty = 0;
                 total += count;
-                if (total > MAX_BYTES) throw new Refused(Refusal.TOO_LARGE, "Larger than " + MAX_BYTES + " bytes");
+                if (total > maxBytes) throw new Refused(Refusal.TOO_LARGE, "Larger than " + maxBytes + " bytes");
                 output.write(buffer, 0, count);
             }
             output.close();
@@ -283,6 +288,65 @@ final class FontFile {
         } catch (IOException | RuntimeException unreadable) {
             return null;
         }
+    }
+
+    private static final int CMAP = 0x636D6170;
+    /** A cmap table larger than this is no font anyone picks for emoji, and isn't read. */
+    private static final int MAX_CMAP_BYTES = 4 * 1024 * 1024;
+    /** Common emoji an emoji font draws: grinning, tears of joy, heart eyes, thumbs up, fire and folded hands. */
+    static final int[] EMOJI_PROBES = {0x1F600, 0x1F602, 0x1F60D, 0x1F44D, 0x1F525, 0x1F64F};
+
+    /**
+     * Whether [file]'s character map gives a glyph to one of [EMOJI_PROBES], read from its format 12 or 13 tables, the only
+     * ones that reach past the first 65,536 characters where emoji live. A collection answers for its first font, and a
+     * file whose tables can't be read has none.
+     */
+    static boolean hasEmoji(File file) {
+        try (RandomAccessFile font = new RandomAccessFile(file, "r")) {
+            long start = 0;
+            if (readInt(font, 0) == COLLECTION) {
+                if (readInt(font, 8) < 1) return false;
+                start = readUnsignedInt(font, 12);
+            }
+            int tables = readUnsignedShort(font, start + 4);
+            if (tables > MAX_TABLES) return false;
+            for (int index = 0; index < tables; index++) {
+                long record = start + 12 + 16L * index;
+                if (readInt(font, record) != CMAP) continue;
+                long at = readUnsignedInt(font, record + 8), length = readUnsignedInt(font, record + 12);
+                if (length < 4 || length > MAX_CMAP_BYTES || at + length > font.length()) return false;
+                byte[] cmap = new byte[(int) length];
+                font.seek(at);
+                font.readFully(cmap);
+                return cmapHasEmoji(java.nio.ByteBuffer.wrap(cmap));
+            }
+            return false;
+        } catch (IOException | RuntimeException unreadable) {
+            return false;
+        }
+    }
+
+    private static boolean cmapHasEmoji(java.nio.ByteBuffer cmap) {
+        int subtables = cmap.getShort(2) & 0xFFFF;
+        for (int index = 0; index < subtables; index++) {
+            long offset = cmap.getInt(4 + 8 * index + 4) & 0xFFFFFFFFL;
+            if (offset + 16 > cmap.limit()) continue;
+            int at = (int) offset;
+            int format = cmap.getShort(at) & 0xFFFF;
+            if (format != 12 && format != 13) continue;
+            long groups = cmap.getInt(at + 12) & 0xFFFFFFFFL;
+            if (groups > (cmap.limit() - at - 16) / 12) continue;
+            for (int group = 0; group < groups; group++) {
+                int entry = at + 16 + 12 * group;
+                long first = cmap.getInt(entry) & 0xFFFFFFFFL, last = cmap.getInt(entry + 4) & 0xFFFFFFFFL;
+                long glyph = cmap.getInt(entry + 8) & 0xFFFFFFFFL;
+                for (int probe : EMOJI_PROBES) {
+                    if (probe < first || probe > last) continue;
+                    if ((format == 13 ? glyph : glyph + (probe - first)) != 0) return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

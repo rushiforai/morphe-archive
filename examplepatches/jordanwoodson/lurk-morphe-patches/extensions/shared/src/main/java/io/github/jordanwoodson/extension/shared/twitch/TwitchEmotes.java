@@ -1239,6 +1239,42 @@ public final class TwitchEmotes {
         return found != null ? found : new String[]{NAMES[provider], null, null};
     }
 
+    /**
+     * The ID Lurk gave the third-party emote whose image URL (as {@link #url} made it) is {@code url}, the one the
+     * emote picker's copy of the emote has, or null for any other URL and for an emote no loaded list holds. The
+     * list is asked because it knows whether the emote is animated, which a still image's URL doesn't say.
+     */
+    static String idOf(String url) {
+        if (url == null) return null;
+        int provider;
+        String cdn;
+        if (url.startsWith(CDN_7TV)) {
+            provider = SEVENTV;
+            cdn = CDN_7TV;
+        } else if (url.startsWith(CDN_BTTV)) {
+            provider = BTTV;
+            cdn = CDN_BTTV;
+        } else if (url.startsWith(CDN_FFZ)) {
+            provider = FFZ;
+            cdn = CDN_FFZ;
+        } else if (url.startsWith(CDN_FFZ_MIRROR)) {
+            provider = FFZ;
+            cdn = CDN_FFZ_MIRROR;
+        } else {
+            return null;
+        }
+        int end = url.indexOf('/', cdn.length());
+        if (end <= cdn.length()) return null;
+        String suffix = "_" + url.substring(cdn.length(), end);
+        for (Map.Entry<String, Entry> entry : SETS.entrySet()) {
+            if (entry.getKey().charAt(0) != TAGS[provider]) continue;
+            for (Emote emote : entry.getValue().emotes) {
+                if (emote.id.endsWith(suffix) && emote.id.length() == ID_PREFIX.length() + 2 + suffix.length()) return emote.id;
+            }
+        }
+        return null;
+    }
+
     // ---------------------------------------------------------------------------------------------
     // URLs
 

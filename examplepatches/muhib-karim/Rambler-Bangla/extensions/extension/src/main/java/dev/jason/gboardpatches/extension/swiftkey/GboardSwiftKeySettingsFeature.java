@@ -13,17 +13,18 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 /**
- * Patches → Keyboard: SwiftKey Mode for seamless migration from Microsoft SwiftKey.
+ * Patches → Keyboard: SwiftKey Mode, offering only the SwiftKey behaviours Gboard lacks.
  *
- * <p>Provides a 1-tap master toggle plus sub-toggles for:
  * <ul>
- *   <li>In-place Shift-to-Capitalize word at cursor (Double-tap or Single-tap)</li>
- *   <li>Smart space trim before punctuation</li>
- *   <li>SwiftKey-style custom text-expansion shortcuts on the native suggestion strip</li>
- *   <li>Reversible 1-tap SwiftKey Keyboard Preset (Number row, Long-press symbols, 200 ms
- *       snappy long-press, Auto-space after punctuation, Double-space period, Undo auto-correct
- *       on backspace, Swipe-down dismiss, Shift+Backspace forward delete, Extended Clipboard)</li>
+ *   <li>SwiftKey-style Shift on the suggestion strip (the text changes only when a suggestion is
+ *       tapped; Gboard's own Shift and Caps Lock are untouched).</li>
+ *   <li>Smart space trim before punctuation.</li>
+ *   <li>Text expansion and clipboard shortcuts on the native strip.</li>
+ *   <li>On-device Typing Stats.</li>
  * </ul>
+ *
+ * <p>Gboard's own settings are deliberately not duplicated here, and the previous 1-tap SwiftKey
+ * Preset has been removed.</p>
  */
 public final class GboardSwiftKeySettingsFeature
         implements GboardPatchesSettingsContract.Feature {
@@ -33,35 +34,12 @@ public final class GboardSwiftKeySettingsFeature
         this.textContext = context;
     }
 
-    @Override
-    public String getEntryTitle() {
-        return text(R.string.gboard_patches_swiftkey_mode_title);
-    }
-
-    @Override
-    public String getEntrySummary() {
-        return text(R.string.gboard_patches_swiftkey_mode_summary);
-    }
-
-    @Override
-    public int getEntryIcon() {
-        return GboardPatchesIcons.BOLT;
-    }
-
-    @Override
-    public String getEntryTone() {
-        return "blue";
-    }
-
-    @Override
-    public String getRootSectionKey() {
-        return GboardPatchesSettingsContract.ROOT_SECTION_KEYBOARD;
-    }
-
-    @Override
-    public boolean showRootEntryToggle() {
-        return true;
-    }
+    @Override public String getEntryTitle() { return text(R.string.gboard_patches_swiftkey_mode_title); }
+    @Override public String getEntrySummary() { return text(R.string.gboard_patches_swiftkey_mode_summary); }
+    @Override public int getEntryIcon() { return GboardPatchesIcons.BOLT; }
+    @Override public String getEntryTone() { return "blue"; }
+    @Override public String getRootSectionKey() { return GboardPatchesSettingsContract.ROOT_SECTION_KEYBOARD; }
+    @Override public boolean showRootEntryToggle() { return true; }
 
     @Override
     public boolean isAvailable(Context context) {
@@ -74,88 +52,50 @@ public final class GboardSwiftKeySettingsFeature
             GboardPatchesSettingsContract.FeatureHost host) {
         Context ctx = host == null ? textContext : host.getContext();
         boolean enabled = GboardSwiftKeySettings.readEnabled(ctx);
-        boolean shiftCase = GboardSwiftKeySettings.readShiftCaseEnabled(ctx);
-        String trigger = GboardSwiftKeySettings.readShiftTrigger(ctx);
+        boolean stripCase = GboardSwiftKeySettings.readShiftCaseEnabled(ctx);
         boolean punctTrim = GboardSwiftKeySettings.readPunctTrimEnabled(ctx);
         boolean shortcutsEnabled = GboardSwiftKeySettings.readShortcutsEnabled(ctx);
-        boolean presetApplied = GboardSwiftKeySettings.readPresetApplied(ctx);
-        int shortcutCount = GboardSwiftKeySettings.readShortcutsCount(ctx);
-        String shortcutPreview = GboardSwiftKeySettings.readShortcutsPreview(ctx, 5);
+        boolean statsEnabled = GboardSwiftKeySettings.readTypingStatsEnabled(ctx);
 
         String title = text(R.string.gboard_patches_swiftkey_mode_title);
         String summary = text(R.string.gboard_patches_swiftkey_mode_summary);
         String badge = text(R.string.gboard_patches_header_badge);
 
-        List<GboardPatchesSettingsContract.Row> masterRows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
+        List<GboardPatchesSettingsContract.Row> masterRows = new ArrayList<>();
         masterRows.add(new GboardPatchesSettingsContract.ToggleRow(
                 text(R.string.gboard_patches_swiftkey_mode_enabled_title),
                 text(R.string.gboard_patches_swiftkey_mode_enabled_summary),
-                true,
-                enabled,
+                true, enabled,
                 value -> {
                     GboardSwiftKeySettings.writeEnabled(ctx, value);
-                    GboardSwiftKeyRuntime.invalidateCache();
                     GboardPatchesSettingsContract.refresh(host);
                 }).setMasterToggle(true));
 
-        List<GboardPatchesSettingsContract.Row> typingRows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
-        typingRows.add(new GboardPatchesSettingsContract.ToggleRow(
+        List<GboardPatchesSettingsContract.Row> shiftRows = new ArrayList<>();
+        shiftRows.add(new GboardPatchesSettingsContract.ToggleRow(
                 text(R.string.gboard_patches_swiftkey_shift_case_title),
                 text(R.string.gboard_patches_swiftkey_shift_case_summary),
-                enabled,
-                shiftCase,
+                enabled, stripCase,
                 value -> {
                     GboardSwiftKeySettings.writeShiftCaseEnabled(ctx, value);
-                    GboardSwiftKeyRuntime.invalidateCache();
-                    GboardPatchesSettingsContract.refresh(host);
-                }));
-        String triggerLabel = GboardSwiftKeySettings.TRIGGER_SINGLE_TAP.equals(trigger)
-                ? text(R.string.gboard_patches_swiftkey_shift_trigger_single)
-                : text(R.string.gboard_patches_swiftkey_shift_trigger_double);
-        typingRows.add(new GboardPatchesSettingsContract.SelectorRow(
-                text(R.string.gboard_patches_swiftkey_shift_trigger_title),
-                text(R.string.gboard_patches_swiftkey_shift_trigger_summary),
-                triggerLabel,
-                enabled && shiftCase,
-                () -> GboardPatchesSettingsContract.showChoiceDialog(
-                        host,
-                        text(R.string.gboard_patches_swiftkey_shift_trigger_title),
-                        new String[] {
-                                text(R.string.gboard_patches_swiftkey_shift_trigger_double),
-                                text(R.string.gboard_patches_swiftkey_shift_trigger_single)
-                        },
-                        new String[] {
-                                GboardSwiftKeySettings.TRIGGER_DOUBLE_TAP,
-                                GboardSwiftKeySettings.TRIGGER_SINGLE_TAP
-                        },
-                        trigger,
-                        null,
-                        null,
-                        selected -> {
-                            GboardSwiftKeySettings.writeShiftTrigger(ctx, selected);
-                            GboardSwiftKeyRuntime.invalidateCache();
-                            GboardPatchesSettingsContract.refresh(host);
-                        })));
-        typingRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                text(R.string.gboard_patches_swiftkey_punct_trim_title),
-                text(R.string.gboard_patches_swiftkey_punct_trim_summary),
-                enabled,
-                punctTrim,
-                value -> {
-                    GboardSwiftKeySettings.writePunctTrimEnabled(ctx, value);
-                    GboardSwiftKeyRuntime.invalidateCache();
                     GboardPatchesSettingsContract.refresh(host);
                 }));
 
-        List<GboardPatchesSettingsContract.Row> shortcutRows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
+        List<GboardPatchesSettingsContract.Row> typingRows = new ArrayList<>();
+        typingRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_swiftkey_punct_trim_title),
+                text(R.string.gboard_patches_swiftkey_punct_trim_summary),
+                enabled, punctTrim,
+                value -> {
+                    GboardSwiftKeySettings.writePunctTrimEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                }));
+
+        List<GboardPatchesSettingsContract.Row> shortcutRows = new ArrayList<>();
         shortcutRows.add(new GboardPatchesSettingsContract.ToggleRow(
                 text(R.string.gboard_patches_swiftkey_shortcuts_enabled_title),
                 text(R.string.gboard_patches_swiftkey_shortcuts_enabled_summary),
-                enabled,
-                shortcutsEnabled,
+                enabled, shortcutsEnabled,
                 value -> {
                     GboardSwiftKeySettings.writeShortcutsEnabled(ctx, value);
                     GboardPatchesSettingsContract.refresh(host);
@@ -172,26 +112,21 @@ public final class GboardSwiftKeySettingsFeature
                         raw -> {
                             int added = GboardSwiftKeySettings.addShortcutsFromInput(ctx, raw);
                             GboardPatchesSettingsContract.showMessage(
-                                    host,
-                                    added > 0
-                                            ? GboardSettingsText.format(
-                                                    textContext,
-                                                    R.string.gboard_patches_swiftkey_shortcuts_added_toast,
-                                                    added)
+                                    host, added > 0
+                                            ? GboardSettingsText.format(textContext,
+                                                    R.string.gboard_patches_swiftkey_shortcuts_added_toast, added)
                                             : text(R.string.gboard_patches_swiftkey_shortcuts_add_invalid_toast));
                             GboardPatchesSettingsContract.refresh(host);
                         })));
-        String savedShortcutsSummary = shortcutCount == 0
+        int shortcutCount = GboardSwiftKeySettings.readShortcutsCount(ctx);
+        String savedSummary = shortcutCount == 0
                 ? text(R.string.gboard_patches_swiftkey_shortcuts_saved_empty)
-                : GboardSettingsText.format(
-                        textContext,
+                : GboardSettingsText.format(textContext,
                         R.string.gboard_patches_swiftkey_shortcuts_saved_preview,
-                        shortcutCount,
-                        shortcutPreview);
+                        shortcutCount, GboardSwiftKeySettings.readShortcutsPreview(ctx, 5));
         shortcutRows.add(new GboardPatchesSettingsContract.DangerRow(
                 text(R.string.gboard_patches_swiftkey_shortcuts_saved_title),
-                savedShortcutsSummary,
-                shortcutCount > 0,
+                savedSummary, shortcutCount > 0,
                 () -> {
                     GboardSwiftKeySettings.clearShortcuts(ctx);
                     GboardPatchesSettingsContract.showMessage(
@@ -201,41 +136,50 @@ public final class GboardSwiftKeySettingsFeature
                 text(R.string.gboard_patches_swiftkey_shortcuts_clear_confirm_title),
                 text(R.string.gboard_patches_swiftkey_shortcuts_clear_confirm_message)));
 
-        List<GboardPatchesSettingsContract.Row> presetRows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
-        presetRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                text(R.string.gboard_patches_swiftkey_preset_title),
-                text(R.string.gboard_patches_swiftkey_preset_summary),
-                true,
-                presetApplied,
+        List<GboardPatchesSettingsContract.Row> statsRows = new ArrayList<>();
+        statsRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_swiftkey_stats_title),
+                text(R.string.gboard_patches_swiftkey_stats_summary),
+                enabled, statsEnabled,
                 value -> {
-                    GboardSwiftKeySettings.setPresetApplied(ctx, value);
-                    GboardPatchesSettingsContract.showMessage(
-                            host,
-                            value
-                                    ? text(R.string.gboard_patches_swiftkey_preset_applied_toast)
-                                    : text(R.string.gboard_patches_swiftkey_preset_restored_toast));
+                    GboardSwiftKeySettings.writeTypingStatsEnabled(ctx, value);
                     GboardPatchesSettingsContract.refresh(host);
-                }).setRestartRequired(GboardSwiftKeySettings.PREF_KEY_PRESET_APPLIED));
+                }));
+        GboardSwiftKeyTypingStats.Snapshot stats = GboardSwiftKeyTypingStats.read(ctx);
+        String statsBody = stats.isEmpty()
+                ? text(R.string.gboard_patches_swiftkey_stats_empty)
+                : GboardSettingsText.format(textContext,
+                        R.string.gboard_patches_swiftkey_stats_body,
+                        stats.words, stats.keystrokes, stats.autocorrects,
+                        stats.suggestions, stats.efficiencyPercent());
+        statsRows.add(new GboardPatchesSettingsContract.InfoRow(
+                text(R.string.gboard_patches_swiftkey_stats_values_title),
+                statsBody, enabled && statsEnabled));
+        statsRows.add(new GboardPatchesSettingsContract.DangerRow(
+                text(R.string.gboard_patches_swiftkey_stats_reset_title),
+                text(R.string.gboard_patches_swiftkey_stats_reset_summary),
+                enabled && statsEnabled && !stats.isEmpty(),
+                () -> {
+                    GboardSwiftKeyTypingStats.reset(ctx);
+                    GboardPatchesSettingsContract.refresh(host);
+                },
+                text(R.string.gboard_patches_swiftkey_stats_reset_confirm_title),
+                text(R.string.gboard_patches_swiftkey_stats_reset_confirm_message)));
 
-        List<GboardPatchesSettingsContract.Section> sections =
-                new ArrayList<GboardPatchesSettingsContract.Section>();
+        List<GboardPatchesSettingsContract.Section> sections = new ArrayList<>();
         sections.add(new GboardPatchesSettingsContract.Section(
                 text(R.string.gboard_patches_flag_patch_section_feature), masterRows));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                text(R.string.gboard_patches_swiftkey_section_shift), shiftRows));
         sections.add(new GboardPatchesSettingsContract.Section(
                 text(R.string.gboard_patches_swiftkey_section_typing), typingRows));
         sections.add(new GboardPatchesSettingsContract.Section(
                 text(R.string.gboard_patches_swiftkey_section_shortcuts), shortcutRows));
         sections.add(new GboardPatchesSettingsContract.Section(
-                text(R.string.gboard_patches_swiftkey_section_preset), presetRows));
+                text(R.string.gboard_patches_swiftkey_section_stats), statsRows));
 
         return new GboardPatchesSettingsContract.Screen(
-                title,
-                badge,
-                title,
-                summary,
-                Collections.emptyList(),
-                sections);
+                title, badge, title, summary, Collections.emptyList(), sections);
     }
 
     private String text(int resId) {

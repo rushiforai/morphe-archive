@@ -602,6 +602,16 @@ public class CaptionSettingsFlowTest {
     }
 
     @Test
+    public void testApiSuccessAddsLocalizedNoticeOnlyForObservedReasoning() {
+        String translated = "字幕。";
+        String success = String.format(Locale.ROOT, CaptionStrings.get(activity, "api_test_ok"), translated);
+        assertEquals(success, CaptionProviderDialogs.testSuccessMessage(activity,
+                new CaptionActions.ApiTestResult(translated, false)));
+        assertEquals(success + "\n" + CaptionStrings.get(activity, "api_test_reasoning"),
+                CaptionProviderDialogs.testSuccessMessage(activity, new CaptionActions.ApiTestResult(translated, true)));
+    }
+
+    @Test
     public void localeOverrideRefreshesSettingsAndDialogLabels() {
         ResourceUtils.activity = activity;
         Setting.preferences.preferences = activity.getSharedPreferences("host_settings", 0);

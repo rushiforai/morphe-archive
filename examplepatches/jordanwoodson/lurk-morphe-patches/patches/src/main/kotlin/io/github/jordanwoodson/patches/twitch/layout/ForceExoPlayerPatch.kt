@@ -14,9 +14,9 @@ import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 val forceExoPlayerPatch = bytecodePatch(
     name = "Force ExoPlayer",
     description = "Adds a switch that plays live channels and videos with the ExoPlayer backend Twitch still ships " +
-        "instead of Amazon IVS. Off until turned on in Lurk settings. Clips, encrypted streams and React Native " +
+        "instead of Amazon IVS. Clips, encrypted streams and React Native " +
         "players stay on IVS. Lurk patches that hook IVS, such as Normal latency, Mute stitched ads and Show video " +
-        "stats, don't act on ExoPlayer.",
+        "stats, don't act on ExoPlayer. Starts off. Turn it on in Lurk settings > Playback.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

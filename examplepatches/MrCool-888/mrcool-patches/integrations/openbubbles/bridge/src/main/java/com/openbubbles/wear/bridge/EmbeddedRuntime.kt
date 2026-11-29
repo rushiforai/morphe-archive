@@ -35,6 +35,12 @@ object EmbeddedRuntime {
         handler.postDelayed(refresh, 400L)
     }
 
+    @JvmStatic fun onRetryStatusChanged(chatGuid: String, retrying: Boolean) {
+        if (backend == null) return
+        // On completion, give the native sender time to store its terminal status.
+        handler.postDelayed({ BridgeCoordinator.refreshSendStatus("chat_$chatGuid") }, if (retrying) 0L else 400L)
+    }
+
     @JvmStatic fun onAlert(chatGuid: String, postedAt: Long, hidePreview: Boolean) {
         handler.post { BridgeCoordinator.onAlert(chatGuid, postedAt, hidePreview) }
     }

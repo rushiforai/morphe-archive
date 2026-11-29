@@ -402,20 +402,38 @@ function ceChapterRequest(text, options) {
     throw lastErr;
 }
 
+// Probe before acquiring; supported hosts must fail closed on lock errors.
+function ceAcquire(options, text) {
+    if (!options.bookId || typeof __ !== 'function') return null;
+    var supported;
+    try { supported = __(['HaoDH_AI_capabilities']); } catch (e) { return null; }
+    if (supported !== true) return null;
+    var token = __(['HaoDH_AI_lock', String(options.bookId), ceKey(text, options.signature)]);
+    if (typeof token !== 'string' || !/^[0-9a-f-]{36}$/.test(token)) throw new Error('Không lấy được khóa biên tập chương.');
+    return token;
+}
+
 function ceEdit(value, options) {
     var text = cePlainText(value);
     if (!text) return '';
     var cached = ceCached(text, options);
-    if (cached !== null) { console.log('Local Editor 1.0.1: dùng lại toàn chương đã lưu (' + options.providerCtx.label + ').'); return cached; }
-    console.log('Local Editor 1.0.1: server ' + options.providerCtx.label + ' [' + (options.providerCtx.remote || '—') + ']; gửi nguyên chương ' + text.length + ' ký tự trong 1 lượt.');
-    var result = ceChapterRequest(text, options);
-    if (options.bookId) {
-        var saved = localDatabase.upsert(options.bookId, CE_TABLE, ceKey(text, options.signature),
-            JSON.stringify({source:text,signature:options.signature,text:result.text}));
-        if (saved === false) throw new Error('Không lưu được bộ nhớ nguyên chương trên máy.');
+    if (cached !== null) return cached;
+    var token = ceAcquire(options, text);
+    try {
+        cached = ceCached(text, options);
+        if (cached !== null) return cached;
+        console.log('Local Editor 1.0.2: server ' + options.providerCtx.label + ' [' + (options.providerCtx.remote || '—') + ']; gửi nguyên chương ' + text.length + ' ký tự trong 1 lượt.');
+        var result = ceChapterRequest(text, options);
+        if (options.bookId) {
+            var saved = localDatabase.upsert(options.bookId, CE_TABLE, ceKey(text, options.signature),
+                JSON.stringify({source:text,signature:options.signature,text:result.text}));
+            if (saved === false) throw new Error('Không lưu được bộ nhớ nguyên chương trên máy.');
+        }
+        ceRemember(result.terms, text, result.text, options);
+        return result.text;
+    } finally {
+        if (token !== null && __(['HaoDH_AI_unlock', token]) !== true) throw new Error('Không giải phóng được khóa biên tập chương.');
     }
-    ceRemember(result.terms, text, result.text, options);
-    return result.text;
 }
 
 function ceChapters() {

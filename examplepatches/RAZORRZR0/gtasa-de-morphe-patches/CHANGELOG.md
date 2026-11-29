@@ -1,3 +1,23 @@
+## [1.6.1](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.6.0...v1.6.1) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* GTA: SA: Add extra map props: patching no longer fails with "needs internet" on Morphe Manager 2.7+ ([a9375f2](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/a9375f2e9d1c5bc2749ac49f2c693232b0c2c6c9))
+
+## [1.6.1-dev.1](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.6.0...v1.6.1-dev.1) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* GTA: SA: Add extra map props: patching no longer fails with "needs internet" on Morphe Manager 2.7+ ([a9375f2](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/a9375f2e9d1c5bc2749ac49f2c693232b0c2c6c9))
+
+## [1.6.0](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.5.1...v1.6.0) (2026-11-28)
+
+### ✨ New Features
+
+* GTA: SA: Add mod menu: settings pages for every mod, buttons, explanations and reset ([c4b98b9](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/c4b98b99ddacd434427771b4127475f3dc89c8a9))
+* GTA: SA: Add PS2 graphics: 60 FPS and unlimited frame rate option ([98f8663](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/98f8663ddafecd973ae3ac47ff190e5d3a17d397))
+* GTA: SA: Add quality-of-life tools ([73ab76e](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/commit/73ab76ecfb7522ca1453a3078be07f60db392a4a))
+
 ## [1.5.1](https://github.com/RAZORRZR0/gtasa-de-morphe-patches/compare/v1.5.0...v1.5.1) (2026-11-21)
 
 ### 🐛 Bug Fixes

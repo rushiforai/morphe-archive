@@ -7,6 +7,7 @@
 package app.hushgram.extension.instagram.settings;
 
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.blockedWordsRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.blockedWordsSummary;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.keptLanguagesRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.commentsPerThousandRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.likesPerThousandRow;
@@ -22,6 +23,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.minLikesRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.minViewsRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.oldestReelRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.shortestReelRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.burnInGuardRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.burnInWaitRow;
@@ -45,6 +47,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+import app.hushgram.extension.instagram.feed.HideCaptions;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Reels category of HushGram settings. */
@@ -93,7 +96,19 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.HIDE_CAPTION_WORD_REELS, L10n.t("Hide reels by caption words"),
                     L10n.t("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. "
                             + "A reel you open yourself still plays.")));
-            reels.add(blockedWordsRow(context));
+            HushgramPreferenceFragment.WordsRow words = blockedWordsRow(context);
+            reels.add(words);
+            Preference patterns = toggle(context, Settings.CAPTION_WORDS_AS_PATTERNS,
+                    L10n.t("Blocked words as regular expressions"),
+                    L10n.t("Reads each entry in Blocked words as a regular expression, whatever the case. One that "
+                            + "isn't valid, or could take too long to check, is matched as plain words, and Blocked "
+                            + "words says which."));
+            // Blocked words names the entries matched as plain words only while this is on.
+            patterns.setOnPreferenceChangeListener((row, value) -> {
+                words.setSummary(blockedWordsSummary(words.getText(), Boolean.TRUE.equals(value)));
+                return true;
+            });
+            reels.add(patterns);
             if (PatchFamily.feedTypesInBuild()) {
                 reels.add(toggle(context, Settings.HIDE_CAPTION_WORD_HOME, L10n.t("Also on Home"),
                         L10n.t("Leaves out posts on Home whose caption holds a word or phrase from the list too. "
@@ -146,6 +161,16 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.HIDE_SEEN_REELS, L10n.t("Hide reels you've seen"),
                     L10n.t("Leaves reels you've already watched out of the Reels tab when Instagram shows them again. "
                             + "Reels you open from a profile or a chat still play. The last 3000 are kept on this phone.")));
+        }
+        if (build.contains(PatchFamily.HIDE_CAPTIONS)) {
+            // Rides on Hide captions' patch, which already asks before a reel's caption is drawn (#893).
+            reels.add(onFlip(toggle(context, Settings.HIDE_REEL_CAPTIONS, L10n.t("Hide captions on reels"),
+                    L10n.t("Takes the caption off reels and leaves the caption on posts in your feed.")),
+                    HideCaptions::switchChanged));
+            if (PatchFamily.reelCaptionInCommentsInBuild()) {
+                reels.add(toggle(context, Settings.REEL_CAPTION_IN_COMMENTS, L10n.t("Caption at the top of reel comments"),
+                        L10n.t("A reel's comments open with its caption at the top, the way a post's comments do.")));
+            }
         }
         if (build.contains(PatchFamily.EXPAND_CAPTIONS)) {
             reels.add(toggle(context, Settings.EXPAND_REEL_CAPTIONS, L10n.t("Expand captions on reels"),
@@ -240,6 +265,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.HIDE_REEL_PAUSE_ICON, L10n.t("Hide the pause icon on reels"),
                     L10n.t("A paused reel shows just its frame, without the big pause icon and the sound button over "
                             + "it. Tap the reel to play it again.")));
+            reels.add(toggle(context, Settings.REEL_BUTTONS_IN_A_ROW, L10n.t("Reel buttons in a row"),
+                    L10n.t("Moves the column of buttons beside a reel into a row next to the author's name, so they're "
+                            + "off the video. They still fade in clear mode and with Burn-in guard.")));
             reels.add(burnInGuardRow(context));
             reels.add(burnInWaitRow(context));
             reels.add(toggle(context, Settings.BURN_IN_STAY_DIM, L10n.t("Stay dim when I tap"),
@@ -371,6 +399,9 @@ final class ReelsCategory {
                     L10n.t("Gives reels the seek bar of a video in a chat, a thin gray line that turns white as it plays, "
                             + "with a big round white handle. The time shows above it. Drag it to seek. When Bigger seek "
                             + "bar on reels is on too, this look wins. It also keeps the bar on short reels.")));
+            reels.add(toggle(context, Settings.REEL_SEEK_LINE_UP, L10n.t("Line up the seek bar"),
+                    L10n.t("Gives the seek bar on reels rounded ends and the same gap on each side, so it starts where "
+                            + "the name and caption start and ends at the edge of the buttons. The time sits at its right end.")));
             reels.add(toggle(context, Settings.PHOTO_REEL_SEEK_BAR, L10n.t("Seek bar on photos with music"),
                     L10n.t("Reels that are a photo with a song get the same seek bar and time as a video reel, "
                             + "following the song. Drag it to seek.")));

@@ -67,6 +67,9 @@ private const val WRITE_STATE_NAME = "serajrOnBottomBarVisible"
 private const val WRITE_STATE_DESCRIPTOR = "${MAIN_ACTIVITY}->${WRITE_STATE_NAME}(Z)V"
 
 private const val TAB_CONTENT = "Lcom/x/main/tabs/x;"
+private const val ENABLE_LEGACY_TAB_PUSH = false
+private const val ENABLE_LEGACY_TAB_CHILD_STACK = false
+private const val ENABLE_LEGACY_ROOT_CONTEXT = false
 private const val TAB_NAVIGATOR = "Lcom/x/main/tabs/g;"
 private const val CHILD_STACK = "Lcom/arkivanov/decompose/router/stack/a;"
 private const val TAB_STACK_FIELD = "${TAB_NAVIGATOR}->p:Lcom/arkivanov/decompose/value/operator/a;"
@@ -217,7 +220,7 @@ private fun Method.scaffoldDebugAnchor(): Pair<Int, Int>? {
 @Suppress("unused")
 val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
     name = "Fix Navigation Bar Haze (Experimental)",
-    description = "D3-K1A.11-T5 Global Overlay Fix 3-T2: structural Scaffold MainContent fingerprint and independent Haze source.",
+    description = "D3-K1A.11-T5 Global Overlay Fix 3-T3A.3: independent Haze source and optional legacy navigation hooks.",
     default = false
 ) {
     compatibleWith(Constants.COMPATIBILITY_X)
@@ -264,17 +267,10 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
             BOX_SCOPE_INSTANCE,
             MODIFIER_SINGLETON,
             NAV_INSETS_FIELD,
-            TAB_STACK_FIELD,
-            BACKSTACK_FIELD,
-            ROOT_STACK_FIELD,
-            ROOT_CONFIG_FIELD,
-            ROOT_CHILDREN_FIELD,
             "${CHILD_STACK}->a:Lcom/arkivanov/decompose/b;",
             "Lcom/arkivanov/decompose/b;->b:Ljava/lang/Object;",
-            "Lcom/x/compose/core/s2;->a:Ljava/lang/Object;",
-            "${TAB_CONTENT}->c:Lcom/x/navigation/wd;",
-            "${TAB_NAVIGATOR}->h:Lcom/x/navigation/wd;"
-        ) + (if (USE_PROGRESSIVE_HAZE) setOf(PROGRESSIVE_EASING) else emptySet()) +
+            "Lcom/x/compose/core/s2;->a:Ljava/lang/Object;"
+        ) + (if (ENABLE_LEGACY_ROOT_CONTEXT) setOf(ROOT_STACK_FIELD, ROOT_CONFIG_FIELD, ROOT_CHILDREN_FIELD) else emptySet()) + (if (ENABLE_LEGACY_TAB_CHILD_STACK) setOf(TAB_STACK_FIELD, BACKSTACK_FIELD, "${TAB_CONTENT}->c:Lcom/x/navigation/wd;") else emptySet()) + (if (ENABLE_LEGACY_TAB_PUSH) setOf("${TAB_NAVIGATOR}->h:Lcom/x/navigation/wd;") else emptySet()) + (if (USE_PROGRESSIVE_HAZE) setOf(PROGRESSIVE_EASING) else emptySet()) +
             (if (USE_PROGRESSIVE_HAZE && USE_PROGRESSIVE_MASK)
                 setOf(MASK_BLACK, MASK_TRANSPARENT) else emptySet())
 
@@ -360,7 +356,7 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
                         }
                 }
 
-                TAB_NAVIGATOR -> {
+                TAB_NAVIGATOR -> if (ENABLE_LEGACY_TAB_PUSH) {
                     val candidates = classDef.methods.filter { method ->
                         method.name == "t" &&
                             method.returnType == "V" &&
@@ -379,7 +375,7 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
                     originalTabPush = candidates.single()
                 }
 
-                TAB_CONTENT -> {
+                TAB_CONTENT -> if (ENABLE_LEGACY_TAB_CHILD_STACK) {
                     val candidates =
                         classDef.methods.filter {
                             it.name == "invoke"
@@ -427,7 +423,7 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
 
         require(
             wrapperVerified &&
-                rootRouteTypes.containsAll(setOf(ROOT_LANDING, ROOT_TABS)) &&
+                (!ENABLE_LEGACY_ROOT_CONTEXT || rootRouteTypes.containsAll(setOf(ROOT_LANDING, ROOT_TABS))) &&
                 foundMethods.containsAll(requiredMethods) &&
                 foundFields.containsAll(requiredFields)
         ) {
@@ -455,11 +451,13 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
         val bottomBar = originalBottomBar
             ?: error("FixNavigationBarHaze: t2.a not found.")
 
-        val tab = originalTabContent
-            ?: error("FixNavigationBarHaze: tabs/x.invoke not found.")
+        val tab = if (ENABLE_LEGACY_TAB_CHILD_STACK) {
+            originalTabContent ?: error("FixNavigationBarHaze: tabs/x.invoke not found.")
+        } else null
 
-        val tabPush = originalTabPush
-            ?: error("FixNavigationBarHaze: tabs/g.t not found.")
+        val tabPush = if (ENABLE_LEGACY_TAB_PUSH) {
+            originalTabPush ?: error("FixNavigationBarHaze: tabs/g.t not found.")
+        } else null
 
         val mutableClass = mutableClassDefBy(root.definingClass)
 
@@ -472,15 +470,17 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
                 it.toString() == bottomBar.toString()
             }
 
-        val mutableTab =
-            mutableClassDefBy(tab.definingClass).methods.first {
-                it.toString() == tab.toString()
+        val mutableTab = tab?.let { target ->
+            mutableClassDefBy(target.definingClass).methods.first {
+                it.toString() == target.toString()
             }
+        }
 
-        val mutableTabPush =
-            mutableClassDefBy(tabPush.definingClass).methods.first {
-                it.toString() == tabPush.toString()
+        val mutableTabPush = tabPush?.let { target ->
+            mutableClassDefBy(target.definingClass).methods.first {
+                it.toString() == target.toString()
             }
+        }
 
         val implementation = mutableRoot.implementation
             ?: error("Missing root implementation")
@@ -583,43 +583,46 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
 
         // REA verified these register layouts for X 12.40.1.
         require(
-            mutableTab.implementation!!.registerCount == 26 &&
-                tabAnchor >= 0
+            !ENABLE_LEGACY_TAB_CHILD_STACK ||
+                (mutableTab?.implementation?.registerCount == 26 && tabAnchor >= 0)
         ) {
             "FixNavigationBarHaze: unexpected tab content register layout."
         }
 
         require(
-            mutableTabPush.implementation!!.registerCount == 11
+            !ENABLE_LEGACY_TAB_PUSH || mutableTabPush?.implementation?.registerCount == 11
         ) {
             "FixNavigationBarHaze: unexpected tab push register layout."
         }
 
         // T5: verify the existing reactive root ChildStack read.
-        val rootObserver = mutableClassDefBy(ROOT_OBSERVER).methods.single {
-            it.name == "invoke" && it.returnType == "Ljava/lang/Object;" &&
-                it.parameterTypes.map { p -> p.toString() } ==
-                listOf("Ljava/lang/Object;", "Ljava/lang/Object;")
-        }
-        val observerImpl = rootObserver.implementation
-            ?: error("FixNavigationBarHaze T5: missing root observer implementation.")
-        val observerIns = observerImpl.instructions.toList()
-        require(observerImpl.registerCount == 26 && observerIns.size > 64)
-        require(
-            observerIns[61].opcode == Opcode.INVOKE_INTERFACE &&
-                rootObserver.refAt(61) == "Landroidx/compose/runtime/i3;->getValue()Ljava/lang/Object;" &&
-                (observerIns[61] as? FiveRegisterInstruction)?.registerC == 1 &&
-                observerIns[62].opcode == Opcode.MOVE_RESULT_OBJECT &&
-                (observerIns[62] as? OneRegisterInstruction)?.registerA == 9 &&
-                observerIns[63].opcode == Opcode.CHECK_CAST &&
-                rootObserver.refAt(63) == CHILD_STACK &&
-                (observerIns[63] as? OneRegisterInstruction)?.registerA == 9 &&
-                observerIns[64].opcode == Opcode.IGET_OBJECT &&
-                rootObserver.refAt(64) == ROOT_CHILDREN_FIELD &&
-                (observerIns[64] as? TwoRegisterInstruction)?.registerA == 9 &&
-                (observerIns[64] as? TwoRegisterInstruction)?.registerB == 9 &&
-                (0 until 61).any { rootObserver.refAt(it) == ROOT_STACK_FIELD }
-        ) { "FixNavigationBarHaze T5: unexpected root ChildStack anchor." }
+        val rootObserver = if (ENABLE_LEGACY_ROOT_CONTEXT) {
+            val rootObserver = mutableClassDefBy(ROOT_OBSERVER).methods.single {
+                it.name == "invoke" && it.returnType == "Ljava/lang/Object;" &&
+                    it.parameterTypes.map { p -> p.toString() } ==
+                    listOf("Ljava/lang/Object;", "Ljava/lang/Object;")
+            }
+            val observerImpl = rootObserver.implementation
+                ?: error("FixNavigationBarHaze T5: missing root observer implementation.")
+            val observerIns = observerImpl.instructions.toList()
+            require(observerImpl.registerCount == 26 && observerIns.size > 64)
+            require(
+                observerIns[61].opcode == Opcode.INVOKE_INTERFACE &&
+                    rootObserver.refAt(61) == "Landroidx/compose/runtime/i3;->getValue()Ljava/lang/Object;" &&
+                    (observerIns[61] as? FiveRegisterInstruction)?.registerC == 1 &&
+                    observerIns[62].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                    (observerIns[62] as? OneRegisterInstruction)?.registerA == 9 &&
+                    observerIns[63].opcode == Opcode.CHECK_CAST &&
+                    rootObserver.refAt(63) == CHILD_STACK &&
+                    (observerIns[63] as? OneRegisterInstruction)?.registerA == 9 &&
+                    observerIns[64].opcode == Opcode.IGET_OBJECT &&
+                    rootObserver.refAt(64) == ROOT_CHILDREN_FIELD &&
+                    (observerIns[64] as? TwoRegisterInstruction)?.registerA == 9 &&
+                    (observerIns[64] as? TwoRegisterInstruction)?.registerB == 9 &&
+                    (0 until 61).any { rootObserver.refAt(it) == ROOT_STACK_FIELD }
+            ) { "FixNavigationBarHaze T5: unexpected root ChildStack anchor." }
+            rootObserver
+        } else null
 
         val injectedMethods = setOf(
             HOOK_NAME,
@@ -1120,81 +1123,83 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
             diagnostic = true
         )
 
-        // T5: one atomic root context state, initialized to OTHER (0).
-        addStaticField("serajrRootContextState", MUTABLE_STATE)
-        addStaticField("serajrNavLastRootClass", "Ljava/lang/Class;")
+        if (ENABLE_LEGACY_ROOT_CONTEXT) {
+            // T5: one atomic root context state, initialized to OTHER (0).
+            addStaticField("serajrRootContextState", MUTABLE_STATE)
+            addStaticField("serajrNavLastRootClass", "Ljava/lang/Class;")
 
-        addStaticMethod(
-            name = "serajrGetRootContextState",
-            parameters = emptyList(),
-            returnType = MUTABLE_STATE,
-            registers = 2,
-            body = """
-                sget-object v0, $ROOT_STATE_FIELD
-                if-nez v0, :root_state_ready
-                const/4 v1, 0x0
-                invoke-static {v1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-                move-result-object v1
-                invoke-static {v1}, $MUTABLE_STATE_FACTORY
-                move-result-object v0
-                sput-object v0, $ROOT_STATE_FIELD
-                :root_state_ready
-                return-object v0
-            """
-        )
+            addStaticMethod(
+                name = "serajrGetRootContextState",
+                parameters = emptyList(),
+                returnType = MUTABLE_STATE,
+                registers = 2,
+                body = """
+                    sget-object v0, $ROOT_STATE_FIELD
+                    if-nez v0, :root_state_ready
+                    const/4 v1, 0x0
+                    invoke-static {v1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+                    move-result-object v1
+                    invoke-static {v1}, $MUTABLE_STATE_FACTORY
+                    move-result-object v0
+                    sput-object v0, $ROOT_STATE_FIELD
+                    :root_state_ready
+                    return-object v0
+                """
+            )
 
-        // v0 = active configuration, v1 = root context (0/1/2).
-        // Publish on every observed snapshot; deduplicate logging only.
-        addStaticMethod(
-            name = "serajrOnRootContext",
-            parameters = listOf(CHILD_STACK),
-            returnType = "V",
-            registers = 7,
-            public = true,
-            body = """
-                iget-object v0, p0, $ROOT_CHILD_FIELD
-                iget-object v0, v0, $ROOT_CONFIG_FIELD
-                const/4 v1, 0x0
-                instance-of v2, v0, $ROOT_LANDING
-                if-eqz v2, :check_tabs
-                const/4 v1, 0x1
-                goto :publish_root
-                :check_tabs
-                instance-of v2, v0, $ROOT_TABS
-                if-eqz v2, :publish_root
-                const/4 v1, 0x2
-                :publish_root
-                invoke-static {}, $GET_ROOT_CONTEXT
-                move-result-object v2
-                invoke-static {v1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-                move-result-object v3
-                invoke-virtual {v2, v3}, $MUTABLE_STATE_SET
+            // v0 = active configuration, v1 = root context (0/1/2).
+            // Publish on every observed snapshot; deduplicate logging only.
+            addStaticMethod(
+                name = "serajrOnRootContext",
+                parameters = listOf(CHILD_STACK),
+                returnType = "V",
+                registers = 7,
+                public = true,
+                body = """
+                    iget-object v0, p0, $ROOT_CHILD_FIELD
+                    iget-object v0, v0, $ROOT_CONFIG_FIELD
+                    const/4 v1, 0x0
+                    instance-of v2, v0, $ROOT_LANDING
+                    if-eqz v2, :check_tabs
+                    const/4 v1, 0x1
+                    goto :publish_root
+                    :check_tabs
+                    instance-of v2, v0, $ROOT_TABS
+                    if-eqz v2, :publish_root
+                    const/4 v1, 0x2
+                    :publish_root
+                    invoke-static {}, $GET_ROOT_CONTEXT
+                    move-result-object v2
+                    invoke-static {v1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+                    move-result-object v3
+                    invoke-virtual {v2, v3}, $MUTABLE_STATE_SET
 
-                invoke-static {}, ${MAIN_ACTIVITY}->serajrNavVersion()V
-                if-eqz v0, :root_done
-                invoke-virtual {v0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
-                move-result-object v2
-                sget-object v3, $LAST_ROOT_CLASS
-                if-eq v2, v3, :root_done
-                sput-object v2, $LAST_ROOT_CLASS
-                invoke-virtual {v2}, Ljava/lang/Class;->getName()Ljava/lang/String;
-                move-result-object v3
-                new-instance v4, Ljava/lang/StringBuilder;
-                invoke-direct {v4}, Ljava/lang/StringBuilder;-><init>()V
-                const-string v5, "ROOT_CTX route="
-                invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-                invoke-virtual {v4, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-                const-string v5, " context="
-                invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-                invoke-virtual {v4, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
-                invoke-virtual {v4}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-                move-result-object v4
-                const-string v5, "$DIAG_TAG"
-                invoke-static {v5, v4}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
-                :root_done
-                return-void
-            """
-        )
+                    invoke-static {}, ${MAIN_ACTIVITY}->serajrNavVersion()V
+                    if-eqz v0, :root_done
+                    invoke-virtual {v0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+                    move-result-object v2
+                    sget-object v3, $LAST_ROOT_CLASS
+                    if-eq v2, v3, :root_done
+                    sput-object v2, $LAST_ROOT_CLASS
+                    invoke-virtual {v2}, Ljava/lang/Class;->getName()Ljava/lang/String;
+                    move-result-object v3
+                    new-instance v4, Ljava/lang/StringBuilder;
+                    invoke-direct {v4}, Ljava/lang/StringBuilder;-><init>()V
+                    const-string v5, "ROOT_CTX route="
+                    invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                    invoke-virtual {v4, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                    const-string v5, " context="
+                    invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                    invoke-virtual {v4, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+                    invoke-virtual {v4}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+                    move-result-object v4
+                    const-string v5, "$DIAG_TAG"
+                    invoke-static {v5, v4}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+                    :root_done
+                    return-void
+                """
+            )
+        }
 
         // Fix 3-T2: wrap MainContent in a separate Haze source node.
         require(scaffoldCandidates.size == 1) {
@@ -1353,7 +1358,7 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
         // Diagnostic A: active per-tab ChildStack.
         // REA verified v6 through v10 are available at this anchor.
 
-        mutableTab.addInstructions(
+        mutableTab?.addInstructions(
             tabAnchor + 1,
             """
                 iget-object v6, v1, $BACKSTACK_FIELD
@@ -1383,7 +1388,7 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
         // Diagnostic B: native tab navigation requests.
         // REA verified v1 is available at method entry.
 
-        mutableTabPush.addInstructions(
+        mutableTabPush?.addInstructions(
             0,
             """
                 iget-object v1, p0, ${TAB_NAVIGATOR}->h:Lcom/x/navigation/wd;
@@ -1539,7 +1544,7 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
                 sput-boolean v0, $versionLoggedField
 
                 const-string v0, "$DIAG_TAG"
-                const-string v1, "D3-K1A.11-T5 GLOBAL OVERLAY FIX 3-T2 ACTIVE"
+                const-string v1, "D3-K1A.11-T5 GLOBAL OVERLAY FIX 3-T3A.3 ACTIVE"
 
                 invoke-static {v0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
 
@@ -1753,7 +1758,7 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
 
 
         // T5: publish the active root snapshot without clobbering v9.
-        rootObserver.addInstructions(64, "invoke-static {v9}, $PUBLISH_ROOT_CONTEXT")
+        rootObserver?.addInstructions(64, "invoke-static {v9}, $PUBLISH_ROOT_CONTEXT")
 
         // T4D: initialize runtime settings before the main Compose content.
         if (ENABLE_RUNTIME_BLUR_CONTROL) {

@@ -7,6 +7,10 @@ import org.json.JSONObject;
 /** Bounded data whitelist shared by the page receiver and the callable module. */
 final class KickCatalog {
     private KickCatalog() { }
+    /** Compiled once: a catalog has up to 2000 emotes, checked on the WebView's thread. */
+    private static final java.util.regex.Pattern ID = java.util.regex.Pattern.compile("(?i)([a-f0-9]{24}|[0-9A-HJKMNP-TV-Z]{26})");
+    private static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile("[^\\s:<>&\"'\\\\]{1,100}");
+
     static JSONObject sanitize(JSONObject data, String generation, Object channel, Object slug) {
         try {
             if (!generation.equals(data.optString("generation")) ||
@@ -17,8 +21,7 @@ final class KickCatalog {
             for (int i = 0; i < input.length(); i++) {
                 JSONObject item = input.getJSONObject(i);
                 String id = item.getString("id"), name = item.getString("name"), url = item.getString("url");
-                if (!id.matches("(?i)([a-f0-9]{24}|[0-9A-HJKMNP-TV-Z]{26})") ||
-                        !name.matches("[^\\s:<>&\"'\\\\]{1,100}") ||
+                if (!ID.matcher(id).matches() || !NAME.matcher(name).matches() ||
                         !(url.equals("https://cdn.7tv.app/emote/" + id + "/2x.webp") ||
                           url.equals("https://cdn.7tv.app/emote/" + id + "/2x_static.webp"))) return null;
                 int flags = item.getInt("flags"), width = item.getInt("width"), height = item.getInt("height");
@@ -28,7 +31,7 @@ final class KickCatalog {
             }
             JSONArray sets = data.getJSONArray("setIds");
             if (sets.length() > 2) return null;
-            for (int i = 0; i < sets.length(); i++) if (!sets.getString(i).matches("(?i)([a-f0-9]{24}|[0-9A-HJKMNP-TV-Z]{26})")) return null;
+            for (int i = 0; i < sets.length(); i++) if (!ID.matcher(sets.getString(i)).matches()) return null;
             JSONObject clean = new JSONObject().put("generation", generation)
                     .put("channelId", channel == null ? JSONObject.NULL : channel).put("emotes", entries);
             return clean;

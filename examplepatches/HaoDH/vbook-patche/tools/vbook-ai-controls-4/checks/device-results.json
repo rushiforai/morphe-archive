@@ -1,0 +1,70 @@
+{
+  "testApkSha256": "c3885e6af29c886e4f87a7530b91fae008cd7ca1d77f03ce21e57813a9af6167",
+  "method": "Isolated USB mock, generated test fiction, no paid provider calls. late_result used earlier completefix build; API error/rapid_navigation/retry used navigationfix build. Final engine-scope eviction safeguard reviewed separately.",
+  "cases": [
+    {
+      "case": "late_result",
+      "before": [
+        "Chương 3: Kiểm thử vị trí 3",
+        "4/5",
+        "3/11",
+        "65,4%",
+        "HÀNG ĐỢI AI"
+      ],
+      "after": [
+        "Chương 3: Kiểm thử vị trí 3",
+        "4/5",
+        "3/13",
+        "64,6%",
+        "HÀNG ĐỢI AI"
+      ],
+      "expectedBefore": "3/11",
+      "expectedAfter": "3/13"
+    },
+    {
+      "case": "api_error",
+      "before": [
+        "Chương 3: Kiểm thử vị trí 3",
+        "4/6",
+        "3/11",
+        "54,5%",
+        "HÀNG ĐỢI AI"
+      ],
+      "after": [
+        "Chương 3: Kiểm thử vị trí 3",
+        "4/6",
+        "3/11",
+        "54,5%",
+        "HÀNG ĐỢI AI"
+      ],
+      "expectedBefore": "3/11",
+      "expectedAfter": "3/11"
+    },
+    {
+      "case": "rapid_navigation",
+      "before": [
+        "Chương 2: Kiểm thử vị trí 2",
+        "3/6",
+        "3/11",
+        "37,8%",
+        "HÀNG ĐỢI AI"
+      ],
+      "after": [
+        "Chương 2: Kiểm thử vị trí 2",
+        "3/6",
+        "3/13",
+        "37,1%",
+        "HÀNG ĐỢI AI"
+      ],
+      "expectedBefore": "3/11",
+      "expectedAfter": "3/13"
+    }
+  ],
+  "retryAfter": [
+    "Chương 3: Kiểm thử vị trí 3",
+    "4/6",
+    "3/13",
+    "53,8%",
+    "HÀNG ĐỢI AI"
+  ]
+}

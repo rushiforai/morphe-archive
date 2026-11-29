@@ -135,7 +135,8 @@ private fun MutableClass.replacePlaceholder(name: String, params: List<String>, 
 
 @Suppress("unused")
 val parakeetPersonalDictionary = bytecodePatch(
-    name = "Parakeet personal dictionary",
+    // Not offered on 18.8.1: it does not apply to this build. The code stays for a later port.
+    name = null,
     description = "Lets Parakeet voice typing spell the names and words in the Voice dictionary's voice correction list, " +
         "including contact names added there. Parakeet favours them while listening and corrects a sound-alike spelling " +
         "only when a second listen agrees. Switch it on or off under Parakeet voice typing; it needs a 2 MB spelling " +

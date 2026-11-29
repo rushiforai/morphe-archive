@@ -1,11 +1,12 @@
 package io.github.jordanwoodson.patches.twitch.clips
 
 import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.argumentRegister
+import io.github.jordanwoodson.patches.shared.localCount
 import io.github.jordanwoodson.patches.twitch.shared.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -71,20 +72,16 @@ private fun filterHomeTabs(method: MutableMethod, call: String) {
         ((store as ReferenceInstruction).reference as FieldReference).type != "Ljava/util/List;") {
         throw PatchException("Twitch: Home tab list is not stored in a field")
     }
-    val parameters = method.parameterTypes.map { it.toString() }
-    val static = AccessFlags.STATIC.isSet(method.accessFlags)
-    val parameterRegisters = parameters.sumOf { if (it == "J" || it == "D") 2 else 1 } + (if (static) 0 else 1)
-    val firstParameter = method.implementation!!.registerCount - parameterRegisters
-    fun parameterRegister(position: Int) = firstParameter + (if (static) 0 else 1) +
-        parameters.take(position).sumOf { if (it == "J" || it == "D") 2 else 1 }
-    val page = parameters.indexOf(PAGE)
+    val firstParameter = method.localCount()
+    val page = method.parameterTypes.indexOfFirst { it.toString() == PAGE }
     val fragment = instructions.firstOrNull {
         ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "requireArguments"
     }?.let { (it as FiveRegisterInstruction).registerC }
     val smali = when {
         // The Home presenter: the page Home was opened on is a parameter, usually copied to a local first.
         page >= 0 -> {
-            val parameter = parameterRegister(page)
+            Locators.record("twitch.hide_clips.home_tabs_presenter", method)
+            val parameter = method.argumentRegister(page, PAGE)
             val copy = (0 until index).lastOrNull { at -> instructions[at].opcode == Opcode.MOVE_OBJECT_FROM16 &&
                 (instructions[at] as TwoRegisterInstruction).registerB == parameter }
             val context = when {
@@ -97,12 +94,14 @@ private fun filterHomeTabs(method: MutableMethod, call: String) {
         }
         // The pager adapter: its fragment, whose arguments hold the same page.
         method.name == "<init>" && fragment != null && fragment >= firstParameter -> {
+            Locators.record("twitch.hide_clips.home_tabs_pager_adapter", method)
             if (writtenBefore(instructions, index, fragment, -1)) throw PatchException("Twitch: Home fragment is overwritten")
             "invoke-static { v$result, v$fragment }, $FILTER"
         }
         // The Turbo rebuild: keep Clips only if the presenter's current list has it. Its boolean
         // argument register is dead after the call and holds the current list.
         else -> {
+            Locators.record("twitch.hide_clips.home_tabs_turbo_rebuild", method)
             val scratch = (instructions[index] as FiveRegisterInstruction).registerD
             if (!deadAfter(instructions, index + 3, scratch)) throw PatchException("Twitch: no free register for the Home tab rebuild " +
                 "in ${method.definingClass}->${method.name}: v$scratch " + instructions.drop(index).take(6).joinToString { it.opcode.name })

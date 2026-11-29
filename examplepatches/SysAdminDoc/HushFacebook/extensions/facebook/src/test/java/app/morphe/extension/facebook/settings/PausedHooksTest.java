@@ -157,6 +157,7 @@ import app.morphe.extension.facebook.misc.Screenshots;
 import app.morphe.extension.facebook.misc.ExternalBrowser;
 import app.morphe.extension.facebook.misc.LinkCleaner;
 import app.morphe.extension.facebook.misc.OwnPostLink;
+import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.misc.ShareSheetGroups;
 import app.morphe.extension.facebook.misc.ShareSheetPeople;
 import app.morphe.extension.facebook.navigation.BottomTabBar;
@@ -200,6 +201,7 @@ import app.morphe.extension.facebook.reels.WatchAgain;
 import app.morphe.extension.facebook.search.MetaAiSearchForTests;
 import app.morphe.extension.facebook.search.PreSearchSections;
 import app.morphe.extension.facebook.search.PreSearchSectionsForTests;
+import app.morphe.extension.facebook.search.ProfileSearchTest;
 import app.morphe.extension.facebook.search.SearchDateRange;
 import app.morphe.extension.facebook.search.SearchDateRangeForTests;
 import app.morphe.extension.facebook.search.SearchDateRangeTest;
@@ -296,6 +298,18 @@ public class PausedHooksTest {
         final TreeJNI media = new MusicPhotoStoryCard().media;
     }
 
+    /** A post menu row's metadata, whose A01 is the row's kind. */
+    public static final class PostMenuMeta {
+        Object A01;
+    }
+
+    /** A post menu Facebook sorted for two steps: Save post first, the rest under More options (#629). */
+    public static final class TwoStepPostMenu {
+        public boolean A05 = true;
+        public final List<Object> A07 = new ArrayList<>();
+        public final List<Object> A08 = new ArrayList<>();
+    }
+
     /** One hook with its switch on: true when it changed what Facebook would have done. */
     interface Probe {
         boolean changedFacebook();
@@ -342,6 +356,7 @@ public class PausedHooksTest {
         for (BooleanSetting setting : settingsSwitches()) setting.resetToDefault();
         Settings.HIDDEN_WORDS.resetToDefault();
         Settings.HIDE_POSTS_OVER_REACTIONS.resetToDefault();
+        Settings.HIDE_POSTS_OLDER_THAN.resetToDefault();
         Settings.COMMENTS_HEIGHT.resetToDefault();
         FeedFilterCounters.clear();
         ReleaseCheckForTests.forget();
@@ -546,12 +561,14 @@ public class PausedHooksTest {
         // Saved here, with the context, so a probe run without one reads it rather than loading it.
         Settings.HIDDEN_WORDS.save("spoiler");
         Settings.HIDE_POSTS_OVER_REACTIONS.save(app.morphe.extension.facebook.feed.ReactionCeiling.K1);
+        Settings.HIDE_POSTS_OLDER_THAN.save(app.morphe.extension.facebook.feed.PostAge.ONE_DAY);
         probes.put(PatchFamily.POST_WORDS, Arrays.asList(
                 () -> FeedGuardForTests.hidesByWords(Category.ORGANIC, new GraphQLStory(),
                         FeedGuardForTests.postText("Big SPOILER inside")),
                 () -> FeedGuardForTests.hidesPhotoPost(Category.ORGANIC),
                 () -> FeedGuardForTests.hidesPopularPost(Category.ORGANIC),
-                () -> FeedGuardForTests.hidesRepost(Category.ORGANIC)));
+                () -> FeedGuardForTests.hidesRepost(Category.ORGANIC),
+                () -> FeedGuardForTests.hidesOldPost(Category.ORGANIC)));
         // A story with a bumper is answered as one without, so no strip is drawn and no room kept, and a
         // header whose title plugin would add "Follow" is told it has nothing to add. A button's count
         // builder is told to give its zero answer, so the button shows its word.
@@ -1161,6 +1178,22 @@ public class PausedHooksTest {
                 () -> !CommentSheetOptions.keyboardOnFirstLoad(true),
                 // A tap on a post's text, flyout context 5, leaves its comments closed (#594).
                 () -> CommentSheetOptions.keepsCommentsClosed(5),
+                // The avatar button leaves the comment box, the stickers' page leaves its drawer with
+                // Plain emoji off, and the plain emoji go over that page with it on (#624).
+                () -> CommentSheetOptions.holdsButton(CommentSheetOptions.AVATAR_BUTTON),
+                () -> {
+                    Settings.PLAIN_COMMENT_EMOJI.save(false);
+                    try {
+                        return !CommentSheetOptions.keepsStickerPage(1);
+                    } finally {
+                        Settings.PLAIN_COMMENT_EMOJI.save(true);
+                    }
+                },
+                () -> {
+                    FrameLayout page = new FrameLayout(RuntimeEnvironment.getApplication());
+                    CommentSheetOptions.plainEmojiPage(page);
+                    return page.getChildCount() == 1;
+                },
                 () -> {
                     // The bar along the bottom of a live video is held gone (#537).
                     View bar = new View(RuntimeEnvironment.getApplication());
@@ -1262,6 +1295,8 @@ public class PausedHooksTest {
                     ShareSheetPeople.addRowThen(new Object(), null, children);
                     return children.isEmpty();
                 }));
+        // A post menu sorted for two steps opens whole (#629).
+        probes.put(PatchFamily.POST_MENU_ITEMS, Collections.singletonList(PausedHooksTest::opensTheFullPostMenu));
         // Search leaves out its Meta AI answer and its prompt modules, and a suggestion set to open
         // Meta AI opens the results.
         probes.put(PatchFamily.META_AI_SEARCH, Arrays.asList(
@@ -1293,6 +1328,9 @@ public class PausedHooksTest {
         probes.put(PatchFamily.SEARCH_POSTS_TAB, Collections.singletonList(SearchPostsTabForTests::addsPosts));
         // The search bar ends in a Saved button.
         probes.put(PatchFamily.SEARCH_SAVED_BUTTON, Collections.singletonList(SearchSavedButtonTest::aBarGetsTheButton));
+        // A profile's search button searches inside that profile.
+        probes.put(PatchFamily.SEARCH_INSIDE_PROFILES,
+                Collections.singletonList(ProfileSearchTest::aProfileSearchStaysInside));
         // XAnalytics' upload and uploader resume are skipped, and the Papaya job finishes unrun.
         probes.put(PatchFamily.ANALYTICS_UPLOADS, Arrays.asList(
                 AnalyticsUploads::holdXAnalyticsUpload,
@@ -1412,6 +1450,20 @@ public class PausedHooksTest {
             if (!family.switches.isEmpty()) switched.add(family);
         }
         return switched;
+    }
+
+    /** A post menu sorted for two steps is handed back in one, from a build with Post menu items in it. */
+    private static boolean opensTheFullPostMenu() {
+        Set<PatchFamily> before = PatchFamily.inBuildForTests;
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.POST_MENU_ITEMS);
+        try {
+            TwoStepPostMenu sheet = new TwoStepPostMenu();
+            sheet.A07.add(new Object());
+            PostMenuItems.arrange(sheet, PostMenuMeta.class.getName(), "A01", "A08", "A05");
+            return !sheet.A05;
+        } finally {
+            PatchFamily.inBuildForTests = before;
+        }
     }
 
     /** The Menu asks for the Recently watched row, from a build with Resume long videos in it. */

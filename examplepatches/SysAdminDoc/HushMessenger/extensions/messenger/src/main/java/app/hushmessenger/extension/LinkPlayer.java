@@ -56,13 +56,20 @@ final class LinkPlayer {
         final String fallbackPage;
         /** Hush draws the play, replay and full-screen controls itself. Only YouTube's embed answers to them. */
         final boolean ownControls;
+        /**
+         * The embed plays in a frame on a page of Hush's own rather than being the page itself, the way the sites mean
+         * their embeds to be used. YouTube's is, for its buttons, and Facebook's is, since as the page itself its video
+         * played with sound and no picture on some phones while YouTube's framed one showed (#246).
+         */
+        final boolean framed;
 
-        Embed(String platform, String page, String host, String fallbackPage, boolean ownControls) {
+        Embed(String platform, String page, String host, String fallbackPage, boolean ownControls, boolean framed) {
             this.platform = platform;
             this.page = page;
             this.host = host;
             this.fallbackPage = fallbackPage;
             this.ownControls = ownControls;
+            this.framed = framed;
         }
     }
 
@@ -125,7 +132,7 @@ final class LinkPlayer {
         if (!matches(YOUTUBE_ID, id)) return null;
         // No related videos at the end, no keyboard controls, and the frame's own buttons off since Hush draws them.
         String tail = "/embed/" + id + "?enablejsapi=1&playsinline=1&controls=0&rel=0&modestbranding=1&fs=0&disablekb=1";
-        return new Embed(YOUTUBE, YOUTUBE_HOST + tail, YOUTUBE_HOST, YOUTUBE_FALLBACK_HOST + tail, true);
+        return new Embed(YOUTUBE, YOUTUBE_HOST + tail, YOUTUBE_HOST, YOUTUBE_FALLBACK_HOST + tail, true, true);
     }
 
     /** /@someone/video/<number>, and /v/<number>.html as the older shape. */
@@ -135,7 +142,7 @@ final class LinkPlayer {
         else if (path.size() >= 2 && path.get(0).equals("v")) id = path.get(1).replace(".html", "");
         if (!matches(TIKTOK_ID, id)) return null;
         String host = "https://www.tiktok.com";
-        return new Embed(TIKTOK, host + "/embed/v2/" + id, host, null, false);
+        return new Embed(TIKTOK, host + "/embed/v2/" + id, host, null, false, false);
     }
 
     /** The video's number, from the plain number or from the base 36 one Messenger's cards carry. */
@@ -159,7 +166,7 @@ final class LinkPlayer {
         if (!matches(INSTAGRAM_CODE, path.get(1))) return null;
         String kind = path.get(0).equals("reels") ? "reel" : path.get(0);
         String host = "https://www.instagram.com";
-        return new Embed(INSTAGRAM, host + "/" + kind + "/" + path.get(1) + "/embed/", host, null, false);
+        return new Embed(INSTAGRAM, host + "/" + kind + "/" + path.get(1) + "/embed/", host, null, false, false);
     }
 
     /**
@@ -178,7 +185,7 @@ final class LinkPlayer {
         if (!video) return null;
         String host = "https://www.facebook.com";
         String page = host + "/plugins/video.php?href=" + Uri.encode(link.toString()) + "&show_text=false&autoplay=true";
-        return new Embed(FACEBOOK, page, host, null, false);
+        return new Embed(FACEBOOK, page, host, null, false, true);
     }
 
     /**

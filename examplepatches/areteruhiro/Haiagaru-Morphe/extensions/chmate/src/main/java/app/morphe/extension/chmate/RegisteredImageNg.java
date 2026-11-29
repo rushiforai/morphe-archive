@@ -285,7 +285,8 @@ public final class RegisteredImageNg {
             if (version == revision) {
                 if (DECISIONS.size() >= 1000) DECISIONS.clear();
                 DECISIONS.put(key, matched >= required);
-                status = "画像NG判定済み：" + DECISIONS.size() + "レス。スレを開き直すと反映";
+                status = "直近の判定：一致 " + matched + "枚／必要 " + required + "枚（取得成功 " + resolved.size() + "件）"
+                        + (matched >= required ? "。レス全体のあぼーん対象。スレを開き直すと反映" : "。レス全体のあぼーん対象外");
             }
         } catch (Exception error) {
             status = "画像NG判定に失敗: " + error.getClass().getSimpleName();

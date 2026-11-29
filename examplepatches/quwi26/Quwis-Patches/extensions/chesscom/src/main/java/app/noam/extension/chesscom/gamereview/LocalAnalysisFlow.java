@@ -674,14 +674,9 @@ final class LocalAnalysisFlow {
             }
             Object gameData = agdConstructor.newInstance(agdArgs);
 
-            // Permissions: construct directly with all-true to avoid obfuscated companion field
-            // names (the permissions object itself still comes from the real class).
-            Class<?> permissionsClass = Class.forName("com.chess.entities.GameAnalysisPermissions");
-            Class<?> quotaTypeClass = Class.forName("com.chess.entities.GameAnalysisPermissions$QuotaType");
-            Constructor<?> permConstructor = permissionsClass.getConstructor(
-                boolean.class, boolean.class, boolean.class, boolean.class, quotaTypeClass
-            );
-            Object fullPermissions = permConstructor.newInstance(true, true, true, true, null);
+            // Permissions: all capabilities on, through the build's own constructor shape (4.10.31
+            // added two flags to the class; AppTypes picks the longest flag-only constructor).
+            Object fullPermissions = AppTypes.fullPermissions();
 
             // Emit RemoteAnalysisCompleted to trigger the review UI.
             Constructor<?> compConstructor = types.completedCtor;

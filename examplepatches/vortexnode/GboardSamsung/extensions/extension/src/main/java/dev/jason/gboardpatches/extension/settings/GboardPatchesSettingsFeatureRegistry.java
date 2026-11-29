@@ -39,7 +39,8 @@ public final class GboardPatchesSettingsFeatureRegistry {
                 new GboardKeyboardToolsSettingsGroupFeature(context),
                 new GboardKeyboardLayoutSettingsGroupFeature(context),
                 new GboardClipboardSettingsFeature(),
-                new GboardMoreSettingsGroupFeature(context)));
+                new GboardMoreSettingsGroupFeature(context),
+                new GboardSupportCoffeeFeature(context)));
     }
 
     private static void addIfAvailable(Context context,

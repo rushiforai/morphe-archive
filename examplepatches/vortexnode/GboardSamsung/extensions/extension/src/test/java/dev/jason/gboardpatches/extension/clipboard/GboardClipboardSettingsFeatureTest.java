@@ -33,7 +33,7 @@ public final class GboardClipboardSettingsFeatureTest {
                 Arrays.asList("General", "Metadata", "Layout", "Retention"),
                 sectionTitles(sections));
         Assert.assertEquals("ToggleRow", sections.get(0).getItems().get(0).getClass().getSimpleName());
-        Assert.assertEquals(5, sections.get(0).getItems().size());
+        Assert.assertEquals(6, sections.get(0).getItems().size());
         GboardPatchesSettingsContract.ToggleRow samsungRow =
                 (GboardPatchesSettingsContract.ToggleRow) sections.get(0).getItems().get(1);
         Assert.assertEquals("Samsung Clipboard", samsungRow.getTitle());
@@ -50,6 +50,12 @@ public final class GboardClipboardSettingsFeatureTest {
                 GboardClipboardSettings.PREF_KEY_CLIPBOARD_CLEAR_ALL_BUTTON));
         clearAllRow.getToggleAction().accept(true);
         Assert.assertTrue(GboardClipboardSettings.readClipboardClearAllButton(preferences));
+        GboardPatchesSettingsContract.ToggleRow backspaceRow =
+                (GboardPatchesSettingsContract.ToggleRow) sections.get(0).getItems().get(3);
+        Assert.assertEquals("Clipboard Backspace button", backspaceRow.getTitle());
+        Assert.assertTrue(backspaceRow.isChecked());
+        backspaceRow.getToggleAction().accept(false);
+        Assert.assertFalse(GboardClipboardSettings.readClipboardBackspaceButton(preferences));
         GboardPatchesSettingsContract.ToggleRow sensitiveRow =
                 (GboardPatchesSettingsContract.ToggleRow) findRow(
                         screen,

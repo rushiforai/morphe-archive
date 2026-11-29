@@ -2748,6 +2748,8 @@ Couldn't open Block for this person.	„Блокирай“ не можа да �
 this person	този човек
 Most viewed on profile Reels	Най-гледаните първо в Reels на профила
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	Разделът Reels на профил показва първо най-гледаните клипове вместо най-новите. Изключено запазва реда на Facebook. Подреждат се само клиповете, които разделът е заредил, а клип без брой гледания остава след останалите.
+Sort buttons on profile Reels	Бутони за подреждане в Reels на профила
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	Разделът Reels на профила получава собствените бутони на Facebook Най-нови, Популярни и Най-стари над клиповете, за да смените реда точно там. Facebook подрежда всички Reels на профила, не само заредените.
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	Не е в тази компилация, затова тъмният режим остава тъмносив като във Facebook. Morphe Manager не го избира по подразбиране. Включи „Експертен режим“ (Expert mode) в Manager, избери пача %1$s и пачни отново.
 Cast button on reels	Бутон за предаване в клиповете
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	Добавя бутон за предаване към клиповете, под „Изтегляне“. Той подава клипа на приложение за предаване, което имаш, например Web Video Caster, а то го праща към телевизора ти.
@@ -2853,7 +2855,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	Скриване на лентата за отговор
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	Маха лентата от долната част на чуждите истории с бутона за повторно публикуване, полето „Изпрати съобщение“ и бързите реакции. Важи от следващата история, която отвориш.
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	Маха лентата от долната част на чуждите истории с бутона за повторно публикуване, полето „Изпрати съобщение“ и бързите реакции. Плъзгането нагоре също не отваря панела за отговор. Важи от следващата история, която отвориш.
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Скриване на картата „Следва“
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Пуска следващите истории веднага, без картата „Следва“, която отброява над първата от тях. Важи, когато отвориш историите следващия път.
@@ -3288,3 +3290,42 @@ The icon Morphe drew when you patched. Another pick shows once you leave Faceboo
 Pick the app icon	Избор на иконата на приложението
 Hide stories from people	Скриване на историите от хора
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	Показва в лентата с истории само историите на страниците, които следваш, без историите на хора. Твоята история остава. Важи, когато Facebook зареди лентата следващия път.
+Times on the story seek bar	Време върху лентата за превъртане в историите
+With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.	При включена „Лента за превъртане в историите“ изминалото време и дължината на историята се показват в десния край на лентата, например 0:03 / 0:15.
+Hide posts older than	Скриване на публикации, по-стари от
+12 hours	12 часа
+1 week	1 седмица
+Posts stay however old they are.	Публикациите остават, колкото и стари да са.
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	Скрива публикациите, по-стари от %1$s, според това кога е публикувана всяка. Рекламите остават.
+The feed won't hide posts for how old they are.	В новините няма да се скриват публикации заради възрастта им.
+The feed will hide posts older than %1$s.	В новините ще се скриват публикациите, по-стари от %1$s.
+Open the full post menu	Отваряне на цялото меню на публикацията
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	Менюто с три точки на публикацията показва всичките си елементи още при първото докосване, без допълнителна стъпка до останалите.
+Ask before adding or following from a profile	Питане преди добавяне или следване от профил
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	Докосването на „Добавяне на приятел“, „Следване“ или „Харесвам“ в горната част на профил или страница първо пита и само „Продължи“ го изпълнява.
+Send a friend request?	Да се изпрати ли покана за приятелство?
+Like or unlike this Page?	Да се промени ли харесването на тази страница?
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	Скриване на Meta Verified в менюто на профила
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	Премахва „Покажете, че профилът ви е потвърден“, офертата на Meta Verified, от менюто зад трите точки на собствения ви профил.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	Скриване на професионалния режим в менюто на профила
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	Премахва „Включване на професионалния режим“ от менюто зад трите точки на собствения ви профил. „Изключване на професионалния режим“ остава.
+Search inside profiles and Pages	Търсене в профили и страници
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	Бутонът за търсене горе в профил или страница търси само в този профил или страница, така че да намериш по-старите публикации без превъртане.
+Plain emoji in comments	Обикновени емоджи в коментарите
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	Бутонът за стикери в полето за коментар отваря обикновени емоджи вместо стикерите на Facebook. Докосването въвежда емоджито в коментара ти и нищо не се изпраща, докато не докоснеш „Изпрати“.
+Hide stickers in comments	Скриване на стикерите в коментарите
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	Полето за коментар остава без бутоните за стикери и аватари, а в панела, който отваря бутонът за GIF, няма стикери, така че случайно докосване не може да публикува стикер. При включени „Обикновени емоджи в коментарите“ бутонът за стикери остава и отваря емоджитата.
+Facebook was closed. Import the file again.	Facebook беше затворен. Импортирай файла отново.
+Hide suggested groups in Discover	Скриване на предложените групи в „Откриване“
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	Оставя страницата „Откриване“ в раздела „Групи“ празна, така че няма предложена група, която да докоснеш по погрешка.
+No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	Без точка или брояч на този раздел, нито до стрелката до името ти горе в „Меню“. „Меню“ пак показва новото, когато го отвориш.
+Hide Message on profiles	Скриване на „Съобщение“ в профилите
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	Премахва бутона „Съобщение“ от горната част на профилите и страниците, включително „Изпращане на съобщение“. Важи от следващия път, когато отвориш профил.
+Hide Add friend on profiles	Скриване на „Добавяне на приятел“ в профилите
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	Премахва „Добавяне на приятел“ от горната част на профилите на хора, на които можеш да изпратиш покана. „Приятели“, „Поканата е изпратена“ и „Отговор“ остават. Важи от следващия път, когато отвориш профил.
+Hide Follow on profiles and Pages	Скриване на „Следване“ в профилите и страниците
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Премахва бутона „Следване“ от горната част на профилите и страниците, включително „Следвано“. „Харесвам“ на страницата остава. Важи от следващия път, когато отвориш профил.

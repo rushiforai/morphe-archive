@@ -38,6 +38,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.ScreenBrightness;
 import io.github.jordanwoodson.extension.shared.SleepTimer;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -489,14 +490,7 @@ public final class TwitchPlayer {
             Window window = window(container);
             if (window == null) return false;
             float current = window.getAttributes().screenBrightness;
-            if (current < 0) {
-                try {
-                    current = android.provider.Settings.System.getInt(container.getContext().getContentResolver(),
-                            android.provider.Settings.System.SCREEN_BRIGHTNESS) / 255f;
-                } catch (android.provider.Settings.SettingNotFoundException e) {
-                    current = 0.5f;
-                }
-            }
+            if (current < 0) current = ScreenBrightness.system(container.getContext());
             swipeStart = current;
             watchBrightness(container);
         } else {

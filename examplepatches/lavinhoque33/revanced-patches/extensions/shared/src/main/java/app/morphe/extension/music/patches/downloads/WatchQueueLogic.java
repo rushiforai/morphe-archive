@@ -1,15 +1,23 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-28.
+ * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-09.
  */
 package app.morphe.extension.music.patches.downloads;
 
+import androidx.annotation.Nullable;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 /**
  * Reads the queue a {@code /next} (watch-next) response lists: the id and length of every item, and the counterpart
@@ -22,9 +30,22 @@ final class WatchQueueLogic {
 
     /** One item of a watch queue: what the primary renderer is and what its counterpart is, if it has one. */
     record NextItem(int index, String kind, String videoId, String type, String title, String artist, String length,
-                    String counterpartId, String counterpartType, String counterpartLength) {
+                    String counterpartId, String counterpartType, String counterpartLength, String audioCounterpart) {
         boolean hasCounterpart() {
             return !counterpartId.isEmpty();
+        }
+
+        boolean isOfficialVideo() {
+            return "OMV".equals(type);
+        }
+
+        /** Whether the row itself is a video with a picture of its own ({@link VideoPairingLogic#isVideoRowType}). */
+        boolean isVideoRow() {
+            return VideoPairingLogic.isVideoRowType(type);
+        }
+
+        boolean counterpartIsOfficialVideo() {
+            return "OMV".equals(counterpartType);
         }
     }
 
@@ -50,7 +71,7 @@ final class WatchQueueLogic {
             } else if (entry.has(PLAIN)) {
                 JSONObject renderer = entry.optJSONObject(PLAIN);
                 items.add(new NextItem(firstIndex + items.size(), "plain", videoIdOf(renderer), typeOf(renderer),
-                        titleOf(renderer), artistOf(renderer), lengthOf(renderer), "", "", ""));
+                        titleOf(renderer), artistOf(renderer), lengthOf(renderer), "", "", "", ""));
             } else if (entry.has(AUTOMIX)) {
                 automix++;
             } else {
@@ -61,12 +82,45 @@ final class WatchQueueLogic {
         return new NextPage(items, continuationOf(response), automix, otherKinds);
     }
 
+    /** Fetches and reads one page of a queue: the first page when {@code continuation} is null. */
+    interface PageReader {
+        NextPage read(@Nullable String continuation, int firstIndex) throws Exception;
+    }
+
+    /**
+     * The items of a queue, page by page until {@code expected} items were read, the queue ends, or a token repeats.
+     * The stop signal is asked before every page, so a stopped download makes no further request.
+     *
+     * @throws IOException when {@code stopped} is true before a page is fetched
+     */
+    static List<NextItem> collect(int expected, int maxPages, BooleanSupplier stopped, PageReader reader)
+            throws Exception {
+        List<NextItem> items = new ArrayList<>();
+        Set<String> continuations = new HashSet<>();
+        String continuation = null;
+        for (int page = 0; page < maxPages; page++) {
+            if (stopped.getAsBoolean()) throw new IOException("Playlist download stopped");
+
+            NextPage read = reader.read(continuation, items.size());
+            items.addAll(read.items());
+            if (items.size() >= expected || read.continuation().isEmpty()
+                    || !continuations.add(read.continuation())) break;
+
+            continuation = read.continuation();
+        }
+        return items;
+    }
+
     private static NextItem readWrapper(JSONObject wrapper, int index) {
         JSONObject primary = wrapper == null ? null : wrapper.optJSONObject("primaryRenderer");
         JSONObject renderer = primary == null ? null : primary.optJSONObject(PLAIN);
+        String primaryId = videoIdOf(renderer);
+        String primaryType = typeOf(renderer);
+        String preferredType = "OMV".equals(primaryType) ? "ATV" : "OMV";
         String counterpartId = "";
         String counterpartType = "";
         String counterpartLength = "";
+        String audioCounterpart = "";
         JSONArray counterparts = wrapper == null ? null : wrapper.optJSONArray("counterpart");
         for (int position = 0; counterparts != null && position < counterparts.length(); position++) {
             JSONObject counterpart = counterparts.optJSONObject(position);
@@ -74,13 +128,22 @@ final class WatchQueueLogic {
             JSONObject other = holder == null ? null : holder.optJSONObject(PLAIN);
             if (other == null) continue;
 
-            counterpartId = videoIdOf(other);
-            counterpartType = typeOf(other);
+            String id = videoIdOf(other);
+            if (!VideoPairingLogic.isVideoId(id) || id.equals(primaryId)) continue;
+
+            String type = typeOf(other);
+            if (audioCounterpart.isEmpty() && "ATV".equals(type)) audioCounterpart = id;
+            if (preferredType.equals(counterpartType) || (!counterpartId.isEmpty() && !preferredType.equals(type))) {
+                continue;
+            }
+
+            counterpartId = id;
+            counterpartType = type;
             counterpartLength = lengthOf(other);
-            break;
         }
-        return new NextItem(index, "wrapper", videoIdOf(renderer), typeOf(renderer), titleOf(renderer),
-                artistOf(renderer), lengthOf(renderer), counterpartId, counterpartType, counterpartLength);
+        return new NextItem(index, "wrapper", primaryId, primaryType, titleOf(renderer),
+                artistOf(renderer), lengthOf(renderer), counterpartId, counterpartType, counterpartLength,
+                audioCounterpart);
     }
 
     private static String videoIdOf(JSONObject renderer) {

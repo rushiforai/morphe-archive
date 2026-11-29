@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Build the bundle and patch an APK, then verify the signed output.
+# Usage: ./scripts/test-patch <apk-inside-repo> [extra morphe patch args...]
+set -euo pipefail
+apk="${1:?usage: scripts/test-patch <apk-inside-repo> [extra morphe patch args...]}"
+shift || true
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec "$root/scripts/dev" -lc '
+    set -euo pipefail
+    apk="$1"; shift
+    ./gradlew buildAndroid
+    mpp="$(ls -t patches/build/libs/patches-*.mpp | head -1)"
+    out="build/patched-$(basename "$apk")"
+    rm -f "$out" build/patch-result.json
+    morphe patch --patches "$mpp" --out "$out" --validate \
+        --result-file build/patch-result.json "$@" "$apk"
+    apksigner verify --verbose "$out"
+    echo "Patched APK: $out"
+' -- "$apk" "$@"

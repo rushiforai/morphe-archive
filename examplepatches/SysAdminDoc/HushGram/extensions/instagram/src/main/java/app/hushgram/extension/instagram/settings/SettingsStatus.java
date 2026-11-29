@@ -545,6 +545,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hide comments when the comment list's adds of its comments from Facebook row were found too. */
+    public static boolean commentFacebookRow() {
+        return false;
+    }
+
     public static boolean commentEmojiRow() {
         return false;
     }
@@ -559,6 +564,22 @@ public final class SettingsStatus {
     }
 
     public static boolean commentKeyboard() {
+        return false;
+    }
+
+    public static boolean commentPhotoBack() {
+        return false;
+    }
+
+    public static boolean commentTapReply() {
+        return false;
+    }
+
+    public static boolean commentGifFullScreen() {
+        return false;
+    }
+
+    public static boolean autoTranslateComments() {
         return false;
     }
 
@@ -601,6 +622,11 @@ public final class SettingsStatus {
     }
 
     public static boolean hideCaptions() {
+        return false;
+    }
+
+    /** Rewritten by Hide captions when the comments sheet's caption argument was found too (#893). */
+    public static boolean reelCaptionInComments() {
         return false;
     }
 

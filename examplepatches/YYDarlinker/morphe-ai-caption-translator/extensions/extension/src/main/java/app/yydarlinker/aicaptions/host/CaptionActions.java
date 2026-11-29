@@ -44,7 +44,7 @@ public final class CaptionActions {
 
     /** What the settings screens need from the translation service. */
     public interface SettingsServices {
-        String testApi() throws Exception;
+        ApiTestResult testApi() throws Exception;
 
         List<String> models(String endpoint) throws Exception;
 
@@ -70,7 +70,7 @@ public final class CaptionActions {
 
     private static volatile SettingsServices services =
             new SettingsServices() {
-                public String testApi() {
+                public ApiTestResult testApi() {
                     throw new IllegalStateException("Translation service is not ready.");
                 }
 
@@ -188,7 +188,9 @@ public final class CaptionActions {
         return services.displayPages(text, start, end, geometry, spec, sourceTimeline);
     }
 
-    public static String testApi() throws Exception {
+    public record ApiTestResult(String translation, boolean reasoningObserved) {}
+
+    public static ApiTestResult testApi() throws Exception {
         return services.testApi();
     }
 

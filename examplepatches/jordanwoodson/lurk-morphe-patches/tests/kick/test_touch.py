@@ -63,6 +63,11 @@ DOUBLES = {
     'android/content/res/Resources.java': '''package android.content.res; public class Resources {
         public final Configuration configuration=new Configuration();
         public Configuration getConfiguration(){return configuration;}
+        /** The top of the system brightness setting's range, as config_screenBrightnessSettingMaximum. */
+        public static int brightnessMaximum=255;
+        public static Resources getSystem(){return new Resources();}
+        public int getIdentifier(String name,String type,String pkg){return name.equals("config_screenBrightnessSettingMaximum")?7:0;}
+        public int getInteger(int id){return brightnessMaximum;}
         public android.util.DisplayMetrics getDisplayMetrics(){return new android.util.DisplayMetrics();} }''',
     'android/app/Activity.java': '''package android.app; public class Activity extends android.content.ContextWrapper {
         public boolean pip; public final android.content.res.Resources resources=new android.content.res.Resources();
@@ -151,6 +156,10 @@ public class KickTouchProbe {
     if(send(MotionEvent.ACTION_UP,x+dx,y+dy))taken++;
     return taken;
   }
+  static void resetMaximum(){
+    try{java.lang.reflect.Field f=io.github.jordanwoodson.extension.shared.ScreenBrightness.class.getDeclaredField("maximum");f.setAccessible(true);f.setInt(null,0);}
+    catch(ReflectiveOperationException e){throw new AssertionError(e);}
+  }
   static boolean untouched(){return activity.audio.volume==5&&activity.window.attributes.screenBrightness<0&&activity.window.cancels==0;}
 
   public static void main(String[] a){
@@ -186,6 +195,32 @@ public class KickTouchProbe {
     activity.resources.configuration.orientation=Configuration.ORIENTATION_PORTRAIT;
     send(MotionEvent.ACTION_DOWN,100,500); send(MotionEvent.ACTION_UP,100,500);
     check(activity.window.attributes.screenBrightness<0,"back in portrait the next touch hands brightness back to the system");
+
+    // A device that stays in landscape (a tablet, a phone locked to it): the override lasts while the player is
+    // on screen and ends with the first touch after it left, instead of staying on the app's window for good.
+    window();
+    check(drag(100,500,0,-360)==5&&activity.window.attributes.screenBrightness>0,"a brightness swipe in landscape");
+    send(MotionEvent.ACTION_DOWN,1300,400); send(MotionEvent.ACTION_UP,1300,400);
+    check(activity.window.attributes.screenBrightness>0,"a touch beside the player keeps the brightness while it is shown");
+    send(MotionEvent.ACTION_DOWN,100,60); send(MotionEvent.ACTION_UP,100,60);
+    check(activity.window.attributes.screenBrightness>0,"and so does a touch on the player's edge");
+    player.at(1200,400,400,225);
+    send(MotionEvent.ACTION_DOWN,300,300); send(MotionEvent.ACTION_UP,300,300);
+    check(activity.window.attributes.screenBrightness<0,"a player shrunk to a corner: the next touch hands brightness back");
+    window();
+    check(drag(100,500,0,-360)==5&&activity.window.attributes.screenBrightness>0,"a brightness swipe again");
+    ((ViewGroup)player.parent).removeView(player);
+    send(MotionEvent.ACTION_DOWN,300,300); send(MotionEvent.ACTION_UP,300,300);
+    check(activity.window.attributes.screenBrightness<0,"still in landscape with the player gone: the next touch hands brightness back");
+
+    // A manufacturer's larger brightness range (the setting runs to 4095, half of it here would read as 8 of
+    // 255ths): the swipe starts from the real share, so it can also go down.
+    window(); android.content.res.Resources.brightnessMaximum=4095; android.provider.Settings.System.value=2048;
+    resetMaximum();
+    check(drag(100,300,0,180)==5,"a swipe down on the left");
+    brightness=activity.window.attributes.screenBrightness;
+    check(brightness>0.30f&&brightness<0.33f,"from half of a 4095 range, down by 135 of 720 px: "+brightness);
+    android.content.res.Resources.brightnessMaximum=255; android.provider.Settings.System.value=128; resetMaximum();
 
     window();
     check(drag(533,400,0,-240)==0&&untouched(),"the middle of the video keeps Kick's own swipes");
@@ -284,7 +319,7 @@ public class KickTouchProbe {
 
 
 def main():
-    run('KickTouchProbe', [], PROBE, extra=DOUBLES | {
+    run('KickTouchProbe', ['ScreenBrightness.java'], PROBE, extra=DOUBLES | {
         'io/github/jordanwoodson/extension/shared/kick/KickTouch.java': bridged()})
 
 

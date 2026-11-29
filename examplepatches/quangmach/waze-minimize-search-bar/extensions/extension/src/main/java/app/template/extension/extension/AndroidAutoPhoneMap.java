@@ -19,8 +19,10 @@ public final class AndroidAutoPhoneMap {
     private static volatile boolean carScreenVisible;
     private static volatile boolean projectionConnected;
     private static Bindings bindings;
+    private static volatile boolean profile528;
 
     private AndroidAutoPhoneMap() {}
+    public static void use528() { profile528 = true; }
 
     public static void onConnectionChanged(Object connection) {
         projectionConnected = isProjection(connection);
@@ -128,7 +130,7 @@ public final class AndroidAutoPhoneMap {
     }
 
     private static boolean isProjection(Object connection) {
-        return connection != null && PROJECTION.equals(connection.getClass().getName());
+        return connection != null && (profile528 ? "com.waze.al" : PROJECTION).equals(connection.getClass().getName());
     }
 
     private static synchronized Bindings getBindings() throws ReflectiveOperationException {
@@ -144,12 +146,12 @@ public final class AndroidAutoPhoneMap {
         final Method setVisible;
 
         Bindings(boolean initiallyVisible) throws ReflectiveOperationException {
-            disconnected = Class.forName("com.waze.aj").getField("a").get(null);
+            disconnected = Class.forName(profile528 ? "com.waze.ak" : "com.waze.aj").getField("a").get(null);
             Class<?> flow = Class.forName("kotlinx.coroutines.b.j");
             Class<?> function = Class.forName("g.h.a.q");
             combine = Class.forName("kotlinx.coroutines.b.af").getMethod("s", flow, flow, function);
-            setVisible = Class.forName("kotlinx.coroutines.b.bj").getMethod("e", Object.class);
-            visibilityFlow = Class.forName("kotlinx.coroutines.b.cf").getMethod("b", Object.class)
+            setVisible = Class.forName(profile528 ? "kotlinx.coroutines.b.bk" : "kotlinx.coroutines.b.bj").getMethod("e", Object.class);
+            visibilityFlow = Class.forName(profile528 ? "kotlinx.coroutines.b.cg" : "kotlinx.coroutines.b.cf").getMethod("b", Object.class)
                     .invoke(null, initiallyVisible);
             transform = Proxy.newProxyInstance(function.getClassLoader(), new Class<?>[]{function},
                     (proxy, method, args) -> {

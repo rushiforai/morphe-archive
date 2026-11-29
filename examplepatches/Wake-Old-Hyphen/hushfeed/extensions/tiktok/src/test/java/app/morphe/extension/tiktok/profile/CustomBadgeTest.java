@@ -12,8 +12,11 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.text.style.ReplacementSpan;
 
+import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.PausedProcess;
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.SignedInUser;
@@ -62,9 +65,13 @@ public class CustomBadgeTest {
         SettingsStatus.followStatusEnabled = true;
         Settings.LOCAL_PROFILE_VERIFIED_BADGE.save(true);
         CustomBadge.remove(context);
+        LocalProfileAppearance.endBadgeRender();
+        HookStatus.clear();
     }
 
     @After public void tearDown() {
+        LocalProfileAppearance.endBadgeRender();
+        HookStatus.clear();
         CustomBadge.remove(context);
         PausedProcess.set(false);
         SignedInUser.idForTests = null;
@@ -148,6 +155,91 @@ public class CustomBadgeTest {
         assertSame(check, badgeOf(name));
     }
 
+    /** Stands in for TikTok's blue check, and paints its whole slot so a test can see it drawn. */
+    private static final class PaintedCheck extends ReplacementSpan {
+        @Override public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
+            return 40;
+        }
+
+        @Override public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y,
+                int bottom, Paint paint) {
+            Paint fill = new Paint();
+            fill.setColor(Color.CYAN);
+            canvas.drawRect(x, top, x + 40, bottom, fill);
+        }
+    }
+
+    /**
+     * On the S22, `Remove the badge picture` left the picture on the profile you went back to
+     * until TikTok restarted: the name keeps the span it was laid out with. That span now draws
+     * the picture kept now, the check once it's gone, and a new pick straight away.
+     */
+    @Test public void aNameAlreadyLaidOutFollowsARemoveAndANewPick() throws Exception {
+        pick(png(64, 64, Color.RED));
+        SpannableStringBuilder name = LocalProfileAppearance.badgeText(new Object(),
+                new SpannableStringBuilder("me"), new PaintedCheck(), "account-a", LocalProfileAppearance.NICKNAME);
+        ReplacementSpan shown = badgeOf(name);
+        Paint paint = paint();
+        assertEquals(Color.RED, draw(shown, name, paint).getPixel(20, middle(paint)));
+
+        assertTrue(CustomBadge.remove(context));
+        assertEquals("the removed picture is still drawn", Color.CYAN, draw(shown, name, paint).getPixel(20, middle(paint)));
+
+        pick(png(64, 64, Color.BLUE));
+        assertEquals("a new pick didn't reach the name on screen", Color.BLUE,
+                draw(shown, name, paint).getPixel(20, middle(paint)));
+    }
+
+    /** A view that counts the times it's asked to draw again. */
+    private static final class CountingView extends android.view.View {
+        int invalidated;
+
+        CountingView(Context context) {
+            super(context);
+        }
+
+        @Override public void invalidate() {
+            invalidated++;
+            super.invalidate();
+        }
+    }
+
+    /**
+     * The profile you go back to after removing the picture draws again once, so its name's span
+     * draws the check. The settings screen itself isn't touched, and the one after the first screen
+     * of the task isn't either.
+     */
+    @Test public void theScreensYouGoBackToAfterSettingsDrawAgainOnce() {
+        try (var profileOwner = org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup();
+             var settingsOwner = org.robolectric.Robolectric.buildActivity(android.app.Activity.class)) {
+            android.app.Activity profile = profileOwner.get();
+            CountingView header = new CountingView(profile);
+            profile.setContentView(header);
+            header.invalidated = 0;
+            profileOwner.pause();
+            profileOwner.resume();
+            assertEquals("a plain resume draws again by itself, so this can't tell", 0, header.invalidated);
+            profileOwner.pause();
+            settingsOwner.setup();
+            android.app.Activity settings = settingsOwner.get();
+            CountingView row = new CountingView(settings);
+            settings.setContentView(row);
+            header.invalidated = 0;
+            row.invalidated = 0;
+
+            CustomBadge.redrawWhenShown(new android.view.ContextThemeWrapper(settings, android.R.style.Theme_Material));
+            settingsOwner.pause();
+            profileOwner.resume();
+            assertTrue("the profile you went back to kept its old drawing", header.invalidated > 0);
+            assertEquals("the settings screen was redrawn", 0, row.invalidated);
+
+            int once = header.invalidated;
+            profileOwner.pause();
+            profileOwner.resume();
+            assertEquals("the redraw stayed on after the first screen", once, header.invalidated);
+        }
+    }
+
     @Test public void aBigPhotoIsKeptSmall() throws Exception {
         pick(png(1200, 1200, Color.RED));
         Bitmap kept = CustomBadge.bitmap(context);
@@ -155,6 +247,121 @@ public class CustomBadgeTest {
         assertEquals(CustomBadge.SIDE, kept.getWidth());
         assertEquals(CustomBadge.SIDE, kept.getHeight());
         assertTrue(CustomBadge.file(context).length() < 64 * 1024);
+    }
+
+    /** The S25 case: TikTok's own renderer lays the name out with our check, so the picture goes where it sets it. */
+    @Test public void everyHeaderTikTokDrawsOurCheckOnShowsThePicture() throws Exception {
+        pick(png(64, 64, Color.RED));
+        LocalProfileAppearance.beginBadgeRender(null, LocalProfileAppearance.NICKNAME);
+        assertTrue(placed(LocalProfileAppearance::headerBadgeSpan) instanceof CustomBadge.PictureSpan);
+        assertTrue(placed(LocalProfileAppearance::headerLayoutBadgeSpan) instanceof CustomBadge.PictureSpan);
+        LocalProfileAppearance.endBadgeRender();
+        LocalProfileAppearance.beginBadgeRender(null, LocalProfileAppearance.NAVBAR_NICKNAME);
+        assertTrue("the top bar name after you scroll", placed(LocalProfileAppearance::navbarBadgeSpan) instanceof CustomBadge.PictureSpan);
+        LocalProfileAppearance.endBadgeRender();
+        assertEquals(Boolean.TRUE, LocalProfileAppearance.legacyBadge(Boolean.FALSE, "account-a", LocalProfileAppearance.LEGACY_NICKNAME));
+        assertTrue("the older header", placed(LocalProfileAppearance::legacyBadgeSpan) instanceof CustomBadge.PictureSpan);
+        assertTrue(String.valueOf(HookStatus.report()),
+                HookStatus.report().contains(LocalProfileAppearance.BADGE_PICTURE + ": 4 found, 0 missing"));
+    }
+
+    @Test public void aRealVerifiedCheckKeepsTikToksOwnBadge() throws Exception {
+        pick(png(64, 64, Color.RED));
+        BlueCheck check = new BlueCheck();
+        LocalProfileAppearance.beginBadgeRender(LocalProfileAppearance.VERIFIED_BADGE, LocalProfileAppearance.NICKNAME);
+        assertSame(check, placed(LocalProfileAppearance::headerBadgeSpan, check));
+        assertSame(check, placed(LocalProfileAppearance::headerLayoutBadgeSpan, check));
+        LocalProfileAppearance.beginBadgeRender(LocalProfileAppearance.VERIFIED_BADGE, LocalProfileAppearance.NAVBAR_NICKNAME);
+        assertSame(check, placed(LocalProfileAppearance::navbarBadgeSpan, check));
+        assertEquals(Boolean.TRUE, LocalProfileAppearance.legacyBadge(Boolean.TRUE, "account-a", LocalProfileAppearance.LEGACY_NICKNAME));
+        assertSame("an account TikTok verified", check, placed(LocalProfileAppearance::legacyBadgeSpan, check));
+    }
+
+    @Test public void someoneElsesNameOrAnotherRenderKeepsTheirCheck() throws Exception {
+        pick(png(64, 64, Color.RED));
+        BlueCheck check = new BlueCheck();
+        // A verified creator's older header.
+        assertEquals(Boolean.FALSE, LocalProfileAppearance.legacyBadge(Boolean.FALSE, "account-b", LocalProfileAppearance.LEGACY_NICKNAME));
+        assertSame(check, placed(LocalProfileAppearance::legacyBadgeSpan, check));
+        // A mark for the top bar's render doesn't reach the header's, nor the reverse.
+        LocalProfileAppearance.beginBadgeRender(null, LocalProfileAppearance.NAVBAR_NICKNAME);
+        assertSame(check, placed(LocalProfileAppearance::headerBadgeSpan, check));
+        assertSame(check, placed(LocalProfileAppearance::legacyBadgeSpan, check));
+        LocalProfileAppearance.beginBadgeRender(null, LocalProfileAppearance.NICKNAME);
+        assertSame(check, placed(LocalProfileAppearance::navbarBadgeSpan, check));
+        // Once the render is over, the next name drawn is TikTok's again.
+        LocalProfileAppearance.endBadgeRender();
+        assertSame(check, placed(LocalProfileAppearance::headerBadgeSpan, check));
+        // A new bind starts clean too.
+        LocalProfileAppearance.beginBadgeRender(null, LocalProfileAppearance.NICKNAME);
+        LocalProfileAppearance.beginNicknameBind(new Object(), "account-b", LocalProfileAppearance.NICKNAME);
+        assertSame(check, placed(LocalProfileAppearance::headerBadgeSpan, check));
+        // Another component never marks a render.
+        LocalProfileAppearance.beginBadgeRender(null, LocalProfileAppearance.RESTRICTION_NOTICE);
+        assertSame(check, placed(LocalProfileAppearance::headerBadgeSpan, check));
+    }
+
+    @Test public void withNoPictureOrANonBadgeSpanTikToksSpanIsSetAsIs() {
+        BlueCheck check = new BlueCheck();
+        LocalProfileAppearance.beginBadgeRender(null, LocalProfileAppearance.NICKNAME);
+        assertSame(check, placed(LocalProfileAppearance::headerBadgeSpan, check));
+        SpannableStringBuilder text = new SpannableStringBuilder("me x");
+        ForegroundColorSpan color = new ForegroundColorSpan(Color.BLUE);
+        LocalProfileAppearance.headerBadgeSpan(text, color, 0, 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        assertSame(color, text.getSpans(0, 2, ForegroundColorSpan.class)[0]);
+        assertEquals(Spanned.SPAN_EXCLUSIVE_EXCLUSIVE, text.getSpanFlags(color));
+        // A range TikTok's own wrapper would have caught doesn't throw out of the renderer.
+        LocalProfileAppearance.headerBadgeSpan(text, check, 3, 99, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        assertTrue(String.valueOf(HookStatus.report()),
+                HookStatus.report().contains(LocalProfileAppearance.BADGE_PICTURE + ": 2 found, 0 missing"));
+    }
+
+    /** TikTok's header check counts a gap beside its icon in its width: the picture takes the icon's height, centred in it. */
+    @Test public void thePictureIsDrawnAtTheIconsSizeNotTheGapsToo() throws Exception {
+        pick(png(64, 64, Color.RED));
+        ReplacementSpan spaced = new ReplacementSpan() {
+            @Override public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
+                if (fm != null) {
+                    fm.ascent = fm.top = -26;
+                    fm.descent = fm.bottom = 6;
+                }
+                return 40;
+            }
+
+            @Override public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y,
+                    int bottom, Paint paint) {
+            }
+        };
+        LocalProfileAppearance.beginBadgeRender(null, LocalProfileAppearance.NICKNAME);
+        ReplacementSpan badge = placed(LocalProfileAppearance::headerBadgeSpan, spaced);
+        assertTrue(badge instanceof CustomBadge.PictureSpan);
+        Paint paint = paint();
+        SpannableStringBuilder text = new SpannableStringBuilder("me x");
+        assertEquals("the line keeps TikTok's width", 40, badge.getSize(paint, text, 3, 4, null));
+        Bitmap drawn = draw(badge, text, paint);
+        int middle = middle(paint);
+        assertEquals(Color.RED, drawn.getPixel(20, middle));
+        assertEquals(Color.RED, drawn.getPixel(5, middle));
+        assertEquals("the gap stays clear", 0, Color.alpha(drawn.getPixel(2, middle)));
+        assertEquals(0, Color.alpha(drawn.getPixel(37, middle)));
+        assertEquals("32 pixels tall, not 40", 0, Color.alpha(drawn.getPixel(20, middle - 18)));
+        assertEquals(Color.RED, drawn.getPixel(20, middle - 14));
+    }
+
+    private interface SpanSetter {
+        void set(SpannableStringBuilder text, Object span, int start, int end, int flags);
+    }
+
+    private static ReplacementSpan placed(SpanSetter setter) {
+        return placed(setter, new BlueCheck());
+    }
+
+    /** Sets the span the way TikTok's renderer does, on the last character of the name, and reads what it set. */
+    private static ReplacementSpan placed(SpanSetter setter, ReplacementSpan nativeSpan) {
+        SpannableStringBuilder text = new SpannableStringBuilder("me x");
+        setter.set(text, nativeSpan, 3, 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        assertEquals(Spanned.SPAN_EXCLUSIVE_EXCLUSIVE, text.getSpanFlags(badgeOf(text)));
+        return badgeOf(text);
     }
 
     private void pick(byte[] picture) throws Exception {

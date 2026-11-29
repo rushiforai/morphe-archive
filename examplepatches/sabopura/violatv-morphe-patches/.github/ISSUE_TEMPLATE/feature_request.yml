@@ -1,0 +1,35 @@
+name: Feature request
+description: Something ViolaTV could do for you.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look through [open and closed requests](https://github.com/sabopura/violatv-morphe-patches/issues?q=is%3Aissue+label%3Aenhancement) first. If someone already asked, a 👍 on theirs counts more than a new one.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What gets in your way
+      description: What you're trying to do in Twitch, and what makes it hard today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like
+      description: How you picture it working. Screenshots or examples from other apps help.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What you do now instead
+      description: Optional. A workaround, another app, or nothing.
+  - type: checkboxes
+    id: searched
+    attributes:
+      label: Before sending
+      options:
+        - label: I looked through the existing requests and this isn't one of them.
+          required: true

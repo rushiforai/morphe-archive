@@ -1,8 +1,18 @@
-# Extension methods that Kick's own code must call in an APK patched with the default selection.
-# bin/test-kick passes these to tests/verify_extension_calls.py: an injected call that Morphe dropped
-# (a non-range invoke above v15) shows up as a method nobody calls. One Class.method per line; # starts
-# a comment. Patches outside the default selection (Default video quality) are listed commented out.
+# Extension methods that Kick's own code must call in a patched APK, as Class.method for
+# tests/verify_extension_calls.py --expected (bin/test-kick and bin/verify-hooks run it): an injected call
+# that Morphe dropped (a non-range invoke above v15) shows up as a method nobody calls, and an extension
+# method that Kick's code calls without being listed here fails too, so a new hook can't be left out.
+#
+# "# always" starts a group that an APK patched with the default selection must have. "# if <key> ..."
+# starts a group for patches outside the default selection: it applies when the APK's Lurk settings
+# registry has any of the keys (the patch was included). Other "#" lines are comments. New hooks of
+# default patches go at the end of the file, in the "# always" group.
 
+# if default_video_quality
+# Default video quality (not selected by default)
+KickPlayer.maxResolution
+
+# always
 # Lurk settings and the Hermes bundle loader
 Settings.init
 Settings.isEnabled
@@ -29,6 +39,8 @@ CompiledBundle.release
 
 # Disable analytics
 KickPrivacy.allowAnalyticsCollection
+# Its Block device fingerprinting switch
+KickPrivacy.blockFingerprint
 
 # Clean share links
 KickPrivacy.putShareExtra
@@ -68,6 +80,3 @@ KickAds.onMediaTailorEvent
 KickAds.muteRequest
 KickAds.onPlayerLoad
 KickAds.onLoad
-
-# Default video quality (not selected by default)
-# KickPlayer.maxResolution

@@ -51,6 +51,40 @@ class SkippedPassageTest {
         assertTrue(TranscriptSync.skipped(text, chain, heard).isEmpty())
     }
 
+    // The audio stops at text word 139 (then an outro the text doesn't have); the text goes on to 299.
+    private val narratedTo139 = (0 until 140).map { "w$it" } + listOf("thanks", "for", "listening")
+    private val chainTo139 = listOf(cand(0.0, 5.0, 0, 13, 0, 13), cand(50.0, 55.0, 126, 139, 126, 139))
+
+    @Test
+    fun textPastTheEndOfTheAudioIsASkip() {
+        val links = TranscriptSync.withEnd(chainTo139, text.size, narratedTo139.size, 57.0)
+        val sk = TranscriptSync.skipped(text, links, narratedTo139)
+        assertEquals(1, sk.size)
+        assertEquals(140, sk[0][0])
+        assertEquals(299, sk[0][1])
+    }
+
+    @Test
+    fun withoutTheEndLinkTheTailIsNotLookedAt() {
+        // A book not transcribed to the end: run() leaves the end link out.
+        assertTrue(TranscriptSync.skipped(text, chainTo139, narratedTo139).isEmpty())
+    }
+
+    @Test
+    fun aBookNarratedToItsLastWordHasNoSkipAtTheEnd() {
+        val text = Array(140) { "w$it" }
+        val links = TranscriptSync.withEnd(chainTo139, text.size, narratedTo139.size, 57.0)
+        assertTrue(TranscriptSync.skipped(text, links, narratedTo139).isEmpty())
+    }
+
+    @Test
+    fun aShortTailIsNoise() {
+        // An EPUB's notes page or "End of volume" line: under MIN_SKIP words.
+        val text = Array(160) { "w$it" }
+        val links = TranscriptSync.withEnd(chainTo139, text.size, narratedTo139.size, 57.0)
+        assertTrue(TranscriptSync.skipped(text, links, narratedTo139).isEmpty())
+    }
+
     @Test
     fun smallJumpIsNoise() {
         val chain = listOf(cand(0.0, 5.0, 0, 13, 0, 13), cand(6.0, 11.0, 34, 47, 14, 27))

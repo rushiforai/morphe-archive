@@ -45,6 +45,11 @@ public final class NyandexSettings {
     static final String HAPTICS_LONG_PRESS_KEY = "haptics_long_press";
     static final String HAPTICS_REFRESH_KEY = "haptics_refresh";
 
+    /** Keys read by the F_ckCensor extension (Fcensor). */
+    static final String FCENSOR_CLASS = "app.nyandex.extension.yandexmusic.fcensor.Fcensor";
+    static final String FCENSOR_ENABLED_KEY = "fcensor_enabled";
+    static final String FCENSOR_BADGE_KEY = "fcensor_badge";
+
     /**
      * Bottom bar tabs, by the name of the app's tab enum constant, in bar order.
      * Each entry: {enum name, English label, Russian label}.
@@ -144,22 +149,32 @@ public final class NyandexSettings {
 
     /** Whether the «Тактильный отклик» patch is applied (its extension class is in the app). */
     static boolean hapticsAvailable() {
+        return classPresent(HAPTICS_CLASS);
+    }
+
+    /** Whether an extension class is in the app, that is, whether its patch is applied. */
+    private static boolean classPresent(String name) {
         try {
-            Class.forName(HAPTICS_CLASS);
+            Class.forName(name);
             return true;
         } catch (Throwable ignored) {
             return false;
         }
     }
 
-    static boolean hapticsEnabled(String key, boolean fallback) {
+    /** Whether the F_ckCensor patch is applied (its extension class is in the app). */
+    static boolean fcensorAvailable() {
+        return classPresent(FCENSOR_CLASS);
+    }
+
+    static boolean preference(String key, boolean fallback) {
         SharedPreferences preferences = preferences();
         return preferences == null ? fallback : preferences.getBoolean(key, fallback);
     }
 
-    static void setHapticsEnabled(String key, boolean enabled) {
+    static void setPreference(String key, boolean value) {
         SharedPreferences preferences = preferences();
-        if (preferences != null) preferences.edit().putBoolean(key, enabled).apply();
+        if (preferences != null) preferences.edit().putBoolean(key, value).apply();
     }
 
     /** The lyrics extension class, present only when the «Тексты песен из LRCLIB» patch is applied. */
@@ -234,6 +249,11 @@ public final class NyandexSettings {
     static void setLyricsPrefetch(boolean enabled) {
         SharedPreferences preferences = preferences();
         if (preferences != null) preferences.edit().putBoolean(LYRICS_PREFETCH_KEY, enabled).apply();
+    }
+
+    /** The Nyandex bundle version; the settings patch makes this return it. */
+    public static String version() {
+        return null;
     }
 
     static boolean isRussian() {

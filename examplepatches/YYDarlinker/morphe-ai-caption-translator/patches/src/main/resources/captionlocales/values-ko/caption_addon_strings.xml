@@ -5,6 +5,7 @@
     <string name="cap_api_config" formatted="false">"API 설정"</string>
     <string name="cap_api_key" formatted="false">"API 키"</string>
     <string name="cap_api_test_ok" formatted="false">"API 사용 가능: %s"</string>
+    <string name="cap_api_test_reasoning" formatted="false">"모델 또는 API가 여전히 추론 모드를 사용 중입니다. 응답 시간과 비용이 늘어날 수 있습니다."</string>
     <string name="cap_cache_diagnostics" formatted="false">"캐시 및 진단"</string>
     <string name="cap_cancel" formatted="false">"취소"</string>
     <string name="cap_caption_translating" formatted="false">"번역 중…"</string>

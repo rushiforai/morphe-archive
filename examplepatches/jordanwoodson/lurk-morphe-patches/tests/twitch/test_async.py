@@ -42,7 +42,7 @@ EXTRA = {
 }
 
 if __name__ == '__main__':
-    helpers = ['twitch/TwitchBackupStream.java']
+    helpers = ['twitch/TwitchBackupStream.java', 'LurkHttp.java']
     for name in ['TwitchRequest']:
         if (Path(__file__).resolve().parents[2]/'extensions/shared/src/main/java'/PACKAGE/'twitch'/(name+'.java')).exists():
             helpers.append('twitch/'+name+'.java')

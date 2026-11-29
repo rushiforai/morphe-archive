@@ -368,38 +368,58 @@ public final class AdBackupProbe {
         return out.toString();
     }
 
-    private static void live() throws Exception {
-        JSONObject streams = new JSONObject(gql("query { streams(first: 5) { edges { node { broadcaster { login } } } } }", null));
+    /**
+     * A live channel that isn't in an ad break right now: a fresh signed-out session often starts with a pre-roll, so
+     * the first of the top streams without one is used. Returns its login, master URL and text, top rendition's URL
+     * and height, and that rendition's playlist.
+     */
+    private static String[] liveChannel() throws Exception {
+        JSONObject streams = new JSONObject(gql("query { streams(first: 10) { edges { node { broadcaster { login } } } } }", null));
         JSONArray edges = streams.getJSONObject("data").getJSONObject("streams").getJSONArray("edges");
-        String channel = edges.getJSONObject(0).getJSONObject("node").getJSONObject("broadcaster").getString("login");
-        JSONObject token = new JSONObject(gql("query($c: String!, $p: PlaybackAccessTokenParams!) { streamPlaybackAccessToken("
-            + "channelName: $c, params: $p) { signature value } }", new JSONObject().put("c", channel)
-            .put("p", new JSONObject().put("platform", "android").put("playerType", "mobile_player"))))
-            .getJSONObject("data").getJSONObject("streamPlaybackAccessToken");
-        String masterUrl = "https://usher.ttvnw.net/api/channel/hls/" + channel + ".m3u8?token="
-            + URLEncoder.encode(token.getString("value"), "UTF-8") + "&sig=" + token.getString("signature")
-            + "&player_backend=Core&allow_source=true&allow_audio_only=true&fast_bread=true&cache_buster=1"
-            + "&play_session_id=" + UUID.randomUUID().toString().replace("-", "") + "&transcode_mode=cbr_v1";
-        String master = http(masterUrl, null);
+        String channel = null, masterUrl = null, master = null, mediaUrl = null, live = null;
+        int top = 0;
+        List<String> inBreak = new ArrayList<>();
+        for (int edge = 0; edge < edges.length() && live == null; edge++) {
+            JSONObject broadcaster = edges.getJSONObject(edge).getJSONObject("node").optJSONObject("broadcaster");
+            if (broadcaster == null) continue;
+            channel = broadcaster.getString("login");
+            JSONObject token = new JSONObject(gql("query($c: String!, $p: PlaybackAccessTokenParams!) { streamPlaybackAccessToken("
+                + "channelName: $c, params: $p) { signature value } }", new JSONObject().put("c", channel)
+                .put("p", new JSONObject().put("platform", "android").put("playerType", "mobile_player"))))
+                .getJSONObject("data").getJSONObject("streamPlaybackAccessToken");
+            masterUrl = "https://usher.ttvnw.net/api/channel/hls/" + channel + ".m3u8?token="
+                + URLEncoder.encode(token.getString("value"), "UTF-8") + "&sig=" + token.getString("signature")
+                + "&player_backend=Core&allow_source=true&allow_audio_only=true&fast_bread=true&cache_buster=1"
+                + "&play_session_id=" + UUID.randomUUID().toString().replace("-", "") + "&transcode_mode=cbr_v1";
+            master = http(masterUrl, null);
+            // The top rendition: picture-by-picture has 360p at most, so the break is served at another quality.
+            Matcher variant = Pattern.compile("#EXT-X-STREAM-INF:[^\\n]*RESOLUTION=\\d+x(\\d+)[^\\n]*\\n(\\S+)").matcher(master);
+            mediaUrl = null;
+            top = 0;
+            while (variant.find()) {
+                int height = Integer.parseInt(variant.group(1));
+                if (height > top) { top = height; mediaUrl = variant.group(2); }
+            }
+            if (mediaUrl == null || top <= 360) continue;
+            String playlist = http(mediaUrl, null);
+            if (!segments(playlist).isEmpty() && segments(playlist).stream().allMatch(s -> s[1].equals("live"))) live = playlist;
+            else inBreak.add(channel);
+        }
+        check(live != null, "Every one of the top live channels is in an ad break right now (" + inBreak + "); run the probe again later");
+        return new String[]{channel, masterUrl, master, mediaUrl, String.valueOf(top), live};
+    }
+
+    private static void live() throws Exception {
+        String[] picked = liveChannel();
+        final String channel = picked[0], masterUrl = picked[1], master = picked[2], mediaUrl = picked[3], live = picked[5];
+        final int top = Integer.parseInt(picked[4]);
 
         // The master passes unchanged, in one flagged buffer from the hook.
         switches.put("avoid_stitched_ads", true);
         Delivery delivered = consume(request(masterUrl), master.getBytes(StandardCharsets.UTF_8));
         check(delivered.text().equals(master) && delivered.calls == 1, "The master must pass unchanged through the hook");
-        // The top rendition: picture-by-picture has 360p at most, so the break is served at another quality.
-        Matcher variant = Pattern.compile("#EXT-X-STREAM-INF:[^\\n]*RESOLUTION=\\d+x(\\d+)[^\\n]*\\n(\\S+)").matcher(master);
-        String mediaUrl = null;
-        int top = 0;
-        while (variant.find()) {
-            int height = Integer.parseInt(variant.group(1));
-            if (height > top) { top = height; mediaUrl = variant.group(2); }
-        }
-        check(mediaUrl != null && top > 360, "No rendition above 360p in " + channel + "'s master");
 
         // A live media playlist passes unchanged.
-        String live = http(mediaUrl, null);
-        check(!segments(live).isEmpty() && segments(live).stream().allMatch(s -> s[1].equals("live")),
-            channel + " is in an ad break right now; run the probe again later");
         delivered = consume(request(mediaUrl), live.getBytes(StandardCharsets.UTF_8));
         check(delivered.text().equals(live), "A live media playlist must pass unchanged");
         List<String[]> played = segments(live);

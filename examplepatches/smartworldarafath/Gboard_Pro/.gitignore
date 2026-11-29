@@ -44,3 +44,5 @@ local.properties
 credentials.json
 google-services.json
 
+output/*.ipa
+output/ios_ci_artifacts/

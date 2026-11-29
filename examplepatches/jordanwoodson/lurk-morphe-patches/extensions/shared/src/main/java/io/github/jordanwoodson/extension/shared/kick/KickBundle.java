@@ -115,10 +115,16 @@ public final class KickBundle {
             Logger.d("Kick Hermes: selected " + edits.length() + " edits across " + snapshot.size() + " settings ("
                     + (SystemClock.elapsedRealtime() - started) + " ms)");
             return prepared;
-        } catch (Exception e) {
-            // The APK still has the validated patch-time defaults. Do not load a stale private copy.
+        } catch (Throwable e) {
+            // The APK still has the validated patch-time defaults. Do not load a stale private copy. Every
+            // failure ends here, an OutOfMemoryError over the copy included: this runs at each start, also
+            // of a paused Lurk, and must not be what stops the app.
             Log.w(Logger.TAG, "Kick Hermes: Lurk settings that change Kick's JavaScript can't be applied, so their "
                     + "patch-time defaults are in effect: " + e);
+            Settings.report("Kick's JavaScript settings don't apply right now.",
+                    "Lurk couldn't prepare Kick's JavaScript for your settings, so the settings that need a "
+                            + "restart are at their patch-time defaults. Restart Kick; if this stays, report a "
+                            + "problem below.");
             return null;
         }
     }

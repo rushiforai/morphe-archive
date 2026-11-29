@@ -1,0 +1,86 @@
+name: Triage issues
+
+# Two things every report gets as soon as it's opened or edited:
+# - a bug report without the app's report text gets "needs-info" and one comment on how to add it
+#   (the label goes once the text is there);
+# - a new issue that looks like an existing one gets "possible-duplicate" and links to them.
+# The bot keeps a single comment per issue and updates it, so an edited report doesn't pile up comments.
+# A report that issue_cleanup.yml closed for missing details opens again when its author replies or adds them.
+
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const issue = context.payload.issue;
+            if (issue.pull_request) return;
+            const { owner, repo } = context.repo;
+            const number = issue.number;
+            const body = issue.body || '';
+            const labels = issue.labels.map(label => label.name);
+            const closedForDetails = issue.state === 'closed' && issue.state_reason === 'not_planned' && labels.includes('needs-info');
+
+            if (context.eventName === 'issue_comment') {
+              if (closedForDetails && context.payload.comment.user.login === issue.user.login) {
+                await github.rest.issues.update({ owner, repo, issue_number: number, state: 'open' });
+              }
+              return;
+            }
+            const marker = '<!-- violatv-triage -->';
+            const notes = [];
+
+            if (labels.includes('bug')) {
+              if (!body.includes('ViolaTV report')) {
+                notes.push("Could you add the ViolaTV report? In ViolaTV's settings open **About this patch → Report a problem → Copy**, then edit this issue and paste it into the report field. It has the versions, your settings and the log, which makes this much quicker to look into.");
+                if (!labels.includes('needs-info')) await github.rest.issues.addLabels({ owner, repo, issue_number: number, labels: ['needs-info'] });
+              } else if (labels.includes('needs-info')) {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name: 'needs-info' });
+                if (closedForDetails) await github.rest.issues.update({ owner, repo, issue_number: number, state: 'open' });
+              }
+            }
+
+            if (context.payload.action === 'opened') {
+              // The feature named in the form, and the title's own words, each searched on its own.
+              const feature = (body.match(/### Feature\s+([^\n]+)/) || [])[1];
+              const stop = new Set(['bug', 'feature', 'the', 'and', 'with', 'when', 'from', 'that', 'this', 'does', 'not', "doesn't", 'after', 'into']);
+              const words = issue.title.toLowerCase().replace(/\[[^\]]*\]/g, ' ').split(/[^\p{L}\p{N}']+/u)
+                .filter(word => word.length > 2 && !stop.has(word)).slice(0, 4);
+              const queries = [];
+              if (feature && !/not sure/i.test(feature)) queries.push(`"${feature.trim().replace(/"/g, '')}"`);
+              if (words.length >= 2) queries.push(words.join(' ') + ' in:title');
+              const found = new Map();
+              for (const q of queries) {
+                const result = await github.rest.search.issuesAndPullRequests({ q: `repo:${owner}/${repo} is:issue ${q}`, per_page: 8 });
+                for (const item of result.data.items) if (item.number !== number) found.set(item.number, item);
+              }
+              const similar = [...found.values()].slice(0, 5);
+              if (similar.length > 0) {
+                notes.push("These look similar. If one of them is the same problem, a 👍 or a comment there helps more than a second report:\n"
+                  + similar.map(item => `- #${item.number} ${item.title}${item.state === 'closed' ? ' (closed)' : ''}`).join('\n'));
+                await github.rest.issues.addLabels({ owner, repo, issue_number: number, labels: ['possible-duplicate'] });
+              }
+            }
+
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: number });
+            const ours = comments.find(comment => comment.user.type === 'Bot' && comment.body.includes(marker));
+            // Similar issues are looked up when the issue opens; an edit keeps that list.
+            const kept = ours && context.payload.action === 'edited' ? ours.body.replace(`${marker}\n`, '').split('\n\n').find(part => part.startsWith('These look similar')) : null;
+            if (kept) notes.push(kept);
+            if (notes.length === 0) {
+              if (ours) await github.rest.issues.deleteComment({ owner, repo, comment_id: ours.id });
+              return;
+            }
+            const text = `${marker}\n${notes.join('\n\n')}`;
+            if (ours) await github.rest.issues.updateComment({ owner, repo, comment_id: ours.id, body: text });
+            else await github.rest.issues.createComment({ owner, repo, issue_number: number, body: text });

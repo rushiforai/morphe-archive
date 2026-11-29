@@ -474,6 +474,207 @@ val sbrowserXCorePatch = bytecodePatch(
             "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXRestartManager;->onSettingsActivityConfigChanged(Landroid/app/Activity;)V",
         )
 
+        // Unlock Browsing Assist / AI Summary button on non-Samsung phones (OnePlus, Pixel, Xiaomi, etc.)
+        listOf("isBrowsingAssistSupported", "isBrowsingAssistEnabledMode").forEach { aiMethod ->
+            findMethodOrThrow(
+                classType = "Lcom/sec/android/app/sbrowser/common/artificial_intelligence/AIUtil;",
+                methodName = aiMethod,
+                parameterTypes = emptyList(),
+                returnType = "Z",
+            ).addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    return v0
+                """.trimIndent(),
+            )
+        }
+
+        // Use standard Android BiometricPrompt for Secret Mode fingerprint login on all devices (works on re-signed Samsung & non-Samsung APKs)
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/common/device/DeviceSettings;",
+            methodName = "supportBiometricsWithNonSamsungDevice",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).addInstructions(
+            0,
+            """
+                const/4 v0, 0x1
+                return v0
+            """.trimIndent(),
+        )
+
+        // Disable Knox SDP (Sensitive Data Protection) on re-signed APKs so Secret Mode uses DefaultDataProtector
+        // instead of SecureDataProtector -> SdpTrustedOperations.unlockViaTrusted() (which NPEs without Samsung platform signature)
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/common/device/DeviceSettings;",
+            methodName = "isSdpSupported",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(),
+        )
+
+        // Prevent Back gesture on SBrowserX Start Page from popping back to stock internet-native://newtab/
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/main_view/input/MainViewKeyEvent;",
+            methodName = "onBackPressedCanGoBack",
+            parameterTypes = listOf("Lcom/sec/android/app/sbrowser/sbrowser_tab/SBrowserTab;"),
+            returnType = "Z",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->shouldSkipBackOnStartPage(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :sbrowserx_allow_back
+                const/4 v0, 0x0
+                return v0
+                :sbrowserx_allow_back
+                nop
+            """.trimIndent(),
+        )
+
+        // Ensure soft keyboard hides reliably on non-Samsung devices (e.g. OnePlus + Gboard) after pressing Enter
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/common/utils/ImeUtil;",
+            methodName = "hideKeyboard",
+            parameterTypes = listOf("Landroid/app/Activity;"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->forceHideKeyboardCompat(Landroid/app/Activity;)V
+            """.trimIndent(),
+        )
+
+        // Guarantee HomePageSettings.getHomePage() NEVER returns null/"null"/empty (fixes "Address null unavailable")
+        val getHomePageMethod = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/homepage/HomePageSettings;",
+            methodName = "getHomePage",
+            parameterTypes = emptyList(),
+            returnType = "Ljava/lang/String;",
+        )
+        getHomePageMethod.implementation!!.instructions
+            .mapIndexedNotNull { idx, insn -> if (insn.opcode == Opcode.RETURN_OBJECT) idx else null }
+            .reversed()
+            .forEach { retIdx ->
+                val reg = (getHomePageMethod.implementation!!.instructions.elementAt(retIdx) as OneRegisterInstruction).registerA
+                getHomePageMethod.addInstructions(
+                    retIdx,
+                    """
+                        invoke-static {v$reg}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->ensureValidHomepageUrl(Ljava/lang/String;)Ljava/lang/String;
+                        move-result-object v$reg
+                    """.trimIndent(),
+                )
+            }
+
+        // Embed native SBrowserX Start Page directly inside Samsung's QuickAccessPageView (internet-native://newtab/)
+        // Note: check p0 liveness carefully — reload() & initializeIfNeeded()'s 2nd return overwrite p0!
+        val qaInitMethod = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/quickaccess/ui/page/QuickAccessPageView;",
+            methodName = "initializeIfNeeded",
+            parameterTypes = listOf("Z", "Z"),
+            returnType = "V",
+        )
+        val qaInitInsns = qaInitMethod.implementation!!.instructions.toList()
+        val firstRetIdx = qaInitInsns.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
+        if (firstRetIdx >= 0) {
+            // At the first return-void (right after addView + addOnGlobalLayoutListenerToCaptureBitmap), p0 is QuickAccessPageView
+            qaInitMethod.addInstruction(
+                firstRetIdx,
+                "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXNativeStartPageView;->syncOnQuickAccessView(Landroid/view/ViewGroup;)V",
+            )
+        }
+        // In onAttachedToWindow(), defer via post() so we never mutate ViewGroup children mid-attach
+        val qaAttachMethod = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/quickaccess/ui/page/QuickAccessPageView;",
+            methodName = "onAttachedToWindow",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        )
+        val qaAttachInsns = qaAttachMethod.implementation!!.instructions.toList()
+        qaAttachMethod.addInstruction(
+            qaAttachInsns.size - 1,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXNativeStartPageView;->syncOnQuickAccessViewDeferred(Landroid/view/ViewGroup;)V",
+        )
+        // Cleanly remove our overlay when QuickAccessPageView.destroy() runs
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/quickaccess/ui/page/QuickAccessPageView;",
+            methodName = "destroy",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXNativeStartPageView;->cleanupOnDestroy(Landroid/view/ViewGroup;)V",
+        )
+        // In reload(), p0 is overwritten at line 1 -> hook safely at index 0!
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/quickaccess/ui/page/QuickAccessPageView;",
+            methodName = "reload",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXNativeStartPageView;->syncOnQuickAccessView(Landroid/view/ViewGroup;)V",
+        )
+
+        // Sanitize every navigation URL in SBrowserTabBaseImpl.loadUrl & TerraceLoadUrlParams.<init>
+        // so null/"null"/"http://null/" or stale 127.0.0.1 ports can NEVER reach Chromium
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/sbrowser_tab/SBrowserTabBaseImpl;",
+            methodName = "loadUrl",
+            parameterTypes = listOf("Landroid/content/Intent;", "Ljava/lang/String;", "I", "Ljava/lang/String;", "Z", "I"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p2}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->sanitizeNavigationUrl(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object p2
+            """.trimIndent(),
+        )
+
+        // Auto-recover if a Start Page or null main-frame load ever fails (e.g. Doze socket reset or restored tab)
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/sbrowser_tab/SBrowserTabBaseImpl;",
+            methodName = "onLoadFailed",
+            parameterTypes = listOf("Z", "Z", "I", "Ljava/lang/String;"),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p0, p1, p2, p3, p4}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onTabLoadFailed(Ljava/lang/Object;ZZILjava/lang/String;)V",
+        )
+
+        // Filter local SBrowserX Start Page (http://127.0.0.1:...) entries out of History list
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/sites/history/controller/HistoryController;",
+            methodName = "onHistoryReceived",
+            parameterTypes = listOf("Ljava/util/List;"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->filterStartPageFromHistory(Ljava/util/List;)V
+            """.trimIndent(),
+        )
+
+        // Prevent regional google.com New Tab override from ignoring SBrowserX Start Page or Quick Access
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/homepage/HomePageSettings;",
+            methodName = "supportGoogleNewTab",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(),
+        )
+
         // Intercept More Menu -> "Browsing assist" click to launch Gemini 2.5 Flash AI Page Summary
         findMethodOrThrow(
             classType = APP_MENU_HANDLER_CLASS,
@@ -554,7 +755,7 @@ val sbrowserXCorePatch = bytecodePatch(
             )
         }
 
-        // Also show clean "SBrowserX Start Page" label in Main Settings -> Homepage summary
+        // Show clean "SBrowserX Start Page" label in Main Settings -> Homepage summary (or Custom URL if selected)
         val mainSettingsHpMethod = findMethodOrThrow(
             classType = "Lcom/sec/android/app/sbrowser/settings/SettingsFragment;",
             methodName = "updateHomepageSummary",
@@ -562,74 +763,81 @@ val sbrowserXCorePatch = bytecodePatch(
             returnType = "V",
         )
         val mainHpInsns = mainSettingsHpMethod.implementation!!.instructions.toList()
-        val getHpIdx = mainHpInsns.indexOfFirst { insn ->
-            insn.opcode == Opcode.INVOKE_VIRTUAL &&
-                insn.toString().contains("HomePageSettings;->getHomePage()Ljava/lang/String;")
+        val spanIdx = mainHpInsns.indexOfFirst { insn ->
+            val ref = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+            insn.opcode == Opcode.NEW_INSTANCE &&
+                ref is com.android.tools.smali.dexlib2.iface.reference.TypeReference &&
+                ref.type == "Landroid/text/SpannableString;"
         }
-        val moveResultIdx = if (getHpIdx >= 0 && getHpIdx + 1 < mainHpInsns.size &&
-            mainHpInsns[getHpIdx + 1].opcode == Opcode.MOVE_RESULT_OBJECT
-        ) {
-            getHpIdx + 1
-        } else {
-            // Fallback: find HomePageSettings;->getHomePage via ReferenceInstruction
-            mainHpInsns.indexOfFirst { insn ->
-                val ref = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
-                ref is com.android.tools.smali.dexlib2.iface.reference.MethodReference &&
-                    ref.definingClass == "Lcom/sec/android/app/sbrowser/homepage/HomePageSettings;" &&
-                    ref.name == "getHomePage"
-            }.let { idx -> if (idx >= 0) idx + 1 else -1 }
-        }
-        if (moveResultIdx >= 0 && mainHpInsns[moveResultIdx].opcode == Opcode.MOVE_RESULT_OBJECT) {
-            val reg = (mainHpInsns[moveResultIdx] as OneRegisterInstruction).registerA
+        if (spanIdx >= 0) {
+            // Insert at spanIdx + 1 (after new-instance SpannableString, which is the :cond_1 branch target!)
             mainSettingsHpMethod.addInstructions(
-                moveResultIdx + 1,
+                spanIdx + 1,
                 """
-                    invoke-static {v$reg}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->formatStartPageDisplayUrl(Ljava/lang/String;)Ljava/lang/String;
-                    move-result-object v$reg
+                    invoke-static {v0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->formatMainSettingsHomepageSummary(Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v0
                 """.trimIndent(),
             )
         }
 
-        // Keep SBrowserX Start Page toggle synced when user switches Homepage in native Settings -> Homepage
+        // Hide stock "Default" (carrier Google URL) & "Current page" options in Settings -> Homepage,
+        // leaving ONLY two clean choices: "SBrowserX Start Page" (with live blue gear -> our settings) & "Custom page"
         findMethodOrThrow(
             classType = "Lcom/sec/android/app/sbrowser/homepage/HomePageSettings;",
-            methodName = "setHomePageType",
-            parameterTypes = listOf("Ljava/lang/String;"),
-            returnType = "V",
-        ).addInstruction(
+            methodName = "getDefaultHomePage",
+            parameterTypes = emptyList(),
+            returnType = "Ljava/lang/String;",
+        ).addInstructions(
             0,
-            "invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onNativeHomepageTypeChanged(Ljava/lang/String;)V",
-        )
-        findMethodOrThrow(
-            classType = "Lcom/sec/android/app/sbrowser/homepage/HomePageSettings;",
-            methodName = "setHomePage",
-            parameterTypes = listOf("Ljava/lang/String;"),
-            returnType = "V",
-        ).addInstruction(
-            0,
-            "invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onNativeHomepageUrlChanged(Ljava/lang/String;)V",
+            """
+                const-string p0, "internet-native://newtab/"
+                return-object p0
+            """.trimIndent(),
         )
 
-        // When SBrowserX Start Page is active, tapping the gear icon next to "Custom page" opens Start Page settings
-        // instead of showing the raw http://127.0.0.1:47391/ EditText dialog.
         findMethodOrThrow(
             classType = "Lcom/sec/android/app/sbrowser/settings/homepage/HomePagePreferenceFragment;",
-            methodName = "showSetHomePageDialog",
+            methodName = "shouldHideCurrentPageOption",
             parameterTypes = emptyList(),
+            returnType = "Z",
+        ).addInstructions(
+            0,
+            """
+                const/4 v0, 0x1
+                return v0
+            """.trimIndent(),
+        )
+
+        // Tapping the blue gear icon next to "SBrowserX Start Page" opens SBrowserXStartPageSettingsActivity
+        // directly instead of Samsung's dead stock QuickAccessPreferenceFragment!
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/settings/homepage/HomePagePreferenceFragment;",
+            methodName = "showHomePageSettings",
+            parameterTypes = listOf("Landroid/os/Bundle;"),
             returnType = "V",
         ).addInstructions(
             0,
             """
-                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->tryOpenStartPageSettingsFromDialog(Ljava/lang/Object;)Z
-                move-result v0
-                if-eqz v0, :sbrowserx_stock_hp_dlg
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->openStartPageSettingsFromHomepage(Ljava/lang/Object;)V
                 return-void
-                :sbrowserx_stock_hp_dlg
-                nop
             """.trimIndent(),
         )
 
-        // Keep HomePagePreferenceFragment summaries clean (never leak 127.0.0.1 on unselected Custom Page)
+        // Intercept CheckBoxPreferenceRadio.setPreferenceSummary(String)V so stock "Web shortcuts" never overwrites our summary
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/settings/CheckBoxPreferenceRadio;",
+            methodName = "setPreferenceSummary",
+            parameterTypes = listOf("Ljava/lang/String;"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->filterHomepageRadioSummary(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+                move-result-object p1
+            """.trimIndent(),
+        )
+
+        // Keep HomePagePreferenceFragment radio titles/summaries synced ("SBrowserX Start Page" + clean Custom Page)
         val hpUpdateGuiMethod = findMethodOrThrow(
             classType = "Lcom/sec/android/app/sbrowser/settings/homepage/HomePagePreferenceFragment;",
             methodName = "updateSummaryAndGui",
@@ -644,41 +852,6 @@ val sbrowserXCorePatch = bytecodePatch(
                 retIdx,
                 "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onHomepageFragmentUpdated(Ljava/lang/Object;)V",
             )
-        }
-
-        // Redirect PreferenceGroup.getPreference(I) in HomePagePreferenceFragment (getHomepageSummary & updateSummaryAndGui)
-        // to skip our native top card & category divider, keeping Samsung's 0..2 radio buttons 100% native and intact!
-        listOf(hpSummaryMethod, hpUpdateGuiMethod).forEach { targetMethod ->
-            val insns = targetMethod.implementation!!.instructions.toList()
-            val matchIndices = insns.mapIndexedNotNull { idx, insn ->
-                val ref = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
-                if (insn.opcode == Opcode.INVOKE_VIRTUAL &&
-                    ref is com.android.tools.smali.dexlib2.iface.reference.MethodReference &&
-                    ref.definingClass == "Landroidx/preference/PreferenceGroup;" &&
-                    ref.name == "getPreference"
-                ) {
-                    idx
-                } else {
-                    null
-                }
-            }.reversed()
-            for (callIdx in matchIndices) {
-                val inv = insns[callIdx] as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-                val regObj = inv.registerC
-                val regIdx = inv.registerD
-                val nextInsn = insns.getOrNull(callIdx + 1)
-                if (nextInsn != null && nextInsn.opcode == Opcode.MOVE_RESULT_OBJECT) {
-                    val regDst = (nextInsn as OneRegisterInstruction).registerA
-                    targetMethod.addInstruction(
-                        callIdx + 2,
-                        "check-cast v$regDst, Landroidx/preference/Preference;",
-                    )
-                    targetMethod.replaceInstruction(
-                        callIdx,
-                        "invoke-static {v$regObj, v$regIdx}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->getHomepageRadioPreference(Ljava/lang/Object;I)Ljava/lang/Object;",
-                    )
-                }
-            }
         }
 
         // Route "Add page to -> Quick access" to SBrowserX Start Page when it is the active start page,

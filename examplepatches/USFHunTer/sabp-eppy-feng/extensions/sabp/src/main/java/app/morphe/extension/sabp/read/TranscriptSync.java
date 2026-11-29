@@ -61,8 +61,11 @@ final class TranscriptSync {
         List<Cand> cands = new ArrayList<>();
         ArrayList<String> heard = new ArrayList<>();
         Cand prev = null;
+        boolean allTranscribed = !parts.isEmpty();
+        double lastHeard = 0;
         for (Part f : parts) {
             FileTranscript ft = f.transcript;
+            if (ft == null || ft.durationMs <= 0 || ft.firstGap(0) >= 0) allTranscribed = false;
             if (ft == null) continue;
             List<FileTranscript.Word> words = ft.words();
             ArrayList<String> chunk = new ArrayList<>();
@@ -75,6 +78,7 @@ final class TranscriptSync {
                     chunk.add(n);
                     heard.add(n);
                     c1 = w.t1;
+                    lastHeard = f.start + w.t1 / 1000.0;
                 }
                 if (chunk.size() < CHUNK && w != null) continue;
                 if (chunk.size() >= 6) {
@@ -112,7 +116,7 @@ final class TranscriptSync {
             }
         }
         List<Cand> best = chain(cands);
-        skipped.addAll(skipped(text.words, best, heard));
+        skipped.addAll(skipped(text.words, allTranscribed ? withEnd(best, text.wordCount(), heard.size(), lastHeard) : best, heard));
         ArrayList<Alignment.Anchor> out = new ArrayList<>();
         for (Cand c : best) {
             out.add(new Alignment.Anchor(c.t0, c.w0, Alignment.SRC_TRANSCRIPT, c.conf));
@@ -152,6 +156,23 @@ final class TranscriptSync {
             }
             if (z - a + 1 >= MIN_SKIP && !mostlyHeard(text, a, z, heard, i, j)) out.add(new int[]{a, z});
         }
+        return out;
+    }
+
+    /**
+     * The chain plus a link at the end of the book and of the heard words, so that text after the last
+     * match that the rest of the audio doesn't account for counts as skipped too (a book whose audio
+     * stops before its text does). Only for a book whose audio is all transcribed: otherwise that text
+     * may just not be transcribed yet.
+     */
+    static List<Cand> withEnd(List<Cand> chain, int textWords, int heardWords, double lastHeard) {
+        if (chain.isEmpty()) return chain;
+        Cand end = new Cand();
+        end.t0 = end.t1 = Math.max(chain.get(chain.size() - 1).t1, lastHeard);
+        end.w0 = end.w1 = textWords;
+        end.i0 = end.i1 = heardWords;
+        ArrayList<Cand> out = new ArrayList<>(chain);
+        out.add(end);
         return out;
     }
 

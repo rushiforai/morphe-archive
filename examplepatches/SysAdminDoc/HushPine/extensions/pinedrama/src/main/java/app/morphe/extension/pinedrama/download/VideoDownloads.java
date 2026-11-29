@@ -640,7 +640,8 @@ public final class VideoDownloads {
     /**
      * Where the original sound is when this rendition's own sound can't be trusted: PineDrama's
      * download file, if the rendition is a different file from it. Empty when it's the same file,
-     * when either has no file id to compare, and for DASH, whose pictures carry no sound at all.
+     * when either has no file id to compare, and for DASH, whose save takes the audio stream
+     * listed beside the picture.
      *
      * <p>In a non-English app language the taller renditions of many dramas are a copy made for
      * that language, with the dub mixed in and subtitles drawn into the picture, and nothing on
@@ -650,17 +651,17 @@ public final class VideoDownloads {
      * passed over because Remove watermark fills a missing one from the play address.
      */
     static List<String> originalSoundUrls(Object video, Object gear) {
-        if (gear == null) return Collections.emptyList();
+        if (gear == null || Boolean.TRUE.equals(Reflect.invoke(video, "hasDashBitrate"))) return Collections.emptyList();
         Object original = originalAddress(video, Reflect.property(gear, "getPlayAddr", "playAddr"));
         return original == null ? Collections.emptyList() : List.copyOf(urls(original));
     }
 
     /**
      * PineDrama's download file when {@code played} is an address of a different file, or null.
-     * Playback reads it too: Force original dub plays this file in place of the copy (#8).
+     * Playback reads it too: Force original dub plays this file's sound with the copy (#8), split
+     * tracks included.
      */
     public static Object originalAddress(Object video, Object played) {
-        if (Boolean.TRUE.equals(Reflect.invoke(video, "hasDashBitrate"))) return null;
         String own = Reflect.string(played, "getUri", "uri");
         if (own == null) return null;
         for (String field : new String[]{"downloadNoWatermarkAddr", "downloadAddr"}) {

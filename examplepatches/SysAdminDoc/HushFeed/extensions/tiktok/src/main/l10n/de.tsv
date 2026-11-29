@@ -1049,6 +1049,9 @@ Search by name or gate key	Nach Name oder Gate-Schlüssel suchen
 Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.	Sekunden. Null behält jede Länge. Würde alles wegfallen, was der Feed gerade geschickt hat, bleibt das Video, das deinem Limit am nächsten kommt, damit der Feed nicht leer ist.
 Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.	Sekunden. Null behält jede Länge. Fotobeiträge und Videos ohne bekannte Länge bleiben. Würde alles wegfallen, was der Feed gerade geschickt hat, bleibt das Video, das deinem Limit am nächsten kommt.
 Seek by	Sprungweite
+Seek back / forward	Zurück / vorwärts springen
+Double tap seeks by	Sprungweite beim Doppeltippen
+How far a double tap on the left or right third moves the video. A double tap in the middle still likes it.	Wie weit ein Doppeltippen im linken oder rechten Drittel das Video bewegt. In der Mitte gibt Doppeltippen weiter ein Like.
 Seek from the edges	Von den Rändern springen
 Seen	Gesehen
 Seen this session	In dieser Sitzung gesehen
@@ -1327,6 +1330,7 @@ Translate comments as they load, using TikTok's own translator.	Kommentare beim 
 Transparent	Transparent
 Try a different word or clear the search.	Versuche ein anderes Wort oder lösche die Suche.
 Try again, or go back to TikTok.	Versuche es erneut oder kehre zu TikTok zurück.
+Turn off %1$s first.	Zuerst %1$s ausschalten.
 Turn on %1$s first.	Zuerst %1$s einschalten.
 Put %1$s in %2$s first.	Trag zuerst %1$s in %2$s ein.
 Turn on overrides	Überschreibungen einschalten
@@ -2313,6 +2317,8 @@ This LIVE's stream can't be saved	Der Stream dieses LIVE lässt sich nicht speic
 There isn't enough room on the phone to record	Auf dem Telefon ist nicht genug Platz für die Aufnahme
 Nothing was recorded	Es wurde nichts aufgenommen
 The recording couldn't be saved. Try again.	Aufnahme nicht gespeichert. Versuch es erneut.
+An earlier recording is waiting. Retry or delete it.	Frühere Aufnahme wartet. Wiederholen oder löschen.
+The recording couldn't start. Try again.	Aufnahme konnte nicht starten. Versuch es erneut.
 Can't retry those photos. Save the post again.	Fotos nicht erneut möglich. Speichere den Beitrag neu.
 Show the time zone	Zeitzone anzeigen
 Puts your time zone after the time to the second, like EDT.	Setzt deine Zeitzone hinter die sekundengenaue Uhrzeit, etwa MESZ.
@@ -2749,6 +2755,10 @@ Done. %1$d removed.	Fertig. %1$d entfernt.
 Stopped. %1$d removed.	Gestoppt. %1$d entfernt.
 TikTok refused. %1$d removed.	TikTok hat abgelehnt. %1$d entfernt.
 Network error. %1$d removed.	Netzwerkfehler. %1$d entfernt.
+Done. %1$d removed, %2$d skipped.	Fertig. %1$d entfernt, %2$d ausgelassen.
+Stopped. %1$d removed, %2$d skipped.	Gestoppt. %1$d entfernt, %2$d ausgelassen.
+TikTok refused. %1$d removed, %2$d skipped.	TikTok lehnte ab. %1$d entfernt, %2$d ausgelassen.
+Network error. %1$d removed, %2$d skipped.	Netzwerkfehler. %1$d entfernt, %2$d ausgelassen.
 Not available on this TikTok version	In dieser TikTok-Version nicht verfügbar
 Sign in to TikTok first	Melde dich zuerst bei TikTok an
 A removal is already running	Es läuft bereits eine Entfernung
@@ -3217,6 +3227,8 @@ Makes TikTok's whole interface smaller, text and buttons alike, so more fits on 
 Show how long a LIVE has been on	Zeigen, wie lange ein LIVE schon läuft
 Adds a small line to LIVE rooms with how long the host has been live, counted from when the room started. With the room ID on too, it goes under that. Tap the line to shrink it to a dot.	Zeigt in LIVE-Räumen eine kleine Zeile, wie lange der Host schon live ist, gezählt ab dem Start des Raums. Ist die Raum-ID auch an, steht sie darunter. Tippe auf die Zeile, um sie zu einem Punkt zu verkleinern.
 LIVE for %1$s	LIVE seit %1$s
+%1$s watching	%1$s schauen zu
+Open %1$s's profile	Profil von %1$s öffnen
 Show exact LIVE battle scores	Genaue LIVE-Battle-Punkte anzeigen
 In a LIVE battle, TikTok caps the big scores viewers see while the host sees the whole number. This shows the whole score in the battle bar and the co-host windows.	In einem LIVE-Battle deckelt TikTok große Punktzahlen für Zuschauer, während der Host die ganze Zahl sieht. Damit siehst du die ganze Punktzahl in der Battle-Leiste und in den Co-Host-Fenstern.
 Start LIVEs at	LIVEs starten mit
@@ -3305,6 +3317,32 @@ Profile picture (medium)	Profilbild (mittel)
 Profile picture (large)	Profilbild (groß)
 # context: Account facts line: web link to the cover picture TikTok keeps for the profile (cover_url)
 Profile cover	Profil-Titelbild
+# context: Switch in Hushfeed settings > App, under Account facts on profiles: draws each Account facts line as a rounded bar (#549)
+Account facts in rounded bars	Kontofakten in runden Balken
+# context: Summary of Account facts in rounded bars; the line's name is small text above its value inside one bar (#549)
+Each line on the Account facts sheet sits in a rounded bar of its own, its name small over its value, so long values are easier to read. Tap a bar to copy its value.	Jede Zeile im Fenster „Kontofakten“ steht in einem eigenen runden Balken, ihr Name klein über dem Wert, damit sich lange Werte leichter lesen lassen. Tippe auf einen Balken, um seinen Wert zu kopieren.
+# context: Checklist row in Hushfeed settings > App, under Account facts on profiles: one box per Account facts line to leave off (#549)
+Hide lines in Account facts	Zeilen in Kontofakten ausblenden
+# context: First summary line of Hide lines in Account facts; the second line is Nothing hidden. or Hidden: (#549)
+Pick what to leave off the Account facts sheet. The rest stays on it.	Wähle, was im Fenster „Kontofakten“ fehlen soll. Der Rest bleibt drin.
+# context: Box in Hide lines in Account facts covering the three profile picture link lines (small, medium, large) (#549)
+Profile picture links	Profilbild-Links
+# context: Message on the Account facts sheet when the reader hid every line (#549)
+Every line is hidden. Clear some boxes under Hide lines in Account facts in Hushfeed settings.	Alle Zeilen sind ausgeblendet. Entferne in den Hushfeed-Einstellungen unter „Zeilen in Kontofakten ausblenden“ ein paar Häkchen.
+# context: Switch in Hushfeed settings > App, under Copy bio and IDs: the share sheet's copy buttons open a small sheet first (#549)
+Show the value before copying	Wert vor dem Kopieren zeigen
+# context: Summary of Show the value before copying; the four names are the share sheet buttons' own labels and Copy is the sheet's button (#549)
+The Copy name, Copy username, Copy user ID and Copy video ID buttons on a share sheet open a small sheet with the value and a Copy button instead of copying right away. Account facts opens at the bottom with a Copy button on every line.	Die Schaltflächen „Namen kopieren“, „Nutzernamen kopieren“, „Nutzer-ID kopieren“ und „Video-ID kopieren“ im Teilen-Menü öffnen ein kleines Fenster mit dem Wert und einer Schaltfläche „Kopieren“, statt sofort zu kopieren. Kontofakten öffnen sich unten auf dem Bildschirm, mit „Kopieren“ in jeder Zeile.
+# context: Title of the small sheet Copy name opens when Show the value before copying is on; the account's display name (nickname) (#549)
+Display name	Anzeigename
+# context: Title of the small sheet Copy username opens when Show the value before copying is on (#549)
+Username	Nutzername
+# context: Title of the small sheet Copy user ID opens when Show the value before copying is on (#549)
+User ID	Nutzer-ID
+# context: Title of the small sheet Copy video ID opens when Show the value before copying is on (#549)
+Video ID	Video-ID
+# context: Button on the Account facts sheet when Show the value before copying is on; copies every line at once (#549)
+Copy all	Alles kopieren
 # context: Toast after tapping one value in the Account facts sheet, which copies just that value
 Copied to the clipboard	In die Zwischenablage kopiert
 # context: Summary of Account facts on profiles; the sheet lists what TikTok sent, and a tap on one value copies only that value
@@ -3356,3 +3394,107 @@ Show notices at the top	Hinweise oben anzeigen
 Put Hushfeed's notices, like a finished save or a block's Undo, just under the status bar instead of above the tab bar. Swipe a notice left or right to close it.	Zeigt Hushfeeds Hinweise, etwa ein fertiges Speichern oder „Rückgängig“ nach einer Blockierung, direkt unter der Statusleiste statt über der Tab-Leiste. Wische einen Hinweis nach links oder rechts, um ihn zu schließen.
 Blur behind notices	Hinter Hinweisen unscharf machen
 Blur the video behind Hushfeed's notices so they look like frosted glass. Needs Android 12 and up. Away from a video they keep the plain dark look.	Macht das Video hinter Hushfeeds Hinweisen unscharf, sodass sie wie Milchglas aussehen. Braucht Android 12 oder neuer. Ohne Video dahinter behalten sie den schlichten dunklen Look.
+# context: Settings toggle title: draws TikTok's comment, share and long-press sheets, the profile's side menu and Hushfeed's dialogs as see-through frosted glass
+Glass sheets and menus	Glas-Panels und -Menüs
+# context: Settings toggle summary for Glass sheets and menus; Glass opacity and Pill corners are the names of two rows just above it, LIVE stays as written
+Draws the comment sheet, the share sheet, a video's long-press menu, the profile's side menu and Hushfeed's own windows as glass in their own color, with a thin bright edge. On Android 12 and up what's behind them is blurred. Glass opacity and Pill corners set how solid and how round they are. A LIVE room's own panels stay as they are.	Zeigt den Kommentarbereich, das Teilen-Menü, das Menü beim langen Drücken auf ein Video, das Seitenmenü des Profils und Hushfeeds eigene Fenster als Glas in ihrer eigenen Farbe, mit einem feinen hellen Rand. Ab Android 12 wird verschwommen, was dahinter liegt. Glasdeckkraft und Pillenecken legen fest, wie deckend und wie rund sie sind. Die eigenen Panels eines LIVE-Raums bleiben, wie sie sind.
+# context: Settings toggle title under Show follow status: edit counts and pictures of someone else's profile, shown only on this phone
+Local edits on other profiles	Lokale Änderungen an fremden Profilen
+# context: Settings toggle summary for Local edits on other profiles; Edit on this phone and Use TikTok's are button labels and must match their own rows
+Adds an Edit on this phone button under the @username on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. A cover shows only where TikTok shows a picture background. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.	Fügt unter dem @Nutzernamen im Profil einer anderen Person die Schaltfläche „Auf diesem Handy bearbeiten“ hinzu. Lege die Zahl der Follower, der Gefolgten und der Likes fest und wähle ein Profilbild und ein Titelbild für das Konto aus. Ein Titelbild erscheint nur dort, wo TikTok einen Bildhintergrund zeigt. Alles bleibt auf diesem Handy, nichts wird an TikTok gesendet, und „Werte von TikTok“ im Editor setzt ein Profil zurück.
+# context: Small button under the @username on someone else's profile; opens an editor whose changes show only on this phone
+Edit on this phone	Auf diesem Handy bearbeiten
+# context: Explanation at the top of the editor for someone else's profile counts and pictures
+Leave a field empty to show TikTok's count. Only this phone shows these, and nothing is sent to TikTok.	Lass ein Feld leer, um die Zahl von TikTok zu zeigen. Nur dieses Handy zeigt diese Werte, und nichts wird an TikTok gesendet.
+# context: Button in the editor for someone else's profile: choose a photo to show as their avatar on this phone
+Pick a profile picture	Profilbild auswählen
+# context: Button in the editor for someone else's profile: choose a photo to show as their profile cover (background) on this phone
+Pick a cover	Titelbild auswählen
+# context: Dialog button in the editor for someone else's profile: drop this phone's counts and pictures for it and show TikTok's own again
+Use TikTok's	Werte von TikTok
+# context: Toast and editor status line after a picked picture is kept for someone else's profile
+Picture saved on this phone	Bild auf diesem Handy gespeichert
+# context: Toast when a picked picture for someone else's profile couldn't be read or kept, after the editor was closed
+Couldn't use that picture. Pick another.	Bild nicht verwendbar. Wähle ein anderes.
+# context: Toast after saving counts for someone else's profile; they show once the profile is opened again
+Saved. Open the profile again.	Gespeichert. Öffne das Profil erneut.
+# context: Toast after Use TikTok's: someone else's profile shows TikTok's own counts once it's opened again
+Reset to TikTok's. Open the profile again.	Werte von TikTok zurück. Öffne das Profil erneut.
+# context: Settings row title on Hushfeed's main page, under Settings theme: moving colors on a few texts
+Animated text	Animierter Text
+# context: Animated text choice: TikTok's cyan and red drifting slowly along the text
+Gradient	Verlauf
+# context: Animated text choice: rainbow hues running along the text
+Rainbow	Regenbogen
+# context: Note under Animated text when the build has Show follow status; keep @username as written
+Moves colors along the row titles in these settings and along your name and @username at the top of your profile. When the phone's animations are off, the colors hold still.	Lässt Farben über die Zeilentitel dieser Einstellungen und über deinen Namen und @username oben in deinem Profil laufen. Sind die Animationen des Telefons aus, bleiben die Farben stehen.
+# context: Note under Animated text when the build has no Show follow status
+Moves colors along the row titles in these settings. When the phone's animations are off, the colors hold still.	Lässt Farben über die Zeilentitel dieser Einstellungen laufen. Sind die Animationen des Telefons aus, bleiben die Farben stehen.
+# context: Downloads row title; Save whole profile is the share sheet button it adds
+Save whole profile in the share sheet	„Ganzes Profil speichern“ im Teilen-Menü
+# context: Summary of the row above; Download is the phone's folder name and stays as written
+Adds Save whole profile when you share someone's profile. It scrolls their grid at a person's pace to load posts, then saves the profile picture, the cover, a details file and the posts in one folder named for the account, in Download. Anything that opens over the profile, like a CAPTCHA, stops it.	Fügt „Ganzes Profil speichern“ hinzu, wenn du das Profil einer Person teilst. Es scrollt das Raster im Tempo eines Menschen, um Beiträge zu laden, und speichert dann Profilbild, Titelbild, eine Datei mit Details und die Beiträge in einem Ordner mit dem Namen des Kontos, in Download. Alles, was sich über dem Profil öffnet, etwa ein CAPTCHA, stoppt es.
+# context: Downloads row title: how many posts Save whole profile takes
+Posts in a whole profile save	Beiträge beim Speichern des ganzen Profils
+# context: Summary of the row above; %1$s is the most it takes
+How many posts to save, counted from the top of the profile grid, up to %1$s. With 0 it saves only the picture, the cover and the details file.	Wie viele Beiträge gespeichert werden, von oben im Profilraster gezählt, bis zu %1$s. Bei 0 werden nur Bild, Titelbild und die Datei mit Details gespeichert.
+# context: One form of the count under Posts in a whole profile save
+%1$s post	%1$s Beitrag
+# context: Other form of the count under Posts in a whole profile save
+%1$s posts	%1$s Beiträge
+# context: Downloads row title: the quality Save whole profile saves videos at
+Whole profile video quality	Videoqualität beim ganzen Profil
+# context: Choice under Whole profile video quality; Video download quality is that row's title
+Same as Video download quality	Wie Qualität für Video-Downloads
+# context: Button in a profile's share sheet
+Save whole profile	Ganzes Profil speichern
+# context: Toast while Save whole profile scrolls the grid
+Loading the profile's posts	Beiträge des Profils werden geladen
+# context: Toast when the share sheet stayed open over the profile
+Close the share sheet and try again	Schließ das Teilen-Menü und versuch es erneut
+# context: Toast when Save whole profile is tapped during another one
+A profile is already being saved	Ein Profil wird schon gespeichert
+# context: Toast when a CAPTCHA, dialog or sheet opened while the posts loaded; nothing was saved
+Stopped. Something opened over the profile.	Gestoppt. Etwas hat sich über dem Profil geöffnet.
+# context: Toast when the profile was left while its posts loaded
+Stopped because you left the profile	Gestoppt, weil du das Profil verlassen hast
+# context: Toast when Save whole profile failed before any file
+The profile couldn't be saved. Try again.	Profil nicht gespeichert. Versuch es erneut.
+# context: Banner after Save whole profile; %1$s is the folder
+Saved the profile to %1$s	Profil in %1$s gespeichert
+# context: Second line of the banner when the grid stopped short of the posts asked for
+TikTok stopped loading more posts	TikTok hat keine weiteren Beiträge geladen
+# context: Second line of the banner when the profile's grid had no posts, a private one for example
+TikTok showed no posts to save	TikTok hat keine Beiträge zum Speichern gezeigt
+# context: Kind of save named in the notice about saves TikTok closed during
+Whole profile	Ganzes Profil
+# context: Downloads row title; Followers and Following are TikTok's two list pages
+Export button on Followers and Following	Export-Schaltfläche bei „Follower“ und „Gefolgt“
+# context: Summary of the row above; Download/Hushfeed is the phone's folder and stays as written
+Adds an Export button to anyone's Followers and Following lists. It scrolls the list at a person's pace to load more accounts, then saves each one's username, name, user ID and follow status in Download/Hushfeed. A private list stays private, and anything that opens over the list, like a CAPTCHA, stops it.	Fügt den Listen „Follower“ und „Gefolgt“ jeder Person eine Export-Schaltfläche hinzu. Sie scrollt die Liste im Tempo eines Menschen, um mehr Konten zu laden, und speichert dann Nutzername, Name, Nutzer-ID und Folgestatus jedes Kontos in Download/Hushfeed. Eine private Liste bleibt privat, und alles, was sich über der Liste öffnet, etwa ein CAPTCHA, stoppt sie.
+# context: Downloads row title: how many accounts the Followers or Following export takes
+Accounts in a list export	Konten beim Listenexport
+# context: Summary of the row above; %1$s is the most it takes
+How many accounts to save, counted from the top of the list, up to %1$s. With 0 it saves only the accounts already loaded.	Wie viele Konten gespeichert werden, von oben in der Liste gezählt, bis zu %1$s. Bei 0 werden nur die schon geladenen Konten gespeichert.
+# context: One form of the count under Accounts in a list export
+%1$s account	%1$s Konto
+# context: Other form of the count under Accounts in a list export
+%1$s accounts	%1$s Konten
+# context: Downloads row title: CSV or JSON for the Followers and Following export
+List export file type	Dateityp beim Listenexport
+# context: Choice under List export file type; a file format name
+CSV	CSV
+# context: Choice under List export file type; a file format name
+JSON	JSON
+# context: Toast when Export was tapped on an empty or private list; nothing was saved
+No accounts are showing in this list	In dieser Liste werden keine Konten angezeigt
+# context: Toast while the export scrolls the Followers or Following list
+Loading more of the list	Mehr von der Liste wird geladen
+# context: Toast when a CAPTCHA, dialog or sheet opened while the list loaded; what loaded is still saved
+Stopped. Something opened over the list.	Gestoppt. Etwas hat sich über der Liste geöffnet.
+# context: Toast when the list was left while it loaded; what loaded is still saved
+Stopped because you left the list	Gestoppt, weil du die Liste verlassen hast
+# context: Toast when TikTok raised its anti-crawler check while the list loaded; what loaded is still saved
+Stopped. TikTok asked for a check.	Gestoppt. TikTok wollte eine Prüfung.
+# context: Toast when the list's error page came up while it loaded; what loaded is still saved
+Stopped. TikTok showed an error.	Gestoppt. TikTok hat einen Fehler gezeigt.

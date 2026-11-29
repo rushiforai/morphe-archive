@@ -20,16 +20,25 @@ doubles (no Android SDK, APK or device) and cover:
 - ChatFilter keeps its keyword lists until a Lurk setting changes (Settings.changes()), reads them
   every time from preferences that take no listeners, and survives a vibrator that refuses;
 - Logger.d follows Debug logging while i, w and blocked always write;
-- Pause Lurk: every switch off from the next start except the ones marked to keep, nothing stored
-  changes, unpausing needs a restart, Reset to defaults unpauses;
+- Pause Lurk: every switch off from the next start except the ones marked to keep, every choice and
+  text reading as 0 or "" for patched code (App icon excepted) while the screen still sees the stored
+  values, nothing stored changes, unpausing needs a restart, Reset to defaults unpauses;
 - the crash guard: three crashes in a row within a minute of starting pause Lurk, a later crash
-  doesn't count, a minute of running ends the streak, every crash is passed on;
+  doesn't count, a minute of running ends the streak, every crash is passed on; the next start says
+  once, on its first screen, that Lurk paused itself, and a pause the user chose says nothing;
+- the sleep timer follows the screen: a time chosen while something plays counts from the change, Off
+  cancels the pending pause, a reset cancels it too;
+- Reset to defaults on Android 10 and older, where clearing the preferences tells listeners nothing:
+  the keyword lists, the launcher entry and the change counter still follow;
+- a start before the device's first unlock, when Android refuses the preferences: nothing throws, the
+  defaults apply, nothing read then is kept, and the launcher entry is left alone;
 - the restart bar: offered while a restart-flagged setting or the pause differs from the start;
 - Export and Import settings: every setting written with its type, re-importing changes nothing,
   export-change-import restores every value, bad values and unknown keys are listed, not applied;
 - the bug report URL: the form's fields, every switch under On or Off, list contents never sent;
 - the launcher shortcut: on Android 11+ pushed back over the app's own conversation shortcuts on every start;
-  before that added once and refreshed when its label or the versions changed;
+  before that added once and refreshed when its label or the versions changed; not published, and an
+  earlier one removed, where the installed manifest has no settings activity (a root mount install);
 - Lurk icon's App icon choice: registered in each app, the chosen launcher alias enabled before the other is
   disabled (on the screen, after a reset, at a start that finds both or neither enabled), nothing disabled when
   enabling fails, the settings shortcut published again, nothing touched on a mount install (no aliases, logged
@@ -145,12 +154,19 @@ ANDROID = {
     # Dynamic shortcuts in rank order; pushDynamicShortcut puts one first (replacing its ID) as Android 11+ does.
     'android/content/pm/ShortcutManager.java': '''package android.content.pm; public class ShortcutManager {
         public final java.util.List<ShortcutInfo> dynamic=new java.util.ArrayList<>();
-        public int added,updated,pushed;
+        public int added,updated,pushed,removed;
+        public void removeDynamicShortcuts(java.util.List<String> ids){removed++;dynamic.removeIf(o->ids.contains(o.id));}
         public java.util.List<ShortcutInfo> getDynamicShortcuts(){return new java.util.ArrayList<>(dynamic);}
         public boolean addDynamicShortcuts(java.util.List<ShortcutInfo> s){added++;dynamic.addAll(s);return true;}
         public boolean updateShortcuts(java.util.List<ShortcutInfo> s){updated++;
           for(ShortcutInfo n:s)for(int i=0;i<dynamic.size();i++)if(dynamic.get(i).id.equals(n.id))dynamic.set(i,n);return true;}
         public void pushDynamicShortcut(ShortcutInfo s){pushed++;dynamic.removeIf(o->o.id.equals(s.id));dynamic.add(0,s);} }''',
+    'android/widget/Toast.java': '''package android.widget; public class Toast {
+        public static final int LENGTH_SHORT=0,LENGTH_LONG=1;
+        public static final java.util.List<String> shown=new java.util.ArrayList<>();
+        final String text; Toast(String text){this.text=text;}
+        public static Toast makeText(android.content.Context c,CharSequence s,int length){return new Toast(String.valueOf(s));}
+        public void show(){shown.add(text);} }''',
     'android/os/Process.java': '''package android.os; public class Process {
         public static long start=100_000; public static int killed;
         public static long getStartElapsedRealtime(){return start;} public static int myPid(){return 1;}
@@ -201,6 +217,8 @@ ANDROID = {
               String.valueOf(e.restart),String.valueOf(e.keepWhenPaused)});
             return out.toArray(new String[0][]);}
           public static String getString(String key){return Settings.getString(key);}
+          public static String storedString(String key){return Settings.storedString(Settings.registry().get(key));}
+          public static java.util.List<String[]> problems(){return Settings.problems();}
           public static void putBoolean(String key,boolean value){Settings.putBoolean(key,value);}
           public static void putString(String key,String value){Settings.putString(key,value);}
           public static java.util.Map<String,String> values(){return Settings.values();}
@@ -273,9 +291,12 @@ public class SettingsProbe {
         public Editor clear(){clear[0]=true;return this;}
         public boolean commit(){
           Set<String> changed=new HashSet<>();
-          if(clear[0]){changed.addAll(values.keySet());values.clear();}
+          // Android tells listeners of a clear with one null key, and only from Android 11 on; before that, nothing.
+          boolean cleared=clear[0]&&android.os.Build.VERSION.SDK_INT>=30;
+          if(clear[0])values.clear();
           for(String k:removed){if(values.remove(k)!=null)changed.add(k);}
           for(Map.Entry<String,Object> e:pending.entrySet()){values.put(e.getKey(),e.getValue());changed.add(e.getKey());}
+          if(cleared)for(OnSharedPreferenceChangeListener l:new ArrayList<>(listeners))l.onSharedPreferenceChanged(Preferences.this,null);
           for(String k:changed)for(OnSharedPreferenceChangeListener l:new ArrayList<>(listeners))l.onSharedPreferenceChanged(Preferences.this,k);
           return true;}
         public void apply(){commit();}
@@ -310,6 +331,10 @@ public class SettingsProbe {
       case "shortcut":shortcut();break;
       case "open":open();break;
       case "appicon":Access.context(new Context());appIcon(read(a[1]));break;
+      case "sleeptimer":Access.context(new Context());sleepTimer();break;
+      case "reset":Access.context(new Context());legacyReset();break;
+      case "locked":locked();break;
+      case "autopause":Access.context(new Context());autoPause(a[1]);break;
       default:throw new AssertionError(args[0]);
     }
     System.out.println("PASS settings "+a[0]+(a.length>1?" "+Paths.get(a[1]).getFileName():"")+": "+checks+" checks");
@@ -508,6 +533,7 @@ public class SettingsProbe {
     Map<String,Boolean> stored=new HashMap<>();
     for(String[] e:Access.entries(r))if(e[1].equals("switch")){boolean v=!Boolean.parseBoolean(e[2]);p.values.put(e[0],v);stored.put(e[0],v);}
     for(String[] e:Access.entries(r))if(e[1].equals("choice")&&!e[3].isEmpty())p.values.put(e[0],e[3]);
+    for(String[] e:Access.entries(r))if(e[1].equals("text"))p.values.put(e[0],"a, b");
     state().values.put("paused",true);
     check(Access.pausedNow()&&Access.pauseRequested()&&!Access.autoPaused(),"paused state not read");
     for(String[] e:Access.entries(r)){
@@ -515,8 +541,17 @@ public class SettingsProbe {
         boolean keep=kept.contains(e[0]+",");
         check(Settings.isEnabled(e[0])==(keep&&stored.get(e[0])),e[0]+": paused reading "+Settings.isEnabled(e[0])+" keep="+keep);
         check(Access.stored(e[0])==stored.get(e[0]),e[0]+": pausing changed the stored value");
-      }else if(e[1].equals("choice")&&!e[3].isEmpty()){
-        check(Access.getString(e[0]).equals(e[3]),e[0]+": a choice changed while paused");
+      }else if(e[0].equals("app_icon")){
+        // The launcher entry isn't something the app does differently: pausing must not change the icon.
+        check(Access.getString(e[0]).equals(e[3])&&Settings.getInt(e[0])==Integer.parseInt(e[3]),"App icon changed while paused");
+      }else{
+        // Patched code reads a paused choice or text as if its patch weren't there, the app's own behavior...
+        check(Access.getString(e[0]).isEmpty()&&Settings.getInt(e[0])==0&&Settings.getText(e[0]).isEmpty(),
+          e[0]+": paused, but patched code still reads "+Access.getString(e[0]));
+        // ...while the screen, exports and the restart bar still see what is stored.
+        String own=e[1].equals("text")?"a, b":e[3].isEmpty()?e[2]:e[3];
+        check(Access.storedString(e[0]).equals(own)&&Access.values().get(e[0]).equals(own),e[0]+": pausing changed the stored value");
+        check(Settings.isRegistered(e[0]),e[0]+": paused settings stay registered");
       }
     }
     // Unpausing applies from the next start: this process stays paused and needs a restart.
@@ -737,7 +772,158 @@ public class SettingsProbe {
     Access.publishShortcut();
     check(manager.added==1&&manager.updated==2,"refreshed again without a change");
     check(manager.pushed==0,"pushed before Android 11");
+    // A root mount install keeps the original manifest, without the settings activity: a shortcut would open
+    // nothing, so none is published and one an earlier version published is removed. Both Android paths.
+    android.content.pm.PackageManager.declared=false;
+    int lines=android.util.Log.lines.size();
+    Access.publishShortcut();Access.publishShortcut();
+    check(manager.removed==1&&manager.dynamic.isEmpty()&&manager.added==1&&manager.updated==2,"before Android 11: the dead shortcut stayed: "+manager.dynamic.size());
     android.os.Build.VERSION.SDK_INT=36;
+    Context.services=type->type==android.content.pm.ShortcutManager.class?pushing:null;
+    Access.publishShortcut();
+    check(pushing.pushed==7&&pushing.removed==1&&pushing.dynamic.stream().noneMatch(s->s.getId().equals("lurk_settings")),"Android 11+: the dead shortcut stayed or was pushed again");
+    check(pushing.dynamic.size()==5,"the app's own shortcuts were removed too");
+    check(android.util.Log.lines.subList(lines,android.util.Log.lines.size()).stream().filter(l->l.startsWith("I/lurk: settings: the installed app doesn't declare the settings activity")).count()==1,"said once");
+    android.content.pm.PackageManager.declared=true;
+    Access.publishShortcut();
+    check(pushing.pushed==8&&pushing.dynamic.get(0).getId().equals("lurk_settings"),"published again once the activity exists");
+  }
+
+  static String choice(String key,String def,String... values){
+    StringBuilder choices=new StringBuilder();
+    for(String v:values)choices.append(choices.length()==0?"":",").append("[\"").append(v).append("\",\"").append(v).append("\"]");
+    return entry(key,"choice",def,null).replace("\"restart\":false","\"restart\":false,\"choices\":["+choices+"]");
+  }
+
+  /** The sleep timer follows changes made on the settings screen, which only reach it through Settings. */
+  static void sleepTimer()throws Exception{
+    install(registry(choice("sleep_timer","0","0","15","30","60","120")));
+    Settings.changes();
+    int[] pauses={0};Object player=new Object();
+    io.github.jordanwoodson.extension.shared.SleepTimer.setPauseAction(()->{pauses[0]++;io.github.jordanwoodson.extension.shared.SleepTimer.onStop(player);});
+    Runnable play=()->{io.github.jordanwoodson.extension.shared.SleepTimer.onPlay(player);android.os.Handler.advance(0);};
+    long minute=60_000;
+    // Off to 30 while something plays: it counts from the change.
+    play.run();android.os.Handler.advance(10*minute);
+    Access.putString("sleep_timer","30");
+    android.os.Handler.advance(29*minute);check(pauses[0]==0,"paused before its time");
+    android.os.Handler.advance(minute);check(pauses[0]==1,"a time chosen while playing never paused: "+pauses[0]);
+    // 30, then Off, then 60: the first deadline is gone, the pause comes 60 minutes after the last change.
+    play.run();android.os.Handler.advance(5*minute);
+    Access.putString("sleep_timer","0");android.os.Handler.advance(5*minute);
+    Access.putString("sleep_timer","60");android.os.Handler.advance(25*minute);
+    check(pauses[0]==1,"the 30 minutes chosen first still paused after Off");
+    android.os.Handler.advance(35*minute);check(pauses[0]==2,"60 minutes after the last change: "+pauses[0]);
+    // 15 to 120: not at 15.
+    Access.putString("sleep_timer","15");play.run();android.os.Handler.advance(5*minute);
+    Access.putString("sleep_timer","120");android.os.Handler.advance(60*minute);
+    check(pauses[0]==2,"a longer time chosen later still paused at the shorter one");
+    android.os.Handler.advance(60*minute);check(pauses[0]==3,"120 minutes after the change: "+pauses[0]);
+    // Turned off just before it runs out: nothing.
+    play.run();android.os.Handler.advance(119*minute);
+    Access.putString("sleep_timer","0");android.os.Handler.advance(10*minute);
+    check(pauses[0]==3,"Off on the screen still paused");
+    // Reset to defaults cancels it too, also where clearing the preferences tells listeners nothing.
+    for(int sdk:new int[]{36,29}){
+      android.os.Build.VERSION.SDK_INT=sdk;
+      Access.putString("sleep_timer","15");play.run();android.os.Handler.advance(5*minute);
+      Access.reset();android.os.Handler.advance(30*minute);
+      check(pauses[0]==3,"a reset left the timer running on Android SDK "+sdk);
+    }
+    android.os.Build.VERSION.SDK_INT=36;
+    check(android.widget.Toast.shown.size()==3&&android.widget.Toast.shown.get(0).startsWith("Sleep timer"),"one notice per pause: "+android.widget.Toast.shown);
+  }
+
+  /** Reset to defaults before Android 11: clearing the preferences notifies nobody, so Settings does. */
+  static void legacyReset()throws Exception{
+    android.os.Build.VERSION.SDK_INT=29;
+    String lurk=Access.iconAliases()[0],original=Access.iconAliases()[1];
+    android.content.pm.PackageManager.components.put(lurk,true);
+    android.content.pm.PackageManager.components.put(original,false);
+    android.content.pm.ShortcutManager shortcuts=new android.content.pm.ShortcutManager();
+    Context.services=type->type==android.content.pm.ShortcutManager.class?shortcuts:null;
+    install(registry(entry("chat_keywords","switch","true",null),entry("chat_highlight_words","text","","chat_keywords"),
+      entry("debug_logging","switch","false",null),choice("app_icon","0","0","1")));
+    Settings.changes();
+    Access.putString("chat_highlight_words","lurk");Access.putString("app_icon","1");Access.putBoolean("debug_logging",true);
+    ChatFilter.Lists before=ChatFilter.lists("me","");
+    check(ChatFilter.classify("x","we lurk here",before)==ChatFilter.HIGHLIGHT,"word highlighted before the reset");
+    List<String> calls=android.content.pm.PackageManager.calls;
+    check(calls.equals(Arrays.asList("enable OriginalIcon","disable LurkIcon")),"original icon chosen: "+calls);
+    calls.clear();
+    long changes=Settings.changes();
+    Access.reset();
+    check(prefs().values.isEmpty(),"reset kept values");
+    check(Settings.changes()>changes,"a reset on Android 10 didn't count as a change");
+    ChatFilter.Lists after=ChatFilter.lists("me","");
+    check(after!=before&&ChatFilter.classify("x","we lurk here",after)==ChatFilter.NONE,"the keyword lists outlived the reset");
+    check(calls.equals(Arrays.asList("enable LurkIcon","disable OriginalIcon")),"the launcher entry didn't go back to Lurk's icon: "+calls);
+    Logger.d("after reset");
+    check(!android.util.Log.lines.contains("D/lurk: after reset"),"Debug logging outlived the reset");
+    android.os.Build.VERSION.SDK_INT=36;
+  }
+
+  /**
+   * A start before the first unlock after the device restarted (a push message can cause one): Android refuses
+   * credential-protected preferences with an IllegalStateException until the unlock.
+   */
+  static void locked()throws Exception{
+    java.util.function.Function<String,SharedPreferences> unlocked=Context.preferences;
+    Context.preferences=name->{throw new IllegalStateException("SharedPreferences in credential encrypted storage are not available until after user (id 0) is unlocked");};
+    String lurk=Access.iconAliases()[0],original=Access.iconAliases()[1];
+    android.content.pm.PackageManager.components.put(lurk,false);
+    android.content.pm.PackageManager.components.put(original,true);
+    android.content.pm.PackageManager.states.put(original,1);android.content.pm.PackageManager.states.put(lurk,2);
+    android.content.pm.ShortcutManager shortcuts=new android.content.pm.ShortcutManager();
+    Context.services=type->type==android.content.pm.ShortcutManager.class?shortcuts:null;
+    install(registry(entry("block_ads","switch","true",null),entry("chat_keywords","switch","false",null),
+      entry("debug_logging","switch","false",null).replace("\"restart\":false","\"restart\":false,\"keep\":true"),
+      choice("app_icon","0","0","1"),choice("sleep_timer","30","0","30")));
+    // What the user had chosen, unreadable for now.
+    prefs().values.put("block_ads",false);prefs().values.put("debug_logging",true);prefs().values.put("app_icon","1");
+    state().values.put("paused",true);
+    Thread.UncaughtExceptionHandler previous=Thread.getDefaultUncaughtExceptionHandler();
+    List<Throwable> passedOn=new ArrayList<>();
+    Thread.setDefaultUncaughtExceptionHandler((t,e)->passedOn.add(e));
+    Settings.init(new Context());
+    Thread.sleep(300);
+    check(!Settings.ready()&&Settings.changes()==-1,"locked storage counted as readable");
+    check(Settings.isEnabled("block_ads")&&!Settings.isEnabled("chat_keywords")&&Settings.getInt("sleep_timer")==30,"the defaults apply while locked");
+    check(!Access.pausedNow()&&!Access.restartNeeded(),"pause state while locked");
+    Logger.d("locked");
+    check(!android.util.Log.lines.contains("D/lurk: locked"),"Debug logging's default while locked");
+    check(android.content.pm.PackageManager.calls.isEmpty(),"the launcher entry was changed from a default: "+android.content.pm.PackageManager.calls);
+    check(shortcuts.pushed==1,"the shortcut needs no stored value");
+    Thread.getDefaultUncaughtExceptionHandler().uncaughtException(Thread.currentThread(),new RuntimeException("boom"));
+    check(passedOn.size()==1,"a crash while locked wasn't passed on");
+    // Unlocked: the stored values are read, and nothing from the locked reads was kept.
+    Context.preferences=unlocked;
+    check(Settings.ready()&&Settings.changes()>=0,"readable after the unlock");
+    check(Access.pausedNow(),"the pause wasn't read after the unlock");
+    check(!Settings.isEnabled("block_ads"),"paused after the unlock");
+    Logger.d("unlocked");
+    check(android.util.Log.lines.contains("D/lurk: unlocked"),"Debug logging kept the locked default");
+    check(Settings.getInt("app_icon")==1&&!Access.iconStart()&&android.content.pm.PackageManager.calls.isEmpty(),"the launcher entry after the unlock");
+    Thread.setDefaultUncaughtExceptionHandler(previous);
+  }
+
+  /** The first screen of a start that runs paused because Lurk paused itself says so, once. */
+  static void autoPause(String kind)throws Exception{
+    install(registry(entry("block_ads","switch","true",null)));
+    state().values.put("paused",true);
+    if(kind.equals("auto"))state().values.put("auto_paused",true);
+    List<String> shown=android.widget.Toast.shown;
+    android.app.Activity first=new android.app.Activity();
+    if(kind.equals("settings")){
+      state().values.put("auto_paused",true);
+      first=new io.github.jordanwoodson.extension.shared.settings.SettingsActivity();
+    }
+    Access.resumed(first);
+    if(kind.equals("auto")){
+      check(shown.size()==1&&shown.get(0).equals("Lurk paused itself after 3 crashes. Turn it back on in Lurk settings."),"auto-pause notice: "+shown);
+    }else check(shown.isEmpty(),kind+": a notice though "+(kind.equals("manual")?"the user paused Lurk":"the settings screen says it itself")+": "+shown);
+    Access.resumed(new android.app.Activity());Access.paused(first);Access.resumed(first);
+    check(shown.size()==(kind.equals("auto")?1:0),"said more than once per start: "+shown);
   }
 
   /**
@@ -949,10 +1135,11 @@ def main(argv):
             scenarios += [f'registry|{fixture}|{Path(scratch) / (app + ".dump")}', f'defaults|{fixture}',
                           f'stored|{fixture}', f'nocontext|{fixture}', f'empty|{fixture}', f'pause|{fixture}',
                           f'restart|{fixture}', f'backup|{fixture}', f'report|{fixture}', f'appicon|{fixture}']
-        scenarios += ['empty', 'chatfilter', 'logger', 'crash', 'shortcut', 'open']
+        scenarios += ['empty', 'chatfilter', 'logger', 'crash', 'shortcut', 'open', 'sleeptimer', 'reset', 'locked',
+                      'autopause|auto', 'autopause|manual', 'autopause|settings']
         run('SettingsProbe', ['settings/Settings.java', 'settings/Registry.java', 'settings/ResumedActivityTracker.java',
                               'settings/Backup.java', 'settings/Report.java', 'settings/AppIcon.java', 'Logger.java',
-                              'ChatFilter.java'],
+                              'ChatFilter.java', 'SleepTimer.java'],
             PROBE, scenarios, extra=JSON_DOUBLE | ANDROID)
         for app, root in roots.items():
             compare_dump(app, root, Path(scratch) / f'{app}.dump')

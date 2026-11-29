@@ -1,7 +1,6 @@
 package io.github.jordanwoodson.patches.shared.apps
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchBuilder
 import app.morphe.patcher.patch.bytecodePatch
@@ -10,6 +9,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import io.github.jordanwoodson.patches.shared.replaceInstruction
 
 /**
  * A name Clone app changes besides the app's package and the names under it, because Android refuses a second
@@ -98,18 +98,29 @@ internal fun ResourcePatchBuilder.cloneApp(
                     codeStrings.forEach { constant ->
                         val users = classDefByStrings(constant, StringComparisonType.EQUALS)
                         if (users.isEmpty()) throw PatchException("${app.name}: $constant not found in code")
+                        var replaced = 0
                         users.forEach { classDef ->
                             mutableClassDefBy(classDef).methods.forEach { method ->
                                 val instructions = method.implementation?.instructions?.toList() ?: return@forEach
                                 instructions.forEachIndexed { index, instruction ->
-                                    if (instruction.opcode != Opcode.CONST_STRING) return@forEachIndexed
+                                    // The jumbo form loads a string whose index is past 65535; the dex writer
+                                    // picks the form again for the new string.
+                                    if (instruction.opcode != Opcode.CONST_STRING &&
+                                        instruction.opcode != Opcode.CONST_STRING_JUMBO
+                                    ) {
+                                        return@forEachIndexed
+                                    }
                                     val string = ((instruction as ReferenceInstruction).reference as StringReference).string
                                     if (string != constant) return@forEachIndexed
                                     val register = (instruction as OneRegisterInstruction).registerA
                                     method.replaceInstruction(index, "const-string v$register, \"${rename(string)}\"")
+                                    replaced++
                                 }
                             }
                         }
+                        // A class can also hold the string where no instruction loads it (a field's initial
+                        // value): the clone would then keep the original's name there.
+                        if (replaced == 0) throw PatchException("${app.name}: no code loads $constant as a constant")
                     }
                 }
             },

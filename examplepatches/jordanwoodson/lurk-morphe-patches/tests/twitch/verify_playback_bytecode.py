@@ -27,10 +27,6 @@ def unique(all_methods, predicate):
     assert len(matches) == 1, [(m[0], m[1]) for m in matches]
     return matches[0]
 
-# ClipQuality strings (no frame rates, no 160p) for each live/VOD value.
-CLIP_QUALITIES = {'chunked': 'source', '1080p60': '1080', '1080p': '1080', '720p60': '720', '720p': '720',
-                  '480p': '480', '360p': '360', '160p': '240'}
-
 def execute_reader(method, arguments, saved, enabled=True, quality='chunked'):
     """Only the straight-line instruction set of the two real getters, fail closed on new code."""
     registers = {'p0': object(), **arguments}
@@ -60,8 +56,6 @@ def execute_reader(method, arguments, saved, enabled=True, quality='chunked'):
                 result = args[0] + args[1]
             elif target.startswith(PLAYBACK + '->qualityDefault('):
                 result = args[0] if quality is None else quality
-            elif target.startswith(PLAYBACK + '->qualityPreferenceDefault('):
-                result = args[0] if quality is None else CLIP_QUALITIES[quality] if args[1] == '_clip' else quality
             elif target.startswith(PLAYBACK + '->autoplayDefault('):
                 result = 'never' if enabled else args[0]
             elif target.endswith('(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;'):
@@ -182,20 +176,33 @@ def main():
     assert re.search(r'BaseViewDelegate;->\w+\(I\)V', countdown[2][manual_gate:animator])
     verify_countdown_control_flow(countdown)
 
-    def quality_reader(m):
-        return '"video_quality"' in m[2] and m[1].endswith('(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;')
-    stock_quality, patched_quality = unique(stock, quality_reader), unique(patched, quality_reader)
-    args = {'p1': '_live', 'p2': 'auto'}
-    assert execute_reader(stock_quality, args, {}) == 'auto', 'stock quality negative control changed'
-    for suffix in ['_live', '_vod', '_clip']:
-        args = {'p1': suffix, 'p2': '480p' if suffix == '_clip' else 'auto'}
-        assert execute_reader(patched_quality, args, {}) == ('source' if suffix == '_clip' else 'chunked')
-        assert execute_reader(patched_quality, args, {}, quality=None) == args['p2']
-        for saved in ['auto', '720p60', 'audio_only']:
-            assert execute_reader(patched_quality, args, {'video_quality' + suffix: saved}) == saved
-    for value, clip in CLIP_QUALITIES.items():
-        assert execute_reader(patched_quality, {'p1': '_clip', 'p2': '480p'}, {}, quality=value) == clip
-        assert execute_reader(patched_quality, {'p1': '_live', 'p2': 'auto'}, {}, quality=value) == value
+    # R8 inlines the per-type quality reader into its callers ("video_quality".concat(suffix), then the
+    # preference base class's string getter with Twitch's fallback), so the hook sits at the start of that getter.
+    def code(m):
+        return [line.strip() for line in m[2].splitlines()
+                if line.strip() and not line.strip().startswith(('.', '#', ':'))]
+    getter = unique(patched, lambda m: PLAYBACK + '->qualityPreferenceFallback(' in m[2])
+    assert getter[1].endswith('(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;'), getter[1]
+    body = code(getter)
+    assert body[0] == ('invoke-static {p1, p2}, ' + PLAYBACK +
+                       '->qualityPreferenceFallback(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;'), body[0]
+    assert body[1] == 'move-result-object p2', body[1]
+    assert body[2:] == code(unique(stock, lambda m: m[:2] == getter[:2])), 'preference getter changed beyond the fallback'
+    # Every read of a per-type quality goes through that getter: a second getter would be an unhooked path.
+    getter_call = getter[0] + '->' + getter[1].split(' ')[-1]
+    reads = 0
+    for m in patched:
+        lines = code(m)
+        for i, line in enumerate(lines):
+            if not re.fullmatch(r'const-string(?:/jumbo)? [vp]\d+, "video_quality"', line):
+                continue
+            if i + 1 >= len(lines) or '->concat(Ljava/lang/String;)Ljava/lang/String;' not in lines[i + 1]:
+                continue
+            for call in lines[i + 2:i + 5]:
+                if call.startswith('invoke-virtual') and call.endswith('(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;'):
+                    assert call.split('}, ')[1] == getter_call, (m[0], m[1], call)
+                    reads += 1
+    assert reads >= 3, f'expected the per-type quality reads to use the hooked getter, found {reads}'
     # The player's select-by-name resolves the request first, while the player register is loaded.
     selection = unique(patched, lambda m: PLAYBACK + '->playerQuality(' in m[2])
     body = [line.strip() for line in selection[2].splitlines()
@@ -208,7 +215,6 @@ def main():
                   if line.strip() and not line.strip().startswith(('.', '#', ':'))]
     assert body[:1] + body[3:] == stock_body, 'player quality selection changed beyond the request'
     assert sum(PLAYBACK + '->qualityDefault(' in m[2] for m in patched) == 1, 'audio restore default'
-    assert sum(PLAYBACK + '->qualityPreferenceDefault(' in m[2] for m in patched) == 1, 'content-type preference default'
     missing = unique(patched, lambda m: PLAYBACK + '->storageQualityDefault(' in m[2])
     assert '"catalystLocalStorage"' in missing[2]
     assert '->pushNull()V' not in missing[2]

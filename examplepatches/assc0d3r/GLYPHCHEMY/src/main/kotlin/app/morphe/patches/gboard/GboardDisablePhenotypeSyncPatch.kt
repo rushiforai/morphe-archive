@@ -7,7 +7,8 @@ import app.morphe.patches.shared.Constants
 import app.morphe.patches.shared.cleanClassName
 
 val gboardDisablePhenotypeSyncPatch = bytecodePatch(
-    name = "Stop Remote Updates",
+    // Not offered on 18.8.1: it does not apply to this build. The code stays for a later port.
+    name = null,
     description = "Stops Google from changing settings remotely.",
     default = true,
 ) {

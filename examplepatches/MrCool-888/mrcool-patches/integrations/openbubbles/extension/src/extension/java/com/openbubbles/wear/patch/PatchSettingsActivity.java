@@ -88,6 +88,20 @@ public final class PatchSettingsActivity extends Activity {
                 updateNotice.run();
             });
         }
+        if (PatchSettings.hasSendRetryPatch(this)) {
+            Switch retry = new Switch(this);
+            retry.setText("Retry iMessage send timeouts");
+            retry.setTextSize(18);
+            retry.setMinHeight(Math.round(56 * getResources().getDisplayMetrics().density));
+            retry.setChecked(PatchSettings.isSendRetryEnabled(this));
+            retry.setOnCheckedChangeListener((button, enabled) -> PatchSettings.setSendRetryEnabled(this, enabled));
+            content.addView(retry);
+
+            TextView retryDetail = new TextView(this);
+            retryDetail.setText("Retries once for messages sent from your phone or watch. Changes apply immediately.");
+            retryDetail.setTextSize(14);
+            content.addView(retryDetail);
+        }
         boolean hasBridge;
         try {
             getPackageManager().getServiceInfo(new android.content.ComponentName(this,

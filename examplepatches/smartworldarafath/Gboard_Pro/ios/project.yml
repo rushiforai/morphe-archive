@@ -10,6 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
+    DEVELOPMENT_LANGUAGE: en
+    ENABLE_DEBUG_DYLIB: NO
     IPHONEOS_DEPLOYMENT_TARGET: "16.0"
     TARGETED_DEVICE_FAMILY: "1,2"
     MARKETING_VERSION: "2.2.0"
@@ -23,15 +25,13 @@ targets:
     sources:
       - path: Sources/Shared
       - path: Sources/App
-    info:
-      path: Config/App-Info.plist
-    entitlements:
-      path: Config/App.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.smartworldarafath.gboardpro
-        PRODUCT_NAME: "Gboard Pro"
+        PRODUCT_NAME: GboardProApp
         PRODUCT_MODULE_NAME: GboardProApp
+        INFOPLIST_FILE: Config/App-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/App.entitlements
         GENERATE_INFOPLIST_FILE: NO
     dependencies:
       - target: GboardProKeyboard
@@ -42,15 +42,13 @@ targets:
     sources:
       - path: Sources/Shared
       - path: Sources/KeyboardExtension
-    info:
-      path: Config/Keyboard-Info.plist
-    entitlements:
-      path: Config/Keyboard.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.smartworldarafath.gboardpro.keyboard
         PRODUCT_NAME: "GboardProKeyboard"
         PRODUCT_MODULE_NAME: GboardProKeyboard
+        INFOPLIST_FILE: Config/Keyboard-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Keyboard.entitlements
         GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES
 
@@ -73,6 +71,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: GboardProApp
     dependencies:
       - target: GboardProApp
 

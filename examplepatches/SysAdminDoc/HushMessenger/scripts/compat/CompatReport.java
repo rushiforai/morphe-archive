@@ -139,7 +139,8 @@ public class CompatReport {
         Map.entry("ai_muse_tab", Set.of("com.facebook.messaging.aiagent.plugins.tab.tabcontent.MuseTabContentImplementation")),
         Map.entry("tab_people", Set.of("com.facebook.messaging.peopletab.plugins.tab.tabcontent.PeopleTabContentImplementation")),
         Map.entry("tab_notifications", Set.of("com.facebook.messaging.inbox.jewel.jeweltab.plugins.core.tabcontent.JewelTabContentImplementation")),
-        Map.entry("mark_read_action", Set.of("com.facebook.messaging.threadlist.threaditemmenu.plugins.core.markreadmenuitem.MarkReadMenuItemImplementation"))
+        Map.entry("mark_read_action", Set.of("com.facebook.messaging.threadlist.threaditemmenu.plugins.core.markreadmenuitem.MarkReadMenuItemImplementation")),
+        Map.entry("hide_customize", Set.of("com.facebook.messaging.customthreads.plugins.core.customize.threadsettingsactionbutton.ThreadSettingsCustomizeChatActionButton"))
     );
 
     static final String APP_COMMUNICATION = "com.facebook.permission.prod.FB_APP_COMMUNICATION";
@@ -176,6 +177,7 @@ public class CompatReport {
         PATCHES.put("Bigger chat preview", List.of("chat_preview_size"));
         PATCHES.put("Keep taps in the chat preview", List.of("chat_preview_size", "hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
         PATCHES.put("Hide Mark as read", List.of("mark_read_action"));
+        PATCHES.put("Hide Customize", List.of("hide_customize"));
         PATCHES.put("Pin more chats", List.of("pinned_chats", "pin_rows", "pin_ask", "pin_drop", "pin_full", "pin_list"));
         PATCHES.put("Hide chosen chats", List.of("hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
         PATCHES.put("Hide chat menu items", List.of("chat_menu_items"));
@@ -189,6 +191,7 @@ public class CompatReport {
         PATCHES.put("Show People tab", List.of("tab_config"));
         PATCHES.put("Show settings tab", List.of("tab_config"));
         PATCHES.put("Show Instants tab", List.of("tab_config"));
+        PATCHES.put("Show Menu tab", List.of("tab_menu_flag", "tab_config"));
         PATCHES.put("Hide Notifications tab", List.of("tab_notifications", "tab_config"));
         PATCHES.put("Hide Stories tab", List.of("tab_config"));
         PATCHES.put("Hide tab labels", List.of("tab_labels"));
@@ -263,6 +266,7 @@ public class CompatReport {
         PATCHES.put("Record calls", List.of("call_recording"));
         PATCHES.put("Live captions on calls", List.of("call_recording"));
         PATCHES.put("Hide call buttons", List.of("hide_call_bar", "hide_call_lists"));
+        PATCHES.put("Hide Add friend", List.of("hide_call_bar"));
         PATCHES.put("Ask before a call", List.of("hide_call_bar", "call_button_built", "profile_menu_call"));
         PATCHES.put("Allow screenshots", List.of("allow_screenshot", "screenshot_viewers"));
         PATCHES.put("Block screenshots in chats", List.of("secure_chat"));
@@ -588,21 +592,35 @@ public class CompatReport {
         var tail = code.subList(code.size() - 5, code.size());
         if (!tail.stream().map(Instruction::getOpcode).toList().equals(
                 List.of(Opcode.IGET_OBJECT, Opcode.SGET_OBJECT, Opcode.IF_EQ, Opcode.RETURN, Opcode.RETURN))) return false;
-        if (code.get(0).getOpcode() != Opcode.IGET_OBJECT || code.get(1).getOpcode() != Opcode.CONST_4 ||
-            code.get(2).getOpcode() != Opcode.CONST_4) return false;
-        var first = (TwoRegisterInstruction) code.get(0);
-        int enabled = register(code.get(1)), disabled = register(code.get(2));
-        if (first.getRegisterA() != 0 || first.getRegisterB() != registers - 1 || !Long.valueOf(1L).equals(wide(code.get(1))) ||
-            !Long.valueOf(0L).equals(wide(code.get(2))) || enabled < 2 || enabled >= registers - 1 || disabled < 2 ||
-            disabled >= registers - 1 || enabled == disabled) return false;
+        // A gate with more than 16 registers copies this into v0 first and reads the cache into v1 (588's Customize gates).
+        int head = code.get(0).getOpcode() == Opcode.MOVE_OBJECT_FROM16 ? 1 : 0;
+        if (code.get(head).getOpcode() != Opcode.IGET_OBJECT || code.get(head + 1).getOpcode() != Opcode.CONST_4 ||
+            code.get(head + 2).getOpcode() != Opcode.CONST_4) return false;
+        var first = (TwoRegisterInstruction) code.get(head);
+        int enabled = register(code.get(head + 1)), disabled = register(code.get(head + 2));
         var rethrown = rethrowOnlyWrites(code, impl.getTryBlocks());
-        for (int k = 3; k < code.size(); k++) {
+        if (head == 1) {
+            var copy = (TwoRegisterInstruction) code.get(0);
+            if (copy.getRegisterA() != 0 || copy.getRegisterB() != registers - 1 || first.getRegisterA() != 1 || first.getRegisterB() != 0) return false;
+            var handlers = new HashSet<Integer>();
+            for (int start : rethrown) {
+                for (int k = start; k < code.size(); k++) {
+                    handlers.add(k);
+                    if (code.get(k).getOpcode() == Opcode.THROW) break;
+                }
+            }
+            for (int k = 1; k < code.size() - 5; k++) if (!handlers.contains(k) && writes(code.get(k), 0)) return false;
+        } else if (first.getRegisterA() != 0 || first.getRegisterB() != registers - 1) return false;
+        if (!Long.valueOf(1L).equals(wide(code.get(head + 1))) ||
+            !Long.valueOf(0L).equals(wide(code.get(head + 2))) || enabled < 2 || enabled >= registers - 1 || disabled < 2 ||
+            disabled >= registers - 1 || enabled == disabled) return false;
+        for (int k = head + 3; k < code.size(); k++) {
             if (!rethrown.contains(k) && (writes(code.get(k), enabled) || writes(code.get(k), disabled))) return false;
         }
         var cache = (TwoRegisterInstruction) tail.get(0);
         var compare = (TwoRegisterInstruction) tail.get(2);
         return cache.getRegisterA() == 1 && cache.getRegisterB() == first.getRegisterB() &&
-            Objects.equals(ref(tail.get(0)), ref(code.get(0))) && register(tail.get(1)) == 0 &&
+            Objects.equals(ref(tail.get(0)), ref(code.get(head))) && register(tail.get(1)) == 0 &&
             compare.getRegisterA() == 1 && compare.getRegisterB() == 0 && ((OffsetInstruction) tail.get(2)).getCodeOffset() == 3 &&
             register(tail.get(3)) == enabled && register(tail.get(4)) == disabled;
     }

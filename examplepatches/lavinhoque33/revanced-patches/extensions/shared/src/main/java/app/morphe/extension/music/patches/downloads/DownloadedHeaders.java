@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-28.
+ * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-18.
  * Written by lavinhoque33, 2026-11-07.
  * Modified by lavinhoque33, 2026-11-10.
@@ -24,6 +26,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import app.morphe.extension.shared.settings.BaseSettings;
+import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 
@@ -34,8 +37,11 @@ import app.morphe.extension.shared.utils.ResourceUtils;
  * (the content description the header gives it) and the check follows it on every layout. A button that is not
  * recognised by its label gets no check: a guess by size could put the check on another button.
  *
- * <p>A downloaded header also lays a transparent tap view of our own over the whole button: its tap is the Remove
- * download of the list, so it never depends on the command the app sends for a button it believes is a plain Download.
+ * <p>A header whose tap removes the list lays a transparent tap view of our own over the whole button: its tap is
+ * the Remove download of the list, so it never depends on the command the app sends for a button it believes is a
+ * plain Download. A list saved whole shows the check on the stock arrow. Any other list that removes (a Stream
+ * download that is running, was interrupted, or lost a copy) has the remove icon drawn on that tap view, covering
+ * the arrow, so the button never shows a plain Download arrow whose tap removes. See {@link HeaderRemoveIcon}.
  */
 final class DownloadedHeaders {
     private static final String DOWNLOAD_LABEL = "Download";
@@ -56,6 +62,8 @@ final class DownloadedHeaders {
         WeakReference<View> removeTap = new WeakReference<>(null);
         /** The downloaded list the tap view removes; read when it is tapped. */
         volatile String removeSource;
+        /** What the tap view shows over the button: its size and the theme; null when nothing is drawn. */
+        String coverKey;
         boolean listening;
         boolean applyQueued;
         String lastLogged = "";
@@ -71,12 +79,23 @@ final class DownloadedHeaders {
         // The track rows of the page are looked at from its header: the header is what names the album.
         DownloadedAlbumRows.apply(container, state.albumRows, state.sourceIds);
 
+        boolean streamCopy = LocalDownloadManager.downloadMode().streamCopy();
         DownloadedCheck badge = state.badge.get();
-        String downloadedSource = downloadedSource(state);
+        String downloadedSource = sourceLooking(state, streamCopy, HeaderDownloadState.Look.CHECK);
         if (downloadedSource == null) {
             if (badge != null) badge.setShown(false);
+            String removableSource = sourceLooking(state, streamCopy, HeaderDownloadState.Look.REMOVE_ICON);
+            View removeButton = removableSource == null ? null : downloadButton(container, state, badge);
+            if (removeButton != null) {
+                placeRemoveTap(container, removeButton, null, state, removableSource, true);
+                logOnChange(state, () -> "remove icon at " + removeButton.getClass().getSimpleName()
+                        + " " + removeButton.getWidth() + "x" + removeButton.getHeight()
+                        + ", tap removes " + removableSource);
+                return;
+            }
             hideRemoveTap(state);
-            logOnChange(state, () -> "not downloaded");
+            logOnChange(state, () -> removableSource == null ? "not downloaded"
+                    : "removable but no button labelled " + downloadLabels() + " in the header: stock arrow");
             return;
         }
 
@@ -103,31 +122,43 @@ final class DownloadedHeaders {
         if (container.indexOfChild(badge) != container.getChildCount() - 1) badge.bringToFront();
         place(container, button, badge);
         badge.setShown(true);
-        placeRemoveTap(container, button, badge, state, downloadedSource);
+        placeRemoveTap(container, button, badge, state, downloadedSource, false);
         logOnChange(state, () -> "check shown at " + button.getClass().getSimpleName()
                 + " " + button.getWidth() + "x" + button.getHeight() + ", tap removes " + downloadedSource);
     }
 
-    /** The first list of the header that is saved whole as stream copies, or null when there is none. */
+    /**
+     * The first list of the header whose Download button shows the look, or null when there is none. The check
+     * and the remove icon are decided with the tap: {@link HeaderDownloadState#lookOf}.
+     */
     @Nullable
-    private static String downloadedSource(State state) {
-        if (!DownloadedMarkers.enabled()) return null;
-
+    private static String sourceLooking(State state, boolean streamCopy, HeaderDownloadState.Look look) {
         for (String sourceId : state.sourceIds) {
-            if (DownloadedMarkers.isSourceDownloaded(sourceId)) return sourceId;
+            if (lookOf(sourceId, streamCopy) == look) return sourceId;
         }
         return null;
+    }
+
+    private static HeaderDownloadState.Look lookOf(String sourceId, boolean streamCopy) {
+        boolean saved = DownloadedMarkers.isSourceDownloaded(sourceId);
+        return HeaderDownloadState.lookOf(DownloadedMarkers.enabled(), saved,
+                PlaylistDownloads.tapOf(sourceId, streamCopy));
     }
 
     private static void hideRemoveTap(State state) {
         View tap = state.removeTap.get();
         if (tap != null && tap.getVisibility() != View.GONE) tap.setVisibility(View.GONE);
         state.removeSource = null;
+        state.coverKey = null;
     }
 
-    /** Lays the tap view over the button, below the check, and points it at the list the header names. */
-    private static void placeRemoveTap(ViewGroup container, View button, DownloadedCheck badge, State state,
-                                       String sourceId) {
+    /**
+     * Lays the tap view over the button, below the check, and points it at the list the header names.
+     *
+     * @param covered Draw the remove icon over the button's arrow; otherwise the tap view is transparent.
+     */
+    private static void placeRemoveTap(ViewGroup container, View button, @Nullable DownloadedCheck badge,
+                                       State state, String sourceId, boolean covered) {
         View tap = state.removeTap.get();
         if (tap == null || tap.getParent() != container) {
             tap = new View(container.getContext());
@@ -154,11 +185,28 @@ final class DownloadedHeaders {
         container.getLocationInWindow(containerAt);
         tap.setTranslationX(buttonAt[0] - containerAt[0]);
         tap.setTranslationY(buttonAt[1] - containerAt[1]);
+        if (covered) drawCover(tap, button, state);
+        else clearCover(tap, state);
         tap.setVisibility(View.VISIBLE);
 
         // The tap view sits under the check, which stays on top of the row.
         tap.bringToFront();
-        badge.bringToFront();
+        if (badge != null) badge.bringToFront();
+    }
+
+    /** Draws the remove icon on the tap view; the button is looked at again until it has a fill to match. */
+    private static void drawCover(View tap, View button, State state) {
+        String key = button.getWidth() + "x" + button.getHeight() + (BaseThemeUtils.isDarkModeEnabled() ? "d" : "l");
+        if (key.equals(state.coverKey) && tap.getBackground() != null) return;
+
+        int fill = HeaderRemoveIcon.fillOf(button);
+        tap.setBackground(HeaderRemoveIcon.cover(tap.getContext(), button.getWidth(), button.getHeight(), fill));
+        state.coverKey = fill == 0 || tap.getBackground() == null ? null : key;
+    }
+
+    private static void clearCover(View tap, State state) {
+        if (tap.getBackground() != null) tap.setBackground(null);
+        state.coverKey = null;
     }
 
     /** One line per change of what the header shows, never one per bind or layout. */

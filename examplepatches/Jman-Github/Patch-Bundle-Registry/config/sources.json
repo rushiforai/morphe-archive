@@ -2535,11 +2535,6 @@
     "integrations": false,
     "disabled": false
   },
-  "gboard-offline-morphe": {
-    "patches": "https://github.com/Kirkland-Pickles/Gboard-offline-morphe",
-    "integrations": false,
-    "disabled": false
-  },
   "tracket-patches": {
     "patches": "https://github.com/contactjayclatty/tracket-patches",
     "integrations": false,
@@ -2722,11 +2717,6 @@
   },
   "veloce-patches": {
     "patches": "https://github.com/M4TH1EU/veloce-patches",
-    "integrations": false,
-    "disabled": false
-  },
-  "xiondigital-morphepatches": {
-    "patches": "https://github.com/XiONDiGiTaL/MorphePatches",
     "integrations": false,
     "disabled": false
   },
@@ -3237,11 +3227,6 @@
   },
   "bin0culars-patches": {
     "patches": "https://github.com/bin0culars/bin0culars-patches",
-    "integrations": false,
-    "disabled": false
-  },
-  "sey-morphe-patches": {
-    "patches": "https://github.com/seythegamer/sey-morphe-patches",
     "integrations": false,
     "disabled": false
   },
@@ -4707,6 +4692,121 @@
   },
   "gemini-microg-patches": {
     "patches": "https://gitlab.com/ryuya0124/gemini-microg-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "lopikss-patches-2": {
+    "patches": "https://github.com/REP-Julian/lopikss-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "violatv-morphe-patches": {
+    "patches": "https://github.com/sabopura/violatv-morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "yt-kids-morphe-patches": {
+    "patches": "https://github.com/titaniumgui/yt-kids-morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "tristan-patches": {
+    "patches": "https://github.com/tristan23612/tristan-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "stremio-skip-intro": {
+    "patches": "https://github.com/OsamuDazai666/stremio-skip-intro",
+    "integrations": false,
+    "disabled": false
+  },
+  "locket-patches": {
+    "patches": "https://github.com/RyuuseiAkira/locket-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "chrome-addressbar-patches": {
+    "patches": "https://github.com/laylafights-create/chrome-addressbar-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "dutch-app-patches": {
+    "patches": "https://github.com/Jonas8274/Dutch-App-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "bettercord-patches": {
+    "patches": "https://github.com/Kevz-ozz/Bettercord-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "lurk-morphe-patches": {
+    "patches": "https://github.com/Jonas8274/lurk-morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "zensetting-patches": {
+    "patches": "https://github.com/MrZen287/zensetting-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphepatches": {
+    "patches": "https://github.com/XiONDiGiTaL/MorphePatches",
+    "integrations": false,
+    "disabled": false
+  },
+  "classic-budget-plus-patches": {
+    "patches": "https://github.com/ysosrsss/classic-budget-plus-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "neofilm-patches": {
+    "patches": "https://github.com/Idoatelunch/NeoFilm-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "twitch-patches": {
+    "patches": "https://github.com/hamu86-416/Twitch_Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "al-smilepatch": {
+    "patches": "https://github.com/AioiLight/AL-SMILEPATCH",
+    "integrations": false,
+    "disabled": false
+  },
+  "gboard-rambler-custom-endpoint": {
+    "patches": "https://github.com/Zioyre/gboard-rambler-custom-endpoint",
+    "integrations": false,
+    "disabled": false
+  },
+  "m-patches": {
+    "patches": "https://github.com/MORGANlTE/M-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-patches-24": {
+    "patches": "https://github.com/mfietz/morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "x-swipe-patch": {
+    "patches": "https://github.com/richomeless/x-swipe-patch",
+    "integrations": false,
+    "disabled": false
+  },
+  "spotify-patch": {
+    "patches": "https://github.com/menipdf-svg/Spotify-patch",
+    "integrations": false,
+    "disabled": false
+  },
+  "simon-morphe": {
+    "patches": "https://github.com/nawszym/simon-morphe",
+    "integrations": false,
+    "disabled": false
+  },
+  "load-morphe-patches": {
+    "patches": "https://github.com/dballagi/load-morphe-patches",
     "integrations": false,
     "disabled": false
   }
