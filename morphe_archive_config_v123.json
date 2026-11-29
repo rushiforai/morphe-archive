@@ -3715,14 +3715,6 @@
                 "updatedAt": 1793508080938
             },
             {
-                "name": "Gboard-offline-morphe",
-                "source": "https://raw.githubusercontent.com/Kirkland-Pickles/Gboard-offline-morphe/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 545,
-                "createdAt": 1793508081557,
-                "updatedAt": 1793508081557
-            },
-            {
                 "name": "Cordly",
                 "source": "https://raw.githubusercontent.com/lildanlid1/Cordly/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -4697,14 +4689,6 @@
                 "sortOrder": 678,
                 "createdAt": 1794291698932,
                 "updatedAt": 1794291698932
-            },
-            {
-                "name": "sey-morphe-patches",
-                "source": "https://raw.githubusercontent.com/seythegamer/sey-morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 680,
-                "createdAt": 1794291700451,
-                "updatedAt": 1794291700451
             },
             {
                 "name": "morphe-patches",
@@ -6035,14 +6019,6 @@
                 "updatedAt": 1795509679949
             },
             {
-                "name": "sey-morphe-patches",
-                "source": "https://raw.githubusercontent.com/nawszym/sey-morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 858,
-                "createdAt": 1795509681888,
-                "updatedAt": 1795509681888
-            },
-            {
                 "name": "waze-minimize-search-bar",
                 "source": "https://raw.githubusercontent.com/quangmach/waze-minimize-search-bar/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -6585,6 +6561,54 @@
                 "sortOrder": 926,
                 "createdAt": 1795849429915,
                 "updatedAt": 1795849429915
+            },
+            {
+                "name": "qq-lite-patches",
+                "source": "https://raw.githubusercontent.com/Critok/qq-lite-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 927,
+                "createdAt": 1795932404328,
+                "updatedAt": 1795932404328
+            },
+            {
+                "name": "vbook-patche",
+                "source": "https://raw.githubusercontent.com/HaoDH/vbook-patche/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 928,
+                "createdAt": 1795932406544,
+                "updatedAt": 1795932406544
+            },
+            {
+                "name": "zensetting-patches",
+                "source": "https://raw.githubusercontent.com/MrZen287/zensetting-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 929,
+                "createdAt": 1795932411181,
+                "updatedAt": 1795932411181
+            },
+            {
+                "name": "lopikss-patches",
+                "source": "https://raw.githubusercontent.com/REP-Julian/lopikss-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 930,
+                "createdAt": 1795932412574,
+                "updatedAt": 1795932412574
+            },
+            {
+                "name": "violatv-morphe-patches",
+                "source": "https://raw.githubusercontent.com/sabopura/violatv-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 931,
+                "createdAt": 1795932413061,
+                "updatedAt": 1795932413061
+            },
+            {
+                "name": "yt-kids-morphe-patches",
+                "source": "https://raw.githubusercontent.com/titaniumgui/yt-kids-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 932,
+                "createdAt": 1795932413828,
+                "updatedAt": 1795932413828
             }
         ]
     }
