@@ -1,12 +1,7 @@
-# Repos reported by the last notification (11)
-BDCrusher/tiktok-interaction-addons
-JAPofc/japatch
-Muthu1203-abi/Hushgram
-USFHunTer/sabp-eppy-feng
-VitaTaf/mxplayer
-big1mosha/ytmusic-selfhost-scrobble
-ccloud-admin/gearhead-patches
-mridwanfirdaus2603/whatsapp
-rustybrozen/anhpan-patches
-sharklatan/AirPlayTY
-zipzopzippy/gboard-morphe-patch
+# Repos reported by the last notification (6)
+Critok/qq-lite-patches
+HaoDH/vbook-patche
+MrZen287/zensetting-patches
+REP-Julian/lopikss-patches
+sabopura/violatv-morphe-patches
+titaniumgui/yt-kids-morphe-patches
