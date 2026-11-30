@@ -143,6 +143,7 @@ final class SettingsUi {
         Profiles.morpheFile(manager.getSharedPreferencesName());
         Profiles.checkAccount();
 
+        PreferenceScreen filterPage = null;
         if (Features.filters()) {
             PreferenceScreen filterScreen = screen(context, manager, screen, "Keyword filter");
             placeAfter(screen, filterScreen, categoryHolding(screen, "morphe_hide_post_ads"));
@@ -158,6 +159,16 @@ final class SettingsUi {
             toggle(context, filter, "Hide duplicate posts", () -> getBoolean(HIDE_DUPLICATES),
                     on -> putBoolean(HIDE_DUPLICATES, on))
                     .setSummary(t("Hides a post with the same title, text, or media as one already shown since Reddit started, such as the same post shared to several communities."));
+            toggle(context, filter, "Hide recommended posts", () -> getBoolean(HIDE_RECOMMENDED),
+                    on -> putBoolean(HIDE_RECOMMENDED, on))
+                    .setSummary(t("Hides posts Reddit suggests from communities you have not joined."));
+            toggle(context, filter, "Hide petition posts", () -> getBoolean(HIDE_PETITIONS),
+                    on -> putBoolean(HIDE_PETITIONS, on))
+                    .setSummary(t("Hides posts linking to or mentioning change.org, chng.it, or c.org."));
+            toggle(context, filter, "Hide pinned posts in communities", () -> getBoolean(HIDE_PINNED_COMMUNITY),
+                    on -> putBoolean(HIDE_PINNED_COMMUNITY, on));
+            toggle(context, filter, "Hide pinned posts on profiles", () -> getBoolean(HIDE_PINNED_PROFILE),
+                    on -> putBoolean(HIDE_PINNED_PROFILE, on));
             toggle(context, filter, "Return-to-top button", () -> !getBoolean(TopButton.OFF),
                     on -> putBoolean(TopButton.OFF, !on))
                     .setSummary(t("Shows a round button over any scrolled list (a profile's tabs, a community, Home) which scrolls it back to the top."));
@@ -172,6 +183,9 @@ final class SettingsUi {
             toggle(context, sources, "Hide deleted accounts", () -> getBoolean(HIDE_DELETED),
                     on -> putBoolean(HIDE_DELETED, on))
                     .setSummary(t("Hides posts and comments by deleted accounts."));
+            toggle(context, sources, "Hide comments from blocked accounts", () -> getBoolean(HIDE_BLOCKED_COMMENTS),
+                    on -> putBoolean(HIDE_BLOCKED_COMMENTS, on))
+                    .setSummary(t("Removes the collapsed placeholder Reddit leaves for a blocked account's comment."));
             KarmaFarmers.load();
             toggle(context, sources, "Hide accounts flagged as bots", () -> getBoolean(HIDE_FLAGGED),
                     on -> {
@@ -189,6 +203,7 @@ final class SettingsUi {
                     () -> rangeSummary(GLOBAL_BOUNDS, COMMENT_SCORE_MIN, COMMENT_SCORE_MAX),
                     p -> editRange(context, p, "Comment score", GLOBAL_BOUNDS, COMMENT_SCORE_MIN, COMMENT_SCORE_MAX,
                             null));
+            filterPage = filterScreen;
         }
 
         PreferenceCategory navigation = morpheCategory(context, screen, "morphe_hide_chat_button",
@@ -200,9 +215,19 @@ final class SettingsUi {
             });
             toggle(context, navigation, "Keep bars shown while scrolling", () -> getBoolean(KEEP_BARS),
                     on -> putBoolean(KEEP_BARS, on));
+            toggle(context, navigation, "Hide the moderator recruitment banner", () -> getBoolean(HIDE_MOD_RECRUITMENT),
+                    on -> putBoolean(HIDE_MOD_RECRUITMENT, on));
+            toggle(context, navigation, "Hide toasts", () -> getBoolean(HIDE_TOASTS),
+                    on -> putBoolean(HIDE_TOASTS, on));
+            toggle(context, navigation, "Hide prompts to turn on notifications", () -> getBoolean(HIDE_NOTIFICATION_PROMPTS),
+                    on -> putBoolean(HIDE_NOTIFICATION_PROMPTS, on))
+                    .setSummary(t("Skips Reddit's sheets asking to turn on notifications, such as \"Don't miss a reply\"."));
+            toggle(context, navigation, "Disable haptic feedback", () -> getBoolean(NO_HAPTICS),
+                    on -> putBoolean(NO_HAPTICS, on));
         }
 
         if (Features.media()) {
+            StatusBar.start();
             PreferenceCategory videos = newCategory(context, screen, "Media");
             videos.setKey("kwf_media");
             toggle(context, videos, "Play media links inside Reddit", () -> getBoolean(MEDIA_LINKS),
@@ -219,6 +244,10 @@ final class SettingsUi {
             toggle(context, videos, "Captions on by default", () -> getBoolean(CAPTIONS_ON),
                     on -> putBoolean(CAPTIONS_ON, on))
                     .setSummary(t("Turns captions on each time Reddit starts; turning them off holds until Reddit restarts."));
+            toggle(context, videos, "Hide the status bar in full-screen media",
+                    () -> getBoolean(HIDE_STATUS_BAR_IN_MEDIA), on -> putBoolean(HIDE_STATUS_BAR_IN_MEDIA, on))
+                    .setSummary(t("Hides Android's status bar while Reddit shows a full-screen image, gallery, or video, "
+                            + "and restores it when the viewer closes."));
         }
 
         // Morphe's own search switches (the Ask button, the Trending shelves) move into a Search screen of their own.
@@ -294,11 +323,13 @@ final class SettingsUi {
 
         addProfiles(context, screen);
         addOtherLast(context, screen);
+        if (filterPage != null) mergeMorpheFilters(context, screen, filterPage);
 
         nestCategories(context, manager, screen);
         groupNsfw(context, screen);
-        item(context, screen, "Search settings", () -> null, p -> SettingsSearch.show(context, screen, p))
-                .setOrder(-1);
+        SettingsSearch.toolbarButton(fragment, screen, () ->
+                item(context, screen, "Search settings", () -> null, p -> SettingsSearch.show(context, screen, p))
+                        .setOrder(-1));
     }
 
     // region 18+
@@ -407,6 +438,12 @@ final class SettingsUi {
             other = newCategory(context, screen, title == null ? t("Other") : title);
         }
         other.setKey("kwf_other");
+        item(context, other, "Export settings to the clipboard", () -> t("Copies all filter settings and profiles as text."),
+                p -> SettingsBackup.export(context));
+        item(context, other, "Import settings from the clipboard", () -> t("Replaces the settings named in a copied export."),
+                p -> {
+                    if (SettingsBackup.importFromClipboard(context)) restartNeeded();
+                });
         int last = 0;
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
             Preference child = screen.getPreference(i);
@@ -679,6 +716,8 @@ final class SettingsUi {
                 () -> rangeSummary(bounds, POST_COMMENTS_MIN, POST_COMMENTS_MAX),
                 p -> editRange(context, p, "Number of comments", bounds, POST_COMMENTS_MIN, POST_COMMENTS_MAX,
                         changed));
+        item(context, group, "Age in hours", () -> rangeSummary(bounds, POST_AGE_MIN, POST_AGE_MAX),
+                p -> editRange(context, p, "Age in hours", bounds, POST_AGE_MIN, POST_AGE_MAX, changed));
     }
 
     /**
@@ -902,6 +941,7 @@ final class SettingsUi {
             Store bounds = scopeBounds(scope);
             if (!rangeSummary(bounds, POST_SCORE_MIN, POST_SCORE_MAX).equals(t("Any"))) parts.add(t("score"));
             if (!rangeSummary(bounds, POST_COMMENTS_MIN, POST_COMMENTS_MAX).equals(t("Any"))) parts.add(t("comments"));
+            if (!rangeSummary(bounds, POST_AGE_MIN, POST_AGE_MAX).equals(t("Any"))) parts.add(t("age"));
         }
         if (parts.isEmpty()) return t("No filters");
         String text = String.join(", ", parts);
@@ -1012,6 +1052,21 @@ final class SettingsUi {
     private static void attach(PreferenceGroup group, Preference row) {
         if (row.hasKey() && row.getClass().getName().startsWith("app.morphe.")) row.setPersistent(true);
         group.addPreference(row);
+    }
+
+    private static void mergeMorpheFilters(Context context, PreferenceScreen screen, PreferenceScreen filterPage) {
+        PreferenceCategory morpheFilters = categoryTitled(context, screen, "morphe_screen_filters_title");
+        if (morpheFilters == null || morpheFilters.getPreferenceCount() == 0) return;
+        PreferenceCategory merged = new PreferenceCategory(context);
+        merged.setTitle(morpheFilters.getTitle());
+        filterPage.addPreference(merged);
+        List<Preference> rows = new ArrayList<>();
+        for (int i = 0; i < morpheFilters.getPreferenceCount(); i++) rows.add(morpheFilters.getPreference(i));
+        for (Preference row : rows) {
+            morpheFilters.removePreference(row);
+            attach(merged, row);
+        }
+        screen.removePreference(morpheFilters);
     }
 
     private static PreferenceCategory categoryTitled(Context context, PreferenceScreen screen, String titleName) {

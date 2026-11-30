@@ -191,6 +191,9 @@ final class Scopes {
         if (Filter.outside(post.comments, entry.bound(POST_COMMENTS_MIN), entry.bound(POST_COMMENTS_MAX))) {
             return "comments " + post.comments;
         }
+        if (Filter.outside(post.ageHours, entry.bound(POST_AGE_MIN), entry.bound(POST_AGE_MAX))) {
+            return "age " + post.ageHours + " h";
+        }
         return null;
     }
 

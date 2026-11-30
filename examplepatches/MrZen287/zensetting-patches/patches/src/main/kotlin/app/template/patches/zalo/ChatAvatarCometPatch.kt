@@ -12,8 +12,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 
 @Suppress("unused")
 val chatAvatarCometPatch = bytecodePatch(
-    name = "Chat avatar comet",
-    description = "Adds an optional animated border to message avatars, with colors in Pro Setting.",
+    name = "Viền sao băng cho avatar",
+    description = "Thêm viền ánh sáng chuyển động và tùy chọn màu.",
     default = true,
 ) {
     compatibleWith(Compatibility(

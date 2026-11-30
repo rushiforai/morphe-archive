@@ -1,3 +1,9 @@
+## [1.1.6](https://github.com/xiliav/bens-morphe-patches/compare/v1.1.5...v1.1.6) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* update patch build dependencies to Morphe Patcher 2.6.0 ([abcde37](https://github.com/xiliav/bens-morphe-patches/commit/abcde37d61d194ba9e2cd1bf47238cbb64a2cd40))
+
 ## [1.1.5](https://github.com/xiliav/bens-morphe-patches/compare/v1.1.4...v1.1.5) (2026-11-24)
 
 ### 🐛 Bug Fixes

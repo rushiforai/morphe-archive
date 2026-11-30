@@ -13,7 +13,7 @@ import com.google.protobuf.MessageLite;
 import java.util.HashMap;
 import java.util.Map;
 
-import app.morphe.extension.youtube.innertube.queue.PlaylistQueueRenderer.NavigationEndpoint;
+import app.morphe.extension.shared.innertube.queue.PlaylistQueueRenderer.NavigationEndpoint;
 import app.morphe.extension.youtube.patches.VideoInformation;
 
 /** One immutable start or restore request, separate from an attached native queue. */
@@ -27,7 +27,7 @@ record QueueStart(PlaylistQueue candidate, String previousVideoId, long resumePo
     }
 
     String watchUrl() {
-        // Match the native watch intent used by LoadVideoPatch's Reload action.
+        // Match the watch link used by LoadVideoPatch's Reload action.
         return "https://www.youtube.com/watch?v=" + candidate.currentEntry().videoId()
                 + (restoresClosedPlayer() ? "&t=" + resumePositionMilliseconds / 1000 + "s" : "");
     }

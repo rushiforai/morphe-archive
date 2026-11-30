@@ -7,14 +7,16 @@
 
 package dev.hyzor.patches.chesscom.misc.clone
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.chesscom.shared.Constants
 import org.w3c.dom.Element
 
 private const val SUFFIX = "noam"
 
 @Suppress("unused")
-val clonePatch = resourcePatch(
+val clonePatch = patch(
     name = "Clone Chess.com",
     description = "Renames the app to com.chess.$SUFFIX so it installs next to the real Chess.com app " +
         "instead of over it. Leave it off to keep updating your current install.",

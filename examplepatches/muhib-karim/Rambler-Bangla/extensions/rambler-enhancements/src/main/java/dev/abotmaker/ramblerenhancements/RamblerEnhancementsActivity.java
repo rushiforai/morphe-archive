@@ -70,17 +70,21 @@ public final class RamblerEnhancementsActivity extends Activity {
     private static final String[] LISTENING_VALUES = {
             RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE,
             RamblerWaveformSettings.LISTENING_HEX_ANDROID_WAVE,
-            RamblerWaveformSettings.LISTENING_STOCK
+            RamblerWaveformSettings.LISTENING_STOCK,
+            RamblerWaveformSettings.LISTENING_STOCK_GRADIENT
     };
     private static final String[] LISTENING_LABELS = {
             "Hex Dot Scope",
             "Hex Android Wave",
-            "Gboard Default"
+            "Gboard Default",
+            "Gboard Default (Gradient)"
     };
     private static final String[] LISTENING_DESCS = {
             "Braided dual-trace dot oscilloscope with phosphor trails (Hex macOS/iOS).",
             "7-row scrolling dot sine wave driven by live speech level (Hex Android).",
-            "Disable Hex animations and use Gboard's stock Rambler light bar."
+            "Disable Hex animations and use Gboard's stock Rambler light bar.",
+            "Gboard's stock bar in its four-colour GLIF gradient look, which Gboard itself "
+                    + "switches to while it listens."
     };
 
     private static final String[] PROCESSING_VALUES = {

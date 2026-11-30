@@ -26,6 +26,7 @@ import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.stories.seen.userIdGetter
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -125,7 +126,8 @@ internal val floatingTrayGuardPatch = bytecodePatch {
 val hideSuggestedStoriesPatch = bytecodePatch(
     name = "Hide suggested stories",
     description = "Removes stories from accounts you don't follow from the row at the top of Home. More switches " +
-        "hide rewinds and memories, keep only verified or unverified accounts, or hide the whole row. Starts on. " +
+        "hide rewinds, memories and stories you've watched, keep only verified or unverified accounts, or hide " +
+        "the whole row. Starts on. " +
         "Turn it off in HushGram settings > Stories.",
 ) {
     category("Stories")
@@ -140,11 +142,13 @@ val hideSuggestedStoriesPatch = bytecodePatch(
         val midcards = findStoryMidcards()
         val owner = findTrayOwnerOrWarn()
         val live = findTrayLiveParseOrWarn(parse.site)
+        val watched = findWatchedTrayOrWarn()
         hookTrayParser(parse, findTrayRemaining(parse.site), live)
         owner?.let { fillTrayOwnerStubs(it) }
         hideMusicCard()
         hideStorySuggestions(netegoCheck)
         hideStoryMidcards(midcards)
+        watched?.let { hideWatchedStories(it) }
         enableStatus("storiesTray")
     }
 }
@@ -513,7 +517,7 @@ private fun BytecodePatchContext.mutableMethod(site: MethodSite) = mutableClassD
     it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
 }
 
-private fun Method.strings(): Set<String> = implementation?.instructions?.mapNotNull { it.string() }?.toSet() ?: emptySet()
+private fun Method.strings(): Set<String> = readOnly().implementation?.instructions?.mapNotNull { it.string() }?.toSet() ?: emptySet()
 
 private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 

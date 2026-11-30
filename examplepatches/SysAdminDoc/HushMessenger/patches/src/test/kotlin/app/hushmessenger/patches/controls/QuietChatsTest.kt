@@ -92,7 +92,9 @@ internal fun quietSenderFixture(
 ): List<MutableClass> = listOf(
     fixtureClass(PARTICIPANT_INFO, listOf(fixtureMethod("$PARTICIPANT_INFO->toString()Ljava/lang/String;", toString, 3)),
         extraFields = listOf(ImmutableField(PARTICIPANT_INFO, "A0A", SECRET_STRING, nameFlags, null, null, null),
-            ImmutableField(PARTICIPANT_INFO, "A0B", SECRET_STRING, AccessFlags.PUBLIC.value, null, null, null))),
+            ImmutableField(PARTICIPANT_INFO, "A0B", SECRET_STRING, AccessFlags.PUBLIC.value, null, null, null),
+            // The person's UserKey, which the can-unsend check reads (unsendMoreFixture).
+            ImmutableField(PARTICIPANT_INFO, "A0F", USER_KEY, AccessFlags.PUBLIC.value, null, null, null))),
     fixtureClass(JSON_WRITER, listOf(fixtureMethod("$JSON_WRITER->A00($MESSAGE)Lorg/json/JSONObject;", writer, 4,
         AccessFlags.PUBLIC.value or AccessFlags.STATIC.value))),
 )

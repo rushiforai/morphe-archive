@@ -107,6 +107,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 6194 | `utils/TrackedHTTPUtils.tsx` | default | TrackedHTTPUtils (Account switcher: sign-up requests go out signed out) |
 | 6214 | `design/components/ButtonGroup/native/ButtonGroup.native.tsx` | ButtonGroup | ButtonGroup (the join screen's Accept and Decline) |
 | 6219 | `stores/SortedGuildStore.tsx` | default, GuildsNodeType, insertUnsortedGuilds | SortedGuildStore |
+| 6220 | `stores/ExpandedGuildFolderStore.tsx` | default, ExpandedGuildFolderStore, getExpandedFolders | ExpandedGuildFolderStore (Better folder) |
 | 6221 | `stores/GuildAvailabilityStore.tsx` | default, isUnavailable | GuildAvailabilityStore (Alert when you're removed) |
 | 6223 | `modules/read_states/ReadStateConstants.tsx` | CHANNEL, GUILD_EVENT, NOTIFICATION_CENTER | ReadStateTypes |
 | 6235 | `../discord_common/js/shared/shared-constants/AdCreativeType.tsx` | INVALID, QUEST, QUEST_HOME_HERO | AdCreativeType |
@@ -418,6 +419,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 14713 | `modules/gateway/GatewaySocketSingleton.tsx` | handleIdentify, socket, localPresenceState | GatewaySocketSingleton |
 | 14748 | `modules/gateway/PauseGatewaySocket.tsx` | getIsPaused, setIsPaused | PauseGatewaySocket |
 | 14755 | `modules/gateway/LocalVoiceStateManager.tsx` | default | LocalVoiceStateManager (Fake deafen) |
+| 14782 | `modules/friends/OnlineFriendsStore.tsx` | default, OnlineFriendsStore, getOnlineFriendCount | OnlineFriendsStore (Better friend list count) |
 | 14788 | `modules/guilds_bar/GuildMediaStateStore.tsx` | GuildMediaStateStore | GuildMediaStateStore (Hidden channels keeps its real VIEW_CHANNEL answers) |
 | 14830 | `stores/PrivateChannelReadStateStore.tsx` | default | PrivateChannelReadStateStore |
 | 14925 | `modules/guild_action_sheet/native/components/GuildActionSheetActions.tsx` | GuildUnreadAction, GuildActionSheetSecondaryActions | GuildActionSheetActions (Remove anything: server menu rows) |

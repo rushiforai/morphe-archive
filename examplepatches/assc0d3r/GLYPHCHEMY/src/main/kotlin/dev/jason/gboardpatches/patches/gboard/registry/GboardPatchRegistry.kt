@@ -83,6 +83,7 @@ import dev.jason.gboardpatches.patches.gboard.features.packagerename.isValidGboa
 import dev.jason.gboardpatches.patches.gboard.features.quickinsert.gboardQuickInsertFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.quickinsert.gboardQuickInsertFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.googlecomponents.gboardRemoveGoogleComponentsPatch
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.settingshomepage.gboardSettingsHomepageBytecodePatch
@@ -941,6 +942,23 @@ val gboardKeyMapperWatchdogPublicPatch = gboardDirectResourcePatch(
     dependsOn(gboardKeyMapperWatchdogPatch)
 }
 
+// Ported from ImNoammm/Noams-Morphe-Patches. It is manifest-only, so it carries no obfuscated
+// target and needs no per-release derivation. That project's patch also disables cloud backup;
+// this repo already has "Disable Cloud Backup" for that, so the two do not overlap here.
+@Suppress("unused")
+val gboardRemoveGoogleComponentsPublicPatch = gboardDirectResourcePatch(
+    name = "Remove Google components",
+    description = "移除 Play services、Phenotype 與 Pixel 應用會呼叫的 receiver 和 service，" +
+        "以及 Google 套件可見性與 Google metadata。\n" +
+        "Remove the receivers and services that Play services, Phenotype and Pixel apps call " +
+        "into, Google package visibility, and Google metadata.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(gboardRemoveGoogleComponentsPatch)
+}
+
 object GboardPublishedPatchCatalog {
     val morpheRegistrations: Set<Patch> = linkedSetOf(
         gboardZhuyinSlideInputPatch,
@@ -987,6 +1005,7 @@ object GboardPublishedPatchCatalog {
         gintypeCustomHoldPopupsPatch,
         gintypeTypingEffectsPatch,
         gboardAtMentionSuggestionsPatch,
+        gboardRemoveGoogleComponentsPublicPatch,
     ).filterTo(linkedSetOf()) { patch -> patch.name != null }
 
     fun publishedInventory(version: String): String {

@@ -2,9 +2,15 @@ package app.hushmessenger.extension;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -32,6 +38,11 @@ final class HomeHeaderRow {
     private boolean typed;
     private TextView status, fontStatus;
     private Button choose, remove, chooseFont, removeFont;
+    /** Messenger's own wordmark colors, for the swatch that keeps them. */
+    static final int[] OWN_COLORS = {0xFF0866FF, 0xFFA033FF, 0xFFFF5C87};
+    private final java.util.List<View> swatches = new java.util.ArrayList<>();
+    private final java.util.List<Integer> swatchColors = new java.util.ArrayList<>();
+    private EditText colorCode;
 
     HomeHeaderRow(SettingsActivity page) {
         this.page = page;
@@ -113,6 +124,7 @@ final class HomeHeaderRow {
             typed = false;
         }
         handler.removeCallbacks(save);
+        showColor();
         refresh();
     }
 
@@ -138,6 +150,104 @@ final class HomeHeaderRow {
         removeFont.setEnabled(!busy && !removingFont);
         // A copy no name points at still gets a way out.
         removeFont.setVisibility(!name.isEmpty() || font ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * #266: Color, under Center it. Swatches for the wordmark's or the words' own colors, white and the theme's accents,
+     * then a field for any color code. A pick saves at once and rings its swatch. A picture keeps its own colors.
+     */
+    void addColors(LinearLayout content) {
+        SettingsUi ui = page.ui;
+        SettingsText text = page.text;
+        ui.add(content, ui.text(text.get("home_header_color"), 14, ui.text, true), 12);
+        LinearLayout row = ui.row();
+        swatches.clear();
+        swatchColors.clear();
+        addSwatch(row, null, text.get("home_header_color_own"));
+        addSwatch(row, 0xFFFFFFFF, text.get("home_header_color_white"));
+        for (int i = 0; i < ThemeColors.ACCENTS.length; i++)
+            addSwatch(row, ThemeColors.ACCENTS[i], text.get("theme_accent_" + ThemeColors.ACCENT_NAMES[i]));
+        HorizontalScrollView strip = new HorizontalScrollView(page);
+        strip.setHorizontalScrollBarEnabled(false);
+        strip.addView(row);
+        ui.add(content, strip, 2);
+        ((LinearLayout.LayoutParams) strip.getLayoutParams()).setMarginStart(-ui.dp(ThemeColors.DOT_INSET));
+        colorCode = ui.field(ThemeFile.hex(0xFFE1306C), 7, true);
+        colorCode.setTag(HomeHeader.COLOR + "_code");
+        // The saved color fills it whenever the rows are drawn, so the page's own saved copy never stands in for it.
+        colorCode.setSaveEnabled(false);
+        colorCode.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        colorCode.setTextDirection(View.TEXT_DIRECTION_LTR);
+        TextView label = ui.text(text.get("home_header_color_code"), 13, ui.muted, false);
+        label.setLabelFor(colorCode.getId());
+        ui.add(content, label, 8);
+        ui.add(content, colorCode, 4);
+        Button use = ui.button(text.get("home_header_color_use"));
+        use.setTag(HomeHeader.COLOR + "_use");
+        use.setOnClickListener(view -> useColorCode());
+        ui.add(content, use, 8);
+        ui.add(content, ui.text(text.get("home_header_color_help"), 13, ui.muted, false), 8);
+        showColor();
+    }
+
+    private void addSwatch(LinearLayout row, Integer color, String name) {
+        SettingsUi ui = page.ui;
+        View swatch = new View(page);
+        swatch.setTag(color == null ? HomeHeader.COLOR + "_own" : String.format("%s_%06X", HomeHeader.COLOR, color & 0xFFFFFF));
+        swatch.setContentDescription(name);
+        swatch.setOnClickListener(view -> pickColor(color));
+        // A 48 dp target around a 36 dp dot, the way the theme's accents sit.
+        int size = ui.dp(36 + 2 * ThemeColors.DOT_INSET);
+        row.addView(swatch, new LinearLayout.LayoutParams(size, size));
+        swatches.add(swatch);
+        swatchColors.add(color);
+    }
+
+    /** Saves [color] for the header, or goes back to its own colors for null. */
+    void pickColor(Integer color) {
+        android.content.SharedPreferences.Editor edit = Settings.preferences.edit();
+        if (color == null) edit.remove(HomeHeader.COLOR);
+        else edit.putInt(HomeHeader.COLOR, color | 0xFF000000);
+        edit.apply();
+        showColor();
+        refresh();
+        page.feedback(page.text.get("home_header_color_saved"), Toast.LENGTH_SHORT);
+    }
+
+    /** Saves the typed code. A wrong or empty one saves nothing and says so. */
+    void useColorCode() {
+        SettingsText text = page.text;
+        Integer color;
+        try {
+            color = ThemeFile.code(colorCode.getText().toString());
+        } catch (IllegalArgumentException wrong) {
+            page.feedback(text.get("theme_codes_invalid"), Toast.LENGTH_LONG);
+            return;
+        }
+        if (color == null) {
+            page.feedback(text.get("theme_codes_empty"), Toast.LENGTH_LONG);
+            return;
+        }
+        pickColor(color);
+    }
+
+    /** Rings the saved color's swatch, the own colors' one when there's none, and shows its code. */
+    private void showColor() {
+        SettingsUi ui = page.ui;
+        Integer picked = HomeHeader.color();
+        for (int i = 0; i < swatches.size(); i++) {
+            Integer color = swatchColors.get(i);
+            boolean on = java.util.Objects.equals(color, picked);
+            GradientDrawable dot = ui.shape(color == null ? HomeHeader.MESSENGER_BLUE : color, 0, 10);
+            if (color == null) {
+                dot.setOrientation(GradientDrawable.Orientation.TL_BR);
+                dot.setColors(OWN_COLORS);
+            }
+            dot.setStroke(ui.dp(on ? 3 : 1), on ? ui.text : ui.line);
+            swatches.get(i).setBackground(new InsetDrawable(new RippleDrawable(ColorStateList.valueOf(ui.ripple), dot, null), ui.dp(ThemeColors.DOT_INSET)));
+            swatches.get(i).setSelected(on);
+        }
+        if (colorCode != null) colorCode.setText(picked == null ? "" : ThemeFile.hex(picked));
     }
 
     private void pick() {

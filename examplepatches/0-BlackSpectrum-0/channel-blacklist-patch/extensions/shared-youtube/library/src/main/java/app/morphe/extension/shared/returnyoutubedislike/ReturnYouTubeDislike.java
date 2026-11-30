@@ -43,6 +43,7 @@ import java.util.concurrent.TimeoutException;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.requests.NetworkReconnect;
 import app.morphe.extension.shared.returnyoutubedislike.requests.RYDVoteData;
 import app.morphe.extension.shared.returnyoutubedislike.requests.ReturnYouTubeDislikeAPI;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
@@ -94,6 +95,16 @@ public class ReturnYouTubeDislike {
     private static final Map<String, ReturnYouTubeDislike> fetchCache = new HashMap<>();
 
     /**
+     * Removes the fetches that failed, so they are fetched again,
+     * such as the fetches that failed while the device was offline.
+     */
+    private static final Runnable REMOVE_FAILED_FETCHES = () -> {
+        synchronized (fetchCache) {
+            fetchCache.values().removeIf(fetch -> fetch.fetchCompleted() && fetch.getFetchData(0) == null);
+        }
+    };
+
+    /**
      * Used to send votes, one by one, in the same order the user created them.
      */
     private static final ExecutorService voteSerialExecutor = Executors.newSingleThreadExecutor();
@@ -109,6 +120,12 @@ public class ReturnYouTubeDislike {
      */
     @GuardedBy("ReturnYouTubeDislike.class")
     private static NumberFormat dislikePercentageFormatter;
+
+    /**
+     * For formatting dislikes as a full count.
+     */
+    @GuardedBy("ReturnYouTubeDislike.class")
+    private static NumberFormat fullCountFormatter;
 
     private final String videoId;
 
@@ -176,7 +193,15 @@ public class ReturnYouTubeDislike {
     public ReturnYouTubeDislike(String videoId) {
         this.videoId = Objects.requireNonNull(videoId);
         this.timeFetched = System.currentTimeMillis();
-        this.future = Utils.submitOnBackgroundThread(() -> ReturnYouTubeDislikeAPI.fetchVotes(videoId));
+        this.future = Utils.submitOnBackgroundThread(() -> {
+            RYDVoteData votes = ReturnYouTubeDislikeAPI.fetchVotes(videoId);
+            if (votes == null) {
+                // A fetch that failed while the device is offline is not kept for the failure time,
+                // and is fetched again once the device is online.
+                NetworkReconnect.runWhenOnline(REMOVE_FAILED_FETCHES);
+            }
+            return votes;
+        });
     }
 
     /**
@@ -299,17 +324,21 @@ public class ReturnYouTubeDislike {
         return destination;
     }
 
+    private static void useEnglishDigits(NumberFormat formatter, Locale locale) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                && formatter instanceof DecimalFormat decimalFormatter) {
+            DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
+            symbols.setDigitStrings(DecimalFormatSymbols.getInstance(Locale.ENGLISH).getDigitStrings());
+            decimalFormatter.setDecimalFormatSymbols(symbols);
+        }
+    }
+
     protected static String formatDislikeCount(long dislikeCount) {
         synchronized (ReturnYouTubeDislike.class) {
             if (dislikeCountFormatter == null) {
                 Locale locale = Locale.getDefault();
                 dislikeCountFormatter = CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT);
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
-                    symbols.setDigitStrings(DecimalFormatSymbols.getInstance(Locale.ENGLISH).getDigitStrings());
-                    dislikeCountFormatter.setDecimalFormatSymbols(symbols);
-                }
+                useEnglishDigits(dislikeCountFormatter, locale);
             }
 
             return dislikeCountFormatter.format(dislikeCount);
@@ -357,13 +386,7 @@ public class ReturnYouTubeDislike {
             if (dislikePercentageFormatter == null) {
                 Locale locale = Locale.getDefault();
                 dislikePercentageFormatter = NumberFormat.getPercentInstance(locale);
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-                        && dislikePercentageFormatter instanceof DecimalFormat decimalFormatter) {
-                    DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
-                    symbols.setDigitStrings(DecimalFormatSymbols.getInstance(Locale.ENGLISH).getDigitStrings());
-                    decimalFormatter.setDecimalFormatSymbols(symbols);
-                }
+                useEnglishDigits(dislikePercentageFormatter, locale);
             }
 
             if (dislikePercentage >= 0.01) {
@@ -431,6 +454,33 @@ public class ReturnYouTubeDislike {
         return SharedYouTubeSettings.RYD_DISLIKE_PERCENTAGE.get()
                 ? formatDislikePercentage(voteData.getDislikePercentage())
                 : formatDislikeCount(voteData.getDislikeCount());
+    }
+
+    /**
+     * @return The full dislike count with grouping (such as 12,345), or the percentage if dislikes
+     *         are shown as a percentage. Null if the fetch has not completed, or it failed.
+     */
+    @Nullable
+    public String getFormattedDislikesFullCount() {
+        RYDVoteData voteData = getCompletedVoteData();
+        if (voteData == null) {
+            return null;
+        }
+        return SharedYouTubeSettings.RYD_DISLIKE_PERCENTAGE.get()
+                ? formatDislikePercentage(voteData.getDislikePercentage())
+                : formatFullCount(voteData.getDislikeCount());
+    }
+
+    private static String formatFullCount(long count) {
+        synchronized (ReturnYouTubeDislike.class) {
+            if (fullCountFormatter == null) {
+                Locale locale = Locale.getDefault();
+                fullCountFormatter = NumberFormat.getIntegerInstance(locale);
+                useEnglishDigits(fullCountFormatter, locale);
+            }
+
+            return fullCountFormatter.format(count);
+        }
     }
 
     /**

@@ -9,7 +9,7 @@ package dev.hyzor.patches.chesscom.coach
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
@@ -18,7 +18,7 @@ import dev.hyzor.patches.chesscom.shared.markFeaturePatched
 private const val COACH = "${Constants.EXTENSION_PACKAGE}/coach/Coach;"
 
 @Suppress("unused")
-val unlimitedCoachPatch = bytecodePatch(
+val unlimitedCoachPatch = patch(
     name = "Unlimited Play Coach",
     description = "Removes the one-free-game-per-day limit on Play Coach, a bot-only practice mode.",
 ) {

@@ -6,6 +6,7 @@ import java.util.logging.Logger
 @Suppress("unused")
 val blockMaxInitPatch = bytecodePatch(
     name = "Block MAX Init",
+    description = "Neutralizes this SDK's entry points so its calls do nothing.",
     default = false,
 ) {
     category("Disable")

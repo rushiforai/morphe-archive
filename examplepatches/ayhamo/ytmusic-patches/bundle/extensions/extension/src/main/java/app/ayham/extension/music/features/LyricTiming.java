@@ -50,10 +50,30 @@ final class LyricTiming {
     private static int[] chars;
     private static int total;
     private static long spanStart, spanEnd = -1, lastPos;
+    /** The word-timed line matched before the current one (the strip's outgoing line). */
+    private static String outShown;
+    private static long[] outStart, outEnd;
+    private static int[] outChars;
+    private static int outTotal;
+    private static long outSpanStart;
     private static boolean logged;
     private static Object missFor;
 
     private LyricTiming() {
+    }
+
+    /** "Morphe's are for another song" said once per pair of songs. */
+    private static final Once otherSongSaid = new Once();
+
+    /** A line said once for each key in a row: true the first time a key comes, false while it repeats. */
+    static final class Once {
+        private String last;
+
+        boolean first(String key) {
+            if (key.equals(last)) return false;
+            last = key;
+            return true;
+        }
     }
 
     private static void init() throws Exception {
@@ -108,7 +128,8 @@ final class LyricTiming {
             // Morphe's id can be empty: unknown, not another song's
             Object lv = lyricsVideo == null ? null : lyricsVideo.get(m);
             if (lv != null && !String.valueOf(lv).isEmpty() && videoId != null && !videoId.equals(String.valueOf(lv))) {
-                Log.i(TAG, "synced lines for " + videoId + ": Morphe's are for " + lyricsVideo.get(m));
+                // once per pair: asked every second for a whole song, it was logged every second
+                if (otherSongSaid.first(videoId + ">" + lv)) Log.i(TAG, "synced lines for " + videoId + ": Morphe's are for " + lv);
                 return null;
             }
             List<?> ls = (List<?>) lines.invoke(lyr);
@@ -297,6 +318,16 @@ final class LyricTiming {
             Log.w(TAG, "word timings unreadable: the lyric line stays plain", t);
             return -1;
         }
+    }
+
+    /**
+     * The fill of the strip's outgoing line [shown] at the position [fill] read last: it keeps
+     * filling on the clock until its last word ends (lyrics.md §2.3), then -1 (drawn whole, settled),
+     * as when it isn't the line matched before or has no word timings.
+     */
+    static float outgoingFill(String shown) {
+        if (shown == null || outShown == null || !outShown.equals(shown)) return -1;
+        return LyricWords.finishing(outStart, outEnd, outChars, outTotal, shown.length(), outSpanStart, lastPos + FILL_LEAD_MS);
     }
 
     /**
@@ -709,6 +740,13 @@ final class LyricTiming {
 
     /** Finds the line on screen: the one at the position or a neighbour (the text can be a poll behind). */
     private static void match(Object lyr, String shown, long pos) throws Exception {
+        // the line going out keeps its words, so it can finish filling as it slides away (§2.3)
+        outShown = start != null ? forShown : null;
+        outStart = start;
+        outEnd = end;
+        outChars = chars;
+        outTotal = total;
+        outSpanStart = spanStart;
         forLyrics = lyr;
         forShown = shown;
         start = null;

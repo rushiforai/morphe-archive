@@ -60,13 +60,6 @@ private object WazeSpeedUpdate528 : Fingerprint(
     returnType = "V",
 )
 
-private object WazeLastLocation : Fingerprint(
-    definingClass = LOCATION_LISTENER,
-    name = "getLastLocation",
-    parameters = emptyList(),
-    returnType = "Landroid/location/Location;",
-)
-
 private object WazeEngineInitializer : Fingerprint(
     definingClass = "Lcom/waze/ls;",
     name = "d",
@@ -211,7 +204,6 @@ internal val widgetSupport = patch {
     extendWith("extensions/speed-widget.mpe")
     dependsOn(widgetSupportResources)
     execute {
-        val location = WazeLastLocation.method
         val update528 = WazeSpeedUpdate528.matchOrNull() != null
         val update = if (update528) WazeSpeedUpdate528.method else WazeSpeedUpdate.method
         val initializer = WazeEngineInitializer.method
@@ -230,9 +222,7 @@ internal val widgetSupport = patch {
         """)
         check(update.implementation!!.registerCount > 6)
         update.addInstructions(0, """
-            invoke-virtual/range {p0 .. p0}, ${location.definingClass}->${location.name}()Landroid/location/Location;
-            move-result-object v0
-            invoke-static {p2, ${if (update528) "p4" else "p3"}, v0}, $WIDGET_SERVICE->onWazeLimit(Ljava/lang/String;ILandroid/location/Location;)V
+            invoke-static {p1, p2, ${if (update528) "p4" else "p3"}}, $WIDGET_SERVICE->onWazeSpeed(ILjava/lang/String;I)V
         """)
 
         val startup = initializer.implementation!!.instructions
@@ -248,6 +238,11 @@ internal val widgetSupport = patch {
         // Reuse the active engine. For overlapping cold starts, Waze's initializer
         // uses its own atomic gate and shared completion to run the startup only once.
         val service = mutableClassDefBy(WIDGET_SERVICE)
+        service.bindWidgetMethod("wazeEngineRunning", 1, """
+            invoke-static {}, ${started.definingClass}->${started.name}()Z
+            move-result v0
+            return v0
+        """)
         val configGetter = WazeStringConfigValue.method
         check(classDefBy(WAZE_CONFIG).fields.any { it.name == SIGN_STYLE && it.type == WAZE_STRING_CONFIG })
         service.bindWidgetMethod("readWazeSignStyle", 1, """

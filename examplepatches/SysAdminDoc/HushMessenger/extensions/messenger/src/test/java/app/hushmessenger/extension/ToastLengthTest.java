@@ -45,6 +45,8 @@ public class ToastLengthTest {
         "own_chat_sounds_unreadable", "own_chat_sounds_not_saved", "own_chat_sounds_busy", "own_chat_sounds_timeout",
         "app_lock_failed",
         "emoji_font_saved", "emoji_font_removed", "emoji_font_remove_failed", "emoji_font_no_emoji",
+        "scheduled_messages_no_text", "scheduled_messages_too_soon", "scheduled_messages_full", "scheduled_messages_failed",
+        "scheduled_messages_cancel_failed", "scheduled_messages_canceled", "scheduled_messages_removed", "scheduled_messages_exact_missing",
     };
 
     @Test public void everyToastFitsOnTwoLinesInEveryLanguage() {
@@ -73,6 +75,8 @@ public class ToastLengthTest {
         check(cut, "call_captions_picked untranslated", words.get("call_captions_picked", words.get("call_captions_untranslated_choice")));
         check(cut, "call_captions_downloading_now", words.get("call_captions_downloading_now", CallCaptions.name("zh-TW")));
         check(cut, "invisible_buttons_level", words.get("invisible_buttons_level", words.percent(75)));
+        // About the longest day and time the phone writes: weekday, month and day, and a 12-hour time.
+        check(cut, "scheduled_messages_saved", words.get("scheduled_messages_saved", "Wed, Dec 31, 11:55 PM"));
         // A restored or lifted pause adds its own sentence to the restore toast.
         for (String paused : new String[] {" " + words.get("changes_paused") + ".", " " + words.get("changes_resumed") + "."}) {
             for (int count : new int[] {1, 12}) check(cut, "imported", words.count("imported", count) + paused);
@@ -93,6 +97,8 @@ public class ToastLengthTest {
             check(cut, "see_through_tab_bar_picked " + level, words.get("see_through_tab_bar_picked", words.get(SeeThroughTabBar.KEY + "_" + level)));
         for (String level : StoryRowSize.LEVELS)
             check(cut, "story_row_size_picked " + level, words.get("story_row_size_picked", words.percent(Integer.parseInt(level))));
+        for (String level : Settings.THIN_RING_LEVELS)
+            check(cut, "thin_story_rings_picked " + level, words.get("thin_story_rings_picked", words.percent(Integer.parseInt(level))));
         for (String wait : AutoReply.WAITS)
             check(cut, "auto_reply_wait_picked " + wait, words.get("auto_reply_wait_picked", words.get(AutoReply.WAIT + "_" + wait)));
         for (String size : TabIcons.SIZES)

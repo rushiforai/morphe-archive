@@ -1,6 +1,6 @@
 package dev.hyzor.patches.sleep.premium
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.sleep.shared.Constants.SLEEP
 import dev.hyzor.patches.util.returnEarly
 
@@ -16,7 +16,7 @@ import dev.hyzor.patches.util.returnEarly
  * reliable hook is therefore the final decision itself.
  */
 @Suppress("unused")
-val enablePremiumPatch = bytecodePatch(
+val enablePremiumPatch = patch(
     name = "Enable Premium",
     description = "Unlocks Sleep as Android Premium. Tap Wait I already Paid when Prompted",
     default = true,

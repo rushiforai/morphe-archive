@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import app.morphe.extension.youtube.innertube.queue.PlaylistQueueRenderer;
+import app.morphe.extension.shared.innertube.queue.PlaylistQueueRenderer;
 import app.morphe.extension.youtube.patches.VideoInformation;
 
 /** Immutable playlist presentation; selection and repeat mirror the native playback queue. */
@@ -103,6 +103,11 @@ public final class PlaylistQueue {
             entries.add(new Entry(video.videoId(), video.title(), video));
         }
         return new PlaylistQueue(entries, 0, REPEAT_OFF, null, entries.size(), null);
+    }
+
+    static PlaylistQueue fromSavedVideoIds(List<String> videoIds, int selectedIndex, int repeatMode) {
+        List<Entry> entries = videoIds.stream().map(videoId -> new Entry(videoId, videoId)).toList();
+        return new PlaylistQueue(entries, selectedIndex, repeatMode, null, entries.size(), null);
     }
 
     PlaylistQueue appendPage(PlaylistPage page, boolean end) {

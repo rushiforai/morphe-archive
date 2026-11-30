@@ -1,0 +1,1 @@
+public interface x2c { Object getValue(); void setValue(Object value); }

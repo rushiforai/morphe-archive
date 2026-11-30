@@ -69,6 +69,7 @@ public final class SBrowserXAiSummaryActivity extends Activity {
         bodyView = new TextView(this);
         bodyView.setPadding(dp(22), dp(14), dp(22), dp(14));
         bodyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        bodyView.setTextColor(night ? 0xFFE5E7EB : 0xFF1F2329);
         bodyView.setLineSpacing(dp(4), 1f);
         bodyView.setTextIsSelectable(true);
         bodyView.setText(SBrowserXStrings.get(SBrowserXStrings.AI_SUM_LOADING));
@@ -133,7 +134,7 @@ public final class SBrowserXAiSummaryActivity extends Activity {
     private void fetchSummaryAsync(String apiKey, String title, String url, String text) {
         new Thread(() -> {
             try {
-                String trimmed = text.length() > 14000 ? text.substring(0, 14000) : text;
+                String trimmed = text.length() > 9000 ? text.substring(0, 9000) : text;
                 String lang = SBrowserXStrings.getAppLang();
                 String promptLang = "ru".equals(lang) ? "Russian" : ("uk".equals(lang) ? "Ukrainian" : "English");
                 String prompt = "Summarize the following web page clearly in " + promptLang
@@ -147,9 +148,7 @@ public final class SBrowserXAiSummaryActivity extends Activity {
                 JSONObject reqBody = new JSONObject().put("contents", new JSONArray().put(content));
 
                 String[] endpoints = new String[] {
-                        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
                         "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent",
-                        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
                         "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent"
                 };
 
@@ -164,7 +163,7 @@ public final class SBrowserXAiSummaryActivity extends Activity {
                     conn.setReadTimeout(25000);
                     conn.setDoOutput(true);
                     conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                    conn.setRequestProperty("X-goog-api-key", apiKey);
+                    conn.setRequestProperty("X-goog-api-key", apiKey.trim());
                     try (OutputStream os = conn.getOutputStream()) {
                         os.write(reqBody.toString().getBytes(StandardCharsets.UTF_8));
                     }
@@ -178,6 +177,14 @@ public final class SBrowserXAiSummaryActivity extends Activity {
                     }
                     if (lastCode >= 200 && lastCode < 300) break;
                     if (lastCode != 404 && lastCode != 503 && lastCode != 429) break;
+                }
+                if (lastCode == 429) {
+                    runOnUiThread(() -> {
+                        if (!isFinishing() && bodyView != null) {
+                            bodyView.setText(SBrowserXStrings.get(SBrowserXStrings.AI_SUM_QUOTA_ERR));
+                        }
+                    });
+                    return;
                 }
                 if (lastCode < 200 || lastCode >= 300) {
                     String errMsg = "HTTP " + lastCode;

@@ -67,8 +67,8 @@ val warungLifeClonePatch = resourcePatch(
                     renamed++
                 }
             }
-            // fileprovider and androidx-startup authorities, the receiver permission and its uses-permission.
-            if (renamed != 4) throw PatchException("Warung Life: expected 4 package references, found $renamed.")
+            // fileprovider, androidx-startup and optional GmsCore init authorities, plus the receiver permission and its uses-permission.
+            if (renamed !in 4..5) throw PatchException("Warung Life: expected 4 or 5 package references, found $renamed.")
             label = (manifest.getElementsByTagName("application").item(0) as Element).getAttribute("android:label")
         }
 

@@ -1,3 +1,32 @@
+## [1.2.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.1.0...v1.2.0) (2026-11-29)
+
+### ✨ New Features
+
+* Claim missions automatically, fast game end ([6ef0610](https://github.com/smtgpm/morphe-patches-smtgpm/commit/6ef06106a9d393a424974d9d12d4885895eebbc1))
+
+### 🐛 Bug Fixes
+
+* Read the missions as an array so finished missions get claimed ([7456b2a](https://github.com/smtgpm/morphe-patches-smtgpm/commit/7456b2a374a893877e4c4a648b53c2656976eb28))
+* Rename "Remove ads" to "Remove full-screen ads" ([8477be0](https://github.com/smtgpm/morphe-patches-smtgpm/commit/8477be0c77d2a5f0cb62cffa73223ee35de161bf))
+
+## [1.2.0-dev.3](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.2.0-dev.2...v1.2.0-dev.3) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* Read the missions as an array so finished missions get claimed ([7456b2a](https://github.com/smtgpm/morphe-patches-smtgpm/commit/7456b2a374a893877e4c4a648b53c2656976eb28))
+
+## [1.2.0-dev.2](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.2.0-dev.1...v1.2.0-dev.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* Rename "Remove ads" to "Remove full-screen ads" ([8477be0](https://github.com/smtgpm/morphe-patches-smtgpm/commit/8477be0c77d2a5f0cb62cffa73223ee35de161bf))
+
+## [1.2.0-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.1.0...v1.2.0-dev.1) (2026-11-29)
+
+### ✨ New Features
+
+* Claim missions automatically, fast game end ([6ef0610](https://github.com/smtgpm/morphe-patches-smtgpm/commit/6ef06106a9d393a424974d9d12d4885895eebbc1))
+
 ## [1.1.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.0.0...v1.1.0) (2026-11-26)
 
 ### ✨ New Features

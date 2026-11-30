@@ -2,7 +2,7 @@
  * Original author(s):
  * - anddea (https://github.com/anddea)
  * - COOLak (https://github.com/COOLak)
- * Modified by lavinhoque33, 2026-11-18.
+ * Modified by lavinhoque33, 2026-11-29.
  */
 
 package app.morphe.extension.youtube.settings.preference;
@@ -164,6 +164,14 @@ public class YouTubePreferenceFragment extends ToolbarPreferenceFragment {
                 && setting == Settings.NAVIGATION_BAR_ORDER) {
             if (applySettingToPreference) {
                 navigationBarOrderPreference.updateSummary();
+            }
+            return;
+        }
+
+        if (pref instanceof ToolbarButtonOrderPreference toolbarButtonOrderPreference
+                && setting == Settings.TOOLBAR_BUTTON_ORDER) {
+            if (applySettingToPreference) {
+                toolbarButtonOrderPreference.updateSummary();
             }
             return;
         }

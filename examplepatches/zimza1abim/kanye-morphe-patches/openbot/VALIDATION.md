@@ -235,6 +235,9 @@ Recorded on 2026-11-29 (Asia/Seoul).
 - Patched Hermes SHA-256:
   `b4ec4fe3a70a7180d248e4abecf2892a356b9b5d7fcd28fdcf58c79a374e9e71`.
 - Original and patched Hermes bytecode version: **99**.
+- Signing certificate (APK and source stamp) unchanged from 1.4.14:
+  APK `5a25924e83aa4a66eb6ae89be317064727e9d1a124c2602c4063a3b843ec5029`,
+  source stamp `3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d`.
 - Exact adapter and asset checksums are in `resources/openbot/adapters/1.4.15.properties`.
 
 | Check | Result |

@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.layout.subredditcreate
 
 import app.bin0culars.patches.reddit.layout.autoscroll.MainActivityResumeFingerprint
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.NAV_BUTTONS
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.NAVIGATION
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -40,6 +41,7 @@ val subredditCreateButtonPatch =
                     title = "Create button in communities",
                     summary = "Adds a + button next to Search in each community to start a post there. Handy if you hide the Create button in the navigation bar. Restart Reddit to apply.",
                     default = false,
+                    group = NAV_BUTTONS,
                 ),
             )
 

@@ -13,7 +13,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -62,7 +62,7 @@ import dev.hyzor.patches.nzb360.shared.Constants.NZB360
  * anything nzb360's backend verifies still sees the real account.
  */
 @Suppress("unused")
-val unlockAllAccessPatch = bytecodePatch(
+val unlockAllAccessPatch = patch(
     name = "Unlock All Access",
     description = "Unlocks All Access without the in-app purchase, so every service module and " +
         "the Upgrade Center behave as if the subscription is active.",

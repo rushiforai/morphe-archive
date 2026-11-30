@@ -124,6 +124,16 @@ public final class MessageLog {
     static final long RETRY_MS = 30_000, RETRY_MAX_MS = 30L * 60 * 1000;
     /** Sets up the write that follows a failed one. Tests take the delay here instead. */
     static java.util.function.LongConsumer retryLater = delay -> WRITER.schedule(MessageLog::retry, delay, TimeUnit.MILLISECONDS);
+    /**
+     * Sets up the write {@link #NAME_DELAY_MS} after a message is queued. Tests that write by calling {@link #drain}
+     * themselves take it here, or one test's write lands on the log's own thread in the middle of a later one.
+     */
+    static Runnable drainSoon = () -> WRITER.schedule(MessageLog::drain, NAME_DELAY_MS, TimeUnit.MILLISECONDS);
+
+    /** Runs [task] on the log's own thread after [delayMs], for media that has to be asked for again later. */
+    static void runLater(Runnable task, long delayMs) {
+        WRITER.schedule(task, delayMs, TimeUnit.MILLISECONDS);
+    }
     /** Whether that write is set up, and how many writes failed in a row. Guarded by PENDING. */
     private static boolean retryScheduled;
     private static int failedWrites;
@@ -209,6 +219,14 @@ public final class MessageLog {
         }
 
         /**
+         * The same message as an attachment pointed at [name], keeping the words its notification gave it ("Sent a
+         * photo"). Messenger's attachment lookup found its file after the message came in with words only (#239).
+         */
+        Entry asAttachment(String name, String kind) {
+            return new Entry(time, thread, text, sender, chat, id, unsent, true, name, kind, link);
+        }
+
+        /**
          * The same message with the address it shared put in its words: in place of what the notification said about a
          * message with no words of its own, on a line under the words otherwise. The write calls it once naming is done,
          * since naming matches the words alone against the notification's lines.
@@ -258,9 +276,12 @@ public final class MessageLog {
      */
     static void record(String text, String thread, String id, MessageLogAttachment.Found found, String link) {
         // The write waits a moment so Messenger has posted the notification the sender's name is read from.
-        if (queueShared(text, thread, id, link)) WRITER.schedule(MessageLog::drain, NAME_DELAY_MS, TimeUnit.MILLISECONDS);
+        if (queueShared(text, thread, id, link)) drainSoon.run();
         if (found != null && id != null && !id.isEmpty()) {
             MessageLogAttachment.keep(clip(thread == null ? "" : thread, MAX_THREAD_CHARS), clip(id, MAX_ID_CHARS), found);
+        } else if (id != null && !id.isEmpty()) {
+            // An encrypted chat's message from the open sync carries no media, and Messenger's lookup may find some.
+            MessageLogAttachment.waitFor(clip(thread == null ? "" : thread, MAX_THREAD_CHARS), clip(id, MAX_ID_CHARS));
         }
     }
 
@@ -494,11 +515,23 @@ public final class MessageLog {
      * to be written or already stored. Returns whether it found a message with nothing kept for it yet.
      */
     static boolean attachNow(String thread, String id, String name, String kind) {
+        return attach(thread, id, name, kind, false);
+    }
+
+    /**
+     * {@link #attachNow} for a file Messenger's attachment lookup found (#239). Its message came in with words only, so
+     * its entry isn't an attachment yet, and it becomes one pointed at the file, with those words kept.
+     */
+    static boolean attachLookedUp(String thread, String id, String name, String kind) {
+        return attach(thread, id, name, kind, true);
+    }
+
+    private static boolean attach(String thread, String id, String name, String kind, boolean lookedUp) {
         if (thread == null || id == null || id.isEmpty() || name == null || name.isEmpty()) return false;
         synchronized (LOCK) {
             synchronized (PENDING) {
                 List<Entry> queued = new ArrayList<>(PENDING);
-                if (attachIn(queued, thread, id, name, kind)) {
+                if (attachIn(queued, thread, id, name, kind, lookedUp)) {
                     PENDING.clear();
                     PENDING.addAll(queued);
                     return true;
@@ -508,7 +541,7 @@ public final class MessageLog {
             if (context == null) return false;
             try {
                 List<Entry> entries = load(context);
-                if (!attachIn(entries, thread, id, name, kind)) return false;
+                if (!attachIn(entries, thread, id, name, kind, lookedUp)) return false;
                 save(context, entries);
                 Settings.activeAt.put(KEY, System.currentTimeMillis());
                 return true;
@@ -521,14 +554,15 @@ public final class MessageLog {
 
     /**
      * Points the newest entry for [id] in [thread] at the file, if it's an attachment with nothing kept for it yet. One
-     * that already has a picture from its notification keeps it, and the file just sealed goes with the next write.
+     * that already has a picture from its notification keeps it, and the file just sealed goes with the next write. A
+     * [lookedUp] file also takes an entry with words only, which becomes an attachment.
      */
-    private static boolean attachIn(List<Entry> entries, String thread, String id, String name, String kind) {
+    private static boolean attachIn(List<Entry> entries, String thread, String id, String name, String kind, boolean lookedUp) {
         for (int i = entries.size() - 1; i >= 0; i--) {
             Entry entry = entries.get(i);
             if (!id.equals(entry.id) || !thread.equals(entry.thread)) continue;
-            if (!entry.attachment || !entry.media.isEmpty()) return false;
-            entries.set(i, entry.withMedia(name, kind));
+            if ((!entry.attachment && !lookedUp) || !entry.media.isEmpty()) return false;
+            entries.set(i, entry.attachment ? entry.withMedia(name, kind) : entry.asAttachment(name, kind));
             return true;
         }
         return false;

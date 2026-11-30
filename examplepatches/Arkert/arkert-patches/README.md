@@ -2,11 +2,11 @@
 
 Personal Android patches compatible with Morphe.
 
-
 ## About
 
-Arkert Patches is an independent collection of Android
-application patches built using the Morphe framework.
+Arkert Patches is an independent collection of Android application patches
+built with the Morphe framework. The project uses AI-assisted tools for parts of the research, implementation,
+and documentation.
 
 The project currently supports **Comunio** and **kicker**.
 See [Comunio](docs/comunio.md) and [kicker](docs/kicker.md) for
@@ -17,7 +17,8 @@ the Morphe project or the developers of the patched apps.
 
 ### How to use these patches
 
-Click the button below, or manually add this repo url to Morphe Manager: https://github.com/Arkert/arkert-patches
+Use the button below or manually add this repository URL in Morphe Manager:
+https://github.com/Arkert/arkert-patches
 
 <a href="https://morphe.software/add-source?github=Arkert/arkert-patches">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">

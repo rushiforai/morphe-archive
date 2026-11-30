@@ -32,6 +32,9 @@ final class PostInfo {
     boolean repost;
     Long score;
     Long comments;
+    Long ageHours;
+    boolean recommended;
+    boolean pinned;
     final List<String> partNames = new ArrayList<>();
 
     String id = "";
@@ -145,6 +148,10 @@ final class PostInfo {
                 if (details.startsWith("r/")) addCommunity(details);
                 else if (author.isEmpty() && details.startsWith("u/")) author = details;
                 addAuthor(author);
+                if ("true".equals(valueOf(text, "isRecommended"))) recommended = true;
+                if (valueOf(text, "modActionIndicators").contains("PINNED")) pinned = true;
+                if (ageHours == null) ageHours = parseAge(valueOf(text, "createdAt"));
+                if (ageHours == null) ageHours = parseAge(valueOf(text, "createdAtAccessibilityLabel"));
                 String mediaDomain = valueOf(text, "mediaDomain");
                 if (domain.length() == 0) domain.append(mediaDomain);
                 break;
@@ -345,6 +352,36 @@ final class PostInfo {
         return item != null && item.getClass().getName().equals("com.reddit.domain.model.Link");
     }
 
+    private static final java.util.regex.Pattern AGE = java.util.regex.Pattern.compile(
+            "(\\d+)\\s*(mo|months?|mes(?:es)?|min(?:ute)?s?|minutos?|m|h(?:ours?|r)?|horas?|d(?:ays?)?|d[ií]as?|w(?:eeks?)?|semanas?|y(?:ears?)?|a[ñn]os?|s(?:ec(?:ond)?s?|egundos?)?)\\b",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    static Long ageFromEpoch(long t) {
+        if (t <= 0) return null;
+        long ms = t < 100_000_000_000L ? t * 1000 : t;
+        return Math.max(0, (System.currentTimeMillis() - ms) / 3_600_000L);
+    }
+
+    static Long parseAge(String s) {
+        if (s == null) return null;
+        s = s.trim();
+        if (s.isEmpty()) return null;
+        if (s.matches("\\d{9,}")) return ageFromEpoch(Long.parseLong(s));
+        String low = s.toLowerCase(Locale.ROOT);
+        if (low.equals("now") || low.equals("just now") || low.equals("ahora")) return 0L;
+        Matcher m = AGE.matcher(low);
+        if (!m.find()) return null;
+        long n = Long.parseLong(m.group(1));
+        String u = m.group(2);
+        if (u.startsWith("mo") || u.startsWith("mes")) return n * 24 * 30;
+        if (u.startsWith("min") || u.equals("m")) return 0L;
+        if (u.startsWith("h")) return n;
+        if (u.startsWith("d")) return n * 24;
+        if (u.startsWith("w") || u.startsWith("sem")) return n * 24 * 7;
+        if (u.startsWith("y") || u.startsWith("a")) return n * 24 * 365;
+        return 0L;
+    }
+
     static PostInfo fromLink(Object link) {
         PostInfo info = new PostInfo();
         info.readLink(link, 0);
@@ -369,6 +406,9 @@ final class PostInfo {
         addCommunity(string(link, "getSubreddit"));
         addAuthor(string(link, "getAuthor"));
         addFlair(string(link, "getLinkFlairText"));
+        if (Boolean.TRUE.equals(call(link, "getStickied")) || Boolean.TRUE.equals(call(link, "getPinned"))) pinned = true;
+        Object created = call(link, "getCreatedUtc");
+        if (created instanceof Number && ageHours == null) ageHours = ageFromEpoch(((Number) created).longValue());
         if (Boolean.TRUE.equals(call(link, "getOver18"))) nsfw = true;
         if (domain.length() == 0) domain.append(string(link, "getDomain").toLowerCase(Locale.ROOT));
         if (media.length() == 0) addMedia(string(link, "getUrl"));

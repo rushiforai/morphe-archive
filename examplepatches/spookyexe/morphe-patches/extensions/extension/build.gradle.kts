@@ -11,5 +11,6 @@ android {
 }
 
 dependencies {
-    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
+    // (6.2 requires compileSdk 37; this project targets 36.)
+    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
 }

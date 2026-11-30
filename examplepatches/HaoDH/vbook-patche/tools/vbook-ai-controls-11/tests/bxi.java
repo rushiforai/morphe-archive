@@ -1,0 +1,1 @@
+import java.util.*;public class bxi {public final String id,url;public final Map<String,String> title;public bxi(String id,String url,Map<String,String> title){this.id=id;this.url=url;this.title=title;}public static bxi a(bxi old,Map<String,String> title){return new bxi(old.id,old.url,title);}}

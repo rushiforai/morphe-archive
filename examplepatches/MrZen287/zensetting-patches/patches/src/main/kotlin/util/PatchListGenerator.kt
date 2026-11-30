@@ -13,9 +13,9 @@ import java.io.File
 import java.net.URLClassLoader
 import java.util.jar.Manifest
 
-fun main() {
+fun main(args: Array<String>) {
     val patchFiles = setOf(
-        File("build/libs/").listFiles { file ->
+        args.singleOrNull()?.let(::File) ?: File("build/libs/").listFiles { file ->
             val fileName = file.name
             !fileName.contains("javadoc") &&
                     !fileName.contains("sources") &&

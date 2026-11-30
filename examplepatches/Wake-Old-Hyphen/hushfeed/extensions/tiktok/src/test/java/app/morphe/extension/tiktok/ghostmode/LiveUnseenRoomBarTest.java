@@ -9,6 +9,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.app.PictureInPictureParams;
 import android.content.Intent;
 import android.os.Looper;
@@ -27,6 +28,7 @@ import app.morphe.extension.tiktok.settings.SettingsStatus;
 
 import com.bytedance.android.live.base.model.ImageModel;
 import com.bytedance.android.live.base.model.user.User;
+import com.bytedance.android.livesdk.pip.PipVideoViewContainDialog;
 import com.bytedance.android.livesdkapi.depend.model.live.Room;
 
 import java.io.IOException;
@@ -268,6 +270,8 @@ public class LiveUnseenRoomBarTest {
     /** A room page as TikTok's are in the small window: paused, with its view still showing. */
     public static final class PausedPage {
         final Room room = new Room();
+        /** The dialog TikTok's LIVE window shows the room in on its phone layout, while it's up. */
+        PipVideoViewContainDialog window;
         private final Activity activity;
         private final View view;
 
@@ -290,6 +294,12 @@ public class LiveUnseenRoomBarTest {
         public View getView() {
             return view;
         }
+    }
+
+    /** The room's activity, which can leave the small window again. */
+    public static final class RoomActivity extends Activity {
+        boolean pictureInPicture;
+        @Override public boolean isInPictureInPictureMode() { return pictureInPicture; }
     }
 
     /** Lays the window out at Robolectric's screen size, 320 by 470. */
@@ -412,18 +422,114 @@ public class LiveUnseenRoomBarTest {
             String text = ((TextView) bar.getChildAt(1)).getText().toString();
             assertTrue(text, text.startsWith("LIVE for 2:0") && text.endsWith("\n1.2K watching"));
 
-            // 960 by 940 in a 320 by 470 window: a third the size, the window's width and centered.
+            // 960 by 940 in a 320 by 470 window: a third the size, the window's width and centered
+            // in the content it shows in, under the action bar.
             assertEquals(1 / 3f, video.getScaleX(), 0.0001f);
             assertEquals(1 / 3f, video.getScaleY(), 0.0001f);
             int[] at = new int[2];
             video.getLocationInWindow(at);
+            int[] shownIn = new int[2];
+            content.getLocationInWindow(shownIn);
             assertEquals(0, at[0]);
-            assertEquals((470 - 940 / 3) / 2, at[1]);
+            assertEquals(Math.round(shownIn[1] + (content.getHeight() - 940 / 3f) / 2), at[1]);
 
             // The window closes: the video's own size again.
             PictureInPicture.onModeChanged(activity, false);
             assertEquals(1f, video.getScaleX(), 0f);
             assertEquals(1f, video.getScaleY(), 0f);
+        } finally {
+            PictureInPicture.unfitLiveVideos();
+            activity.finish();
+        }
+    }
+
+    /**
+     * #554: on its phone layout TikTok moves a LIVE in its small window into a dialog of its own,
+     * over the room's window. The line stayed in the room, under the dialog, and the window showed
+     * only the video (48.0.2 on the S22). It goes in the dialog while that's up, and back in the
+     * room once Expand takes the dialog down.
+     */
+    @Test public void theLineGoesInTikToksLiveWindowDialogOverTheRoom() throws Exception {
+        on();
+        RoomActivity activity = Robolectric.buildActivity(RoomActivity.class).setup().get();
+        FrameLayout roomView = new FrameLayout(activity);
+        roomView.addView(new TextureView(activity), new FrameLayout.LayoutParams(960, 940));
+        activity.setContentView(roomView);
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        layOut(activity);
+        PausedPage page = new PausedPage(activity, ROOM, roomView);
+        Dialog dialog = new Dialog(activity);
+        FrameLayout windowView = new FrameLayout(activity);
+        windowView.addView(new TextureView(activity), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        dialog.setContentView(windowView);
+        ViewGroup window = dialog.findViewById(android.R.id.content);
+        try {
+            assertThrows(IOException.class, () -> LiveUnseen.holdEnter(new LiveUnseenTest.Interceptor(ENTER), "chain"));
+            LiveUnseenRoomBar.refresh(activity, page);
+            LinearLayout bar = bar(content);
+            assertNotNull("full size, in the room", bar);
+
+            // HOME: the room goes in the small window, and TikTok builds its dialog for it.
+            activity.pictureInPicture = true;
+            LiveUnseenRoomBar.paused(activity);
+            page.window = new PipVideoViewContainDialog();
+            page.window.view = windowView;
+            LiveUnseenRoomBar.refresh(activity, page);
+            assertSame("the dialog isn't showing yet", bar, bar(content));
+
+            dialog.show();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            LiveUnseenRoomBar.refresh(activity, page);
+            assertNull("nothing left under the dialog", bar(content));
+            assertSame("the same line, in TikTok's window", bar, bar(window));
+            assertSame(dialog.getWindow().getDecorView(), bar.getRootView());
+            assertEquals(View.VISIBLE, bar.getVisibility());
+            assertEquals(View.GONE, bar.getChildAt(0).getVisibility());
+            String text = ((TextView) bar.getChildAt(1)).getText().toString();
+            assertTrue(text, text.startsWith("LIVE for 2:0") && text.endsWith("\n1.2K watching"));
+            LiveUnseenRoomBar.refresh(activity, page);
+            assertSame("the next tick leaves it there", bar, bar(window));
+
+            // Expand: TikTok takes its dialog down, and the room is full size again.
+            dialog.dismiss();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            LiveUnseenRoomBar.refresh(activity, page);
+            assertNull(bar(window));
+            assertSame("back in the room", bar, bar(content));
+            activity.pictureInPicture = false;
+            LiveUnseenRoomBar.resumed(activity);
+            LiveUnseenRoomBar.refresh(activity, page);
+            assertSame(bar, bar(content));
+            text = ((TextView) bar.getChildAt(1)).getText().toString();
+            assertTrue(text, text.startsWith("LIVE for 2:0") && text.endsWith(" · 1.2K watching"));
+        } finally {
+            if (dialog.isShowing()) dialog.dismiss();
+            PictureInPicture.unfitLiveVideos();
+            activity.finish();
+        }
+    }
+
+    /**
+     * #554: an ordinary room in TikTok's LIVE window is fit by the window's own check. The bar has
+     * nothing to draw there, and it left the video at full size again, showing the frame's middle.
+     */
+    @Test public void theBarLeavesAnOrdinaryRoomsVideoFitInTheSmallWindow() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout pager = new FrameLayout(activity);
+        TextureView video = new TextureView(activity);
+        pager.addView(video, new FrameLayout.LayoutParams(960, 940));
+        activity.setContentView(pager);
+        layOut(activity);
+        try {
+            activity.enterPictureInPictureMode(new PictureInPictureParams.Builder().build());
+            PictureInPicture.fitLiveVideos(activity.getWindow().getDecorView());
+            assertEquals(1 / 3f, video.getScaleX(), 0.0001f);
+
+            LiveUnseenRoomBar.refresh(activity, null);
+            assertNull("nothing held, so no bar", bar((ViewGroup) activity.findViewById(android.R.id.content)));
+            assertEquals("the window's fit stays", 1 / 3f, video.getScaleX(), 0.0001f);
+            assertEquals(1 / 3f, video.getScaleY(), 0.0001f);
         } finally {
             PictureInPicture.unfitLiveVideos();
             activity.finish();

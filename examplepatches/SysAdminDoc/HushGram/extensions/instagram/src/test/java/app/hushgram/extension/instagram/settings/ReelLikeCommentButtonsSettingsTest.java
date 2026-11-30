@@ -42,6 +42,7 @@ public class ReelLikeCommentButtonsSettingsTest {
         Settings.HIDE_REEL_LIKE_BUTTON.resetToDefault();
         Settings.HIDE_REEL_COMMENT_BUTTON.resetToDefault();
         Settings.HIDE_REEL_PAUSE_ICON.resetToDefault();
+        Settings.HIDE_REEL_AUTHOR_PHOTO.resetToDefault();
         Settings.REEL_BUTTONS_IN_A_ROW.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -55,6 +56,7 @@ public class ReelLikeCommentButtonsSettingsTest {
         Settings.HIDE_REEL_LIKE_BUTTON.resetToDefault();
         Settings.HIDE_REEL_COMMENT_BUTTON.resetToDefault();
         Settings.HIDE_REEL_PAUSE_ICON.resetToDefault();
+        Settings.HIDE_REEL_AUTHOR_PHOTO.resetToDefault();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
@@ -93,15 +95,23 @@ public class ReelLikeCommentButtonsSettingsTest {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
         assertRow(Settings.HIDE_REEL_MORE_BUTTON, "Hide the More button on reels", "the menu they open", -1);
     }
-    /** Hide the pause icon on reels (#686) comes after the Save and More buttons' switches and the five count switches. */
+    /** Hide the pause icon on reels (#686) comes after the Save and More buttons' switches, the five count switches and the view count's. */
     @Test public void thePauseIconSwitchFollowsTheSaveSwitchAndStartsOff() throws Exception {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
-        assertRow(Settings.HIDE_REEL_PAUSE_ICON, "Hide the pause icon on reels", "Tap the reel to play it again.", -7);
+        assertRow(Settings.HIDE_REEL_PAUSE_ICON, "Hide the pause icon on reels", "Tap the reel to play it again.", -8);
     }
     /** Reel buttons in a row (#904) comes right after the pause icon's switch, before Burn-in guard. */
     @Test public void theButtonRowSwitchFollowsThePauseIconSwitchAndStartsOff() throws Exception {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
-        assertRow(Settings.REEL_BUTTONS_IN_A_ROW, "Reel buttons in a row", "next to the author's name", -8);
+        assertRow(Settings.REEL_BUTTONS_IN_A_ROW, "Reel buttons in a row", "next to the author's name", -9);
+    }
+    /** Show view counts on reels (#936) comes right after the count switches, under Hide save counts on reels. */
+    @Test public void theViewCountSwitchFollowsTheSaveCountSwitchAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+        assertRow(Settings.SHOW_REEL_VIEW_COUNT, "Show view counts on reels", "under its comment count", -7);
+        Preference row = page.getPreferenceScreen().findPreference(Settings.SHOW_REEL_VIEW_COUNT.key);
+        assertEquals("Shows how many times a reel was played, under its comment count. Instagram sends that number "
+                + "with only some reels, so the rest show none.", row.getSummary().toString());
     }
     /** The count-only switches (#719) follow the Save and More buttons' switches, one per button, in the column's order. */
     @Test public void theCountSwitchesFollowTheSaveSwitchAndStartOff() throws Exception {
@@ -112,12 +122,29 @@ public class ReelLikeCommentButtonsSettingsTest {
         assertRow(Settings.HIDE_REEL_SHARE_COUNT, "Hide share counts on reels", "under the Share button", -5);
         assertRow(Settings.HIDE_REEL_SAVE_COUNT, "Hide save counts on reels", "under the Save button", -6);
     }
+    /** Hide the author's photo on reels (#927) comes right after the Follow button's switch, the other part beside the name. */
+    @Test public void theAuthorPhotoSwitchFollowsTheFollowSwitchAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+        Preference row = page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_AUTHOR_PHOTO.key);
+        assertNotNull(row);
+        assertEquals("Hide the author's photo on reels", row.getTitle().toString());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().contains("tapping the name still opens the profile"));
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().endsWith("they share one line."));
+        PreferenceGroup reels = (PreferenceGroup) row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        assertEquals("right after Hide the Follow button",
+                indexIn(reels, Settings.HIDE_REEL_FOLLOW_BUTTON.key) + 1, indexIn(reels, Settings.HIDE_REEL_AUTHOR_PHOTO.key));
+        assertFalse(Settings.HIDE_REEL_AUTHOR_PHOTO.get());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_REEL_AUTHOR_PHOTO.key));
+    }
     @Test public void withoutCleanUpReelsThereIsNoSwitch() throws Exception {
         open(EnumSet.noneOf(PatchFamily.class));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_AUTHOR_PHOTO.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_LIKE_BUTTON.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_COMMENT_BUTTON.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_PAUSE_ICON.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_MORE_BUTTON.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_BUTTONS_IN_A_ROW.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SHOW_REEL_VIEW_COUNT.key));
     }
 }

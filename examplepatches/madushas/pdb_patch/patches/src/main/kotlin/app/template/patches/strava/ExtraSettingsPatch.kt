@@ -83,7 +83,9 @@ internal var morpheSuConsole: Boolean = false
 // file / CLI). Carries the activity registration + the accent table rewrite.
 internal val extraSettingsResourcePatch = resourcePatch(
     name = "Extra settings resources",
-    description = "Registers the Extra Settings activity and applies the accent color.",
+    description = "Registers the Extra Settings activity and bundles its resources so " +
+        "the custom settings menu integrates into the Strava UI; also applies the " +
+        "accent color.",
     default = true,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)
@@ -391,8 +393,9 @@ internal val extraSettingsResourcePatch = resourcePatch(
 @Suppress("unused")
 val extraSettingsPatch = bytecodePatch(
     name = "Extra settings screen",
-    description = "Adds an 'Extra Settings' entry at the top of Settings with theme mode " +
-        "switching and patch info. Accent color is a build-time option.",
+    description = "Adds a dedicated 'Extra Settings' menu at the top of the app Settings " +
+        "to toggle patch features on or off — theme mode switching, patch toggles and " +
+        "patch info. Accent color is a build-time option.",
     default = true,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)

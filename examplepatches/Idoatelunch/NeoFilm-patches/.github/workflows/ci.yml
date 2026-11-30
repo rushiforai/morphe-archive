@@ -1,0 +1,80 @@
+name: CI Build & Android API 26 Check
+
+on:
+  push:
+    branches:
+      - dev
+      - main
+      - 'codex/**'
+  pull_request:
+    branches:
+      - dev
+      - main
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build:
+    name: Build .mpp & Check Android API 26
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Test photography settings and rendering
+        run: |
+          scripts/test-color-lab.sh
+          scripts/test-analog.sh
+
+      - name: Build patches & run AnimalSniffer API 26 check
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew buildAndroid checkAndroidApi --no-daemon
+
+      - name: Verify generated patch catalog (review only)
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./gradlew :patches:generatePatchesList --no-daemon
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          properties = pathlib.Path("gradle.properties").read_text()
+          expected = re.search(r"^version\s*=\s*(\S+)\s*$", properties, re.M).group(1)
+          catalog = json.loads(pathlib.Path("patches-list.json").read_text())
+          assert catalog["version"] == expected, "Catalog version differs from Gradle version"
+          patches = catalog["patches"]
+          assert patches, "Catalog is empty"
+          assert all(p["name"] and p["description"] for p in patches), "Missing patch name or description"
+          assert len({p["name"] for p in patches}) == len(patches), "Duplicate patch name"
+          print(f"Validated catalog version {expected}; {len(patches)} entries")
+          PY
+
+      - name: Upload catalog for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: filmcraft-catalog-review
+          path: patches-list.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload compiled .mpp artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: filmcraft-patches-mpp
+          path: patches/build/libs/patches-*.mpp
+          retention-days: 14

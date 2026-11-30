@@ -12,12 +12,15 @@ import android.preference.PreferenceScreen;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.inbox.AutoStreak;
+import app.morphe.extension.tiktok.inbox.InboxKinds;
 import app.morphe.extension.tiktok.inbox.KeepUnsent;
+import app.morphe.extension.tiktok.inbox.NoticeKinds;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.ClearKeptMessagesPreference;
 import app.morphe.extension.tiktok.settings.preference.ClockTimePreference;
 import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
+import app.morphe.extension.tiktok.settings.preference.NoticeKindChecklistPreference;
 import app.morphe.extension.tiktok.settings.preference.RebuildMessageSearchPreference;
 import app.morphe.extension.tiktok.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.tiktok.settings.preference.SendStreakNowPreference;
@@ -49,7 +52,8 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                 || SettingsStatus.autoStreakEnabled
                 || SettingsStatus.hideReadReceiptsEnabled
                 || SettingsStatus.dmTranslationPreviewEnabled
-                || SettingsStatus.receivedDmTranslationPreviewEnabled;
+                || SettingsStatus.receivedDmTranslationPreviewEnabled
+                || SettingsStatus.badgeKindsEnabled;
     }
 
     @Override
@@ -78,6 +82,13 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                     "Preview a translation of your draft before sending it.",
                     Settings.DM_TRANSLATION_PREVIEW));
         }
+        if (SettingsStatus.badgeKindsEnabled) {
+            addPreference(new NoticeKindChecklistPreference(context, "badge_kind_checklist",
+                    "Leave out of the Inbox badge",
+                    "Pick which notifications the Inbox badge and the bubble over it don't count. They still "
+                            + "show in your Inbox. This applies the next time a count comes in.",
+                    Settings.BADGE_HIDDEN_KINDS, NoticeKinds.BADGE_KINDS));
+        }
         if (SettingsStatus.inboxFilterEnabled) {
             addPreference(new TogglePreference(context, "Search loaded activity",
                     "Search Activity notifications already loaded on this screen. Loading more pauses while you search.",
@@ -97,6 +108,12 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                 addPreference(new RebuildMessageSearchPreference(context));
             }
             addPreference(new SectionHeadingPreference(context, "Rows"));
+            addPreference(new NoticeKindChecklistPreference(context, "inbox_kind_checklist",
+                    "Keep out of the Inbox",
+                    "Pick which notifications never show in your Inbox. Their rows leave the Inbox, the "
+                            + "Activity page leaves them out of every list but their own tab, and the Inbox "
+                            + "badge stops counting them.",
+                    Settings.INBOX_HIDDEN_KINDS, InboxKinds.OFFERED));
             addPreference(new TogglePreference(
                     context,
                     "Hide new followers",

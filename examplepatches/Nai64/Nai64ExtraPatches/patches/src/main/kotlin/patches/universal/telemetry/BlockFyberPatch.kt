@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockFyberPatch = bytecodePatch(
-    name = "Block Fyber",
+    name = "Block Fyber Ads",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Telemetry")

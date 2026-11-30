@@ -124,7 +124,10 @@ internal val settingsExtension = patch(description = "Load HushMessenger runtime
         pinnedBarRecipe = null
         saveVoiceMenuRecipe = null
         removeContactRecipe = null
+        unsendMoreRecipe = null
+        selectAllRecipe = null
         autoReplyPictureRecipe = null
+        scheduledSendRecipe = null
         galleryRoute = null
         galleryChatRoute = null
         pasteRoute = null
@@ -250,6 +253,7 @@ internal fun MutableMethod.validateHook(hook: String) {
         CHAT_MENU_ITEMS -> validateChatMenuItems()
         PROFILE_MENU_ITEMS -> validateProfileMenuItems()
         REMOVE_CONTACT -> validateRemoveContact()
+        UNSEND_MORE -> validateUnsendMore()
         PROFILE_MENU_CALL -> validateProfileMenuCall()
         LANDSCAPE_LOCK -> validatePortraitLock()
         LANDSCAPE_MEDIA -> validateMediaOrientation()
@@ -279,6 +283,9 @@ internal fun MutableMethod.validateHook(hook: String) {
         MESSAGE_LOG_CLICK -> validateMessageLogClick()
         UNSENT_RECALL -> validateUnsentRecall()
         UNSENT_CLEAR -> validateUnsentClear()
+        MESSAGE_LOG_MEDIA -> validateMessageLogMedia()
+        MESSAGE_LOG_LOOKUP -> validateMessageLogLookup()
+        MESSAGE_LOG_PREFETCH -> validateMessageLogPrefetch()
         QUIET_LOG_CHECK -> validateQuietLogCheck()
         QUIET_LOG_DROP -> validateQuietLogDrop()
         "original_photo" -> validateOriginalPhoto()
@@ -300,10 +307,14 @@ internal fun MutableMethod.validateHook(hook: String) {
         "growth_notes" -> validateNotesTips()
         "bubbles" -> validateBubbleEligibility()
         "bubble_mode" -> validateNativeBubbleMode()
+        BUBBLE_KEYBOARD -> validateBubbleKeyboard()
         REFRESH_RATE -> validateRefreshRate()
         STORY_ROW_SIZE -> validateStoryRowSize()
         MARK_READ_LOCALLY -> validateMarkReadLocally()
         CONFIRM_STRANGERS -> validateConfirmStrangers()
+        SELECT_ALL_STATE -> validateSelectAllState()
+        SELECT_ALL_BAR -> validateSelectAllBar()
+        SELECT_ALL_CLICK -> validateSelectAllClick()
         else -> validateSwitch()
     }
 }
@@ -333,7 +344,8 @@ internal fun injectControl(key: String, methods: Map<String, List<MutableMethod>
             "typing" -> method.injectSwitch("$SETTINGS->suppressTyping()Z", "0x0")
             "bubbles" -> method.injectSwitch("$SETTINGS->enableBubbles()Z", "0x1")
             "bubble_mode" -> method.injectNativeBubbleMode()
-            "allow_screenshot" -> method.injectSwitch("$SETTINGS->allowScreenshot()Z", "0x0")
+            "allow_screenshot" -> if (method.isProtectedViewerWindow()) method.injectProtectedViewerWindow()
+                else method.injectSwitch("$SETTINGS->allowScreenshot()Z", "0x0")
             HIDE_READ_RECEIPTS -> method.injectChatSeen()
             REPLY_READ -> method.injectReplyRead()
             DELIVERY_RECEIPT -> method.injectDeliveryReceipt()
@@ -390,6 +402,7 @@ internal fun injectControl(key: String, methods: Map<String, List<MutableMethod>
             CHAT_MENU_ITEMS -> method.injectChatMenuItems()
             PROFILE_MENU_ITEMS -> method.injectProfileMenuItems()
             REMOVE_CONTACT -> method.injectRemoveContact()
+            UNSEND_MORE -> method.injectUnsendMore()
             PROFILE_MENU_CALL -> method.injectProfileMenuCall()
             NEARBY_SCANS -> method.injectNearbyScans()
             WIFI_IDENTITY -> method.injectWifiIdentity()
@@ -449,6 +462,9 @@ internal fun injectControl(key: String, methods: Map<String, List<MutableMethod>
             MESSAGE_LOG_CLICK -> method.injectMessageLogClick()
             UNSENT_RECALL -> method.injectUnsentRecall()
             UNSENT_CLEAR -> method.injectUnsentClear()
+            MESSAGE_LOG_MEDIA -> method.injectMessageLogMedia()
+            MESSAGE_LOG_LOOKUP -> method.injectMessageLogLookup()
+            MESSAGE_LOG_PREFETCH -> method.injectMessageLogPrefetch()
             QUIET_LOG_CHECK -> method.injectQuietLogCheck()
             QUIET_LOG_DROP -> method.injectQuietLogDrop()
             AUTO_REPLY -> method.injectAutoReply()
@@ -472,6 +488,9 @@ internal fun injectControl(key: String, methods: Map<String, List<MutableMethod>
             MARK_READ_LOCALLY -> method.injectMarkReadLocally()
             UNREAD_BADGE -> method.injectUnreadBadge()
             CONFIRM_STRANGERS -> method.injectConfirmStrangers()
+            SELECT_ALL_STATE -> method.injectSelectAllState()
+            SELECT_ALL_BAR -> method.injectSelectAllBar()
+            SELECT_ALL_CLICK -> method.injectSelectAllClick()
             else -> if (hook in pluginGates) method.injectPluginGate(key) else method.injectFeatureSwitch(key)
         }
     }
@@ -533,6 +552,16 @@ private fun controlPatch(key: String, title: String, summary: String, group: Str
                     mutableClassDefBy(original.definingClass).methods.single { it.hookId() == original.hookId() }
                 }
             }
+            // #275: built before the first edit, so a changed stub stops the patch with Messenger untouched. Without a
+            // recipe the stubs stay as shipped and settings show the switch as unavailable.
+            val scheduledHost = if (key == SCHEDULED_MESSAGES) mutableClassDefBy(SETTINGS) else null
+            val scheduledSends = scheduledHost?.let { host ->
+                fun stub(id: String) = host.methods.singleOrNull { it.hookId() == id }
+                    ?: throw PatchException("Messenger controls: the scheduled send's extension stub is missing")
+                val recipe = scheduledSendRecipe
+                if (recipe == null) emptyList() else listOf(stub(SCHEDULED_SEND_TEXT).let { it to scheduledSendBuilder(it, recipe) },
+                    stub(SCHEDULED_SENDS).let { it to scheduledSendsFlag(it) })
+            }.orEmpty()
             if (key == COMMUNITY_INBOX) {
                 val contract = communityInboxContract ?: throw PatchException("Messenger controls: the native community inbox route is missing")
                 val host = mutableClassDefBy(HOST_SCREENS)
@@ -551,8 +580,11 @@ private fun controlPatch(key: String, title: String, summary: String, group: Str
             } else if (key == "bubbles") {
                 val capability = mutableClassDefBy(HOST_SCREENS).methods.singleOrNull { it.hookId() == NATIVE_BUBBLE_ROUTES }
                     ?: throw PatchException("Messenger controls: the extension has no native bubble capability")
+                // Checked before the first edit. The keyboard fix (#249) only matters to Android bubbles, so it goes in with their routes.
+                val keyboard = methods.getValue(BUBBLE_KEYBOARD).single().also { it.validateBubbleKeyboard() }
                 injectNativeBubbles(methods.getValue("bubbles").single(), methods.getValue("bubble_mode").single(),
                     capability, nativeBubbleRoutesVerified)
+                if (nativeBubbleRoutesVerified) keyboard.injectBubbleKeyboard()
                 nativeRoutesApplied = nativeBubbleRoutesVerified
                 // Settings then treats the control as unavailable (Settings.available), and the patcher log says why.
                 if (!nativeBubbleRoutesVerified) java.util.logging.Logger.getLogger("").warning(
@@ -573,14 +605,16 @@ private fun controlPatch(key: String, title: String, summary: String, group: Str
                     host.methods.add(new)
                     host.directMethods.add(new)
                 }
-            } else if (key == MESSAGE_LOG) {
+            } else if (key == MESSAGE_LOG || key == HIDE_NEW_MESSAGE) {
                 val recipe = messageLogButtonRecipe ?: throw PatchException("Messenger controls: the Chats tab's button recipe is missing")
                 val host = mutableClassDefBy(MESSAGE_LOG_BUTTON_CLASS)
                 fun stub(id: String) = host.methods.singleOrNull { it.hookId() == id }
                     ?: throw PatchException("Messenger controls: the message log button's extension stub is missing")
-                // Built before the first edit, so a changed stub stops the patch with Messenger untouched.
-                val built = listOf(stub(MESSAGE_LOG_BUTTON_BUILD).let { it to messageLogButtonBuilder(it, recipe) },
-                    stub(MESSAGE_LOG_BUTTON_ID_OF).let { it to messageLogButtonIdReader(it, recipe) })
+                // Built before the first edit, so a changed stub stops the patch with Messenger untouched. Both controls read
+                // button ids, and whichever runs second finds that reader written already. Only the log makes a button.
+                val idReader = stub(MESSAGE_LOG_BUTTON_ID_OF)
+                val built = listOfNotNull(if (key == MESSAGE_LOG) stub(MESSAGE_LOG_BUTTON_BUILD).let { it to messageLogButtonBuilder(it, recipe) } else null,
+                    if (idReader.isMessageLogIdReader(recipe)) null else idReader to messageLogButtonIdReader(idReader, recipe))
                 injectControl(key, methods)
                 // MutableMethod.implementation has no setter. Keep both method indexes in sync when replacing it.
                 for ((old, new) in built) {
@@ -616,6 +650,13 @@ private fun controlPatch(key: String, title: String, summary: String, group: Str
                 val built = removeContactBuilder(stub, recipe)
                 injectControl(key, methods)
                 host.methods.remove(stub); host.directMethods.remove(stub); host.methods.add(built); host.directMethods.add(built)
+            } else if (key == UNSEND_MORE) {
+                val recipe = unsendMoreRecipe ?: throw PatchException("Messenger controls: the Unsend several messages recipe is missing")
+                val host = mutableClassDefBy(UNSEND_MORE_HOST)
+                // Built before the first edit, so a changed stub stops the patch with Messenger untouched.
+                val built = unsendMoreBuilders(recipe) { id -> host.methods.singleOrNull { it.hookId() == id } }
+                injectControl(key, methods)
+                for ((old, new) in built) { host.methods.remove(old); host.directMethods.remove(old); host.methods.add(new); host.directMethods.add(new) }
             } else if (key == "keep_unsent" || key == HIDDEN_WORDS) {
                 // Built before the first edit, so a row class without the helper's getters stops the patch with Messenger
                 // untouched. Only encrypted chats' CQL rows take the helper, and both controls that read a row's text
@@ -719,6 +760,15 @@ private fun controlPatch(key: String, title: String, summary: String, group: Str
                 if (emojiFontHolder != null && likeSnippet == null) java.util.logging.Logger.getLogger("").warning(
                     "Use system emoji: this Messenger builds its chat list snippet differently, so a Like there can still show as a box until Messenger's emoji font loads")
             }
+            // MutableMethod.implementation has no setter. Keep both method indexes in sync when replacing it.
+            for ((old, new) in scheduledSends) {
+                scheduledHost!!.methods.remove(old)
+                scheduledHost.directMethods.remove(old)
+                scheduledHost.methods.add(new)
+                scheduledHost.directMethods.add(new)
+            }
+            if (scheduledHost != null && scheduledSends.isEmpty()) java.util.logging.Logger.getLogger("").warning(
+                "Scheduled messages: this Messenger's notification reply doesn't match the tested build, so the switch shows as unavailable in HushMessenger settings")
             recordControl(key)
             applied = true
         }
@@ -772,6 +822,9 @@ val pinMoreChatsPatch = controlPatch("pinned_chats", "Pin more chats", "Lets you
 @Suppress("unused")
 val hideChosenChatsPatch = controlPatch("hidden_chats", "Hide chosen chats", "Adds Hide from chat list to the menu you get when you press and hold a chat. A hidden chat stays off your chat list when new messages come in, and search still finds it. Hiding stays on this phone, and you can unhide chats in HushMessenger settings. It doesn't stop notifications, so mute the chat in Messenger for that.", "Chat menu", HIDDEN_CHAT_LIST, HIDDEN_CHAT_ROW, HIDDEN_CHAT_TAP)
 @Suppress("unused")
+val scheduledMessagesPatch = controlPatch("scheduled_messages", "Scheduled messages", "Adds Schedule a message to the menu you get when you press and hold a chat. Write the message and pick a day and time, and HushMessenger sends it from this phone then, through Messenger's own notification reply, so encrypted chats work too. The phone has to be on, and you can see or cancel what's waiting in HushMessenger settings.", "Chat menu", HIDDEN_CHAT_LIST, HIDDEN_CHAT_ROW, HIDDEN_CHAT_TAP,
+    manifest = { addScheduledSends() })
+@Suppress("unused")
 val specialContactsPatch = controlPatch("special_contacts", "Special contacts", "Adds Track this person to the menu you get when you press and hold a chat with one person. HushMessenger then keeps a history of when they come online, go offline, type to you and change their name, from what Messenger already shows you. The history stays on this phone, and you can read it in HushMessenger settings.", "Chat menu", SPECIAL_CONTACTS, HIDDEN_CHAT_LIST, HIDDEN_CHAT_ROW, HIDDEN_CHAT_TAP)
 @Suppress("unused")
 val hideChatMenuItemsPatch = controlPatch("chat_menu_items", "Hide chat menu items",
@@ -785,6 +838,10 @@ val removeContactPatch = controlPatch("remove_contact", "Show Remove contact",
 @Suppress("unused")
 val hideCustomizePatch = controlPatch("hide_customize", "Hide Customize",
     "Takes the Customize button off the details page you get by tapping a chat's name, in group chats and in chats with one person.", "Chat menu")
+@Suppress("unused")
+val selectAllChatsPatch = controlPatch("select_all_chats", "Select all chats",
+    "Adds a Select all button next to Delete, Archive and Hide when you pick chats with Select chats. It picks every chat your list has loaded, and once they're all picked it reads Unselect all.", "Chat menu",
+    SELECT_ALL_STATE, SELECT_ALL_BAR, SELECT_ALL_CLICK)
 @Suppress("unused")
 val hideFacebookPatch = controlPatch("facebook", "Hide Facebook shortcuts", "Hides Facebook buttons, profile and sharing shortcuts, and the Also from Meta and Subscriptions sections in the Menu tab. Handy if you only use Messenger.", "Navigation", "facebook", FACEBOOK_PROFILE, FACEBOOK_PROFILE_HEADER)
 @Suppress("unused")
@@ -862,7 +919,7 @@ val linkPlayerPatch = controlPatch("link_player", "Play video links in the chat"
     "Plays a shared YouTube, TikTok, Instagram or Facebook video in a window over the chat instead of sending you to the app or the browser. The video comes from the site's own player, so nothing is downloaded and the window keeps no cookies. Shortened links (youtu.be aside), Facebook stories and anything that isn't a video page open the way they always did.",
     "Links and bubbles")
 @Suppress("unused")
-val enableBubblesPatch = controlPatch("bubbles", "Allow chat bubbles", "Lets you pick Stock, Chat heads or Android bubbles for floating chats. Needs Android 11 or newer. Chat heads also needs Messenger's own Chat heads switch, and Android bubbles need Messenger's bubbles allowed in Android's notification settings.", "Links and bubbles", "bubbles", "bubble_mode")
+val enableBubblesPatch = controlPatch("bubbles", "Allow chat bubbles", "Lets you pick Stock, Chat heads or Android bubbles for floating chats. Needs Android 11 or newer. Chat heads also needs Messenger's own Chat heads switch, and Android bubbles need Messenger's bubbles allowed in Android's notification settings.", "Links and bubbles", "bubbles", "bubble_mode", "bubble_keyboard")
 @Suppress("unused")
 val useSystemEmojiPatch = controlPatch("use_system_emoji", "Use system emoji", "Shows emoji in your phone's own style instead of Messenger's.", "Theme", "emoji_typeface")
 @Suppress("unused")
@@ -880,6 +937,10 @@ val disappearingSwipePatch = controlPatch("disappearing_swipe", "Ignore the swip
 val messageActionsPatch = controlPatch("message_actions", "Customize message actions",
     "Lets you choose the order of the actions you get by holding a message, and hide the ones you don't use, separately for messages you sent and messages you got. The first ones show in the row under the message and the rest under More.", "Conversations",
     MESSAGE_ACTIONS, MESSAGE_ACTIONS_MORE)
+@Suppress("unused")
+val unsendMorePatch = controlPatch("unsend_more", "Unsend several messages",
+    "Adds a Pick more button to the Unsend dialog you get by holding a message you sent. It lists your messages the chat has loaded, with Select all, and unsends the ones you pick one after another, the same way Unsend does for one. Scroll up in the chat first to reach older ones.", "Chat menu",
+    UNSEND_MORE)
 @Suppress("unused")
 val mediaCaptionPatch = controlPatch("media_caption", "Put your words above the photo",
     "Type something, attach a photo or video, and your words go out first, as their own message above it, instead of underneath. Mentions still work. With nothing typed, nothing changes.", "Photos and videos", MEDIA_CAPTION, MEDIA_CAPTION_EDITOR, MEDIA_CAPTION_CHAT, MEDIA_CAPTION_DIRECT, MEDIA_CAPTION_RESULT,
@@ -901,7 +962,7 @@ val hideShareStoryPatch = controlPatch("share_story", "Hide Your story when shar
 val keepMessageLogPatch = controlPatch("message_log", "Keep a message log",
     "Saves each message when its notification arrives, so you can still read it if it's unsent, and marks the ones that were. Works in end-to-end encrypted chats too. Stays on your phone. A clock next to the new message button in Chats can open the log too, and so can a row in the menu you get when you press and hold a chat, which opens just that chat's messages. Log chats that don't notify, under it, adds muted and restricted chats without notifying you.", "Privacy",
     MESSAGE_LOG, UNSENT_RECALL, UNSENT_CLEAR, MESSAGE_LOG_BUTTON, MESSAGE_LOG_CLICK, QUIET_LOG_CHECK, QUIET_LOG_DROP,
-    HIDDEN_CHAT_LIST, HIDDEN_CHAT_ROW, HIDDEN_CHAT_TAP)
+    MESSAGE_LOG_MEDIA, MESSAGE_LOG_LOOKUP, MESSAGE_LOG_PREFETCH, HIDDEN_CHAT_LIST, HIDDEN_CHAT_ROW, HIDDEN_CHAT_TAP)
 @Suppress("unused")
 val autoReplyPatch = controlPatch("auto_reply", "Auto reply",
     "Answers messages with replies you write in HushMessenger settings, when they have words you pick or any message at all. Replies go out through Messenger's own notification reply, encrypted chats too, once every five minutes per chat or as often as you pick, every message included.", "Conversations")
@@ -948,6 +1009,9 @@ val hideAddFriendPatch = controlPatch("hide_add_friend", "Hide Add friend",
 @Suppress("unused")
 val callConfirmPatch = controlPatch("call_confirm", "Ask before a call",
     "Tapping an audio or video call button asks first, so a stray tap doesn't ring anyone. That covers a chat's top bar, the menu on someone's picture, business chats and the New message screen. Call starts it, Cancel doesn't. Calls coming in aren't affected.", "Calls", HIDE_CALL_BAR, CALL_BUTTON_BUILT, PROFILE_MENU_CALL)
+@Suppress("unused")
+val hideCallGamesPatch = controlPatch("hide_call_games", "Hide games in calls",
+    "Takes the games out of video calls, so nobody starts one by accident. They leave the call's menu and the list of things you can share in a call. Your next call picks up the change.", "Calls")
 @Suppress("unused")
 val systemCameraPatch = controlPatch("system_camera", "Use the phone's camera app",
     "The camera button in a chat opens your phone's own camera app. The photo then opens in Messenger's editor, ready to send. Its Ask photo or video option records videos too.", "Photos and videos",
@@ -1044,7 +1108,7 @@ val avatarShapePatch = controlPatch("avatar_shape", "Square profile pictures",
     AVATAR_SHAPE, STORY_RING)
 @Suppress("unused")
 val thinStoryRingsPatch = controlPatch("thin_story_rings", "Thin story rings",
-    "Draws the colored ring around a profile picture with a story at half its usual width, so it takes less room.", "Theme", STORY_RING)
+    "Draws the colored ring around a profile picture with a story thinner, at a width you pick in HushMessenger settings, so it takes less room.", "Theme", STORY_RING)
 @Suppress("unused")
 val hideSearchSuggestedPatch = controlPatch("search_suggested", "Hide Suggested in search",
     "Hides the suggested people at the top of search before you type anything. People still come up when you search for them.", "Inbox", SEARCH_SECTIONS)
@@ -1068,8 +1132,12 @@ val showPinnedBarPatch = controlPatch("pinned_bar", "Show pinned messages",
     "Shows a bar under the chat's name with its newest pinned message, in end-to-end encrypted chats. Tap it to jump to the message.", "Conversations", PINNED_BAR)
 @Suppress("unused")
 val homeHeaderPatch = controlPatch("home_header", "Your own home header",
-    "Puts words or a picture of your own at the top of the chat list in place of Messenger's wordmark. Type the words or pick the picture in HushMessenger settings. With neither, the wordmark stays.",
+    "Puts words or a picture of your own at the top of the chat list in place of Messenger's wordmark. Type the words or pick the picture in HushMessenger settings. With neither, the wordmark stays. It can also center the header and color the wordmark or the words.",
     "Theme", HOME_HEADER)
+@Suppress("unused")
+val hideNewMessagePatch = controlPatch("hide_new_message", "Hide the new message button",
+    "Takes the new message button off the top of your chat list. You can still start a chat by searching for someone.",
+    "Theme", MESSAGE_LOG_BUTTON)
 @Suppress("unused")
 val customFontPatch = controlPatch("custom_font", "Use your own font",
     "Shows Messenger's text in your phone's font instead of Meta's, or in a .ttf or .otf file you pick in HushMessenger settings. Emoji don't change. Restart Messenger after changing it.",

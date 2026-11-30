@@ -66,30 +66,27 @@ internal val captionTrackCapturePatch = patch(
         val selectedTrackField = SubtitleManagerSelectedTrackFingerprint(trackType)
             .instructionMatches.last().fieldReference
 
-        val handlerResult = CaptionTrackHandlerResultFingerprint(requestTrack)
 
         // Make the extension callback a native request callback.
         mutableClassDefBy(EXTENSION_UPLOADED_CALLBACK_CLASS).apply {
-            interfaces.add(callbackType)
-
-            addHelperMethod(
-                handlerResult.method.name,
-                "V",
-                parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
-                smali = """
+            addPatchInterface(
+                callbackType,
+                CaptionTrackHandlerResultFingerprint.method.name,
+                """
                     invoke-virtual { p0, p2 }, $EXTENSION_UPLOADED_CALLBACK_CLASS->onResult(Ljava/lang/Object;)V
                     return-void
-                """
+                """,
+                listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
             )
 
-            addHelperMethod(
+            addPatchInterface(
+                callbackType,
                 CaptionTrackHandlerErrorFingerprint.method.name,
-                "V",
-                parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Exception;"),
-                smali = """
+                """
                     invoke-virtual { p0, p2 }, $EXTENSION_UPLOADED_CALLBACK_CLASS->onError(Ljava/lang/Exception;)V
                     return-void
-                """
+                """,
+                listOf("Ljava/lang/Object;", "Ljava/lang/Exception;"),
             )
         }
 
@@ -122,10 +119,7 @@ internal val captionTrackCapturePatch = patch(
             addPatchInterface(
                 EXTENSION_HANDLER_INTERFACE,
                 "patch_updateCaption",
-                """
-                    invoke-virtual/range { p0 .. p3 }, ${CaptionTrackHandlerTimeFingerprint.method}
-                    return-void
-                """
+                CaptionTrackHandlerTimeFingerprint.method
             )
         }
 
@@ -137,11 +131,11 @@ internal val captionTrackCapturePatch = patch(
             """
         )
 
-        handlerResult.method.apply {
+        CaptionTrackHandlerResultFingerprint.method.apply {
             // The original code reuses the parameter registers. Call a copy of it,
             // so the request and the installed result are available afterward.
             val applyResult = cloneMutable(name = "patch_applyCaptionResult")
-            handlerResult.classDef.methods.add(applyResult)
+            CaptionTrackHandlerResultFingerprint.classDef.methods.add(applyResult)
 
             removeInstructions(0, implementation!!.instructions.count())
             addInstructions(

@@ -1,0 +1,47 @@
+[
+  {
+    "path": "smali_classes3/en2.smali",
+    "baseSha256": "5175e11c6b5cd646ccab1735f1b4f4520d6d0efdccac9898f5722ed6187301c3",
+    "edits": [
+      {
+        "start": 18774,
+        "end": 18775,
+        "old": [
+          "    .locals 47\n"
+        ],
+        "new": [
+          "    .locals 50\n"
+        ]
+      },
+      {
+        "start": 19526,
+        "end": 19526,
+        "old": [],
+        "new": [
+          "    invoke-static {v5}, Lhaodh/QueueMenu;->start(Lho3;)Lx2c;\n",
+          "    move-result-object v47\n",
+          "    move-object/from16 v48, v5\n",
+          "    invoke-static/range {v47 .. v48}, Lhaodh/QueueMenu;->render(Lx2c;Lho3;)Z\n",
+          "    move-result v49\n",
+          "    if-eqz v49, :ai_native_chapter_rows\n",
+          "    move-object v1, v5\n",
+          "    move-object/from16 v6, p11\n",
+          "    move-object/from16 v9, p14\n",
+          "    move-object/from16 v3, p12\n",
+          "    move-object/from16 v5, p13\n",
+          "    goto/16 :ai_end_chapter_column\n",
+          "    :ai_native_chapter_rows\n"
+        ]
+      },
+      {
+        "start": 21647,
+        "end": 21647,
+        "old": [],
+        "new": [
+          "    invoke-static/range {v47 .. v48}, Lhaodh/QueueMenu;->chapterEntry(Lx2c;Lho3;)V\n",
+          "    :ai_end_chapter_column\n"
+        ]
+      }
+    ]
+  }
+]

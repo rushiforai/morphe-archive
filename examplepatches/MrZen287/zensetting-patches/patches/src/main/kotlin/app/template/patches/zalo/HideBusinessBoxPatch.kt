@@ -30,8 +30,8 @@ private object BusinessBoxListFingerprint : Fingerprint(
 
 @Suppress("unused")
 val hideBusinessBoxPatch = bytecodePatch(
-    name = "Hide Business Box in Messages",
-    description = "Hide the Business Box row in Messages when enabled in Nezumi Settings.",
+    name = "Ẩn Business Box",
+    description = "Ẩn Business Box trong tab Tin nhắn.",
     default = true,
 ) {
     compatibleWith(Compatibility(

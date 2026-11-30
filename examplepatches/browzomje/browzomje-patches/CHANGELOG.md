@@ -1,3 +1,27 @@
+## [1.21.2](https://github.com/browzomje/browzomje-patches/compare/v1.21.1...v1.21.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Pinterest:** restore settings menu icons on 14.45.0 and remove Accedi header ([3b4f2ec](https://github.com/browzomje/browzomje-patches/commit/3b4f2ec90a07d9d59a80bde07d2be56fa6926b8e))
+
+## [1.21.1](https://github.com/browzomje/browzomje-patches/compare/v1.21.0...v1.21.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Pinterest:** hide empty Accedi header in native settings ([24da68d](https://github.com/browzomje/browzomje-patches/commit/24da68d98f922ea7613c7b095ee7100eedc06dbc))
+
+## [1.21.0](https://github.com/browzomje/browzomje-patches/compare/v1.20.1...v1.21.0) (2026-11-29)
+
+### ✨ New Features
+
+* **Pinterest:** add download folder picker and fix 14.45.0 bottom bar patches ([4effa10](https://github.com/browzomje/browzomje-patches/commit/4effa1088e019416ec2fb9a67d17fd4f4656ea8b))
+
+## [1.20.1](https://github.com/browzomje/browzomje-patches/compare/v1.20.0...v1.20.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Pinterest:** restore patch compatibility and unify image downloads ([583c207](https://github.com/browzomje/browzomje-patches/commit/583c207cb576b260d164b2c328f9e3c3561a6462))
+
 ## [1.20.0](https://github.com/browzomje/browzomje-patches/compare/v1.19.1...v1.20.0) (2026-11-25)
 
 ### 🐛 Bug Fixes

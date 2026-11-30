@@ -30,9 +30,8 @@ import app.zeldrisho.patches.shared.Constants.COMPATIBILITY_ZALO
  */
 @Suppress("unused")
 val disableZaloAdsPatch = bytecodePatch(
-    name = "Disable ads",
-    description = "Blocks selected offline and Google-served ads. Story and community " +
-        "sponsored placements require a separate patch.",
+    name = "Chặn quảng cáo",
+    description = "Tắt các vị trí quảng cáo được bản vá hỗ trợ.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ZALO)
@@ -66,9 +65,8 @@ val disableZaloAdsPatch = bytecodePatch(
  */
 @Suppress("unused")
 val disableZaloSponsoredPatch = bytecodePatch(
-    name = "Disable sponsored placements",
-    description = "Disables Story and community sponsored placements. Server-delivered and " +
-        "Official Account promotions may remain.",
+    name = "Ẩn nội dung tài trợ",
+    description = "Ẩn các vị trí nội dung tài trợ được nhận diện.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ZALO)

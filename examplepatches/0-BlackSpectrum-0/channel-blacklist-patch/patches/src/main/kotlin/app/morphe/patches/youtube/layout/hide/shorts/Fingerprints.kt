@@ -13,6 +13,7 @@ package app.morphe.patches.youtube.layout.hide.shorts
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.InstructionLocation.MatchBeforeWithin
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
@@ -30,9 +31,11 @@ import com.android.tools.smali.dexlib2.Opcode
  * and the fourth one is the mode of the navigation bar.
  */
 internal object ShortsNavigationBarModeFingerprint : Fingerprint(
+    // The Shorts watch fragment. 21.47+ no longer uses the layout reel_watch_fragment.
     classFingerprint = Fingerprint(
+        name = "<clinit>",
         filters = listOf(
-            resourceLiteral(ResourceType.LAYOUT, "reel_watch_fragment")
+            string($$"$ReelSequenceControllerStateKey")
         )
     ),
     filters = listOf(
@@ -106,7 +109,12 @@ internal object SetPivotBarVisibilityLegacyFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Z"),
     filters = listOf(
-        checkCast("Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;")
+        // Other methods of the class also cast to the pivot bar. This one moves it back when it is shown.
+        methodCall(smali = "Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;->setTranslationY(F)V"),
+        checkCast(
+            "Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;",
+            location = MatchBeforeWithin(5)
+        )
     )
 )
 
@@ -171,12 +179,21 @@ internal object SpeedmasterIndicatorChipFingerprint : Fingerprint(
 )
 
 /**
- * Handles a received push notification. The second parameter is the PushNotificationSupportedRenderers proto.
+ * Every read of the navigation bar mode of [ShortsNavigationBarModeFingerprint],
+ * such as by the Shorts pager and by the page of the Short.
  */
-internal object PushNotificationReceivedFingerprint : Fingerprint(
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;", "L"),
+internal object ShortsNavigationBarModeReadFingerprint : Fingerprint(
     filters = listOf(
-        string("Exception processing push notif renderer.")
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            reference = { ShortsNavigationBarModeFingerprint.instructionMatches.first().fieldReference }
+        ),
+        opcode(Opcode.IF_NEZ, location = MatchAfterImmediately()),
+        opcode(Opcode.SGET_OBJECT, location = MatchAfterImmediately()),
+        fieldAccess(
+            opcode = Opcode.IGET,
+            reference = { ShortsNavigationBarModeFingerprint.instructionMatches[3].fieldReference },
+            location = MatchAfterImmediately()
+        )
     )
 )

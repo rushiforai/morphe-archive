@@ -76,7 +76,7 @@ private val runtimeAssets = rawResourcePatch {
             "{picker:$pickerSelected,voice:$voiceSelected,copyBios:$copyBiosSelected," +
                 "favouriteAnything:$favouriteAnythingSelected,freeNitro:$freeNitroSelected," +
                 listOf("noTyping", "quickDelete", "noDelete", "jumpToTop", "hiddenChannels", "pastelize", "platformIndicators", "reviewDB", "readAll", "quests", "badges", "systemFont",
-                    "systemEmoji", "gestures", "validUser", "youBarSettings", "splitMessages", "translate", "userNotif", "accountSwitcher", "appIcons", "nitroThemes", "customThemes", "materialYou", "iconPacks", "messageHighlight", "serverInfo", "serverEdit", "fixEmbeds", "tenorGifs", "hideBlocked", "bulkDelete", "experiments", "cleanChannels", "noHandsfree", "voiceOptions", "anonFiles", "staffTag", "removedAlerts", "fullImages", "hideAnything", "alwaysTrust", "noConfirmPin", "clickableMentions", "expandBar", "quietReplies", "silentLeave", "chatExport", "showMeYourName", "textReplace", "guildLurk", "compressUploads", "timeoutDuration", "dndBanners", "landscapeFull", "voiceDownload", "cloneExpressions", "listenAlong", "silentEdit", "silentDelete", "localEdit", "hypeSquad", "customIdle", "mutualGroupDMs", "fastDeleteChannels", "pauseInvites", "platformSpoof", "backgroundMedia", "viewRaw", "fakeDeafen", "noBandwidthKick", "streamBadge", "bookmarks", "saveImages", "serverClock", "localNick", "editHistory", "copyText", "drafts")
+                    "systemEmoji", "gestures", "validUser", "youBarSettings", "splitMessages", "translate", "userNotif", "accountSwitcher", "appIcons", "nitroThemes", "customThemes", "materialYou", "iconPacks", "messageHighlight", "serverInfo", "serverEdit", "fixEmbeds", "tenorGifs", "hideBlocked", "bulkDelete", "experiments", "cleanChannels", "noHandsfree", "voiceOptions", "anonFiles", "staffTag", "removedAlerts", "fullImages", "hideAnything", "alwaysTrust", "noConfirmPin", "clickableMentions", "expandBar", "quietReplies", "silentLeave", "chatExport", "showMeYourName", "textReplace", "guildLurk", "compressUploads", "timeoutDuration", "dndBanners", "landscapeFull", "voiceDownload", "cloneExpressions", "listenAlong", "silentEdit", "silentDelete", "localEdit", "hypeSquad", "customIdle", "mutualGroupDMs", "fastDeleteChannels", "pauseInvites", "platformSpoof", "backgroundMedia", "viewRaw", "fakeDeafen", "noBandwidthKick", "streamBadge", "bookmarks", "lastOnline", "betterYouBar", "betterFriendList", "betterFolder", "roleOptions", "junkCleanup", "saveImages", "serverClock", "localNick", "editHistory", "copyText", "drafts", "welcome", "animations")
                     .joinToString(",") { "$it:${it in additionalSelections}" } + "}"
         )
         asset.writeText(selected)
@@ -437,6 +437,30 @@ val bookmarks = bundledPlugin("bookmarks", "Bookmark messages",
     "Keep a message on this phone and find it again from Settings. Nothing is sent to Discord.")
 
 @Suppress("unused")
+val lastOnline = bundledPlugin("lastOnline", "Last online",
+    "Remembers when you last saw someone online. Nothing is sent to Discord.")
+
+@Suppress("unused")
+val betterYouBar = bundledPlugin("betterYouBar", "Better You bar",
+    "Settings and Favorites buttons in the row at the top of the servers tab.")
+
+@Suppress("unused")
+val betterFriendList = bundledPlugin("betterFriendList", "Better friend list",
+    "A Friends button in the You bar, with how many friends are online.")
+
+@Suppress("unused")
+val betterFolder = bundledPlugin("betterFolder", "Better folder",
+    "Closes every folder in the server list each time Discord starts, so the list starts short.")
+
+@Suppress("unused")
+val roleOptions = bundledPlugin("roleOptions", "Role options",
+    "Hold a role on a profile to copy its name and colour.")
+
+@Suppress("unused")
+val junkCleanup = bundledPlugin("junkCleanup", "Junk cleanup",
+    "Removes the Nitro, Shop and Quests buttons, the gift button and the call button.")
+
+@Suppress("unused")
 val saveImages = bundledPlugin("saveImages", "Save profile pictures and banners",
     "Hold a profile to save its picture or banner through Android's own Save to screen.")
 
@@ -447,6 +471,14 @@ val serverClock = bundledPlugin("serverClock", "Show the time next to the server
 @Suppress("unused")
 val drafts = bundledPlugin("drafts", "Drafts that survive a restart",
     "Discord forgets every unsent message when the app closes. This keeps them on this phone and puts them back.")
+
+@Suppress("unused")
+val welcome = bundledPlugin("welcome", "Your own wave message",
+    "The Wave button in a DM sends your words and sticker instead of the hello.")
+
+@Suppress("unused")
+val animations = bundledPlugin("animations", "Smoother animations",
+    "Change the speed and easing of the animations Discord already plays.")
 
 @Suppress("unused")
 val localNick = bundledPlugin("localNick", "Nicknames for this phone",

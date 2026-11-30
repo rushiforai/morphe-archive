@@ -191,29 +191,11 @@ test('memory switches, literal-name validation and per-table cap remain enforced
   h.terms=[['character','Lâm Phàm']];h.run('translate.js','Lâm Phàm về.','vi','qaa','chapterContent');assert.ok(!h.rows.has('book-1|ce_characters|Lâm Phàm'));
 });
 
-test('A–B uses inclusive TOC order and shares the exact full chapter with live reader',()=>{
-  const h=host({chapter_from:'2',chapter_to:'3'});h.chapters[2]='<p>tu vi</p><p>từ nguyên anh trung kỳ</p>';
-  assert.equal(h.run('batch.js').code,0);assert.equal(h.calls.length,2);
-  assert.equal(h.calls[0].body.messages[1].content,'tu vi\ntừ nguyên anh trung kỳ');
-  assert.equal(h.run('translate.js',h.chapters[2],'vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,2);
-});
 
-test('A–B validates scope/ranges before API calls and reports chapters unavailable locally',()=>{
-  for(const settings of [{chapter_from:'3',chapter_to:'2'},{chapter_from:'0',chapter_to:'1'},{chapter_from:'1x',chapter_to:'2'},{chapter_from:'1',chapter_to:'4'}]) {
-    const h=host(settings);assert.equal(h.run('batch.js').code,1);assert.equal(h.calls.length,0);
-  }
-  const noBook=host();noBook.book='';assert.equal(noBook.run('batch.js').code,1);assert.equal(noBook.calls.length,0);
-  const h=host({chapter_from:'1',chapter_to:'3'});delete h.chapters[2];assert.equal(h.run('batch.js').code,1);assert.equal(h.calls.length,2);
-});
 
-test('A–B resumes from successful chapters after a later API billing failure',()=>{
-  const h=host({chapter_from:'1',chapter_to:'2'});h.respond=input=>{if(input.includes('Đoạn hai'))h.status=402;return input;};
-  assert.equal(h.run('batch.js').code,1);assert.equal(h.calls.length,2);
-  h.status=200;h.respond=input=>input;assert.equal(h.run('batch.js').code,0);assert.equal(h.calls.length,3);
-});
 
 test('native single-pass settings keep API input visible without obsolete paragraph controls',()=>{
-  const h=host({api_key:''});
+  const h=host({api_key:'',ce_advanced:'true'});
   for(const book of ['', 'book-1']) {
     h.book=book;const cfg=h.run('config.js');assert.equal(cfg.code,0);assert.equal(cfg.data.api_key.mode,'input');
     assert.equal(cfg.data.paragraph_batch_size,undefined);assert.ok(cfg.data.system_prompt);
@@ -228,11 +210,6 @@ test('Vietnamese editing target still passes the native base-language gate',()=>
   h.settings.translate_to_language='qaa';assert.equal(h.run('check-language.js').code,0);assert.equal(h.calls.length,0);
 });
 
-test('action previews the selected chapter range without spending API calls',()=>{
-  const h=host({chapter_from:'2',chapter_to:'3'});h.toc[2].title={raw:'Chương hai'};h.toc[3].title={raw:'Chương ba'};
-  const result=h.run('action.js');assert.match(result.data.edit_range.description,/Chương hai/);assert.match(result.data.edit_range.description,/Chương ba/);
-  assert.equal(h.calls.length,0);
-});
 
 test('model picker exposes DeepSeek plus the free providers',()=>{
   const ids=host().run('model.js').data.map(m=>m.id);
@@ -277,11 +254,6 @@ test('a wrong/missing free-provider key (401/403) surfaces instead of silently b
   }
 });
 
-test('the default/priority model is a settable config field',()=>{
-  const cfg=host().run('config.js').data;
-  assert.equal(cfg.translate_model.mode,'input');
-  assert.match(cfg.translate_model.subtitle,/gemini-flash-lite/);
-});
 
 test('with no model set, the reader uses the configured default instead of hardcoded DeepSeek',()=>{
   const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;
@@ -415,7 +387,7 @@ test('export with no learned memory and import from an empty clipboard both repo
 });
 
 test('shared-memory clipboard and genre/split settings appear in config',()=>{
-  const cfg=host().run('config.js');
+  const cfg=host({ce_advanced:'true'}).run('config.js');
   assert.equal(cfg.data.shared_glossary.mode,'input');
   assert.equal(cfg.data.auto_split.mode,'toggle');
   assert.equal(cfg.data.ce_shared_memory.mode,'database');
@@ -454,33 +426,15 @@ test('PC local (LAN) without an endpoint fails before any call and does not fall
 });
 
 test('LAN preset, timeout field appear in config and the model picker',()=>{
-  const cfg=host().run('config.js');
+  const cfg=host({__native_translate_model:'lan-local',ce_advanced:'true'}).run('config.js');
   assert.equal(cfg.data.lan_base_url.mode,'input');
   assert.equal(cfg.data.lan_json_mode.mode,'toggle');
   assert.equal(cfg.data.request_timeout.format,'number');
   assert.ok(host().run('model.js').data.map(m=>m.id).includes('lan-local'));
 });
 
-test('A–B batch follows the reader\'s last-used model instead of defaulting to DeepSeek',()=>{
-  const h=host({chapter_from:'1',chapter_to:'1',lan_base_url:'http://192.168.1.10:8080',lan_model:'q'});
-  h.rawContent='Đã biên tập.';
-  h.run('translate.js','Mở một chương trên trình đọc.','vi','qaa','chapterContent','lan-local');  // reader on LAN records it
-  assert.equal(h.run('batch.js').code,0);
-  assert.match(h.calls[h.calls.length-1].url,/192\.168\.1\.10:8080/);  // A–B used LAN, not DeepSeek
-});
 
-test('A–B batch override forces a model without opening the reader',()=>{
-  const h=host({chapter_from:'1',chapter_to:'1',batch_model:'lan-local',lan_base_url:'http://127.0.0.1:8080',lan_model:'q'});
-  h.rawContent='Đã biên tập.';
-  assert.equal(h.run('batch.js').code,0);
-  assert.match(h.calls[0].url,/127\.0\.0\.1:8080/);
-});
 
-test('A–B batch uses explicitly configured DeepSeek when paid generation is enabled',()=>{
-  const h=host({chapter_from:'1',chapter_to:'1'});h.respond=input=>input;
-  assert.equal(h.run('batch.js').code,0);
-  assert.match(h.calls[0].url,/api\.deepseek\.com/);
-});
 
 
 test('new defaults choose free provider and lock paid generation but allow existing cache',()=>{
@@ -505,7 +459,7 @@ test('request limits count retries; token limits stop on missing usage and after
  const used=host({daily_token_limit:'10'});used.usage={total_tokens:12};used.run('translate.js','One.','vi','qaa','chapterContent');assert.equal(used.run('translate.js','Two.','vi','qaa','chapterContent').code,1);assert.equal(used.calls.length,1);
 });
 test('re-edit selects one-based TOC item, retains cache on failure, replaces only after success',()=>{
- const h=host({reedit_chapter:'2'});h.respond=x=>'Old '+x;h.run('batch.js');h.run('translate.js',h.chapters[2],'vi','qaa','chapterContent');const before=new Map([...h.rows.entries()].filter(([k])=>k.includes('|edited_chapters|')));
+ const h=host({reedit_chapter:'2'});h.respond=x=>'Old '+x;h.run('translate.js',h.chapters[2],'vi','qaa','chapterContent');const before=new Map([...h.rows.entries()].filter(([k])=>k.includes('|edited_chapters|')));
  const preview=h.run('action.js');assert.match(preview.data.reedit.description,/Mục 2/);h.status=402;assert.equal(h.run('reedit.js').code,1);
  assert.deepEqual(new Map([...h.rows.entries()].filter(([k])=>k.includes('|edited_chapters|'))),before);
  h.status=200;h.respond=x=>'New '+x;const n=h.calls.length;assert.equal(h.run('reedit.js').code,0);assert.equal(h.calls.length,n+1);assert.equal(h.calls.at(-1).body.messages[1].content,h.chapters[2]);
@@ -547,3 +501,74 @@ test('cache write failure releases native lease; force re-edit bypasses cache un
 test('old native capability null and unknown command preserve compatibility',()=>{
  for(const bridge of [()=>null,()=>{throw Error('Unknown function');}]){const h=host();h.bridge=bridge;assert.equal(h.run('translate.js','Test.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,1);}
 });
+
+test('native model governs provider settings and preparation despite legacy overrides',()=>{
+ const h=host({__native_translate_model:'gemini-flash-lite',translate_model:'deepseek-flash',batch_model:'lan-local',gemini_api_key:'dummy',fallback_deepseek:'false'});h.respond=x=>x;
+ const before={...h.settings};const cfg=h.run('config.js').data;
+ assert.ok(cfg.gemini_api_key);assert.equal(cfg.api_key,undefined);assert.equal(cfg.lan_base_url,undefined);
+ for(const key of ['translate_model','batch_model','chapter_from','chapter_to'])assert.equal(cfg[key],undefined);
+ assert.equal(cfg.system_prompt,undefined);assert.ok(cfg.ce_advanced);assert.equal(h.run('action.js').data.edit_range,undefined);
+ assert.equal(h.run('prepare-next.js').code,0);assert.ok(h.calls.every(c=>/googleapis/.test(c.url)));
+ assert.deepEqual(h.settings,before);
+ h.settings.ce_advanced='true';assert.ok(h.run('config.js').data.system_prompt);
+});
+test('provider schema switching preserves credentials and chapter cache',()=>{
+ const h=host({__native_translate_model:'gemini-flash-lite',gemini_api_key:'dummy',fallback_deepseek:'false'});h.respond=x=>x;
+ assert.equal(h.run('translate.js','Chương thử.','vi','qaa','chapterContent').code,0);
+ h.settings.__native_translate_model='lan-local';assert.ok(h.run('config.js').data.lan_base_url);
+ h.settings.__native_translate_model='gemini-flash-lite';assert.ok(h.run('config.js').data.gemini_api_key);
+ assert.equal(h.run('translate.js','Chương thử.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,1);assert.equal(h.settings.gemini_api_key,'dummy');
+});
+
+test('native queue capability hides duplicated prepare UI only on validated hosts',()=>{
+ for(const cap of ['3','6','10']) {
+  const h=host({__native_ai_controls_version:cap,prepare_count:'7'});
+  assert.equal(h.run('config.js').data.prepare_count,undefined);assert.equal(h.run('action.js').data.prepare_next,undefined);
+  assert.equal(h.settings.prepare_count,'7');assert.equal(!!h.run('action.js').data.reedit,Number(cap)<7);
+ }
+ for(const cap of ['',null,'2','3garbage','true','3.5']) {
+  const h=host({__native_ai_controls_version:cap});assert.ok(h.run('config.js').data.prepare_count);assert.ok(h.run('action.js').data.prepare_next);
+ }
+});
+
+test('settings identify the selected native model without exposing credentials or A–B controls',()=>{
+ const h=host({__native_translate_model:'lan-local',lan_api_key:'dummy-secret',__native_ai_controls_version:'6'});
+ const cfg=h.run('config.js').data;
+ assert.match(cfg.ce_advanced.subtitle,/PC local/);
+ assert.ok(!JSON.stringify(cfg).includes('dummy-secret'));
+ assert.ok(!JSON.stringify(cfg).includes('A–B'));
+ assert.equal(cfg.prepare_count,undefined);
+});
+
+test('AI7 menu handshake and usage do not spend API; re-edit bypasses only matching chapter cache',()=>{
+ const h=host({__native_ai_controls_version:'7'});h.respond=x=>x;
+ assert.equal(h.run('translate.js','AI7','vi','qaa','haodhAiInfo').data,'HaoDH-AI7:1');
+ const usage=h.run('translate.js','AI7','vi','qaa','haodhUsage');assert.equal(usage.code,0);assert.match(usage.data,/token/);assert.equal(h.calls.length,0);
+ const normal=()=>h.run('translate.js','Chương menu.','vi','qaa','chapterContent','deepseek-flash','natural');
+ assert.equal(normal().code,0);assert.equal(normal().code,0);assert.equal(h.calls.length,1);
+ assert.equal(h.run('translate.js','Chương menu.','vi','qaa','haodhReedit','deepseek-flash','natural').code,0);assert.equal(h.calls.length,2);
+ assert.equal(normal().code,0);assert.equal(h.calls.length,2);
+});
+test('AI7 last-error summary keeps no provider response text or secret',()=>{
+ const h=host({__native_ai_controls_version:'7',fallback_deepseek:'false'});h.status=401;
+ assert.equal(h.run('translate.js','Chương lỗi.','vi','qaa','chapterContent').code,1);
+ const summary=h.run('translate.js','AI7','vi','qaa','haodhUsage');assert.equal(summary.code,0);assert.match(summary.data,/Lỗi gần nhất/);
+ assert.ok(!JSON.stringify([...h.rows]).includes('body.message'));assert.ok(h.calls.length===1);
+});
+
+test('AI7 hides only the redundant re-edit action and older hosts reject native commands before API',()=>{
+ const h=host({__native_ai_controls_version:'7',reedit_chapter:'9'});
+ assert.equal(h.run('action.js').data.reedit,undefined);assert.equal(h.run('config.js').data.reedit_chapter,undefined);assert.equal(h.settings.reedit_chapter,'9');
+ for(const cap of ['','6','7junk']){const old=host({__native_ai_controls_version:cap});assert.equal(old.run('translate.js','Text.','vi','qaa','haodhReedit').code,1);assert.equal(old.calls.length,0);}
+});
+
+ test('original chapter heading is excluded from AI and retained on save and cache hits',()=>{
+ const h=host();h.reply='Văn đã biên tập.';
+ const input='Chương 6: Luyện đan (2)\n\nTu vi từ nguyên anh trung kỳ.';
+ const first=h.run('translate.js',input,'vi','qaa','chapterContent');
+ assert.equal(first.code,0);assert.equal(first.data,'Chương 6: Luyện đan (2)\n\nVăn đã biên tập.');
+ assert.equal(h.calls[0].body.messages[1].content,'Tu vi từ nguyên anh trung kỳ.');
+ assert.equal(h.run('translate.js',input,'vi','qaa','chapterContent').data,first.data);assert.equal(h.calls.length,1);
+ });
+
+test('target picker offers one Vietnamese editing choice; legacy vi still executes',()=>{const h=host();const targets=h.run('language.js').data.filter(x=>x.type==='to');assert.equal(targets.length,1);assert.equal(targets[0].id,'qaa');assert.equal(h.run('translate.js','Một chương.','vi','vi','chapterContent').code,0);});

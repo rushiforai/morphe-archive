@@ -17,7 +17,8 @@ import java.util.regex.Pattern;
  */
 public final class MixFile {
     public static final String FORMAT = "vivi-mix";
-    public static final int VERSION = 1, MAX = 300, MAX_BYTES = 2 * 1024 * 1024;
+    /** mix-file.md rule 1: 500 mixes (300 until 2026-11-28, raised so the 388 research mixes import as one file); 500 come to about 0.6 MB, so 2 MB stays. */
+    public static final int VERSION = 1, MAX = 500, MAX_BYTES = 2 * 1024 * 1024;
     private static final Pattern VIDEO_ID = Pattern.compile("^[A-Za-z0-9_-]{11}$");
 
     private MixFile() {

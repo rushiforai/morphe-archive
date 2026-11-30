@@ -7,6 +7,7 @@ import patches.universal.misc.noOpVoidInvoke
 @Suppress("unused")
 val blockUnityPlayerPausePatch = bytecodePatch(
     name = "Block Unity Player Pause",
+    description = "Neutralizes this SDK's calls so its tracking and delivery never run.",
     default = false,
 ) {
     category("Unity")

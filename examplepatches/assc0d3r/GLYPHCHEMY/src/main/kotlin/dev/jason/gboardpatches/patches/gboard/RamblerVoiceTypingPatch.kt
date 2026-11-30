@@ -1,5 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard
 
+import dev.jason.gboardpatches.patches.shared.isPatchOwned
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -58,7 +59,9 @@ internal fun mutableOnCreateExtension(): MutableMethod {
 
 context(context: BytecodePatchContext)
 private fun onCreateExtension(): Method {
-    val matches = context.classDefByStrings(AGENTIC_EXTENSION_CLASS, StringComparisonType.EQUALS).flatMap { owner ->
+    val matches = context.classDefByStrings(AGENTIC_EXTENSION_CLASS, StringComparisonType.EQUALS)
+        .filterNot { isPatchOwned(it.type) }
+        .flatMap { owner ->
         owner.methods.filter { method ->
             method.parameterTypes.isEmpty() && method.returnType == "V" &&
                 method.implementation?.instructions?.any { instruction ->

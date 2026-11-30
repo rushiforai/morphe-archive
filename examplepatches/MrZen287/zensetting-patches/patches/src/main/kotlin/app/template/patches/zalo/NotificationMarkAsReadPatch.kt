@@ -42,10 +42,8 @@ private object ZaloReceiverHandleFingerprint : Fingerprint(
 
 @Suppress("unused")
 val notificationMarkAsReadPatch = bytecodePatch(
-    name = "Mark as read from notifications",
-    description = "Adds Mark as read to chat, reaction, message error and missed Zalo call notifications, " +
-        "and Mark all as read when two or more conversations have notifications. " +
-        "Read receipts follow the Hide read receipts setting.",
+    name = "Đánh dấu đã đọc từ thông báo",
+    description = "Thêm thao tác đánh dấu đã đọc ngay trên thông báo.",
     default = true,
 ) {
     compatibleWith(Compatibility(

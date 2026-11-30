@@ -17,4 +17,20 @@ object Constants {
             )
         )
     )
+
+    val COMPATIBILITY_X = Compatibility(
+        name = "X",
+        packageName = "com.twitter.android",
+        // Distributed on APKMirror as an APKM bundle.
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x000000,
+        targets = listOf(
+            AppTarget(
+                version = "12.46.1-prod.01"
+            ),
+            AppTarget(
+                version = "12.43.0-prod.01"
+            )
+        )
+    )
 }

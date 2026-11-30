@@ -124,6 +124,7 @@ public final class SBrowserXHooks {
         try {
             SBrowserXPrefs.init(app);
             SBrowserXStartPageServer.ensureStarted(app);
+            SBrowserXSearchEngineManager.syncSearchEnginesJson(app);
             SBrowserXRestartManager.init(app);
             SBrowserXWebRtcManager.applyToProfile(app);
             SBrowserXBackupManager.runAutoBackupIfDue(app);
@@ -1368,6 +1369,78 @@ public final class SBrowserXHooks {
                 || s.contains("sputnik") || s.contains("dzen.ru") || s.contains("vk.com") || s.contains("rutube");
     }
 
+    private static final int EDIT_SEARCH_ENGINE_ADD_ID = 0x7f0b7771;
+
+    public static String[] augmentSearchEngineList(String[] stock) {
+        return SBrowserXSearchEngineManager.augmentAddSearchEngineList(stock);
+    }
+
+    public static void onEditSearchEngineMenuCreated(Object fragment, android.view.Menu menu) {
+        if (menu == null) return;
+        try {
+            if (menu.findItem(EDIT_SEARCH_ENGINE_ADD_ID) != null) return;
+            Context ctx = SBrowserXPrefs.getAppContext();
+            boolean isRu = "ru".equalsIgnoreCase(SBrowserXStrings.getAppLang(ctx));
+            android.view.MenuItem item = menu.add(0, EDIT_SEARCH_ENGINE_ADD_ID, 0, isRu ? "+ Добавить" : "+ Add");
+            item.setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS);
+        } catch (Throwable ignored) {}
+    }
+
+    public static boolean onEditSearchEngineMenuItemSelected(Object fragment, android.view.MenuItem item) {
+        if (item == null || item.getItemId() != EDIT_SEARCH_ENGINE_ADD_ID) return false;
+        try {
+            final android.app.Activity act = (android.app.Activity) fragment.getClass().getMethod("getActivity").invoke(fragment);
+            if (act == null || act.isFinishing()) return true;
+            boolean isRu = "ru".equalsIgnoreCase(SBrowserXStrings.getAppLang(act));
+            float d = act.getResources().getDisplayMetrics().density;
+            int pad = Math.round(18 * d);
+            android.widget.LinearLayout box = new android.widget.LinearLayout(act);
+            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+            box.setPadding(pad, Math.round(10 * d), pad, Math.round(4 * d));
+
+            android.widget.EditText etName = new android.widget.EditText(act);
+            etName.setHint(isRu ? "Название (например, SearXNG)" : "Name (e.g. SearXNG)");
+            etName.setSingleLine(true);
+            box.addView(etName);
+
+            android.widget.EditText etUrl = new android.widget.EditText(act);
+            etUrl.setHint("https://example.com/search?q=%s");
+            etUrl.setSingleLine(true);
+            etUrl.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+            box.addView(etUrl);
+
+            new android.app.AlertDialog.Builder(act)
+                    .setTitle(isRu ? "Добавить поисковую систему" : "Add custom search engine")
+                    .setMessage(isRu
+                            ? "Укажите URL поиска с %s на месте запроса."
+                            : "Enter a search URL with %s for the query.")
+                    .setView(box)
+                    .setPositiveButton(isRu ? "Добавить" : "Add", (dlg, w) -> {
+                        String err = SBrowserXSearchEngineManager.addCustomEngine(
+                                act, etName.getText().toString(), etUrl.getText().toString());
+                        if (err == null) {
+                            android.widget.Toast.makeText(act,
+                                    isRu ? "Добавлено!" : "Added!",
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                            try { act.recreate(); } catch (Throwable ignored) {}
+                        } else if ("BLOCKED_RU".equals(err)) {
+                            android.widget.Toast.makeText(act,
+                                    isRu ? "Российские поисковые системы заблокированы в SBrowserX"
+                                            : "Removed Russian search engines are not allowed",
+                                    android.widget.Toast.LENGTH_LONG).show();
+                        } else {
+                            android.widget.Toast.makeText(act, err, android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return true;
+        } catch (Throwable t) {
+            Log.e(TAG, "onEditSearchEngineMenuItemSelected failed", t);
+            return false;
+        }
+    }
+
     public static void filterBlockedSearchEngines(List<?> list) {
         if (list == null || list.isEmpty()) return;
         try {
@@ -1427,9 +1500,17 @@ public final class SBrowserXHooks {
         }
     }
 
+    public static boolean handleBrowsingAssistForActivity(Activity targetActivity) {
+        return handleBrowsingAssistInternal(targetActivity, null);
+    }
+
     public static boolean handleBrowsingAssistClick(Object appMenuHandler) {
+        return handleBrowsingAssistInternal(sMainActivityRef.get(), appMenuHandler);
+    }
+
+    private static boolean handleBrowsingAssistInternal(Activity targetActivity, Object appMenuHandler) {
         try {
-            Activity act = sMainActivityRef.get();
+            Activity act = targetActivity != null ? targetActivity : sMainActivityRef.get();
             Context ctx = act != null ? act : SBrowserXPrefs.getAppContext();
             if (ctx == null) return false;
 
@@ -1443,7 +1524,20 @@ public final class SBrowserXHooks {
 
             Object terrace = null;
             String pageUrl = "";
-            if (appMenuHandler != null) {
+            // Always prefer the live active tab from MainActivity first (avoids stale mTabDelegate after Google News redirect)
+            if (act != null) {
+                try {
+                    Object curTab = act.getClass().getMethod("getCurrentTab").invoke(act);
+                    if (curTab != null) {
+                        terrace = curTab.getClass().getMethod("getTerrace").invoke(curTab);
+                        try {
+                            Object u = curTab.getClass().getMethod("getUrl").invoke(curTab);
+                            if (u != null) pageUrl = String.valueOf(u);
+                        } catch (Throwable ignored) {}
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (terrace == null && appMenuHandler != null) {
                 try {
                     Field fTd = appMenuHandler.getClass().getDeclaredField("mTabDelegate");
                     fTd.setAccessible(true);
@@ -1492,7 +1586,7 @@ public final class SBrowserXHooks {
                             }
                             return null;
                         });
-                String js = "(function(){var el=document.querySelector('article,main')||document.body;return el?(el.innerText||'').slice(0,14000):'';})()";
+                String js = "(function(){var best=null,bestLen=0;var cands=document.querySelectorAll('article,main,[role=main]');"                        + "for(var i=0;i<cands.length;i++){var r=cands[i].getBoundingClientRect();if(r.width<=0||r.height<=0)continue;"                        + "var t=(cands[i].innerText||'').trim();if(t.length>bestLen){bestLen=t.length;best=t;}}"                        + "if(bestLen>=400)return best.slice(0,9500);"                        + "return document.body?(document.body.innerText||'').trim().slice(0,9500):'';})()";
                 terrace.getClass().getMethod("evaluateJavaScript", String.class, cbCls).invoke(terrace, js, proxyCb);
                 return true;
             }
@@ -2205,13 +2299,7 @@ public final class SBrowserXHooks {
             + "var r=+m[1],g=+m[2],b=+m[3];"
             + "var mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx-mn;"
             + "var isDarkNeutral=(mx<=64&&sat<=18);"
-            + "var isLightNeutral=(__FORCE_LIGHT__&&mn>=200&&sat<=20);"
-            + "if(!isDarkNeutral&&!isLightNeutral)continue;"
-            + "if(isLightNeutral){"
-            + "var tn=el.tagName;"
-            + "if(tn==='BUTTON'||tn==='INPUT'||tn==='SELECT'||tn==='TEXTAREA'||el.getAttribute('role')==='button')continue;"
-            + "if(el.offsetWidth>0&&el.offsetHeight>0&&(el.offsetWidth<48||el.offsetHeight<32))continue;"
-            + "}"
+            + "if(!isDarkNeutral)continue;"
             + "el.setAttribute('data-sbx-amoled','1');"
             + "el.style.setProperty('background-color','#000000','important');"
             + "}"
@@ -2801,8 +2889,6 @@ public final class SBrowserXHooks {
     }
 
     public static int adjustForceDarkBehavior(int stockBehavior) {
-        // In Samsung Terrace: 1 = Always apply dark mode to ALL sites (including light-only sites like comss.ru),
-        // 2 = Use website's own dark theme ONLY (leave light-only sites white).
         if (isForceAdaptiveDarkEnabled()) {
             return 1;
         }
@@ -3309,23 +3395,6 @@ public final class SBrowserXHooks {
             Runnable apply = () -> {
                 try {
                     act.setTitle(title);
-                    View decor = act.getWindow() != null ? act.getWindow().getDecorView() : null;
-                    if (decor == null) return;
-                    String pkg = act.getPackageName();
-                    int collId = act.getResources().getIdentifier("collapsing_app_bar", "id", pkg);
-                    if (collId != 0) {
-                        View coll = decor.findViewById(collId);
-                        if (coll != null) {
-                            try { coll.getClass().getMethod("setTitle", CharSequence.class).invoke(coll, title); } catch (Throwable ignored) {}
-                        }
-                    }
-                    int tbId = act.getResources().getIdentifier("toolbar", "id", pkg);
-                    if (tbId != 0) {
-                        View tb = decor.findViewById(tbId);
-                        if (tb != null) {
-                            try { tb.getClass().getMethod("setTitle", CharSequence.class).invoke(tb, title); } catch (Throwable ignored) {}
-                        }
-                    }
                 } catch (Throwable ignored) {}
             };
             act.runOnUiThread(apply);
@@ -4174,6 +4243,39 @@ public final class SBrowserXHooks {
     }
 
     private static final int CUSTOM_TAB_MENU_TRANSLATE_ID = 0x5B580001;
+    private static final int CUSTOM_TAB_MENU_SUMMARIZE_ID = 0x5B580002;
+
+    public static void applySettingsSystemBars(Activity act, int bgColor, boolean night) {
+        if (act == null || act.getWindow() == null) return;
+        try {
+            android.view.Window w = act.getWindow();
+            w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            w.setStatusBarColor(bgColor);
+            w.setNavigationBarColor(bgColor);
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsetsController ctrl = w.getInsetsController();
+                if (ctrl != null) {
+                    int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    ctrl.setSystemBarsAppearance(night ? 0 : mask, mask);
+                }
+            } else {
+                int flags = w.getDecorView().getSystemUiVisibility();
+                if (!night) {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (android.os.Build.VERSION.SDK_INT >= 26) {
+                        flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                } else {
+                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (android.os.Build.VERSION.SDK_INT >= 26) {
+                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                }
+                w.getDecorView().setSystemUiVisibility(flags);
+            }
+        } catch (Throwable ignored) {}
+    }
     private static volatile WeakReference<Activity> sCustomTabActivityRef = new WeakReference<>(null);
 
     public static void onCustomTabResume(Activity activity) {
@@ -4196,16 +4298,26 @@ public final class SBrowserXHooks {
             Object popup = f.get(toolbar);
             if (popup == null) return;
             android.view.Menu menu = (android.view.Menu) popup.getClass().getMethod("getMenu").invoke(popup);
-            if (menu == null || menu.findItem(CUSTOM_TAB_MENU_TRANSLATE_ID) != null) return;
-            String label = SBrowserXStrings.getTranslateMenuLabel();
-            menu.add(0, CUSTOM_TAB_MENU_TRANSLATE_ID, 2, label);
+            if (menu == null) return;
+            if (menu.findItem(CUSTOM_TAB_MENU_TRANSLATE_ID) == null) {
+                String label = SBrowserXStrings.getTranslateMenuLabel();
+                menu.add(0, CUSTOM_TAB_MENU_TRANSLATE_ID, 2, label);
+            }
+            if (menu.findItem(CUSTOM_TAB_MENU_SUMMARIZE_ID) == null) {
+                String lang = SBrowserXStrings.getAppLang();
+                boolean ru = "ru".equals(lang) || "uk".equals(lang);
+                String sumLabel = ru ? "Сводка (Gemini AI)" : "Summarize (Gemini AI)";
+                menu.add(0, CUSTOM_TAB_MENU_SUMMARIZE_ID, 3, sumLabel);
+            }
         } catch (Throwable t) {
             Log.e(TAG, "onCustomTabMenuInitialized failed", t);
         }
     }
 
     public static boolean tryHandleCustomTabMenuItem(Object coordinator, android.view.MenuItem item) {
-        if (item == null || item.getItemId() != CUSTOM_TAB_MENU_TRANSLATE_ID) return false;
+        if (item == null) return false;
+        int id = item.getItemId();
+        if (id != CUSTOM_TAB_MENU_TRANSLATE_ID && id != CUSTOM_TAB_MENU_SUMMARIZE_ID) return false;
         try {
             Activity ct = null;
             if (coordinator != null) {
@@ -4218,8 +4330,12 @@ public final class SBrowserXHooks {
             }
             if (ct == null) ct = sCustomTabActivityRef.get();
             if (ct != null) {
-                String tl = SBrowserXPrefs.getTranslateTargetLang(ct);
-                SBrowserXDomTranslator.translateTab(ct, "auto", tl, true);
+                if (id == CUSTOM_TAB_MENU_TRANSLATE_ID) {
+                    String tl = SBrowserXPrefs.getTranslateTargetLang(ct);
+                    SBrowserXDomTranslator.translateTab(ct, "auto", tl, true);
+                } else {
+                    handleBrowsingAssistForActivity(ct);
+                }
             }
             return true;
         } catch (Throwable t) {

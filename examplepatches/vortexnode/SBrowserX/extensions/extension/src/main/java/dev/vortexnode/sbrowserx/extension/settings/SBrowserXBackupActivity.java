@@ -189,6 +189,7 @@ public final class SBrowserXBackupActivity extends Activity {
 
         scroll.addView(root);
         setContentView(scroll);
+        dev.vortexnode.sbrowserx.extension.SBrowserXHooks.applySettingsSystemBars(this, bgColor, night);
         refreshState();
     }
 

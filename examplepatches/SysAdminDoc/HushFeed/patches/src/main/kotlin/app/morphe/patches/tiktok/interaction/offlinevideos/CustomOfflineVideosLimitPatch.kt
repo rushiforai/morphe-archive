@@ -117,7 +117,7 @@ val customOfflineVideosLimitPatch = bytecodePatch(
         // The download limit choices: an enum found by the constants it declares, whose custom
         // entry is built with the limit, the minutes and the size the extension overrides.
         val options = OfflineModeOptionEnumFingerprint.method
-        // The enum's own type, off the match. It was written here as LX/1A3v;, which is the
+        // The enum's own type, off the match. It was written here as LX/1Fn6;, which is the
         // 46.2.3 name and nothing else.
         val optionEnum = options.definingClass
         val customEnumFieldWriteIndex = options.indexOfFirstInstructionOrThrow {
@@ -212,6 +212,25 @@ val customOfflineVideosLimitPatch = bytecodePatch(
             null
         }
 
+        // Best quality for Offline videos (#563). TikTok trims each video it saves to the last gear
+        // of its list, usually the lightest, in the download and again in each of the offline
+        // page's reads. All seven go through the extension or none do, since a page read left on
+        // TikTok's trim asks for a gear that was never saved. Required on a declared build, where
+        // OfflineVideoQualityAnchorsTest holds it, and left out with a note on any other.
+        val gearTrims = try {
+            val page = classDefByOrNull(OFFLINE_LIST_VM)
+                ?: throw PatchException("$PATCH_NAME: $OFFLINE_LIST_VM is not in the app.")
+            offlineGearTrims(
+                OfflineCacheVideosFingerprint.method,
+                page.methods.toList() + OfflineHeadStashFingerprint.method,
+                PATCH_NAME,
+            )
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out Best quality for Offline videos on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+
         settingsStatus.addInstruction(
             0,
             "invoke-static {}, " +
@@ -299,6 +318,15 @@ val customOfflineVideosLimitPatch = bytecodePatch(
         }
 
         unwatchedCount?.let { (task, found) -> countUnwatchedOfflineVideos(task, found) }
+
+        gearTrims?.let { found ->
+            retargetOfflineGearTrims(found)
+            settingsStatus.addInstruction(
+                0,
+                "invoke-static {}, " +
+                    "Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableOfflineBestQuality()V",
+            )
+        }
     }
 }
 

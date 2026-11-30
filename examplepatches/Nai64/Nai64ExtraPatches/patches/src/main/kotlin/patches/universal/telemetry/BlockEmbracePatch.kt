@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockEmbracePatch = bytecodePatch(
-    name = "Block Embrace",
+    name = "Block Embrace Crash Reports",
+    description = "Neutralizes crash and error reporting calls so stack traces never upload.",
     default = false,
 ) {
     category("Telemetry")

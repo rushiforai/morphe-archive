@@ -4,9 +4,11 @@ import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 import java.util.regex.Matcher;
@@ -180,17 +182,33 @@ final class ProblemReport {
 
     /**
      * The Controls on titles, in [controls] order ({key, English title, ...}): each one whose switch is [on], marked
-     * NOT_USED while Messenger hasn't used it and it hasn't failed either, the way its settings row reads.
+     * NOT_USED while Messenger hasn't used it and it hasn't failed either, the way its settings row reads, then the
+     * switches under it that are on, from [subSwitchesOn].
      */
     static List<String> titlesOn(List<String[]> controls, Predicate<String> on, ToLongFunction<String> used,
-            Map<String, String> failures) {
+            Map<String, String> failures, Map<String, List<String>> subSwitchesOn) {
         List<String> titles = new ArrayList<>();
         for (String[] spec : controls) {
             if (!on.test(spec[0])) continue;
             boolean waiting = used.applyAsLong(spec[0]) == 0 && !failedSince(failures.get(spec[0]), 0);
-            titles.add(waiting ? spec[1] + NOT_USED : spec[1]);
+            String title = waiting ? spec[1] + NOT_USED : spec[1];
+            List<String> under = subSwitchesOn.getOrDefault(spec[0], Collections.emptyList());
+            titles.add(under.isEmpty() ? title : title + " (with " + String.join(", ", under) + ")");
         }
         return titles;
+    }
+
+    /**
+     * #267: the switches under a control that are on, by the control they sit under, in [owners] order ({switch key:
+     * owner key}). A report said Allow screenshots was on and left out whether the Save button under it was.
+     */
+    static Map<String, List<String>> subSwitchesOn(Map<String, String> owners, Predicate<String> on,
+            Function<String, String> names) {
+        Map<String, List<String>> found = new LinkedHashMap<>();
+        for (Map.Entry<String, String> sub : owners.entrySet()) {
+            if (on.test(sub.getKey())) found.computeIfAbsent(sub.getValue(), owner -> new ArrayList<>()).add(names.apply(sub.getKey()));
+        }
+        return found;
     }
 
     /**

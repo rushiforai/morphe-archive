@@ -23,6 +23,7 @@ import app.morphe.patcher.opcode
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
+import app.morphe.patches.youtube.video.information.PlaybackStartDescriptorToStringFingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
@@ -30,6 +31,7 @@ internal const val MINIPLAYER_MODERN_FEATURE_KEY = 45622882L
 internal const val MINIPLAYER_DOUBLE_TAP_FEATURE_KEY = 45628823L
 internal const val MINIPLAYER_INITIAL_SIZE_FEATURE_KEY = 45640023L
 internal const val MINIPLAYER_DISABLED_FEATURE_KEY = 45657015L
+internal const val MINIPLAYER_DISABLED_SEARCH_FEATURE_KEY = 45649493L
 internal const val MINIPLAYER_DRAG_DROP_FEATURE_KEY = 45628752L
 internal const val MINIPLAYER_ANIMATED_EXPAND_FEATURE_KEY = 45644360L
 internal const val MINIPLAYER_HORIZONTAL_DRAG_FEATURE_KEY = 45658112L
@@ -180,10 +182,12 @@ internal object MiniplayerHorizontalDragPlaybackFingerprint : Fingerprint (
     )
 )
 
+/**
+ * Rect of the miniplayer when it is dragged. The second instruction match is the
+ * field of the previous rect, which is in the class of the miniplayer drag.
+ * 21.47+ inlines this into a method of another class.
+ */
 internal object MiniplayerRectDragFieldsNameFingerprint : Fingerprint (
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Landroid/graphics/Rect;",
-    parameters = listOf("I", "I"),
     filters = listOf(
         opcode(opcode = Opcode.IF_GEZ),
         fieldAccess(
@@ -217,7 +221,9 @@ internal object MiniplayerRectDragFieldsNameFingerprint : Fingerprint (
 )
 
 internal object MiniplayerHorizontalRepositionFingerprint : Fingerprint(
-    classFingerprint = MiniplayerRectDragFieldsNameFingerprint,
+    definingClass = {
+        MiniplayerRectDragFieldsNameFingerprint.instructionMatches[1].fieldReference.definingClass
+    },
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Landroid/graphics/Rect;"),
@@ -255,7 +261,9 @@ internal object MiniplayerOffscreenRectValidatorFingerprint : Fingerprint (
 )
 
 internal object MiniplayerOffscreenHandlerFingerprint : Fingerprint(
-    classFingerprint = MiniplayerRectDragFieldsNameFingerprint,
+    definingClass = {
+        MiniplayerRectDragFieldsNameFingerprint.instructionMatches[1].fieldReference.definingClass
+    },
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("I", "I", "I", "I"),
@@ -359,6 +367,22 @@ internal object MiniplayerModernActionButtonFingerprint : Fingerprint(
     )
 )
 
+internal object MiniplayerModernOverlayInflationFingerprint : Fingerprint(
+    classFingerprint = MiniplayerModernViewParentFingerprint,
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        resourceLiteral(ResourceType.LAYOUT, "modern_miniplayer_controls_overlay"),
+        methodCall(
+            definingClass = "Landroid/view/LayoutInflater;",
+            name = "inflate",
+            returnType = "Landroid/view/View;",
+            location = MatchAfterWithin(6)
+        ),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately())
+    )
+)
+
 internal object MiniplayerMinimumSizeFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
     filters = listOf(
@@ -416,6 +440,16 @@ internal object MiniplayerResponseModelSizeCheckFingerprint : Fingerprint(
 internal object MiniplayerOnCloseHandlerFingerprint : Fingerprint(
     filters = listOf(
         literal(MINIPLAYER_DISABLED_FEATURE_KEY)
+    )
+)
+
+/**
+ * The search results page does not use [MINIPLAYER_DISABLED_FEATURE_KEY], and minimizes
+ * the player when going back to the page unless this flag is on.
+ */
+internal object SearchMiniplayerOnCloseHandlerFingerprint : Fingerprint(
+    filters = listOf(
+        literal(MINIPLAYER_DISABLED_SEARCH_FEATURE_KEY)
     )
 )
 
@@ -572,5 +606,57 @@ internal object BottomUiContainerReportHeightFingerprint : Fingerprint(
     parameters = listOf("I"),
     filters = listOf(
         methodCall(parameters = listOf("L", "I"), returnType = "V")
+    )
+)
+
+/**
+ * End of the animation of a horizontal drag of the miniplayer.
+ * It is in the class of the method that [MiniplayerHorizontalDragPlaybackFingerprint] calls.
+ */
+internal object MiniplayerHorizontalDragAnimationEndFingerprint : Fingerprint(
+    definingClass = { MiniplayerHorizontalDragPlaybackFingerprint.instructionMatches[2].methodReference.definingClass },
+    name = "onAnimationEnd",
+)
+
+/** Presence bit of the start paused field of the playback start descriptor proto. */
+private const val START_PAUSED_PRESENCE_BIT = 0x4000L
+
+/** Presence bit of the start position field of the playback start descriptor proto. */
+private const val START_POSITION_PRESENCE_BIT = 0x200L
+
+/** Starts the video paused. Used by the native startup miniplayer of YouTube Premium. */
+internal object PlaybackStartDescriptorStartPausedFingerprint : Fingerprint(
+    classFingerprint = PlaybackStartDescriptorToStringFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        literal(START_PAUSED_PRESENCE_BIT),
+        fieldAccess(opcode = Opcode.IPUT_BOOLEAN, type = "Z")
+    )
+)
+
+/** Sets the start position in milliseconds. */
+internal object PlaybackStartDescriptorStartPositionFingerprint : Fingerprint(
+    classFingerprint = PlaybackStartDescriptorToStringFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("J"),
+    filters = listOf(
+        literal(START_POSITION_PRESENCE_BIT),
+        fieldAccess(opcode = Opcode.IPUT_WIDE, type = "J")
+    )
+)
+
+/** Builds a playback start descriptor from a command, a local proto or a list of video IDs. */
+internal object PlaybackStartDescriptorBuilderFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "L",
+    parameters = listOf(),
+    filters = listOf(
+        string("Only one of localProto, command, videoIdList can be set"),
+        // Video ID list.
+        fieldAccess(definingClass = "this", opcode = Opcode.IGET_OBJECT, type = "Ljava/util/List;"),
+        methodCall(definingClass = "Ljava/util/List;", name = "get")
     )
 )

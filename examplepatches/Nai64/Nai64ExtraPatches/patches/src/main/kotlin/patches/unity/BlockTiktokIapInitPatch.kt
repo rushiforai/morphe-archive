@@ -7,6 +7,7 @@ import patches.universal.telemetry.blockSdkMethods
 @Suppress("unused")
 val blockTiktokIapInitPatch = bytecodePatch(
     name = "Block TikTok IAP Init",
+    description = "Neutralizes this SDK's entry points so its calls do nothing.",
     default = false,
 ) {
     category("Unity")

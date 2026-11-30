@@ -18,6 +18,15 @@ final class SteadyLayout {
         return Math.max(min, measured);
     }
 
+    /**
+     * Whether the overview moved on to another pair (a mix finished, the next song's plan came):
+     * then what was held for the last pair goes, and the sheet is laid out as a fresh open. [shown]
+     * the pair laid out so far, [now] the pair now (null: none, nothing to compare).
+     */
+    static boolean newPair(String shown, String now) {
+        return shown != null && now != null && !shown.equals(now);
+    }
+
     /** The widest of [labels] as [width] measures them (null for none). */
     static String widest(String[] labels, ToDoubleFunction<String> width) {
         String best = null;

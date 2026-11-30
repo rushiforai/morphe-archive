@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Morphe Community Patches
+    url: https://morphe-patches.software/
+    about: Browse community patch bundles for Morphe Manager
+  - name: Morphe Documentation
+    url: https://github.com/MorpheApp/morphe-documentation
+    about: Guides for installing and using Morphe Manager

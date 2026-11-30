@@ -38,7 +38,6 @@ public final class SpeedWidgetService extends Service implements LocationListene
     private static final String UNAVAILABLE = "—";
     private static final long MAX_FIX_AGE_MS = 6000;
     private static final long ENGINE_IDLE_GRACE_MS = 3000;
-    private static final float MAX_LIMIT_DISTANCE_METERS = 25;
     private static volatile Reading wazeReading;
     private static SpeedWidgetService running;
     private static Application engineOwner;
@@ -84,22 +83,19 @@ public final class SpeedWidgetService extends Service implements LocationListene
     private int manualWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
 
     private static final class Reading {
+        final int speed;
         final String unit;
         final int limit;
-        final Location fix;
-        final long timestamp;
 
-        Reading(String unit, int limit, Location fix) {
+        Reading(int speed, String unit, int limit) {
+            this.speed = speed;
             this.unit = unit;
             this.limit = limit;
-            this.fix = fix == null ? null : new Location(fix);
-            this.timestamp = SystemClock.elapsedRealtime();
         }
     }
 
-    // Called from Waze's JNI-backed speedometer update, with the associated Waze location fix.
-    public static void onWazeLimit(String units, int limit, Location location) {
-        wazeReading = new Reading(normalizeUnit(units), limit, location);
+    public static void onWazeSpeed(int speed, String units, int limit) {
+        wazeReading = new Reading(speed, normalizeUnit(units), limit);
     }
 
     static boolean isTracking() {
@@ -211,10 +207,11 @@ public final class SpeedWidgetService extends Service implements LocationListene
         if (running == this) return true;
         try {
             locationManager = getSystemService(LocationManager.class);
-            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper());
+            if (locationManager != null) {
+                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper());
+            }
         } catch (IllegalArgumentException | SecurityException | IllegalStateException e) {
-            refresh(this);
-            return false;
+            Log.w("QmWazeSpeedWidget", "GPS fallback unavailable; waiting for Waze", e);
         }
 
         running = this;
@@ -252,7 +249,11 @@ public final class SpeedWidgetService extends Service implements LocationListene
         if (running != this) return;
         running = null;
         handler.removeCallbacks(tick);
-        locationManager.removeUpdates(this);
+        if (locationManager != null) {
+            try { locationManager.removeUpdates(this); }
+            catch (SecurityException | IllegalArgumentException e) { Log.w("QmWazeSpeedWidget", "GPS listener cleanup failed", e); }
+            locationManager = null;
+        }
         gps = null;
         rendered = null;
         refresh(this);
@@ -264,6 +265,8 @@ public final class SpeedWidgetService extends Service implements LocationListene
 
     // Morphe binds this to the same regional configuration read by Waze's map.
     private static String readWazeSignStyle() { return null; }
+
+    private static boolean wazeEngineRunning() { return false; }
 
     private static Object newContinuation(Class<?> continuation, Object emptyContext, Application owner) {
         return Proxy.newProxyInstance(continuation.getClassLoader(), new Class<?>[] { continuation },
@@ -364,14 +367,14 @@ public final class SpeedWidgetService extends Service implements LocationListene
     private void publish(boolean force) {
         long now = SystemClock.elapsedRealtime();
         boolean gpsReady = isFresh(gps, now);
-        Reading reading = wazeReading;
-        boolean currentLimit = gpsReady && reading != null && now - reading.timestamp <= MAX_FIX_AGE_MS
-                && reading.limit > 0 && reading.unit != null && isFresh(reading.fix, now)
-                && reading.fix.distanceTo(gps) <= MAX_LIMIT_DISTANCE_METERS;
+        boolean engineRunning;
+        try { engineRunning = wazeEngineRunning(); }
+        catch (RuntimeException | LinkageError error) { engineRunning = false; }
+        if (!engineRunning) wazeReading = null;
+        Reading reading = engineRunning ? wazeReading : null;
+        boolean currentLimit = reading != null && reading.limit > 0 && reading.unit != null;
         String unit = reading == null || reading.unit == null ? defaultUnit() : reading.unit;
-        String speed = gpsReady && gps.hasSpeed() && gps.getSpeed() >= 0 && Float.isFinite(gps.getSpeed())
-                ? Integer.toString(Math.round(gps.getSpeed() * ("mph".equals(unit) ? 2.2369363f : 3.6f)))
-                : UNAVAILABLE;
+        String speed = displaySpeed(reading, gpsReady ? gps : null, unit);
         boolean useUsSign = false;
         if (currentLimit) {
             try {
@@ -389,6 +392,14 @@ public final class SpeedWidgetService extends Service implements LocationListene
             SpeedWidget.render(this, speed, unit, limit, status, useUsSign);
         }
         NavigationWidget.render(this, speed, unit, limit, status, useUsSign, gpsReady, force);
+    }
+
+    private static String displaySpeed(Reading reading, Location gps, String unit) {
+        if (reading != null && reading.speed >= 0 && reading.unit != null) return Integer.toString(reading.speed);
+        if (gps != null && gps.hasSpeed() && gps.getSpeed() >= 0 && Float.isFinite(gps.getSpeed())) {
+            return Integer.toString(Math.round(gps.getSpeed() * ("mph".equals(unit) ? 2.2369363f : 3.6f)));
+        }
+        return UNAVAILABLE;
     }
 
     private static boolean isFresh(Location fix, long now) {

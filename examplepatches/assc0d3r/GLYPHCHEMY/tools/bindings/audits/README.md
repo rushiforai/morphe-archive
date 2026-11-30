@@ -387,6 +387,58 @@ JAVA="/c/Users/…/tools/jdk-21.0.13+9/bin/java"
 
 Each prints `applied: <name>`; nothing was run on a device, so only resolution and smali placement
 are proven.
+
+## Toolbar Round Chips — imported from GboardSamsung
+
+`Toolbar Round Chips` comes from
+[`vortexnode/GboardSamsung`](https://github.com/vortexnode/GboardSamsung), a downstream fork of this
+repository that still targets 18.5.4. It needed no new binding for 18.8.1: its runtime touches only
+`android.*` and its bytecode side rides the shared SoftKey family path that the six other softkey
+patches already prove on this build.
+
+What came over verbatim:
+
+- `extensions/…/toolbarroundchips/` — `GboardToolbarRoundChipsRuntime` (walks the bound
+  `SoftKeyView` for access-point icons and draws the chips), `GboardToolbarRoundChipsSettings`
+  (two booleans behind a one-second cache) and `GboardToolbarRoundChipsSettingsFeature` (the
+  settings screen);
+- `GboardSoftKeyFamilyComposer` gained `TOOLBAR_ROUND_CHIPS` with `afterOrder = 910`, so its
+  `afterSoftKeyBind(View)` call is inserted before every normal return of
+  `Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;->s(SoftKeyDef;J)Z` next to the
+  existing after-chain features (spacebar logo 900, Zhuyin bottom row 300);
+- `RuntimeAbi.TOOLBAR_ROUND_CHIPS_RUNTIME_AFTER_SOFT_KEY_BIND` names
+  `Ldev/jason/gboardpatches/extension/toolbarroundchips/GboardToolbarRoundChipsRuntime;->afterSoftKeyBind(Landroid/view/View;)V`.
+
+Two deliberate deviations:
+
+- `readActiveThemeSpec` called `GboardPatchesSettings.readGboardPreferenceString`, which this tree
+  does not have. It now reads the `additional_keyboard_theme` preference through
+  `readRuntimeSetting`, the same Direct-Boot-safe path every other runtime feature uses.
+- Only the resource names were taken from the fork; the English wording is ours, because the
+  settings authority here is the single `settings-text/values/gboard_settings_strings.xml` rather
+  than the fork's per-locale `gboard_settings_text.xml`. The build generates
+  `GboardSettingsTextCatalog` and `R` from that file, so the seven new strings ship in the dex
+  without touching Gboard's obfuscated resource table.
+
+### Apply evidence
+
+```bash
+./tools/apply-patch.sh "<18.8.1 APK>" /tmp/out.apk "Toolbar Round Chips"
+```
+
+prints `INFO: Applied: Toolbar Round Chips` on
+`18.8.1.1022711984-beta-arm64-v8a` (bundle 1.0.60, report `failedPatches: []`), and the patched APK
+then carries
+
+- `dev.jason.gboardpatches.feature.toolbar_round_chips` meta-data in its manifest, which is what
+  makes the settings entry visible, and
+- the `GboardToolbarRoundChipsRuntime` class plus its `afterSoftKeyBind` reference in the dex,
+  i.e. the softkey after-chain call site itself.
+
+Both toggles default to off, so the keyboard stays stock until they are enabled; no device run was
+made, so only resolution, call placement and settings availability are proven, not the rendered
+chips.
+
 ## Twelve features still unported on 18.8.1
 
 Twelve features that do not apply on 18.8.1 are published with `name = null`, so the bundle does not
@@ -452,21 +504,114 @@ together.
 
 | Feature | First failure, with the tool's hint |
 | --- | --- |
-| AI Writing Tools | `Lgzz;->a(Lhai;)Lmcv;` - not in the table's projection, so the tool has no candidate for it. |
-| Advanced Voice Typing | `Lsmi;->a()Z` - "method exists as `(Ljava/lang/Object;)Lavvx;`", i.e. the name survived on the same class with a different prototype. |
-| Enable OCR / Scan Text | `Laaby;->b()Ljava/lang/String;` - no method of that name left in the class; the only same-class candidates are arity matches at 0.57, which are not evidence. |
-| Enable split keyboard | `Lsze;->d:Ljava/lang/Object;` - no such field; the other seven `split*` bindings (`splitEligibility`, `splitModeAttach`, `splitModeCurrent`, `splitModeManual`, `splitModeReload`, `splitModeRestore`, `splitState`) are all "no method of that name in the class", so the whole `Lpks;` mode chain moved. |
-| Floating Web Search | `Lmob;->m(Context;Lnbt;Lnru;Lwim;Lwim;)Lmob;` - the access-point order factory is gone, along with `Lwim;`, `Lmmm;` and `Lmpb;`. |
-| Toolbar Editing Buttons | `Could not find class: Ljava/lang/Object;` - not a missing member. `GboardEditingAccessPointsTargets.validate` climbs superclasses until `InputMethodService`, and with `Lpbk;` no longer being the IME it climbs out of the dex and asks for `java/lang/Object`. The walk needs a terminal case before this patch can report its real target. |
-| iOS QWERTY layout | `GboardKeyboardDefCacheKeyFingerprint` does not match, so the cache-refresh dependency fails and both layout patches with it. This one is a fingerprint, not a table. |
-| iOS flick layout | Same fingerprint, same dependency. |
+| AI Writing Tools | Ported: gate `Lohu;->a(Loig;)Logs;`, route intent `Loig;->f()Lbatv;`, `Lbatv;->c` = INTENT_AUTO_FIX, `Logs;->e` = COMMAND_AMBIGUITY_TYPE_UNAMBIGUOUS. |
+| Advanced Voice Typing | **Ported.** `Lsmi;->a()Z` was not a prototype change: 18.8.1's `Lsmi;` is a different class, and the chain moved to `Lalyi;` / `Lalzk;` / `Lalhf;` / `Lakzk;` / `Lbffa;` / `Lakzj;` / `Liee;` + `Lidr;`. See the derivation below. |
+| Enable OCR / Scan Text | Ported and applying. It reached the access point lifecycle through Toolbar Editing, so it failed only as that dependency. |
+| Enable split keyboard | **Ported and applying.** `Lsze;`/`Lmpb;`/`Lpks;`/`Lpmm;` are `Laadv;`/`Laaia;`/`Lafri;`/`Lafvk;`; see the derivation below. |
+| Floating Web Search | **Ported.** The shared Access Point chain it injects into was retargeted (see below); its own contribution code was unchanged. |
+| Toolbar Editing Buttons | **Ported and applying.** Descriptor pair `Laadr;`/`Laadm;`, factory `Laadr;->m()Laadm;` (the keyboard path), concrete builder `Laaej;` with the label stored in `Laaej;->q:Ljava/lang/String;`. The factory choice is now traced rather than inferred; see below. |
+| iOS QWERTY layout | **Ported and applying.** Two blockers stood in the way: the cache-key fingerprint, and a resource-id table that 18.8.1 did not have. Both are resolved below. |
+| iOS flick layout | **Ported and applying.** Same two blockers, same fixes. |
 
+### The OCR runtime is still 18.6.3-only
+
+`Enable OCR / Scan Text` now applies on 18.8.1, but only its bytecode and resource halves. The
+runtime the injections call, `dev.jason.gboardpatches.extension.ocr.GboardOcrRuntime`, resolves its
+collaborators by hardcoded obfuscated names and those names were already one release stale before
+the port: on 18.6.3 the AIDL stubs it calls `aaic`/`aaib` are `Laabe;`/`Laabd;`, and on 18.8.1
+`Laaic;`, `Laaib;`, `Laaih;`, `Lemv;`, `Llpv;`, `Llpu;`, `Llpi;`, `Llfy;` and `Lzlw;` all name
+unrelated classes. The verified 18.8.1 equivalents are `Lbajh;`/`Lbajg;` (stubs), `Lhrf;` (parcel
+helpers), `Lyak;` (`IObjectWrapper`), `Lyaz;`/`Lyay;` (module loader and version policy), `Lbajq;`
+(payload), `Lxli;` (module request), `Lazjo;` (ML Kit context) and `Lbajx;` with the release method
+renamed `b()`→`c()`. Until those are rewritten, the config overrides still land but the bundled
+recogniser path cannot run.
+
+`GboardOcrBundledBridge`, the class the bundled-recogniser injection calls, does not exist in the
+extension dex at all. `unresolved` on the patched APK reports it:
+
+```
+UNRESOLVED class Ldev/jason/gboardpatches/extension/ocr/GboardOcrBundledBridge;
+  for Ldev/jason/gboardpatches/extension/ocr/GboardOcrBundledBridge;->createOptional()Ljava/lang/Object;
+  <- Ltxa;->a()Lj$/util/Optional;
+```
+
+So the 21 copied `mlkit-google-ocr-models` files and both `libmlkit_google_ocr_pipeline.so` copies
+are inert: nothing loads them, and scan text still needs the Play Services module the patch claims
+to strip. That gap predates the 18.8.1 port.
+
+### The split keyboard port, and the descriptor factory the keyboard path takes
+
+Both patches print their own line: `INFO: Applied: Enable split keyboard` and
+`INFO: Applied: Toolbar Editing Buttons`, and the full 18.8.1 run leaves `failedPatches` empty.
+
+The descriptor factory was resolved by following the registration entry instead of counting
+callers. `Laajh;->g(Laadr;Z)V` is what the controller does with a finished descriptor: it stores it
+in its own map under `Laadr;->A()Ljava/lang/String;`, adds that name to the `Laaia;->e` set, calls
+`Laagb;->e(Ljava/lang/String;)V` to insert it into the order, and marks the descriptor with
+`Laadr;->B(Z)V`. Its only caller is `Laajx;->b()V`, which hands it a descriptor read back out of
+that same map through `Laajc;->a:Laadr;`, so the entry re-registers something that already exists
+and cannot be the construction site.
+
+Construction happens one level up. `Lkej;` is the text-editing action factory (it implements
+`Laaev;` and builds its descriptors in `f()` and `g(Ljava/lang/String;Z)`), and both start with
+`Laadr;->m()Laadm;`, set the label with `Laadm;->q(Ljava/lang/String;)V`, attach the action with
+`Laadm;->v(Ljava/lang/Runnable;)V` and finish with `Laadm;->b()Laadr;`. The other keyboard-side
+builders read the same way (`Labfe;->k/l`, `Lafqq;->d/e/f`, `Laihz;->g`, `Llhq;->t`, `Lkvv;->G`,
+`Lpsq;->b`, `Lstz;->t`, …), so `m()` is the factory the keyboard path takes. Of the instance
+factories, `n()` copies an existing descriptor into a fresh builder - its only callers are the
+update paths `Lppx;->e/i`, `Lnbq;->a` and `Lvuk;->a` - and it calls the abstract `l()`, whose only
+caller is `n()`.
+
+`m()` is also the only static factory of the three, which is why its target carries
+`isStatic = true` and `q`/`v`/`b`/`a` carry `false`.
+
+The label is no longer a field on the concrete builder class either: `Laadm;->q(String)` is
+abstract and `Laaej;->q(String)` is its only implementation, null-checking the argument and storing
+it in `Laaej;->q:Ljava/lang/String;`. That field is validated too, together with the `iput-object`
+that writes it, so a build that moves the label leaves the patch failing instead of silently
+targeting a dead slot.
+
+| binding | 18.6.3 | 18.8.1 | shape that identified it |
+| --- | --- | --- | --- |
+| splitEligibility | `Lpks;->av()Z` (37) | `Lafri;->aJ()Z` (30) | private final `()Z` whose two gates and guard order are identical: `iget-boolean G`, device gate, `iget-object w:Lcka; const/4 4` on the mode map, `Rect.width()` plus `iget-boolean q` for the width gate |
+| splitDeviceEligibility | `Lpmm;->w()Z` (23) | `Lafvk;->w()Z` (23) | the helper class moved as a block: every method letter and size survives, `q(Context,IZ)Z` included |
+| splitWidthEligibility | `Lpmm;->q(Context,IZ)Z` (22) | `Lafvk;->q(Context,IZ)Z` (22) | same 22 instructions, static, same signature |
+| splitModeAttach | `Lpks;->F(Lpjq;Loyq;Lpdr;Z)V` (125) | `Lafri;->T(Lafoo;Laeuj;Lafdi;Z)V` (132) | the first 23 instructions line up one for one, down to the `i/j/k/l` snapshot on the mode-holder field |
+| splitModeEnvironmentReload | `Lpks;->R()V` (18) | `Lafri;->ai()V` (17) | `iget-object i:Lnru; sget-object Lnru;->i`, `f:Lpjp;` interface call, `H()` twice around `Q()` |
+| splitAction | `Lpks;->X()V` (7) | `Lafri;->aa()V` (7) | `iput-object m:Lpao;` null store, then `ah(1,0,4)` - mode 4 is still the split constant; `Lafri;->X()` is the same body with mode 3, one-handed |
+| accessPointName | `Lsze;->d:Ljava/lang/Object;` | `Laadv;->c:Ljava/lang/String;` | the name field of the access point slot, now typed `String`; `Laadv;` has the identical four fields and `a(Z)V`/`b(I)V` bodies |
+| accessPointState | `Lsze;->e(I)V` | `Laadv;->b(I)V` | monitor-guarded state setter, same body |
+| accessPointOrder | `Lmpb;->c()Lwhe;` | `Laaia;->c()Lauaz;` | `Lmpb;` moved as a block to `Laaia;` (same nine fields in the same order) and its order accessor returns the new list type |
+
+`ORDER_RETURN_TYPE` moved with it, from `Lwhe;` to `Lauaz;`, so the `check-cast` the access point
+patch appends still names the returning type.
+
+### The split runtime is inert on 18.8.1, and already was on 18.6.3
+
+Three of the six entry points in `GboardSplitKeyboardRuntime` are pure Java -
+`applyDeviceEligibility`, `applyWidthEligibility` and `applyAccessPointState` only read preferences
+and the injected name string - and they work on any build. The other three resolve their
+collaborators reflectively, and those names were stale before the port:
+
+| entry point | looks for | 18.6.3 actually declares | 18.8.1 actually declares |
+| --- | --- | --- | --- |
+| `includeAccessPointInOrder` | `Lwns;` as the immutable list, `o(Collection)` | `Lwns;` is an `AbstractMap` | `Lwns;` is an unrelated `Lbecf;` subclass |
+| `afterModeEnvironmentChanged` | `au()`, `G()` | `au(Z)Z`, `G(Lpdr;)V` | `aJ()Z`, `ad()I` |
+| `interceptSplitAction` | `ag(IZZ)`, `O()` | `ag()Z`, `O(Loak;)V` | `aG(IZZ)Z`, `A()V` |
+
+Every one of those lookups throws `NoSuchMethodException` and is swallowed, so on both builds the
+preference still forces the access point state and both eligibility gates, while the order append
+and the automatic mode switch/restore never run. The native order builder already lists `split`
+among its candidates (`Laagw;->u` emits `…;split;floating_keyboard;…`), so the state forcing is what
+makes the entry usable; the runtime append is a safeguard that does nothing.
+
+Fixing that needs the extension dex rebuilt, and its gradle path is blocked, so this port leaves
+the runtime untouched and says so rather than claiming the automatic switch works.
 ### What this does not establish
 
-Nothing below the APK was checked, and none of the eight applies yet: each still fails with its own
-`ERROR: Failed: <name>` on 18.8.1. Turning this table into an applied patch means taking one feature
-at a time, filling its target table from the review band and above, and proving it with
-`./tools/apply-patch.sh "<apk>" /tmp/out.apk "<name>"` printing `applied: <name>`.
+Nothing below the APK was checked: the patches apply and the rebuilt resources were read back, but
+no device ran them. Every feature in the table above now prints `INFO: Applied:` on 18.8.1, and the
+whole suite is 77 of 77.
 ### The iOS layout resource-id table
 
 `tools/map_resource_ids.py` is the mapper that `gboard-ios-layouts/ids/*.txt` names. It reads each
@@ -481,21 +626,203 @@ It is checked against the table already in the tree: generating for the 18.6.3 b
 88 lines exactly, and `--check` re-verifies a checked-in table against a build. An incomplete run
 writes nothing, because the lookup accepts every line it is given.
 
-Two keys are used, because no single one survives a release:
+Three keys are used, in this order, because no single one survives a release:
 
 | Key | Works for | Why |
 | --- | --- | --- |
 | entry name | nothing across releases | 18.6.3 names entries `id_0x7f0b0412` (the name *is* the id) and 18.8.1 names them `0_resource_name_obfuscated`; only 464 of 10,652 ids keep a real name, and none of the 88 is among them. |
 | `res/...` path value | layout, xml, drawable, raw, … | a file-backed entry's value is its path, and 8,832 of 8,876 such paths are identical in both builds. |
+| reference graph | `id`, `style`, `attr` | these have no value to read, but the layouts that use them have the same paths in both builds, so their references can be aligned. |
 
-Against 18.8.1 the mapper resolves **21 of 88** lines this way. The remaining **67** are 40 `id`,
-24 `style` and 3 `attr` entries, and none of them can be keyed by name or value: an `id` carries no
-value at all, a `style` is a map whose bytes change between builds, and an `attr` likewise.
+Against 18.8.1 the first two keys resolve **21 of 88** lines. The other **67** are 40 `id`, 24
+`style` and 3 `attr` entries, which is what the reference graph is for.
 
-So a complete 18.8.1 table needs a third pass that the tool does not have: match the layouts that
-*do* resolve by path, parse their binary XML, and align the ids and styles they reference. That is a
-reference-graph matcher, not a table lookup, and it is the next piece of work for these two patches.
+### The reference graph
 
-One further thing to decide before that table is worth generating: `GboardLayoutResourceIds.ref()`
-turns an id into `@type/name`, and on 18.8.1 those names are the obfuscation sentinel. Emitting a raw
-id instead (`@0x7f0e0abc`, which aapt2 accepts) would stop the patch depending on names at all.
+`alignment_counts` reads the compiled XML of every file both builds share (8,626 files here), pairs
+the elements of the two versions position by position, and pairs their attributes. A reference to
+one id in 18.6.3 standing next to a reference to another id in 18.8.1 is one observation that the
+first became the second; attribute names are paired the same way, which is how the three custom
+`attr` entries resolve at all.
+
+Two versions of one file stop lining up when a release adds an element or an attribute, and such a
+file contributes a few wrong observations. A real correspondence is seen wherever the resource is
+used, so a candidate is accepted only when it leads the runner-up by `ALIGNMENT_DOMINANCE` (10x).
+That is how the four softkey ids with a stray come out: `0x7f0b22e8` was observed as `0x7f0b22ed`
+409 times and as two other ids once each.
+
+A style can also stay where it was, which a graph of moves alone cannot show, so unchanged
+observations are counted separately: an id seen in place at least five times, and never seen to
+move, is accepted as itself. The body style `0x7f1501d8` that both builds' `res/jra.xml` still
+names is kept that way.
+
+The result is `gboard-ios-layouts/ids/18.8.1.1022711984-beta.txt`, 88 of 88 lines, and `--check`
+re-verifies it by the same three keys. `GboardLayoutResourceIds.ref()` needed no change after all:
+it builds `@type/name` from the *decoded* `public.xml`, where the decoder has already replaced the
+sentinel with a real per-entry name, so the patch never emits `@resource_name_obfuscated`.
+### Whole-dex shape scans versus our own extension code
+
+Per-app profiles broke when it ran next to a patch that pulls the extension carrier: its incognito
+scan walks every class and fails closed on a second match, and the merged helpers
+`AtMentionSafety.isSensitiveOrIncognitoField` and `GboardManualIncognitoPolicy.stockRequested` both
+test `imeOptions` for the flag. The scan was right to refuse; the candidates were ours.
+
+That is not one patch's problem. Every resolution that walks the whole dex, keys on a shape or a
+string instead of a known class, and refuses when it finds more than one has the same failure mode:
+it can only fail, never pass, once an extension is merged in. All of them were re-read. Those whose
+predicate our own code can satisfy now skip `Ldev/jason/gboardpatches/`,
+`Ldev/custom/gboardpatches/` and `Ldev/srwi/gintype/` (`dev/jason/…/shared/PatchOwnedTypes.kt`, and
+the per-app helper in `dev/custom`):
+
+| Patch | Scan | Fail-closed |
+| --- | --- | --- |
+| Per-app profiles | any `(EditorInfo)Z` / `()Z` method testing `imeOptions` against the incognito flag | yes (already fixed) |
+| At-mention suggestions | any class holding an `InputView` field under an InputMethodService; any class with a `textCandidatesUpdated(Z)V`-shaped method | two uniqueness checks |
+| Field adaptation | any class extending `InputMethodService` with both input callbacks | `check` |
+| Advanced Voice Typing | classes containing a Gboard log literal, then the method holding it | `singleOrNull` |
+| Rambler voice typing | classes containing the agentic-extension class literal | `singleOrNull` |
+| Rambler personal dictionary | dex-wide search for the loader calling the list helper and reading `MUSE_STATS` | `singleOrNull` |
+| Rambler stop after silence | classes containing the recognizer-callback literal, then `onTranscriptionUpdate` | `singleOrNull` |
+
+Left alone, because a shape inside a method they have already identified cannot be ours: Web
+Clipboard, Symbol Footer, Settings Homepage, AMOLED dark, rounded keyboard, split keyboard, access
+points. Also left alone: the carrier's own certificate scan, which loops over every match instead
+of failing closed, so an extra hit costs nothing.
+
+Checked with `Frosted Glass` in front (it merges the carrier) followed by At-mention suggestions,
+Per-app profiles, Field adaptation and the four Rambler patches: every one prints
+`INFO: Applied:`. The whole suite is unchanged at 68 of 76.
+
+### Advanced Voice Typing: the 18.8.1 chain
+
+`ProposeRetarget` cannot supply this table. It matches by name, and every class in the chain was
+renamed, so the best it can offer is the same name inside a class that is no longer the same class:
+for `Lsmi;->a()Z` it proposed `Lsmi;->a(Ljava/lang/Object;)Lavvx;` at 0.45, and 18.8.1's `Lsmi;`
+holds a `Locale` at `b` instead of a flag. Taking that candidate would have produced an injected
+call into an unrelated class.
+
+So each member was located by shape instead, with the 18.6.3 build as the control: a probe had to
+match exactly one class in the 18.6.3 APK (where the answer is known) and one in 18.8.1.
+
+| binding | 18.6.3 | 18.8.1 | shape that identified it |
+| --- | --- | --- | --- |
+| voiceNativeReadiness | `Lsmi;->a()Z` | `Lalyi;->a()Z` | the only `()Z` that reads a static holder, `get()`s it, unboxes `Boolean` and also consults a config gate |
+| voiceFlagHolderField | `Lsmi;->b:Lwbb;` | `Lalyi;->b:Latta;` | static field of that holder type on the same class |
+| voiceFlagGetter | `Lwbb;->get()Ljava/lang/Object;` | `Latta;->get()Ljava/lang/Object;` | the holder's single `get()` |
+| voiceEligibilityConstructor | `Lsmz;<init>(Context, .., Set)V` | `Lalzk;<init>(Context, .., Set)V` | 23 parameters, `Context` first and `Set` last |
+| voiceFormatterConstructor | `Lsgm;<init>(Locale, .., Executor)V` | `Lalhf;<init>(Locale, .., Executor)V` | `Locale` first, `Executor` last, `I` and `Z` at 3 and 4 |
+| voiceMddConstructor | `Lsdx;<init>(Context, Lsdy;, Lsdr;, Lacdy;)V` | `Lakzk;<init>(Context, Lakzm;, Lakyu;, Lbete;)V` | `(Context, ..)` constructor whose three class parameters are its own fields |
+| voiceMddManagerField | `Lsdx;->d:Lacdy;` | `Lakzk;->e:Lbete;` | that field, one letter later because the class gained a static field |
+| voiceMddRequest | `Labue;->bJ(Lacdy;, I, Labzl;, I)Lxkb;` | `Lbffa;->e(Lbete;, I, Lbeld;, I)Lavvx;` | the only static `(object, int, object, int)` returning an object |
+| voiceZhTwCallbackConstructor | `Lsdw;(Lsdx;, Locale, Labxm;)V` | `Lakzj;(Lakzk;, Locale, Lbeio;)V` | one of three `(downloader, Locale, x)` callbacks; this is the one carrying `MddDataProvider`'s request and log strings |
+| voiceConfigField | `Leqn;->c:Leqh;` | `Liee;->c:Lidr;` | the settings holder keeps the identical field layout |
+| voiceConfigSingleton | `Leqh;->a:Leqh;` | `Lidr;->a:Lidr;` | self-typed static |
+| voiceConfigGate | `Leqh;->H:Z` | `Lidr;->H:Z` | the same boolean; its name survived |
+
+`VOICE_CALLBACK_INTERFACE` moved with the chain, `Labzl;` -> `Lbeld;`.
+
+The rebuild was checked in the output APK, not just in the log: `morpheNativeSplitReady` is in
+`Lalyi;`, `morpheRequestZhTwMdd` in `Lakzk;`, `morpheZhTwFormatter` in `Lalhf;`, and `Lalzk;`'s
+constructor opens with the runtime seed and the `check-cast Ljava/util/Set;`. The suite is 69 of 76.
+Nothing was run on a device, so the flag overrides remain best-effort.
+
+### The keyboard-def cache key on 18.8.1
+
+`gboardKeyboardDefCacheRefreshPatch` appends a run-unique suffix to the key Gboard caches parsed
+keyboard definitions under, so an updated patched app re-parses them once. Its fingerprint filtered
+on the cache's key function call:
+
+    strings = "requestKeyboardDef(): getOrCreate from cache, info=%s"
+    filters = methodCall(name = "apply", returnType = "Ljava/lang/Object;")
+
+18.8.1 keeps the log line but inlines the key function: the key is built with a `StringBuilder` over
+the definition ids and then passed through a one-argument `(String)String` normaliser, and no `apply`
+call is left in the method, so the filter matched nothing. The fingerprint is now anchored on the
+log line alone, and the key register is derived from the instructions: after the log, the first
+`apply(Object)Object` (18.6.3) or `StringBuilder.toString()` followed by a `(String)String` call
+(18.8.1) leaves the key in a register, and the suffix goes in right after it.
+
+That removed the first blocker, and the failure moved to the resource-id table described above.
+
+### Proving the two layout patches
+
+With the 18.8.1 table in the tree, each patch applies on its own:
+
+    ./tools/apply-patch.sh "<18.8.1 apk>" /tmp/ios-qwerty.apk "iOS QWERTY layout"
+    INFO: Applied: iOS QWERTY layout
+
+    ./tools/apply-patch.sh "<18.8.1 apk>" /tmp/ios-flick.apk "iOS flick layout"
+    INFO: Applied: iOS flick layout
+
+The rebuilt APKs were then read back, because an applied resource patch can still be a no-op. Each
+output names the same shortened paths as the build it came from, so the comparison is by path:
+
+| what | 18.8.1 path | iOS QWERTY | iOS flick |
+| --- | --- | --- | --- |
+| letters bottom row | `res/ivv.xml` | replaced | untouched |
+| left column | `res/kxO.xml` | untouched | replaced |
+| right column | `res/EAM.xml` | untouched | replaced |
+| body | `res/jra.xml` | untouched | untouched: the definitions point at the new copies |
+| symbol body selection | `res/RBA.xml` | gains the English `else_if` | untouched |
+| kana / alphabet / digit definitions | `res/xbg.xml`, `res/vIT.xml`, `res/M8o.xml` | untouched | repointed and given the softkeys |
+| language-switch mappings | `res/cOD.xml`, `res/pJn.xml` | untouched | the globe `key_mapping` is removed |
+| new ids | `resources.arsc` | - | `ios_flick_key_pos_globe` and the other six declared |
+
+The whole suite then reports **77 applied, 0 failed**. Nothing was run on a device, so the layouts
+were verified as resources, not as a keyboard that renders.
+
+### The Access Point chain on 18.8.1
+
+Three features inject into the same subsystem, so it is ported once, in
+`shared/accesspoint/GboardAccessPointContributionsTargets.kt`. Each member was matched by shape with
+the 18.6.3 build as the control, and the control had to produce exactly one class:
+
+| member | 18.6.3 | 18.8.1 | shape |
+| --- | --- | --- | --- |
+| catalog | `Lwim;` | `Lauco;` | the only class with a **static** `(Collection)` copy returning itself, plus `serialVersionUID` and one field of the order type |
+| order type | `Lwhe;` | `Lauaz;` | the same class without that field |
+| order factory | `Lmob;->m(Context, nbt, nru, wim, wim)Lmob;` | `Laagb;->m(Context, aaiz, lackz, auco, auco)Laagb;` | the only `(Context, *, *, catalog, catalog)` method returning its own class |
+| controller | `Lmpq;(Context, Lmqw;)V` | `Laajh;(Context, Laalq;)V` | same field layout (context, `Laalq;`, order, `SoftKeyboardView`) and the same `g(descriptor, Z)V` registration |
+
+The catalog type was also hardcoded in the injected `check-cast`; it now comes from
+`CATALOG_TYPE`, so the next release only touches the targets file. Floating Web Search applies with
+that change alone (it was failing in the shared dependency, not in its own code), and the suite is
+70 of 76.
+
+The descriptor half of the chain is located but **not** wired, because it is not yet unambiguous on
+18.8.1: the builder is `Laadm;` (setters `q(String)`, `v(Runnable)`, but no `d:String` label field
+where 18.6.3 had one) and three zero-argument factories on `Laadr;` return it where 18.6.3 had two,
+so `apDescriptorFactory` cannot be picked without more evidence. Split keyboard and Toolbar Editing
+need that half, plus their own tables.
+
+The Toolbar Editing lifecycle owner was `Lpbk;`, which on 18.8.1 is an unrelated class. Its
+superclass walk therefore climbed out of the dex and asked the patcher for
+`Ljava/lang/Object;`, which reported a missing class rather than the real fault. The owner is
+now `Lafae;` - the only `InputMethodService` subclass carrying both input callbacks, the same
+way field adaptation finds it - and the walk stops at `Object` so a wrong owner names itself.
+The patch now fails where it actually stands: `Lmmm;->c()Lmmh;`, the descriptor factory, which
+still needs the 18.8.1 builder/factory pair.
+
+AI Writing Tools was found by shape with the 18.6.3 build as control. The enum constants
+survive obfuscation as strings, so INTENT_AUTO_FIX and
+COMMAND_AMBIGUITY_TYPE_UNAMBIGUOUS name the enums (`Lbatv;`, `Logs;`) and the fields the
+clinit stores them in (`c`, `e`). The manager is then the class holding two same-shape
+gates that return the ambiguity enum: 18.6.3 `Lgzz;->a/b(Lhai;)` with 6 and 7 registers,
+18.8.1 `Lohu;->a/b(Loig;)Logs;` with the same 6 and 7 and the same three helper calls. The
+one difference is that the route stopped exposing the intent as a field, so the injection
+reads it through `Loig;->f()Lbatv;` where the old shim used `iget-object Lhai;->a`.
+
+The access point descriptor pair resolved to `Laadr;` (built descriptor, holding the View)
+and `Laadm;` (builder). 18.6.3 had `Lmmm;->c()Lmmh;` as the static factory with three
+registers; `Laadr;->m()Laadm;` is the only static factory left and also has three, and its
+callers are the construction sites (`Laakd;->d`, `Laakk;-><init>`, `Laawt;->b`, `Labcz;->a`),
+each of which calls `Laadm;->q(String)` next to set the label - so `m` is the keyboard path's
+factory. Of the two instance factories `n` has four registers where 18.6.3's second (`d`) had
+four, so `n` is `d`; `l` with no registers is new.
+
+`Laadm;` is abstract (flags 0x401) and `Laaej;` is its only subclass, holding the label setter
+`q(String)` and the build `a()Laadr;` that 18.6.3 kept on one concrete builder. `v(Runnable)`
+kept its body in the base. Nothing injects into the six `(I)V` setters, so the 18.6.3 `i(I)`
+member is not guessed at and is no longer validated.
+
+Register call: `Lmpq;->g(Lmmm;Z)V` is `Laajh;->g(Laadr;Z)V`, called from `Laajx;->b()`.

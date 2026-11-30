@@ -9,6 +9,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-11-29.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -44,7 +45,7 @@ import app.morphe.extension.shared.utils.Utils;
 /** Glass menus for YouTube and YouTube Music. Unhooked surfaces keep the stock presentation. */
 @SuppressWarnings("unused")
 public final class GlassMenusPatch {
-    @Nullable private static WeakHashMap<View, Boolean> landscapePlayerGearRoots;
+    @Nullable private static WeakHashMap<View, Boolean> landscapePlayerSheetRoots;
 
     public static boolean isPatchIncluded() {
         return false; // Modified during patching.
@@ -75,33 +76,46 @@ public final class GlassMenusPatch {
         attachBottomSheet(dialog, false);
     }
 
-    /** Receives only the native Gear fragment's returned view, not generic sheet content. */
-    public static void markLandscapePlayerGearView(@Nullable View root) {
+    /**
+     * Receives the returned view of YouTube's shared sheet fragment base, which the player's Gear, Quality,
+     * Playback speed and Captions sheets all extend. Only a landscape root with the stock rounded inner panel
+     * is marked; the outer Material host keeps its own background.
+     */
+    public static void markLandscapePlayerSheetView(@Nullable View root) {
         if (root == null || !isEnabled() || !isLandscape(root)) return;
-        View panel = gearFill(root);
+        View panel = sheetFill(root);
         if (panel == null || Color.alpha(SolidColors.colorOf(panel.getBackground())) < 0xF0) return;
 
-        if (landscapePlayerGearRoots == null) landscapePlayerGearRoots = new WeakHashMap<>();
-        landscapePlayerGearRoots.put(root, Boolean.TRUE);
+        if (landscapePlayerSheetRoots == null) landscapePlayerSheetRoots = new WeakHashMap<>();
+        landscapePlayerSheetRoots.put(root, Boolean.TRUE);
     }
 
     @Nullable
-    static View landscapePlayerGearPanel(View sheetHost) {
-        if (landscapePlayerGearRoots == null || !(sheetHost instanceof ViewGroup host)
+    static View landscapePlayerSheetPanel(View sheetHost) {
+        if (landscapePlayerSheetRoots == null || !(sheetHost instanceof ViewGroup host)
                 || host.getChildCount() != 1) return null;
 
         View root = host.getChildAt(0);
-        return landscapePlayerGearRoots.containsKey(root) && isLandscape(root) ? gearFill(root) : null;
+        return landscapePlayerSheetRoots.containsKey(root) && isLandscape(root) ? sheetFill(root) : null;
     }
 
     @Nullable
-    private static View gearFill(View root) {
+    private static View sheetFill(View root) {
         if (!(root instanceof FrameLayout frame) || frame.getChildCount() != 1) return null;
 
         // The stock fragment puts the rounded fill and grip in this inner column. The outer
         // Material host is a touch/layout container and must retain its own background.
         View panel = frame.getChildAt(0);
         return panel instanceof LinearLayout && panel.getClipToOutline() ? panel : null;
+    }
+
+    /**
+     * True for the rounded inner column of a landscape player sheet: the stock fragment builds one, and an Elements
+     * sheet builds a new one each time its content is replaced.
+     */
+    static boolean isLandscapePlayerSheetColumn(View view) {
+        return isLandscape(view) && view instanceof LinearLayout && view.getClipToOutline()
+                && Color.alpha(SolidColors.colorOf(view.getBackground())) >= 0xF0;
     }
 
     private static boolean isLandscape(View view) {
@@ -119,7 +133,7 @@ public final class GlassMenusPatch {
 
             View panelHost = findView(decor, "design_bottom_sheet");
             if (panelHost != null) {
-                View playerPanel = landscapePlayerGearPanel(panelHost);
+                View playerPanel = landscapePlayerSheetPanel(panelHost);
                 if (playerPanel == null) {
                     GlassSurface.apply(panelHost, panelHost, window, dialog.getOwnerActivity(),
                             GlassSurface.Shape.BOTTOM_SHEET, beforeShow);
@@ -176,15 +190,6 @@ public final class GlassMenusPatch {
     }
 
     public static void onSlideDialog(@Nullable Dialog dialog, @Nullable View panel, Context context) {
-        attachSlideDialog(dialog, panel, context, false);
-    }
-
-    public static void onOverlayVideoQualityDialog(@Nullable Dialog dialog, @Nullable View panel, Context context) {
-        attachSlideDialog(dialog, panel, context, true);
-    }
-
-    private static void attachSlideDialog(
-            @Nullable Dialog dialog, @Nullable View panel, Context context, boolean playerMenu) {
         if (dialog == null || panel == null || !isEnabled()) return;
 
         try {
@@ -194,12 +199,39 @@ public final class GlassMenusPatch {
             Activity owner = dialog.getOwnerActivity();
             if (owner == null) owner = BlurRegion.contextActivity(context);
 
-            GlassSurface.Shape shape = playerMenu && isLandscape(panel)
-                    ? GlassSurface.Shape.LANDSCAPE_PLAYER : GlassSurface.Shape.ROUNDED;
-            GlassSurface.apply(panel, panel, window, owner, shape, true);
+            GlassSurface.apply(panel, panel, window, owner, GlassSurface.Shape.ROUNDED, true);
         } catch (RuntimeException ex) {
             Logger.printException(() -> "Could not attach glass slide dialog", ex);
         }
+    }
+
+    /**
+     * The RVX no-theme speed list is a centered AlertDialog whose rounded fill is on its content root.
+     * Called right after show, before the first traversal draws.
+     */
+    public static void onAlertDialog(@Nullable Dialog dialog) {
+        if (dialog == null || !isEnabled()) return;
+
+        try {
+            Window window = dialog.getWindow();
+            View panel = window == null ? null : alertDialogPanel(window);
+            if (panel == null) return;
+
+            Activity owner = BlurRegion.contextActivity(dialog.getContext());
+            GlassSurface.apply(panel, panel, window, owner, GlassSurface.Shape.ROUNDED, false);
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "Could not attach glass alert dialog", ex);
+        }
+    }
+
+    @Nullable
+    static View alertDialogPanel(Window window) {
+        View decor = window.peekDecorView();
+        if (decor == null || !(decor.findViewById(android.R.id.content) instanceof ViewGroup content)
+                || content.getChildCount() != 1) return null;
+
+        View panel = content.getChildAt(0);
+        return Color.alpha(SolidColors.colorOf(panel.getBackground())) >= 0xF0 ? panel : null;
     }
 
     public static void onPopupWindow(@Nullable PopupWindow popup) {

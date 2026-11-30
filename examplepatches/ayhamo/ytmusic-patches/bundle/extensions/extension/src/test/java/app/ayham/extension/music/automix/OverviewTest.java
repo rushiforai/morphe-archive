@@ -130,6 +130,109 @@ public class OverviewTest {
         assertTrue(o.describe().startsWith("Loop mix · " + o.loop.totalBars + " bars"));
     }
 
+    /** editor.md §14 rule 3: the parts not heard are drawn too (dimmed): A after the window, B before it. */
+    @Test
+    public void theDrawingRunsEachSongOnPastWhereItIsHeard() {
+        Overview o = new Overview();
+        o.plan = plan(null, 126);
+        o.curves = o.plan.curves;
+        o.D = o.plan.durationSec;
+        Planner.Plan p = o.plan;
+        // heard: the same clocks as outTrack and inTrack
+        assertEquals(o.outTrack(-2), o.outDrawTrack(-2), 1e-9);
+        assertEquals(o.outTrack(3), o.outDrawTrack(3), 1e-9);
+        assertEquals(o.inTrack(2), o.inDrawTrack(2), 1e-9);
+        assertTrue(o.heard(0, 3));
+        assertTrue(o.heard(1, 2));
+        // A after the window: on at its own speed from where the mix left it, not heard
+        assertEquals(o.outTrack(o.D) + 4, o.outDrawTrack(o.D + 4), 1e-9);
+        assertFalse(o.heard(0, o.D + 4));
+        // B before the window: backwards from its mix-in, not heard
+        assertEquals(p.mixInTrackTime - 3, o.inDrawTrack(-3), 1e-9);
+        assertFalse(o.heard(1, -3));
+        // a late B: silent (not heard) until its entry, drawn before it from its mix-in backwards
+        p.inDelaySec = 2;
+        assertEquals(p.mixInTrackTime - 0.5, o.inDrawTrack(1.5), 1e-9);
+        assertFalse(o.heard(1, 1.5));
+        assertEquals(p.mixInTrackTime, o.inDrawTrack(2), 1e-9);
+        // at a playlist speed
+        p.speedOut = 1.1;
+        assertEquals(o.outTrack(o.D) + 4 * 1.1, o.outDrawTrack(o.D + 4), 1e-9);
+    }
+
+    @Test
+    public void aLoopMixIsDrawnOnPastItsReleaseAndBeforeBEnters() {
+        Overview o = new Overview();
+        o.loop = PlannerTest.loopPlan();
+        o.x = Planner.loopSchedule(o.loop, 0);
+        o.curves = Curves.loop(o.loop);
+        o.D = o.x.elementAt;
+        double after = o.x.releaseAt + 3;
+        assertTrue(Double.isNaN(o.outTrack(after)));
+        double d = o.outDrawTrack(after);
+        assertFalse(Double.isNaN(d));
+        assertEquals(1, o.outDrawTrack(after + 1) - d, 1e-9);
+        assertFalse(o.heard(0, after));
+        // B before its first active stretch: backwards from where it comes in
+        Planner.Change first = null;
+        for (Planner.Change c : o.x.inChanges) if (c.active && first == null) first = c;
+        double before = first.output - 2;
+        assertTrue(Double.isNaN(o.inTrack(before)));
+        assertEquals(first.input - 2, o.inDrawTrack(before), 1e-9);
+    }
+
+    /** §14 rule 6: ■ from where Preview jumps to (a tempo ramp's lead too), not a fixed 25 s. */
+    @Test
+    public void thePlayButtonIsStopFromWherePreviewJumpsTo() {
+        Overview o = new Overview();
+        o.plan = plan(null, 126);
+        o.D = o.plan.durationSec;
+        o.toId = "b";
+        o.editable = true;
+        double start = o.plan.mixOutTrackTime;
+        o.previewAt = start - 4 - (14 + 3 + 8);   // a ramp of 8 s: a 29 s lead
+        o.at = -100;
+        assertEquals("preview", o.playMode(false));
+        assertEquals("resume", o.playMode(true));
+        // just after Preview's jump: near, ■ (a fixed 25 s showed ▶, and a second tap jumped again)
+        o.at = -29;
+        assertEquals("stop", o.playMode(false));
+        o.at = -27;
+        assertEquals("stop", o.playMode(false));
+        assertEquals("resume", o.playMode(true));
+        o.at = -31;
+        assertEquals("preview", o.playMode(false));
+        // in the mix, and past it
+        o.at = 1;
+        assertEquals("stop", o.playMode(false));
+        o.at = o.D + 1;
+        assertEquals("preview", o.playMode(false));
+        o.editable = false;
+        assertEquals("", o.playMode(false));
+        // nothing to show
+        o.toId = null;
+        assertEquals("", o.playMode(false));
+    }
+
+    /** §14 rule 6: after our own ■ or ▶ the button holds until the session reads it, or 1.5 s pass. */
+    @Test
+    public void thePlayButtonHoldsOurPressUntilThePlayerShowsIt() {
+        Overview.PlayHold h = new Overview.PlayHold();
+        assertFalse(h.paused(false, 0));
+        assertTrue(h.paused(true, 0));
+        h.set(true, 1000);
+        // the session still reads playing: held paused
+        assertTrue(h.paused(false, 1100));
+        assertTrue(h.paused(false, 2400));
+        // the session confirms: the hold ends, the session's state from then on
+        assertTrue(h.paused(true, 2450));
+        assertFalse(h.paused(false, 2460));
+        // the hold runs out after 1.5 s without a confirmation
+        h.set(false, 5000);
+        assertFalse(h.paused(true, 6000));
+        assertTrue(h.paused(true, 6500));
+    }
+
     /** A blend's header as editor.md §7's table has it. */
     private static String header(String shape, double bpm, double outBpm, double inBpm) {
         Overview o = new Overview();

@@ -11,7 +11,6 @@ import static app.morphe.extension.shared.StringRef.str;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.text.TextUtils;
 import android.util.Pair;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -67,7 +66,7 @@ public class PlaylistPatch {
     private static final String fetchFailedRemove = str("morphe_queue_manager_fetch_failed_remove");
     private static final String fetchFailedSave = str("morphe_queue_manager_fetch_failed_save");
 
-    private static final String fetchSucceededAdd = str("morphe_queue_manager_fetch_succeeded_add");
+    private static final String fetchSucceededAdd = str("morphe_queue_added");
     private static final String fetchSucceededCreate = str("morphe_queue_manager_fetch_succeeded_create");
     private static final String fetchSucceededRemove = str("morphe_queue_manager_fetch_succeeded_remove");
     private static final String fetchSucceededSave = str("morphe_queue_manager_fetch_succeeded_save");
@@ -359,7 +358,7 @@ public class PlaylistPatch {
 
     private static void saveToPlaylist(@Nullable String libraryId, @Nullable String libraryTitle) {
         try {
-            if (TextUtils.isEmpty(libraryId)) {
+            if (Utils.isEmpty(libraryId)) {
                 handleCheckError(checkFailedPlaylistId);
                 return;
             }
@@ -392,7 +391,7 @@ public class PlaylistPatch {
             try {
                 String url;
                 if (openVideo) {
-                    if (TextUtils.isEmpty(currentVideoId)) {
+                    if (Utils.isEmpty(currentVideoId)) {
                         handleCheckError(checkFailedVideoId);
                         return;
                     }
@@ -415,7 +414,7 @@ public class PlaylistPatch {
                             currentPlaylistId;
                 }
 
-                LoadVideoPatch.openVideoIntent(url, reload);
+                LoadVideoPatch.openUrl(url, reload);
             } catch (Exception ex) {
                 Logger.printException(() -> "openQueue failure", ex);
             }
@@ -432,7 +431,7 @@ public class PlaylistPatch {
 
     public enum QueueManager {
         ADD_TO_QUEUE(
-                "morphe_queue_manager_add_to_queue",
+                "morphe_queue_add_to_queue",
                 "yt_outline_list_add_black_24",
                 "yt_outline_experimental_playlist_add_vd_theme_24",
                 context -> {

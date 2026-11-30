@@ -22,6 +22,7 @@ import app.morphe.extension.shared.spoof.js.JavaScriptVariant;
 import app.morphe.extension.shared.patches.BaseAppRefreshRatePatch.AppRefreshType;
 import app.morphe.extension.shared.patches.BaseAppRefreshRatePatch.RefreshRateType;
 import app.morphe.extension.shared.patches.CustomBrandingPatch;
+import app.morphe.extension.shared.patches.CustomBrandingSplashSelection;
 
 /**
  * Settings shared by YouTube and YouTube Music.
@@ -72,6 +73,13 @@ public class SharedYouTubeSettings extends BaseSettings {
 
     public static final StringSetting CUSTOM_BRANDING_ICON = new StringSetting(
             "morphe_custom_branding_icon", CustomBrandingPatch.getDefaultIconStyle(), true);
+
+    /**
+     * Splash artwork, independent of the launcher icon: {@link CustomBrandingSplashSelection#SAME_AS_APP_ICON},
+     * the app's own splash, or a pack that the patch kept.
+     */
+    public static final StringSetting CUSTOM_BRANDING_SPLASH_ICON = new StringSetting(
+            "morphe_custom_branding_splash_icon", CustomBrandingSplashSelection.SAME_AS_APP_ICON, true);
 
     public static final IntegerSetting CUSTOM_BRANDING_NAME = new IntegerSetting(
             "morphe_custom_branding_name", CustomBrandingPatch.getDefaultAppNameIndex(), true);

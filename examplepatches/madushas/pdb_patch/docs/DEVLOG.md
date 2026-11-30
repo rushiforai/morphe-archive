@@ -4,12 +4,12 @@ Persistent notes for whoever (human or agent) picks this up next. Keep entries s
 factual, and append-only. `SESSION-LOG.md` is a symlink to this file.
 
 **Latest: 0.3.6 (2026-10-20)** — signed-in evaluation complete; see
-`docs/EVAL-0.3.6.md`. Settings row and extras header show v0.3.6; the extras
+`docs/EVAL-0.3.6.md` (archived). Settings row and extras header show v0.3.6; the extras
 activity is no longer exported. Login survived the upgrade.
 
 ## Environment (verified 2026-10-20)
 
-- Repo: `/home/madusha/dev/sandbox/pdb_patch`
+- Repo: this repository (local checkout path is machine-specific).
 - Emulator: `emulator-5554`, x86_64, Android 14, **ARM translation available**
 - Pdb base: `pdb_original.apk` (2.134.6, versionCode 2694, ARM64-only assets)
 - Patch build output: `pdb_patched.apk`
@@ -217,7 +217,7 @@ Google. To restore a session either:
   `channel_info: 0`; Browse table + Profile feed render real rows; MMKV dump
   shows 41 keys including `XDeviceId` / `access_token`; Tweaks still has
   `Mock you as pro user` ON and `debug AD` OFF; home ad container is empty.
-- Full matrix: `docs/EVAL-0.3.6.md`.
+- Full matrix: `docs/EVAL-0.3.6.md` (archived, since pruned from the repo).
 
 ## Soul page premium configs — server-side pro check (2026-10-21)
 
@@ -391,14 +391,14 @@ Static analysis of the patched dex (`work/apktool`, `work/jadx`):
 
 ### Tooling notes
 - Two adb targets are attached: `emulator-5554` (the test device) and an
-  unauthorised `192.168.10.212:5555`. **Always pass `-s emulator-5554`** or set
+  an unauthorised wireless-adb target. **Always pass `-s emulator-5554`** or set
   `ANDROID_SERIAL`, otherwise every adb call fails with "more than one
   device/emulator". `tools/pdbdevice` needs `ANDROID_SERIAL=emulator-5554`.
 - `agent-device` MCP tools returned an internal module error
   (`./back-mode.js does not provide an export named 'Et'`); uiautomator dumps +
   `input tap` via adb are the reliable path here.
-- Vision check: `/home/madusha/dev/personal/vision-check/.venv/bin/visual-check
-  check --image <png> --json --prompt-file <txt>`; treat UNCLEAR as not-verified.
+- Vision check: a local Gemini wrapper (`visual-check check --image <png> --json`);
+  treat UNCLEAR as not-verified.
 - `mutableMethodBy` does NOT exist in morphe-patcher 1.8.0 — use
   `mutableClassDefBy(classDef)` then pick the method; `Fingerprint(strings=[...])`
   is the clean way to anchor on literals. `BuilderInstruction11n` exposes
@@ -1051,7 +1051,7 @@ toasts. Rebuild ext + release.
 ### Key artifacts
 - Nike dex: `/tmp/opencode/nk2/classes*.dex` (from `new_patches apk/com.nike.plusgps_4.80.1-...apk`); WebViewActivity in classes2-6; accounts URL in classes4 (`BackgroundTokenRefreshFailureStrategy` holds token/v1).
 - adidas original 14.4.0: `/tmp/opencode/rtorig/base.apk`, dex at `/tmp/opencode/rtx/classes*.dex`, dexdump of classes5 at `/tmp/opencode/c5b.txt`, classes6 at `/tmp/opencode/c6.txt`.
-- Phone: ZTE Z2473, `LZ0A56LKDD8007166` / 192.168.10.111, Brave + Play Store installed. Screen timeout set to 600000 while testing — reset to 30000 after.
+- Phone: ZTE Z2473, `<redacted-serial>` / <redacted-ip>, Brave + Play Store installed. Screen timeout set to 600000 while testing — reset to 30000 after.
 - Session notes #11 (phone test round), #12 (adb lost), #13 (static findings). Memory #77 TextNow, #79 adidas 14.4.0, #80 GmsCore sign-in, #81 no-"impossible"-without-community-search rule, #84 GoogleCertificatesRslt wall.
 
 ## 2026-11-21 — Fitbit Google Sign-In vs ReVanced MicroG: 3 client gates fixed, wall identified (honest close-out)
@@ -1205,3 +1205,59 @@ Fitbit-specific. Awaiting user's login attempt on the original.
   Working token lives in ~/.mercury/.env (GITHUB_TOKEN=...); pdbrelease --publish works
   with: export GITHUB_TOKEN="$(grep -E '^GITHUB_TOKEN=' ~/.mercury/.env | cut -d= -f2-)".
   TODO(user): refresh `gh auth login` or point the shell profile at that env file.
+
+## 2026-11-30 — NRC app-wide dark theme: built, applied, byte-verified, installed (visual check pending user)
+- "Enable app-wide dark theme" resourcePatch (nikerunclub/theme/AppWideDarkThemePatch.kt, commit
+  1d772bc by the parallel session): copies OneNikeDarkTheme's 57-item body + dark parent into
+  OneNikeLightTheme, so the 16 inheriting View styles (AppTheme.*, PreferenceScreenStyle,
+  Theme.FullScreen, AhpLightTheme, achievements…) render dark. Compose side stays covered by
+  "Enable dark mode".
+- Trap worth remembering: apktool-decoded **values XML uses BARE attribute names** (name=, parent=)
+  while AndroidManifest.xml keeps android: — the patch reads both.
+- Byte-verified in the built APK: OneNikeLightTheme 58→57 items, parent
+  Light.NoActionBar.Bridge → NoActionBar.Bridge (dark), themeName="OneNikeDarkTheme",
+  colorEdgeEffect onenike_black→onenike_white.
+- Installed on the phone (<redacted-ip>, PID 31012) as an update (session should survive).
+  Visual confirmation from the user pending; MemberHome + MusicApp chains intentionally out of scope.
+- NRC login 500 + constant-logout: obfuscator gate bypass device-confirmed 2026-11-28 (user logged
+  in); logout-healing to be confirmed after a day of use.
+- Portfolio update from the parallel session: Runna 8.63.0 package added (premium unlock, Expo OTA
+  off, startup trackers off); v0.7.2 shipped (fe231b1).
+
+### 2026-11-30 04:00 — dark theme patch v2: themeName was the crash trigger (A/B-proven, fixed)
+The first dark-theme build made Nike die ~40s into loading: **12 identical PlansActivity records
+stacked in the task, then a silent process kill** (no Java FATAL, no native signal, no dropbox
+entry — force-remove storm in ActivityTaskManager). A/B on device:
+- with dark patch (themeName="OneNikeDarkTheme"): dies, twice, same signature
+- without dark patch: stable, loads to PlansActivity in <30s
+- with patch v2 (dark visuals + themeName KEPT as "OneNikeLightTheme"): stable ≥55s, zero
+  force-removes, user backgrounded it to Runna themselves; process alive in background.
+Conclusion: Nike's startup flow keys on the View theme's `themeName` string (design manager /
+obfuscated client config); a View theme claiming "OneNikeDarkTheme" while the config still says
+light sends the launch flow into a PlansActivity relaunch loop. Patch v2 copies all 56 visual
+items but restores themeName=OneNikeLightTheme.
+- Tooling note: the `.mpp` is produced by the morphe gradle plugin (`:patches:buildAndroid`), NOT
+  `:patches:jar`; and `grep error` hides Kotlin failures (they print `e: file:...`). version is
+  now 0.7.3 in gradle.properties; always check `patches/build/libs/patches-<v>.mpp` freshness
+  against the source edit before patching (constraint #183 pattern, again).
+- CLI: `-e=<name>` ENABLES a patch, `-d=<name>` DISABLES — my earlier "exclusion" A/B was a no-op
+  because I passed `-e` (space form) and it still applied the dark patch.
+
+## 2026-11-30 — v0.7.4: p1_updates wave 1 (Glassdoor/Jooble/MyDialog/Nike verified, Runna already current)
+- Target audit against `new_patches apk/p1_updates/`:
+  - Glassdoor 13.16.0 (vc 125340): same cert; PairIP VM string holders renamed again →
+    `restorePairIpHolders` made FAIL-SOFT (skip stale TSV bakes with a log line; the
+    version-neutral verdict sweep still applies). 4/4 glassdoor patches apply on 13.16.0.
+  - Jooble 1.49.0 (vc 264064): same cert → target added.
+  - Nike Run Club 4.80.1 APKCube repack (vc 1717921625, one less than APKMirror): same
+    cert. Generator rejects duplicate (package, version) pairs → kept the APKMirror
+    vc; noted in the comment. (Consider per-vc targets if Manager needs both.)
+  - MyDialog 18.7.0: Hermes anchors all survive, but the NATIVE side was rebuilt with
+    different R8 output (OkHttpUtils/CtHttpClient/CleverTapFactory/AppEventQueue renamed;
+    toyberman package strings gone; base dexes 6→2). The name-anchored mydialog patches
+    fail-closed on 18.7.0 → NOT shippable; 18.6.5 stays the newest MyDialog target until
+    a re-recon (logged above).
+  - Runna 8.63.0: already the bundle's target (other agent shipped it in 6655f2e).
+- Also in this release: docs PII/PII-adjacent scrub (local paths, device serials, LAN IPs
+  redacted; stale EVAL/PLAN docs and unused images pruned from the public repo).
+- Release chain verified: GitHub asset dexed (1,529,796 B), latest release = v0.7.4.

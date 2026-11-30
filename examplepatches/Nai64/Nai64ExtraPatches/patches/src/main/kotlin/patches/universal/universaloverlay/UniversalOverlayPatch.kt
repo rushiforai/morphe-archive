@@ -153,14 +153,14 @@ private fun injectMethod(owner: MutableClass, method: MutableMethod, config: Str
 
 @Suppress("unused")
 val universalOverlayPatch = bytecodePatch(
-    name = "Nai64Patches Universal Overlay Patch v1.0 (Experimental)",
+    name = "Universal Overlay",
     description = """
         Universal in-app overlay for Android apps and games. Optional modules include System Time, FPS,
-        fullscreen, app brightness, and haptic controls. Modules are excluded and disabled by default;
+        fullscreen, app brightness, and haptic controls. Modules are excluded and disabled by default.
         select them in Morphe settings before patching. Statistic modules show information, Activity modules
         control the current Activity, and Hook modules control internal app behavior, such as disabling
         animations, through best-effort runtime changes. A selected local image automatically replaces
-        the legacy icon; empty or invalid image input falls back to the legacy icon. This is experimental
+        the legacy icon. Empty or invalid image input falls back to the legacy icon. This is experimental
         and may not work on all apps.
 
         The idea and initial works of this Universal Overlay Patch are from Zanuaimi / Noobite.

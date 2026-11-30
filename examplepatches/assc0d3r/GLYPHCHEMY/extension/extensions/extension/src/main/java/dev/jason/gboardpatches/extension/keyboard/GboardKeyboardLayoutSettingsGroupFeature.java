@@ -21,6 +21,7 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 import dev.jason.gboardpatches.extension.spacebarlogo.GboardSpacebarLogoSettingsFeature;
 import dev.jason.gboardpatches.extension.symbolfooter.GboardSymbolFooterOrderSettingsFeature;
 import dev.jason.gboardpatches.extension.splitkeyboard.GboardSplitKeyboardSettingsFeature;
+import dev.jason.gboardpatches.extension.toolbarroundchips.GboardToolbarRoundChipsSettingsFeature;
 import dev.jason.gboardpatches.extension.zhuyinbottomrow.GboardZhuyinBottomRowWeightSettingsFeature;
 
 public final class GboardKeyboardLayoutSettingsGroupFeature
@@ -52,6 +53,7 @@ public final class GboardKeyboardLayoutSettingsGroupFeature
                         new GboardSplitKeyboardSettingsFeature(context),
                         new GboardAccessibilityLayoutSettingsFeature(context),
                         new GboardRoundedKeyboardSettingsFeature(context),
+                        new GboardToolbarRoundChipsSettingsFeature(context),
                         new GboardAccessPointCountSettingsFeature(context),
                         new GboardCustomThemeSettingsFeature(context),
                         new GboardFrostedGlassSettingsFeature(context)));

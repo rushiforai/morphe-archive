@@ -42,7 +42,8 @@ val ttsReliabilityPatch = patch(
     name = "TTS reliability",
     description = "Fixes text-to-speech stopping after calls or failing to play, lets you pick a TTS engine " +
             "and Vietnamese voice, applies speed changes immediately, and resumes from the exact word " +
-            "where reading stopped. Also reads \"~\" and \"...\" more naturally with a short pause.",
+            "where reading stopped. Also reads \"~\" and \"...\" more naturally with a short pause, and " +
+            "reads words split with a hyphen (\"n-gười c-hết\") as the word.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ITRUYENCHU)

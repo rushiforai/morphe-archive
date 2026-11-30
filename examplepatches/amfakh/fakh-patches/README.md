@@ -18,6 +18,7 @@ Each app has its own README with the full patch list.
 | CoverScreen OS | `apps.ijp.coverscreenos` | `CSOS_9.0.3_BETA` | APKM from APKMirror | [apps/coverscreen](apps/coverscreen/README.md) |
 | detikcom | `org.detikcom.rss` | `7.15.0`, `7.15.1` | APK from APKMirror | [apps/detik](apps/detik/README.md) |
 | DoDo Music | `com.dundunstudio.autoplay` | `2.0.14`, `2.0.17`, `2.0.18`, `2.0.20` | XAPK from APKPure | [apps/dodo](apps/dodo/README.md) |
+| DopamineTV | `com.dopaminetv` | `1.0.9` | APK | [apps/dopaminetv](apps/dopaminetv/README.md) |
 | Facer | `com.jeremysteckling.facerrel` | `7.0.82_11172253_mobile_receiver.phone` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
 | Facer (Wear OS) | `com.jeremysteckling.facerrel` | `7.0.82_11172254_wear_receiver.watch` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
 | FlipSide | `com.dinoster.flipside` | `1.6`, `1.7.1`, `2.0` | APKS from APKCube | [apps/flipside](apps/flipside/README.md) |

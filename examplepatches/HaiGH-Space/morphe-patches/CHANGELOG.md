@@ -1,0 +1,93 @@
+## [1.1.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.0.1...v1.1.0) (2026-11-29)
+
+### ✨ New Features
+
+* add Auto SMS extension with license patching and secure storage interception ([dcebc51](https://github.com/HaiGH-Space/morphe-patches/commit/dcebc515ea035771a6a84a8ba7c80a007013a417))
+* add automated patch readme generator and divider asset ([fc9f885](https://github.com/HaiGH-Space/morphe-patches/commit/fc9f885ee96e8a464069279be4ea101d4142ff02))
+* add script to generate patches README and PATCHES.md from JSON data ([b2f3ea7](https://github.com/HaiGH-Space/morphe-patches/commit/b2f3ea796dcab93e3b15f6c8b3ae5727ee2c1ea3))
+* add WPS Office compatibility patches and update versioning in NovaConstants ([de829b4](https://github.com/HaiGH-Space/morphe-patches/commit/de829b4a83c5a84860a1cc75a4372257dab95138))
+* **autosms:** unlock permanent license, set Vip profile, and disable logout ([32c0f73](https://github.com/HaiGH-Space/morphe-patches/commit/32c0f736b89b7a41d29b037aa2d9cf85905a1342))
+* **wps:** implement MicroG support for Google Play Services bypass and update manifest for compatibility ([06f731b](https://github.com/HaiGH-Space/morphe-patches/commit/06f731bbc81f219e6678990afd6b3bb61d5bfb34))
+
+### 🐛 Bug Fixes
+
+* update README license attribution ([0c5e0f9](https://github.com/HaiGH-Space/morphe-patches/commit/0c5e0f932b0aea09b16631081f35d68b0c5a8e11))
+
+## [1.1.0-dev.6](https://github.com/HaiGH-Space/morphe-patches/compare/v1.1.0-dev.5...v1.1.0-dev.6) (2026-11-29)
+
+### ✨ New Features
+
+* add automated patch readme generator and divider asset ([fc9f885](https://github.com/HaiGH-Space/morphe-patches/commit/fc9f885ee96e8a464069279be4ea101d4142ff02))
+
+## [1.1.0-dev.5](https://github.com/HaiGH-Space/morphe-patches/compare/v1.1.0-dev.4...v1.1.0-dev.5) (2026-11-29)
+
+### ✨ New Features
+
+* add script to generate patches README and PATCHES.md from JSON data ([b2f3ea7](https://github.com/HaiGH-Space/morphe-patches/commit/b2f3ea796dcab93e3b15f6c8b3ae5727ee2c1ea3))
+
+## [1.1.0-dev.4](https://github.com/HaiGH-Space/morphe-patches/compare/v1.1.0-dev.3...v1.1.0-dev.4) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* update README license attribution ([0c5e0f9](https://github.com/HaiGH-Space/morphe-patches/commit/0c5e0f932b0aea09b16631081f35d68b0c5a8e11))
+
+## [1.1.0-dev.3](https://github.com/HaiGH-Space/morphe-patches/compare/v1.1.0-dev.2...v1.1.0-dev.3) (2026-11-28)
+
+### ✨ New Features
+
+* **wps:** implement MicroG support for Google Play Services bypass and update manifest for compatibility ([06f731b](https://github.com/HaiGH-Space/morphe-patches/commit/06f731bbc81f219e6678990afd6b3bb61d5bfb34))
+
+## [1.1.0-dev.2](https://github.com/HaiGH-Space/morphe-patches/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-11-28)
+
+### ✨ New Features
+
+* add Auto SMS extension with license patching and secure storage interception ([dcebc51](https://github.com/HaiGH-Space/morphe-patches/commit/dcebc515ea035771a6a84a8ba7c80a007013a417))
+* **autosms:** unlock permanent license, set Vip profile, and disable logout ([32c0f73](https://github.com/HaiGH-Space/morphe-patches/commit/32c0f736b89b7a41d29b037aa2d9cf85905a1342))
+
+## [1.1.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.0.1...v1.1.0-dev.1) (2026-11-24)
+
+### ✨ New Features
+
+* add WPS Office compatibility patches and update versioning in NovaConstants ([de829b4](https://github.com/HaiGH-Space/morphe-patches/commit/de829b4a83c5a84860a1cc75a4372257dab95138))
+
+## [1.0.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.0.0...v1.0.1) (2026-11-24)
+
+### 🐛 Bug Fixes
+
+* declare target version and versionCode correctly in NovaConstants ([9d9a98c](https://github.com/HaiGH-Space/morphe-patches/commit/9d9a98c2bf0c5723c683ffdf54004cd4e2739a03))
+
+## [1.0.1-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.0.0...v1.0.1-dev.1) (2026-11-24)
+
+### 🐛 Bug Fixes
+
+* declare target version and versionCode correctly in NovaConstants ([9d9a98c](https://github.com/HaiGH-Space/morphe-patches/commit/9d9a98c2bf0c5723c683ffdf54004cd4e2739a03))
+
+## 1.0.0 (2026-11-23)
+
+### ✨ New Features
+
+* add build configuration and guide for patches project ([5a3aecd](https://github.com/HaiGH-Space/morphe-patches/commit/5a3aecd472a65510f55bcb35ff0b5b910d773ee5))
+* add Nova compatibility patches and remove example files ([f6bff89](https://github.com/HaiGH-Space/morphe-patches/commit/f6bff89defb307172987bb46a89181775e874cbe))
+* enhance Nova patches with improved fingerprint matching and instructions ([fe28a02](https://github.com/HaiGH-Space/morphe-patches/commit/fe28a0253413842bc4a9d0915ade82caa9630608))
+* initialize project configuration and signing key ([634e94a](https://github.com/HaiGH-Space/morphe-patches/commit/634e94a57ef22f8f94162e321ae5e06a598503af))
+* remove outdated compatibility examples from Constants.kt ([43fea39](https://github.com/HaiGH-Space/morphe-patches/commit/43fea399ffee5e7919cc3b304dc6a24f0750036b))
+
+## [1.0.0-dev.3](https://github.com/HaiGH-Space/morphe-patches/compare/v1.0.0-dev.2...v1.0.0-dev.3) (2026-11-23)
+
+### ✨ New Features
+
+* remove outdated compatibility examples from Constants.kt ([43fea39](https://github.com/HaiGH-Space/morphe-patches/commit/43fea399ffee5e7919cc3b304dc6a24f0750036b))
+
+## [1.0.0-dev.2](https://github.com/HaiGH-Space/morphe-patches/compare/v1.0.0-dev.1...v1.0.0-dev.2) (2026-11-23)
+
+### ✨ New Features
+
+* add build configuration and guide for patches project ([5a3aecd](https://github.com/HaiGH-Space/morphe-patches/commit/5a3aecd472a65510f55bcb35ff0b5b910d773ee5))
+* add Nova compatibility patches and remove example files ([f6bff89](https://github.com/HaiGH-Space/morphe-patches/commit/f6bff89defb307172987bb46a89181775e874cbe))
+* enhance Nova patches with improved fingerprint matching and instructions ([fe28a02](https://github.com/HaiGH-Space/morphe-patches/commit/fe28a0253413842bc4a9d0915ade82caa9630608))
+
+## 1.0.0-dev.1 (2026-11-22)
+
+### ✨ New Features
+
+* initialize project configuration and signing key ([634e94a](https://github.com/HaiGH-Space/morphe-patches/commit/634e94a57ef22f8f94162e321ae5e06a598503af))

@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockSplunkPatch = bytecodePatch(
-    name = "Block Splunk Mint",
+    name = "Block Splunk Mint Crash Reports",
+    description = "Neutralizes crash and error reporting calls so stack traces never upload.",
     default = false,
 ) {
     category("Telemetry")

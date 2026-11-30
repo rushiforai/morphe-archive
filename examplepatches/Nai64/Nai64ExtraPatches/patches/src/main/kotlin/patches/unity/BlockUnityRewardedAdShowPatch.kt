@@ -7,6 +7,7 @@ import patches.universal.misc.noOpVoidInvoke
 @Suppress("unused")
 val blockUnityRewardedAdShowPatch = bytecodePatch(
     name = "Block Unity Rewarded Ad Show",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Unity")

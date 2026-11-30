@@ -1,0 +1,385 @@
+package app.bin0culars.extension.reddit;
+
+import android.text.TextUtils;
+import android.util.Log;
+import app.bin0culars.extension.reddit.settings.BinocularsMods;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@SuppressWarnings("unused")
+public final class NavigationBarEditorPatch {
+
+    public interface NavigationTabInterface {
+        Enum<?> bin0_getTab();
+
+        int bin0_getLabelResId();
+
+        Object bin0_getIcon();
+    }
+
+    public interface NavigationScreenInterface {
+        void bin0_openTab(Object tabModel, Object params);
+    }
+
+    public interface NavigationTabFactoryInterface {
+        Object[] bin0_getTabModels();
+    }
+
+    private static final String TAG = "bin0culars";
+    private static final String KEY_NAV_BAR_TABS = "nav_bar_tabs";
+    private static final String KEY_NAV_PROFILE_TOP_BAR = "nav_profile_top_bar";
+
+    private static final Map<String, Integer> offeredTabs = new LinkedHashMap<>();
+    private static final Set<String> extraTabs = new HashSet<>();
+    private static volatile boolean reorderSupported;
+    private static volatile Object[] factoryTabModels;
+    private static volatile WeakReference<Object> navigationScreenRef = new WeakReference<>(null);
+    private static volatile Object navigationParams;
+    private static volatile Object profileTabModel;
+    private static volatile Object profileIcon;
+
+    private NavigationBarEditorPatch() {}
+
+    public static boolean isReorderSupported() {
+        return reorderSupported;
+    }
+
+    public static boolean isUnremovable(String name) {
+        if ("Profile".equals(name)) {
+            return !NavigationProfileButtonPatch.isPatchIncluded();
+        }
+        return "Home".equals(name);
+    }
+
+    public static Object getProfileIcon() {
+        return profileIcon;
+    }
+
+    public static boolean canOpenProfileTab() {
+        return navigationScreenRef.get() instanceof NavigationScreenInterface
+                && profileTabModel != null
+                && navigationParams != null;
+    }
+
+    public static void openProfileTab() {
+        try {
+            Object screen = navigationScreenRef.get();
+            Object model = profileTabModel;
+            Object params = navigationParams;
+            if (screen instanceof NavigationScreenInterface && model != null && params != null) {
+                ((NavigationScreenInterface) screen).bin0_openTab(model, params);
+            }
+        } catch (Exception ex) {
+            Log.e(TAG, "openProfileTab failure", ex);
+        }
+    }
+
+    public static void saveTabLists(List<String> visible, List<String> removed) {
+        List<String> tokens = new ArrayList<>(visible.size() + removed.size());
+        tokens.addAll(visible);
+        for (String name : removed) {
+            // Profile removal is stored in the top-bar switch setting, never as -Profile.
+            if (!"Profile".equals(name)) {
+                tokens.add("-" + name);
+            }
+        }
+        BinocularsMods.putStoredString(KEY_NAV_BAR_TABS, TextUtils.join(",", tokens));
+        if (NavigationProfileButtonPatch.isPatchIncluded()) {
+            BinocularsMods.setEnabled(KEY_NAV_PROFILE_TOP_BAR, removed.contains("Profile"));
+        }
+    }
+
+    public static void resetTabSettings() {
+        BinocularsMods.putStoredString(KEY_NAV_BAR_TABS, "");
+        if (NavigationProfileButtonPatch.isPatchIncluded()) {
+            BinocularsMods.setEnabled(KEY_NAV_PROFILE_TOP_BAR, false);
+        }
+    }
+
+    public static boolean isDefaultState() {
+        return getRawTabSetting().trim().isEmpty() && !isTabRemoved("Profile");
+    }
+
+    public static Map<String, Integer> getOfferedTabs() {
+        synchronized (offeredTabs) {
+            if (!offeredTabs.isEmpty()) {
+                return new LinkedHashMap<>(offeredTabs);
+            }
+        }
+        Map<String, Integer> fallback = new LinkedHashMap<>();
+        fallback.put("Home", 0);
+        fallback.put("Communities", 0);
+        fallback.put("Post", 0);
+        fallback.put("Chat", 0);
+        fallback.put("Inbox", 0);
+        fallback.put("Profile", 0);
+        return fallback;
+    }
+
+    public static boolean isTabRemoved(String name) {
+        if (name == null) {
+            return false;
+        }
+        if ("Profile".equals(name)) {
+            return NavigationProfileButtonPatch.isPatchIncluded()
+                    && BinocularsMods.isEnabled(KEY_NAV_PROFILE_TOP_BAR);
+        }
+        if (isUnremovable(name)) {
+            return false;
+        }
+        String raw = getRawTabSetting().trim();
+        if (raw.isEmpty()) {
+            return false;
+        }
+        for (String part : raw.split(",")) {
+            String token = part.trim();
+            if (token.startsWith("-") && token.substring(1).trim().equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void computeTabLists(List<String> outVisible, List<String> outRemoved) {
+        computeTabLists(getOfferedTabs().keySet(), outVisible, outRemoved);
+    }
+
+    private static String getRawTabSetting() {
+        return BinocularsMods.getStoredString(KEY_NAV_BAR_TABS, "");
+    }
+
+    private static void computeTabLists(
+            Collection<String> appOrder,
+            List<String> outVisible,
+            List<String> outRemoved) {
+        Set<String> extra;
+        synchronized (extraTabs) {
+            extra = new HashSet<>(extraTabs);
+        }
+        boolean profileRemoved = isTabRemoved("Profile");
+        String raw = getRawTabSetting().trim();
+        if (raw.isEmpty()) {
+            for (String tab : appOrder) {
+                if (extra.contains(tab) || ("Profile".equals(tab) && profileRemoved)) {
+                    outRemoved.add(tab);
+                } else {
+                    outVisible.add(tab);
+                }
+            }
+            return;
+        }
+
+        Set<String> appSet = new LinkedHashSet<>(appOrder);
+        Set<String> mentioned = new HashSet<>();
+        for (String part : raw.split(",")) {
+            String token = part.trim();
+            if (token.isEmpty()) {
+                continue;
+            }
+            boolean removed = token.startsWith("-");
+            String name = removed ? token.substring(1).trim() : token;
+            if (name.isEmpty()) {
+                continue;
+            }
+            if ("Profile".equals(name)) {
+                if (removed || !mentioned.add(name) || !appSet.contains(name)) {
+                    continue;
+                }
+                if (profileRemoved) {
+                    outRemoved.add(name);
+                } else {
+                    outVisible.add(name);
+                }
+                continue;
+            }
+            if (isUnremovable(name) && removed) {
+                continue;
+            }
+            if (!mentioned.add(name) || !appSet.contains(name)) {
+                continue;
+            }
+            if (removed) {
+                outRemoved.add(name);
+            } else {
+                outVisible.add(name);
+            }
+        }
+
+        // Keep tabs offered by the app that aren't in the setting in their app position relative to neighbours.
+        List<String> appList = new ArrayList<>(appOrder);
+        for (int i = 0; i < appList.size(); i++) {
+            String tab = appList.get(i);
+            if (mentioned.contains(tab)) {
+                continue;
+            }
+            if (extra.contains(tab) || ("Profile".equals(tab) && profileRemoved)) {
+                outRemoved.add(tab);
+                continue;
+            }
+            if ("Profile".equals(tab)) {
+                outVisible.add(tab);
+                continue;
+            }
+            int insertAt = -1;
+            for (int prev = i - 1; prev >= 0; prev--) {
+                int idx = outVisible.indexOf(appList.get(prev));
+                if (idx >= 0) {
+                    insertAt = idx + 1;
+                    break;
+                }
+            }
+            if (insertAt < 0) {
+                for (int next = i + 1; next < appList.size(); next++) {
+                    int idx = outVisible.indexOf(appList.get(next));
+                    if (idx >= 0) {
+                        insertAt = idx;
+                        break;
+                    }
+                }
+            }
+            if (insertAt < 0) {
+                outVisible.add(tab);
+            } else {
+                outVisible.add(insertAt, tab);
+            }
+        }
+    }
+
+    public static void setTabFactory(Object factory) {
+        try {
+            // The tab models are final fields, so reading them once is enough.
+            if (factoryTabModels == null && factory instanceof NavigationTabFactoryInterface) {
+                factoryTabModels = ((NavigationTabFactoryInterface) factory).bin0_getTabModels();
+            }
+        } catch (Exception ex) {
+            Log.e(TAG, "setTabFactory failure", ex);
+        }
+    }
+
+    public static List<?> addHiddenTabModels(List<?> list) {
+        try {
+            Object[] models = factoryTabModels;
+            if (list == null || models == null) {
+                return list;
+            }
+
+            Set<String> listed = new HashSet<>();
+            for (Object item : list) {
+                String name = getTabName(item);
+                if (name != null) {
+                    listed.add(name);
+                }
+            }
+
+            List<Object> result = new ArrayList<>(list);
+            Set<String> added = new HashSet<>();
+            for (Object model : models) {
+                String name = getTabName(model);
+                if (name == null
+                        || "Home".equals(name)
+                        || "Profile".equals(name)
+                        || listed.contains(name)
+                        || !added.add(name)) {
+                    continue;
+                }
+                result.add(model);
+            }
+
+            synchronized (extraTabs) {
+                extraTabs.clear();
+                extraTabs.addAll(added);
+            }
+            return result;
+        } catch (Exception ex) {
+            Log.e(TAG, "addHiddenTabModels failure", ex);
+            return list;
+        }
+    }
+
+    private static String getTabName(Object item) {
+        if (item instanceof NavigationTabInterface) {
+            Enum<?> tabEnum = ((NavigationTabInterface) item).bin0_getTab();
+            if (tabEnum != null) {
+                return tabEnum.name();
+            }
+        }
+        return null;
+    }
+
+    public static Iterable<?> editNavigationTabs(Iterable<?> tabs, Object screen) {
+        return editNavigationTabs(tabs, screen, null);
+    }
+
+    public static Iterable<?> editNavigationTabs(Iterable<?> tabs, Object screen, Object params) {
+        reorderSupported = true;
+        if (tabs == null) {
+            return null;
+        }
+
+        try {
+            navigationScreenRef = new WeakReference<>(screen);
+            navigationParams = params;
+
+            Map<String, Integer> seenOffered = new LinkedHashMap<>();
+            Map<String, Object> itemsByName = new LinkedHashMap<>();
+            List<Object> unmappedItems = new ArrayList<>();
+            for (Object item : tabs) {
+                if (item instanceof NavigationTabInterface) {
+                    NavigationTabInterface tabItem = (NavigationTabInterface) item;
+                    Enum<?> tabEnum = tabItem.bin0_getTab();
+                    if (tabEnum != null) {
+                        String name = tabEnum.name();
+                        // The icon getter is only added with the profile button.
+                        if ("Profile".equals(name) && NavigationProfileButtonPatch.isPatchIncluded()) {
+                            profileTabModel = item;
+                            profileIcon = tabItem.bin0_getIcon();
+                        }
+                        seenOffered.put(name, tabItem.bin0_getLabelResId());
+                        itemsByName.put(name, item);
+                        continue;
+                    }
+                }
+                unmappedItems.add(item);
+            }
+
+            if (!seenOffered.isEmpty()) {
+                synchronized (offeredTabs) {
+                    offeredTabs.clear();
+                    offeredTabs.putAll(seenOffered);
+                }
+            }
+
+            boolean hasExtraTabs;
+            synchronized (extraTabs) {
+                hasExtraTabs = !extraTabs.isEmpty();
+            }
+            if (!hasExtraTabs && getRawTabSetting().trim().isEmpty() && !isTabRemoved("Profile")) {
+                return tabs;
+            }
+
+            List<String> visibleNames = new ArrayList<>(seenOffered.size());
+            List<String> removedNames = new ArrayList<>();
+            computeTabLists(seenOffered.keySet(), visibleNames, removedNames);
+
+            List<Object> result = new ArrayList<>(visibleNames.size() + unmappedItems.size());
+            for (String name : visibleNames) {
+                Object item = itemsByName.get(name);
+                if (item != null) {
+                    result.add(item);
+                }
+            }
+            result.addAll(unmappedItems);
+            return result;
+        } catch (Exception ex) {
+            Log.e(TAG, "editNavigationTabs failure", ex);
+            return tabs;
+        }
+    }
+}

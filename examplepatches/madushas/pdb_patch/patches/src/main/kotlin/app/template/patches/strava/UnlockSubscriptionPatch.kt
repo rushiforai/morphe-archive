@@ -52,7 +52,9 @@ import com.android.tools.smali.dexlib2.AccessFlags
 @Suppress("unused")
 val unlockSubscriptionPatch = bytecodePatch(
     name = "Unlock Premium",
-    description = "Unlocks Strava Premium features (spoofs PAID state + far-future expiry). Also re-enables password login after OTP.",
+    description = "Unlocks paid Strava Subscriber features — training analysis, advanced " +
+        "stats and the subscriber surfaces — by spoofing the PAID subscription state " +
+        "with a far-future expiry. Also re-enables password login after OTP.",
     default = true,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)

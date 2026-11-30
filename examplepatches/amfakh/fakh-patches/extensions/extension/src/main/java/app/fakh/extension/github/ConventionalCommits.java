@@ -150,7 +150,7 @@ public final class ConventionalCommits {
      */
     public static float pillWidthEm(String label) {
         String name = label.replace("\u00A0", "");
-        return new PillSpan(0, 0).getSize(imagePaint(), name, 0, name.length(), null) / IMAGE_TEXT;
+        return new PillSpan(name, 0, 0).getSize(imagePaint(), name, 0, name.length(), null) / IMAGE_TEXT;
     }
 
     /**
@@ -180,7 +180,7 @@ public final class ConventionalCommits {
             int[] colors = BY_LABEL.get(name.replace("!", ""));
             Paint paint = imagePaint();
             int height = Math.round(pillHeightEm() * IMAGE_TEXT);
-            PillSpan span = new PillSpan(colors[0], colors[1]);
+            PillSpan span = new PillSpan(name, colors[0], colors[1]);
             Bitmap pill = Bitmap.createBitmap(span.getSize(paint, name, 0, name.length(), null), height,
                     Bitmap.Config.ARGB_8888);
             int top = Math.round(2 * IMAGE_DROP * IMAGE_TEXT);
@@ -214,9 +214,10 @@ public final class ConventionalCommits {
         SpannableStringBuilder styled = new SpannableStringBuilder(title.subSequence(0, start(text)));
         int from = styled.length();
         // The pill pads itself, so the label goes without its spaces.
-        styled.append(label.replace("\u00A0", ""));
+        String name = label.replace("\u00A0", "");
+        styled.append(name);
         int to = styled.length();
-        styled.setSpan(new PillSpan(color(text, 1), color(text, 2)), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        styled.setSpan(new PillSpan(name, color(text, 1), color(text, 2)), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         styled.append(scope(text));
         styled.setSpan(new ForegroundColorSpan(SCOPE), to, styled.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return styled.append(title, length(text), title.length());
@@ -233,8 +234,9 @@ public final class ConventionalCommits {
         for (String type : new String[]{"feat", "fix", "chore"}) {
             Object[] label = TYPES.get(type);
             int from = summary.length();
-            summary.append((String) label[0]);
-            summary.setSpan(new PillSpan((Integer) label[1], (Integer) label[2]), from, summary.length(),
+            String name = (String) label[0];
+            summary.append(name);
+            summary.setSpan(new PillSpan(name, (Integer) label[1], (Integer) label[2]), from, summary.length(),
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             // The space between pills, which also gives the line its height.
             summary.append(' ');
@@ -310,11 +312,13 @@ public final class ConventionalCommits {
 
     /** Draws a commit type inside a rounded pill, in a text view, a settings row and the image Compose's text shows. */
     private static final class PillSpan extends ReplacementSpan {
+        private final String label;
         private final int background;
         private final int foreground;
         private final RectF bounds = new RectF();
 
-        PillSpan(int background, int foreground) {
+        PillSpan(String label, int background, int foreground) {
+            this.label = label;
             this.background = background;
             this.foreground = foreground;
         }
@@ -322,14 +326,14 @@ public final class ConventionalCommits {
         @Override
         public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
             float padX = paint.getTextSize() * 0.45f;
-            return Math.round(paint.measureText(text, start, end) + padX * 2f);
+            return Math.round(paint.measureText(label) + padX * 2f);
         }
 
         @Override
         public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom,
                          Paint paint) {
             float padX = paint.getTextSize() * 0.45f;
-            float width = paint.measureText(text, start, end) + padX * 2f;
+            float width = paint.measureText(label) + padX * 2f;
             Paint.FontMetrics fm = paint.getFontMetrics();
             float rectTop = Math.max(top, y + fm.ascent - 1f);
             float rectBottom = Math.min(bottom, y + fm.descent + 1f);
@@ -340,7 +344,7 @@ public final class ConventionalCommits {
             paint.setColor(background);
             canvas.drawRoundRect(bounds, radius, radius, paint);
             paint.setColor(foreground);
-            canvas.drawText(text, start, end, x + padX, y, paint);
+            canvas.drawText(label, x + padX, y, paint);
             paint.setColor(savedColor);
         }
     }

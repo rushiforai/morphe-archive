@@ -296,7 +296,7 @@ public final class TtsController {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // A line is spoken in pieces (SpeechText: "~" and "..." made speakable), with a silence where
+    // A line is spoken in pieces (SpeechText: "~", "..." and "n-gười" made speakable), with a silence where
     // an ellipsis was. Engine ids: <app id> PART <send> PART <part>; even parts are pieces (part / 2),
     // odd parts silences. The app sees one utterance: started by part 0, done by the last part.
 

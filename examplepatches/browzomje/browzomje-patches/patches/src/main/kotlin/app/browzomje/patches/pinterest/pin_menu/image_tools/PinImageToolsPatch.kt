@@ -8,6 +8,9 @@ import app.morphe.patcher.Fingerprint
 import app.browzomje.patches.shared.returnVoidWhen
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 
 @Suppress("unused")
@@ -38,6 +41,34 @@ val highestQualityImagePatch = bytecodePatch(
     dependsOn(pinImageInfoPatch)
     extendWith("extensions/extension.mpe")
     execute {
+        val storage = NativeImageInsertFingerprint.method
+        val inserts = storage.implementation!!.instructions.mapIndexedNotNull { index, instruction ->
+            val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            if (ref?.toString() == "Landroid/content/ContentResolver;->insert(Landroid/net/Uri;Landroid/content/ContentValues;)Landroid/net/Uri;") index else null
+        }
+        check(inserts.size == 1) { "Expected one native image MediaStore insert" }
+        val index = inserts.single()
+        val call = storage.implementation!!.instructions[index] as FiveRegisterInstruction
+        check(call.registerCount == 3)
+        storage.replaceInstruction(index,
+            "invoke-static {v${call.registerC}, v${call.registerD}, v${call.registerE}}, " +
+                "Lapp/browzomje/extension/pinterest/NativeImageStorage;->insert(Landroid/content/ContentResolver;Landroid/net/Uri;Landroid/content/ContentValues;)Landroid/net/Uri;",
+        )
+        PatchLog.hooked("Download images in highest available quality", storage, "unify native image destination")
+        val legacy = NativeImageDirectoryFingerprint.method
+        val constructors = legacy.implementation!!.instructions.mapIndexedNotNull { at, instruction ->
+            val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            if (ref?.toString() == "Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V") at else null
+        }
+        check(constructors.size == 1) { "Expected one native legacy image directory" }
+        val at = constructors.single()
+        val receiver = (legacy.implementation!!.instructions[at] as FiveRegisterInstruction).registerC
+        legacy.addInstructions(at + 1,
+            "invoke-static/range {v$receiver .. v$receiver}, " +
+                "Lapp/browzomje/extension/pinterest/NativeImageStorage;->legacyDirectory(Ljava/io/File;)Ljava/io/File;\n" +
+                "move-result-object v$receiver",
+        )
+        PatchLog.hooked("Download images in highest available quality", legacy, "configurable legacy image destination")
         val native = NativeImageDownloadFingerprint.method
         NativeImageDownloadConstructorFingerprint.method.addInstructionsAfterSuperConstructor(
             "invoke-static/range { p0 .. p2 }, " +
@@ -82,5 +113,26 @@ private object NativeImageDownloadConstructorFingerprint : Fingerprint(
                     field?.name == "PIN_DOWNLOAD_BUTTON"
                 } == true
             }
+    },
+)
+
+// The native writer's failure diagnostic and Images collection survive obfuscation.
+private object NativeImageInsertFingerprint : Fingerprint(
+    strings = listOf("Device failed to resolve "),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            field?.definingClass == "Landroid/provider/MediaStore\$Images\$Media;"
+        } == true
+    },
+)
+
+private object NativeImageDirectoryFingerprint : Fingerprint(
+    strings = listOf("100PINT%s%s"),
+    custom = { method, _ ->
+        method.parameters.isEmpty() && method.implementation?.instructions?.any { instruction ->
+            val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.toString() == "Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V"
+        } == true
     },
 )

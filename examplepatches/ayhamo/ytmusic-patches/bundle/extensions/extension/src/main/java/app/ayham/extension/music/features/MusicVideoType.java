@@ -9,6 +9,9 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -121,5 +124,58 @@ public final class MusicVideoType {
         } catch (Throwable t) {
             Log.i(TAG, "song version migration failed: " + t);
         }
+    }
+
+    private static final String DONT_PLAY_VIDEO = "pref_key_dont_play_video";
+
+    /**
+     * Morphe's "Always play the song version" only acts while YT's own "Don't play music videos"
+     * (Settings, Data saving) is on, so that turns on once per account: only when the account never
+     * set it, and never again after, so turning it off in YT sticks. YT keeps it in its account
+     * preferences (Morphe holds the wrapper), every key prefixed "<account id>_", just "_" signed out.
+     * Runs on each activity create and resume, which also catches an account switch.
+     */
+    static void noVideoDefault(Context context) {
+        if (context == null) return;
+        try {
+            Field f = Class.forName("app.morphe.extension.music.patches.AutoSongVersionPatch")
+                    .getDeclaredField("accountPreferences");
+            f.setAccessible(true);
+            SharedPreferences account = (SharedPreferences) f.get(null);
+            if (account == null) return; // not built yet: the next resume tries again
+            String identity = accountId(account);
+            if (identity == null) return;
+            SharedPreferences ours = context.getSharedPreferences("morphe_prefs", Context.MODE_PRIVATE);
+            if (applyNoVideoDefault(ours, account, identity)) {
+                Log.i(TAG, "Don't play music videos: on by default for "
+                        + (identity.isEmpty() ? "signed out" : "this account"));
+            }
+        } catch (Throwable t) {
+            Log.i(TAG, "Don't play music videos default failed: " + t);
+        }
+    }
+
+    /** The current account id, from the wrapper's key prefix ("<id>_"): its one String-to-String method. */
+    static String accountId(SharedPreferences account) throws Exception {
+        for (Method m : account.getClass().getDeclaredMethods()) {
+            Class<?>[] p = m.getParameterTypes();
+            if (m.getReturnType() == String.class && p.length == 1 && p[0] == String.class
+                    && !Modifier.isStatic(m.getModifiers())) {
+                m.setAccessible(true);
+                String prefix = (String) m.invoke(account, "");
+                return prefix != null && prefix.endsWith("_") ? prefix.substring(0, prefix.length() - 1) : null;
+            }
+        }
+        return null;
+    }
+
+    /** Writes true only when the account never had the key and this identity was never done. */
+    static boolean applyNoVideoDefault(SharedPreferences ours, SharedPreferences account, String identity) {
+        String marker = "ayham_noVideoDefault_" + (identity.isEmpty() ? "signedOut" : identity);
+        if (ours.getBoolean(marker, false)) return false;
+        boolean write = !account.contains(DONT_PLAY_VIDEO);
+        if (write) account.edit().putBoolean(DONT_PLAY_VIDEO, true).apply();
+        ours.edit().putBoolean(marker, true).apply();
+        return write;
     }
 }

@@ -8,7 +8,7 @@ import app.morphe.patcher.patch.bytecodePatch
 
 @Suppress("unused")
 val ezvizRemoveAdsPatch = bytecodePatch(
-    name = "Remove Ads",
+    name = "Remove ads",
     description = "Removes banner, splash and hot open-screen ads.",
     default = true
 ) {

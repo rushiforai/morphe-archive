@@ -27,7 +27,7 @@ object Constants {
     /** SHA-256 of the official signing certificate used by MX Player (com.mxtech.videoplayer.ad). */
     private const val MXPLAYER_SIGNER_SHA256 = "0d9b4c778672e753d45aba4f10df31e1d10bf75b1245469131ef01b82f0f91b6"
 
-    /** SHA-256 of the official signing certificate used by SK Tech TV 2.7 (17).
+    /** SHA-256 of the official signing certificate used by SK Tech TV 2.8 (18).
      *  Identical to CRICZ_SIGNER_SHA256 — same developer key. */
     private const val SK_TECH_SIGNER_SHA256 = "9ff349c0c047abd68e169980484b43926b6ff2d251a430fe44e3ae3e2930e1d2"
 
@@ -148,10 +148,10 @@ object Constants {
         signatures = setOf(SK_TECH_SIGNER_SHA256),
         targets = listOf(
             AppTarget(
-                version = "2.7",
-                versionCode = 17,
+                version = "2.8",
+                versionCode = 18,
                 minSdk = 23,
-                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 17"
+                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 18"
             )
         )
     )

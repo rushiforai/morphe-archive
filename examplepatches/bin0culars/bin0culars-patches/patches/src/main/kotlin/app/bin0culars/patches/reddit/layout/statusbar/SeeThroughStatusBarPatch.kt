@@ -6,7 +6,7 @@ import app.bin0culars.patches.reddit.layout.glassnav.findDrawBehind
 import app.bin0culars.patches.reddit.layout.glassnav.glassNavigationPatch
 import app.bin0culars.patches.reddit.layout.glassnav.orThrow
 import app.bin0culars.patches.reddit.layout.glassnav.toSmali
-import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.NAVIGATION
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.APPEARANCE
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
@@ -37,7 +37,7 @@ val seeThroughStatusBarPatch =
             addBinocularsModsSetting(
                 BinocularsModsSetting(
                     key = "see_through_status_bar",
-                    section = NAVIGATION,
+                    section = APPEARANCE,
                     title = "See-through status bar",
                     summary = "The home feed scrolls up under the status bar and fades into it. Phone layout only; other screens keep the solid bar.",
                     default = false,

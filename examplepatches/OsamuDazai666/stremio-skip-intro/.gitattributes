@@ -1,0 +1,14 @@
+* text=auto
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.vbs text eol=crlf
+*.sh text eol=lf
+*.m text eol=lf
+*.dylib binary
+android/gradlew text eol=lf
+*.kts text eol=lf
+*.kt text eol=lf
+*.java text eol=lf
+*.jar binary
+*.c text eol=lf
+*.so binary

@@ -38,8 +38,8 @@ private object ConversationProtectedFlowFingerprint : Fingerprint(
 
 @Suppress("unused")
 val bypassConversationProtectionPatch = bytecodePatch(
-    name = "Bypass conversation protection",
-    description = "Unblock screenshots, screen recording, forwarding, copying and saving media in protected conversations when enabled in Nezumi Settings.",
+    name = "Tùy chỉnh bảo vệ trò chuyện",
+    description = "Thêm tùy chọn điều chỉnh giới hạn bảo vệ trong hội thoại.",
     default = true,
 ) {
     compatibleWith(Compatibility(

@@ -68,7 +68,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Keep the window playing with the screen off, a switch of its own, holds a video playing in a
  * picture in picture window the same way when the screen goes off with the window up
  * ({@link #armWindow}): the window's screen is already paused, and the screen going off stops it.
- * The screen coming back on ends that session with the video still playing in the window.
+ * The screen coming back on ends that session {@link #WAKE_SETTLE_MS} later, with the video still
+ * playing in the window, since Instagram's screen pauses it as it starts again.
  *
  * <p>The patch writes the bodies of {@link #playing}, {@link #pause}, {@link #play},
  * {@link #release} and {@link #engine}. Every hook runs on the main thread, and none of them ever
@@ -95,6 +96,22 @@ public final class BackgroundPlay {
      * pause from Instagram, so a waiting story takes over at the service's check.
      */
     static final long STALLED_MS = 6_000;
+
+    /**
+     * How long a window session outlasts the screen coming back on with the window up. Instagram's
+     * screen starts its fragments then and pauses the video in the window as it shows again (#497),
+     * so its pauses are held this much longer before the session ends with the video playing. Its
+     * Reels viewer behind the window also takes the audio focus up to about a second in, and the
+     * window's pause for that focus is held too.
+     */
+    static final long WAKE_SETTLE_MS = 2_500;
+
+    /**
+     * How long after the window opens a pause for the audio focus is still Instagram's own (#497).
+     * Its Reels viewer behind the window takes the focus about a second after the window opens, so
+     * with the screen turned off by then, that pause would otherwise go through as yours.
+     */
+    static final long OPEN_SETTLE_MS = 2_500;
 
     /** The reason the pause stub hands Instagram's pause, the one its fragment gives. */
     static final String PAUSE_REASON = "fragment_paused";
@@ -200,6 +217,13 @@ public final class BackgroundPlay {
      * up, so being in picture in picture doesn't end this session.
      */
     private static boolean windowScreenOff;
+    /**
+     * True from the screen coming back on with the window up until {@link #WAKE_SETTLE_MS} later,
+     * when {@link #settled} ends the window's session (#497).
+     */
+    private static boolean waking;
+    /** When a screen last paused going into picture in picture, the window opening, or {@link #NONE}. */
+    private static long windowOpenedAt = NONE;
     /** True once this session started the notification's service before its screen stopped. */
     private static boolean serviceEarly;
     /**
@@ -612,8 +636,24 @@ public final class BackgroundPlay {
             }
             if (!on()) return endBeforePause(player, "the switch is off");
             if (reason != null && reason.toLowerCase(Locale.ROOT).contains("focus")) {
+                // As the screen comes back on with the window up, or in the first moments after the
+                // window opened, the focus goes to Instagram's own Reels viewer behind the window
+                // (#497), not to another app, so the window plays on through it. Its focus stays
+                // Instagram's either way.
+                long now = SystemClock.uptimeMillis();
+                boolean wakingNow;
+                boolean opening;
                 synchronized (LOCK) {
-                    pauseOnPurposeLocked();
+                    wakingNow = waking;
+                    opening = window && windowOpenedAt != NONE && now - windowOpenedAt < OPEN_SETTLE_MS;
+                    if (!wakingNow && !opening) pauseOnPurposeLocked();
+                }
+                if (wakingNow || opening) {
+                    HookStatus.counted(FamilyNames.BACKGROUND_PLAY, KEPT);
+                    String when = wakingNow ? "as the screen came back on" : "just after the window opened";
+                    log(() -> "kept the window's video playing through Instagram's own screen taking the audio focus "
+                            + when + " (" + reason + ")");
+                    return true;
                 }
                 log(() -> "let a pause for the audio focus through (" + reason + ")");
                 return false;
@@ -893,7 +933,8 @@ public final class BackgroundPlay {
 
     /**
      * The video's screen starting again. With a release held, the session ends here, so the
-     * release goes through before the screen's fragments start and take a player back.
+     * release goes through before the screen's fragments start and take a player back. With the
+     * window up through a dark screen, the session ends a moment later instead ({@link #woke}).
      */
     static void restarted(Activity screen) {
         boolean ours;
@@ -905,7 +946,56 @@ public final class BackgroundPlay {
         }
         if (ours) end(false, "Instagram came back");
         // The window never left the screen; it only went dark, and plays on there now.
-        else if (window) end(false, "the screen came back on with the window up");
+        else if (window) woke();
+    }
+
+    /**
+     * The screen coming back on with the window up. Instagram's screen starts and resumes its
+     * fragments now, still in the window, and pauses the window's video as it does (#497), so the
+     * session holds those pauses a moment longer and ends at {@link #settled}.
+     */
+    private static void woke() {
+        synchronized (LOCK) {
+            if (waking) return;
+            waking = true;
+        }
+        log(() -> "the screen came back on with the window up, so its video is kept going a moment longer");
+        Utils.runOnMainThreadDelayed(BackgroundPlay::settled, WAKE_SETTLE_MS);
+    }
+
+    /**
+     * Ends the window's session once the screen has been back on {@link #WAKE_SETTLE_MS}, with the
+     * video playing, and plays it again if a pause got to it anyway and you didn't pause it yourself.
+     * A screen that went dark again keeps the session, and a window that closed meanwhile ends it
+     * paused, as picture in picture closing does.
+     */
+    static void settled() {
+        Object player;
+        Activity screen;
+        boolean purpose;
+        synchronized (LOCK) {
+            if (!waking) return;
+            waking = false;
+            if (phase == Phase.IDLE || !windowScreenOff) return;
+            player = heldLocked();
+            screen = leavingScreen != null ? leavingScreen.get() : null;
+            purpose = pausedOnPurpose;
+        }
+        if (screen == null) {
+            end(true, "the window's screen is gone");
+            return;
+        }
+        if (!interactive(screen)) return;
+        if (!inPictureInPicture(screen)) {
+            end(true, "the window closed as the screen came back on");
+            return;
+        }
+        boolean again = player != null && !purpose && !isPlaying(player);
+        end(false, "the screen came back on with the window up");
+        if (again) {
+            playThrough(player);
+            log(() -> "played the window's video again, since it paused as the screen came back on");
+        }
     }
 
     /**
@@ -963,13 +1053,19 @@ public final class BackgroundPlay {
     static void resumed(Activity screen) {
         Object player;
         boolean same;
+        boolean window;
         synchronized (LOCK) {
             resumedScreen = new WeakReference<>(screen);
             if (phase == Phase.IDLE) return;
             player = heldLocked();
             same = leavingScreen != null && leavingScreen.get() == screen;
+            window = same && windowScreenOff;
         }
-        if (same) {
+        // The window's screen resumes for a moment as the screen comes back on (#497), still in its
+        // window; the session ends once that settles. Opened full screen, it ends here as before.
+        if (window && inPictureInPicture(screen)) {
+            woke();
+        } else if (same) {
             end(false, "Instagram came back");
         } else {
             // Another Instagram screen opened over the video's: Instagram meant to pause it.
@@ -978,8 +1074,11 @@ public final class BackgroundPlay {
     }
 
     static void paused(Activity screen) {
+        // A screen pauses as it goes into picture in picture, and reads as in it by then.
+        boolean window = inPictureInPicture(screen);
         synchronized (LOCK) {
             if (resumedScreen != null && resumedScreen.get() == screen) resumedScreen = null;
+            if (window) windowOpenedAt = SystemClock.uptimeMillis();
         }
     }
 
@@ -1009,6 +1108,7 @@ public final class BackgroundPlay {
             if (phase == Phase.IDLE) return new ArrayList<>();
             wasBackground = phase == Phase.BACKGROUND || serviceEarly;
             windowScreenOff = false;
+            waking = false;
             serviceEarly = false;
             player = heldLocked();
             claimed = taker != null ? taker.get() : null;
@@ -1470,6 +1570,8 @@ public final class BackgroundPlay {
             releasedWhileEnding.clear();
             endingNow = false;
             windowScreenOff = false;
+            waking = false;
+            windowOpenedAt = NONE;
             serviceEarly = false;
         }
         SpringSteps.resetForTests();

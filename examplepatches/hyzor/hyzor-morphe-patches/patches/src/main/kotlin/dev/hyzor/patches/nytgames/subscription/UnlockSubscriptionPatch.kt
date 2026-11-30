@@ -1,6 +1,6 @@
 package dev.hyzor.patches.nytgames.subscription
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.nytgames.shared.Constants.NYT_GAMES
 import dev.hyzor.patches.util.returnEarly
 
@@ -30,7 +30,7 @@ import dev.hyzor.patches.util.returnEarly
  * `D()`/`J()`), so the hook is unchanged.
  */
 @Suppress("unused")
-val unlockSubscriptionPatch = bytecodePatch(
+val unlockSubscriptionPatch = patch(
     name = "Unlock Subscription",
     description = "Reports the account as an active Games subscriber, unlocking subscriber-only archives and bonus puzzles. " +
         "Client side only; the backend may still refuse some content.",

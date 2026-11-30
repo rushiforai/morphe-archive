@@ -5,7 +5,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3801
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33, 2026-11-24.
+ * Modified by lavinhoque33, 2026-11-28.
  */
 
 package app.morphe.extension.youtube.patches.feed;
@@ -148,6 +148,7 @@ import app.morphe.extension.youtube.innertube.IconOuterClass.YTIconType;
 import app.morphe.extension.youtube.innertube.PlaylistEdit;
 import app.morphe.extension.youtube.innertube.queue.PlaylistQueueRenderer;
 import app.morphe.extension.youtube.patches.components.FeedComponentsFilter;
+import app.morphe.extension.youtube.patches.components.ShortsShelfFilter;
 import app.morphe.extension.youtube.patches.player.SeekbarColorPatch;
 import app.morphe.extension.youtube.patches.queue.ThumbnailQueuePatch;
 import app.morphe.extension.youtube.patches.utils.ProtoNode;
@@ -427,17 +428,6 @@ public class FeedCardLayoutPatch {
      */
     private static final ByteTrieSearch moviesPageSearch = new ByteTrieSearch(
             ByteTrieSearch.convertStringsToBytes("FEstorefront")
-    );
-    /**
-     * Thumbnails of the Shorts, the same that the Shorts filter looks for.
-     */
-    private static final ByteTrieSearch shortsThumbnailSearch = new ByteTrieSearch(
-            ByteTrieSearch.convertStringsToBytes(
-                    "/frame0.jpg",
-                    "/oardefault.jpg",
-                    "/oar1.jpg",
-                    "/oar2.jpg",
-                    "/oar3.jpg")
     );
 
     /**
@@ -800,7 +790,7 @@ public class FeedCardLayoutPatch {
                             break toCard;
                         }
                         if (Settings.HIDE_SHORTS_SHELF.get()
-                                && shortsThumbnailSearch.matches(thumbnail.getImage().toByteArray())
+                                && ShortsShelfFilter.isShortsThumbnail(thumbnail.getImage().toByteArray())
                                 && isShortsHiddenInCurrentFeed()) {
                             break toCard;
                         }

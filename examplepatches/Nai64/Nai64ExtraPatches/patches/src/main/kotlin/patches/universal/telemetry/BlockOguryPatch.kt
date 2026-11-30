@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockOguryPatch = bytecodePatch(
-    name = "Block Ogury",
+    name = "Block Ogury Ads",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Telemetry")

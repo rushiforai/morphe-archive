@@ -14,9 +14,9 @@ import dev.jason.gboardpatches.patches.gboard.shared.isMethodReference
  * provider with a recogniser backed by the pipeline bundled in this extension instead.
  */
 
-/** The provider that hands Gboard its TextRecognizer. */
+/** The provider that hands Gboard its TextRecognizer. 18.6.3: `Ljid;`. */
 internal val textRecognizerProvider = GboardMethodTarget(
-    classType = "Ljid;",
+    classType = "Ltxa;",
     // The DI method itself is obfuscated; get() is only the synthetic interface bridge.
     name = "a",
     parameterTypes = emptyList(),

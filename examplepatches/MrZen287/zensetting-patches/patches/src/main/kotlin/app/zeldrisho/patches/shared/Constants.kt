@@ -72,23 +72,10 @@ object Constants {
         )),
     )
 
-    /** Zalo 26.08.01 (versionCode 260801903, APKMirror arm64-v8a) fingerprint target.
-     * Obfuscated members (Lvx/s2, Ljt classes, synthetic A6) are pinned to this exact
-     * version; re-verify smali per update. See analysis/zalo/26.08.01/notes/. */
-    const val TESTED_ZALO_VERSION_CODE = 260801903
-
     /** Tested 26.10.02 build: versionCode 261002903 (APKMirror arm64-v8a).
      * 26.10.02 targets are pinned separately (for example SeenReceiptSend261002);
      * see analysis/com.zing.zalo/26.10.02/notes/. */
     const val TESTED_ZALO_VERSION_CODE_261002 = 261002903
-
-    /** Zalo 26.08.01 target, shared by the version-pinned and aggregate compatibility entries. */
-    private val ZALO_260801_TARGET = AppTarget(
-        version = "26.08.01",
-        versionCodes = mapOf(SupportedAbi.ARM64_V8A to TESTED_ZALO_VERSION_CODE),
-        minSdk = 24,
-        description = "Only arm64-v8a has been validated; patching may retain other ABIs.",
-    )
 
     /** Zalo 26.10.02 target, shared by the version-pinned and aggregate compatibility entries. */
     private val ZALO_261002_TARGET = AppTarget(
@@ -103,14 +90,6 @@ object Constants {
         version = "26.11.01",
         versionCodes = mapOf(SupportedAbi.ARM64_V8A to 261101901),
         minSdk = 29,
-    )
-
-    val COMPATIBILITY_ZALO_260801 = Compatibility(
-        name = "Zalo",
-        packageName = "com.zing.zalo",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x0068FF,
-        targets = listOf(ZALO_260801_TARGET),
     )
 
     val COMPATIBILITY_ZALO_261002 = Compatibility(

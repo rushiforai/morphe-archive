@@ -2,8 +2,8 @@ import UIKit
 import SwiftUI
 
 /// System-wide iOS & iPadOS Custom Keyboard Extension (UIInputViewController)
-/// supporting Classic Material UI, 3D Liquid Glass UI, AMOLED Pure Black, Multi-Language Switching,
-/// Adaptive iPhone + iPad Keyboards, Emoji/Flag Picker, Clipboard Snippets, Spacebar Cursor Glide, and Gesture Typing.
+/// supporting Classic Material UI, 3D Liquid Glass UI, AMOLED Pure Black, Gemini Rambler Voice + Writing Tools,
+/// Multi-Language Switching, Adaptive iPhone + iPad Keyboards, Emoji/Clipboard Drawers, and Gesture Typing.
 final class GboardKeyboardViewController: UIInputViewController {
 
     private enum ShiftState {
@@ -17,18 +17,23 @@ final class GboardKeyboardViewController: UIInputViewController {
         case symbols
         case emoji
         case clipboard
+        case rambler
     }
 
     private let store = GboardSettingsStore()
+    private let glassBackdropView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
     private let rootStack = UIStackView()
+    private let toolbarWrapper = UIView()
     private let topBarStack = UIStackView()
     private let keysContainer = UIStackView()
     private let emojiCollectionContainer = UIView()
     private let clipboardContainer = UIView()
+    private let ramblerContainer = UIView()
     private let glideOverlay = GlideTrailOverlayView()
     private let popupBubble = UILabel()
 
     private var suggestionButtons: [UIButton] = []
+    private var pasteVoiceChipButton: UIButton?
     private var letterButtons: [(button: LiquidGlassKeyButton, keyValue: String)] = []
     private var heightConstraint: NSLayoutConstraint?
 
@@ -56,7 +61,15 @@ final class GboardKeyboardViewController: UIInputViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupHierarchy()
+        registerDarwinObserver()
         rebuildAll()
+    }
+
+    deinit {
+        CFNotificationCenterRemoveEveryObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(self).toOpaque()
+        )
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -81,35 +94,79 @@ final class GboardKeyboardViewController: UIInputViewController {
         refreshSuggestions()
     }
 
+    private func registerDarwinObserver() {
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        let observer = Unmanaged.passUnretained(self).toOpaque()
+        let callback: CFNotificationCallback = { _, obs, _, _, _ in
+            guard let obs else { return }
+            let vc = Unmanaged<GboardKeyboardViewController>.fromOpaque(obs).takeUnretainedValue()
+            DispatchQueue.main.async {
+                vc.store.reloadFromSharedDefaults()
+                vc.updateHeightConstraint()
+                vc.rebuildAll()
+            }
+        }
+        CFNotificationCenterAddObserver(
+            center,
+            observer,
+            callback,
+            AppGroupConfig.darwinNotifyName as CFString,
+            nil,
+            .deliverImmediately
+        )
+    }
+
     private func setupHierarchy() {
+        glassBackdropView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(glassBackdropView)
+        NSLayoutConstraint.activate([
+            glassBackdropView.topAnchor.constraint(equalTo: view.topAnchor),
+            glassBackdropView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            glassBackdropView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            glassBackdropView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+
         rootStack.axis = .vertical
-        rootStack.spacing = 6
+        rootStack.spacing = 7
         rootStack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(rootStack)
 
         NSLayoutConstraint.activate([
-            rootStack.topAnchor.constraint(equalTo: view.topAnchor, constant: 4),
-            rootStack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 3),
-            rootStack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -3),
-            rootStack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -4)
+            rootStack.topAnchor.constraint(equalTo: view.topAnchor, constant: 6),
+            rootStack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 5),
+            rootStack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -5),
+            rootStack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -5)
         ])
+
+        toolbarWrapper.layer.cornerRadius = 21
+        toolbarWrapper.layer.masksToBounds = true
+        toolbarWrapper.heightAnchor.constraint(equalToConstant: 42).isActive = true
 
         topBarStack.axis = .horizontal
         topBarStack.alignment = .center
-        topBarStack.spacing = 6
-        topBarStack.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        topBarStack.spacing = 5
+        topBarStack.translatesAutoresizingMaskIntoConstraints = false
+        toolbarWrapper.addSubview(topBarStack)
+        NSLayoutConstraint.activate([
+            topBarStack.topAnchor.constraint(equalTo: toolbarWrapper.topAnchor, constant: 2),
+            topBarStack.bottomAnchor.constraint(equalTo: toolbarWrapper.bottomAnchor, constant: -2),
+            topBarStack.leadingAnchor.constraint(equalTo: toolbarWrapper.leadingAnchor, constant: 4),
+            topBarStack.trailingAnchor.constraint(equalTo: toolbarWrapper.trailingAnchor, constant: -4)
+        ])
 
         keysContainer.axis = .vertical
         keysContainer.distribution = .fillEqually
-        keysContainer.spacing = 6
+        keysContainer.spacing = 7
 
-        rootStack.addArrangedSubview(topBarStack)
+        rootStack.addArrangedSubview(toolbarWrapper)
         rootStack.addArrangedSubview(keysContainer)
 
         emojiCollectionContainer.isHidden = true
         clipboardContainer.isHidden = true
+        ramblerContainer.isHidden = true
         rootStack.addArrangedSubview(emojiCollectionContainer)
         rootStack.addArrangedSubview(clipboardContainer)
+        rootStack.addArrangedSubview(ramblerContainer)
 
         glideOverlay.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(glideOverlay)
@@ -127,7 +184,7 @@ final class GboardKeyboardViewController: UIInputViewController {
         popupBubble.isHidden = true
         popupBubble.textAlignment = .center
         popupBubble.font = .systemFont(ofSize: 26, weight: .medium)
-        popupBubble.layer.cornerRadius = 10
+        popupBubble.layer.cornerRadius = 11
         popupBubble.layer.masksToBounds = true
         view.addSubview(popupBubble)
 
@@ -136,9 +193,9 @@ final class GboardKeyboardViewController: UIInputViewController {
 
     private func updateHeightConstraint() {
         let isPad = traitCollection.userInterfaceIdiom == .pad
-        let baseHeight: CGFloat = isPad ? 320 : 258
+        let baseHeight: CGFloat = isPad ? 324 : 262
         let rowExtra: CGFloat = (store.numberRowEnabled && drawerMode == .letters) ? (isPad ? 48 : 38) : 0
-        let barHeight: CGFloat = store.showSuggestionStrip ? 46 : 0
+        let barHeight: CGFloat = store.showSuggestionStrip ? 48 : 0
         let total = (baseHeight + rowExtra) * CGFloat(store.keyboardHeightScale) + barHeight
 
         if let existing = heightConstraint {
@@ -153,67 +210,135 @@ final class GboardKeyboardViewController: UIInputViewController {
 
     private func rebuildAll() {
         let palette = currentPalette
-        view.backgroundColor = UIColor(hex: palette.keyboardBackgroundHex)
+        let bg = UIColor(hex: palette.keyboardBackgroundHex)
+        if palette.isLiquidGlass && !palette.isAmoled {
+            glassBackdropView.isHidden = false
+            glassBackdropView.effect = UIBlurEffect(style: palette.isDark ? .systemUltraThinMaterialDark : .systemUltraThinMaterialLight)
+            view.backgroundColor = bg.withAlphaComponent(0.76)
+        } else {
+            glassBackdropView.isHidden = true
+            view.backgroundColor = bg
+        }
+
         glideOverlay.trailColor = UIColor(palette.accent)
         buildTopBar(palette: palette)
         buildMainKeyboardGrid(palette: palette)
         buildEmojiDrawer(palette: palette)
         buildClipboardDrawer(palette: palette)
+        buildRamblerDrawer(palette: palette)
         applyDrawerVisibility()
         refreshSuggestions()
     }
 
     private func buildTopBar(palette: GboardPalette) {
-        topBarStack.isHidden = !store.showSuggestionStrip
+        toolbarWrapper.isHidden = !store.showSuggestionStrip
+        if palette.isLiquidGlass {
+            toolbarWrapper.backgroundColor = UIColor(palette.surface).withAlphaComponent(palette.isDark ? 0.55 : 0.72)
+            toolbarWrapper.layer.borderColor = UIColor(palette.surfaceStroke).cgColor
+            toolbarWrapper.layer.borderWidth = 0.8
+        } else {
+            toolbarWrapper.backgroundColor = .clear
+            toolbarWrapper.layer.borderWidth = 0
+        }
+
         topBarStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         suggestionButtons.removeAll()
+        pasteVoiceChipButton = nil
 
-        let gBtn = makeToolbarOrbButton(systemName: "g.circle.fill", palette: palette) { [weak self] in
-            self?.openHostSettings()
+        let gBtn = makeToolbarOrbButton(systemName: "g.circle.fill", palette: palette, role: .orbButton) { [weak self] in
+            self?.openHostURL("gboardpro://settings")
+        }
+        let toolsBtn = makeToolbarOrbButton(
+            systemName: drawerMode == .rambler ? "keyboard" : "sparkles",
+            palette: palette,
+            role: .orbButton
+        ) { [weak self] in
+            guard let self else { return }
+            self.drawerMode = (self.drawerMode == .rambler) ? .letters : .rambler
+            self.rebuildAll()
         }
         topBarStack.addArrangedSubview(gBtn)
+        topBarStack.addArrangedSubview(toolsBtn)
 
-        let suggestionsHolder = UIStackView()
-        suggestionsHolder.axis = .horizontal
-        suggestionsHolder.distribution = .fillEqually
-        suggestionsHolder.spacing = 4
-        for idx in 0..<3 {
-            let b = UIButton(type: .system)
-            b.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
-            b.setTitleColor(UIColor(palette.textPrimary), for: .normal)
-            b.tag = idx
-            b.addTarget(self, action: #selector(handleSuggestionTap(_:)), for: .touchUpInside)
-            suggestionButtons.append(b)
-            suggestionsHolder.addArrangedSubview(b)
+        let pending = store.pendingRamblerText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !pending.isEmpty {
+            let chip = UIButton(type: .custom)
+            let shortPreview = pending.count > 24 ? String(pending.prefix(24)) + "…" : pending
+            chip.setTitle("✨ Paste: \(shortPreview)", for: .normal)
+            chip.setTitleColor(UIColor(palette.ctaForeground), for: .normal)
+            chip.titleLabel?.font = .systemFont(ofSize: 12.5, weight: .semibold)
+            chip.backgroundColor = UIColor(palette.accent)
+            chip.layer.cornerRadius = 15
+            chip.contentEdgeInsets = UIEdgeInsets(top: 5, left: 10, bottom: 5, right: 10)
+            chip.addAction(UIAction { [weak self] _ in
+                guard let self, let text = self.store.consumePendingRamblerText() else { return }
+                self.triggerHaptic()
+                self.textDocumentProxy.insertText(text + " ")
+                self.rebuildAll()
+            }, for: .touchUpInside)
+            pasteVoiceChipButton = chip
+            topBarStack.addArrangedSubview(chip)
+        } else {
+            let suggestionsHolder = UIStackView()
+            suggestionsHolder.axis = .horizontal
+            suggestionsHolder.distribution = .fillEqually
+            suggestionsHolder.spacing = 4
+            for idx in 0..<3 {
+                let b = UIButton(type: .custom)
+                b.titleLabel?.font = .systemFont(ofSize: 14.5, weight: .medium)
+                b.setTitleColor(UIColor(palette.textPrimary), for: .normal)
+                b.tag = idx
+                b.addTarget(self, action: #selector(handleSuggestionTap(_:)), for: .touchUpInside)
+                suggestionButtons.append(b)
+                suggestionsHolder.addArrangedSubview(b)
+            }
+            topBarStack.addArrangedSubview(suggestionsHolder)
         }
-        topBarStack.addArrangedSubview(suggestionsHolder)
 
-        let clipBtn = makeToolbarOrbButton(systemName: "doc.on.clipboard", palette: palette) { [weak self] in
+        let clipBtn = makeToolbarOrbButton(systemName: "doc.on.clipboard", palette: palette, role: .orbButton) { [weak self] in
             guard let self else { return }
             self.drawerMode = (self.drawerMode == .clipboard) ? .letters : .clipboard
             self.applyDrawerVisibility()
         }
         let emojiBtn = makeToolbarOrbButton(
             systemName: drawerMode == .emoji ? "keyboard" : "face.smiling",
-            palette: palette
+            palette: palette,
+            role: .orbButton
         ) { [weak self] in
             guard let self else { return }
             self.drawerMode = (self.drawerMode == .emoji) ? .letters : .emoji
             self.applyDrawerVisibility()
         }
+        let ramblerMicBtn = makeToolbarOrbButton(
+            systemName: "mic.fill",
+            palette: palette,
+            role: .accentAction
+        ) { [weak self] in
+            guard let self else { return }
+            self.triggerHaptic()
+            self.drawerMode = (self.drawerMode == .rambler) ? .letters : .rambler
+            self.rebuildAll()
+        }
         topBarStack.addArrangedSubview(clipBtn)
         topBarStack.addArrangedSubview(emojiBtn)
+        topBarStack.addArrangedSubview(ramblerMicBtn)
     }
 
-    private func makeToolbarOrbButton(systemName: String, palette: GboardPalette, action: @escaping () -> Void) -> LiquidGlassKeyButton {
-        let btn = LiquidGlassKeyButton(type: .system)
+    private func makeToolbarOrbButton(
+        systemName: String,
+        palette: GboardPalette,
+        role: KeyboardOrbRole,
+        action: @escaping () -> Void
+    ) -> LiquidGlassKeyButton {
+        let btn = LiquidGlassKeyButton(type: .custom)
         btn.palette = palette
-        btn.orbRole = .orbButton
-        btn.isCircularOrb = palette.isLiquidGlass
-        btn.tintColor = UIColor(palette.textPrimary)
-        btn.setImage(UIImage(systemName: systemName), for: .normal)
-        btn.widthAnchor.constraint(equalToConstant: 36).isActive = true
-        btn.heightAnchor.constraint(equalToConstant: 36).isActive = true
+        btn.orbRole = role
+        btn.isCircularOrb = true
+        btn.tintColor = UIColor(role == .accentAction ? palette.ctaForeground : palette.textPrimary)
+        let config = UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
+        btn.setImage(UIImage(systemName: systemName, withConfiguration: config), for: .normal)
+        btn.widthAnchor.constraint(equalToConstant: 34).isActive = true
+        btn.heightAnchor.constraint(equalToConstant: 34).isActive = true
         btn.addAction(UIAction { _ in action() }, for: .touchUpInside)
         return btn
     }
@@ -227,7 +352,7 @@ final class GboardKeyboardViewController: UIInputViewController {
         let showNumbers = store.numberRowEnabled && drawerMode == .letters
 
         if showNumbers {
-            keysContainer.addArrangedSubview(makeCharacterRow(LanguageCatalog.numberRow, palette: palette))
+            keysContainer.addArrangedSubview(makeCharacterRow(LanguageCatalog.numberRow, palette: palette, isFirstLetterRow: false, langCode: lang.code))
         }
 
         let rows = (drawerMode == .symbols) ? LanguageCatalog.symbolRows : lang.rows
@@ -236,6 +361,13 @@ final class GboardKeyboardViewController: UIInputViewController {
             rowStack.axis = .horizontal
             rowStack.spacing = isPad ? 7 : 5
             rowStack.distribution = .fill
+
+            let isCenteredMiddleRow = (idx == 1 && rowKeys.count == 9 && drawerMode == .letters)
+            if isCenteredMiddleRow {
+                let leftPad = UIView()
+                leftPad.widthAnchor.constraint(equalToConstant: isPad ? 22 : 13).isActive = true
+                rowStack.addArrangedSubview(leftPad)
+            }
 
             if idx == rows.count - 1 {
                 let leftShift = makeSpecialButton(
@@ -250,8 +382,15 @@ final class GboardKeyboardViewController: UIInputViewController {
                 rowStack.addArrangedSubview(leftShift)
             }
 
-            let innerStack = makeCharacterRow(rowKeys, palette: palette)
+            let isFirstLetterRow = (idx == 0 && drawerMode == .letters)
+            let innerStack = makeCharacterRow(rowKeys, palette: palette, isFirstLetterRow: isFirstLetterRow, langCode: lang.code)
             rowStack.addArrangedSubview(innerStack)
+
+            if isCenteredMiddleRow {
+                let rightPad = UIView()
+                rightPad.widthAnchor.constraint(equalToConstant: isPad ? 22 : 13).isActive = true
+                rowStack.addArrangedSubview(rightPad)
+            }
 
             if idx == rows.count - 1 {
                 let deleteBtn = makeSpecialButton(
@@ -275,21 +414,30 @@ final class GboardKeyboardViewController: UIInputViewController {
         keysContainer.addArrangedSubview(makeBottomControlRow(lang: lang, palette: palette, isPad: isPad))
     }
 
-    private func makeCharacterRow(_ chars: [String], palette: GboardPalette) -> UIStackView {
+    private func makeCharacterRow(
+        _ chars: [String],
+        palette: GboardPalette,
+        isFirstLetterRow: Bool,
+        langCode: String
+    ) -> UIStackView {
         let isPad = traitCollection.userInterfaceIdiom == .pad
         let stack = UIStackView()
         stack.axis = .horizontal
         stack.distribution = .fillEqually
         stack.spacing = isPad ? 7 : 5
+        let showHints = isFirstLetterRow && !store.numberRowEnabled && langCode == "en-US" && chars.count == 10
 
-        for ch in chars {
-            let btn = LiquidGlassKeyButton(type: .system)
+        for (idx, ch) in chars.enumerated() {
+            let btn = LiquidGlassKeyButton(type: .custom)
             btn.palette = palette
             btn.orbRole = .normal
+            if showHints {
+                btn.hintText = LanguageCatalog.numberRow[idx]
+            }
             let displayed = (drawerMode == .letters && shiftState != .lowercase) ? ch.uppercased() : ch
             btn.setTitle(displayed, for: .normal)
             btn.setTitleColor(UIColor(palette.textPrimary), for: .normal)
-            btn.titleLabel?.font = .systemFont(ofSize: isPad ? 22 : 20, weight: .regular)
+            btn.titleLabel?.font = .systemFont(ofSize: isPad ? 22 : 21, weight: .regular)
             btn.addTarget(self, action: #selector(handleKeyTouchDown(_:)), for: .touchDown)
             btn.addTarget(self, action: #selector(handleCharacterKeyTap(_:)), for: .touchUpInside)
             btn.addTarget(self, action: #selector(handleKeyTouchCancel(_:)), for: [.touchUpOutside, .touchCancel])
@@ -310,7 +458,8 @@ final class GboardKeyboardViewController: UIInputViewController {
             systemName: nil,
             palette: palette,
             role: .functionKey,
-            fixedWidth: isPad ? 68 : 54
+            fixedWidth: isPad ? 62 : 48,
+            isCapsulePill: true
         ) { [weak self] in
             guard let self else { return }
             self.drawerMode = (self.drawerMode == .symbols) ? .letters : .symbols
@@ -318,22 +467,34 @@ final class GboardKeyboardViewController: UIInputViewController {
         }
         row.addArrangedSubview(symBtn)
 
+        let commaBtn = makeSpecialButton(
+            title: ",",
+            systemName: nil,
+            palette: palette,
+            role: .functionKey,
+            fixedWidth: isPad ? 42 : 32
+        ) { [weak self] in
+            self?.commitCharacter(",")
+        }
+        row.addArrangedSubview(commaBtn)
+
         if needsInputModeSwitchKey {
             let globeBtn = makeSpecialButton(
                 title: nil,
                 systemName: "globe",
                 palette: palette,
                 role: .functionKey,
-                fixedWidth: isPad ? 52 : 40
+                fixedWidth: isPad ? 46 : 36
             ) { [weak self] in
                 self?.advanceToNextInputMode()
             }
             row.addArrangedSubview(globeBtn)
         }
 
-        let spaceBtn = LiquidGlassKeyButton(type: .system)
+        let spaceBtn = LiquidGlassKeyButton(type: .custom)
         spaceBtn.palette = palette
         spaceBtn.orbRole = .normal
+        spaceBtn.isCapsulePill = true
         spaceBtn.setTitle(lang.layoutLabel, for: .normal)
         spaceBtn.setTitleColor(UIColor(palette.textSecondary), for: .normal)
         spaceBtn.titleLabel?.font = .systemFont(ofSize: 13.5, weight: .medium)
@@ -349,7 +510,7 @@ final class GboardKeyboardViewController: UIInputViewController {
             systemName: nil,
             palette: palette,
             role: .functionKey,
-            fixedWidth: isPad ? 50 : 38
+            fixedWidth: isPad ? 42 : 32
         ) { [weak self] in
             self?.commitCharacter(".")
         }
@@ -360,7 +521,8 @@ final class GboardKeyboardViewController: UIInputViewController {
             systemName: "return",
             palette: palette,
             role: .accentAction,
-            fixedWidth: isPad ? 76 : 58
+            fixedWidth: isPad ? 72 : 56,
+            isCapsulePill: true
         ) { [weak self] in
             self?.commitCharacter("\n")
         }
@@ -372,7 +534,7 @@ final class GboardKeyboardViewController: UIInputViewController {
                 systemName: "keyboard.chevron.compact.down",
                 palette: palette,
                 role: .functionKey,
-                fixedWidth: 52
+                fixedWidth: 48
             ) { [weak self] in
                 self?.dismissKeyboard()
             }
@@ -389,14 +551,17 @@ final class GboardKeyboardViewController: UIInputViewController {
         role: KeyboardOrbRole,
         fixedWidth: CGFloat? = nil,
         widthMultiplier: CGFloat? = nil,
+        isCapsulePill: Bool = false,
         action: @escaping () -> Void
     ) -> LiquidGlassKeyButton {
-        let btn = LiquidGlassKeyButton(type: .system)
+        let btn = LiquidGlassKeyButton(type: .custom)
         btn.palette = palette
         btn.orbRole = role
+        btn.isCapsulePill = isCapsulePill
         btn.tintColor = UIColor(role == .accentAction ? palette.ctaForeground : palette.textPrimary)
         if let systemName {
-            btn.setImage(UIImage(systemName: systemName), for: .normal)
+            let cfg = UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)
+            btn.setImage(UIImage(systemName: systemName, withConfiguration: cfg), for: .normal)
         }
         if let title {
             btn.setTitle(title, for: .normal)
@@ -422,7 +587,7 @@ final class GboardKeyboardViewController: UIInputViewController {
             scroll.leadingAnchor.constraint(equalTo: emojiCollectionContainer.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: emojiCollectionContainer.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: emojiCollectionContainer.bottomAnchor),
-            scroll.heightAnchor.constraint(equalToConstant: 210)
+            scroll.heightAnchor.constraint(equalToConstant: 214)
         ])
 
         let outer = UIStackView()
@@ -447,7 +612,7 @@ final class GboardKeyboardViewController: UIInputViewController {
             let end = min(start + columns, emojis.count)
             for idx in start..<end {
                 let emoji = emojis[idx]
-                let b = UIButton(type: .system)
+                let b = UIButton(type: .custom)
                 b.setTitle(emoji, for: .normal)
                 b.titleLabel?.font = .systemFont(ofSize: 26)
                 b.addAction(UIAction { [weak self] _ in
@@ -473,7 +638,7 @@ final class GboardKeyboardViewController: UIInputViewController {
             scroll.leadingAnchor.constraint(equalTo: clipboardContainer.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: clipboardContainer.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: clipboardContainer.bottomAnchor),
-            scroll.heightAnchor.constraint(equalToConstant: 210)
+            scroll.heightAnchor.constraint(equalToConstant: 214)
         ])
 
         let list = UIStackView()
@@ -490,7 +655,7 @@ final class GboardKeyboardViewController: UIInputViewController {
         ])
 
         for item in store.clipboardItems {
-            let btn = UIButton(type: .system)
+            let btn = UIButton(type: .custom)
             btn.setTitle(item, for: .normal)
             btn.setTitleColor(UIColor(palette.textPrimary), for: .normal)
             btn.contentHorizontalAlignment = .leading
@@ -506,10 +671,131 @@ final class GboardKeyboardViewController: UIInputViewController {
         }
     }
 
+    private func buildRamblerDrawer(palette: GboardPalette) {
+        ramblerContainer.subviews.forEach { $0.removeFromSuperview() }
+
+        let container = UIStackView()
+        container.axis = .vertical
+        container.spacing = 10
+        container.translatesAutoresizingMaskIntoConstraints = false
+        ramblerContainer.addSubview(container)
+        NSLayoutConstraint.activate([
+            container.topAnchor.constraint(equalTo: ramblerContainer.topAnchor, constant: 6),
+            container.leadingAnchor.constraint(equalTo: ramblerContainer.leadingAnchor, constant: 8),
+            container.trailingAnchor.constraint(equalTo: ramblerContainer.trailingAnchor, constant: -8),
+            container.bottomAnchor.constraint(equalTo: ramblerContainer.bottomAnchor, constant: -6),
+            container.heightAnchor.constraint(equalToConstant: 202)
+        ])
+
+        let headerLabel = UILabel()
+        headerLabel.text = "Gemini Rambler • Voice & AI Writing Tools"
+        headerLabel.font = .systemFont(ofSize: 13.5, weight: .bold)
+        headerLabel.textColor = UIColor(palette.textPrimary)
+        container.addArrangedSubview(headerLabel)
+
+        let voiceBtn = LiquidGlassKeyButton(type: .custom)
+        voiceBtn.palette = palette
+        voiceBtn.orbRole = .accentAction
+        voiceBtn.isCapsulePill = true
+        voiceBtn.setTitle("  🎙 Start Gemini Rambler Voice Mic", for: .normal)
+        voiceBtn.setTitleColor(UIColor(palette.ctaForeground), for: .normal)
+        voiceBtn.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        voiceBtn.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        voiceBtn.addAction(UIAction { [weak self] _ in
+            self?.triggerHaptic()
+            self?.openHostURL("gboardpro://rambler")
+        }, for: .touchUpInside)
+        container.addArrangedSubview(voiceBtn)
+
+        let statusHint = UILabel()
+        let currentContext = (textDocumentProxy.documentContextBeforeInput ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !store.pendingRamblerText.isEmpty {
+            statusHint.text = "Voice text ready! Tap below to insert:"
+        } else if currentContext.isEmpty {
+            statusHint.text = "Type a sentence in your app, then tap an AI Writing Tool:"
+        } else {
+            statusHint.text = "Transform your current sentence directly in-place:"
+        }
+        statusHint.font = .systemFont(ofSize: 12, weight: .medium)
+        statusHint.textColor = UIColor(palette.textSecondary)
+        container.addArrangedSubview(statusHint)
+
+        if !store.pendingRamblerText.isEmpty {
+            let insertBtn = LiquidGlassKeyButton(type: .custom)
+            insertBtn.palette = palette
+            insertBtn.orbRole = .functionKey
+            insertBtn.setTitle("✓ Insert: \(store.pendingRamblerText)", for: .normal)
+            insertBtn.setTitleColor(UIColor(palette.textPrimary), for: .normal)
+            insertBtn.titleLabel?.font = .systemFont(ofSize: 13.5, weight: .semibold)
+            insertBtn.heightAnchor.constraint(equalToConstant: 38).isActive = true
+            insertBtn.addAction(UIAction { [weak self] _ in
+                guard let self, let text = self.store.consumePendingRamblerText() else { return }
+                self.triggerHaptic()
+                self.textDocumentProxy.insertText(text + " ")
+                self.drawerMode = .letters
+                self.rebuildAll()
+            }, for: .touchUpInside)
+            container.addArrangedSubview(insertBtn)
+        }
+
+        let toolsRow1 = UIStackView()
+        toolsRow1.axis = .horizontal
+        toolsRow1.distribution = .fillEqually
+        toolsRow1.spacing = 6
+
+        let toolsRow2 = UIStackView()
+        toolsRow2.axis = .horizontal
+        toolsRow2.distribution = .fillEqually
+        toolsRow2.spacing = 6
+
+        for (idx, style) in WritingToolStyle.allCases.enumerated() {
+            let btn = LiquidGlassKeyButton(type: .custom)
+            btn.palette = palette
+            btn.orbRole = .normal
+            btn.setTitle(style.shortBadge, for: .normal)
+            btn.setTitleColor(UIColor(palette.textPrimary), for: .normal)
+            btn.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
+            btn.heightAnchor.constraint(equalToConstant: 38).isActive = true
+            btn.addAction(UIAction { [weak self] _ in
+                self?.applyWritingToolInPlace(style: style)
+            }, for: .touchUpInside)
+            if idx < 3 {
+                toolsRow1.addArrangedSubview(btn)
+            } else {
+                toolsRow2.addArrangedSubview(btn)
+            }
+        }
+        container.addArrangedSubview(toolsRow1)
+        container.addArrangedSubview(toolsRow2)
+    }
+
+    private func applyWritingToolInPlace(style: WritingToolStyle) {
+        triggerHaptic()
+        guard let rawBefore = textDocumentProxy.documentContextBeforeInput,
+              !rawBefore.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return
+        }
+        let targetSegment: String
+        if let lastNewline = rawBefore.lastIndex(of: "\n") {
+            targetSegment = String(rawBefore[rawBefore.index(after: lastNewline)...])
+        } else {
+            targetSegment = rawBefore
+        }
+        guard !targetSegment.isEmpty else { return }
+        let transformed = GeminiRamblerEngine.transform(targetSegment, style: style)
+        for _ in targetSegment {
+            textDocumentProxy.deleteBackward()
+        }
+        textDocumentProxy.insertText(transformed)
+        drawerMode = .letters
+        rebuildAll()
+    }
+
     private func applyDrawerVisibility() {
-        keysContainer.isHidden = (drawerMode == .emoji || drawerMode == .clipboard)
+        keysContainer.isHidden = (drawerMode == .emoji || drawerMode == .clipboard || drawerMode == .rambler)
         emojiCollectionContainer.isHidden = (drawerMode != .emoji)
         clipboardContainer.isHidden = (drawerMode != .clipboard)
+        ramblerContainer.isHidden = (drawerMode != .rambler)
         glideOverlay.isHidden = keysContainer.isHidden
     }
 
@@ -547,7 +833,7 @@ final class GboardKeyboardViewController: UIInputViewController {
 
     private func commitCharacter(_ str: String) {
         textDocumentProxy.insertText(str)
-        if str == " " || str == "\n" || str == "." {
+        if str == " " || str == "\n" || str == "." || str == "," {
             activeWordBuffer = ""
         } else {
             activeWordBuffer.append(str)
@@ -721,8 +1007,8 @@ final class GboardKeyboardViewController: UIInputViewController {
         }
     }
 
-    private func openHostSettings() {
-        guard let url = URL(string: "gboardpro://settings") else { return }
+    private func openHostURL(_ urlString: String) {
+        guard let url = URL(string: urlString) else { return }
         extensionContext?.open(url) { [weak self] success in
             if !success {
                 DispatchQueue.main.async {

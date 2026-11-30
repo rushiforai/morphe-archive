@@ -1,104 +1,59 @@
-# Zensetting Patches
+# Zen Patches cho Zalo
 
-A GPLv3 patch bundle for Zalo 26.11.01 ARM64, based on Nezumi v1.8.0 with selected patches from Zeldris v1.14.0.
+**Zen 34** hỗ trợ **Zalo 26.11.01** trên Android ARM64. Các bản vá được phát triển từ Nezumi và Zeldris, cùng các tính năng riêng của Zen.
 
-- [Zensetting Releases](https://github.com/MrZen287/zensetting-patches/releases)
-- [Nezumi source](https://github.com/Nezumi-2711/morphe-patches/tree/v1.8.0)
-- [Zeldris source](https://github.com/zeldrisho/morphe-patches/tree/v1.14.0)
+- [Thêm nguồn Zen vào Morphe](https://morphe.software/add-source?github=MrZen287/zensetting-patches)
+- [Tải Zen 34 (.mpp)](https://github.com/MrZen287/zensetting-patches/releases/download/v1.8.0-zen.34/patches-1.8.0-zen.34.mpp)
+- [Danh sách bản vá và tùy chọn](patches-list.json)
 
-For this private repository, download the MPP from the release and open it in Morphe Manager if GitHub source authentication is unavailable.
+## So sánh tính năng
 
-## Upstream Nezumi documentation
+Bảng liệt kê đủ 45 bản vá Zen 34, gồm 44 bản vá bật mặc định và tùy chọn tạo bản Zalo thứ hai. Hai cột đối chiếu chỉ tính các bản vá khai báo hỗ trợ Zalo 26.11.01 trong [Nezumi 1.9.0-dev.5](https://github.com/Nezumi-2711/morphe-patches/releases/tag/v1.9.0-dev.5) và [Zeldris 1.14.0](https://github.com/zeldrisho/morphe-patches/releases/tag/v1.14.0). **✓** là có bản vá cùng tên hoặc cùng nguồn. **Tương đương** là tính năng có phạm vi gần nhau. **—** là chưa thấy mục tương ứng trong danh sách đối chiếu.
 
-# Nezumi Patches
-
-Community patches for Zalo, compatible with Morphe.
-
-## ❓ About
-
-This repository contains Zalo patches for chat heads, chat reactions and optional privacy controls for delivery receipts, read receipts and typing indicators. Compatibility is limited to the app versions declared by each patch.
-
-### How to use these patches
-
-Add this source in Morphe: https://morphe.software/add-source?github=Nezumi-2711/morphe-patches
-
-### Clone package (local development)
-
-The optional `Clone package` patch supports Zalo 26.11.01 on ARM64.
-Set `packageName` (default `com.zing.zalo.clone`) and `appName` (default `Zalo Clone`)
-in the patch options. Each clone must use a distinct package. It includes the native
-signature fix and separates provider authorities, custom permissions, and Android
-account types from the original app. Use a different Zalo account in each copy;
-this does not change server-side login/session restrictions. Do not combine it
-with another package-renaming patch. Login and simultaneous account operation
-still require device validation; local APK checks alone do not verify them.
-
-## 🩹 Patches list
-
-<!-- PATCHES_START EXPANDED -->
-> **[v1.8.0](https://github.com/Nezumi-2711/morphe-patches/releases/tag/v1.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;27 patches total
-<details open>
-<summary>📦 Zalo&nbsp;&nbsp;•&nbsp;&nbsp;27 patches</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 26.11.01 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [AMOLED dark theme](#amoled-dark-theme) | Use true-black backgrounds in Zalo's dark mode, with slightly lifted popups, sheets and chat bubbles, and a dimmed call screen that can be made true black in Nezumi's Settings. |  |
-| [Bug log](#bug-log) | Adds a Debugging section to Nezumi's Settings with a local log the user can export and share with the developer. Errors, crashes and ANRs are always recorded and named by patch; detailed logging and turning the log off completely are options. |  |
-| [Bypass conversation protection](#bypass-conversation-protection) | Unblock screenshots, screen recording, forwarding, copying and saving media in protected conversations when enabled in Nezumi Settings. |  |
-| [Call recording](#call-recording) | Adds a record button to the Zalo 1-1 in-call screen. Recordings are saved as m4a in Music/ZaloRecordings. |  |
-| [Chat heads instead of Android bubbles](#chat-heads-instead-of-android-bubbles) | Use Zalo's overlay chat heads rather than native Android bubbles on Android 11 and newer. |  |
-| [Chat reaction picker](#chat-reaction-picker) | Allow the enabled chat reaction UI without a matching subscription package. |  |
-| [Clone package](#clone-package) | Install an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required. | • Clone package name<br>• Clone app name |
-| [Custom font](#custom-font) | Choose a font in Nezumi's Settings for Zalo's text, chat messages, info card, options, and contacts. |  |
-| [Custom sounds](#custom-sounds) | Choose custom notification and incoming-call sounds in Nezumi's Settings. |  |
-| [Drive backup via microG](#drive-backup-via-microg) | Enable Google Drive photo backup and use microG for Drive accounts and authentication. |  |
-| [Hide Business Box in Messages](#hide-business-box-in-messages) | Hide the Business Box row in Messages when enabled in Nezumi Settings. |  |
-| [Hide Discovery tab](#hide-discovery-tab) | Remove the Discovery tab from Zalo's main navigation. |  |
-| [Hide Media Box in Messages](#hide-media-box-in-messages) | Hide the Media Box row in Messages when enabled in Nezumi Settings. |  |
-| [Hide OA accounts in Messages](#hide-oa-accounts-in-messages) | Hide OA accounts in Messages and/or mute their notifications. Both options are configurable in Nezumi Settings. |  |
-| [Hide ads in Messages](#hide-ads-in-messages) | Hide Z Instant Ads rows in Zalo's Messages page when enabled in Nezumi Settings. |  |
-| [Hide delivery receipts](#hide-delivery-receipts) | Suppress outgoing message delivery ACKs when enabled in Nezumi Settings. |  |
-| [Hide feed ads](#hide-feed-ads) | Remove sponsored and advertising items from Zalo's user feed when enabled in Nezumi Settings. |  |
-| [Hide read receipts](#hide-read-receipts) | Keep outgoing read receipts private while retaining delivery ACKs when enabled in Nezumi Settings. Adds a Mark as read button to the chat toolbar for sending a read receipt on demand; the button can be hidden in Nezumi Settings. |  |
-| [Hide text typing](#hide-text-typing) | Hide outgoing text typing in direct and group chats when enabled in Nezumi Settings. |  |
-| [Keep recalled messages](#keep-recalled-messages) | Keep received messages and locally available photos after another user recalls them, when enabled in Nezumi Settings. |  |
-| [Mark as read from notifications](#mark-as-read-from-notifications) | Adds Mark as read to chat, reaction, message error and missed Zalo call notifications, and Mark all as read when two or more conversations have notifications. Read receipts follow the Hide read receipts setting. |  |
-| [Native signature fix](#native-signature-fix) | Allow Zalo 26.11.01 ARM64 to start after patching and re-signing. ARMv7 is not supported. |  |
-| [Open links in external browser](#open-links-in-external-browser) | Applies Zalo's "Mở bằng trình duyệt web" choice (Settings > Privacy > Chọn cách mở link) to all links, including link-preview video cards, feed and comment links, group board/My Cloud links and scanned QR links. Zalo's own links (zalo.me) still open in Zalo. You must select "Mở bằng trình duyệt web" in that setting; with the default "Mở bằng Zalo" nothing changes. |  |
-| [Save media](#save-media) | Adds Save to Gallery for profile avatar, profile cover, Story, Zalo Video, feed videos, and post videos and photos. |  |
-| [Send photos in original quality](#send-photos-in-original-quality) | Unlocks Zalo's native original-photo quality option and selects it by default while preserving its normal quality picker. |  |
-| [Unlimited quick messages](#unlimited-quick-messages) | Remove the client-side limit on the number of quick messages, ignoring the server-provided cap. |  |
-| [View online status privately](#view-online-status-privately) | Hide your activity and show confirmed current-online status in the individual chat header when available. |  |
-
-</details>
-
-<!-- PATCHES_END -->
-
-### 🛠️ Building locally
-
-- Run `./gradlew buildAndroid`
-- The built patches .mpp file is found in `patches/build/libs/patches-*.mpp`
-- Patch the mpp file using [Morphe-Desktop](https://github.com/MorpheApp/morphe-desktop)
-  like any other patch bundle.
-
-  ### Release signing
-
-  To make Morphe Manager show the bundle signer and reject tampered releases:
-
-  1. Run `./gradlew generateSigningKey` once. This creates `morphe-signing.pub` and `morphe-signing.key`.
-  2. Commit `morphe-signing.pub`; never commit `morphe-signing.key`.
-  3. Store the contents of `morphe-signing.key` in the repository secret `MORPHE_SIGNING_KEY`.
-
-  The release workflow signs every published `.mpp` and publishes its signature alongside the bundle. Keep a secure backup of the private key; replacing it requires users to trust the new signer in Morphe Manager.
-
-See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.
-
-## 📜 License
-
-Nezumi Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+| Tính năng | Zen 34 | Nezumi | Zeldris | Mô tả trong Zen |
+| --- | --- | --- | --- | --- |
+| Biểu tượng tìm kiếm lấp lánh | Bật | — | — | Đổi hiệu ứng kính lúp khi có tin nhắn ẩn. |
+| Bảng chọn cảm xúc | Bật | ✓ | ✓ | Mở rộng lựa chọn cảm xúc cho tin nhắn. |
+| Bỏ giới hạn tin nhắn nhanh | Bật | ✓ | — | Bỏ giới hạn số lượng mẫu tin nhắn nhanh. |
+| Bỏ giới hạn tuổi media khi sao lưu | Bật | — | ✓ | Bỏ giới hạn theo thời gian của tệp media khi sao lưu. |
+| Bỏ quyền mã quảng cáo | Bật | — | ✓ | Xóa quyền truy cập mã quảng cáo Android. |
+| Chặn quảng cáo | Bật | — | ✓ | Tắt các vị trí quảng cáo được bản vá hỗ trợ. |
+| Cửa sổ chat nổi | Bật | ✓ | — | Hiện cửa sổ chat nổi thay cho bong bóng Android. |
+| Ghi âm cuộc gọi | Bật | ✓ | — | Tự ghi âm cuộc gọi 1–1 và mở bản ghi từ hội thoại. |
+| Giữ quyền mở media hết hạn | Bật | — | ✓ | Giữ khả năng mở ảnh và video còn lưu trên máy. |
+| Giữ tin nhắn đã thu hồi | Bật | ✓ | ✓ | Giữ bản tin nhắn đã nhận trên thiết bị khi người gửi thu hồi. |
+| Gửi ảnh chất lượng gốc | Bật | ✓ | Tương đương | Thêm tùy chọn gửi ảnh dưới dạng tệp gốc. |
+| Lưu ảnh và video | Bật | ✓ | — | Thêm tùy chọn lưu ảnh và video từ các màn hình được hỗ trợ. |
+| Lọc thông báo khuyến mãi | Bật | — | ✓ | Ẩn các thông báo quảng bá được nhận diện. |
+| Menu hội thoại kính lỏng | Bật | — | — | Làm mờ nền menu khi nhấn giữ một hội thoại. Dùng cùng công tắc Kính lỏng trong Pro Setting. |
+| Mời Zen một ly cà phê | Bật | — | — | Thêm mã QR ủng hộ vào Pro Setting. |
+| Mở liên kết bằng trình duyệt ngoài | Bật | ✓ | — | Mở liên kết trong trình duyệt của thiết bị. |
+| Nhật ký lỗi Zen | Bật | ✓ | — | Ghi lỗi và cho phép xuất nhật ký trong Pro Setting. |
+| Nền đen màn hình gọi | Bật | — | — | Thêm tùy chọn nền đen khi gọi ở chế độ tối. |
+| Sao lưu Drive qua microG | Bật | ✓ | Tương đương | Hỗ trợ đăng nhập và sao lưu Google Drive khi dùng microG. |
+| Thanh điều hướng kính lỏng | Bật | ✓ | — | Biến thanh tab thành dock nổi, làm mờ nội dung cuộn phía sau. Có thể bật, tắt và tùy chỉnh trong Pro Setting. |
+| Thông báo tin nhắn người lạ | Bật | — | ✓ | Cho phép nhận thông báo khi người lạ nhắn tin. |
+| Tùy chỉnh bảo vệ trò chuyện | Bật | ✓ | — | Thêm tùy chọn điều chỉnh giới hạn bảo vệ trong hội thoại. |
+| Tùy chỉnh âm báo | Bật | ✓ | Tương đương | Đổi âm báo tin nhắn và nhạc chuông cuộc gọi. |
+| Tương thích chữ ký APK | Bật | ✓ | Tương đương | Bản vá phụ thuộc cho APK Zalo được ký lại bằng Morphe. |
+| Tạo bản Zalo thứ hai | Tùy chọn | ✓ | Tương đương | Đổi tên gói để cài song song với Zalo hiện có. |
+| Tắt thu thập dữ liệu chẩn đoán | Bật | — | ✓ | Tắt gửi dữ liệu đo lường và báo cáo lỗi tự động. |
+| Viền sao băng cho avatar | Bật | — | — | Thêm viền ánh sáng chuyển động và tùy chọn màu. |
+| Xem trạng thái hoạt động riêng tư | Bật | ✓ | — | Tùy chỉnh việc chia sẻ trạng thái hoạt động của bạn. |
+| Đánh dấu đã đọc từ thông báo | Bật | ✓ | Tương đương | Thêm thao tác đánh dấu đã đọc ngay trên thông báo. |
+| Định dạng chữ trong tin nhắn | Bật | ✓ | — | Thêm nút Aa để in đậm, nghiêng, gạch chân, đổi cỡ chữ, màu và tạo danh sách ngay trong ô soạn tin. |
+| Đổi biểu tượng Zalo | Bật | ✓ | Tương đương | Chọn biểu tượng Gốc, Thiên nhiên, Glitch, Pixel hoặc dùng ảnh của bạn. Biểu tượng màn hình mở và thông báo thay đổi theo lựa chọn. |
+| Đổi phông chữ | Bật | ✓ | — | Dùng phông chữ tùy chọn trong Zalo. |
+| Ẩn Business Box | Bật | ✓ | Tương đương | Ẩn Business Box trong tab Tin nhắn. |
+| Ẩn Media Box | Bật | ✓ | Tương đương | Ẩn Media Box trong tab Tin nhắn. |
+| Ẩn hội thoại zStyle | Bật | — | ✓ | Ẩn hội thoại zStyle khỏi danh sách tin nhắn. |
+| Ẩn nội dung tài trợ | Bật | — | ✓ | Ẩn các vị trí nội dung tài trợ được nhận diện. |
+| Ẩn quảng cáo Nhật ký | Bật | ✓ | Tương đương | Ẩn quảng cáo trên trang Nhật ký. |
+| Ẩn quảng cáo trong Tin nhắn | Bật | ✓ | Tương đương | Ẩn vị trí quảng cáo trong danh sách hội thoại. |
+| Ẩn tab điều hướng | Bật | Chỉ tab Khám phá | ✓ | Chọn các tab muốn ẩn trên thanh điều hướng. |
+| Ẩn thông báo kết thúc cuộc gọi | Bật | — | — | Ẩn thông báo nhỏ khi bên kia kết thúc cuộc gọi. |
+| Ẩn trạng thái đang nhập | Bật | ✓ | Tương đương | Thêm tùy chọn ẩn báo hiệu đang nhập tin nhắn. |
+| Ẩn trạng thái đã nhận | Bật | ✓ | — | Thêm tùy chọn ẩn xác nhận đã nhận tin. |
+| Ẩn trạng thái đã xem | Bật | ✓ | Tương đương | Thêm tùy chọn ẩn xác nhận đã xem tin nhắn. |
+| Ẩn tài khoản OA | Bật | ✓ | — | Tùy chỉnh hiển thị hội thoại OA trong tab Tin nhắn. |
+| Ẩn zBusiness, zCloud và zStyle | Bật | — | — | Ẩn ba mục quảng bá trong tab Cá nhân và thêm lối vào Pro Setting. |

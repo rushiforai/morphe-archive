@@ -9,7 +9,7 @@
 package dev.hyzor.patches.foldersync.premium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.foldersync.shared.Constants.FOLDERSYNC
 
 /**
@@ -53,7 +53,7 @@ import dev.hyzor.patches.foldersync.shared.Constants.FOLDERSYNC
  * anything the FolderSync backend verifies do not.
  */
 @Suppress("unused")
-val unlockPremiumPatch = bytecodePatch(
+val unlockPremiumPatch = patch(
     name = "Unlock Premium",
     description = "Unlocks FolderSync's premium without the in-app purchase and removes the " +
         "ads, so you get unlimited sync pairs and the advanced options.",

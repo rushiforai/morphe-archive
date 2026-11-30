@@ -1,0 +1,20 @@
+[
+  {
+    "artifact": "com/squareup/duktape/duktape-android/1.1.0/duktape-android-1.1.0.aar",
+    "sha256": "63439b995808efecd429177f2a67d1923514902fc18648d0f5c6e3d3e8f5b320",
+    "library": "libduktape.so",
+    "originalSha256": "5fc9fab8cc0a9546db026accf6ca602c7bcdc8d4eab2bb7b646c1b7a529c72f0"
+  },
+  {
+    "artifact": "com/facebook/fresco/imagepipeline/1.4.0/imagepipeline-1.4.0.aar",
+    "sha256": "a05c36a5e5b939f4dc13c1164c7b6e9e4611c76040e3042c751f68bff39eab60",
+    "library": "libimagepipeline.so",
+    "originalSha256": "3407a306dd7cd3d0925f8dd734a441072954fb9e13770e7404158cc861d9e2a9"
+  },
+  {
+    "artifact": "com/facebook/fresco/animated-gif/1.4.0/animated-gif-1.4.0.aar",
+    "sha256": "48aca1b0046a771fb858bba73f40872ca97210ee2df5ba6925ae1938c760fd69",
+    "library": "libgifimage.so",
+    "originalSha256": "dd8013b35e5b54ab6917a66a177d051660b6108ea58b936a08f3da9ba3169964"
+  }
+]

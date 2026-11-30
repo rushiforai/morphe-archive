@@ -3,11 +3,15 @@ package app.morphe.extension.mapsautomotive.patches;
 import android.content.Context;
 import android.os.SystemClock;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Locale;
+import java.util.TreeSet;
 
 /**
  * Reads the traction battery and odometer on DiLink 5 (the Sealion 7, Android 11), which has no BYD
@@ -33,6 +37,8 @@ final class TsEnergyReader implements BydBatterySource {
     private static final int TS_METRIC_UNIT = 0;
     /** Unbound polls (10 s each) between connect attempts. */
     private static final int RECONNECT_POLLS = 3;
+    /** The offer's lists stay small in the report. */
+    private static final int MAX_NAMES = 300, MAX_STRINGS = 60, MAX_STRING_LENGTH = 80;
 
     private Object adapter;
     private Method boundGetter, connect;
@@ -44,6 +50,12 @@ final class TsEnergyReader implements BydBatterySource {
     private String lastValidity;
     /** The last raw values and their time, for the problem report; null before the first bound read. */
     private volatile JSONObject raw;
+    /** What the adapter offers beyond the battery, names only (describeOffer); null before the first manager. */
+    private volatile JSONObject offer;
+    // The odometer's smallest step between two readings (km, NaN before one) and the steps seen, for the problem report:
+    // the fallback calibration's stretches need about 0.1 km (BydCalibration). The odometer itself is not reported.
+    private double lastOdometerKm = Double.NaN, odometerStepKm = Double.NaN;
+    private long odometerSteps;
 
     @Override
     public String init(Context context) {
@@ -90,6 +102,7 @@ final class TsEnergyReader implements BydBatterySource {
         double soc = number(socGetter), energy = number(energyGetter), odometerKm = number(mileageGetter);
         int mileageUnit = unit(mileageUnitGetter), consumptionUnit = unit(consumptionUnitGetter);
         double consumption = number(consumptionGetter);
+        noteOdometerStep(odometerKm);
         saveRaw(soc, energy, odometerKm, mileageUnit, consumption, consumptionUnit);
 
         // 0 is the adapter's value before the car reports SOC (and on an error); -10 is its error value.
@@ -120,6 +133,50 @@ final class TsEnergyReader implements BydBatterySource {
         return raw;
     }
 
+    /** What the adapter offers beyond the battery (names only), or JSONObject.NULL before the first manager. */
+    Object offer() {
+        JSONObject listed = offer;
+        return listed != null ? listed : JSONObject.NULL;
+    }
+
+    /**
+     * Once: the general manager's getters without parameters and the adapter class's string constants (the manager
+     * names getCarAdapterManager takes, among others), so a later build can read the outside temperature or the A/C
+     * power if the adapter has them. Names only: no getter is called.
+     */
+    private void describeOffer(Class<?> generalType) {
+        try {
+            TreeSet<String> getters = new TreeSet<>();
+            for (Method method : generalType.getMethods()) {
+                String name = method.getName();
+                if (method.getParameterTypes().length == 0 && !Modifier.isStatic(method.getModifiers())
+                        && method.getDeclaringClass() != Object.class && (name.startsWith("get") || name.startsWith("is"))) {
+                    getters.add(name);
+                }
+            }
+            TreeSet<String> strings = new TreeSet<>();
+            for (Field field : Class.forName(ADAPTER_CLASS).getFields()) {
+                // Constants only: a static String the adapter sets while running could hold the car's data.
+                int modifiers = field.getModifiers();
+                if (!Modifier.isStatic(modifiers) || !Modifier.isFinal(modifiers) || field.getType() != String.class) continue;
+                Object value = field.get(null);
+                if (value instanceof String && ((String) value).length() <= MAX_STRING_LENGTH) strings.add(field.getName() + "=" + value);
+            }
+            JSONArray getterList = new JSONArray(), stringList = new JSONArray();
+            for (String name : getters) { if (getterList.length() >= MAX_NAMES) break; getterList.put(name); }
+            for (String entry : strings) { if (stringList.length() >= MAX_STRINGS) break; stringList.put(entry); }
+            offer = new JSONObject()
+                    .put("general_class", generalType.getName())
+                    .put("getter_count", getters.size())
+                    .put("getters", getterList)
+                    .put("adapter_strings", stringList);
+            ReportLog.i(TAG, "TS car adapter offers " + getters.size() + " getters on " + generalType.getName()
+                    + "; adapter strings " + stringList);
+        } catch (Throwable error) {
+            ReportLog.w(TAG, "TS car adapter offer not listed: " + BydEnergyReader.describe(error));
+        }
+    }
+
     private boolean resolveGeneral() throws Exception {
         Object manager = adapter.getClass().getMethod("getCarAdapterManager", String.class).invoke(adapter, GENERAL_MANAGER);
         if (manager == null) return false;
@@ -135,6 +192,7 @@ final class TsEnergyReader implements BydBatterySource {
         packEnergyGetter = optionalMethod(type, "getBatteryPackEnergy");
         general = manager;
         ReportLog.i(TAG, "TS car adapter: general manager " + type.getName());
+        if (offer == null) describeOffer(type);
         return true;
     }
 
@@ -149,11 +207,26 @@ final class TsEnergyReader implements BydBatterySource {
                     .put("elec_unit", unitJson(unit(elecUnitGetter)))
                     // Not the odometer itself, which the consent text does not name.
                     .put("total_mileage_valid", odometerKm > 0 && odometerKm < 2_000_000)
+                    .put("odometer_step_km", json(odometerStepKm))
+                    .put("odometer_steps", odometerSteps)
                     .put("mileage_unit", unitJson(mileageUnit))
                     .put("total_consumption_phm", json(consumption))
                     .put("consumption_unit", unitJson(consumptionUnit));
         } catch (JSONException ignored) {
             // Only finite numbers are put.
+        }
+    }
+
+    // A step of more than 5 km between two polls (10 s) is a jump, not the odometer's resolution.
+    private void noteOdometerStep(double odometerKm) {
+        if (!(odometerKm > 0 && odometerKm < 2_000_000)) return;
+        double last = lastOdometerKm;
+        lastOdometerKm = odometerKm;
+        if (Double.isNaN(last)) return;
+        double step = odometerKm - last;
+        if (step > 1e-6 && step <= 5) {
+            odometerSteps++;
+            if (Double.isNaN(odometerStepKm) || step < odometerStepKm) odometerStepKm = step;
         }
     }
 

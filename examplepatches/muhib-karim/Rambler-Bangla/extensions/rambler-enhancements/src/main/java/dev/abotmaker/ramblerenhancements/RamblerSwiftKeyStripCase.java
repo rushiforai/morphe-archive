@@ -22,12 +22,18 @@ public final class RamblerSwiftKeyStripCase {
     private static final int MAX_WORD_LEN = 48;
     private static volatile int shiftCaseMode = CASE_NONE;
 
+    /** Cycle order used when offering every casing of the touched word at once. */
+    private static final int[] CASE_CYCLE = {CASE_NONE, CASE_TITLE, CASE_UPPER};
+
     private RamblerSwiftKeyStripCase() {}
 
     public static void setShiftCaseMode(Object service, int mode) {
         shiftCaseMode = mode == CASE_TITLE || mode == CASE_UPPER ? mode : CASE_NONE;
         if (service instanceof android.inputmethodservice.InputMethodService ims
                 && shiftCaseMode != CASE_NONE) {
+            // Only refresh while a casing is active. Forcing a recompute on the step back to
+            // lowercase asked Gboard for predictions mid-word, where it has none, and left the
+            // whole strip blank.
             RamblerAtMentionStripRuntime.refreshForStripCaseChange(ims);
         }
     }
@@ -50,11 +56,21 @@ public final class RamblerSwiftKeyStripCase {
         if (mode == CASE_NONE || limit <= 0) return null;
         Word word = touchingWord(before, after);
         if (word == null || !isRecasable(word.text)) return null;
-        Set<String> out = new LinkedHashSet<String>();
-        String current = applyCase(word.text, mode);
-        if (!current.equals(word.text)) out.add(current);
-        List<String> result = new ArrayList<String>(Math.min(out.size(), limit));
-        for (String candidate : out) {
+        // Gboard's own predictions cannot be re-cased: the list it renders is not reachable from
+        // anything the runtime can hold (the controller and every helper it owns expose no List).
+        // So instead of offering one cycling word — which left the strip with a single entry once
+        // Shift was pressed — offer every casing of the touched word at once, the active step
+        // first, so the strip stays populated and a tap applies the casing the user picked.
+        // Active step first, then every other casing including plain lowercase: the user needs a
+        // way back down, and offering all three keeps the strip populated instead of collapsing
+        // to whichever single variant Shift happens to point at.
+        Set<String> ordered = new LinkedHashSet<String>();
+        ordered.add(applyCase(word.text, mode));
+        for (int step : CASE_CYCLE) {
+            ordered.add(applyCase(word.text, step));
+        }
+        List<String> result = new ArrayList<String>(Math.min(ordered.size(), limit));
+        for (String candidate : ordered) {
             if (result.size() >= limit) break;
             result.add(candidate);
         }

@@ -1,30 +1,47 @@
 package dev.jason.gboardpatches.patches.gboard.features.splitkeyboard
 
+import dev.jason.gboardpatches.patches.gboard.shared.GboardFieldTarget
 import dev.jason.gboardpatches.patches.gboard.shared.GboardMethodTarget
-import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardVersionBindings
 
 /**
- * 18.6.3 split-keyboard targets.
+ * 18.8.1 split-keyboard targets.
  *
- * The previous constants were mined from an older build and named classes that now hold unrelated
- * code (Ltfm is a LinkMovementMethod, Lpqw/Lmwg are gone). Every target is taken from the
- * generated 18.6.3 bindings again, so the obfuscated names come from one place.
+ * Every 18.6.3 name is gone, so each member was matched by body shape against the 18.6.3 build as
+ * the control. Three families moved:
+ *
+ * - access point slot   `Lsze;`  -> `Laadv;`  same four fields (descriptor array, int[], name,
+ *                                             state) and the same monitor-guarded setters:
+ *                                             `e(I)V` -> `b(I)V`, `d(Z)V` -> `a(Z)V`
+ * - order provider      `Lmpb;`  -> `Laaia;`  same field list in the same order (catalog, order,
+ *                                             cache, order object, set, two managers, context,
+ *                                             two DI types) and `c()Lwhe;` -> `c()Lauaz;`
+ * - split controller    `Lpks;`  -> `Lafri;`  same 0x19 singleton marker, same field order with
+ *                                             one extra field in between, and identical bodies:
+ *                                             `av()Z` -> `aJ()Z`, `H()I` -> `ad()I`,
+ *                                             `F(...Z)V` -> `T(...Z)V`, `P()V` -> `A()V`,
+ *                                             `R()V` -> `ai()V`, `X()V` -> `aa()V`,
+ *                                             `ah(IZZ)Z` -> `aG(IZZ)Z`
+ * - layout helpers      `Lpmm;`  -> `Lafvk;`  same method letters and sizes; `w()Z` is still the
+ *                                             device gate and `q(Context,IZ)Z` the width gate
+ *
+ * The two remaining 18.6.3 controller members are not targeted because nothing resolves them:
+ * `modeRestore` `P()V` is now `A()V` and `modeTransition` `ah(IZZ)Z` is now `aG(IZZ)Z`; the current
+ * mode getter `H()I` is now `ad()I`.
  */
 internal object GboardSplitKeyboardTargets {
-    const val ORDER_RETURN_TYPE = "Lwhe;"
+    const val ORDER_RETURN_TYPE = "Lauaz;"
 
-    val splitEligibility get() = GboardVersionBindings.splitEligibility
-    val splitDeviceEligibility get() = GboardVersionBindings.splitDeviceEligibility
-    val splitWidthEligibility get() = GboardVersionBindings.splitWidthEligibility
+    val splitEligibility = GboardMethodTarget("Lafri;", "aJ", emptyList(), "Z")
+    val splitDeviceEligibility = GboardMethodTarget("Lafvk;", "w", emptyList(), "Z")
+    val splitWidthEligibility =
+        GboardMethodTarget("Lafvk;", "q", listOf("Landroid/content/Context;", "I", "Z"), "Z")
 
-    val accessPointName get() = GboardVersionBindings.splitAccessPointName
-    val accessPointState get() = GboardVersionBindings.splitState
-    val accessPointOrder get() = GboardVersionBindings.splitOrder
-    val modeAttach get() = GboardVersionBindings.splitModeAttach
-    val modeEnvironmentReload get() = GboardVersionBindings.splitModeReload
-    val splitAction get() = GboardVersionBindings.splitModeManual
+    val accessPointName = GboardFieldTarget("Laadv;", "c", "Ljava/lang/String;")
+    val accessPointState = GboardMethodTarget("Laadv;", "b", listOf("I"), "V")
+    val accessPointOrder = GboardMethodTarget("Laaia;", "c", emptyList(), ORDER_RETURN_TYPE)
 
-    val modeCurrent get() = GboardVersionBindings.splitModeCurrent
-    val modeRestore get() = GboardVersionBindings.splitModeRestore
-    val modeTransition get() = GboardVersionBindings.splitModeTransition
+    val modeAttach =
+        GboardMethodTarget("Lafri;", "T", listOf("Lafoo;", "Laeuj;", "Lafdi;", "Z"), "V")
+    val modeEnvironmentReload = GboardMethodTarget("Lafri;", "ai", emptyList(), "V")
+    val splitAction = GboardMethodTarget("Lafri;", "aa", emptyList(), "V")
 }

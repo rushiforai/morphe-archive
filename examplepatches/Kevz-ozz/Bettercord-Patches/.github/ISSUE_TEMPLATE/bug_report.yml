@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a broken patch, crash, or unexpected behavior in Bettercord.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Bettercord bundle version, Discord target version, Morphe Manager version, and Android version.
+      placeholder: "Bettercord 0.0.3 · Discord 352.17 · Morphe Manager 2.9.0 · Android 15"
+    validations:
+      required: true
+  - type: input
+    id: patch
+    attributes:
+      label: Affected patch or feature
+      placeholder: "e.g. Custom Rich Presence, Keep deleted messages"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Steps to reproduce and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Bettercord debug log / crash report (optional)
+      description: Export from Discord Settings -> Bettercord -> Patch Health, Backup & About. Never paste tokens.
+      render: text

@@ -25,3 +25,8 @@ Third-party code
 
 Portions of the Zalo Drive/microG patches are derived from
 zeldrisho/morphe-patches, licensed under GPL-3.0.
+
+Portions of the Zalo Liquid glass navigation bar extension
+(extensions/extension/src/main/java/app/template/extension/zalo/navigation/liquidglass/)
+are derived from QWEA0/Liquid-Glass-Android, Copyright (c) 2025-2026 pandadog,
+licensed under the MIT License. The full license text is kept in each derived file.

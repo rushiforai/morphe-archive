@@ -5,6 +5,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-11-29.
  * Written by lavinhoque33, 2026-11-24.
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -45,6 +46,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val POPUP_WINDOW = "Landroid/widget/PopupWindow;"
 private const val SHOW_POPUP = "$POPUP_WINDOW->showAtLocation(Landroid/view/View;III)V"
+private const val FRAME_LAYOUT = "Landroid/widget/FrameLayout;"
 
 private object AddToPlaylistViewFingerprint : Fingerprint(
     returnType = "Landroid/view/View;",
@@ -68,23 +70,41 @@ private object PlayerGearControllerFingerprint : Fingerprint(
     ),
 )
 
-private fun BytecodePatchContext.hookLandscapePlayerGear() {
+private object SheetContentViewFingerprint : Fingerprint(
+    returnType = "Landroid/view/View;",
+    parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;"),
+    filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_DIRECT, definingClass = FRAME_LAYOUT, name = "<init>"),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            definingClass = FRAME_LAYOUT,
+            name = "setOnApplyWindowInsetsListener",
+        ),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            definingClass = FRAME_LAYOUT,
+            name = "addView",
+            parameters = listOf("Landroid/view/View;"),
+        ),
+        opcode(Opcode.RETURN_OBJECT),
+    ),
+)
+
+/**
+ * The player's Gear, Quality, Playback speed and Captions action sheets extend one fragment base, which builds
+ * the rounded panel inside a FrameLayout host and returns that host. The Gear fragment leads to it, and the
+ * hook then marks every landscape sheet built there; each one still has to pass the extension's panel checks.
+ */
+private fun BytecodePatchContext.hookLandscapePlayerSheets() {
     val controller = PlayerGearControllerFingerprint.matchAllOrNull()?.singleOrNull()
     val gearFragment = controller?.instructionMatches?.lastOrNull()
         ?.instruction?.getReference<MethodReference>()?.definingClass
-    val content = gearFragment?.let { fragment ->
-        Fingerprint(
-            definingClass = fragment,
-            returnType = "Landroid/view/View;",
-            parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;"),
-            filters = listOf(
-                methodCall(opcode = Opcode.INVOKE_SUPER, returnType = "Landroid/view/View;"),
-                opcode(Opcode.RETURN_OBJECT),
-            ),
-        ).matchAllOrNull()?.singleOrNull()
+    val ancestors = generateSequence(gearFragment?.let(::classDefByOrNull)) { classDef ->
+        classDef.superclass?.let(::classDefByOrNull)
     }
+    val content = ancestors.firstNotNullOfOrNull { SheetContentViewFingerprint.matchOrNull(it) }
     if (content == null) {
-        printWarn("Glass menus: landscape player Gear panel hook is unavailable; keeping its existing presentation.")
+        printWarn("Glass menus: landscape player sheet hook is unavailable; keeping their existing presentation.")
         return
     }
 
@@ -93,7 +113,7 @@ private fun BytecodePatchContext.hookLandscapePlayerGear() {
     content.method.addInstructionsAtControlFlowLabel(
         returnIndex,
         "invoke-static/range {v$register .. v$register}, " +
-            "$GLASS_MENUS_EXTENSION->markLandscapePlayerGearView(Landroid/view/View;)V",
+            "$GLASS_MENUS_EXTENSION->markLandscapePlayerSheetView(Landroid/view/View;)V",
     )
 }
 
@@ -141,7 +161,7 @@ val glassMenusPatch = bytecodePatch(GLASS_MENUS_NAME, GLASS_MENUS_DESCRIPTION) {
             )
         }
 
-        hookLandscapePlayerGear()
+        hookLandscapePlayerSheets()
 
         addPreference(arrayOf("PREFERENCE_SCREEN: GENERAL", "SETTINGS: GLASS_MENUS"))
     }

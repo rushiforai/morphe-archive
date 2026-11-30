@@ -4,7 +4,7 @@
  * https://github.com/hoo-dles/morphe-patches
  *
  * Ported from the 8.8.8 Nova Launcher patch in rushiranpise/morphe-patches and the 8.8.6
- * patch in hoo-dles/morphe-patches (both GPLv3), re-resolved for 9.0.1.
+ * patch in hoo-dles/morphe-patches (both GPLv3), re-resolved for 9.0.2.
  */
 
 package dev.hyzor.patches.nova.premium
@@ -19,18 +19,18 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
 /**
- * `rw.e1.b()Z` — the static "am I Prime?" gate in 9.0.1.
+ * `rw.e1.b()Z` — the static "am I Prime?" gate in 9.0.2.
  *
  * Its whole body is an OR of three sources:
  *
  *   `p00.i2.h`                  the runtime Prime boolean (read directly by many classes)
  *   `rw.e1.b`                   set when the separate Nova Prime unlocker APK is installed
- *   `lx.y0.a(Context)`          the time-limited "prime grant" from `nova_prime_grant`
+ *   `lx.z0.a(Context)`          the time-limited "prime grant" from `nova_prime_grant`
  *
  * Both filter anchors are unique to this method across all six DEX shards: the boolean read
  * of the Prime field plus the call to the grant check. The fingerprint deliberately does not
  * pin its own class or method name (`rw/e1.b`): the two instruction anchors find it. They
- * still name the obfuscated `p00/i2` field and `lx/y0` grant check, so re-resolve those two
+ * still name the obfuscated `p00/i2` field and `lx/z0` grant check, so re-resolve those two
  * anchors if a future obfuscation pass moves them; the rest of the shape is structural.
  */
 object IsPrimeFingerprint : Fingerprint(
@@ -44,9 +44,9 @@ object IsPrimeFingerprint : Fingerprint(
             definingClass = "Lp00/i2;",
             name = "h",
         ),
-        // invoke-static {v2}, Llx/y0;->a(Landroid/content/Context;)Z
+        // invoke-static {v2}, Llx/z0;->a(Landroid/content/Context;)Z
         methodCall(
-            definingClass = "Llx/y0;",
+            definingClass = "Llx/z0;",
             name = "a",
         ),
     ),
@@ -84,7 +84,7 @@ object PrimeStateInitFingerprint : Fingerprint(
 )
 
 /**
- * `lx.v0.v(Context)Z` — "is an active subscription on record?" in 9.0.1.
+ * `lx.w0.v(Context)Z` — "is an active subscription on record?" in 9.0.2.
  *
  * It reads `subscription_active` from the `nova_billing` preferences and returns false when
  * `last_verified` is older than 48 hours (`x(prefs)`). That is the same check upstream

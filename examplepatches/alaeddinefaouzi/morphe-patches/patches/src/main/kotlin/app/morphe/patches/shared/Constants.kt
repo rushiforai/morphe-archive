@@ -22,4 +22,22 @@ object Constants {
             )
         )
     )
+
+    const val ON_RAFT_PACKAGE_NAME = "com.on.raft"
+    const val ON_RAFT_TARGET_VERSION = "1.0.2"
+
+    val COMPATIBILITY_ON_RAFT = Compatibility(
+        name = "On Raft",
+        packageName = ON_RAFT_PACKAGE_NAME,
+        description = "On Raft game patch",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x00A8FF,
+        targets = listOf(
+            AppTarget(
+                version = ON_RAFT_TARGET_VERSION,
+                isExperimental = false,
+                description = "On Raft v1.0.2",
+            )
+        )
+    )
 }

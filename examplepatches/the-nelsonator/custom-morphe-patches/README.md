@@ -15,7 +15,23 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.0](https://github.com/the-nelsonator/custom-morphe-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
+> **[v1.2.0](https://github.com/the-nelsonator/custom-morphe-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
+<details open>
+<summary>📦 X&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 12.46.1-prod.01 | 12.43.0-prod.01 |
+| :---: | :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable immersive video auto-zoom](#disable-immersive-video-auto-zoom) | Shows portrait videos in the full-screen viewer fitted to the screen instead of automatically zooming in and cropping the edges. Pinch to zoom is unaffected. |  |
+| [Extended download filename tokens](#extended-download-filename-tokens) | Requires piko's download patches. Adds {mediaName} (media file name) and {uploadDate} (yyyy.MM.dd UTC) tokens to the download filename template, keeps literal text such as brackets and spaces, and skips the _N suffix when {mediaName} is used. |  |
+
+</details>
+
 <details open>
 <summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>

@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockDatadogPatch = bytecodePatch(
-    name = "Block Datadog",
+    name = "Block Datadog APM",
+    description = "Neutralizes performance monitoring calls so traces never upload.",
     default = false,
 ) {
     category("Telemetry")

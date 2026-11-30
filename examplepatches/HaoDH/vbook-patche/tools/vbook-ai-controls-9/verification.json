@@ -1,0 +1,21 @@
+{
+  "version": "1.3.1-ai.9",
+  "versionCode": 33,
+  "abi": "arm64-v8a",
+  "sha256": "94313b6ae88a708c8dd8749a458e09b096d9b8e5adb775de3ce8d9a18784a097",
+  "bytes": 30160493,
+  "changedEntries": [
+    "classes.dex",
+    "classes3.dex"
+  ],
+  "verifiedClasses": 17086,
+  "testEngineExcluded": true,
+  "signature": "v2/v3 and zipalign verified separately; existing HaoDH certificate",
+  "runtime": "On connected SM-S948B: AI8 reproduced stuck book cover; AI9 installed in place with same certificate, chapter 6 visible and correct original heading. Offline host checks and 89 extension mock tests pass; no deliberate AI generation test.",
+  "knownLimitations": [
+    "Existing corrupted TOC translated titles are not mass-rewritten",
+    "A raw preview remains visible if a provider operation fails or is still pending",
+    "Full paraphrase position mapping is approximate",
+    "Daily API limits remain local best-effort"
+  ]
+}

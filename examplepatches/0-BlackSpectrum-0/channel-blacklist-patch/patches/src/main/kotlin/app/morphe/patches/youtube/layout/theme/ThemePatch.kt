@@ -34,9 +34,11 @@ import app.morphe.patches.shared.layout.theme.THEME_DEFAULT_COLOR_NAMES_DARK
 import app.morphe.patches.shared.layout.theme.THEME_DEFAULT_COLOR_NAMES_LIGHT
 import app.morphe.patches.shared.layout.theme.baseThemePatch
 import app.morphe.patches.shared.layout.theme.baseThemeResourcePatch
+import app.morphe.patches.shared.layout.theme.lithoDrawableColorHook
 import app.morphe.patches.shared.layout.theme.patchedThemeColorDark
 import app.morphe.patches.shared.layout.theme.patchedThemeColorLight
 import app.morphe.patches.shared.layout.theme.usePatchedThemeColor
+import app.morphe.patches.shared.misc.litho.filter.addLithoFilter
 import app.morphe.patches.shared.misc.settings.preference.BasePreference
 import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.misc.settings.preference.ListPreference
@@ -45,6 +47,10 @@ import app.morphe.patches.shared.misc.settings.preference.TextPreference
 import app.morphe.patches.shared.misc.settings.preference.noTitleUnsortedPreferenceCategory
 import app.morphe.patches.youtube.layout.seekbar.seekbarColorPatch
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
+import app.morphe.patches.youtube.misc.litho.filter.lithoFilterPatch
+import app.morphe.patches.youtube.misc.navigation.addBottomBarContainerHook
+import app.morphe.patches.youtube.misc.navigation.navigationBarHookPatch
+import app.morphe.patches.youtube.misc.playertype.playerTypeHookPatch
 import app.morphe.patches.youtube.misc.playservice.is_20_31_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_06_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_08_or_greater
@@ -58,9 +64,13 @@ import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.shared.LayoutConstructorFingerprint
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.insertLiteralOverride
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/youtube/patches/theme/ThemePatch;"
+
+private const val DESCRIPTION_FADE_FILTER =
+    $$"Lapp/morphe/extension/youtube/patches/theme/ThemePatch$DescriptionFadeFilter;"
 
 /** The background of the light theme, and also the white the app draws over a video. */
 private const val STATIC_WHITE_COLOR_NAME = "yt_white1"
@@ -239,11 +249,6 @@ private const val LIGHT_STATUS_BAR_ITEM_NAME = "android:windowLightStatusBar"
 private val VALUES_DIRECTORY_REGEX = Regex("""values(-v\d+)?""")
 
 /**
- * Parent of the launcher theme declared in a styles file, or null if the file does not declare it.
- */
-private fun ResourceXml.findLauncherThemeParent(): String? = resourceOrNull(LAUNCHER_THEME_NAME)?.attribute("parent")
-
-/**
  * Sets a light status bar in the launcher theme, and declares the theme if missing.
  */
 private fun ResourceXml.setLauncherThemeLightStatusBar() {
@@ -356,7 +361,10 @@ val themePatch = baseThemePatch(
                     val directory = stylesPath.removePrefix("res/").substringBefore('/')
                     if (!directory.matches(VALUES_DIRECTORY_REGEX)) return@forEach
 
-                    val parent = resourceXml(stylesPath).use { it.findLauncherThemeParent() } ?: return@forEach
+                    // Parent of the launcher theme declared in the styles file, if the file declares it.
+                    val parent = resourceXml(stylesPath).use {
+                        it.resourceOrNull(LAUNCHER_THEME_NAME)?.attribute("parent")
+                    } ?: return@forEach
 
                     val nightStylesPath = "res/${directory.replace("values", "values-night")}/styles.xml"
                     resourceXml(nightStylesPath, copy = false).use { nightStyles ->
@@ -387,6 +395,11 @@ val themePatch = baseThemePatch(
             settingsPatch,
             seekbarColorPatch,
             versionCheckPatch,
+            // The fade of the collapsed description is removed.
+            lithoFilterPatch,
+            // The system bars of the Shorts player get the dark theme color.
+            navigationBarHookPatch,
+            playerTypeHookPatch,
             baseThemeResourcePatch(
                 includeLightColor = true,
                 colorNamesDark = youTubeColorNamesDark,
@@ -403,6 +416,38 @@ val themePatch = baseThemePatch(
     },
 
     executeBlock = {
+        // The feed video cards have the same color as backgrounds that are themed.
+        lithoDrawableColorHook("$EXTENSION_CLASS->getFeedCardColor(Landroid/graphics/drawable/Drawable;I)I")
+
+        // The fade at the end of the collapsed description is removed with a theme color.
+        addLithoFilter(DESCRIPTION_FADE_FILTER)
+
+        // The view below the ambient mode image is always black, and 21.47+ shows it behind the whole watch page.
+        // The extension also screens the ambient mode image and its scrim, which fade to black, with the same color.
+        CinematicBackgroundPropertyFingerprint.let {
+            it.method.apply {
+                val index = it.instructionMatches[1].index
+                val instruction = getInstruction<FiveRegisterInstruction>(index)
+                val containerRegister = instruction.registerC
+                val colorRegister = instruction.registerD
+
+                addInstructions(
+                    index,
+                    """
+                        invoke-static { v$containerRegister, v$colorRegister }, $EXTENSION_CLASS->getCinematicBackgroundColor(Landroid/widget/FrameLayout;I)I
+                        move-result v$colorRegister
+                    """
+                )
+            }
+        }
+
+        // The Shorts player is always dark, so its system bars get the dark theme color with any app theme.
+        // Before the other hooks of the navigation bar, so the glass navigation bar gets the color as well.
+        addBottomBarContainerHook(
+            descriptor = "$EXTENSION_CLASS->setShortsSystemBarsColor(Landroid/view/View;)V",
+            highPriority = true
+        )
+
         // A patched theme color cannot be changed, so there is nothing to select.
         val colorPreferences = if (usePatchedThemeColor) {
             emptyArray<BasePreference>()

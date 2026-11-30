@@ -127,6 +127,21 @@ def anchor(name):
     return "".join(kept).replace(" ", "-")
 
 
+def app_slug(name: str) -> str:
+    """Convert an app name to a URL-safe slug for anchor disambiguation.
+
+    Same rules as ``anchor()`` but applied to the app name so that when the same
+    patch name appears in multiple app sections, each link gets a unique anchor:
+    ``hide-playback-controls-at-stream-open-cricfy-tv``,
+    ``hide-playback-controls-at-stream-open-crexify-tv``, etc.
+    """
+    kept = [
+        c for c in name.strip().lower()
+        if c in " -_" or unicodedata.category(c) in ANCHOR_CATEGORIES
+    ]
+    return "".join(kept).replace(" ", "-")
+
+
 # A pipe that is already escaped by an odd run of backslashes must not be escaped twice.
 PIPE_RUN = re.compile(r"(?<!\\)(\\*)\|")
 
@@ -182,14 +197,21 @@ def table_row(cells):
     return row
 
 
-def patches_table(patches):
-    """Render a sorted markdown table of patches with name, description, and options."""
+def patches_table(patches, app_slug: str = "", patch_name_counts: dict | None = None):
+    """Render a sorted markdown table of patches with name, description, and options.
+
+    When the same patch name appears in multiple apps, the anchor is suffixed with
+    the app slug so each link points at a unique target:
+    ``#hide-playback-controls-at-stream-open-cricfy-tv``.
+    """
     rows = [
         "| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |",
         "|----------|----------------|-----------|",
     ]
     for p in sorted(patches, key=lambda x: x["name"]):
         a = anchor(p["name"])
+        if patch_name_counts and patch_name_counts.get(p["name"], 1) > 1 and app_slug:
+            a = f"{a}-{app_slug}"
         options = p.get("options") or []
         if options:
             # Show only option titles as a bullet list
@@ -286,18 +308,30 @@ def build_content(expanded=False):
         f"**[⬇️ Download {asset}]({url})**"
     ]
 
+    # Count how many apps each patch name appears in, so duplicate names get
+    # app-specific anchor suffixes.
+    from collections import Counter
+
+    patch_name_counts: Counter[str] = Counter()
+    for entry in by_pkg.values():
+        for patch_name in entry["patches"]:
+            patch_name_counts[patch_name] += 1
+    for patch_name in universal:
+        patch_name_counts[patch_name] += 1
+
     # One spoiler per app, in the order they appear in the JSON
     for entry in by_pkg.values():
         patches = list(entry["patches"].values())
-        label   = f"{entry['emoji']} {entry['name']}"
-        lines.append(spoiler(label, len(patches), entry["targets"], patches_table(patches), expanded))
+        label = f"{entry['emoji']} {entry['name']}"
+        a_slug = app_slug(entry["name"])
+        lines.append(spoiler(label, len(patches), entry["targets"], patches_table(patches, a_slug, patch_name_counts), expanded))
         lines.append("")
 
     # Universal patches (no specific app)
     if universal:
         uni_patches = list(universal.values())
         noun = "patch" if len(uni_patches) == 1 else "patches"
-        tag  = "<details open>" if expanded else "<details>"
+        tag = "<details open>" if expanded else "<details>"
         lines.append(f"""{tag}
 <summary>🌐 Universal&nbsp;&nbsp;•&nbsp;&nbsp;{len(uni_patches)} {noun}</summary>
 <br>

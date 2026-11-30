@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.TreeMap;
 
+import app.template.extension.zalo.settings.NezumiBuildInfo;
 import app.template.extension.zalo.settings.NezumiPrefs;
 
 /**
@@ -48,9 +49,9 @@ public final class NezumiLog {
     /** Lines logged before {@link #install} (hooks in early class initialisers), replayed once the store exists. */
     private static final RingBuffer EARLY = new RingBuffer(64, RingBuffer.MAX_LINE_CHARS);
 
-    /** Replaced by the Bug log patch with the patch-bundle version the APK was built from. */
+    /** The patch-bundle version the APK was built from ({@code unknown} when it was not baked). */
     static String bundleVersion() {
-        return "unknown";
+        return NezumiBuildInfo.version();
     }
 
     /**

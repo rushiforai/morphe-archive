@@ -2,7 +2,8 @@ package dev.hyzor.patches.duolingo.misc.rampup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.duolingo.shared.Constants.DUOLINGO
 import dev.hyzor.patches.duolingo.shared.integrity.disableLoginIntegrityPatch
 import dev.hyzor.patches.util.constructor
@@ -16,7 +17,7 @@ private const val SECONDS_PER_HOUR = 3600
  * reaching zero.
  */
 @Suppress("unused")
-val unlimitedRampupTimePatch = bytecodePatch(
+val unlimitedRampupTimePatch = patch(
     name = "Unlimited RampUp time",
     description = "The timer for RampUp challenges will never decrease.",
     default = false,

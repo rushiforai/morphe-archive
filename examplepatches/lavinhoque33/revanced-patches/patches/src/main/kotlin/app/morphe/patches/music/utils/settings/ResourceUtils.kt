@@ -11,6 +11,7 @@
  * - VazerOG (https://github.com/VazerOG)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-29
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -67,6 +68,7 @@ internal val GENERAL_PREFERENCE_ORDER = listOf(
     "morphe_custom_branding_name",
     "morphe_settings_name",
     "morphe_custom_branding_icon",
+    "morphe_custom_branding_splash_icon",
     "morphe_custom_branding_splash_animation_size",
     "morphe_custom_branding_use_as_system_splash",
     "morphe_custom_branding_apply_to_rvx_settings",

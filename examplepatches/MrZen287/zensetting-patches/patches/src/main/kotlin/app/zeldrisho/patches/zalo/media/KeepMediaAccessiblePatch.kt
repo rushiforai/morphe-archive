@@ -21,9 +21,8 @@ import app.zeldrisho.patches.shared.Constants.COMPATIBILITY_ZALO
  */
 @Suppress("unused")
 val keepZaloMediaAccessiblePatch = bytecodePatch(
-    name = "Keep expired media accessible",
-    description = "Keeps locally stored large chat media accessible after expiry. " +
-        "Missing files and server restrictions are unaffected.",
+    name = "Giữ quyền mở media hết hạn",
+    description = "Giữ khả năng mở ảnh và video còn lưu trên máy.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ZALO)

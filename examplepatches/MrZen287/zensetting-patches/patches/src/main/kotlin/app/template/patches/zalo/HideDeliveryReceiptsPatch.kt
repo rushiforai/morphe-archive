@@ -27,8 +27,8 @@ private object DeliveryAckFingerprint : Fingerprint(
 
 @Suppress("unused")
 val hideDeliveryReceiptsPatch = bytecodePatch(
-    name = "Hide delivery receipts",
-    description = "Suppress outgoing message delivery ACKs when enabled in Nezumi Settings.",
+    name = "Ẩn trạng thái đã nhận",
+    description = "Thêm tùy chọn ẩn xác nhận đã nhận tin.",
     default = true,
 ) {
     compatibleWith(Compatibility(

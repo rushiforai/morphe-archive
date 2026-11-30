@@ -24,7 +24,6 @@ import org.w3c.dom.Element
 private const val CRASHLYTICS = "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;"
 
 /*
- * Zalo 26.08.01 (versionCode 260801903, arm64-v8a).
  *
  * Zalo's first-party analytics names mentioned in older builds are not present
  * here. The stable database implementation is the recording boundary: its
@@ -202,8 +201,8 @@ private val disableCrashlyticsManifestPatch = resourcePatch {
 
 @Suppress("unused")
 val disableZaloTelemetryPatch = bytecodePatch(
-    name = "Disable telemetry and crash reporting",
-    description = "Stops selected Zalo analytics and crash reporting. Messaging is unaffected.",
+    name = "Tắt thu thập dữ liệu chẩn đoán",
+    description = "Tắt gửi dữ liệu đo lường và báo cáo lỗi tự động.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ZALO)

@@ -1,0 +1,1 @@
+import java.util.*;public class iri extends haodh.NativeActionTest.Reader {public Map<String,Object> L0=new LinkedHashMap<>();public int refreshed;public void U1(){refreshed++;}}

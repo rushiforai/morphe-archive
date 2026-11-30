@@ -29,8 +29,10 @@ import androidx.annotation.RequiresApi;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
+import app.morphe.extension.tiktok.download.PlayerLayers;
 import app.morphe.extension.tiktok.feedfilter.LiveFilter;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
@@ -44,6 +46,7 @@ import com.ss.android.ugc.aweme.feed.model.Aweme;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
@@ -142,6 +145,10 @@ public final class PictureInPicture {
 
     /** TikTok's own LIVE window while it's up and kept to the room's video (#413), or null. */
     private static WeakReference<Activity> liveWindow = new WeakReference<>(null);
+    /** A LIVE that just left TikTok's LIVE window, until its room page is in front again (#554). */
+    private static WeakReference<Activity> leftLiveWindow = new WeakReference<>(null);
+    /** Whether this window's room page has been kept on its phone layout yet, for the log. */
+    private static boolean phoneLayoutKept;
     /** Hushfeed's own lines over a LIVE that stay in TikTok's LIVE window beside the video (#554). */
     private static final Map<View, Boolean> OWN_LIVE_VIEWS = new WeakHashMap<>();
     /**
@@ -157,6 +164,20 @@ public final class PictureInPicture {
     private static final Map<View, float[]> FITTED = new WeakHashMap<>();
     /** A video this much wider or taller than the window, as drawn, wasn't sized for it. */
     static final float OVERSIZE = 1.25f;
+    /** A LIVE drawn within this many pixels of its view's size was drawn for it. */
+    static final int SURFACE_SLACK = 2;
+    /** LIVE surfaces {@link #holdLiveSurfaces} holds at the size their player draws, with that size. */
+    private static final Map<SurfaceView, int[]> HELD = new WeakHashMap<>();
+    /** Each LIVE surface's size as TikTok's LIVE window opened, while it still followed its view's. */
+    private static final Map<SurfaceView, int[]> BEFORE = new WeakHashMap<>();
+    /** TikTok's LIVE window's root, whose layouts are watched while it's up. */
+    private static WeakReference<View> surfacesIn = new WeakReference<>(null);
+    private static boolean surfaceCheckDue;
+    /** A check waits this long after a layout: the LIVE player takes a new size on its own thread. */
+    static final long SURFACE_CHECK_MS = 150;
+    /** And this long after a hold, in case TikTok sized its player for the window after all. */
+    static final long SURFACE_RECHECK_MS = 600;
+    static final String HOOK_FAMILY = "Picture-in-picture";
 
     private PictureInPicture() {
     }
@@ -187,6 +208,8 @@ public final class PictureInPicture {
      * back off when this one is turned off, only if it was Hushfeed that turned it on. Never throws.
      */
     public static Boolean liveWindowSwitch() {
+        // A room page in front again is past any window it was in.
+        leftLiveWindow = new WeakReference<>(null);
         if (Build.VERSION.SDK_INT < 26) return null;
         try {
             Context context = Utils.getContext();
@@ -212,20 +235,59 @@ public final class PictureInPicture {
      * TikTok's answer to "is this a tablet or foldable?" inside its LIVE window's device check, as
      * the check should see it (#413). TikTok refuses the LIVE window on large screens, and its
      * answer counts the largest window it has ever been shown in, so a phone once run in a big
-     * window or split screen stays refused. Non-zero means large. Never throws.
+     * window or split screen stays refused. Non-zero means large. The answer goes back as a
+     * boolean, the kind TikTok's own answer is, so the register stays one wherever the check
+     * hands it on: ART rejects the whole class when an int reaches a boolean parameter. Never
+     * throws.
      */
-    public static int liveWindowLargeScreen(int large) {
+    public static boolean liveWindowLargeScreen(int large) {
         try {
-            return liveWindowLargeScreen(large != 0, enabled()) ? 1 : 0;
+            return liveWindowLargeScreen(large != 0, enabled());
         } catch (RuntimeException failure) {
             Logger.printException(() -> "Couldn't decide the LIVE window's screen check", failure);
-            return large;
+            return large != 0;
         }
     }
 
     /** Large only while this switch is off; with it on the window opens on any screen Android allows. */
     static boolean liveWindowLargeScreen(boolean large, boolean on) {
         return large && !on;
+    }
+
+    /**
+     * TikTok's answer to "is this a tablet or foldable?" inside the LIVE room page's own
+     * onConfigurationChanged, as the page should see it (#554, #413). On a screen TikTok calls
+     * large, the page takes its tablet path, which drops the room's controls when the window
+     * changes size and, while picture-in-picture is on, returns before it builds them again. So
+     * TikTok's LIVE window, which {@link #liveWindowLargeScreen} lets open on those screens, came
+     * back from Expand with the video alone. While a LIVE is in that window, or has left it and
+     * its room page isn't in front yet, the page hears no. Non-zero means large. The answer is a
+     * boolean because the page also hands TikTok's own answer to StringBuilder.append(boolean)
+     * for its log, and ART rejects the class when an int reaches a boolean parameter. Never throws.
+     */
+    public static boolean liveRoomLargeScreen(int large) {
+        try {
+            boolean answer = roomLargeScreen(large != 0, enabled(), liveWindowTime());
+            if (large != 0 && !answer && !phoneLayoutKept) {
+                phoneLayoutKept = true;
+                Logger.printDebug(() -> "Picture-in-picture keeps the LIVE room's phone layout while it's in"
+                        + " TikTok's window, so its controls stay for Expand");
+                HookStatus.bound(HOOK_FAMILY, "LIVE room kept on its phone layout");
+            }
+            return answer;
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Couldn't decide the LIVE room's screen check", failure);
+            return large != 0;
+        }
+    }
+
+    /** Large as TikTok says, except while this switch is on and a LIVE is in TikTok's window or just left it. */
+    static boolean roomLargeScreen(boolean large, boolean on, boolean windowTime) {
+        return large && !(on && windowTime);
+    }
+
+    private static boolean liveWindowTime() {
+        return liveWindow.get() != null || leftLiveWindow.get() != null;
     }
 
     /**
@@ -366,36 +428,45 @@ public final class PictureInPicture {
         if (inWindow) {
             if (!enabled()) return;
             liveWindow = new WeakReference<>(activity);
-            keepAsideWhileUp(activity.getWindow().getDecorView());
+            leftLiveWindow = new WeakReference<>(null);
+            phoneLayoutKept = false;
+            View decor = activity.getWindow().getDecorView();
+            keepAsideWhileUp(decor);
+            holdLiveSurfaces(decor);
             return;
         }
+        releaseLiveSurfaces();
         unfitLiveVideos();
         if (liveWindow.get() == activity) {
             bringBack();
             liveWindow = new WeakReference<>(null);
+            // The room page's own configuration change comes after this one.
+            leftLiveWindow = new WeakReference<>(activity);
         }
     }
 
     /**
      * Fits each video in {@code root}, TikTok's LIVE window, that's drawn much bigger than the
-     * window into it, whole and centered. A room whose enter Ghost mode holds back has none of
-     * the room parts that size TikTok's player for the window, so the video kept its full screen
-     * size and the window showed only its top left corner (#554). A video sized for the window is
-     * left alone, and one fit here goes back to what it was once it's sized for the window again
-     * or the window closes ({@link #unfitLiveVideos}). Main thread only. Never throws.
+     * part of the window it shows in into that part, whole and centered. A room whose enter Ghost
+     * mode holds back has none of the room parts that size TikTok's player for the window, so the
+     * video kept its full screen size and the window showed only its top left corner, and an
+     * ordinary room's full screen video, centered in a player box under the status bar's strip,
+     * showed the middle of its frame at full size (#554). The part is the window less what the
+     * video's parents cut off. A video sized for the window is left alone, and one fit here goes
+     * back to what it was once it's sized for the window again or the window closes
+     * ({@link #unfitLiveVideos}). A view sized for the window whose player still draws at full size
+     * is {@link #holdLiveSurfaces}'s. Main thread only. Never throws.
      */
     public static void fitLiveVideos(View root) {
         try {
-            int width = root == null ? 0 : root.getWidth();
-            int height = root == null ? 0 : root.getHeight();
-            if (width <= 0 || height <= 0) return;
-            for (View video : videoViews(root)) fit(video, root, width, height);
+            if (root == null || root.getWidth() <= 0 || root.getHeight() <= 0) return;
+            for (View video : videoViews(root)) fit(video, root);
         } catch (RuntimeException failure) {
             Logger.printException(() -> "Picture-in-picture couldn't fit the LIVE into its window", failure);
         }
     }
 
-    private static void fit(View video, View root, int width, int height) {
+    private static void fit(View video, View root) {
         int w = video.getWidth();
         int h = video.getHeight();
         float[] before = FITTED.get(video);
@@ -404,15 +475,20 @@ public final class PictureInPicture {
             FITTED.remove(video);
             before = null;
         }
+        Rect box = shownIn(video, root);
+        int width = box == null ? 0 : box.width();
+        int height = box == null ? 0 : box.height();
         float scaleX = before == null ? video.getScaleX() : before[0];
         float scaleY = before == null ? video.getScaleY() : before[1];
-        if (w <= 0 || h <= 0 || w * scaleX <= width * OVERSIZE && h * scaleY <= height * OVERSIZE) {
+        if (w <= 0 || h <= 0 || width <= 0 || height <= 0
+                || w * scaleX <= width * OVERSIZE && h * scaleY <= height * OVERSIZE) {
             if (before != null) unfit(video, before);
             return;
         }
         float[] at = offsetIn(video, root);
         if (at == null) return;
         float scale = Math.min(1f, Math.min(width / (float) w, height / (float) h));
+        float was = before == null ? 0 : before[5];
         if (before == null) {
             before = new float[] {video.getScaleX(), video.getScaleY(), video.getPivotX(), video.getPivotY(),
                     Build.VERSION.SDK_INT >= 28 && video.isPivotSet() ? 1 : 0, scale};
@@ -420,14 +496,39 @@ public final class PictureInPicture {
         }
         before[5] = scale;
         if (scale < 0.999f) {
-            // Drawn at at + pivot * (1 - scale), which puts the scaled video in the window's middle.
-            float pivotX = ((width - scale * w) / 2f - at[0]) / (1 - scale);
-            float pivotY = ((height - scale * h) / 2f - at[1]) / (1 - scale);
+            // Drawn at at + pivot * (1 - scale), which puts the scaled video in the box's middle.
+            float pivotX = (box.left + (width - scale * w) / 2f - at[0]) / (1 - scale);
+            float pivotY = (box.top + (height - scale * h) / 2f - at[1]) / (1 - scale);
             if (video.getPivotX() != pivotX) video.setPivotX(pivotX);
             if (video.getPivotY() != pivotY) video.setPivotY(pivotY);
         }
         if (video.getScaleX() != scale) video.setScaleX(scale);
         if (video.getScaleY() != scale) video.setScaleY(scale);
+        if (was != scale) {
+            Logger.printDebug(() -> "Picture-in-picture fits the LIVE's " + w + "x" + h + " video into the "
+                    + width + "x" + height + " it shows in, at " + scale);
+            HookStatus.bound(HOOK_FAMILY, "LIVE fit into the window");
+        }
+    }
+
+    /**
+     * The part of {@code root} that {@code view}'s parents let it draw in, in root's coordinates:
+     * root's own box less what each parent that clips its children cuts off. Null outside root or
+     * when nothing's left.
+     */
+    private static Rect shownIn(View view, View root) {
+        Rect box = new Rect(0, 0, root.getWidth(), root.getHeight());
+        for (ViewParent parent = view.getParent(); parent != root; parent = parent.getParent()) {
+            if (!(parent instanceof ViewGroup)) return null;
+            ViewGroup group = (ViewGroup) parent;
+            if (!group.getClipChildren()) continue;
+            float[] at = offsetIn(group, root);
+            if (at == null) return null;
+            int left = Math.round(at[0]);
+            int top = Math.round(at[1]);
+            if (!box.intersect(left, top, left + group.getWidth(), top + group.getHeight())) return null;
+        }
+        return box;
     }
 
     /** Where {@code view}'s own box sits in {@code root}, before its scale, or null outside it. */
@@ -470,6 +571,156 @@ public final class PictureInPicture {
     }
 
     /**
+     * Keeps each LIVE in TikTok's LIVE window whole (#554). The LIVE player draws the room into a
+     * layer of its own under the room's SurfaceView, laid out for the size it's handed with that
+     * SurfaceView: VideoLiveManager's setSurfaceControl gives the layer that buffer size, or its
+     * geometry committer lays the video out for that view size. Nothing hands it a new one when
+     * Android shrinks the activity into the window, so it kept its full screen size, and the
+     * SurfaceView, whose surface follows its view and so isn't scaled, cut it to the window: the
+     * window showed the frame's top left corner at full size, held room or not. A SurfaceView
+     * holding a fixed size has Android scale its surface, and the layers under it, into the view,
+     * which is how TikTok's own GPU experiment runs a LIVE (setVideoSize fixes the holder to the
+     * stream's size). So while the window is up, a LIVE surface whose player draws bigger than
+     * its view is held at the size it draws at, and it follows its view again once the window
+     * closes, or once TikTok draws it for the window after all. Main thread only. Never throws.
+     */
+    static void holdLiveSurfaces(View root) {
+        try {
+            if (root == null) return;
+            BEFORE.clear();
+            for (View view : videoViews(root)) {
+                if (!(view instanceof SurfaceView)) continue;
+                SurfaceView surface = (SurfaceView) view;
+                int[] frame = surfaceSize(surface);
+                if (matches(frame, surface.getWidth(), surface.getHeight())) BEFORE.put(surface, frame);
+            }
+            View watched = surfacesIn.get();
+            if (watched != null) watched.removeOnLayoutChangeListener(LIVE_LAID_OUT);
+            root.addOnLayoutChangeListener(LIVE_LAID_OUT);
+            surfacesIn = new WeakReference<>(root);
+            checkLiveSurfacesSoon(SURFACE_CHECK_MS);
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Picture-in-picture couldn't keep the LIVE whole", failure);
+        }
+    }
+
+    /** Android shrinking the window, or TikTok laying out the room in it, can leave a LIVE cut. */
+    private static final View.OnLayoutChangeListener LIVE_LAID_OUT =
+            (view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                    checkLiveSurfacesSoon(SURFACE_CHECK_MS);
+
+    private static void checkLiveSurfacesSoon(long delayMs) {
+        if (surfaceCheckDue) return;
+        surfaceCheckDue = true;
+        Utils.runOnMainThreadDelayed(PictureInPicture::checkLiveSurfaces, delayMs);
+    }
+
+    private static void checkLiveSurfaces() {
+        surfaceCheckDue = false;
+        try {
+            View root = surfacesIn.get();
+            if (root == null) return;
+            // An ordinary room's video can keep its full screen size in the window too (#554).
+            fitLiveVideos(root);
+            boolean changed = false;
+            for (View view : videoViews(root)) {
+                if (view instanceof SurfaceView) changed |= hold((SurfaceView) view);
+            }
+            if (changed) checkLiveSurfacesSoon(SURFACE_RECHECK_MS);
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Picture-in-picture couldn't keep the LIVE whole", failure);
+        }
+    }
+
+    /** Holds {@code view}'s surface at the size its player draws, or lets it go. True when that changed. */
+    private static boolean hold(SurfaceView view) {
+        int width = view.getWidth();
+        int height = view.getHeight();
+        if (width <= 0 || height <= 0) return false;
+        int[] held = HELD.get(view);
+        // The size the player's layer was last handed, else the surface's before the window.
+        PlayerLayers.Layer layer = PlayerLayers.under(view);
+        int[] drawn = layer != null ? new int[] {layer.width, layer.height} : BEFORE.get(view);
+        String from = layer != null ? "its player layer's size" : "its size before the window";
+        int[] size = drawn == null ? null : heldSize(drawn[0], drawn[1], width, height);
+        if (size == null) return held != null && release(view, held);
+        if (Arrays.equals(size, held)) return false;
+        int[] frame = surfaceSize(view);
+        // A size TikTok gave the surface itself, its GPU experiment's say, is TikTok's to keep.
+        if (frame != null && !matches(frame, width, height) && !Arrays.equals(frame, drawn)
+                && !Arrays.equals(frame, held)) {
+            HELD.remove(view);
+            return false;
+        }
+        view.getHolder().setFixedSize(size[0], size[1]);
+        HELD.put(view, size);
+        Logger.printDebug(() -> "Picture-in-picture holds the LIVE's surface at " + size[0] + "x" + size[1]
+                + ", " + from + ", so its " + width + "x" + height + " window shows the whole frame");
+        HookStatus.bound(HOOK_FAMILY, "LIVE surface held at " + from);
+        return true;
+    }
+
+    /** Lets {@code view}'s surface follow its view again, unless TikTok sized it since. */
+    private static boolean release(SurfaceView view, int[] held) {
+        HELD.remove(view);
+        int[] frame = surfaceSize(view);
+        if (frame != null && !Arrays.equals(frame, held) && !matches(frame, view.getWidth(), view.getHeight())) {
+            return false;
+        }
+        view.getHolder().setSizeFromLayout();
+        Logger.printDebug(() -> "Picture-in-picture lets the LIVE's surface follow its view again");
+        return true;
+    }
+
+    /** Every LIVE surface {@link #holdLiveSurfaces} held follows its view again. Main thread only. Never throws. */
+    static void releaseLiveSurfaces() {
+        try {
+            View watched = surfacesIn.get();
+            if (watched != null) watched.removeOnLayoutChangeListener(LIVE_LAID_OUT);
+            surfacesIn = new WeakReference<>(null);
+            BEFORE.clear();
+            for (Map.Entry<SurfaceView, int[]> entry : new ArrayList<>(HELD.entrySet())) {
+                if (entry.getKey() != null) release(entry.getKey(), entry.getValue());
+            }
+            HELD.clear();
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Picture-in-picture couldn't give the LIVE back to TikTok", failure);
+        }
+    }
+
+    /** {@code view}'s surface size, or null when Android doesn't say. */
+    private static int[] surfaceSize(SurfaceView view) {
+        Rect frame = view.getHolder().getSurfaceFrame();
+        return frame == null ? null : new int[] {frame.width(), frame.height()};
+    }
+
+    private static boolean matches(int[] size, int width, int height) {
+        return size != null && size[0] == width && size[1] == height;
+    }
+
+    /**
+     * The size to hold a LIVE surface at whose player draws {@code drawnWidth} by
+     * {@code drawnHeight} in a view {@code width} by {@code height}, or null when that fits the
+     * view already. The size has the view's shape, so Android scales it evenly, and the drawing
+     * sits whole in its top left: a frame of another shape gets room under it or beside it.
+     */
+    static int[] heldSize(int drawnWidth, int drawnHeight, int width, int height) {
+        if (drawnWidth <= 0 || drawnHeight <= 0 || width <= 0 || height <= 0) return null;
+        if (drawnWidth <= width + SURFACE_SLACK && drawnHeight <= height + SURFACE_SLACK) return null;
+        // drawnWidth / drawnHeight against width / height, without the division.
+        long wide = (long) drawnWidth * height;
+        long tall = (long) drawnHeight * width;
+        int heldWidth = drawnWidth;
+        int heldHeight = drawnHeight;
+        if (wide * 100 > tall * 101) {
+            heldHeight = (int) Math.round((double) drawnWidth * height / width);
+        } else if (tall * 100 > wide * 101) {
+            heldWidth = (int) Math.round((double) drawnHeight * width / height);
+        }
+        return new int[] {heldWidth, heldHeight};
+    }
+
+    /**
      * An arrow in TikTok's LIVE window is about to move {@code pager} to another room (#413).
      * The room pages beside the one shown were set aside with the rest, so everything inside the
      * pager comes back for the next room to slide in, and frames stop setting things aside until
@@ -507,7 +758,9 @@ public final class PictureInPicture {
     /** The LIVE's activity is going away, window and all. Never throws. */
     public static void liveWindowGone(Activity activity) {
         try {
+            if (activity != null && leftLiveWindow.get() == activity) leftLiveWindow = new WeakReference<>(null);
             if (activity == null || liveWindow.get() != activity) return;
+            releaseLiveSurfaces();
             bringBack();
             liveWindow = new WeakReference<>(null);
         } catch (RuntimeException failure) {

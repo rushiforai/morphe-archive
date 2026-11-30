@@ -25,6 +25,7 @@ import org.apache.commons.lang3.StringUtils;
 import java.net.MalformedURLException;
 import java.net.URL;
 
+import app.morphe.extension.shared.ui.AlertDialogButtons;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.Logger;
@@ -104,7 +105,7 @@ public class GmsCoreSupport {
                 // Show the dialog
                 Utils.showDialog(context, dialog);
             } else {
-                AlertDialog.Builder dialogBuilder = new AlertDialog.Builder(context)
+                AlertDialog.Builder dialogBuilder = new AlertDialogButtons.Builder(context)
                         .setIconAttribute(android.R.attr.alertDialogIcon)
                         .setTitle(str("gms_core_dialog_title"))
                         .setMessage(str(dialogMessageRef))

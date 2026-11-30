@@ -2,7 +2,7 @@
   "metadata": {
     "name": "DeepSeek – Biên tập truyện convert",
     "author": "HaoDH",
-    "version": 19,
+    "version": 24,
     "source": "https://api.deepseek.com",
     "description": "Biên tập nguyên chương Việt convert bằng nhiều nguồn AI; giới hạn lượt/token cục bộ, thống kê sử dụng, khóa nguồn trả phí mặc định và biên tập lại một chương; bộ nhớ tên theo truyện và dùng chung. Chuẩn bị N chương kế tiếp từ vị trí đọc bằng thao tác chủ động.",
     "locale": "vi_VN",

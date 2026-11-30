@@ -12,6 +12,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-20.
+ * Modified by lavinhoque33, 2026-11-29.
  *
  * Modified by lavinhoque33, 2026-10-24
  *
@@ -1588,27 +1589,36 @@ val videoInformationPatch = bytecodePatch(
 /**
  * Both stock quality menus forward fixed resolutions and adaptive presets to the same player.
  * Retain the virtual call so a native menu subclass can update its own preset state too.
+ * The player method that applies a preset is also where the presets picked in the stock quality menus
+ * (Auto, Higher picture quality, Data saver) are reported, so they count as the user's choice.
  */
 context(_: BytecodePatchContext)
 private fun installAutomaticQualityBridge(menu: MutableClass, fixedWrapper: MutableMethod) {
     val route = findAutomaticQualityRoute(menu, fixedWrapper)
     if (route == null) {
-        printWarn("Overlay quality: native Auto policy route not found; hiding Auto.")
+        printWarn("Overlay quality: native Auto policy route not found; hiding Auto, quality presets not tracked.")
         return
     }
 
     val (autoField, presetWrapper, playerPresetMethod) = route
     val dispatchIndices = findPresetDispatchIndices(playerPresetMethod, autoField.type)
-    if (dispatchIndices == null) {
-        printWarn("Overlay quality: native Auto dispatch not found; hiding Auto.")
-        return
-    }
-
-    for (index in dispatchIndices.asReversed()) {
+    dispatchIndices?.asReversed()?.forEach { index ->
         playerPresetMethod.addInstruction(
             index + 1,
             "invoke-static {}, $EXTENSION_VIDEO_QUALITY_CLASS_DESCRIPTOR->onAutomaticQualityDispatched()V",
         )
+    }
+
+    // The preset is the first parameter of the instance method. Inserted last, so the dispatch indices stay valid.
+    playerPresetMethod.addInstruction(
+        0,
+        "invoke-static/range { p1 .. p1 }, " +
+            "$EXTENSION_VIDEO_QUALITY_CLASS_DESCRIPTOR->onPresetQualitySelected(Ljava/lang/Enum;)V",
+    )
+
+    if (dispatchIndices == null) {
+        printWarn("Overlay quality: native Auto dispatch not found; hiding Auto.")
+        return
     }
     menu.interfaces.add(EXTENSION_AUTOMATIC_QUALITY_MENU)
     menu.methods.add(

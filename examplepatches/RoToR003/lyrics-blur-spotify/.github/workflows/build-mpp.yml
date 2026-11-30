@@ -1,20 +1,20 @@
 name: Build .mpp
 
-# Builds this patch as a Morphe bundle (.mpp) on every push, entirely on GitHub-hosted
-# runners — no local JDK/Android SDK needed. The bundle appears as a workflow artifact
-# ("lyrics-blur-spotify-mpp"), and on main / manual dispatch the publish job also refreshes the
-# rolling "bundle-latest" release (asset name is stable: patches.mpp) and commits an updated
-# patches-bundle.json back to the repo — together these make the repository a working Morphe
-# "Remote" patch source.
+# CI for this repository's patch overlay (on top of the upstream southstar21-patches
+# toolchain). Builds on every push and PR; publishing happens ONLY on manual dispatch
+# (the "Publish bundle release" job below), never automatically.
 #
-# How it works: clones southstar21dev/southstar21-patches (the upstream bundle this patch
-# targets), copies this repo's patch files into its layout, adds Spotify 9.2.4.2644 as a
-# verified target, then builds with the upstream Gradle wrapper.
+# Only this repository's patches end up in the published bundle: after cloning the
+# upstream toolchain, scripts/prepare-upstream.sh deletes upstream's own patch and
+# extension sources (instagram / spotify / youtubemusic) and rewrites the bundle
+# attribution, so the resulting .mpp contains exactly this repository's patches.
 #
-# Note: the Morphe Gradle plugin reads morphe-patcher from GitHub Packages, so the build
-# needs `packages: read`. The APK is not available here (no APKMirror access, and APKs must
-# not be redistributed), so this workflow proves compilation + packaging only — not that the
-# patch applies to the real APK. For that, see docs/verification.md (CLI gate / on-device).
+# How it works: clones southstar21dev/southstar21-patches (build toolchain only — no
+# upstream patch code is kept), wipes upstream sources, copies this repo's patch sources
+# into its layout (patches/ and extensions/ trees), adds Spotify 9.2.4.2644 as a verified
+# target, then builds with the upstream Gradle wrapper. The APK is not available here, so
+# this proves compilation + packaging only — not that a patch applies to the real APK.
+# On-device testing is the maintainer's job; see the README checklist.
 
 on:
   push:
@@ -38,23 +38,23 @@ jobs:
       - name: Checkout this repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Checkout southstar21-patches
+      - name: Checkout southstar21-patches (toolchain)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: southstar21dev/southstar21-patches
           ref: main
           path: southstar21-patches
 
+      - name: Strip upstream sources (bundle only this repo's patches)
+        run: bash scripts/prepare-upstream.sh southstar21-patches
+
       - name: Copy patch files into the bundle layout
         run: |
           set -euo pipefail
           DEST=southstar21-patches
-          mkdir -p "$DEST/extensions/spotify/src/main/java/app/southstar21/extension/spotify/lyricsblur"
-          cp extensions/spotify/src/main/java/app/southstar21/extension/spotify/lyricsblur/LyricsBlurPatch.java \
-             "$DEST/extensions/spotify/src/main/java/app/southstar21/extension/spotify/lyricsblur/LyricsBlurPatch.java"
-          mkdir -p "$DEST/patches/src/main/kotlin/app/southstar21/patches/spotify/layout/lyricsblur"
-          cp patches/src/main/kotlin/app/southstar21/patches/spotify/layout/lyricsblur/*.kt \
-             "$DEST/patches/src/main/kotlin/app/southstar21/patches/spotify/layout/lyricsblur/"
+          (cd patches && tar cf - .) | (cd "$DEST/patches" && tar xf -)
+          mkdir -p "$DEST/extensions"
+          if [ -d extensions/spotify ]; then (cd extensions/spotify && tar cf - src) | (cd "$DEST/extensions/spotify" && tar xf -); fi
 
       - name: Add Spotify 9.2.4.2644 as a verified target
         run: |
@@ -75,11 +75,26 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ./gradlew :patches:buildAndroid generatePatchesList --no-daemon || \
+          set -o pipefail
+          ./gradlew :patches:buildAndroid generatePatchesList --no-daemon 2>&1 | tee /tmp/build.log || \
             (echo "::warning::First build attempt failed; retrying once with --stacktrace" && \
-             ./gradlew :patches:buildAndroid generatePatchesList --no-daemon --stacktrace)
+             ./gradlew :patches:buildAndroid generatePatchesList --no-daemon --stacktrace 2>&1 | tee /tmp/build.log) || {
+              # The Actions log is not downloadable from everywhere; surface the actual
+              # compiler errors as workflow annotations so they can be seen without the log.
+              grep -E "^(e: |w: .*error|error: )" /tmp/build.log | head -40 | while IFS= read -r line; do
+                echo "::error::${line}"
+              done
+              grep -B1 -A6 -m6 -iE "what went wrong|FAILURE: Build failed|Execution failed|error:|Exception" /tmp/build.log | head -80 | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | while IFS= read -r line; do
+                echo "::error::${line}"
+              done
+              # Last resort: annotate the tail of the log (most relevant lines of a gradle failure)
+              tail -n 12 /tmp/build.log | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | while IFS= read -r line; do
+                echo "::error::tail| ${line}"
+              done
+              exit 1
+            }
 
-      - name: Sanity-check the bundle
+      - name: Sanity-check the bundle (exactly this repo's patches)
         working-directory: southstar21-patches
         run: |
           set -euo pipefail
@@ -87,24 +102,34 @@ jobs:
           # The main bundle is patches-<v>.mpp; -sources.mpp / -javadoc.mpp are attached too.
           main=$(ls patches/build/libs/*.mpp | grep -vE -- '-(sources|javadoc)\.mpp$' | head -1)
           test -n "$main"
-          test "$(grep -c 'Lyrics blur' patches-list.json)" -ge 1
+          # The bundle must contain this repository's patch, and nothing else.
+          python3 - << 'EOF' || { echo "::error::sanity-check failed"; exit 1; }
+          import json
+          d = json.load(open('patches-list.json'))
+          names = [p.get('name') for p in (d if isinstance(d, list) else d.get('patches', []))]
+          print('patches:', names)
+          print(f"::notice title=bundle-contents::{names}")
+          assert names == ['Tactile feedback'], f'unexpected bundle contents: {names}'
+          EOF
 
       - name: Upload .mpp
         uses: actions/upload-artifact@v4
         with:
-          name: lyrics-blur-spotify-mpp
+          name: spotify-patches-mpp
           path: southstar21-patches/patches/build/libs/*.mpp
           if-no-files-found: error
+          retention-days: 90
 
   publish:
     # Rolling prerelease "bundle-latest" with the .mpp attached, so the bundle is downloadable
-    # from the Releases page (workflow artifacts expire). Runs on main and on manual dispatch.
-    # The asset is uploaded under a stable name (patches.mpp) and patches-bundle.json at the repo
-    # root is regenerated and committed back on every publish — that's what makes this repository
-    # a working Morphe "Remote" source with correct update detection.
+    # from the Releases page (workflow artifacts expire). Runs ONLY on manual dispatch —
+    # merging to main must never push a surprise release. The asset is uploaded under a
+    # stable name (patches.mpp) and patches-bundle.json at the repo root is regenerated and
+    # committed back on every publish — that's what makes this repository a working Morphe
+    # "Remote" source with correct update detection.
     name: Publish bundle release
     needs: build
-    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -115,7 +140,7 @@ jobs:
       - name: Download .mpp
         uses: actions/download-artifact@v4
         with:
-          name: lyrics-blur-spotify-mpp
+          name: spotify-patches-mpp
           path: mpp
 
       - name: Publish to the bundle-latest release
@@ -128,13 +153,13 @@ jobs:
           cd mpp
           # Pick the real bundle (patches-<v>.mpp), not the -sources/-javadoc companions.
           file=$(ls *.mpp | grep -vE -- '-(sources|javadoc)\.mpp$' | head -1)
-          # Upstream version, parsed from the filename (patches-1.4.0.mpp -> 1.4.0).
+          # Upstream version, parsed from the filename (patches-1.5.0.mpp -> 1.5.0).
           version="${file#patches-}"
           version="${version%.mpp}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           # Stable asset name: patches.mpp. download_url never changes between rebuilds.
           cp "$file" patches.mpp
-          echo "Publishing patches.mpp (from $file, $GITHUB_SHA); upstream version $version"
+          echo "Publishing patches.mpp (from $file, $GITHUB_SHA); upstream toolchain version $version"
           if gh release view bundle-latest >/dev/null 2>&1; then
             gh release delete bundle-latest --yes --cleanup-tag
           fi
@@ -143,9 +168,7 @@ jobs:
             --title "Patch bundle — latest build" \
             --notes "Auto-built by the **Build .mpp** workflow from $GITHUB_SHA (branch $GITHUB_REF_NAME).
 
-          Contains the **Lyrics blur** patch for Spotify 9.2.4.2644 (APKM), together with the rest of the southstar21 Spotify bundle.
-
-          Asset name is stable (\`patches.mpp\`); \`patches-bundle.json\` in the repository root is what Morphe Manager follows. See docs/verification.md. Not an official upstream release."
+          Contains ONLY this repository's patch (**Tactile feedback**) for Spotify 9.2.4.2644 (APKM) — no upstream patches are bundled. See README for how to add this repository as a patch source in Morphe Manager. Not an official release."
 
       - name: Regenerate patches-bundle.json and commit it back
         env:
@@ -160,7 +183,7 @@ jobs:
             --arg v "$VERSION" \
             --arg u "https://github.com/${{ github.repository }}/releases/download/bundle-latest/patches.mpp" \
             --arg d "$(date -u +%Y-%m-%dT%H:%M:%S)" \
-            --arg desc "Rolling build of the southstar21-patches bundle (upstream v${VERSION}) with the **Lyrics blur** patch for Spotify 9.2.4.2644 (APKM). Not an official upstream release. See README for how to add this repository as a patch source in Morphe Manager." \
+            --arg desc "Rolling build of the RoToR003 Spotify patch bundle (toolchain base v${VERSION}). Contains only this repository's patch — Tactile feedback for Spotify 9.2.4.2644. Not an official release. See README for how to add this repository as a patch source in Morphe Manager." \
             '{created_at:$d, description:$desc, download_url:$u, signature_download_url:"", version:$v}' \
             > patches-bundle.json
           echo "--- patches-bundle.json ---"

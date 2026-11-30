@@ -104,8 +104,7 @@ val movableSpeedometerPatch = patch(
     default = false,
 ) {
     compatibleWith(
-        Compatibility(name = "Waze", packageName = "com.waze", apkFileType = ApkFileType.APK, appIconColor = 0x33CCFF, targets = listOf(AppTarget(version = null, isExperimental = true))),
-        Compatibility(name = "Waze Mod", packageName = "com.chisadin.wazemod", apkFileType = ApkFileType.APK, appIconColor = 0x33CCFF, targets = listOf(AppTarget(version = null, isExperimental = true))),
+        Compatibility(name = "Waze", packageName = "com.waze", apkFileType = ApkFileType.APK, appIconColor = 0x33CCFF, targets = listOf(AppTarget(version = "5.28.5.0", isExperimental = true))),
     )
     extendWith("extensions/extension.mpe")
     execute {

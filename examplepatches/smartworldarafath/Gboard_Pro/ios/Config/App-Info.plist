@@ -22,6 +22,10 @@
     <string>176071777</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Gboard Pro uses the microphone for Gemini Rambler conversational voice typing.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Gboard Pro uses Speech Recognition for Gemini Rambler voice dictation and smart filler cleanup.</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

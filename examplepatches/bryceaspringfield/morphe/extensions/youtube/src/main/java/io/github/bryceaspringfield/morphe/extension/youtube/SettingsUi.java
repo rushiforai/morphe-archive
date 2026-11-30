@@ -19,6 +19,7 @@ import java.util.Set;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.StringSetting;
 
 @SuppressWarnings({"deprecation", "unused"})
@@ -70,7 +71,9 @@ public final class SettingsUi {
             toggle(ctx, filters, XSettings.HIDE_MEMBERS_ONLY, "members_only", "members_only_summary");
             toggle(ctx, filters, XSettings.HIDE_UPCOMING, "upcoming", "upcoming_summary");
             toggle(ctx, filters, XSettings.HIDE_HOME_PLAYLISTS, "home_playlists", "home_playlists_summary");
-            toggle(ctx, filters, XSettings.HIDE_HOME_LIVE, "home_live", "home_live_summary");
+            if (!mergeIntoMorphe(root, XSettings.HIDE_HOME_LIVE, XSettings.MORPHE_HIDE_LIVE)) {
+                toggle(ctx, filters, XSettings.HIDE_HOME_LIVE, "home_live", "home_live_summary");
+            }
             toggle(ctx, filters, XSettings.HIDE_PAST_STREAMS, "past_streams", "past_streams_summary");
             String[] topicLabels = new String[Topics.KEYS.length];
             for (int i = 0; i < topicLabels.length; i++) topicLabels[i] = Topics.label(i);
@@ -87,6 +90,7 @@ public final class SettingsUi {
             PreferenceCategory auto = category(ctx, feed, "cat_auto");
             toggle(ctx, auto, XSettings.AUTO_DISLIKE_FILTERED, "auto_dislike", "auto_dislike_summary");
             toggle(ctx, auto, XSettings.AUTO_REASON, "auto_reason", "auto_reason_summary");
+            toggle(ctx, auto, XSettings.SWIPE_NOT_INTERESTED, "swipe_not_interested", "swipe_not_interested_summary");
             ListPreference watched = new ListPreference(ctx);
             watched.setKey(XSettings.AUTO_WATCHED.key);
             watched.setTitle(Strings.get("auto_watched"));
@@ -172,9 +176,55 @@ public final class SettingsUi {
             toggle(ctx, misc, XSettings.FIX_NAVIGATION_TAPS, "fix_nav", null);
             toggle(ctx, misc, XSettings.FIX_NETWORK_RECOVERY, "fix_network", "fix_network_summary");
             toggle(ctx, misc, XSettings.DEBUG, "debug", "debug_summary");
+            hideUnusedMorpheFilter(root, "morphe_hide_videos_by_duration");
+            hideUnusedMorpheFilter(root, "morphe_hide_videos_by_views");
         } catch (Exception e) {
             Logger.printException(() -> "YouTube Extras: settings screen failed", e);
         }
+    }
+
+    private static boolean mergeIntoMorphe(PreferenceScreen root, BooleanSetting ours, String morpheKey) {
+        Setting<?> morphe = XSettings.morphe(morpheKey);
+        if (!(morphe instanceof BooleanSetting) || root.findPreference(morpheKey) == null) return false;
+        if (ours.get()) {
+            ((BooleanSetting) morphe).save(true);
+            ours.save(false);
+            Preference row = root.findPreference(morpheKey);
+            if (row instanceof SwitchPreference) ((SwitchPreference) row).setChecked(true);
+        }
+        Logger.printInfo(() -> "YouTube Extras: " + ours.key + " merged into " + morpheKey);
+        return true;
+    }
+
+    private static void hideUnusedMorpheFilter(PreferenceScreen root, String prefix) {
+        String[] parts = {"_minimum", "_maximum"};
+        Preference first = root.findPreference(prefix + parts[0]);
+        if (first == null) return;
+        for (String part : parts) {
+            Setting<?> value = XSettings.morphe(prefix + part);
+            if (value == null) return;
+            Object v = value.get();
+            if (v != null && !"0".equals(String.valueOf(v)) && !String.valueOf(v).isEmpty()) return;
+        }
+        PreferenceGroup holder = parentOf(root, first);
+        while (holder != null && !(holder instanceof PreferenceScreen) && holder != root) holder = parentOf(root, holder);
+        if (holder == null || holder == root) return;
+        PreferenceGroup outer = parentOf(root, holder);
+        if (outer == null) return;
+        outer.removePreference(holder);
+        Logger.printInfo(() -> "YouTube Extras: Morphe's unused " + prefix + " screen hidden; YouTube Extras filters by it");
+    }
+
+    private static PreferenceGroup parentOf(PreferenceGroup group, Preference child) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference p = group.getPreference(i);
+            if (p == child) return group;
+            if (p instanceof PreferenceGroup g) {
+                PreferenceGroup found = parentOf(g, child);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static PreferenceGroup screenOf(PreferenceScreen root, String name) {

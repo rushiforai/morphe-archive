@@ -1,5 +1,6 @@
 package app.bin0culars.patches.reddit.layout.bottombar
 
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.NAV_BEHAVIOUR
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.NAVIGATION
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -26,9 +27,10 @@ val disableBottomBarAutoHidePatch =
                 BinocularsModsSetting(
                     key = "disable_bottom_bar_auto_hide",
                     section = NAVIGATION,
-                    title = "Keep bottom bar visible",
-                    summary = "Stops the bottom navigation bar from sliding away when you scroll.",
+                    title = "Keep bar visible while scrolling",
+                    summary = "Stops the navigation bar from sliding away when you scroll.",
                     default = false,
+                    group = NAV_BEHAVIOUR,
                 ),
             )
 

@@ -31,6 +31,11 @@ public class SpeedWidget extends AppWidgetProvider {
     }
 
     @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, android.os.Bundle options) {
+        SpeedWidgetService.refresh(context);
+    }
+
+    @Override
     public void onDeleted(Context context, int[] widgetIds) {
         for (int id : widgetIds) SpeedWidgetService.widgetDeleted(id);
         if (!SpeedWidgetAuto.hasWidgets(context)) SpeedWidgetService.noWidgetsRemain(context);

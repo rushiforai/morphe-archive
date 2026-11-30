@@ -1,0 +1,10 @@
+{
+  "version": "1.4.3",
+  "sha256": "cf6fd4e3b65062d1962ed3ee38c36955673027324bc8207dc478034c4ddcbe6c",
+  "replacedMethods": 17,
+  "verifiedStockClasses": 25209,
+  "verifiedStockMethods": 116444,
+  "identicalHelperClasses": 51,
+  "resourcesPreserved": true,
+  "phoneTest": "Final signed APK tested on SM-S948B; Manager UI not tested"
+}

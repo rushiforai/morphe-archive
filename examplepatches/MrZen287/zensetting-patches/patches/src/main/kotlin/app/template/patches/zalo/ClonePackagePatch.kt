@@ -37,8 +37,8 @@ private object CloneAccountOwner : Fingerprint(
 private val clonePackageOption = stringOption(
         key = "packageName",
         default = "com.zing.zalo.clone",
-        title = "Clone package name",
-        description = "Unique Android package for this clone. Do not select the stock package.",
+        title = "Tên gói bản sao",
+        description = "Dùng tên gói Android riêng cho bản sao, khác tên gói Zalo gốc.",
         required = true,
         validator = { value ->
             value != null && value != ORIGINAL_PACKAGE && value.length <= 255 &&
@@ -48,8 +48,8 @@ private val clonePackageOption = stringOption(
 private val cloneNameOption = stringOption(
         key = "appName",
         default = "Zalo Clone",
-        title = "Clone app name",
-        description = "Name displayed in the launcher and Android app settings.",
+        title = "Tên ứng dụng bản sao",
+        description = "Tên hiển thị trên màn hình chính và trong Cài đặt Android.",
         required = true,
         validator = { !it.isNullOrBlank() && it.length <= 80 && it.none(Char::isISOControl) },
     )
@@ -138,8 +138,8 @@ private val clonePackageResources = resourcePatch {
 
 @Suppress("unused")
 val clonePackagePatch = bytecodePatch(
-    name = "Clone package",
-    description = "Install an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.",
+    name = "Tạo bản Zalo thứ hai",
+    description = "Đổi tên gói để cài song song với Zalo hiện có.",
     default = false,
 ) {
     compatibleWith(cloneCompatibility)

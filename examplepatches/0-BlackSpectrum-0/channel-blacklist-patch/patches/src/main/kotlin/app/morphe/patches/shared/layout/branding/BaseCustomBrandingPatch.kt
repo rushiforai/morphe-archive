@@ -27,7 +27,6 @@ import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.returnEarly
-import app.morphe.patcher.xml.XmlElement
 import app.morphe.patches.all.misc.clone.setOrGetFallbackPackageName
 import app.morphe.patches.shared.misc.fix.bitmap.fixRecycledBitmapPatch
 import app.morphe.patches.shared.misc.settings.preference.BasePreference
@@ -148,6 +147,8 @@ private val logger = Logger.getLogger(Patch::class.java.name)
  * @param appLauncherIconNames Launcher icons of the app that can be selected in the app settings,
  * as the icon style name and the mipmap resource name. They are not patch option values,
  * because older app versions do not have them.
+ * @param iconArrayKeySuffix Suffix of the icon preference arrays, for app versions whose
+ * arrays also list the launcher icons of the app.
  */
 internal fun baseCustomBrandingPatch(
     originalLauncherIconName: () -> String,
@@ -161,6 +162,7 @@ internal fun baseCustomBrandingPatch(
     activityAliasNameWithIntents: String,
     preferenceScreen: BasePreferenceScreen.Screen,
     appLauncherIconNames: () -> Map<String, String> = { emptyMap() },
+    iconArrayKeySuffix: () -> String = { "" },
     block: PatchDefinition.() -> Unit,
     executeBlock: () -> Unit = {}
 ): Patch = patch(
@@ -508,8 +510,7 @@ internal fun baseCustomBrandingPatch(
             ListPreference("morphe_custom_branding_name")
         }
 
-        // YouTube 21.41+ also has launcher icons of its own.
-        val arrayKeySuffix = if (appLauncherIconNames().isEmpty()) "" else "_21_41"
+        val arrayKeySuffix = iconArrayKeySuffix()
 
         if (useCustomIcon) {
             preferences += ListPreference(
@@ -709,7 +710,10 @@ private fun appNameResourceNames(originalAppName: String): List<String> {
 
         arrayOf("activity", "activity-alias").forEach { tagName ->
             manifest.elements(tagName).forEach { element ->
-                if (!element.isLauncherEntry()) return@forEach
+                if (element.elements("category").none {
+                        it.attribute("android:name") == "android.intent.category.LAUNCHER"
+                    }
+                ) return@forEach
 
                 stringResourceNameOrNull(element.attribute("android:label").orEmpty())?.let {
                     resourceNames += it
@@ -727,9 +731,6 @@ private fun appNameResourceNames(originalAppName: String): List<String> {
  */
 private fun stringResourceNameOrNull(reference: String): String? =
     if (reference.startsWith("@string/")) reference.substring("@string/".length) else null
-
-private fun XmlElement.isLauncherEntry(): Boolean =
-    elements("category").any { it.attribute("android:name") == "android.intent.category.LAUNCHER" }
 
 /**
  * Sets the app name of the default locale, and removes the localized app names because

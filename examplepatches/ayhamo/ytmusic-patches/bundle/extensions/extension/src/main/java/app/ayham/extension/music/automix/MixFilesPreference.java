@@ -169,26 +169,44 @@ public class MixFilesPreference extends Preference {
         return s.title != null ? s.title : s.videoId;
     }
 
+    /** The file's mixes saved as one batch off the main thread (up to 500: one write, one log line), then the result. */
     private void save(Activity a, MixFile.Read r, MixFile.Plan p, boolean replace) {
         List<MixFile.Mix> go = new ArrayList<>(p.add);
         if (replace) go.addAll(p.replace);
-        int saved = 0;
-        List<String> refused = new ArrayList<>(), notes = new ArrayList<>();
-        for (MixFile.Mix m : go) {
-            String why = Automix.setOverride(m.key, m.override.copy());
-            if (why != null) {
-                refused.add(m.key + ": " + why);
-                continue;
+        new Thread(() -> {
+            List<String> keys = new ArrayList<>(go.size());
+            List<MixOverride> ovs = new ArrayList<>(go.size());
+            for (MixFile.Mix m : go) {
+                keys.add(m.key);
+                ovs.add(m.override.copy());
             }
-            saved++;
-            // beats taken as they are (rule 4): A's tempo when it is analysed already
-            String note = MixOverride.foldNote(m.override, bpmOf(a, m.from.videoId));
-            if (note != null) notes.add(name(m.from) + ": " + note);
-        }
-        String text = MixFile.summary(r, p, saved, replace ? 0 : p.replace.size(), refused, notes);
+            List<String> why = Automix.setOverrides(keys, ovs);
+            int saved = 0;
+            List<String> refused = new ArrayList<>(), notes = new ArrayList<>();
+            for (int i = 0; i < go.size(); i++) {
+                MixFile.Mix m = go.get(i);
+                if (why.get(i) != null) {
+                    refused.add(m.key + ": " + why.get(i));
+                    continue;
+                }
+                saved++;
+                // beats taken as they are (rule 4): A's tempo when it is analysed already
+                String note = MixOverride.foldNote(m.override, bpmOf(a, m.from.videoId));
+                if (note != null) notes.add(name(m.from) + ": " + note);
+            }
+            String text = MixFile.summary(r, p, saved, replace ? 0 : p.replace.size(), refused, notes);
+            a.runOnUiThread(() -> saved(a, r, text));
+        }, "MixFiles-import").start();
+    }
+
+    /** The import's result (main thread): its line, with "Play these mixes" when the file has a queue (rule 9). */
+    private void saved(Activity a, MixFile.Read r, String text) {
         List<String> queue = MixFile.playQueue(r);
-        if (queue.isEmpty()) {
-            say(a, text);
+        if (queue.isEmpty() || gone(a)) {
+            if (gone(a)) {
+                result(text);
+                Log.i(TAG, text);
+            } else say(a, text);
             return;
         }
         // the result with "Play these mixes" (rule 9)
@@ -434,7 +452,7 @@ public class MixFilesPreference extends Preference {
             Uri uri = data != null ? data.getData() : null;
             if (a == null || p == null || resultCode != Activity.RESULT_OK || uri == null) return;
             android.content.ContentResolver cr = a.getContentResolver();
-            // the file read or written, and a mix file parsed, off the main thread (a cloud file, a 300-mix export)
+            // the file read or written, and a mix file parsed, off the main thread (a cloud file, a 500-mix export)
             if (requestCode == OPEN) {
                 new Thread(() -> {
                     String text = null, why = null;

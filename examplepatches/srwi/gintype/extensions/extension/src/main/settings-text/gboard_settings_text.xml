@@ -437,6 +437,54 @@
     <string name="gboard_patches_multiglide_trace_clear_done">
         <translation locale="en">Debug trace logs cleared.</translation>
         </string>
+    <string name="gboard_patches_kinetica_section_adaptive">
+        <translation locale="en">Adaptive tuning</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_title">
+        <translation locale="en">Adaptive tuning</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_summary">
+        <translation locale="en">Automatically adjust path strictness and rare word boost from your word corrections</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_summary_learning">
+        <translation locale="en">Learning from your typing — pick word alternatives in the top bar so it can adapt</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_summary_monitoring">
+        <translation locale="en">Active — your current values already fit your typing well</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_summary_adapted">
+        <translation locale="en">Active — values have been adapted to your typing</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_managed_summary">
+        <translation locale="en">Managed by Adaptive tuning</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_adjusted_summary">
+        <translation locale="en">Adapted automatically (started at %1$s)</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_disable_title">
+        <translation locale="en">Turn off adaptive tuning</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_disable_keep">
+        <translation locale="en">Keep adapted values (%1$s / %2$s)</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_disable_restore">
+        <translation locale="en">Restore previous values (%1$s / %2$s)</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_reset_title">
+        <translation locale="en">Reset adaptive tuning</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_reset_summary">
+        <translation locale="en">Clear learned history and return to your starting values</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_reset_confirm_title">
+        <translation locale="en">Reset adaptive tuning?</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_reset_confirm_message">
+        <translation locale="en">Learned correction history will be cleared and adapted parameters will return to your starting values.</translation>
+        </string>
+    <string name="gboard_patches_kinetica_adaptive_reset_done">
+        <translation locale="en">Adaptive tuning reset to your starting values.</translation>
+        </string>
     <string name="gboard_patches_kinetica_reset_title">
         <translation locale="en">Reset to defaults</translation>
         </string>

@@ -25,7 +25,6 @@ public final class NavigationWidget extends SpeedWidget {
     private static final String TAG = "QmNavigationWidget";
     private static final int MAX_DISTANCE = 2000;
     private static final int SPEAK_DISTANCE = 250;
-    private static final long ALERT_FRESH_MS = 30_000;
     private static final Pattern DISTANCE = Pattern.compile(
             "(?iu)(\\p{Nd}+(?:[.,٫]\\p{Nd}+)?)\\s*(km|mi|ft|yd|m|км|м)(?!\\p{L})");
     private static final Pattern LIMIT = Pattern.compile("(\\d{2,3})$");
@@ -39,7 +38,6 @@ public final class NavigationWidget extends SpeedWidget {
     private static volatile String maneuverStreet = "";
     private static volatile String currentStreet = "";
     private static volatile List<Alert> alerts = Collections.emptyList();
-    private static volatile long alertTime;
 
     static ComponentName component(Context context) {
         return new ComponentName(context, NavigationWidget.class);
@@ -56,7 +54,6 @@ public final class NavigationWidget extends SpeedWidget {
             exitNumber = 0;
             turnDistance = "";
             maneuverStreet = "";
-            alerts = Collections.emptyList();
         }
     }
 
@@ -107,7 +104,6 @@ public final class NavigationWidget extends SpeedWidget {
                 next.add(new Alert(key, icon, title, meters, limit, type));
             }
             next.sort(Comparator.comparingInt(alert -> alert.meters));
-            alertTime = SystemClock.elapsedRealtime();
             alerts = next;
         } catch (ReflectiveOperationException | RuntimeException error) {
             Log.w(TAG, "Could not read Waze alerts", error);
@@ -151,8 +147,9 @@ public final class NavigationWidget extends SpeedWidget {
         long now = SystemClock.elapsedRealtime();
         List<Alert> selected = new ArrayList<>();
         Set<String> types = new HashSet<>();
-        boolean showRoadData = currentFix && engineRunning();
-        if (showRoadData && now - alertTime <= ALERT_FRESH_MS) {
+        boolean showRoadData = engineRunning();
+        if (!showRoadData) alerts = Collections.emptyList();
+        if (showRoadData) {
             for (Alert alert : alerts) {
                 if (alert.limit > 0 && limit.equals(Integer.toString(alert.limit))) continue;
                 String group = alert.limit > 0 ? "speed" : alert.type == 3 ? "traffic" : alert.icon;
@@ -172,8 +169,6 @@ public final class NavigationWidget extends SpeedWidget {
         int layout = context.getResources().getIdentifier("qm_navigation_widget", "layout", context.getPackageName());
         int container = context.getResources().getIdentifier("qm_navigation_display", "id", context.getPackageName());
         if (layout == 0 || container == 0) return;
-        android.graphics.Bitmap bitmap = NavigationWidgetPanel.draw(context, turn, exit, distance, street,
-                speed, units, limit, usSign, selected);
         StringBuilder description = new StringBuilder();
         if (turn > 0) description.append(NavigationWidgetPanel.direction(turn)).append(' ')
                 .append(distance).append(' ').append(street).append(". ");
@@ -182,6 +177,13 @@ public final class NavigationWidget extends SpeedWidget {
         for (Alert alert : selected) description.append(". ").append(alert.title).append(' ').append(formatDistance(alert.meters, units));
         if (!status.isEmpty()) description.append(". ").append(status);
         for (int id : ids) {
+            android.os.Bundle options = manager.getAppWidgetOptions(id);
+            int width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+            int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+            int bitmapWidth = width > 0 && height > 0
+                    ? Math.max(450, Math.min(1800, Math.round(170f * width / height))) : 700;
+            android.graphics.Bitmap bitmap = NavigationWidgetPanel.draw(context, turn, exit, distance, street,
+                    speed, units, limit, usSign, selected, bitmapWidth);
             RemoteViews view = new RemoteViews(context.getPackageName(), layout);
             view.setImageViewBitmap(container, bitmap);
             view.setContentDescription(container, description);

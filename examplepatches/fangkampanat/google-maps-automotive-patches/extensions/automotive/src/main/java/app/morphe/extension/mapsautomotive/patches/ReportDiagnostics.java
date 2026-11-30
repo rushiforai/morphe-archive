@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 /**
  * Setup state for Send to car problems in the report (from 0.1.6), read by the app itself, with
  * no ADB and no new hook: whether MicroG-RE and the app are exempt from battery optimization (the
- * deviceidle whitelist that the README's ADB step sets), whether Maps holds a push token, the network
+ * deviceidle whitelist that Do it now sets), whether Maps holds a push token, the network
  * when the report is built, and when the head unit booted and how long it slept since. The main
  * process logs the network and the boot at each start. What MicroG-RE shows under Cloud messaging,
  * BYD's Disable Autostart and the phone's side cannot be read by an app.

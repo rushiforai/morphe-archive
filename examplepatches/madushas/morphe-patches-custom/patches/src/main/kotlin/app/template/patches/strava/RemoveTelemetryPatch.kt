@@ -140,7 +140,11 @@ internal val removeTelemetryManifestPatch = resourcePatch {
 @Suppress("unused")
 val removeTelemetryPatch = bytecodePatch(
     name = "Remove telemetry",
-    description = "Strips Sentry, Embrace and Facebook analytics, disables Firebase analytics, empties the advertising ID, and suppresses the local Strava analytics-event cache (push notifications keep working; the first-party Strava network sender remains active).",
+    description = "Blocks hidden background tracking: strips Sentry, Embrace and Facebook " +
+        "analytics, disables Firebase analytics, empties the advertising ID and " +
+        "suppresses the local analytics-event cache — better privacy and less " +
+        "background data. Push notifications keep working; the first-party Strava " +
+        "network sender remains active.",
     default = true,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)

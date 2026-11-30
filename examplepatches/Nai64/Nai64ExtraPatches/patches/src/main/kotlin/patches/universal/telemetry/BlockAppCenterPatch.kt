@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockAppCenterPatch = bytecodePatch(
-    name = "Block App Center",
+    name = "Block App Center Crash Reports",
+    description = "Neutralizes crash and error reporting calls so stack traces never upload.",
     default = false,
 ) {
     category("Telemetry")

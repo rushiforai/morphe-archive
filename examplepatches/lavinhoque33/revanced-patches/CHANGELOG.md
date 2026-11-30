@@ -1,5 +1,68 @@
 ## Unreleased
 
+### Bug Fixes
+
+* **YouTube – Glass menus:** With **Glass menus** on, the **Listen while on-the-go with Premium** card that the
+  player's gear menu opens in fullscreen now stays frosted over the video, like the player's other menus. It used to
+  frost while loading and then turn into an opaque black card when its content arrived. Turned off, or where blur is
+  unavailable, the card stays stock.
+  ([#89](https://github.com/lavinhoque33/revanced-patches/issues/89))
+
+## [1.54.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.53.0...v1.54.0) (2026-11-29)
+
+### Features
+
+* **YouTube – Toolbar:** New **Toolbar button order** in **RVX → General → Toolbar** arranges the top toolbar buttons
+  by dragging, RVX's own included: **Ghost mode**, the **Settings** button, **Downloads** and a restored
+  **Notifications** bell, next to YouTube's Cast, Messages, Create, Notifications and Search. One saved order
+  is applied after every button is added or hidden, so it also holds after switching tabs, rotating or opening
+  and closing search. **Reset** restores the default order, which is also what you get until you save a change.
+  Hidden buttons are listed dimmed and stay hidden, and a button that is not on the current page leaves no gap.
+  A saved order replaces **Toolbar Settings button index**. The Companion button keeps its place.
+  Available on 20.05.46, 21.13.164, 21.39.525 and 21.45.90.
+  ([#107](https://github.com/lavinhoque33/revanced-patches/issues/107))
+* **YouTube & YouTube Music – Custom branding:** New **Splash screen icon**, next to **App icon**, chooses the
+  splash independently of the launcher icon. **Same as app icon** (the default) keeps today's behavior.
+  **Stock** shows the app's own splash and animation, so a custom launcher icon no longer replaces it. Every icon
+  pack kept by the patch that has its own splash art can be chosen as well. Changing it asks for a restart.
+  On Android 12 and later the system splash is fixed by the launcher entry and a theme saved for the next
+  start, so it changes after that restart. With the stock launcher icon and a custom splash, Android 11 and
+  lower briefly show the stock starting window first. ReVanced and Reseam keep the official splash and are
+  not listed separately.
+  ([#100](https://github.com/lavinhoque33/revanced-patches/issues/100))
+* **YouTube Music – Navigation bar:** New **Restore Samples tab** setting in **RVX → Navigation bar** adds the
+  Samples tab back between Home and Explore after YouTube Music removed it from the bar. Tapping it opens the
+  global Samples feed, not the preview of a song, album or playlist. It is not added twice when the app still shows
+  the tab, and it stays off while **Hide Samples button** is on or the device is offline. Available on
+  YouTube Music 9.15 and newer; older versions skip it.
+  ([#102](https://github.com/lavinhoque33/revanced-patches/issues/102))
+
+### Bug Fixes
+
+* **YouTube – Video quality:** With a fixed default video quality, a preset picked in YouTube's own quality
+  menu (**Auto**, **Higher picture quality** or **Data saver**) is no longer replaced by the default quality.
+  YouTube chooses the resolution for the preset, as it does without RVX, so **Data saver** may keep a high
+  resolution on a fast connection. The pick counts for the current video only; the next video starts at the
+  default quality again. With **Remember video quality changes** on, **Auto** becomes the saved default like it
+  does in the quality list; **Higher picture quality** and **Data saver** have no resolution to save and keep your
+  saved default. Resolutions picked in **Advanced** and in the timestamp quality menu are unchanged.
+  ([#101](https://github.com/lavinhoque33/revanced-patches/issues/101))
+* **YouTube – Glass menus:** With **Glass menus** on, the player's submenus now frost the video behind them in
+  fullscreen: the **Quality**, **Playback speed** and **Captions** lists opened from the playback gear, the video
+  quality menu opened from a timestamp or the quality button, and the custom playback speed menus, including the
+  one without a theme. They were left as opaque black panels, unlike the gear menu. While the backdrop is still
+  being captured, a menu now shows its translucent glass tint instead of an opaque black panel. When a menu's
+  window regains focus, it keeps the previous frosted frame until the new one is ready. Turned off, or where blur
+  is unavailable, the menus stay stock.
+  ([#89](https://github.com/lavinhoque33/revanced-patches/issues/89))
+* **YouTube & YouTube Music – Glass menus:** With **Glass menus** on, the song menu in lists, the Now Playing menu and
+  the album menu in YouTube Music no longer open as an opaque black panel for a moment before the frost appears,
+  including the first time each of them opens after the app starts. The glass fits the menu's panel from the very
+  first frame, and the stock panel fill is hidden before it is ever drawn.
+  ([#89](https://github.com/lavinhoque33/revanced-patches/issues/89))
+
+## [1.53.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.52.0...v1.53.0) (2026-11-29)
+
 ### Features
 
 * **YouTube – Account switcher:** Enable **Account switcher shortcut** in **RVX → General → Navigation bar**.
@@ -25,6 +88,12 @@
   smaller VP9 or AV1 file on devices that decode it in hardware. Higher qualities use much more storage, and the
   video is skipped for a song when it does not fit in the free space. Saved downloads are never changed, even
   when you change the quality: remove the download and download it again to save the video at the new quality.
+* **YouTube & YouTube Music – Dialog buttons:** The buttons in RVX's own settings prompts and dialogs, such as
+  **Restart**, **OK**, **Cancel**, **Reset**, the Settings import and export prompts and the
+  Music **Export device files** prompts, now shrink slightly while you hold them and spring back when you
+  let go, as in Morphe. It is always on and has no setting. The effect is skipped while Android's animations
+  are off (animator duration scale 0 or Battery Saver), and the tap itself is never delayed.
+  YouTube's and YouTube Music's own dialogs are unchanged. Refs #98.
 
 ### Bug Fixes
 
@@ -36,12 +105,22 @@
 * **YouTube – Home toolbar:** Restored access to the native Notifications inbox when Home omits the bell
   and Notifications is not shown in the bottom bar. Available on supported 21.x versions; **Hide Notifications
   button** still applies. Select **Create** or **Notifications** in **Navigation bar items** to swap the bottom slot.
+* **YouTube – Video quality:** With a fixed default video quality and **Remember video quality changes** off,
+  the first quality picked in the timestamp quality menu now plays at once, instead of only after using the
+  Gear menu. The same applies to the Shorts quality menu when it uses the RVX style. The pick counts for the
+  current video only; the next video starts at the default quality again. Refs #101.
 * **YouTube Music – Light theme:** Fixed contrast in the RVX Settings icon, Home and Now Playing menus,
   native Share actions, Comments footer and editor, and Speed Dial titles. Solid menus use a white
   background. The enhanced Lyrics title bar now matches the white sheet when it first opens.
 * **YouTube Music – Light theme:** Fixed contrast on expanded and collapsed playlist and album headers,
   the offline Library chips, message and category icons, offline Now Playing rating buttons, and **Up Next**
   track titles. The Up Next sheet retains its dark background and current-track highlight.
+* **YouTube Music – Light theme (#90):** Swiping up the player or opening **Lyrics** raises the dark artwork
+  backdrop behind the song title, artist, seekbar and times, and the Previous, Next, Shuffle and Repeat buttons.
+  They now turn white there and go back to dark on the pale page. Needs Music 9.15 or newer; 8.x keeps the
+  earlier colors. Home collection cards such as **Fresh finds, old favorites** and **Mixed for you** now show
+  readable song titles and a light **Play** button. The **Listen together** Jam row uses dark text on the pale
+  page and light text on the dark one.
 * **YouTube Music – Downloads:** With Stream downloads, the regular **Library** shows downloaded albums and
   playlists offline alongside any cached recent activity, without selecting **Downloads**. After a restart,
   including when Android closed the app in the background, **Library** opens unfiltered instead of on
@@ -113,6 +192,24 @@
   does not contain it. While connected, it moves once behind the next batch of songs that loads and then
   keeps its place as more loads and when you turn Shuffle on or off, until you move, remove or play it.
   Available on Music 8.12.54, 8.28.54, 8.30.54, 9.15.51, 9.40.51 and 9.45.51.
+* **YouTube – Get Premium button:** **Hide 'Get Premium' button** moved from **RVX → Player → Channel bar** to
+  **RVX → Feed → Channel page**, beside the other page header buttons, and now says what it does. Turn it on to
+  remove **Get Premium** from the header of the **You** tab, so **View channel** takes the full width. It is the
+  same setting as before, so a saved choice carries over, and nothing else in the header changes.
+  The filter now also recognizes the newer **You** header of YouTube 21.45 (the Accounts chip with the
+  **View channel** and **Get Premium** buttons side by side), which it did not find before
+  ([#99](https://github.com/lavinhoque33/revanced-patches/issues/99)).
+* **YouTube – Hide Shorts shelf:** In the feeds where Shorts are hidden, a feed card that stands alone is now
+  also hidden when its own thumbnail is one that only Shorts use, not only when the card is labeled a Short.
+  Ordinary videos, playlists, the cards inside other shelves and the feeds that keep their Shorts are unchanged
+  ([#95](https://github.com/lavinhoque33/revanced-patches/issues/95)).
+* **YouTube Music – Miniplayer:** When the app opens after Android closed it and cannot get the last queue from
+  the server (no connection yet at launch, a failed request, or an empty answer), the miniplayer no longer shows
+  an empty player with no title, artwork or controls, a Replay button, and Play that does nothing for the rest
+  of the session. The app now restores the last queue saved on the device, paused on the track that played last.
+  With nothing saved, it opens without a miniplayer
+  ([#104](https://github.com/lavinhoque33/revanced-patches/issues/104)).
+  Available on Music 8.28.54, 8.30.54, 9.15.51, 9.40.51 and 9.45.51; older versions have no such restore.
 
 ## [1.52.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.51.0...v1.52.0) (2026-11-25)
 

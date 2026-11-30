@@ -12,7 +12,7 @@ package dev.hyzor.patches.trakt.auth
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -50,7 +50,7 @@ import dev.hyzor.patches.util.returnEarly
  * This is about the re-signature, not about VIP: it applies to any Morphe-patched Trakt build.
  */
 @Suppress("unused")
-val fixSignInPatch = bytecodePatch(
+val fixSignInPatch = patch(
     name = "Fix sign-in",
     description = "Signs in through a regular browser tab so the OAuth callback can return to " +
         "a re-signed build. If the browser offers to open Trakt, choose it.",

@@ -1,0 +1,2 @@
+package haodh; import java.util.*;
+public class NativeAiActions {public static int opened,confirmed,closed;private static final Map<Object,Integer> screens=new WeakHashMap<>();public static void open(Object s,boolean stats){opened++;screens.put(s,stats?20:10);}public static void close(Object s){closed++;screens.remove(s);}public static void confirm(Object s){confirmed++;screens.put(s,20);}public static int screen(Object s){return screens.getOrDefault(s,0);}public static String message(Object s){return "fixture";}}

@@ -44,6 +44,7 @@ public final class XFilter extends Filter {
         SaveChooser.register();
         QualityAudioRow.register();
         NavTapFix.register();
+        AutoReason.register();
         ResumedActivity.register();
         if (!"off".equals(XSettings.AUTO_WATCHED.get())) AccountHistory.refresh();
         SuggestedCard.register();
@@ -51,6 +52,7 @@ public final class XFilter extends Filter {
         SleepTimer.register();
         ChatAvatar.register();
         NetworkRecovery.register();
+        SwipeNotInterested.register();
     }
 
     @Override
@@ -159,7 +161,7 @@ public final class XFilter extends Filter {
         ChannelRules.Rule rule = ChannelRules.match(item);
         if (rule != null) return "channel rule " + rule.channel.label() + " " + rule.kind;
         if (place == Place.HOME && XSettings.HIDE_HOME_PLAYLISTS.get() && item.playlist) return "home playlist";
-        if (place == Place.HOME && XSettings.HIDE_HOME_LIVE.get() && item.live && !item.playlist) return "home live stream";
+        if (place == Place.HOME && XSettings.hideHomeLive() && item.live && !item.playlist) return "home live stream";
         if (XSettings.HIDE_PAST_STREAMS.get() && !item.live && !item.shorts && item.text != null
                 && VideoItem.PAST_STREAM.matcher(item.text).find()) return "past stream";
         if (item.seconds >= 0 && !item.shorts) {

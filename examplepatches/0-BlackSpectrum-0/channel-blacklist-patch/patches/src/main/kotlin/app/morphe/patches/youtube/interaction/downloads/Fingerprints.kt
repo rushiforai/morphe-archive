@@ -13,7 +13,6 @@ package app.morphe.patches.youtube.interaction.downloads
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
-import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.fieldAccess
@@ -77,7 +76,7 @@ internal object PlaybackStartDescriptorIdsFingerprint : Fingerprint(
             parameters = listOf(),
             location = MatchAfterImmediately()
         ),
-        string("PlaybackStartDescriptor:", comparison = StringComparisonType.STARTS_WITH)
+        string("PlaybackStartDescriptor:\n  VideoId:%s\n  PlaylistId:%s\n  Index:%d\n  VideoIds:%s")
     )
 )
 
@@ -323,19 +322,45 @@ internal object OfflineUpsellResponseFingerprint : Fingerprint(
 )
 
 /**
- * Fetches the player response a video is saved with, and puts it into the cache.
+ * Reads the player response a video is saved with from the cache, or fetches it and puts it into the cache.
+ * 21.47+ can also share a fetch that is in progress, and then caches a compressed copy.
  */
 internal object OfflinePlayerResponseFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "L",
     parameters = listOf("L"),
     filters = listOf(
-        string("Some error occurred when reading from the cache player response"),
+        // Cache read.
+        methodCall(
+            parameters = listOf("Ljava/lang/Object;"),
+            returnType = "Lcom/google/common/util/concurrent/ListenableFuture;"
+        ),
+        // Cache write.
         methodCall(
             parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
             returnType = "Lcom/google/common/util/concurrent/ListenableFuture;"
+        ),
+        // Callback of the cache write.
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf(
+                "Lcom/google/common/util/concurrent/ListenableFuture;",
+                "Ljava/util/concurrent/Executor;",
+                "L"
+            ),
+            returnType = "V",
+            location = MatchAfterWithin(8)
         )
     )
+)
+
+/**
+ * Fetches the player response. 21.47+ has two calls.
+ * Must be used with the method of [OfflinePlayerResponseFingerprint].
+ */
+internal fun offlinePlayerResponseFetchCall(playerResponseModel: String) = methodCall(
+    parameters = listOf("L"),
+    returnType = playerResponseModel
 )
 
 /**
@@ -387,54 +412,6 @@ internal object OfflineSettingCategoryConstructorFingerprint : Fingerprint(
     )
 )
 
-internal object OfflineSettingsFingerprint : Fingerprint(
-    filters = listOf(
-        string("[Offline] Failed to set hasTransfersForOffline.")
-    )
-)
-
-/**
- * The offline settings keep only the download qualities up to the height of the screen,
- * which the picker of the download quality and the download quality setting show.
- */
-internal object OfflineSettingsConstructorFingerprint : Fingerprint(
-    classFingerprint = OfflineSettingsFingerprint,
-    name = "<init>",
-    parameters = listOf(
-        "Landroid/content/SharedPreferences;",
-        "L",
-        "I", // Height of the highest download quality.
-        "L",
-        "L"
-    ),
-    filters = listOf(
-        // Copies the format types into an immutable list.
-        methodCall(
-            opcode = Opcode.INVOKE_STATIC,
-            parameters = listOf("Ljava/util/Collection;")
-        )
-    )
-)
-
-/**
- * Maps the format types to their heights and to the labels of the quality settings.
- */
-internal object FormatTypeMapsFingerprint : Fingerprint(
-    name = "<clinit>",
-    filters = listOf(
-        resourceLiteral(ResourceType.STRING, "offline_video_quality_1080p")
-    )
-)
-
-/**
- * Label of a format type in the quality settings, or -1 if it has none.
- */
-internal object FormatTypeLabelFingerprint : Fingerprint(
-    classFingerprint = FormatTypeMapsFingerprint,
-    returnType = "I",
-    parameters = listOf("L")
-)
-
 /**
  * Shows the bottom sheet of a ShowActionSheetCommand. If bit 512 of the command is set,
  * the field read after it tells the sheet to skip the collapsed state and open fully expanded.
@@ -461,11 +438,12 @@ internal object DownloadQualityPickerCommandFingerprint : Fingerprint(
 )
 
 /**
- * Creates the offline setting category from the setting category of the server.
+ * Creates the offline setting category of [OfflineSettingCategoryToStringFingerprint]
+ * from the setting category of the server.
  */
-internal fun offlineSettingCategoryFromProtoFingerprint(offlineSettingCategoryType: String) = Fingerprint(
+internal object OfflineSettingCategoryFromProtoFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    returnType = offlineSettingCategoryType,
+    returnType = { OfflineSettingCategoryToStringFingerprint.originalClassDef.type },
     parameters = listOf("L")
 )
 
@@ -537,4 +515,63 @@ internal object NoOpInteractionLoggerFingerprint : Fingerprint(
     name = "getNoOpInteractionLogger",
     returnType = "Ljava/lang/Object;",
     parameters = listOf()
+)
+
+/**
+ * Fetches the content length of a stream, if the server did not give it.
+ */
+internal object FetchContentLengthFingerprint : Fingerprint(
+    returnType = "L",
+    filters = listOf(
+        string("fetchContentLengthIfNecessary failed")
+    )
+)
+
+/**
+ * Picks the stream of a download quality, either the video stream or the audio stream.
+ * Used by the quality picker and when the download starts.
+ */
+internal object DownloadStreamSelectorFingerprint : Fingerprint(
+    classFingerprint = FetchContentLengthFingerprint,
+    returnType = "L",
+    parameters = listOf(
+        "I", // Height of the quality.
+        "I", // Max height.
+        "I", // Audio quality.
+        "L", // Streaming data.
+        "Z", // Audio stream.
+        "L"  // Player config.
+    )
+)
+
+/**
+ * Picks the video and audio streams when a download starts, and pairs them.
+ */
+internal object DownloadTransferStreamsFingerprint : Fingerprint(
+    returnType = "L",
+    parameters = listOf(
+        "I", // Height of the quality.
+        "I", // Audio quality.
+        "Ljava/lang/String;", // Audio track.
+        "Ljava/lang/String;", // Video ID.
+        "L", // Streaming data.
+        "L", // Player config.
+        "L",
+        "Z"
+    ),
+    filters = listOf(
+        // Picks the streams.
+        methodCall(
+            opcode = Opcode.INVOKE_INTERFACE,
+            parameters = listOf("L", "L", "L")
+        ),
+        // Pairs the video stream with the audio stream.
+        methodCall(
+            opcode = Opcode.INVOKE_DIRECT,
+            name = "<init>",
+            parameters = listOf("L", "L"),
+            location = MatchAfterWithin(30)
+        ),
+        string("Stream pair could not be found.")
+    )
 )

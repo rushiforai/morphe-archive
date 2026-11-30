@@ -1,0 +1,76 @@
+package app.bin0culars.extension.reddit;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public final class GlassTemplates {
+
+    public static final String KEY = "glass_navigation_template";
+    public static final String CUSTOM = "custom";
+
+    public static final List<String> CONTROLLED_KEYS = Collections.unmodifiableList(Arrays.asList(
+            "glass_navigation",
+            "glass_navigation_tint",
+            "glass_navigation_style",
+            "glass_navigation_opacity_percent",
+            "glass_navigation_strength",
+            "glass_navigation_blur",
+            "glass_navigation_round",
+            "glass_navigation_height",
+            "glass_navigation_width",
+            "glass_navigation_search",
+            "glass_navigation_lift_dp",
+            "glass_navigation_labels",
+            "high_contrast_navigation_buttons"
+    ));
+
+    private static final Set<String> CONTROLLED_KEY_SET =
+            Collections.unmodifiableSet(new HashSet<>(CONTROLLED_KEYS));
+
+    private static final Map<String, Map<String, Object>> TEMPLATES;
+
+    static {
+        Map<String, Map<String, Object>> templates = new HashMap<>();
+        templates.put("ios", templateMap(
+                true, "auto", "frosted", 60, "clear", 60, true, 100, 90, true, 16, true, false));
+        templates.put("material", templateMap(
+                true, "auto", "tinted", 100, "solid", 60, false, 115, 100, false, 0, true, true));
+        templates.put("oneui", templateMap(
+                true, "auto", "frosted", 80, "balanced", 80, false, 100, 100, false, 0, true, false));
+        templates.put("coloros", templateMap(
+                true, "auto", "frosted", 75, "balanced", 70, true, 90, 85, false, 12, false, false));
+        TEMPLATES = Collections.unmodifiableMap(templates);
+    }
+
+    private GlassTemplates() {}
+
+    public static boolean isControlled(String key) {
+        return key != null && CONTROLLED_KEY_SET.contains(key);
+    }
+
+    public static Map<String, Object> values(String template) {
+        if (template == null) {
+            return Collections.emptyMap();
+        }
+        Map<String, Object> result = TEMPLATES.get(template);
+        return result != null ? result : Collections.emptyMap();
+    }
+
+    public static boolean isReset(String template) {
+        return "reddit".equals(template);
+    }
+
+    private static Map<String, Object> templateMap(Object... values) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        for (int i = 0; i < CONTROLLED_KEYS.size(); i++) {
+            map.put(CONTROLLED_KEYS.get(i), values[i]);
+        }
+        return Collections.unmodifiableMap(map);
+    }
+}

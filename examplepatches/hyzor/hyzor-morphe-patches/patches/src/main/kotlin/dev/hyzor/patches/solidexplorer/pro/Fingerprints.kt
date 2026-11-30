@@ -4,6 +4,9 @@
  *
  * Ported from the Solid Explorer 3.6.1 "Enable Pro" patch in hoo-dles/morphe-patches
  * (GPLv3), re-resolved for 3.6.4 and unchanged in 3.6.5.
+ *
+ * The `isPro()` condition is adapted from the "Unlock Pro" patch in
+ * BholeyKaBhakt/android-patches-xtra (GPLv3).
  */
 
 package dev.hyzor.patches.solidexplorer.pro

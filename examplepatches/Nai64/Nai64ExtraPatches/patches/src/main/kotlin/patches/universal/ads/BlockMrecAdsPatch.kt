@@ -6,6 +6,7 @@ import java.util.logging.Logger
 @Suppress("unused")
 val blockMrecAdsPatch = bytecodePatch(
     name = "Block MREC Ads",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Ads")

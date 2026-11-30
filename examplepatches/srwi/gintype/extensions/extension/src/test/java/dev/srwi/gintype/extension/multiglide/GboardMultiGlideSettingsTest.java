@@ -411,6 +411,47 @@ public class GboardMultiGlideSettingsTest {
     }
 
     @Test
+    public void exposesMultiGlideToggleAsMasterToggleAndKeepsAutoSpaceInItsOwnSection() {
+        List<dev.srwi.gintype.extension.settings.GboardPatchesSettingsContract.Row> gestureRows =
+                GboardMultiGlideSettingsFeature.buildGestureRows(
+                        "Enable MultiGlide", "", true, v -> {},
+                        "Combine", "", true, v -> {},
+                        "Combine delay", "", "180 ms", () -> {},
+                        "Tap to MultiGlide", "", true, v -> {},
+                        "Tap delay", "", "180 ms", () -> {},
+                        "Backspace mode", "", "Whole word", () -> {});
+        List<dev.srwi.gintype.extension.settings.GboardPatchesSettingsContract.Row> autoSpaceRows =
+                GboardMultiGlideSettingsFeature.buildAutoSpaceRows(
+                        true,
+                        "Auto-space", "", true, v -> {},
+                        "Space placement", "", "Before", () -> {},
+                        "Auto-space delay", "", "300 ms", () -> {},
+                        "Spacebar timer", "", false, v -> {},
+                        "Word-ready vibration", "", false, v -> {});
+        List<dev.srwi.gintype.extension.settings.GboardPatchesSettingsContract.Section> sections =
+                GboardMultiGlideSettingsFeature.buildSections(
+                        "Gestures", gestureRows,
+                        "Auto-space", autoSpaceRows,
+                        "Advanced", java.util.Collections.emptyList());
+
+        dev.srwi.gintype.extension.settings.GboardPatchesSettingsContract.Screen screen =
+                new dev.srwi.gintype.extension.settings.GboardPatchesSettingsContract.Screen(
+                        "MultiGlide",
+                        null,
+                        "MultiGlide",
+                        "",
+                        java.util.Collections.emptyList(),
+                        sections);
+
+        dev.srwi.gintype.extension.settings.GboardPatchesSettingsContract.ToggleRow master =
+                dev.srwi.gintype.extension.settings.GboardFeatureEntryState.masterToggle(screen);
+        assertEquals("Enable MultiGlide", master.getTitle().toString());
+        assertEquals("Gestures", sections.get(0).getTitle());
+        assertEquals("Auto-space", sections.get(1).getTitle());
+        assertEquals("Auto-space", sections.get(1).getItems().get(0).getTitle().toString());
+    }
+
+    @Test
     public void resetDecoderToDefaultsResetsOnlyKineticaParameters() {
         InMemorySharedPreferences prefs = new InMemorySharedPreferences();
         GboardMultiGlideSettings.ensureDefaults(prefs);

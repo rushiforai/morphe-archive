@@ -32,7 +32,11 @@ jobs:
 
     env:
       ONEDM_BASE_APK_SHA256: 'b55935a4435da5d3623aa8c94384039d9f07128a58ba1a93f427a5a21924c3ab'
-      DEFAULT_APKM_URL: 'https://drive.usercontent.google.com/download?id=1Ig_ScXrsyx-Pp4b7i3QMF-oEW_2pvTuE&export=download&confirm=t'
+      DEFAULT_APKM_URL: 'https://drive.usercontent.google.com/download?id=18MHmMVDRqTqhJWeVGaWctT83UPy9w3uY&export=download&confirm=t'
+      # Fallback download URLs tried in order if DEFAULT_APKM_URL is unreachable.
+      # Add working mirror URLs here (space-separated) so the builder recovers
+      # automatically when the primary link breaks:
+      ONEDM_FALLBACK_URLS: 'https://drive.usercontent.google.com/download?id=1Ig_ScXrsyx-Pp4b7i3QMF-oEW_2pvTuE&export=download&confirm=t https://www.apkmirror.com/apk/vicky-bonick/idm-download-video-movie-music-anime-torrent/1dm-browser-video-download-20-0-release/1dm-browser-video-download-20-0-2-android-apk-download/'
       RELEASE_TAG: 'onedm-cache'
 
     steps:
@@ -78,28 +82,28 @@ jobs:
           echo "::endgroup::"
 
           echo "::group::Fetching & verifying stock 1DM 20.0 (30257) package in /tmp"
-          DL_URL="${INPUT_APK_URL:-$DEFAULT_APKM_URL}"
-          python3 - "$DL_URL" "/tmp/onedm-apk-tmp/pkg.bin" <<'PY'
-          import html, http.cookiejar, re, shutil, sys, urllib.parse, urllib.request
-          url, dst = sys.argv[1], sys.argv[2]
-          opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-          opener.addheaders = [("User-Agent", "Mozilla/5.0")]
-          with opener.open(url, timeout=120) as resp:
-              head = resp.read(8192)
-              if head.startswith(b"PK\x03\x04"):
-                  with open(dst, "wb") as f:
-                      f.write(head)
-                      shutil.copyfileobj(resp, f)
-              else:
-                  body = (head + resp.read()).decode("utf-8", "replace")
-                  m_act = re.search(r'<form[^>]+id="download-form"[^>]+action="([^"]+)"', body)
-                  if not m_act:
-                      raise SystemExit("Unexpected non-ZIP response when fetching stock 1DM package")
-                  params = dict(re.findall(r'<input[^>]+type="hidden"[^>]+name="([^"]+)"[^>]+value="([^"]*)"', body))
-                  dl = html.unescape(m_act.group(1)) + "?" + urllib.parse.urlencode(params)
-                  with opener.open(dl, timeout=180) as r2, open(dst, "wb") as f:
-                      shutil.copyfileobj(r2, f)
-          PY
+          # Build URL list: workflow input override first, then default, then fallbacks.
+          URL_LIST="${INPUT_APK_URL:-$DEFAULT_APKM_URL} $ONEDM_FALLBACK_URLS"
+          DOWNLOADED=""
+          for DL_URL in $URL_LIST; do
+            [ -z "$DL_URL" ] && continue
+            echo "Trying download URL: $DL_URL"
+            if curl -fsSL --retry 3 --max-time 120 -o "/tmp/onedm-apk-tmp/pkg.bin" "$DL_URL"; then
+              # Verify the download is a valid ZIP (not an HTML error page)
+              if unzip -l "/tmp/onedm-apk-tmp/pkg.bin" >/dev/null 2>&1; then
+                echo "Download succeeded from $DL_URL"
+                DOWNLOADED="yes"
+                break
+              else
+                echo "Download from $DL_URL is not a valid ZIP, trying next URL..."
+                continue
+              fi
+            else
+              echo "Download failed from $DL_URL, trying next URL..."
+              continue
+            fi
+          done
+          [ -n "$DOWNLOADED" ] || { echo "::error::All download URLs failed"; exit 1; }
           if unzip -l /tmp/onedm-apk-tmp/pkg.bin base.apk >/dev/null 2>&1; then
             unzip -q /tmp/onedm-apk-tmp/pkg.bin base.apk -d /tmp/onedm-apk-tmp/
             BASE_APK="/tmp/onedm-apk-tmp/base.apk"

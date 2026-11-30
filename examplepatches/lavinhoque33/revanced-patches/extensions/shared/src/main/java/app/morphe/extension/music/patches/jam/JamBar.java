@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3014
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-11-28.
  */
 
 package app.morphe.extension.music.patches.jam;
@@ -10,6 +11,7 @@ package app.morphe.extension.music.patches.jam;
 import static app.morphe.extension.shared.utils.StringRef.str;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
@@ -23,6 +25,8 @@ import org.json.JSONObject;
 
 import java.util.function.Consumer;
 
+import app.morphe.extension.music.patches.player.MusicPlayerLightTheme;
+import app.morphe.extension.music.patches.utils.MusicLightTheme;
 import app.morphe.extension.shared.utils.ResourceUtils;
 
 /** A real child of YTM's player bottom sheet, never an overlay. */
@@ -35,6 +39,7 @@ public final class JamBar extends LinearLayout {
     private final ProgressBar progress;
     private final ImageView people;
     private final Consumer<JSONObject> observer = this::render;
+    private final Runnable restyle = this::applyColors;
 
     public JamBar(Context c, AttributeSet attrs) {
         super(c, attrs);
@@ -56,12 +61,8 @@ public final class JamBar extends LinearLayout {
         int id = ResourceUtils.getDrawableIdentifier("yt_outline_people_vd_theme_24");
 
         if (id != 0) people.setImageResource(id);
-        people.setColorFilter(0xffeeeeee);
         icon.addView(people, new FrameLayout.LayoutParams(-1, -1));
         progress = new ProgressBar(c);
-        progress.setIndeterminateTintList(
-                android.content.res.ColorStateList.valueOf(0xffeeeeee)
-        );
         icon.addView(progress, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout labels = new LinearLayout(c);
         labels.setOrientation(VERTICAL);
@@ -69,21 +70,18 @@ public final class JamBar extends LinearLayout {
         labels.setPadding(JamUI.dp(c, 12), 0, JamUI.dp(c, 8), 0);
         addView(labels, new LayoutParams(0, -1, 1));
         title = new TextView(c);
-        title.setTextColor(0xffeeeeee);
         title.setTextSize(14);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setSingleLine();
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labels.addView(title);
         subtitle = new TextView(c);
-        subtitle.setTextColor(0xffbbbbbb);
         subtitle.setTextSize(11);
         subtitle.setSingleLine();
         subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labels.addView(subtitle);
         action = new TextView(c);
         action.setTextSize(13);
-        action.setTextColor(0xffeeeeee);
         action.setGravity(Gravity.CENTER);
         action.setPadding(JamUI.dp(c, 12), 0, JamUI.dp(c, 12), 0);
         addView(action, new LayoutParams(-2, -1));
@@ -101,7 +99,19 @@ public final class JamBar extends LinearLayout {
                 IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         );
         action.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        applyColors();
         render(JamUI.latest);
+    }
+
+    /** Light draws this row on the pale page; the raised sheet and every other theme keep the stock light text. */
+    private void applyColors() {
+        final boolean pale = MusicLightTheme.isEnabled() && MusicPlayerLightTheme.isPaleBackdrop();
+        final int primary = pale ? MusicLightTheme.FOREGROUND : 0xffeeeeee;
+        title.setTextColor(primary);
+        action.setTextColor(primary);
+        subtitle.setTextColor(pale ? MusicLightTheme.MUTED : 0xffbbbbbb);
+        people.setColorFilter(pale ? MusicLightTheme.MUTED : 0xffeeeeee);
+        progress.setIndeterminateTintList(ColorStateList.valueOf(primary));
     }
 
     private void render(JSONObject view) {
@@ -132,12 +142,19 @@ public final class JamBar extends LinearLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (JamUI.enabled()) JamUI.observe(getContext(), observer);
+        if (JamUI.enabled()) {
+            JamUI.observe(getContext(), observer);
+            MusicPlayerLightTheme.observeBackdrop(restyle);
+            applyColors();
+        }
     }
 
     @Override
     protected void onDetachedFromWindow() {
-        if (JamUI.enabled()) JamUI.unobserve(observer);
+        if (JamUI.enabled()) {
+            JamUI.unobserve(observer);
+            MusicPlayerLightTheme.unobserveBackdrop(restyle);
+        }
         super.onDetachedFromWindow();
     }
 

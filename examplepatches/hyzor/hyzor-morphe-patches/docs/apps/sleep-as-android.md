@@ -23,7 +23,7 @@ Sleep as Android validates in-app purchases entirely on-device:
    `long`, no MAC, no Keystore wrapping.
 3. `TrialFilter.refresh()` maps that to `isTrial = false`, which 64 call sites read.
 
-There is no server-issued licence. The patches therefore rewrite the decision
+There is no server-issued license. The patches therefore rewrite the decision
 (`isTrial`, `hasUnlock`, `isUnlockAcked`) rather than trying to forge a receipt, and
 additionally clear the two tamper signals a re-signed sideload triggers
 (`isOurSignature`, `isUnknownSource`).

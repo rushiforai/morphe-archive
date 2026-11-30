@@ -2,8 +2,9 @@ package dev.hyzor.patches.nytgames.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction51l
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -89,7 +90,7 @@ private fun String.recolor(names: Set<String>): String = COLOR_ENTRY.replace(thi
  *
  * Not a separate entry in the patch list: it is pulled in by [amoledBlackPatch].
  */
-private val amoledBlackColorsPatch = resourcePatch(
+private val amoledBlackColorsPatch = patch(
     name = null,
     default = false,
 ) {
@@ -98,7 +99,7 @@ private val amoledBlackColorsPatch = resourcePatch(
             "res/values-night/colors.xml" to DARK_COLORS,
             "res/values/colors.xml" to ALWAYS_DARK_COLORS,
         ).forEach { (path, names) ->
-            val file = get(path)
+            val file = resourceFile(path)
             val text = file.readText()
 
             val missing = names.filterNot { text.contains("""name="$it"""") }
@@ -114,7 +115,7 @@ private val amoledBlackColorsPatch = resourcePatch(
         }
 
         // The navigation bar and the window background are theme attributes, not colour values.
-        get("res/values-night/styles.xml").editText { text ->
+        resourceFile("res/values-night/styles.xml").editText { text ->
             text.addStyleItems(
                 "AppTheme",
                 listOf("android:windowBackground", "android:navigationBarColor"),
@@ -145,7 +146,7 @@ private fun File.editText(edit: (String) -> String) {
  * palette only reuses `#121212` as its content text, which is invisible as a change.
  */
 @Suppress("unused")
-val amoledBlackPatch = bytecodePatch(
+val amoledBlackPatch = patch(
     name = "AMOLED Black",
     description = "Paints the app's own dark theme pure black (#000000) instead of dark grey, for OLED screens. " +
         "Native UI only: the games themselves are WebViews with their own web CSS and stay dark grey.",

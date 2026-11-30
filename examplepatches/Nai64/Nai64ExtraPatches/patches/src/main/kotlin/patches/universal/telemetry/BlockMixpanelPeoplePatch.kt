@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockMixpanelPeoplePatch = bytecodePatch(
-    name = "Block Mixpanel People",
+    name = "Block Mixpanel Profile Tracking",
+    description = "Neutralizes user profile calls so identities are not stitched together.",
     default = false,
 ) {
     category("Telemetry")

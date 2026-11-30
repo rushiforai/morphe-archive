@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockAdColonyPatch = bytecodePatch(
-    name = "Block AdColony",
+    name = "Block AdColony Ads",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Telemetry")

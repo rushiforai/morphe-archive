@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="214" viewBox="0 0 840 214" fill="none" role="img" aria-label="Build Terminal Demo">
+  <style>
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    @keyframes fadeSlide1 {
+      0%, 8% { opacity: 0; transform: translateY(4px); }
+      14%, 100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeSlide2 {
+      0%, 26% { opacity: 0; transform: translateY(4px); }
+      33%, 100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeSlide3 {
+      0%, 46% { opacity: 0; transform: translateY(4px); }
+      53%, 100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeSlide4 {
+      0%, 66% { opacity: 0; transform: translateY(4px); }
+      74%, 100% { opacity: 1; transform: translateY(0); }
+    }
+    .dot-live { animation: pulse 2.4s ease-in-out infinite; }
+    .cursor { animation: blink 1s step-end infinite; }
+    .line1 { animation: fadeSlide1 6.5s ease-out infinite; }
+    .line2 { animation: fadeSlide2 6.5s ease-out infinite; }
+    .line3 { animation: fadeSlide3 6.5s ease-out infinite; }
+    .line4 { animation: fadeSlide4 6.5s ease-out infinite; }
+    .mono { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+
+  <defs>
+    <linearGradient id="termBorder" x1="0" y1="0" x2="840" y2="214" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2D5BA8" stop-opacity="0.7" />
+      <stop offset="50%" stop-color="#233454" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#4DA9A9" stop-opacity="0.7" />
+    </linearGradient>
+    <linearGradient id="termBg" x1="0" y1="0" x2="0" y2="214" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F182C" />
+      <stop offset="100%" stop-color="#0B1120" />
+    </linearGradient>
+  </defs>
+
+  <rect x="1" y="1" width="838" height="212" rx="14" fill="url(#termBg)" stroke="url(#termBorder)" stroke-width="1.2" />
+
+  <!-- Window Header -->
+  <path d="M1 15C1 7.26801 7.26801 1 15 1H825C832.732 1 839 7.26801 839 15V36H1V15Z" fill="#131E36" />
+  <line x1="1" y1="36" x2="839" y2="36" stroke="#233454" stroke-width="1" />
+
+  <!-- Monochrome-Cohesive Window Dots -->
+  <circle cx="22" cy="18.5" r="4.8" fill="#334155" />
+  <circle cx="38" cy="18.5" r="4.8" fill="#2D5BA8" />
+  <circle cx="54" cy="18.5" r="4.8" fill="#4DA9A9" />
+
+  <text x="420" y="22.5" text-anchor="middle" fill="#94A3B8" font-size="11.5" font-weight="600" class="mono">morphe-patches — bash</text>
+  <circle cx="766" cy="18.5" r="3.5" fill="#4DA9A9" class="dot-live" />
+  <text x="776" y="22" fill="#6EC6C6" font-size="10.5" font-weight="600" class="mono">READY</text>
+
+  <!-- Terminal Body -->
+  <text x="24" y="66" fill="#4DA9A9" font-size="13.5" font-weight="700" class="mono">❯</text>
+  <text x="42" y="66" fill="#F1F5F9" font-size="13.5" class="mono">./gradlew buildAndroid</text>
+
+  <g class="line1">
+    <text x="24" y="95" fill="#94A3B8" font-size="12" class="mono">&gt; Task :patches:compileKotlin</text>
+    <text x="278" y="95" fill="#64748B" font-size="12" class="mono">[com.nth.patches]</text>
+  </g>
+
+  <g class="line2">
+    <text x="24" y="120" fill="#94A3B8" font-size="12" class="mono">&gt; Task :patches:checkAndroidApi</text>
+    <text x="292" y="120" fill="#7DA8E8" font-size="12" class="mono">[D8 + AnimalSniffer · API 26]</text>
+  </g>
+
+  <g class="line3">
+    <text x="24" y="145" fill="#6EC6C6" font-size="12" class="mono">&gt; Task :patches:buildAndroid</text>
+    <text x="278" y="145" fill="#CBD5E1" font-size="12" class="mono">→ patches/build/libs/patches-*.mpp</text>
+  </g>
+
+  <g class="line4">
+    <text x="24" y="175" fill="#4DA9A9" font-size="12.5" font-weight="700" class="mono">✔ BUILD SUCCESSFUL</text>
+    <text x="190" y="175" fill="#64748B" font-size="12" class="mono">— Ready for Morphe Manager &amp; Desktop</text>
+  </g>
+
+  <text x="24" y="199" fill="#4DA9A9" font-size="13.5" font-weight="700" class="mono">❯</text>
+  <rect x="42" y="187" width="8" height="14" rx="1.5" fill="#4DA9A9" class="cursor" />
+</svg>

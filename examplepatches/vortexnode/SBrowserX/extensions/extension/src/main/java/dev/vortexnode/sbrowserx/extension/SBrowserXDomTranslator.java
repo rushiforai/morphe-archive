@@ -31,6 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class SBrowserXDomTranslator {
     private static final String TAG = "SBrowserXDomTrans";
     private static final ExecutorService POOL = Executors.newFixedThreadPool(4);
+    private static final ExecutorService GEMINI_POOL = Executors.newFixedThreadPool(2);
     private static final AtomicInteger GENERATION = new AtomicInteger(0);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -63,41 +64,151 @@ public final class SBrowserXDomTranslator {
             + "  }"
             + "  return out;"
             + "}"
-            + "if(window.__sbxBlocks){for(var k=0;k<window.__sbxBlocks.length;k++){try{var b0=window.__sbxBlocks[k];b0.el.textContent='';for(var m=0;m<b0.origNodes.length;m++){b0.el.appendChild(b0.origNodes[m].cloneNode(true));}}catch(e){}}window.__sbxBlocks=null;}"
+            + "if(window.__sbxBlocks){for(var k=0;k<window.__sbxBlocks.length;k++){try{var b0=window.__sbxBlocks[k];b0.el.removeAttribute('data-sbx-done');b0.el.textContent='';for(var m=0;m<b0.origNodes.length;m++){b0.el.appendChild(b0.origNodes[m].cloneNode(true));}}catch(e){}}window.__sbxBlocks=null;}"
             + "if(!window.__sbxBlocks){"
+            + "  try{"
+            + "    var containers=document.querySelectorAll('div,article,section,main,td,dd,blockquote');"
+            + "    var wrapped=0;"
+            + "    for(var ci=0;ci<containers.length&&wrapped<240;ci++){"
+            + "      var ce=containers[ci];"
+            + "      if(skip[ce.tagName]||ce.closest('script,style,code,pre,noscript,svg,[aria-hidden=true]'))continue;"
+            + "      if(!hasBlockChild(ce))continue;"
+            + "      var hasBr=!!ce.querySelector(':scope > br');"
+            + "      var cn=ce.firstChild;"
+            + "      while(cn&&wrapped<240){"
+            + "        var nxt=cn.nextSibling;"
+            + "        if(cn.nodeType===3&&cn.nodeValue){"
+            + "          var tv=cn.nodeValue.trim();"
+            + "          if((hasBr&&tv.length>=2)||tv.length>=25){"
+            + "            var sp=document.createElement('span');sp.setAttribute('data-sbx-tn','1');"
+            + "            ce.insertBefore(sp,cn);sp.appendChild(cn);wrapped++;"
+            + "          }"
+            + "        }"
+            + "        cn=nxt;"
+            + "      }"
+            + "    }"
+            + "  }catch(we){}"
             + "  var all=document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,dt,dd,td,th,a,button,label,div,span');"
             + "  var vis=[],rest=[],seen=new Set();"
             + "  var vh=window.innerHeight||800;"
-            + "  for(var i=0;i<all.length&&(vis.length+rest.length)<360;i++){"
+            + "  for(var i=0;i<all.length&&(vis.length+rest.length)<600;i++){"
             + "    var el=all[i];"
             + "    if(skip[el.tagName]||el.closest('script,style,code,pre,noscript,svg,[aria-hidden=true]'))continue;"
+            + "    if(hasBlockChild(el))continue;"
             + "    var r=el.getBoundingClientRect();"
             + "    if(r.width<=0||r.height<=0)continue;"
-            + "    if(hasBlockChild(el))continue;"
             + "    var ancestor=el.parentElement,dup=false;"
             + "    while(ancestor){if(seen.has(ancestor)){dup=true;break;}ancestor=ancestor.parentElement;}"
             + "    if(dup)continue;"
             + "    var txt=(el.innerText||el.textContent||'').trim();"
-            + "    if(txt.length<2||txt.length>1500)continue;"
+            + "    if(txt.length<2||txt.length>4500)continue;"
             + "    if(/^[\\d\\s.,:%$€£₽+\\-\\/()•|]+$/.test(txt))continue;"
             + "    if(/^(youtube|google|telegram|github|reddit|samsung|one ui|galaxy|android|ios|chrome|safari|windows|linux|wi-fi|wifi|usb-c|amoled|webrtc|nfc|bluetooth|discord|spotify|netflix|tiktok|instagram|whatsapp|paypal|play store|app store|sammobile|ebay|amazon|apple|nvidia|amd|intel|qualcomm|snapdragon)$/i.test(txt))continue;"
             + "    var saved=[];"
             + "    var markup=serialize(el,saved);"
             + "    if(!markup||!markup.trim())continue;"
             + "    seen.add(el);"
+            + "    el.setAttribute('data-sbx-done','1');"
             + "    var origNodes=[];for(var c0=el.firstChild;c0;c0=c0.nextSibling){origNodes.push(c0.cloneNode(true));}"
             + "    var rec={el:el,origNodes:origNodes,saved:saved,markup:markup};"
             + "    if(r.bottom>=-150&&r.top<=vh+400){vis.push(rec);}else{rest.push(rec);}"
             + "  }"
             + "  window.__sbxBlocks=vis.concat(rest);"
+            + "  window.__sbxLastScan=Date.now();"
+            + "  window.__sbxScrollTs=0;"
+            + "  if(!window.__sbxScrollBound){"
+            + "    window.__sbxScrollBound=true;"
+            + "    window.addEventListener('scroll',function(){window.__sbxScrollTs=Date.now();},{passive:true});"
+            + "  }"
             + "}"
             + "var out=[];"
             + "for(var j=0;j<window.__sbxBlocks.length;j++){out.push(window.__sbxBlocks[j].markup);}"
             + "return JSON.stringify({lang:(document.documentElement.lang||''),host:(location.hostname||''),items:out});"
             + "})();";
 
+    private static final String EXTRACT_NEW_BLOCKS_JS =
+            "(function(){"
+            + "if(!window.__sbxBlocks||!window.__sbxBlocks.length)return '';"
+            + "var st=window.__sbxScrollTs||0;var last=window.__sbxLastScan||0;"
+            + "if(!st||st<=last||(Date.now()-st)<250)return '';"
+            + "window.__sbxLastScan=Date.now();"
+            + "var skip={SCRIPT:1,STYLE:1,NOSCRIPT:1,TEXTAREA:1,CODE:1,PRE:1,SVG:1,IFRAME:1,CANVAS:1,MATH:1};"
+            + "var inlineTags={A:1,B:1,STRONG:1,I:1,EM:1,SPAN:1,SMALL:1,MARK:1,U:1,S:1,SUB:1,SUP:1,ABBR:1,TIME:1,CITE:1,Q:1};"
+            + "function hasBlockChild(el){"
+            + "  for(var c=el.firstElementChild;c;c=c.nextElementSibling){"
+            + "    if(!inlineTags[c.tagName]&&!skip[c.tagName])return true;"
+            + "    if(hasBlockChild(c))return true;"
+            + "  }"
+            + "  return false;"
+            + "}"
+            + "function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}"
+            + "function serialize(el,saved){"
+            + "  var out='';"
+            + "  for(var n=el.firstChild;n;n=n.nextSibling){"
+            + "    if(n.nodeType===3){out+=esc(n.nodeValue);}"
+            + "    else if(n.nodeType===1&&!skip[n.tagName]){"
+            + "      if(n.tagName==='A'&&n.getAttribute('href')){"
+            + "        var inner=serialize(n,saved);"
+            + "        var wordCount=(n.innerText||'').trim().split(/\\s+/).length;"
+            + "        if(wordCount>=3){var idx=saved.length;saved.push(n);out+='<a i='+idx+'>'+inner+'</a>';}"
+            + "        else{out+=inner;}"
+            + "      }else if(inlineTags[n.tagName]){"
+            + "        out+=serialize(n,saved);"
+            + "      }else{out+=' ';}"
+            + "    }"
+            + "  }"
+            + "  return out;"
+            + "}"
+            + "var all=document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,dt,dd,td,th,a,button,label,div,span');"
+            + "var added=[],seen=new Set();"
+            + "var vh=window.innerHeight||800;"
+            + "for(var i=0;i<all.length&&added.length<60;i++){"
+            + "  var el=all[i];"
+            + "  if(el.getAttribute('data-sbx-done')==='1')continue;"
+            + "  if(skip[el.tagName]||el.closest('[data-sbx-done=\"1\"],script,style,code,pre,noscript,svg,[aria-hidden=true]'))continue;"
+            + "  if(hasBlockChild(el))continue;"
+            + "  var r=el.getBoundingClientRect();"
+            + "  if(r.width<=0||r.height<=0)continue;"
+            + "  if(r.bottom<-400||r.top>vh+2200)continue;"
+            + "  var ancestor=el.parentElement,dup=false;"
+            + "  while(ancestor){if(seen.has(ancestor)){dup=true;break;}ancestor=ancestor.parentElement;}"
+            + "  if(dup)continue;"
+            + "  var txt=(el.innerText||el.textContent||'').trim();"
+            + "  if(txt.length<2||txt.length>4500)continue;"
+            + "  if(/^[\\d\\s.,:%$€£₽+\\-\\/()•|]+$/.test(txt))continue;"
+            + "  if(/^(youtube|google|telegram|github|reddit|samsung|one ui|galaxy|android|ios|chrome|safari|windows|linux|wi-fi|wifi|usb-c|amoled|webrtc|nfc|bluetooth|discord|spotify|netflix|tiktok|instagram|whatsapp|paypal|play store|app store|sammobile|ebay|amazon|apple|nvidia|amd|intel|qualcomm|snapdragon)$/i.test(txt))continue;"
+            + "  var saved=[];"
+            + "  var markup=serialize(el,saved);"
+            + "  if(!markup||!markup.trim())continue;"
+            + "  seen.add(el);"
+            + "  el.setAttribute('data-sbx-done','1');"
+            + "  var origNodes=[];for(var c0=el.firstChild;c0;c0=c0.nextSibling){origNodes.push(c0.cloneNode(true));}"
+            + "  added.push({el:el,origNodes:origNodes,saved:saved,markup:markup});"
+            + "}"
+            + "if(!added.length)return '';"
+            + "var startIndex=window.__sbxBlocks.length;"
+            + "var out=[];"
+            + "for(var j=0;j<added.length;j++){window.__sbxBlocks.push(added[j]);out.push(added[j].markup);}"
+            + "return JSON.stringify({startIndex:startIndex,items:out});"
+            + "})();";
+
     private static final String DETECT_SAMPLE_JS =
             "(function(){"
+            + "if(window.__sbxBlocks&&window.__sbxBlocks.length>0){"
+            + "  var vh=window.innerHeight||800;var missed=0;"
+            + "  var chk=document.querySelectorAll('article a,article h1,article h2,article h3,article p,main h1,main h2,main h3,main p,h1,h2,h3,p');"
+            + "  for(var k=0;k<chk.length&&missed<3;k++){"
+            + "    var ce=chk[k];"
+            + "    if(ce.getAttribute('data-sbx-done')==='1'||ce.closest('[data-sbx-done=\"1\"],script,style,noscript,svg,[aria-hidden=true]'))continue;"
+            + "    var cr=ce.getBoundingClientRect();"
+            + "    if(cr.width<=0||cr.height<=0||cr.bottom<-150||cr.top>vh+500)continue;"
+            + "    var ct=(ce.innerText||'').trim();"
+            + "    if(ct.length>=12)missed++;"
+            + "  }"
+            + "  if(missed<3){return JSON.stringify({alreadyTranslated:true,url:location.href||''});}"
+            + "  window.__sbxScrollTs=Date.now()-600;"
+            + "  return JSON.stringify({needIncremental:true,url:location.href||''});"
+            + "}"
             + "var lang=(document.documentElement.lang||'').trim();"
             + "var parts=[];var total=0;"
             + "var nodes=document.querySelectorAll('article a,article h1,article h3,article h4,article p,main a,main h1,main p,h1,h2,h3,h4,p');"
@@ -116,7 +227,7 @@ public final class SBrowserXDomTranslator {
             "(function(){"
             + "if(window.__sbxBlocks){"
             + "  for(var i=0;i<window.__sbxBlocks.length;i++){"
-            + "    try{var b=window.__sbxBlocks[i];b.el.textContent='';for(var m=0;m<b.origNodes.length;m++){b.el.appendChild(b.origNodes[m].cloneNode(true));}}catch(e){}"
+            + "    try{var b=window.__sbxBlocks[i];b.el.removeAttribute('data-sbx-done');b.el.textContent='';for(var m=0;m<b.origNodes.length;m++){b.el.appendChild(b.origNodes[m].cloneNode(true));}}catch(e){}"
             + "  }"
             + "}"
             + "window.__sbxBlocks=null;"
@@ -124,6 +235,8 @@ public final class SBrowserXDomTranslator {
 
     private static volatile String sLastAutoUrl = "";
     private static volatile long sLastAutoTime = 0L;
+    private static volatile String sInFlightUrl = "";
+    private static volatile long sInFlightUntilMs = 0L;
 
     private SBrowserXDomTranslator() {}
 
@@ -163,17 +276,24 @@ public final class SBrowserXDomTranslator {
                     int total = itemsArr.length();
                     List<int[]> ranges = new ArrayList<>();
                     int idx = 0;
+                    boolean isGemini = "gemini".equalsIgnoreCase(engine);
                     while (idx < total) {
                         int start = idx;
                         int chars = 0;
-                        int maxItems = (start == 0) ? 12 : 20;
-                        while (idx < total && (idx - start) < maxItems && (idx == start || chars + itemsArr.optString(idx, "").length() < 2200)) {
+                        int maxItems = isGemini ? ((start == 0) ? 12 : 20) : ((start == 0) ? 10 : 24);
+                        int maxChars = isGemini ? ((start == 0) ? 1800 : 2200) : ((start == 0) ? 1200 : 2600);
+                        while (idx < total && (idx - start) < maxItems && (idx == start || chars + itemsArr.optString(idx, "").length() < maxChars)) {
                             chars += itemsArr.optString(idx, "").length();
                             idx++;
                         }
                         ranges.add(new int[] {start, idx});
                     }
 
+                    final ExecutorService exec = "gemini".equalsIgnoreCase(engine) ? GEMINI_POOL : POOL;
+                    final int totalBatches = ranges.size();
+                    final AtomicInteger okCount = new AtomicInteger(0);
+                    final AtomicInteger doneCount = new AtomicInteger(0);
+                    final String[] lastErr = new String[] {""};
                     for (int[] range : ranges) {
                         final int start = range[0];
                         final int end = range[1];
@@ -181,12 +301,13 @@ public final class SBrowserXDomTranslator {
                         for (int k = 0; k < slice.length; k++) {
                             slice[k] = itemsArr.optString(start + k, "");
                         }
-                        POOL.execute(() -> {
+                        exec.execute(() -> {
                             if (gen != GENERATION.get()) return;
                             try {
                                 SBrowserXGoogleTranslator.BatchResult br =
                                         SBrowserXGoogleTranslator.translateBatchHtml(engine, sl, tl, slice);
                                 if (gen != GENERATION.get()) return;
+                                okCount.incrementAndGet();
                                 applyBatchToDom(act, start, br.translations, gen);
                                 if (showChromeBanner && !bannerShown[0]) {
                                     bannerShown[0] = true;
@@ -196,6 +317,27 @@ public final class SBrowserXDomTranslator {
                                 }
                             } catch (Throwable t) {
                                 Log.w(TAG, "Batch [" + start + ".." + end + "] failed", t);
+                                lastErr[0] = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
+                            } finally {
+                                if (doneCount.incrementAndGet() == totalBatches && gen == GENERATION.get()) {
+                                    if (okCount.get() == 0) {
+                                        MAIN.post(() -> {
+                                            try {
+                                                Context c = act != null ? act : SBrowserXPrefs.getAppContext();
+                                                if (c != null) {
+                                                    String msg = "Translate error" + (lastErr[0].isEmpty() ? "" : (": " + lastErr[0]));
+                                                    android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_SHORT).show();
+                                                }
+                                            } catch (Throwable ignored) {}
+                                        });
+                                    } else {
+                                        sInFlightUntilMs = 0L;
+                                        scheduleAutoSettleSweep(act, engine, sl, tl, gen, 900L);
+                                        scheduleAutoSettleSweep(act, engine, sl, tl, gen, 2200L);
+                                        scheduleAutoSettleSweep(act, engine, sl, tl, gen, 4000L);
+                                        scheduleIncrementalScrollWatch(act, engine, sl, tl, gen);
+                                    }
+                                }
                             }
                         });
                     }
@@ -206,12 +348,83 @@ public final class SBrowserXDomTranslator {
         });
     }
 
+    private static void scheduleAutoSettleSweep(
+            Activity act, String engine, String sl, String tl, int gen, long delayMs
+    ) {
+        MAIN.postDelayed(() -> {
+            if (gen != GENERATION.get()) return;
+            if (act == null || act.isFinishing() || act.isDestroyed()) return;
+            Object tab = getTabFromActivity(act);
+            if (tab == null) return;
+            evalJs(tab, "(function(){if(window.__sbxBlocks&&window.__sbxBlocks.length>0){window.__sbxScrollTs=Date.now()-600;}})();", null);
+        }, delayMs);
+    }
+
+    private static void scheduleIncrementalScrollWatch(
+            Activity act, String engine, String sl, String tl, int gen
+    ) {
+        MAIN.postDelayed(() -> {
+            if (gen != GENERATION.get()) return;
+            if (act == null || act.isFinishing() || act.isDestroyed()) return;
+            Object tab = getTabFromActivity(act);
+            if (tab == null) return;
+            evalJs(tab, EXTRACT_NEW_BLOCKS_JS, rawJson -> {
+                if (gen != GENERATION.get()) return;
+                if (rawJson != null && !rawJson.isEmpty() && !"null".equals(rawJson) && !"\"\"".equals(rawJson)) {
+                    try {
+                        String unwrapped = unwrapJsString(rawJson);
+                        if (!unwrapped.isEmpty()) {
+                            JSONObject obj = new JSONObject(unwrapped);
+                            int baseStart = obj.optInt("startIndex", -1);
+                            JSONArray itemsArr = obj.optJSONArray("items");
+                            if (baseStart >= 0 && itemsArr != null && itemsArr.length() > 0) {
+                                boolean isGemini = "gemini".equalsIgnoreCase(engine);
+                                int total = itemsArr.length();
+                                int idx = 0;
+                                final ExecutorService exec = isGemini ? GEMINI_POOL : POOL;
+                                while (idx < total) {
+                                    int start = idx;
+                                    int chars = 0;
+                                    int maxItems = isGemini ? 16 : 20;
+                                    int maxChars = isGemini ? 2000 : 2400;
+                                    while (idx < total && (idx - start) < maxItems && (idx == start || chars + itemsArr.optString(idx, "").length() < maxChars)) {
+                                        chars += itemsArr.optString(idx, "").length();
+                                        idx++;
+                                    }
+                                    final int sliceStart = start;
+                                    final String[] slice = new String[idx - start];
+                                    for (int k = 0; k < slice.length; k++) {
+                                        slice[k] = itemsArr.optString(start + k, "");
+                                    }
+                                    exec.execute(() -> {
+                                        if (gen != GENERATION.get()) return;
+                                        try {
+                                            SBrowserXGoogleTranslator.BatchResult br =
+                                                    SBrowserXGoogleTranslator.translateBatchHtml(engine, sl, tl, slice);
+                                            if (gen != GENERATION.get()) return;
+                                            applyBatchToDom(act, baseStart + sliceStart, br.translations, gen);
+                                        } catch (Throwable t) {
+                                            Log.w(TAG, "Incremental batch failed", t);
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Incremental scroll parse failed", t);
+                    }
+                }
+                scheduleIncrementalScrollWatch(act, engine, sl, tl, gen);
+            });
+        }, 450L);
+    }
+
     public static void maybeAutoTranslateOnLoad() {
         maybeAutoTranslateActivity(SBrowserXHooks.getMainActivity(), true);
     }
 
     public static void maybeAutoTranslateActivity(Activity targetActivity, boolean showChromeBanner) {
-        maybeAutoTranslateActivityInternal(targetActivity, showChromeBanner, 650L, 3);
+        maybeAutoTranslateActivityInternal(targetActivity, showChromeBanner, 420L, 5);
     }
 
     private static void maybeAutoTranslateActivityInternal(
@@ -226,12 +439,29 @@ public final class SBrowserXDomTranslator {
             Object tab = getTabFromActivity(act);
             if (tab == null) return;
             evalJs(tab, DETECT_SAMPLE_JS, rawJson -> {
-                if (rawJson == null || rawJson.isEmpty() || "null".equals(rawJson)) return;
+                if (rawJson == null || rawJson.isEmpty() || "null".equals(rawJson)) {
+                    if (retriesLeft > 0) {
+                        maybeAutoTranslateActivityInternal(act, showChromeBanner, 450L, retriesLeft - 1);
+                    }
+                    return;
+                }
                 POOL.execute(() -> {
                     try {
                         JSONObject obj = new JSONObject(unwrapJsString(rawJson));
                         String url = obj.optString("url", "");
                         if (url.isEmpty() || !url.startsWith("http")) return;
+                        if (obj.optBoolean("alreadyTranslated", false)) {
+                            sLastAutoUrl = url;
+                            sLastAutoTime = System.currentTimeMillis();
+                            return;
+                        }
+                        if (obj.optBoolean("needIncremental", false)) {
+                            String eng = SBrowserXPrefs.getTranslateEngine(ctx);
+                            String tlInc = SBrowserXGoogleTranslator.normalizeLang(SBrowserXPrefs.getTranslateTargetLang(ctx));
+                            int curGen = GENERATION.get();
+                            scheduleIncrementalScrollWatch(act, eng, "auto", tlInc, curGen);
+                            return;
+                        }
                         try {
                             String host = Uri.parse(url).getHost();
                             if (host != null && SBrowserXPrefs.getTranslateNeverSites(ctx).contains(host.toLowerCase(Locale.US))) {
@@ -240,28 +470,37 @@ public final class SBrowserXDomTranslator {
                         } catch (Throwable ignored) {}
 
                         long now = System.currentTimeMillis();
+                        if (url.equals(sInFlightUrl) && now < sInFlightUntilMs) return;
                         if (url.equals(sLastAutoUrl) && (now - sLastAutoTime) < 4000L) return;
 
                         String targetLang = SBrowserXGoogleTranslator.normalizeLang(SBrowserXPrefs.getTranslateTargetLang(ctx));
                         String pageLang = SBrowserXGoogleTranslator.normalizeLang(obj.optString("lang", ""));
                         String sample = obj.optString("sample", "");
 
-                        // Dynamic SPA / news feeds (Google News, Reuters) may still be hydrating -> retry cleanly
+                        // Dynamic SPA / news feeds (Google News, CNN, CNBC, GSMArena) may still be hydrating -> retry cleanly
                         if (sample.length() < 40) {
                             if (retriesLeft > 0) {
-                                long nextDelay = (retriesLeft == 3) ? 1200L : ((retriesLeft == 2) ? 2200L : 3500L);
+                                long nextDelay = (retriesLeft >= 4) ? 400L : ((retriesLeft >= 2) ? 800L : 1400L);
                                 maybeAutoTranslateActivityInternal(act, showChromeBanner, nextDelay, retriesLeft - 1);
                             }
                             return;
                         }
 
-                        // Always verify language via sample when lang is empty or mismatches actual page text
+                        // Instant 0ms local script detection before falling back to network language detection
                         boolean looksMostlyLatin = isMostlyLatin(sample);
+                        boolean looksMostlyCjk = isMostlyCjk(sample);
                         boolean targetIsCyrillic = "ru".equalsIgnoreCase(targetLang)
                                 || "uk".equalsIgnoreCase(targetLang)
                                 || "be".equalsIgnoreCase(targetLang);
-                        if (pageLang.isEmpty()
-                                || (targetIsCyrillic && pageLang.equalsIgnoreCase(targetLang) && looksMostlyLatin)
+                        if (targetIsCyrillic && (looksMostlyLatin || looksMostlyCjk)) {
+                            if (pageLang.isEmpty() || pageLang.equalsIgnoreCase(targetLang)) {
+                                pageLang = looksMostlyCjk ? "zh-CN" : "en";
+                            }
+                        } else if (!targetIsCyrillic && looksMostlyCjk && !"zh-CN".equalsIgnoreCase(targetLang) && !"zh-TW".equalsIgnoreCase(targetLang) && !"ja".equalsIgnoreCase(targetLang)) {
+                            if (pageLang.isEmpty() || pageLang.equalsIgnoreCase(targetLang)) {
+                                pageLang = "zh-CN";
+                            }
+                        } else if (pageLang.isEmpty()
                                 || (!targetIsCyrillic && pageLang.equalsIgnoreCase(targetLang) && !looksMostlyLatin)) {
                             pageLang = SBrowserXGoogleTranslator.detectLanguageFast(sample);
                         }
@@ -273,6 +512,8 @@ public final class SBrowserXDomTranslator {
 
                         sLastAutoUrl = url;
                         sLastAutoTime = now;
+                        sInFlightUrl = url;
+                        sInFlightUntilMs = now + 8000L;
                         translateTab(act, pageLang, targetLang, showChromeBanner);
                     } catch (Throwable ignored) {}
                 });
@@ -292,6 +533,26 @@ public final class SBrowserXDomTranslator {
             }
         }
         return letters >= 12 && (latin * 100 / letters) >= 65;
+    }
+
+    private static boolean isMostlyCjk(String s) {
+        if (s == null || s.isEmpty()) return false;
+        int cjk = 0;
+        int letters = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.isLetter(c)) {
+                letters++;
+                Character.UnicodeBlock b = Character.UnicodeBlock.of(c);
+                if (b == Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS
+                        || b == Character.UnicodeBlock.HIRAGANA
+                        || b == Character.UnicodeBlock.KATAKANA
+                        || b == Character.UnicodeBlock.HANGUL_SYLLABLES) {
+                    cjk++;
+                }
+            }
+        }
+        return letters >= 8 && (cjk * 100 / letters) >= 45;
     }
 
     public static void revertCurrentTab() {

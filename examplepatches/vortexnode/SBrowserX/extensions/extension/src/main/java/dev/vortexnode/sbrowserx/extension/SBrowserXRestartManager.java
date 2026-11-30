@@ -206,11 +206,12 @@ public final class SBrowserXRestartManager {
         try {
             android.view.Window win = activity.getWindow();
             if (win == null) return;
-            View decorObj = win.getDecorView();
-            if (!(decorObj instanceof ViewGroup)) return;
-            ViewGroup decor = (ViewGroup) decorObj;
+            View contentObj = activity.findViewById(android.R.id.content);
+            View hostObj = (contentObj instanceof ViewGroup) ? contentObj : win.getDecorView();
+            if (!(hostObj instanceof ViewGroup)) return;
+            ViewGroup host = (ViewGroup) hostObj;
 
-            View existing = decor.findViewWithTag(BTN_TAG);
+            View existing = host.findViewWithTag(BTN_TAG);
             final ImageView btn;
             if (existing instanceof ImageView) {
                 btn = (ImageView) existing;
@@ -222,10 +223,11 @@ public final class SBrowserXRestartManager {
 
                 android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
                         size, size, Gravity.TOP | Gravity.END);
-                lp.topMargin = statusH + Math.round(8 * d);
+                lp.topMargin = statusH + Math.round(10 * d);
                 lp.setMarginEnd(Math.round(14 * d));
-                btn.setElevation(16 * d);
-                decor.addView(btn, lp);
+                btn.setElevation(24 * d);
+                btn.setTranslationZ(24 * d);
+                host.addView(btn, lp);
                 registerButton(btn);
             }
             btn.setVisibility(View.VISIBLE);
@@ -288,8 +290,8 @@ public final class SBrowserXRestartManager {
             return;
         }
 
-        // Leaf view inside the top toolbar band
-        if (top >= bandBottom || bottom <= bandTop || w > (int) (screenW * 0.85f)) {
+        // Leaf view inside the top toolbar band (ignore wide CollapsingToolbar expanded titles)
+        if (top >= bandBottom || bottom <= bandTop || w > (int) (screenW * 0.45f) || h > maxBtnH) {
             return;
         }
         boolean hasVisibleContent = false;
@@ -403,11 +405,11 @@ public final class SBrowserXRestartManager {
                     targetEnd = screenW - candRight;
                     targetFloatingBottom = false;
                 } else {
-                    // Top bar is full (e.g. long title + Reset button): drop cleanly to bottom-right
+                    // Top bar is full (e.g. Reset + Add buttons): place above bottom-right Search FAB
                     targetGravity = Gravity.BOTTOM | Gravity.END;
                     targetTop = 0;
-                    targetBottom = navH + Math.round(20 * d);
-                    targetEnd = Math.round(16 * d);
+                    targetBottom = navH + Math.round(86 * d);
+                    targetEnd = Math.round(18 * d);
                     targetFloatingBottom = true;
                 }
             }
@@ -555,13 +557,10 @@ public final class SBrowserXRestartManager {
                 pill.setStroke(Math.round(1 * d), night ? 0x28FFFFFF : 0x1F000000);
                 btn.setBackground(pill);
             } else {
-                TypedValue ripple = new TypedValue();
-                ctx.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
-                if (ripple.resourceId != 0) {
-                    btn.setBackgroundResource(ripple.resourceId);
-                } else {
-                    btn.setBackground(null);
-                }
+                GradientDrawable pill = new GradientDrawable();
+                pill.setShape(GradientDrawable.OVAL);
+                pill.setColor(night ? 0x26FFFFFF : 0x14000000);
+                btn.setBackground(pill);
             }
 
             if (animate && dirty) {

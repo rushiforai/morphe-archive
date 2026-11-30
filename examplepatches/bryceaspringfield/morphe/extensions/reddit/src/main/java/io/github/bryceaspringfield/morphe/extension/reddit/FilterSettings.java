@@ -56,6 +56,8 @@ final class FilterSettings {
     static final String POST_SCORE_MAX = "post_score_max";
     static final String POST_COMMENTS_MIN = "post_comments_min";
     static final String POST_COMMENTS_MAX = "post_comments_max";
+    static final String POST_AGE_MIN = "post_age_hours_min";
+    static final String POST_AGE_MAX = "post_age_hours_max";
     static final String COMMENT_SCORE_MIN = "comment_score_min";
     static final String COMMENT_SCORE_MAX = "comment_score_max";
 
@@ -106,10 +108,15 @@ final class FilterSettings {
     // Navigation.
     static final String HIDE_INBOX_TAB = "hide_inbox_tab";
     static final String HIDE_MENU_BADGE = "hide_menu_badge";
+    static final String HIDE_TOASTS = "hide_toasts";
+    static final String HIDE_NOTIFICATION_PROMPTS = "hide_notification_prompts";
+    static final String HIDE_MOD_RECRUITMENT = "hide_mod_recruitment";
+    static final String NO_HAPTICS = "no_haptics";
     static final String KEEP_BARS = "keep_bars_shown";
     static final String CAPTIONS_ON = "captions_on_by_default";
     static final String MEDIA_LINKS = "media_links_in_app";
     static final String NO_NSFW_BLUR = "no_nsfw_caution";
+    static final String HIDE_STATUS_BAR_IN_MEDIA = "hide_status_bar_in_media";
     /** The master switch: every post Reddit marks 18+ hidden everywhere, and every 18+ convenience turned off. */
     static final String NO_NSFW = "hide_all_nsfw";
     /** Morphe's own 18+ conveniences, turned off while NO_NSFW is on and restored after. */
@@ -119,7 +126,12 @@ final class FilterSettings {
         return getBoolean(NO_NSFW);
     }
     static final String HIDE_DUPLICATES = "hide_duplicate_posts";
+    static final String HIDE_RECOMMENDED = "hide_recommended_posts";
+    static final String HIDE_PETITIONS = "hide_petition_posts";
+    static final String HIDE_PINNED_COMMUNITY = "hide_pinned_community";
+    static final String HIDE_PINNED_PROFILE = "hide_pinned_profile";
     static final String HIDE_DELETED = "hide_deleted_authors";
+    static final String HIDE_BLOCKED_COMMENTS = "hide_blocked_comments";
     static final String HIDE_FLAGGED = "hide_flagged_accounts";
     static final String HIDE_LIKELY_FARMERS = "hide_likely_karma_farmers";
     /** When the list of flagged accounts was last downloaded, in milliseconds. */

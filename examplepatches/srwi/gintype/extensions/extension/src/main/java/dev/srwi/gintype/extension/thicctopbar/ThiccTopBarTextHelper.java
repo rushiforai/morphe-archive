@@ -119,6 +119,11 @@ public final class ThiccTopBarTextHelper {
             if ((c == '-' || c == '_' || c == '/') && Character.isLetterOrDigit(prev) && Character.isLetterOrDigit(next)) {
                 return false;
             }
+
+            // 4. Dot or '@' connecting email, domain, or dotted identifier parts: "montana.thega", "a@b.com"
+            if ((c == '.' || c == '@') && Character.isLetterOrDigit(prev) && Character.isLetterOrDigit(next)) {
+                return false;
+            }
         }
 
         return isBoundaryChar(c);
@@ -361,6 +366,16 @@ public final class ThiccTopBarTextHelper {
         }
 
         int start = end - 1;
+        // Include a trailing '@' or '.' (e.g. "name@" or "montana.") when Gboard has active
+        // non-prediction candidates so email/domain suggestions are not suppressed mid-entry.
+        if (!hasTrailingSpace && end >= 2) {
+            char lastChar = s.charAt(end - 1);
+            char prevChar = s.charAt(end - 2);
+            if ((lastChar == '@' || lastChar == '.') && Character.isLetterOrDigit(prevChar)
+                    && hasActiveContinuationCandidates(items, lastChar)) {
+                start = end - 2;
+            }
+        }
         while (start >= 0 && !isBoundaryChar(s, start)) {
             start--;
         }
@@ -387,6 +402,29 @@ public final class ThiccTopBarTextHelper {
             }
         }
         return null;
+    }
+
+    private static boolean hasActiveContinuationCandidates(
+            List<GboardThiccTopBarRuntime.CandidateItem> items,
+            char trailingChar
+    ) {
+        if (items == null || items.isEmpty() || allPredictions(items)) {
+            return false;
+        }
+        if (trailingChar == '@') {
+            return true;
+        }
+        for (GboardThiccTopBarRuntime.CandidateItem item : items) {
+            if (item == null || item.isPrediction || item.text == null) {
+                continue;
+            }
+            for (int i = 0; i < item.text.length(); i++) {
+                if (Character.isLetterOrDigit(item.text.charAt(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

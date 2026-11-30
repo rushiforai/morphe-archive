@@ -6,6 +6,7 @@ import java.util.logging.Logger
 @Suppress("unused")
 val blockBannerAdsPatch = bytecodePatch(
     name = "Block Banner Ads",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Ads")

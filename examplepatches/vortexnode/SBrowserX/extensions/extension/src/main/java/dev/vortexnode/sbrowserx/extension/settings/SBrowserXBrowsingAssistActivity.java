@@ -116,6 +116,7 @@ public final class SBrowserXBrowsingAssistActivity extends Activity {
 
         scroll.addView(root);
         setContentView(scroll);
+        dev.vortexnode.sbrowserx.extension.SBrowserXHooks.applySettingsSystemBars(this, bgColor, night);
     }
 
     @Override

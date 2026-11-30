@@ -50,6 +50,8 @@ public class SpeechTextTest {
         testRuleEApostrophePreserved();
         testRuleEMiddlePieceStrayQuotes();
         testRuleEFromOffsetUnbalanced();
+        testHyphenSplitWordsJoined();
+        testHyphensKept();
 
         System.out.println("Summary: " + passed + " passed, " + failed + " failed.");
         if (failed > 0) {
@@ -374,6 +376,41 @@ public class SpeechTextTest {
         if (p != null) {
             assertStarts("rule E from offset starts", p.starts.get(0), new int[]{12, 13, 14, 15, 16, 17});
         }
+    }
+
+    private static void testHyphenSplitWordsJoined() {
+        SpeechText.Prepared p = check("hyphen n-gười c-hết", "n-gười c-hết", 0,
+                Collections.singletonList("người chết"));
+        if (p != null) {
+            assertStarts("hyphen n-gười c-hết map", p.starts.get(0), new int[]{0, 2, 3, 4, 5, 6, 7, 9, 10, 11});
+        }
+        check("hyphen capital N-gười", "N-gười kia c-hết rồi.", 0,
+                Collections.singletonList("Người kia chết rồi."));
+        check("hyphen vowelless right part chế-t", "Hắn chế-t rồi, g-iết sạch.", 0,
+                Collections.singletonList("Hắn chết rồi, giết sạch."));
+        check("hyphen chain n-g-ười", "n-g-ười", 0, Collections.singletonList("người"));
+        check("hyphen several words", "đ-ánh m-áu s-úng kh-ông đ-ịt", 0,
+                Collections.singletonList("đánh máu súng không địt"));
+        check("hyphen in quotes and before ellipsis", "\"C-hết đi...\" hắn nói.", 0,
+                Arrays.asList("Chết đi", "hắn nói."));
+        check("hyphen decomposed accents", "c-hết", 0,
+                Collections.singletonList("chết"));
+        check("hyphen non-breaking", "n‑gười", 0, Collections.singletonList("người"));
+        check("hyphen from offset", "Ta thấy n-gười.", 7, Collections.singletonList("người."));
+    }
+
+    private static void testHyphensKept() {
+        check("hyphen stutter T-tôi", "T-tôi không biết.", 0, Collections.singletonList("T-tôi không biết."));
+        check("hyphen stutter k-không", "k-không", 0, Collections.singletonList("k-không"));
+        check("hyphen names", "Mi-ca-en và X-Men, T-Rex.", 0,
+                Collections.singletonList("Mi-ca-en và X-Men, T-Rex."));
+        check("hyphen rank", "S-cấp, SS-cấp", 0, Collections.singletonList("S-cấp, SS-cấp"));
+        check("hyphen numbers", "F-16 bay 10-20 km, AK-47.", 0,
+                Collections.singletonList("F-16 bay 10-20 km, AK-47."));
+        check("hyphen syllables with vowels", "ô-tô ra-đi-ô", 0, Collections.singletonList("ô-tô ra-đi-ô"));
+        check("hyphen dash between words", "Hắn - người kia - đi.", 0,
+                Collections.singletonList("Hắn - người kia - đi."));
+        check("hyphen english", "T-shirt", 0, Collections.singletonList("T-shirt"));
     }
 
     private static SpeechText.Prepared check(String name, String original, int from, List<String> expectedPieces) {

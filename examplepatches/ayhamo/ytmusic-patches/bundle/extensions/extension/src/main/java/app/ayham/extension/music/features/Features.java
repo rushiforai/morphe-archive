@@ -195,6 +195,7 @@ public final class Features {
                     NativeCheck.start(appContext, readProps().getProperty("batchBVideo"));
                 }
             }
+            MusicVideoType.noVideoDefault(appContext); // once per account, the resumes check again
             app.ayham.extension.music.automix.Automix.onActivityCreate(activity);
             DownloadChoice.onActivity(activity);
             hookPlayerPage(activity);
@@ -433,6 +434,7 @@ public final class Features {
 
             @Override
             public void onActivityResumed(Activity a) {
+                MusicVideoType.noVideoDefault(a.getApplicationContext()); // an account switch
             }
 
             @Override

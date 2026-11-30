@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockFirebaseAnalyticsPatch = bytecodePatch(
-    name = "Block Firebase Analytics",
+    name = "Block Firebase Analytics Events",
+    description = "Neutralizes analytics calls so usage events never reach the vendor.",
     default = false,
 ) {
     category("Telemetry")

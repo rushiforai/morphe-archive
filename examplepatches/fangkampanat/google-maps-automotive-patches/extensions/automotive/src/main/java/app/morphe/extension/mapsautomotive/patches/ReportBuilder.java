@@ -278,7 +278,8 @@ final class ReportBuilder {
                     .put("version_code", info.getLongVersionCode())
                     .put("signer_sha256_16", orNull(CrashLogPatch.getSignatureHash(info.signatures)))
                     .put("battery_optimization_exempt", ReportDiagnostics.batteryOptimizationExempt(context, PROVIDER_PACKAGE))
-                    .put("whitelist_from_car", CarAdb.report(context));
+                    .put("whitelist_from_car", CarAdb.report(context))
+                    .put("whitelist_reminder", MicroGReminders.report(context));
         }
         return provider;
     }
@@ -445,9 +446,13 @@ final class ReportBuilder {
                 .put("buildings_3d", SafeMode.included(SafeMode.BUILDINGS_3D) ? Buildings3d.report() : JSONObject.NULL)
                 .put("cluster_satellite", ClusterSatellite.report())
                 .put("home_work", SafeMode.included(SafeMode.HOME_WORK) ? HomeWorkShortcuts.report() : JSONObject.NULL)
+                .put("search_card_collapsed", SafeMode.included(SafeMode.SEARCH_CARD_COLLAPSED) ? SearchCard.report() : JSONObject.NULL)
+                .put("battery_icon", SafeMode.included(SafeMode.BATTERY_ICON) ? BatteryIcon.report(context) : JSONObject.NULL)
                 .put("navigation_speech", SafeMode.included(SafeMode.NAVIGATION_SPEECH) ? NavigationSpeech.report() : JSONObject.NULL)
                 .put("floating_maps", SafeMode.included(SafeMode.FLOATING_MAPS) ? FloatingMaps.report(context) : JSONObject.NULL)
                 .put("gps_interval", SafeMode.included(SafeMode.GPS_INTERVAL) ? GpsInterval.report() : JSONObject.NULL)
+                .put("motion_sensors", SafeMode.included(SafeMode.MOTION_SENSORS) ? MotionSensors.report() : JSONObject.NULL)
+                .put("wheel_speed", SafeMode.included(SafeMode.WHEEL_SPEED) ? WheelSpeed.report() : JSONObject.NULL)
                 .put("window", window);
     }
 

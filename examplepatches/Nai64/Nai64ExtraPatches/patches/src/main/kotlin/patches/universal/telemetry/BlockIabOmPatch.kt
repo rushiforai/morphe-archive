@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockIabOmPatch = bytecodePatch(
-    name = "Block IAB Open Measurement",
+    name = "Block IAB Ad Measurement",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Telemetry")

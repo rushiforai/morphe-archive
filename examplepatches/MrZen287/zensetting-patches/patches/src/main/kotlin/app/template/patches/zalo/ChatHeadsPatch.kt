@@ -78,8 +78,8 @@ private object CurrentChatPostureFingerprint : Fingerprint(
 
 @Suppress("unused")
 val chatHeadsPatch = bytecodePatch(
-    name = "Chat heads instead of Android bubbles",
-    description = "Use Zalo's overlay chat heads rather than native Android bubbles on Android 11 and newer.",
+    name = "Cửa sổ chat nổi",
+    description = "Hiện cửa sổ chat nổi thay cho bong bóng Android.",
     default = true,
 ) {
     compatibleWith(Compatibility(

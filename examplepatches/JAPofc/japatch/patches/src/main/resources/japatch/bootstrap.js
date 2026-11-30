@@ -67,16 +67,24 @@
     if (features.quietReplies) selectModules([1392, 5532, 9990]);
     if (features.viewRaw) selectModules([9978, 10596, 17245, 10780, 17433, 14015, 7158, 7167]);
     if (features.bookmarks) selectModules([9978, 1164, 5479]);
+    if (features.lastOnline) selectModules([5207, 1392]);
+    // Junk cleanup only leaves out rows Discord already draws, so it needs the same hooks Remove anything uses.
+    if (features.junkCleanup) selectModules([14015, 15735, 15736, 9419, 10331, 16133, 16225, 12892, 12897, 12901, 12908, 12909, 13780, 14204, 15590, 17157, 15046, 8805, 9052, 10858, 12942, 14988, 14994, 14925, 14998, 11678, 11679, 14197, 10939, 7158, 14182, 14101, 17156, 17263, 13151, 12000, 10838, 17949, 16773, 17265, 17881, 17869, 11164, 9978, 13759, 12696, 10650, 13769, 8494, 9873]);
+    if (features.betterYouBar || features.betterFriendList) selectModules([17506, 17538, 17537, 16140, 8506, 7167, 14782, 4855, 5207, 5073, 13769, 5141]);
+    if (features.betterFolder) selectModules([17143, 6377, 6220]);
+    if (features.roleOptions) selectModules([7158, 2122, 2128, 6393, 5141, 5207]);
     if (features.compressUploads) selectModules([8023, 8046, 10006]);
     if (features.timeoutDuration) selectModules([2119, 2128, 8013]);
     if (features.dndBanners) selectModules([6015, 13511, 13523]);
     // Four features drew their page and their hook and then never selected the module the hook hangs on,
     // so the case below it was unreachable and the row was never drawn (withOptions returns on an unknown
     // feature). They were in no list, so nothing counted them either: 77 of 81.
-    if (features.serverClock) selectModules([13788]);
+    if (features.serverClock) selectModules([13792]);
     if (features.drafts) selectModules([7510]);
+    if (features.welcome) selectModules([12917, 7445, 5532, 2068, 2090, 1392]);
+    if (features.animations) selectModules([5195, 5482]);
     if (features.saveImages) selectModules([14015, 9662]);
-    if (features.localNick) selectModules([9978]);
+    if (features.localNick) selectModules([9978, 2068, 1392]);
     if (features.landscapeFull) targetModules[5075] = 1;
     if (features.voiceDownload) selectModules([1447, 5532, 8013, 11114]);
     if (features.cloneExpressions) selectModules([9839, 10078]);
@@ -86,7 +94,7 @@
     if (features.hideAnything) selectModules([14015, 15735, 15736, 9419, 10331, 16133, 16225, 12892, 12897, 12901, 12908, 12909, 13780, 14204, 15590, 17157, 15046, 8805, 9052, 10858, 12942, 14988, 14994, 14925, 14998, 11678, 11679, 14197, 10939, 7158, 14182, 14101, 17156, 17263, 13151, 12000, 10838, 17949, 16773, 17265, 17881, 17869, 11164, 9978, 13759, 12696, 10650, 13769, 8494, 9873]);
     if (features.voiceOptions) { targetModules[584] = 1; targetModules[11372] = 1; targetModules[6145] = 1; }
     if (features.noBandwidthKick) { selectModules([18456, 5212, 2090]); targetModules[2068] = 1; }
-    const revision = "1.0.31";
+    const revision = "1.0.32";
     // The Discord build these patches are pinned to (DiscordPatches.kt compatibleWith); shown on the About page.
     const DISCORD_VERSION = "351.11";
     // Module 120 owns setUpDefaltReactNativeEnvironment in this exact asset.
@@ -108,7 +116,7 @@
         accountSwitcher:false, accountSwitcherYouBar:true, accountSwitcherShare:false, accountSwitcherNotify:true, appIcons:false, nitroThemes:false, customThemes:false, customThemesBackground:true, materialYou:false, materialYouColor:"wallpaper", materialYouTint:"balanced",
         iconPacks:false, iconPacksTheme:true, updateCheck:true,
         messageHighlight:false, messageHighlightThickness:2, messageHighlightBrightness:50, messageHighlightPingColor:"default", serverInfo:false, serverInfoFriends:true, serverEdit:false,
-        fixEmbeds:false, fixEmbedsSites:"", fixEmbedsOptions:"", tenorGifs:false, tenorGifsSource:"both", hideBlocked:false, hideBlockedBlocked:true, hideBlockedIgnored:true, hideBlockedReplies:false, hideBlockedCloseDms:false, bulkDelete:false, bulkDeleteConfirm:true, bulkDeleteIncludeCached:true, experiments:false, noHandsfree:false, noHandsfreeMic:false, voiceOptions:false, voiceOptionsVolume:false, voiceOptionsVolumeLevel:50, voiceOptionsOutput:"default", voiceOptionsJoinSound:true, voiceOptionsLeaveSound:true, voiceOptionsSoundVolume:100, voiceOptionsExit:false, voiceOptionsExitSound:"", cleanChannels:false, cleanChannelsEmoji:true, cleanChannelsSymbols:true, cleanChannelsFonts:true, cleanChannelsSpaces:false, anonFiles:false, staffTag:false, staffTagOwner:true, staffTagAdmin:true, staffTagManager:true, staffTagMod:true, staffTagCrown:true, removedAlerts:false, removedAlertsFriends:true, removedAlertsServers:true, removedAlertsClosed:true, removedAlertsPush:false, fullImages:false, fullImagesChat:true, fullImagesViewer:true, fullImagesGifs:false, fullImagesAvatars:true, alwaysTrust:false, alwaysTrustLinks:true, alwaysTrustFiles:true, noConfirmPin:false, clickableMentions:false, expandBar:false, expandBarSending:true, expandBarChats:true, silentLeave:false, silentLeaveSkipPrompt:false, textReplace:false, textReplaceRules:"", chatExport:false, chatExportFormat:"json", showMeYourName:false, showMeYourNameOrder:"nickname,display,username", showMeYourNameExtra:"username", silentEdit:false, silentEditNotice:true, silentDelete:false, localEdit:false, localEditMark:true, bookmarks:false, saveImages:false, serverClock:false, serverClockZone:"auto", serverClock24:false,drafts:false, localNick:false, localNickGuild:"", localNickUser:"", localServerNicks:{}, guildLurk:false, guildLurkIds:"", quietReplies:false, viewRaw:false, viewRawMessages:true, viewRawChannels:true, viewRawServers:true, viewRawPeople:true, viewRawRoles:true, viewRawHideContact:true, viewRawWrap:true, timeoutDuration:false, dndBanners:false, voiceDownload:false, cloneExpressions:false, listenAlong:false, listenAlongOffset:0, backgroundMedia:false, backgroundMediaAudio:true, backgroundMediaVideo:true, backgroundMediaSkip:10, landscapeFull:false, quietRepliesGuilds:true, quietRepliesGroups:true, quietRepliesMentioned:false, compressUploads:false, compressUploadsPhotos:true, compressUploadsVideos:true, compressUploadsAudio:true, hideAnything:false, hideAnythingSpots:"", fakeDeafen:false, fakeDeafenMuteMic:true, noBandwidthKick:false, noBandwidthKickAfk:false, language:"auto", hiddenFeatures:"",
+        fixEmbeds:false, fixEmbedsSites:"", fixEmbedsOptions:"", tenorGifs:false, tenorGifsSource:"both", hideBlocked:false, hideBlockedBlocked:true, hideBlockedIgnored:true, hideBlockedReplies:false, hideBlockedCloseDms:false, bulkDelete:false, bulkDeleteConfirm:true, bulkDeleteIncludeCached:true, experiments:false, noHandsfree:false, noHandsfreeMic:false, voiceOptions:false, voiceOptionsVolume:false, voiceOptionsVolumeLevel:50, voiceOptionsOutput:"default", voiceOptionsJoinSound:true, voiceOptionsLeaveSound:true, voiceOptionsSoundVolume:100, voiceOptionsExit:false, voiceOptionsExitSound:"", cleanChannels:false, cleanChannelsEmoji:true, cleanChannelsSymbols:true, cleanChannelsFonts:true, cleanChannelsSpaces:false, anonFiles:false, staffTag:false, staffTagOwner:true, staffTagAdmin:true, staffTagManager:true, staffTagMod:true, staffTagCrown:true, removedAlerts:false, removedAlertsFriends:true, removedAlertsServers:true, removedAlertsClosed:true, removedAlertsPush:false, fullImages:false, fullImagesChat:true, fullImagesViewer:true, fullImagesGifs:false, fullImagesAvatars:true, alwaysTrust:false, alwaysTrustLinks:true, alwaysTrustFiles:true, noConfirmPin:false, clickableMentions:false, expandBar:false, expandBarSending:true, expandBarChats:true, silentLeave:false, silentLeaveSkipPrompt:false, textReplace:false, textReplaceRules:"", chatExport:false, chatExportFormat:"json", showMeYourName:false, showMeYourNameOrder:"nickname,display,username", showMeYourNameExtra:"username", silentEdit:false, silentEditNotice:true, silentDelete:false, localEdit:false, localEditMark:true, bookmarks:false,lastOnline:false, betterYouBar:false,betterYouBarSettings:true,betterYouBarFavorites:true,betterYouBarIcon:"grid", betterFriendList:false,betterFriendListCount:true, betterFolder:false,betterFolderStart:true, roleOptions:false, junkCleanup:false,junkShop:true,junkQuests:true,junkGift:true,junkCalls:true, saveImages:false, serverClock:false, serverClockZone:"auto", serverClock24:false,drafts:false,welcome:false, welcomeText:"",welcomeSticker:"",welcomeMention:true,animations:false,animSpeed:100, localNick:false, localNickGuild:"", localNickUser:"", localServerNicks:{}, guildLurk:false, guildLurkIds:"", quietReplies:false, viewRaw:false, viewRawMessages:true, viewRawChannels:true, viewRawServers:true, viewRawPeople:true, viewRawRoles:true, viewRawHideContact:true, viewRawWrap:true, timeoutDuration:false, dndBanners:false, voiceDownload:false, cloneExpressions:false, listenAlong:false, listenAlongOffset:0, backgroundMedia:false, backgroundMediaAudio:true, backgroundMediaVideo:true, backgroundMediaSkip:10, landscapeFull:false, quietRepliesGuilds:true, quietRepliesGroups:true, quietRepliesMentioned:false, compressUploads:false, compressUploadsPhotos:true, compressUploadsVideos:true, compressUploadsAudio:true, hideAnything:false, hideAnythingSpots:"", fakeDeafen:false, fakeDeafenMuteMic:true, noBandwidthKick:false, noBandwidthKickAfk:false, language:"auto", hiddenFeatures:"",
         hypeSquad:false, customIdle:false, customIdleMinutes:10, pauseInvites:false, fastDeleteChannels:false, fastDeleteChannelsConfirm:true, fastDeleteChannelsMenu:true, mutualGroupDMs:false, platformSpoof:false, platformSpoofDevice:"desktop" };
     // The settings every feature starts from, for Reset to defaults on the Backup page.
     let DEFAULT_SETTINGS = null;
@@ -126,7 +134,7 @@
             accountSwitcher: false, accountSwitcherYouBar: true, accountSwitcherShare: false, accountSwitcherNotify: true, appIcons: false, nitroThemes: false, customThemes: false, customThemesBackground: true, materialYou: false, materialYouColor: "wallpaper", materialYouTint: "balanced",
             iconPacks: false, iconPacksTheme: true, updateCheck: true,
             messageHighlight: false, messageHighlightThickness: 2, messageHighlightBrightness: 50, messageHighlightPingColor: "default", serverInfo: false, serverInfoFriends: true, serverEdit: false,
-            fixEmbeds: false, fixEmbedsSites: "", fixEmbedsOptions: "", tenorGifs: false, tenorGifsSource: "both", hideBlocked: false, hideBlockedBlocked: true, hideBlockedIgnored: true, hideBlockedReplies: false, hideBlockedCloseDms: false, bulkDelete: false, bulkDeleteConfirm: true, bulkDeleteIncludeCached: true, experiments: false, noHandsfree: false, noHandsfreeMic: false, voiceOptions: false, voiceOptionsVolume: false, voiceOptionsVolumeLevel: 50, voiceOptionsOutput: "default", voiceOptionsJoinSound: true, voiceOptionsLeaveSound: true, voiceOptionsSoundVolume: 100, voiceOptionsExit: false, voiceOptionsExitSound: "", cleanChannels: false, cleanChannelsEmoji: true, cleanChannelsSymbols: true, cleanChannelsFonts: true, cleanChannelsSpaces: false, anonFiles: false, staffTag: false, staffTagOwner: true, staffTagAdmin: true, staffTagManager: true, staffTagMod: true, staffTagCrown: true, removedAlerts: false, removedAlertsFriends: true, removedAlertsServers: true, removedAlertsClosed: true, removedAlertsPush: false, fullImages: false, fullImagesChat: true, fullImagesViewer: true, fullImagesGifs: false, fullImagesAvatars: true, alwaysTrust: false, alwaysTrustLinks: true, alwaysTrustFiles: true, noConfirmPin: false, clickableMentions: false, expandBar: false, expandBarSending: true, expandBarChats: true, silentLeave: false, silentLeaveSkipPrompt: false, textReplace: false, textReplaceRules: "", chatExport: false, chatExportFormat: "json", showMeYourName: false, showMeYourNameOrder: "nickname,display,username", showMeYourNameExtra: "username", silentEdit: false, silentEditNotice: true, silentDelete: false, localEdit: false, localEditMark: true, bookmarks: false, saveImages: false, serverClock: false, serverClockZone: "auto", serverClock24: false, drafts: false, localNick: false, localNickGuild: "", localNickUser: "", localServerNicks: {}, guildLurk: false, guildLurkIds: "", quietReplies: false, viewRaw: false, viewRawMessages: true, viewRawChannels: true, viewRawServers: true, viewRawPeople: true, viewRawRoles: true, viewRawHideContact: true, viewRawWrap: true, timeoutDuration: false, dndBanners: false, voiceDownload: false, cloneExpressions: false, listenAlong: false, listenAlongOffset: 0, backgroundMedia: false, backgroundMediaAudio: true, backgroundMediaVideo: true, backgroundMediaSkip: 10, landscapeFull: false, quietRepliesGuilds: true, quietRepliesGroups: true, quietRepliesMentioned: false, compressUploads: false, compressUploadsPhotos: true, compressUploadsVideos: true, compressUploadsAudio: true, hideAnything: false, hideAnythingSpots: "", fakeDeafen: false, fakeDeafenMuteMic: true, noBandwidthKick: false, noBandwidthKickAfk: false, language: "auto", hiddenFeatures: "",
+            fixEmbeds: false, fixEmbedsSites: "", fixEmbedsOptions: "", tenorGifs: false, tenorGifsSource: "both", hideBlocked: false, hideBlockedBlocked: true, hideBlockedIgnored: true, hideBlockedReplies: false, hideBlockedCloseDms: false, bulkDelete: false, bulkDeleteConfirm: true, bulkDeleteIncludeCached: true, experiments: false, noHandsfree: false, noHandsfreeMic: false, voiceOptions: false, voiceOptionsVolume: false, voiceOptionsVolumeLevel: 50, voiceOptionsOutput: "default", voiceOptionsJoinSound: true, voiceOptionsLeaveSound: true, voiceOptionsSoundVolume: 100, voiceOptionsExit: false, voiceOptionsExitSound: "", cleanChannels: false, cleanChannelsEmoji: true, cleanChannelsSymbols: true, cleanChannelsFonts: true, cleanChannelsSpaces: false, anonFiles: false, staffTag: false, staffTagOwner: true, staffTagAdmin: true, staffTagManager: true, staffTagMod: true, staffTagCrown: true, removedAlerts: false, removedAlertsFriends: true, removedAlertsServers: true, removedAlertsClosed: true, removedAlertsPush: false, fullImages: false, fullImagesChat: true, fullImagesViewer: true, fullImagesGifs: false, fullImagesAvatars: true, alwaysTrust: false, alwaysTrustLinks: true, alwaysTrustFiles: true, noConfirmPin: false, clickableMentions: false, expandBar: false, expandBarSending: true, expandBarChats: true, silentLeave: false, silentLeaveSkipPrompt: false, textReplace: false, textReplaceRules: "", chatExport: false, chatExportFormat: "json", showMeYourName: false, showMeYourNameOrder: "nickname,display,username", showMeYourNameExtra: "username", silentEdit: false, silentEditNotice: true, silentDelete: false, localEdit: false, localEditMark: true, bookmarks: false, lastOnline: false, betterYouBar: false, betterYouBarSettings: true, betterYouBarFavorites: true, betterYouBarIcon: "grid", betterFriendList: false, betterFriendListCount: true, betterFolder: false, betterFolderStart: true, roleOptions: false, junkCleanup: false, junkShop: true, junkQuests: true, junkGift: true, junkCalls: true, saveImages: false, serverClock: false, serverClockZone: "auto", serverClock24: false, drafts: false, welcome: false, welcomeText:"",welcomeSticker: "", welcomeMention: true, animations: false, animSpeed: 100, localNick: false, localNickGuild: "", localNickUser: "", localServerNicks: {}, guildLurk: false, guildLurkIds: "", quietReplies: false, viewRaw: false, viewRawMessages: true, viewRawChannels: true, viewRawServers: true, viewRawPeople: true, viewRawRoles: true, viewRawHideContact: true, viewRawWrap: true, timeoutDuration: false, dndBanners: false, voiceDownload: false, cloneExpressions: false, listenAlong: false, listenAlongOffset: 0, backgroundMedia: false, backgroundMediaAudio: true, backgroundMediaVideo: true, backgroundMediaSkip: 10, landscapeFull: false, quietRepliesGuilds: true, quietRepliesGroups: true, quietRepliesMentioned: false, compressUploads: false, compressUploadsPhotos: true, compressUploadsVideos: true, compressUploadsAudio: true, hideAnything: false, hideAnythingSpots: "", fakeDeafen: false, fakeDeafenMuteMic: true, noBandwidthKick: false, noBandwidthKickAfk: false, language: "auto", hiddenFeatures: "",
             hypeSquad: false, customIdle: false, customIdleMinutes: 10, pauseInvites: false, fastDeleteChannels: false, fastDeleteChannelsConfirm: true, fastDeleteChannelsMenu: true, mutualGroupDMs: false, platformSpoof: false, platformSpoofDevice: "desktop"
         }));
     }
@@ -341,8 +349,12 @@
     const notify = key => {
         notifyCount++;
         const owner = key && key !== "*" ? featureFor(key) : null;
+        // Junk cleanup removes rows through the same hooks Remove anything uses, and those listeners are keyed
+        // "hideAnything": without this its switches would only take effect after the screen was rebuilt.
+        const shared = owner === "junkCleanup" ? "hideAnything" : null;
         listeners.forEach(entry => {
-            if (!entry.key || key === "*" || entry.key === key || owner && entry.key === owner) entry.fn();
+            if (!entry.key || key === "*" || entry.key === key || owner && entry.key === owner ||
+                shared && entry.key === shared) entry.fn();
         });
     };
     const data = (obj, key) => {
@@ -638,6 +650,15 @@
             if (settings.backgroundMediaSkip === value && status.storage !== "loading" && status.storage !== "waiting") return true;
             settings.backgroundMediaSkip = value; dirty.add(key); save(); notify(key); return true;
         }
+        // A speed is a number, and without this branch the switch coercion below turned every choice into `true`:
+        // the radio's dot cleared the moment you picked a speed, and the animation speed stayed at Normal (100).
+        if (key === "animSpeed") {
+            const n = Number(value);
+            if (!Number.isFinite(n) || n < 50 || n > 200) return false;
+            const speed = Math.round(n);
+            if (settings.animSpeed === speed && status.storage !== "loading" && status.storage !== "waiting") return true;
+            settings.animSpeed = speed; dirty.add(key); save(); notify(key); return true;
+        }
         if (key === "badgesCycleMinutes") {
             const mins = badgeCycleMinutes(value);
             if (mins === settings.badgesCycleMinutes && status.storage !== "loading" && status.storage !== "waiting") return true;
@@ -675,6 +696,15 @@
             const clean = normalizeHighlightColor(value);
             if (settings[key] === clean && status.storage !== "loading" && status.storage !== "waiting") return true;
             settings[key] = clean; dirty.add(key); save(); notify(key); later(messageHighlightRedraw, 0); return true;
+        }
+        // Saved nicknames are a table (server → person → name), the one setting that is neither a switch nor a text:
+        // it fell through to the switch path below, where every non-text value becomes `true`, so a saved name was
+        // stored as `true` and no message ever changed.
+        if (key === LOCAL_NICKS_KEY) {
+            const clean = localNickClean(value);
+            const same = JSON.stringify(settings[key] || {}) === JSON.stringify(clean);
+            if (same && status.storage !== "loading" && status.storage !== "waiting") return true;
+            settings[key] = clean; dirty.add(key); save(); notify(key); return true;
         }
         // Only switches hold booleans. A text or choice setting (a format, an order, a list of ids) has to keep
         // what it was given: coercing it here turned every choice into `true`, which is why picking a format or
@@ -1219,7 +1249,7 @@
     const featureFor = key => {
         const cached = featureTable[key];
         if (cached !== undefined) return cached;
-        return featureTable[key] = /^showMeYourName[A-Z]/.test(key) ? "showMeYourName" : /^chatExport[A-Z]/.test(key) ? "chatExport" : key === "reviewWarning" ? "reviewDB" : key === "emojis" || key === "stickers" || key === "hyperlinks" ? "freeNitro" : /^noDelete[A-Z]/.test(key) ? "noDelete" : /^pi[A-Z]/.test(key) ? "platformIndicators" : key === "pastelAll" || key === "pastelContent" ? "pastelize" : key === "readAllMode" ? "readAll" : /^compressUploads[A-Z]/.test(key) ? "compressUploads" : /^quests[A-Z]/.test(key) ? "quests" : key === "questAutoClaim" || key === "questsFastBeat" ? "quests" : /^badges[A-Z]/.test(key) ? "badges" : /^gesture[A-Z]/.test(key) ? "gestures" : /^translate[A-Z]/.test(key) ? "translate" : /^removedAlerts[A-Z]/.test(key) ? "removedAlerts" : /^userNotif[A-Z]/.test(key) ? "userNotif" : /^accountSwitcher[A-Z]/.test(key) ? "accountSwitcher" : /^hiddenChannels[A-Z]/.test(key) ? "hiddenChannels" : /^customThemes[A-Z]/.test(key) ? "customThemes" : /^materialYou[A-Z]/.test(key) ? "materialYou" : /^iconPacks[A-Z]/.test(key) ? "iconPacks" : /^messageHighlight[A-Z]/.test(key) ? "messageHighlight" : /^serverInfo[A-Z]/.test(key) ? "serverInfo" : /^fixEmbeds[A-Z]/.test(key) ? "fixEmbeds" : /^tenorGifs[A-Z]/.test(key) ? "tenorGifs" : /^hideBlocked[A-Z]/.test(key) ? "hideBlocked" : /^bulkDelete[A-Z]/.test(key) ? "bulkDelete" : /^expandBar[A-Z]/.test(key) ? "expandBar" : key === "systemFontSource" ? "systemFont" : key === "systemEmojiSource" ? "systemEmoji" : /^cleanChannels[A-Z]/.test(key) ? "cleanChannels" : /^voiceOptions[A-Z]/.test(key) ? "voiceOptions" : /^anonFiles[A-Z]/.test(key) ? "anonFiles" : /^staffTag[A-Z]/.test(key) ? "staffTag" : /^fullImages[A-Z]/.test(key) ? "fullImages" : /^alwaysTrust[A-Z]/.test(key) ? "alwaysTrust" : /^quietReplies[A-Z]/.test(key) ? "quietReplies" : /^viewRaw[A-Z]/.test(key) ? "viewRaw" : /^hideAnything[A-Z]/.test(key) ? "hideAnything" : /^guildLurk[A-Z]/.test(key) ? "guildLurk" : /^customIdle[A-Z]/.test(key) ? "customIdle" : /^fastDeleteChannels[A-Z]/.test(key) ? "fastDeleteChannels" : /^platformSpoof[A-Z]/.test(key) ? "platformSpoof" : /^silentEdit[A-Z]/.test(key) ? "silentEdit" : /^localEdit[A-Z]/.test(key) ? "localEdit" : /^listenAlong[A-Z]/.test(key) ? "listenAlong" : /^backgroundMedia[A-Z]/.test(key) ? "backgroundMedia" : /^fakeDeafen[A-Z]/.test(key) ? "fakeDeafen" : /^noHandsfree[A-Z]/.test(key) ? "noHandsfree" : /^noBandwidthKick[A-Z]/.test(key) ? "noBandwidthKick" : /^localNick[A-Z]/.test(key) ? "localNick" : /^serverClock[A-Z0-9]/.test(key) ? "serverClock" : /^silentLeave[A-Z]/.test(key) ? "silentLeave" : /^textReplace[A-Z]/.test(key) ? "textReplace" : /^noDelete[A-Z]/.test(key) ? "noDelete" : key;
+        return featureTable[key] = /^showMeYourName[A-Z]/.test(key) ? "showMeYourName" : /^chatExport[A-Z]/.test(key) ? "chatExport" : key === "reviewWarning" ? "reviewDB" : key === "emojis" || key === "stickers" || key === "hyperlinks" ? "freeNitro" : /^noDelete[A-Z]/.test(key) ? "noDelete" : /^pi[A-Z]/.test(key) ? "platformIndicators" : key === "pastelAll" || key === "pastelContent" ? "pastelize" : key === "readAllMode" ? "readAll" : /^compressUploads[A-Z]/.test(key) ? "compressUploads" : /^quests[A-Z]/.test(key) ? "quests" : key === "questAutoClaim" || key === "questsFastBeat" ? "quests" : /^badges[A-Z]/.test(key) ? "badges" : /^gesture[A-Z]/.test(key) ? "gestures" : /^translate[A-Z]/.test(key) ? "translate" : /^removedAlerts[A-Z]/.test(key) ? "removedAlerts" : /^userNotif[A-Z]/.test(key) ? "userNotif" : /^accountSwitcher[A-Z]/.test(key) ? "accountSwitcher" : /^hiddenChannels[A-Z]/.test(key) ? "hiddenChannels" : /^customThemes[A-Z]/.test(key) ? "customThemes" : /^materialYou[A-Z]/.test(key) ? "materialYou" : /^iconPacks[A-Z]/.test(key) ? "iconPacks" : /^messageHighlight[A-Z]/.test(key) ? "messageHighlight" : /^serverInfo[A-Z]/.test(key) ? "serverInfo" : /^fixEmbeds[A-Z]/.test(key) ? "fixEmbeds" : /^tenorGifs[A-Z]/.test(key) ? "tenorGifs" : /^hideBlocked[A-Z]/.test(key) ? "hideBlocked" : /^bulkDelete[A-Z]/.test(key) ? "bulkDelete" : /^expandBar[A-Z]/.test(key) ? "expandBar" : key === "systemFontSource" ? "systemFont" : key === "systemEmojiSource" ? "systemEmoji" : /^cleanChannels[A-Z]/.test(key) ? "cleanChannels" : /^voiceOptions[A-Z]/.test(key) ? "voiceOptions" : /^anonFiles[A-Z]/.test(key) ? "anonFiles" : /^staffTag[A-Z]/.test(key) ? "staffTag" : /^fullImages[A-Z]/.test(key) ? "fullImages" : /^alwaysTrust[A-Z]/.test(key) ? "alwaysTrust" : /^quietReplies[A-Z]/.test(key) ? "quietReplies" : /^viewRaw[A-Z]/.test(key) ? "viewRaw" : /^hideAnything[A-Z]/.test(key) ? "hideAnything" : /^guildLurk[A-Z]/.test(key) ? "guildLurk" : /^customIdle[A-Z]/.test(key) ? "customIdle" : /^fastDeleteChannels[A-Z]/.test(key) ? "fastDeleteChannels" : /^platformSpoof[A-Z]/.test(key) ? "platformSpoof" : /^silentEdit[A-Z]/.test(key) ? "silentEdit" : /^localEdit[A-Z]/.test(key) ? "localEdit" : /^listenAlong[A-Z]/.test(key) ? "listenAlong" : /^backgroundMedia[A-Z]/.test(key) ? "backgroundMedia" : /^fakeDeafen[A-Z]/.test(key) ? "fakeDeafen" : /^noHandsfree[A-Z]/.test(key) ? "noHandsfree" : /^noBandwidthKick[A-Z]/.test(key) ? "noBandwidthKick" : /^localNick[A-Z]/.test(key) ? "localNick" : /^welcome[A-Z]/.test(key) ? "welcome" : /^anim(ations)?[A-Z]/.test(key) ? "animations" : /^serverClock[A-Z0-9]/.test(key) ? "serverClock" : /^betterYouBar[A-Z]/.test(key) ? "betterYouBar" : /^betterFriendList[A-Z]/.test(key) ? "betterFriendList" : /^junk[A-Z]/.test(key) ? "junkCleanup" : /^betterFolder[A-Z]/.test(key) ? "betterFolder" : key === "roleOptions" ? "roleOptions" : /^silentLeave[A-Z]/.test(key) ? "silentLeave" : /^textReplace[A-Z]/.test(key) ? "textReplace" : /^noDelete[A-Z]/.test(key) ? "noDelete" : key;
     };
     // Section titles are read whenever Discord draws the list, so they follow the language too. "JaPatch" is a name.
     function section(label, keys) {
@@ -1246,7 +1276,7 @@
     }
     // Discord's own icon for each feature row, from its design system. Resolved when a row first draws, never
     // while Discord builds its settings, and the Account icon stands in if one ever goes missing.
-    const FEATURE_ICONS = {noDelete:[5148, "TrashIcon"], fakeDeafen:[9074, "HeadphonesSlashIcon"], translate:[9415, "LanguageIcon"], gestures:[9252, "ReactionIcon"],
+    const FEATURE_ICONS = {lastOnline:[5150, "ClockIcon"], betterFolder:[8474, "FolderIcon"], roleOptions:[6393, "ClipboardListIcon"], betterYouBar:[7368, "SettingsIcon"], betterFriendList:[4910, "FriendsIcon"], junkCleanup:[5148, "TrashIcon"], noDelete:[5148, "TrashIcon"], fakeDeafen:[9074, "HeadphonesSlashIcon"], translate:[9415, "LanguageIcon"], gestures:[9252, "ReactionIcon"],
         quickDelete:[6573, "CircleXIcon"], jumpToTop:[10796, "ArrowLargeUpIcon"], favouriteAnything:[9851, "StarIcon"],
         freeNitro:[9327, "NitroWheelIcon"], voice:[13531, "WaveformIcon"], splitMessages:[9641, "PaperIcon"], noTyping:[13747, "KeyboardIcon"],
         picker:[10327, "AttachmentIcon"], anonFiles:[6927, "EyeSlashIcon"], pastelize:[16320, "PaintPaletteIcon"], platformIndicators:[15994, "LaptopPhoneIcon"],
@@ -1254,7 +1284,7 @@
         hiddenChannels:[8495, "LockIcon"], systemFont:[16730, "LettersIcon"], systemEmoji:[13827, "ChatSmileIcon"],
         youBarSettings:[7368, "SettingsIcon"], quests:[13929, "QuestsIcon"],
         badges:[9211, "TrophyIcon"], userNotif:[9045, "BellIcon"], accountSwitcher:[8489, "GroupIcon"], appIcons:[8506, "AppsIcon"],
-        compressUploads:[11636, "FileUpIcon"], customThemes:[16412, "EyeDropperIcon"], iconPacks:[11449, "ImageSparkleIcon"], messageHighlight:[17627, "PaintbrushThinIcon"], serverInfo:[5145, "CircleInformationIcon"], serverEdit:[10023, "PencilIcon"], fixEmbeds:[13836, "EmbedIcon"], tenorGifs:[10051, "GifIcon"], nitroThemes:[11733, "SparklesIcon"], materialYou:[16320, "PaintPaletteIcon"], hideBlocked:[11619, "ChatShieldIcon"], bulkDelete:[7144, "CircleCheckIcon"], experiments:[16650, "BeakerIcon"], cleanChannels:[12158, "MagicWandIcon"], noHandsfree:[13214, "HeadphonesIcon"], voiceOptions:[8501, "VoiceNormalIcon"], staffTag:[10563, "CrownIcon"], removedAlerts:[5135, "UserMinusIcon"], hideAnything:[10561, "XLargeIcon"], fullImages:[12328, "ImagesIcon"], alwaysTrust:[10733, "ShieldIcon"], noConfirmPin:[10641, "PinIcon"], clickableMentions:[8490, "AtIcon"], expandBar:[16089, "FullscreenEnterIcon"], quietReplies:[10654, "BellSlashIcon"], viewRaw:[12003, "FileIcon"], timeoutDuration:[5150, "ClockIcon"], dndBanners:[13603, "BellZIcon"], voiceDownload:[5143, "DownloadIcon"], cloneExpressions:[11657, "ImagePlusIcon"], listenAlong:[13214, "HeadphonesIcon"], backgroundMedia:[8674, "PlayIcon"], landscapeFull:[16089, "FullscreenEnterIcon"], silentLeave:[11384, "DoorExitIcon"], textReplace:[12158, "MagicWandIcon"], chatExport:[5143, "DownloadIcon"], editHistory:[13745, "PencilSparkleIcon"], copyText:[5141, "CopyIcon"], showMeYourName:[15994, "LaptopPhoneIcon"], guildLurk:[6929, "EyeIcon"], silentEdit:[13745, "PencilSparkleIcon"], silentDelete:[5148, "TrashIcon"], localEdit:[10023, "PencilIcon"], bookmarks:[13769, "BookmarkOutlineIcon"], saveImages:[12328, "ImagesIcon"], serverClock:[5150, "ClockIcon"], drafts:[12367, "SaveIcon"], localNick:[15994, "LaptopPhoneIcon"], noBandwidthKick:[12666, "PhoneIcon"],
+        compressUploads:[11636, "FileUpIcon"], customThemes:[16412, "EyeDropperIcon"], iconPacks:[11449, "ImageSparkleIcon"], messageHighlight:[17627, "PaintbrushThinIcon"], serverInfo:[5145, "CircleInformationIcon"], serverEdit:[10023, "PencilIcon"], fixEmbeds:[13836, "EmbedIcon"], tenorGifs:[10051, "GifIcon"], nitroThemes:[11733, "SparklesIcon"], materialYou:[16320, "PaintPaletteIcon"], hideBlocked:[11619, "ChatShieldIcon"], bulkDelete:[7144, "CircleCheckIcon"], experiments:[16650, "BeakerIcon"], cleanChannels:[12158, "MagicWandIcon"], noHandsfree:[13214, "HeadphonesIcon"], voiceOptions:[8501, "VoiceNormalIcon"], staffTag:[10563, "CrownIcon"], removedAlerts:[5135, "UserMinusIcon"], hideAnything:[10561, "XLargeIcon"], fullImages:[12328, "ImagesIcon"], alwaysTrust:[10733, "ShieldIcon"], noConfirmPin:[10641, "PinIcon"], clickableMentions:[8490, "AtIcon"], expandBar:[16089, "FullscreenEnterIcon"], quietReplies:[10654, "BellSlashIcon"], viewRaw:[12003, "FileIcon"], timeoutDuration:[5150, "ClockIcon"], dndBanners:[13603, "BellZIcon"], voiceDownload:[5143, "DownloadIcon"], cloneExpressions:[11657, "ImagePlusIcon"], listenAlong:[13214, "HeadphonesIcon"], backgroundMedia:[8674, "PlayIcon"], landscapeFull:[16089, "FullscreenEnterIcon"], silentLeave:[11384, "DoorExitIcon"], textReplace:[12158, "MagicWandIcon"], chatExport:[5143, "DownloadIcon"], editHistory:[13745, "PencilSparkleIcon"], copyText:[5141, "CopyIcon"], showMeYourName:[15994, "LaptopPhoneIcon"], guildLurk:[6929, "EyeIcon"], silentEdit:[13745, "PencilSparkleIcon"], silentDelete:[5148, "TrashIcon"], localEdit:[10023, "PencilIcon"], bookmarks:[13769, "BookmarkOutlineIcon"], saveImages:[12328, "ImagesIcon"], serverClock:[5150, "ClockIcon"], drafts:[12367, "SaveIcon"], welcome:[11405, "HandRequestSpeakIcon"], animations:[11733, "SparklesIcon"], localNick:[15994, "LaptopPhoneIcon"], noBandwidthKick:[12666, "PhoneIcon"],
         hypeSquad:[18747, "HomeIcon"], customIdle:[14205, "UserClockIcon"], pauseInvites:[8676, "PauseIcon"], fastDeleteChannels:[18679, "ChannelListIcon"], mutualGroupDMs:[8489, "GroupIcon"], platformSpoof:[5133, "UserPlatformIcon"],
         streamBadge:[18964, "ScreenIcon"]};
     const japatchIcons = new Map();
@@ -1862,7 +1892,7 @@
         };
         // Messages
         withOptions("messages", "noDelete", "JAPATCH_NODELETE", "Keep deleted messages", "Deleted messages stay in chat, and edits keep their history.", "Deleted messages", NoDeleteSettings);
-        toggle("messages", "copyText", "Copy part of a message", "Long press a message and pick Copy text to select just the part you need.");
+        toggle("messages", "copyText", "Copy part of a message", "Long press a message and pick Select text to select just the part you need.");
         withOptions("messages", "editHistory", "JAPATCH_EDITHISTORY", "Keep message edit history", "Every version of a message you can see is kept on this phone and shown above it, struck through, oldest first. Works without keeping deleted messages.", "Edit history", EditHistorySettings);
         withOptions("messages", "bulkDelete", "JAPATCH_BULKDELETE", "Bulk delete messages", "Select multiple messages in chat and delete them all at once.", "Bulk delete", BulkDeleteSettings);
         withOptions("people", "staffTag", "JAPATCH_STAFFTAG", "Show owner and mod tags", "Shows an Owner, Admin, Manager or Mod tag next to people's names in chat.", "Show owner and mod tags", StaffTagSettings);
@@ -1926,6 +1956,12 @@
         // Saved on this phone, in this account's own folder. Nothing about a bookmark is sent anywhere, and the row
         // says so instead of leaving people to wonder whether Discord now knows about their saved messages.
         withOptions("messages", "bookmarks", "JAPATCH_BOOKMARKS", "Bookmark messages", "Keep a message on this phone and find it again from Settings. Nothing is sent to Discord.", "Bookmarks", BookmarkSettings);
+        withOptions("people", "lastOnline", "JAPATCH_LASTONLINE", "Last online", "Remembers when you last saw someone online. Nothing is sent to Discord.", "Last online", LastOnlineSettings);
+        withOptions("appearance", "betterYouBar", "JAPATCH_BETTERYOUBAR", "Better You bar", "Settings and Favorites buttons in the row at the top of the servers tab.", "Better You bar", BetterYouBarSettings);
+        withOptions("people", "betterFriendList", "JAPATCH_BETTERFRIENDLIST", "Better friend list", "A Friends button in the You bar, with how many friends are online.", "Better friend list", BetterFriendListSettings);
+        withOptions("servers", "betterFolder", "JAPATCH_BETTERFOLDER", "Better folder", "Closes every folder in the server list each time Discord starts, so the list starts short.", "Better folder", BetterFolderSettings);
+        withOptions("people", "roleOptions", "JAPATCH_ROLEOPTIONS", "Role options", "Hold a role on a profile to copy its name and colour.", "Role options", RoleOptionsSettings);
+        withOptions("appearance", "junkCleanup", "JAPATCH_JUNKCLEANUP", "Junk cleanup", "Removes the Nitro, Shop and Quests buttons, the gift button and the call button.", "Junk cleanup", JunkCleanupSettings);
         withOptions("people", "reviewDB", "JAPATCH_REVIEWDB", "User and server reviews", "Read and write ReviewDB reviews on profiles and servers, through a ReviewDB server you choose.", "Reviews", ReviewSettings);
         withOptions("people", "userNotif", "JAPATCH_USERNOTIF", "User activity notifications", "Get notified when chosen people change status, type or message.", "Activity notifications", UserNotifSettings);
         // The two logs open from their feature's page, one level below it, like Discord's own nested settings.
@@ -1939,8 +1975,10 @@
         withOptions("servers", "serverInfo", "JAPATCH_SERVERINFO", "Server info", "Hold a server's icon to see its details, boosts and friends there.", "Server info", ServerInfoSettings);
         withOptions("servers", "serverEdit", "JAPATCH_SERVEREDIT", "Edit servers locally", "Give any server your own name and icon. Only you see them.", "Edit servers", ServerEditSettings);
         withOptions("people", "saveImages", "JAPATCH_SAVEIMAGES", "Save profile pictures and banners", "Hold a profile to save its picture or banner through Android's own Save to screen.", "Save pictures", SaveImageSettings);
-        withOptions("servers", "serverClock", "JAPATCH_SERVERCLOCK", "Show the time next to the server name", "A clock in the chat header, set to the time you pick for your servers.", "Server time", ServerClockSettings);
+        withOptions("servers", "serverClock", "JAPATCH_SERVERCLOCK", "Server time", "A clock in the chat header, set to the time you pick for your servers.", "Server time", ServerClockSettings);
         withOptions("messages", "drafts", "JAPATCH_DRAFTS", "Drafts that survive a restart", "Discord forgets every unsent message when the app closes. This keeps them on this phone and puts them back.", "Kept drafts", DraftsSettings);
+        withOptions("messages", "welcome", "JAPATCH_WELCOME", "Your own wave message", "The Wave button in a DM sends your words and sticker instead of the hello. Nothing is sent to Discord.", "Your welcome", WelcomeSettings);
+        withOptions("appearance", "animations", "JAPATCH_ANIMATIONS", "Smoother animations", "Change the speed and easing of the animations Discord already plays. Nothing new moves.", "Animations", AnimationsSettings);
         withOptions("servers", "localNick", "JAPATCH_LOCALNICK", "Nicknames for this phone", "Give people in a server a name only you see. Hold a message and pick Nickname to open this page.", "Nicknames", LocalNickSettings);
         withOptions("servers", "cleanChannels", "JAPATCH_CLEANCHANNELS", "Clean channel names", "Removes emoji and symbols from channel names, and can show spaces instead of dashes.", "Clean names", CleanChannelsSettings);
         toggle("servers", "pauseInvites", "Pause invites", "Hold a server's icon to pause or resume its invites. Needs Manage Server.");
@@ -4405,7 +4443,7 @@
     function copyTextSheet(orig, self, args) {
         const tree = orig.apply(self, args), props = args[0], message = props && props.message;
         if (!enabled("copyText") || !React || !tree || !message || typeof message.content !== "string" || !message.content.trim()) return tree;
-        return sheetAddRow(tree, props, "japatch-copy-text-row", tr("Copy text"), japatchIcon(5141, "CopyIcon"), () => copyTextPanel(message));
+        return sheetAddRow(tree, props, "japatch-copy-text-row", tr("Select text"), japatchIcon(5141, "CopyIcon"), () => copyTextPanel(message));
     }
     function noDeleteSheet(orig, self, args) {
         const tree = orig.apply(self, args), props = args[0], message = props && props.message;
@@ -8176,10 +8214,32 @@
         return RN.ScrollView ? el(RN.ScrollView,scroll || null,body) : body;
     }
     // Greyed out while the main switch is off, like the options on the Settings list.
+    // A labelled row (TableRow 6457) with the switch itself (FormSwitch, module 7173) in its trailing slot. The switch
+    // is a bare control, never a row: a row nested inside a row's trailing slot is what blanked two pages and crashed
+    // Discord, because the inner row is full height and the list cannot lay it out. This is the same shape the subpage
+    // arrow already ships with, so it is a shape this app is known to survive.
+    let switchRowParts;
+    function switchParts() {
+        if (switchRowParts) return switchRowParts;
+        const Row = inspectedExport(6457, "TableRow");
+        const FormSwitch = trailingSwitch || (trailingSwitch = inspectedExport(7173, "FormSwitch"));
+        // Not cached when a module has not loaded yet: the next render tries again.
+        if (Row && FormSwitch) switchRowParts = {Row, FormSwitch};
+        return switchRowParts || null;
+    }
     function switchRow(Switch,key,label,subLabel,icon) {
         const owner=featureFor(key);
-        const row=Switch ? el(Switch,{key,label:tr(label),subLabel:subLabel && tr(subLabel),icon,value:settings[key],disabled:owner!==key && !settings[owner],
-            onValueChange:value => { animateLayout(); setSetting(key,value); }}) : null;
+        const disabled = owner!==key && !settings[owner];
+        const parts=switchParts();
+        let row=null;
+        if (parts) {
+            row=el(parts.Row,{key,label:tr(label),subLabel:subLabel && tr(subLabel),icon,arrow:false,disabled,
+                trailing:el(parts.FormSwitch,{key:"switch:"+key,value:!!settings[key],disabled,accessibilityLabel:tr(label),
+                    onValueChange:value => { animateLayout(); setSetting(key,value); }})});
+        } else {
+            row=Switch ? el(Switch,{key,label:tr(label),subLabel:subLabel && tr(subLabel),icon,value:settings[key],disabled,
+                accessibilityLabel:tr(label), onValueChange:value => { animateLayout(); setSetting(key,value); }}) : null;
+        }
         if (!row || !features.hideAnything) return row;
         // Remove anything can take this switch off its page too.
         rowLabels.set(key,label);
@@ -8190,8 +8250,11 @@
     function radioGroup(ui,key,title,setting,on,choices,raw) {
         title=tr(title); if (!raw) choices=choices.map(([value,label,subLabel,icon]) => [value,tr(label),subLabel && tr(subLabel),icon]);
         const RadioGroup=inspectedExport(6540,"TableRadioGroup"), RadioRow=inspectedExport(6539,"TableRadioRow");
-        if (RadioGroup && RadioRow) return el(RadioGroup,{key,title,value:settings[setting],onChange:value => { if (value!==settings[setting]) haptic("SELECTION"); setSetting(setting,value); }},
-            choices.map(([value,label,subLabel,icon]) => el(RadioRow,{key:value,value,label,subLabel,icon,disabled:!on})));
+        // Discord's radio rows are compared with === against the group's value, so a number setting can never light a
+        // row holding a string: the row is keyed by text and the original value is recovered when it is picked.
+        const shown=String(settings[setting]), pick=value => { const found=choices.find(choice => String(choice[0]) === String(value)); if (!found) return; if (found[0]!==settings[setting]) haptic("SELECTION"); setSetting(setting, found[0]); };
+        if (RadioGroup && RadioRow) return el(RadioGroup,{key,title,value:shown,onChange:pick},
+            choices.map(([value,label,subLabel,icon]) => el(RadioRow,{key:String(value),value:String(value),label,subLabel,icon,disabled:!on})));
         return el(ui.TableRowGroup || RN.View,{key,title},choices.map(([value,label,subLabel,icon]) => ui.TableRow &&
             el(ui.TableRow,{key:value,label:(settings[setting]===value ? "\u2713 " : "")+label,subLabel,icon,disabled:!on,onPress:() => setSetting(setting,value)})));
     }
@@ -12088,7 +12151,9 @@
         if (!hideSpotCache || hideSpotCache.text !== text) hideSpotCache = {text, set:new Set(text ? text.split(",") : [])};
         return hideSpotCache.set;
     }
-    function spotHidden(key) { return !!settings.hideAnythingSpots && enabled("hideAnything") && hiddenSpots().has(key); }
+    // Junk cleanup hides its own short list without Remove anything being on.
+    function hideActive() { return enabled("hideAnything") || !!features.junkCleanup; }
+    function spotHidden(key) { return junkSpotHidden(key) || !!settings.hideAnythingSpots && hideActive() && hiddenSpots().has(key); }
     function hideEditing() { return hideEdit.on && enabled("hideAnything"); }
     function setHideEdit(on) {
         on = !!on && enabled("hideAnything");
@@ -12216,12 +12281,12 @@
     // two-argument call (Discord 351.11) skips the arguments object and apply when nothing is removed
     // (Hermes HBC98: 33.7 -> 13.7 us per 100 calls, 2.46x).
     settingListItems.call2 = (orig, self, node, b) => {
-        if (!node || !Array.isArray(node.sections) || !settings.hideAnythingSpots || !enabled("hideAnything")) return orig.call(self, node, b);
+        if (!node || !Array.isArray(node.sections) || !settings.hideAnythingSpots || !hideActive()) return orig.call(self, node, b);
         return settingListItems(orig, self, [node, b]);
     };
     function settingListItems(orig, self, args) {
         const node = args[0];
-        if (!node || !Array.isArray(node.sections) || !settings.hideAnythingSpots || !enabled("hideAnything")) return orig.apply(self, args);
+        if (!node || !Array.isArray(node.sections) || !settings.hideAnythingSpots || !hideActive()) return orig.apply(self, args);
         const hidden = hiddenSpots();
         let changed = false;
         const sections = node.sections.map(section => {
@@ -12280,7 +12345,7 @@
     function profileMenu(orig, self, args) {
         useSettings("hideAnything");
         const rendered = orig.apply(self, args);
-        if (!React || !enabled("hideAnything")) return rendered;
+        if (!React || !hideActive()) return rendered;
         if (spotHidden("profile.more")) return null;
         const edit = hideEditing();
         if (!edit && !settings.hideAnythingSpots) return rendered;
@@ -12311,7 +12376,7 @@
     // never change between renders.
     function hideWhole(key) {
         const finish = rendered => {
-            if (!rendered || !enabled("hideAnything")) return rendered;
+            if (!rendered || !hideActive()) return rendered;
             if (spotHidden(key)) return null;
             return hideEditing() ? hideMarked(rendered, key) : rendered;
         };
@@ -12353,9 +12418,9 @@
     // prepare() runs on every render (it may use hooks) and can return its own "is this spot gone" check.
     function hideTree(classify, prepare) {
         const finish = (rendered, gone) => {
-            if (!React || !enabled("hideAnything")) return rendered;
+            if (!React || !hideActive()) return rendered;
             const edit = hideEditing();
-            return edit || settings.hideAnythingSpots ? hideWalk(rendered, 0, classify, edit, gone) : rendered;
+            return edit || settings.hideAnythingSpots || junkActive() ? hideWalk(rendered, 0, classify, edit, gone) : rendered;
         };
         // Same (props) / (props, ref) fast paths as hideWhole (Hermes HBC98: 56.6 -> 36.1 us per 100 renders, 1.57x).
         const operation = function (orig, self, args) {
@@ -12388,7 +12453,7 @@
     function quickReactions(orig, self, args) {
         useSettings("hideAnything");
         const rendered = orig.apply(self, args);
-        if (!rendered || !enabled("hideAnything")) return rendered;
+        if (!rendered || !hideActive()) return rendered;
         if (spotHidden("message.reactions")) return null;
         return hideEditing() ? el(HideMark, {key:rendered.key != null ? rendered.key : "message.reactions", spot:"message.reactions", base:rendered, head:true}) : rendered;
     }
@@ -12482,7 +12547,7 @@
         if (!options || typeof options !== "object" || !profileTabItems(options.items)) return orig.apply(self, args);
         // Main stays the first tab for the profile's whole life, so this hook is always called there and nowhere else.
         useSettings("hideAnything");
-        if (!settings.hideAnythingSpots || !enabled("hideAnything")) return orig.apply(self, args);
+        if (!settings.hideAnythingSpots || !hideActive()) return orig.apply(self, args);
         const text = settings.hideAnythingSpots;
         let entry = hideTabCache.get(options.items);
         if (!entry || entry.text !== text) {
@@ -12546,7 +12611,7 @@
         useSettings("hideAnything");
         const count = useMessageRequestCount();
         const specs = orig.apply(self, args);
-        if (!specs || typeof specs !== "object" || typeof specs.headerSize !== "number" || !enabled("hideAnything") || !messagesHeaderEmpty(count)) return specs;
+        if (!specs || typeof specs !== "object" || typeof specs.headerSize !== "number" || !hideActive() || !messagesHeaderEmpty(count)) return specs;
         let entry = specsCache.get(specs);
         if (!entry) {
             const button = inspectedExport(5484, "SMALL_BUTTON_HEIGHT"), row = typeof button === "number" ? button : 32;
@@ -12562,7 +12627,7 @@
     // useRedesignGuildHeaderHeight(guild) is read on every server header render: the one-argument call skips the arguments
     // object and apply (Hermes HBC98: 60.6 -> 43.0 us per 100 calls, 1.41x).
     function guildHeaderHeightFinish(height, guild) {
-        if (typeof height !== "number" || !enabled("hideAnything") || !serverHeaderEmpty()) return height;
+        if (typeof height !== "number" || !hideActive() || !serverHeaderEmpty()) return height;
         // Only real servers have the row (not Favorites).
         if (!guild || typeof guild.id !== "string" || !/^\d{15,}$/.test(guild.id)) return height;
         const button = inspectedExport(5484, "SMALL_BUTTON_HEIGHT"), margin = inspectedExport(11895, "SEARCH_BAR_MARGIN_BOTTOM");
@@ -12614,7 +12679,7 @@
         return countJoinDates(node.props.children, depth + 1);
     }
     function joinDatesTree(out) {
-        if (!out || !enabled("hideAnything")) return out;
+        if (!out || !hideActive()) return out;
         const discord = spotHidden("profile.discordJoined"), server = spotHidden("profile.serverJoined"), edit = hideEditing();
         if (!edit && !discord && !server) return out;
         let tree = hideWalk(out, 0, joinDateSpot, edit, null);
@@ -12668,7 +12733,7 @@
         const rendered = orig.apply(self, args), props = args[0] || {};
         if (!React || !rendered) return rendered;
         // Both dates gone (or the only one there is): Member Since goes, and the card with it when nothing else is in it.
-        if (enabled("hideAnything") && !hideEditing() && spotHidden("profile.discordJoined") && (spotHidden("profile.serverJoined") || !props.guildId)) {
+        if (hideActive() && !hideEditing() && spotHidden("profile.discordJoined") && (spotHidden("profile.serverJoined") || !props.guildId)) {
             const stripped = stripJoinDates(rendered, 0);
             return hasChildren(stripped) ? stripped : null;
         }
@@ -12686,7 +12751,7 @@
     function noteSpot(orig, self, args) {
         useSettings("hideAnything");
         const rendered = orig.apply(self, args);
-        if (!rendered || !React || !enabled("hideAnything")) return rendered;
+        if (!rendered || !React || !hideActive()) return rendered;
         const hidden = spotHidden("profile.note"), edit = hideEditing();
         if (!hidden && !edit) return rendered;
         const kids = rendered.type === React.Fragment && rendered.props && Array.isArray(rendered.props.children) ? rendered.props.children : null;
@@ -12719,7 +12784,7 @@
             Wrapped = function (props) {
                 useSettings("hideAnything");
                 const rendered = type(props);
-                if (!rendered || !React || !enabled("hideAnything")) return rendered;
+                if (!rendered || !React || !hideActive()) return rendered;
                 const edit = hideEditing();
                 return edit || settings.hideAnythingSpots ? hideWalk(rendered, 0, classify, edit, null) : rendered;
             };
@@ -12827,7 +12892,7 @@
     }
     function primaryInfo(orig, self, args) {
         const out = primaryInfoTree(orig, self, args);
-        if (!out || !React || !enabled("hideAnything")) return out;
+        if (!out || !React || !hideActive()) return out;
         const hidden = spotHidden("profile.pronouns"), edit = hideEditing();
         if (!hidden && !edit) return out;
         return swapWhere(out, 0, pronounsNode, node => hidden ? React.cloneElement(node, {pronouns:""}) :
@@ -12854,7 +12919,7 @@
         // Always swapped (the wrapper is the same every time), so turning things off and on never remounts the row.
         out = swapWhere(out, 0, node => typeof node.type === "function" && BEGIN_PASS[componentName(node.type)] === 1,
             node => el(beginType(node.type), Object.assign({key:node.key}, node.props)));
-        if (!enabled("hideAnything")) return out;
+        if (!hideActive()) return out;
         const edit = hideEditing();
         if (!edit && !settings.hideAnythingSpots) return out;
         // Someone who isn't a bot gets Report Spam handed to RelationshipButtons as its reportButton.
@@ -12904,7 +12969,7 @@
     function channelStickyHeader(orig, self, args) {
         useSettings("hideAnything");
         const out = orig.apply(self, args);
-        if (!out || !React || !enabled("hideAnything")) return out;
+        if (!out || !React || !hideActive()) return out;
         const edit = hideEditing();
         if (!edit && !spotHidden("server.memberCount") && !spotHidden("server.community")) return out;
         const Text = inspectedExport(5187, "Text"), community = discordText("1g9A/f");
@@ -12949,7 +13014,7 @@
     function searchTabsState(orig, self, args) {
         useSettings("hideAnything");
         const options = args[0];
-        if (!options || typeof options !== "object" || !Array.isArray(options.items) || !settings.hideAnythingSpots || !enabled("hideAnything")) return orig.apply(self, args);
+        if (!options || typeof options !== "object" || !Array.isArray(options.items) || !settings.hideAnythingSpots || !hideActive()) return orig.apply(self, args);
         const text = settings.hideAnythingSpots, items = keptCached(searchTabCache, options.items, text, item => !!item && searchTabGone(item.id));
         if (items === options.items) return orig.apply(self, args);
         const next = Array.from(args);
@@ -12963,7 +13028,7 @@
         const out = orig.apply(self, args), options = args[0], channel = options && options.channel;
         let dm = false;
         try { dm = !!channel && typeof channel.isDM === "function" && channel.isDM(); } catch (_) {}
-        const mode = !out || !dm || !enabled("hideAnything") ? null : spotHidden("details.newGroup") ? "gone" : hideEditing() ? "edit" : null;
+        const mode = !out || !dm || !hideActive() ? null : spotHidden("details.newGroup") ? "gone" : hideEditing() ? "edit" : null;
         return React.useMemo(() => {
             if (!mode || typeof out.listActionRenderer !== "function") return out;
             if (mode === "gone") return Object.assign({}, out, {listActionRenderer:() => null, listActionHeight:() => 0});
@@ -13004,7 +13069,7 @@
     function attachMenuSpots(props) {
         useSettings("hideAnything");
         const list = props && props.overflowButtons;
-        if (!Array.isArray(list) || !enabled("hideAnything")) return props;
+        if (!Array.isArray(list) || !hideActive()) return props;
         const edit = hideEditing();
         if (!edit && !settings.hideAnythingSpots) return props;
         const icons = new Map();
@@ -13162,7 +13227,7 @@
         useSettings("hideAnything");
         const ui = reviewUI();
         if (!React || !RN) return null;
-        const on = enabled("hideAnything"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow, Row = ui.TableRow, Button = inspectedExport(5479, "Button");
+        const on = hideActive(), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow, Row = ui.TableRow, Button = inspectedExport(5479, "Button");
         const hidden = hiddenSpots(), removed = HIDE_SPOTS.filter(spot => hidden.has(spot[0])).concat(Array.from(hidden).filter(key => !HIDE_SPOT_KEYS[key])
             .map(key => [key, /^settings\./.test(key) ? "settings" : "options", 7368, "SettingsIcon"]));
         const icon = spot => rowIcon(spot[2], spot[3]);
@@ -14267,24 +14332,27 @@
     function youBarOwnButtons() {
         const out = [];
         if (features.accountSwitcher && enabled("accountSwitcher") && settings.accountSwitcherYouBar) out.push("accounts");
-        if (features.youBarSettings && enabled("youBarSettings")) out.push("settings");
+        // Exactly one of JaPatch's own buttons, never three: every button added to this row takes width from the
+        // account name beside it, and with three of them the name was squeezed out of the bar completely. The
+        // shortcuts behind it open in a list, and a list of one runs straight away.
+        if (youBarShortcutRows().length) out.push("japatch");
         return out;
     }
-    function youBarGrow(child, own) {
-        if (own.length !== 1 || !child || typeof child !== "object" || Array.isArray(child)) return child;
-        try {
-            const props = child.props || {}, style = props.style;
-            return el(child.type, Object.assign({}, props, {style:style ? [style, {flex:1}] : {flex:1}}));
-        } catch (_) { return child; }
+    // One button per name, so the bar and the pages that describe it can never disagree about what is drawn.
+    function youBarOwnChild(kind, nameplate) {
+        if (kind === "accounts") return el(YouBarAccountSwitcherButton, {hasNameplate:nameplate});
+        return el(YouBarShortcutsButton, {hasNameplate:nameplate});
     }
+    // No button is stretched to fill the bar any more. When Settings was the only one of ours, giving it flex:1
+    // turned it into one huge tile with its label underneath, which is the "tombol setting sendirian" that looked
+    // like something JaPatch had broken. Every button keeps the size Discord gives its own.
     function youBarButtons(orig, self, args) {
         // Always the same shape, so switching it on or off never remounts the bell.
         const nameplate = args[0] && args[0].hasNameplate;
         const own = youBarOwnButtons(), children = [orig.apply(self, args)];
-        for (let i = 0; i < own.length; i++) {
-            const child = own[i] === "accounts" ? el(YouBarAccountSwitcherButton, {hasNameplate:nameplate}) : el(YouBarSettingsButton, {hasNameplate:nameplate});
-            children.push(youBarGrow(child, own));
-        }
+        for (let i = 0; i < own.length; i++) children.push(youBarOwnChild(own[i], nameplate));
+        youBar.drawn = own.length;
+        youBar.where = "in the You bar";
         return el.apply(null, [React.Fragment, null].concat(children));
     }
 
@@ -23045,6 +23113,533 @@
         const key = "JaPatchViewRaw:" + spec.kind + ":" + (spec.id || spec.message && spec.message.id);
         try { ui.showSheet({key, content:el(ViewRawSheet, {spec, sheetKey:key}), stackingBehavior:"stack"}); } catch (_) {}
     }
+    // ---- You bar shortcuts (items: better you bar, better friend list) -----------------------------------------------
+    // Discord draws all its tabs in one panel (MainTabsNavigatorPanel 17127) and stops there for the You bar, so the
+    // buttons go on that panel: one small pill of shortcuts, drawn the same way on every tab. The You bar itself
+    // (17506) is hooked too, so a bar that draws on its own still gets them.
+    // What actually happened is kept here and shown on both pages: without it "I don't see the buttons" is a guess,
+    // and each guess costs a build.
+    const youBar = {module:false, wrapped:false, drawn:0, where:""};
+    function youBarNavigate(route, path) {
+        if (route) {
+            try {
+                const ref = inspectedExport(5073, "getRootNavigationRef"), nav = ref && ref();
+                if (nav && typeof nav.navigate === "function") { nav.navigate(route); return; }
+            } catch (_) {}
+        }
+        if (path) { try { const go = inspectedExport(1114, "transitionTo"); if (typeof go === "function") go(path); } catch (_) {} }
+    }
+    // The friend count, from Discord's own lists. The store that counts them reports 0 until it has filled in, and 0
+    // reads as "nobody is online" next to a list full of green dots, so that answer is only used when it is above 0.
+    function onlineFriendCount() {
+        try {
+            const rel = inspectedExport(4855, "default"), pres = inspectedExport(5207, "default");
+            const ids = rel && typeof rel.getFriendIDs === "function" ? rel.getFriendIDs() : null;
+            if (ids && typeof ids.length === "number" && pres && typeof pres.getStatus === "function") {
+                let online = 0;
+                for (let i = 0; i < ids.length; i++) { try { if (pres.getStatus(ids[i]) !== "offline") online++; } catch (_) {} }
+                return online;
+            }
+        } catch (_) {}
+        try {
+            const store = inspectedExport(14782, "default");
+            if (store && typeof store.getOnlineFriendCount === "function") {
+                const n = store.getOnlineFriendCount();
+                if (typeof n === "number" && n > 0) return n;
+            }
+        } catch (_) {}
+        return null;
+    }
+    // Discord's own bar button (YouBarButton 17537), the one the Settings button already uses: a shortcut is drawn
+    // inside the You bar next to the mic and the envelope, never on a layer above the screen. That is why the floating
+    // pill from the last build is gone: it could not be moved out of the way of the settings rows underneath it.
+    let youBarBarKit = null;
+    function youBarButtonKit() {
+        if (youBarBarKit) return youBarBarKit;
+        const Button = inspectedExport(17537, "default");
+        if (!Button) return null;
+        const size = inspectedExport(16140, "YOU_BAR_BUTTON_ICON_SIZE") || 20;
+        youBarBarKit = {Button, size, style:{width:size, height:size}};
+        return youBarBarKit;
+    }
+    // Discord's icon, with the number in a small red bubble on its corner when there is one.
+    function youBarCountIcon(id, name, count) {
+        function YouBarCountIcon(props) {
+            let Icon = null;
+            try { Icon = inspectedExport(id, name); } catch (_) {}
+            if (!Icon) return null;
+            const kit = youBarButtonKit(), size = kit ? kit.size : 20, style = {width:size, height:size};
+            const glyph = el(Icon, {size:"custom", style, color:props && props.color});
+            if (count == null) return glyph;
+            return el(RN.View, {style}, glyph,
+                el(RN.View, {style:{position:"absolute", top:-5, right:-9, minWidth:15, height:15, paddingHorizontal:3,
+                    borderRadius:8, backgroundColor:"#f23f43", alignItems:"center", justifyContent:"center"}},
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:9, lineHeight:11, fontWeight:"700", includeFontPadding:false}},
+                        count > 99 ? "99+" : String(count))));
+        }
+        return YouBarCountIcon;
+    }
+    // What the one bar button holds: Settings, Friends and Bookmarks, each only when its own switch is on.
+    function youBarShortcutRows() {
+        const rows = [];
+        if ((features.youBarSettings && enabled("youBarSettings")) ||
+            (features.betterYouBar && enabled("betterYouBar") && settings.betterYouBarSettings !== false))
+            rows.push({key:"settings", label:tr("JaPatch settings"), run:() => openSettings()});
+        if (features.betterFriendList && enabled("betterFriendList")) rows.push({key:"friends", label:tr("Friends"),
+            run:() => youBarNavigate("friends", "/channels/@me")});
+        if (features.betterYouBar && enabled("betterYouBar") && settings.betterYouBarFavorites !== false)
+            rows.push({key:"bookmarks", label:tr("Open bookmarks"), run:() => openBookmarks(reviewUI())});
+        if (features.lastOnline && enabled("lastOnline")) rows.push({key:"lastonline", label:tr("Last online"), run:() => openSettings("JAPATCH_LASTONLINE")});
+        return rows;
+    }
+    // Discord's own simple sheet (7167), the same one its own menus are made of. One row means the button does that
+    // row's work and no sheet is drawn at all.
+    function youBarShortcuts() {
+        const rows = youBarShortcutRows();
+        if (!rows.length) return;
+        if (rows.length === 1) { try { rows[0].run(); } catch (_) {} return; }
+        const ui = reviewUI();
+        const options = rows.map(row => ({label:row.label, onPress:row.run}));
+        try { if (typeof ui.simpleSheet === "function") { ui.simpleSheet({key:"JaPatchYouBar", header:{title:"JaPatch"}, options}); return; } } catch (_) {}
+        try { rows[0].run(); } catch (_) {}
+    }
+    // Which icon the one bar button wears. All four work the same; none of them is drawn over a screen, because a
+    // bar button lives inside the bar.
+    const YOU_BAR_STYLES = {grid:[8506, "AppsIcon"], gear:[7368, "SettingsIcon"], friends:[4910, "FriendsIcon"],
+        bookmarks:[13769, "BookmarkOutlineIcon"]};
+    function youBarShortcutIcon() {
+        const pick = YOU_BAR_STYLES[settings.betterYouBarIcon] || YOU_BAR_STYLES.grid;
+        return youBarCountIcon(pick[0], pick[1], null);
+    }
+    // The one button JaPatch puts in the bar: Discord's own bar button, with the icon picked on its page.
+    // The icon is a setting, so this has to listen for it: without a subscription the button is drawn once and a
+    // picked icon never reaches it, which is why picking Friends still showed the grid.
+    function useYouBarSettings() {
+        if (!React) return;
+        for (const key of ["betterYouBar", "betterFriendList", "youBarSettings"]) if (features[key] !== undefined) useSettings(key);
+    }
+    function YouBarShortcutsButton(props) {
+        useYouBarSettings();
+        if (!RN || !React) return null;
+        const kit = youBarButtonKit();
+        if (!kit) return null;
+        return el(kit.Button, {hasNameplate:!!(props && props.hasNameplate), hasBadge:false, accessibilityLabel:tr("JaPatch settings"),
+            onPress:() => youBarShortcuts(), icon:el(youBarShortcutIcon(), {})});
+    }
+    // Friends, with how many of them are online in the bubble. It opens Discord's own Friends screen, so the list, its
+    // search and its rows stay Discord's; only the button and the number are JaPatch's.
+    // The count the Friends row would show. Kept as its own answer so the pages can print it.
+    function youBarFriendCount() {
+        return settings.betterFriendListCount === false ? null : onlineFriendCount();
+    }
+    // The bar module is hooked only so both pages can say whether it was found. The buttons themselves are added by
+    // youBarButtons, in the same place Discord adds its own, so nothing is drawn over the screen.
+    function youBarModuleHook(exports) {
+        youBar.module = true;
+        return exports;
+    }
+    // Lines on both pages, so the next report can say which of the three steps did not happen.
+    function youBarStatusRows() {
+        const ui = reviewUI(), Row = ui.TableRow;
+        if (!Row) return [];
+        const icon = rowIcon(5145, "CircleInformationIcon");
+        return [
+            el(Row, {key:"found", label:tr("The You bar was found in Discord"), subLabel:youBar.module ? tr("Yes") : tr("No"), icon}),
+            el(Row, {key:"wrapped", label:tr("The bar is wrapped"), subLabel:youBar.wrapped ? tr("Yes") : tr("No"), icon}),
+            el(Row, {key:"drawn", label:tr("Buttons drawn: {n}", {n:youBar.drawn}), subLabel:youBar.where || tr("No"), icon}),
+        ];
+    }
+    function BetterYouBarSettings() {
+        useSettings("betterYouBar");
+        const ui = reviewUI(), on = enabled("betterYouBar");
+        if (!React || !RN) return null;
+        const Switch = inspectedExport(7173, "FormSwitch") || ui.TableSwitchRow, Group = ui.TableRowGroup || RN.View;
+        const groups = [on ? statusCard("status", "Better You bar", {leading:el(japatchIcon(7368, "SettingsIcon"), {size:"md"}),
+                body:tr("Settings and Bookmarks buttons in the You bar at the bottom of the screen.")}) : offCard("status", japatchIcon(7368, "SettingsIcon"), "betterYouBar"),
+            on ? switchRow(Switch, "betterYouBarSettings", "Settings") : null,
+            on ? switchRow(Switch, "betterYouBarFavorites", "Open bookmarks") : null,
+            on ? radioGroup(ui, "icon", "Icon", "betterYouBarIcon", on, [
+                ["grid", "Grid", null, rowIcon(8506, "AppsIcon")],
+                ["gear", "Settings", null, rowIcon(7368, "SettingsIcon")],
+                ["friends", "Friends", null, rowIcon(4910, "FriendsIcon")],
+                ["bookmarks", "Bookmarks", null, rowIcon(13769, "BookmarkOutlineIcon")],
+            ]) : null,
+            on ? footnote("where", "Both buttons sit in the You bar itself, next to the microphone and the envelope, so they move with Discord's own buttons instead of covering the screen.") : null,
+            on ? el(Group, {key:"howfar", title:tr("How far it got")}, youBarStatusRows()) : null];
+        return settingsBody(ui, groups);
+    }
+    function BetterFriendListSettings() {
+        useSettings("betterFriendList");
+        const ui = reviewUI(), on = enabled("betterFriendList"), count = onlineFriendCount();
+        if (!React || !RN) return null;
+        const Switch = inspectedExport(7173, "FormSwitch") || ui.TableSwitchRow, Group = ui.TableRowGroup || RN.View;
+        const groups = [on ? statusCard("status", "Better friend list", {leading:el(japatchIcon(4910, "FriendsIcon"), {size:"md"}),
+                body:tr("A Friends button in the You bar, with how many friends are online.")}) : offCard("status", japatchIcon(4910, "FriendsIcon"), "betterFriendList"),
+            on ? switchRow(Switch, "betterFriendListCount", "Show how many are online") : null,
+            on ? footnote("count", count != null ? pl(count, "{n} friend is online right now.", "{n} friends are online right now.") : "Discord has not reported how many friends are online yet.") : null,
+            on ? actionRow(ui, "open", "Open Friends", null, () => youBarNavigate("friends", "/channels/@me")) : null,
+            on ? el(Group, {key:"howfar", title:tr("How far it got")}, youBarStatusRows()) : null];
+        return settingsBody(ui, groups);
+    }
+    // ---- Better folder (item: a short server list) ------------------------------------------------------------------
+    // Discord keeps a folder's open state in ExpandedGuildFolderStore and closes them all with one action, so this
+    // asks Discord to do it once, a moment after the server list first draws, instead of drawing anything itself.
+    // `closed` and `open` are what the page reports, so "did it do anything?" has an answer instead of a guess:
+    // `open` is how many folders are expanded right now, `closed` how many the last close took down.
+    const betterFolder = {armed:false, done:false, tries:0, open:-1, closed:0};
+    function betterFolderCollapse() {
+        try {
+            const action = inspectedExport(6377, "collapseAllFolders");
+            if (typeof action === "function") { action(); return true; }
+            const creators = inspectedExport(6377, "default");
+            if (creators && typeof creators.collapseAllFolders === "function") { creators.collapseAllFolders(); return true; }
+        } catch (_) {}
+        return false;
+    }
+    function betterFolderExpanded() {
+        try {
+            const store = inspectedExport(6220, "default");
+            if (store && typeof store.getExpandedFolders === "function") {
+                const set = store.getExpandedFolders();
+                if (set && typeof set.size === "number") return set.size;
+            }
+        } catch (_) {}
+        return -1;
+    }
+    // Once a session: opening a folder later is left alone. Discord reads its saved folder state a moment after the
+    // list first draws and can put the folders back, so the answer is checked again a few seconds later.
+    function betterFolderMaybe() {
+        if (!features.betterFolder || settings.betterFolderStart === false) return;
+        if (betterFolder.done || betterFolder.armed || betterFolder.tries >= 4) return;
+        betterFolder.armed = true;
+        const wait = 900 + betterFolder.tries * 1100;
+        betterFolder.tries++;
+        later(() => {
+            betterFolder.armed = false;
+            const before = betterFolderExpanded();
+            if (!betterFolderCollapse()) return;
+            betterFolder.done = true;
+            betterFolder.closed = before > 0 ? before : 0;
+            betterFolder.open = 0;
+            later(() => { try {
+                const now = betterFolderExpanded();
+                if (now >= 0) betterFolder.open = now;
+                if (now > 0) { betterFolderCollapse(); betterFolder.closed += now; later(() => { const again = betterFolderExpanded(); if (again >= 0) betterFolder.open = again; }, 900); }
+            } catch (_) {} }, 4000);
+        }, wait);
+    }
+    function betterFolderHook(orig, self, args) {
+        const rendered = orig.apply(self, args);
+        try { betterFolderMaybe(); } catch (_) {}
+        return rendered;
+    }
+    function betterFolderModuleHook(exports) {
+        if (features.betterFolder) { try { exports = hookComponent(exports, betterFolderHook); } catch (_) {} }
+        return exports;
+    }
+    function BetterFolderSettings() {
+        useSettings("betterFolder");
+        const ui = reviewUI(), on = enabled("betterFolder");
+        if (!React || !RN) return null;
+        const Switch = inspectedExport(7173, "FormSwitch") || ui.TableSwitchRow;
+        const groups = [on ? statusCard("status", "Better folder", {leading:el(japatchIcon(8474, "FolderIcon"), {size:"md"}),
+                body:tr("Closes every folder in the server list each time Discord starts, so the list starts short.")}) : offCard("status", japatchIcon(8474, "FolderIcon"), "betterFolder"),
+            on ? switchRow(Switch, "betterFolderStart", "Close them when Discord starts") : null,
+            on ? actionRow(ui, "close", "Close every folder now", null, () => { if (!betterFolderCollapse()) reviewToast(ui, "Discord's folders are not loaded yet.", japatchIcon(8474, "FolderIcon")); }) : null,
+            on ? footnote("folders", "Only folders you already have are closed, once each time Discord starts. Opening one later is left alone.") : null,
+            on && ui.TableRowGroup ? el(ui.TableRowGroup, {key:"howfar", title:tr("How far it got")}, [
+                ui.TableRow ? el(ui.TableRow, {key:"open", label:tr("Folders open right now: {n}", {n:betterFolderExpanded() < 0 ? 0 : betterFolderExpanded()}),
+                    subLabel:betterFolderExpanded() > 0 ? tr("Still open") : tr("Closed"), icon:rowIcon(8474, "FolderIcon")}) : null,
+                ui.TableRow ? el(ui.TableRow, {key:"closed", label:tr("Folders closed at start: {n}", {n:betterFolder.closed}),
+                    subLabel:betterFolder.done ? tr("Yes") : tr("No"), icon:rowIcon(8474, "FolderIcon")}) : null,
+            ].filter(Boolean)) : null];
+        return settingsBody(ui, groups);
+    }
+    // ---- Role options (item: what you can do with a role) -----------------------------------------------------------
+    // A role chip on a profile already knows its own name and colour. Holding one copies them, which is the part of
+    // the role nobody can retype from a screenshot. The chip is left exactly as Discord drew it; only a wrapper
+    // with a long press is added around it.
+    function roleFromProps(props) {
+        if (!props || typeof props !== "object") return null;
+        const role = props.role || props.item || props.roleItem || null;
+        return role && typeof role === "object" && typeof role.name === "string" ? role : null;
+    }
+    function roleColorHex(role) {
+        const colour = role && role.color !== undefined ? role.color : role && role.colorString;
+        if (typeof colour === "string") {
+            const hex = colour.trim();
+            if (/^#[0-9a-fA-F]{6}$/.test(hex) && hex.toLowerCase() !== "#000000") return hex.toLowerCase();
+            if (/^[0]+$/.test(hex.slice(1))) return "";
+        }
+        const n = Number(colour);
+        if (!Number.isFinite(n) || n <= 0) return "";
+        return "#" + (n & 0xffffff).toString(16).padStart(6, "0");
+    }
+    // What the page reports on, so a report of "no button" can say which step did not happen.
+    const roleOptions = {module:false, found:false, drawn:0, copied:0, copy(n) { this.copied = n; }};
+    function roleOptionsRow(ui, key, label, value) {
+        const Row = ui && ui.TableRow;
+        return Row ? el(Row, {key, label, subLabel:value, icon:rowIcon(5145, "CircleInformationIcon")}) : null;
+    }
+    function roleOptionsStatusRows(ui) {
+        return [
+            roleOptionsRow(ui, "found", tr("The roles card was found in Discord"), roleOptions.found ? tr("Yes") : tr("No")),
+            roleOptionsRow(ui, "drawn", tr("Buttons drawn: {n}", {n:roleOptions.drawn}), roleOptions.drawn ? tr("Yes") : tr("No")),
+        ].filter(Boolean);
+    }
+    // Copies text the way every other JaPatch copy does: the clipboard, a haptic and a toast that says it worked.
+    function copyRoleText(text, toast) {
+        if (!text) return false;
+        const ui = reviewUI();
+        try {
+            const clip = ui.clipboard || RN && RN.Clipboard;
+            if (!clip || typeof clip.setString !== "function") return false;
+            clip.setString(text);
+        } catch (_) { return false; }
+        haptic("SELECTION");
+        reviewToast(ui, toast, japatchIcon(5141, "CopyIcon"));
+        return true;
+    }
+    function copyRole(role) {
+        const name = role && typeof role.name === "string" ? role.name : "";
+        return copyRoleText(name, tr("Role copied"));
+    }
+    function copyRoleColour(role) {
+        const hex = roleColorHex(role), name = role && typeof role.name === "string" ? role.name : "";
+        return copyRoleText(hex, hex && name ? name + " · " + hex : tr("Copied"));
+    }
+    // The roles of one person, from Discord's own stores: the member holds the ids, the role store the names and
+    // colours. Nothing is guessed: when either store has not loaded, the button says so instead of copying half.
+    function rolesForUser(guildId, userId) {
+        if (!guildId || !userId) return [];
+        let member = null;
+        try { const store = inspectedExport(2128, "default"); member = store && store.getMember ? store.getMember(guildId, userId) : null; } catch (_) {}
+        const ids = member && member.roles;
+        if (!ids || !ids.length) return [];
+        const roles = inspectedExport(2122, "default"), out = [];
+        for (let i = 0; i < ids.length; i++) {
+            let role = null;
+            try { role = roles && roles.getRole ? roles.getRole(guildId, ids[i]) : null; } catch (_) {}
+            if (role && role.name) out.push(role);
+        }
+        return out;
+    }
+    // Names first, then the colour where there is one, one role per line: the part nobody can retype.
+    function rolesText(list) {
+        const lines = [];
+        for (let i = 0; i < (list || []).length; i++) {
+            const role = list[i];
+            if (!role || !role.name) continue;
+            const parts = [role.name], hex = roleColorHex(role);
+            if (hex) parts.push(hex);
+            // A role is more than its name: the icon is a hash the client builds a picture from, the emoji is the
+            // character Discord draws, and the id is what every API call needs. All three go with it.
+            if (role.icon) parts.push("icon:" + role.icon);
+            if (role.unicodeEmoji) parts.push("emoji:" + role.unicodeEmoji);
+            if (role.id) parts.push("id:" + role.id);
+            lines.push(parts.join("  ·  "));
+        }
+        return lines.join("\n");
+    }
+    // Drawn at the end of the roles list, because that list belongs to one card of Discord's that calls its own chip
+    // component inside the module: replacing the chip on the outside never reaches it, which is why the last build
+    // showed no button at all on anyone's profile.
+    function RoleCopyRow(props) {
+        if (!RN || !RN.Pressable) return null;
+        const Copy = japatchIcon(5141, "CopyIcon");
+        const on = () => {
+            const list = rolesForUser(props.guildId, props.userId), text = rolesText(list);
+            if (!text) { reviewToast(reviewUI(), tr("Roles are not loaded yet."), Copy); return; }
+            roleOptions.copy(list.length);
+            copyRoleText(text, tr("Copied"));
+        };
+        return el(RN.Pressable, {key:"japatch-copy-roles", onPress:on, accessibilityRole:"button", accessibilityLabel:tr("Copy roles"),
+            style:{flexDirection:"row", alignItems:"center", alignSelf:"flex-start", gap:6, marginTop:8, paddingHorizontal:10,
+                paddingVertical:6, borderRadius:12, backgroundColor:"#ffffff14"}},
+            el(Copy, {size:"sm"}),
+            el(RN.Text, {style:{fontSize:12, fontWeight:"600", includeFontPadding:false}}, tr("Copy roles")));
+    }
+    function rolesCardCopy(orig, self, args) {
+        const rendered = orig.apply(self, args);
+        if (!React || !RN || !rendered || !features.roleOptions) return rendered;
+        const props = (args && args[0]) || {};
+        if (!props.guildId || !props.userId) return rendered;
+        try {
+            roleOptions.drawn++;
+            return el(RN.View, {key:"japatch-roles", style:{flexDirection:"column"}}, rendered,
+                el(RoleCopyRow, {key:"copy", guildId:props.guildId, userId:props.userId}));
+        } catch (_) { return rendered; }
+    }
+    // The card and the chip in one case: this module is asked for by View raw data too, and a second case for the
+    // same number would never run.
+    function rolesCardModuleHook(exports) {
+        roleOptions.found = true;
+        if (features.viewRaw) exports = hookComponent(exports, viewRawRolesCard);
+        // The card itself: it is the one that draws the chips, and it calls its chip component inside this module,
+        // so a wrapper on the exported chip is never reached.
+        if (features.roleOptions) exports = hookComponent(exports, rolesCardCopy);
+        return exports;
+    }
+    function RoleOptionsSettings() {
+        useSettings("roleOptions");
+        const ui = reviewUI(), on = enabled("roleOptions");
+        if (!React || !RN) return null;
+        const groups = [on ? statusCard("status", "Role options", {leading:el(japatchIcon(6393, "ClipboardListIcon"), {size:"md"}),
+                body:tr("A Copy roles button sits at the end of the roles list on a profile: it copies each role's name, colour, icon and id, one per line.")}) : offCard("status", japatchIcon(6393, "ClipboardListIcon"), "roleOptions"),
+            on ? footnote("where", "The button is in the roles section of a profile, after the last role.") : null,
+            on && ui.TableRowGroup ? el(ui.TableRowGroup, {key:"howfar", title:tr("How far it got")}, roleOptionsStatusRows(ui)) : null];
+        return settingsBody(ui, groups);
+    }
+    // ---- Junk cleanup (item: the buttons nobody asked for) ----------------------------------------------------------
+    // Discord's own rows for Nitro, Shop, Quests and the rest are already spots that JaPatch can leave out, so this is a
+    // short list of switches over those spots: no second copy of Discord's screen, and nothing new drawn on top of it.
+    // Is any of Junk cleanup's own switches asking for a row to be gone?
+    function junkActive() {
+        return !!features.junkCleanup && (settings.junkShop !== false || settings.junkQuests !== false ||
+            settings.junkGift !== false || settings.junkCalls !== false);
+    }
+    function junkSpotHidden(key) {
+        if (!features.junkCleanup) return false;
+        switch (key) {
+            case "you.nitro": case "you.shop": return settings.junkShop !== false;
+            case "you.quests": case "you.questBanner": return settings.junkQuests !== false;
+            case "chat.gift": return settings.junkGift !== false;
+            case "profile.call": case "dm.call": case "dm.video": return settings.junkCalls !== false;
+        }
+        return false;
+    }
+    function JunkCleanupSettings() {
+        useSettings("junkCleanup");
+        const ui = reviewUI(), on = enabled("junkCleanup");
+        if (!React || !RN) return null;
+        const Switch = inspectedExport(7173, "FormSwitch") || ui.TableSwitchRow;
+        const groups = [on ? statusCard("status", "Junk cleanup", {leading:el(japatchIcon(5148, "TrashIcon"), {size:"md"}),
+                body:tr("Removes the Nitro, Shop and Quests buttons, the gift button, and the call and video buttons at the top of a DM.")}) : offCard("status", japatchIcon(5148, "TrashIcon"), "junkCleanup"),
+            on ? switchRow(Switch, "junkShop", "Nitro and Shop buttons") : null,
+            on ? switchRow(Switch, "junkQuests", "Quests button and banner") : null,
+            on ? switchRow(Switch, "junkGift", "Gift and thread button") : null,
+            on ? switchRow(Switch, "junkCalls", "Call and video buttons") : null];
+        return settingsBody(ui, groups);
+    }
+    // ---- Last online (item: who was online when) -----------------------------------------------------------------
+    // Discord's PresenceStore is the only thing that knows, so every status it answers is noted here: while a person is
+    // online their time keeps moving, and the moment they drop to offline that time stays. Nothing leaves the phone.
+    const LAST_ONLINE_FILE = "japatch-last-online.json", LAST_ONLINE_KEEP = 500;
+    const lastOnline = {map:new Map(), live:new Set(), loaded:false, loading:false, dirty:false, timer:false};
+    function lastOnlinePath() {
+        try {
+            const constants = files && typeof files.getConstants === "function" ? files.getConstants() : null;
+            if (!constants || typeof constants.DocumentsDirPath !== "string") return "";
+            return constants.DocumentsDirPath.replace(/\/$/, "") + "/" + LAST_ONLINE_FILE;
+        } catch (_) { return ""; }
+    }
+    function lastOnlineLoad() {
+        if (lastOnline.loading || lastOnline.loaded) return;
+        const path = lastOnlinePath();
+        lastOnline.loading = true;
+        if (!path || !files || typeof files.readFile !== "function") { lastOnline.loading = false; lastOnline.loaded = true; return; }
+        Promise.resolve().then(() => files.fileExists(path)).then(exists => exists ? files.readFile(path, "utf8") : null).then(text => {
+            if (!text) return;
+            const saved = JSON.parse(text), seen = saved && saved.version === 1 && saved.seen;
+            if (!seen || typeof seen !== "object") return;
+            for (const id of Object.keys(seen)) {
+                const at = Number(seen[id]);
+                if (rawId(id) && Number.isFinite(at) && at > 0) lastOnline.map.set(id, at);
+            }
+        }).catch(() => {}).then(() => { lastOnline.loading = false; lastOnline.loaded = true; notify("lastOnline"); });
+    }
+    function lastOnlineSave() {
+        // Same rule as bookmarks: a list that was never read is never written, or it replaces what was saved before.
+        if (!lastOnline.loaded || !lastOnline.dirty) return;
+        const path = lastOnlinePath();
+        if (!path || !files || typeof files.writeFile !== "function") return;
+        const rows = [...lastOnline.map.entries()].sort((one, two) => two[1] - one[1]).slice(0, LAST_ONLINE_KEEP), seen = {};
+        for (const [id, at] of rows) seen[id] = at;
+        lastOnline.dirty = false;
+        try { Promise.resolve().then(() => files.writeFile("documents", LAST_ONLINE_FILE, JSON.stringify({version:1, savedAt:Date.now(), seen}), "utf8")).then(() => {}, () => { lastOnline.dirty = true; }); } catch (_) { lastOnline.dirty = true; }
+    }
+    function lastOnlineLater() {
+        if (lastOnline.timer) return;
+        lastOnline.timer = true;
+        later(() => { lastOnline.timer = false; lastOnlineSave(); }, 4000);
+    }
+    // Called for every status PresenceStore hands out, so it has to stay cheap: two map writes and a flag.
+    function lastOnlineNote(userId, status) {
+        if (!rawId(userId) || typeof status !== "string") return;
+        if (status === "online" || status === "idle" || status === "dnd") {
+            lastOnline.live.add(userId);
+            lastOnline.map.set(userId, Date.now());
+            lastOnline.dirty = true;
+            lastOnlineLater();
+        } else if (status === "offline" && lastOnline.live.delete(userId)) {
+            // Dropping to offline is the moment worth keeping: that is when they were last online.
+            lastOnline.map.set(userId, Date.now());
+            lastOnline.dirty = true;
+            lastOnlineLater();
+        }
+    }
+    function lastOnlineWatch(store) {
+        lastOnlineLoad();
+        const getStatus = store && store.getStatus;
+        if (typeof getStatus !== "function" || store.__japatchLastOnline) return;
+        const wrapped = function (userId) {
+            const status = getStatus.apply(this, arguments);
+            try { lastOnlineNote(userId, status); } catch (_) {}
+            return status;
+        };
+        copyStatics(wrapped, getStatus);
+        try { replaceValue(store, "getStatus", wrapped); store.__japatchLastOnline = true; } catch (_) {}
+    }
+    function lastOnlineAgo(at) {
+        const minutes = Math.max(0, Math.round((Date.now() - Number(at || 0)) / 60000));
+        if (minutes < 60) return tr("{n}m ago", {n:minutes});
+        const hours = Math.round(minutes / 60);
+        if (hours < 24) return tr("{n}h ago", {n:hours});
+        return tr("{n}d ago", {n:Math.round(hours / 24)});
+    }
+    function lastOnlineUser(id) {
+        try { if (!userStore) userStore = inspectedExport(1392, "default"); return userStore && userStore.getUser && userStore.getUser(id) || null; } catch (_) { return null; }
+    }
+    function lastOnlineWhen(at) {
+        const start = new Date(); start.setHours(0, 0, 0, 0);
+        const today = start.getTime();
+        if (at >= today) return "Today";
+        if (at >= today - 86400000) return "Yesterday";
+        return "Earlier";
+    }
+    function lastOnlineNow(id) {
+        try {
+            const pres = inspectedExport(5207, "default");
+            return pres && typeof pres.getStatus === "function" ? pres.getStatus(id) !== "offline" : false;
+        } catch (_) { return false; }
+    }
+    // Newest first, one card per day, each person with their own picture: the list is something to read, not a dump.
+    function LastOnlineSettings() {
+        useSettings("lastOnline");
+        lastOnlineLoad();
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("lastOnline"), Group = ui.TableRowGroup || RN.View, Row = ui.TableRow;
+        const entries = [...lastOnline.map.entries()].sort((one, two) => two[1] - one[1]).slice(0, 50);
+        const online = entries.filter(([id]) => lastOnlineNow(id)).length;
+        const groups = [], seen = Object.create(null);
+        if (Row) entries.forEach(([id, at]) => {
+            const when = lastOnlineWhen(at), user = lastOnlineUser(id) || {};
+            const name = user.globalName || user.global_name || user.username || id;
+            const live = lastOnlineNow(id);
+            if (!seen[when]) { seen[when] = []; groups.push([when, seen[when]]); }
+            seen[when].push(el(Row, {key:id, label:String(name), subLabel:live ? tr("Online now") : lastOnlineAgo(at),
+                icon:userNotifAvatar(user) || rowIcon(5150, "ClockIcon")}));
+        });
+        const empty = Row ? el(Row, {key:"none", label:tr("Nobody tracked yet"), subLabel:tr("Open a profile or a member list once and that person is remembered here.")}) : null;
+        return settingsBody(ui, [on ? statusCard("status", "Last online", {leading:el(japatchIcon(5150, "ClockIcon"), {size:"md"}),
+                body:tr("Remembers when you last saw someone online. Nothing is sent to Discord.")}) : offCard("status", japatchIcon(5150, "ClockIcon"), "lastOnline"),
+            on && entries.length ? footnote("count", pl(entries.length, "{n} person is remembered.", "{n} people are remembered.")) : null,
+            on && entries.length ? groups.map(([when, rows]) => el(Group, {key:when, title:tr(when)}, rows)) : null,
+            on ? el(Group, {key:"people", title:tr("Last online")}, entries.length ? [] : empty) : null,
+            on && entries.length ? actionRow(ui, "forget", "Forget everyone", null, () => confirmAction("Forget everyone",
+                "Clears the whole list on this phone.", "Forget everyone", () => { lastOnline.map.clear(); lastOnline.dirty = true; lastOnlineSave(); animateLayout(); notify("lastOnline"); })) : null]);
+    }
     // ------------------------------------------------------------------------------------------------------------
     // Bookmarks: save a message on this phone, in this account's documents folder, so it survives restarts and app
     // updates. Discord has no bookmarks on mobile, and nothing here is sent to Discord: the text, the name and the
@@ -23087,9 +23682,19 @@
     function bookmarksValid(entry) {
         return !!entry && typeof entry.id === "string" && /^\d{17,20}:\d{17,20}$/.test(entry.id) && typeof entry.text === "string";
     }
+    // Anything asked of the list before the file has been read waits for it: writing while the list was still empty
+    // replaced every bookmark saved earlier with the one just added, which is how a bookmark kept vanishing after an
+    // update.
+    const bookmarksPending = [];
+    function bookmarksWhenLoaded(fn) {
+        if (bookmarks.loaded) { fn(); return; }
+        bookmarksPending.push(fn);
+        bookmarksLoad();
+    }
     function bookmarksPersist() {
         const path = bookmarksPath();
-        if (!path || !files || typeof files.writeFile !== "function") return;
+        // Never write a list that was never read: that write is what erased the saved ones.
+        if (!bookmarks.loaded || !path || !files || typeof files.writeFile !== "function") return;
         const body = JSON.stringify({version:1, savedAt:Date.now(), list:bookmarks.list});
         Promise.resolve().then(() => files.writeFile("documents", BOOKMARKS_FILE, body, "utf8"))
             .then(() => { bookmarks.error = ""; }, () => { bookmarks.error = "unsaved"; });
@@ -23113,12 +23718,15 @@
             bookmarks.list = []; bookmarks.loaded = true; bookmarks.error = "unreadable";
         }).then(() => {
             bookmarks.loading = false; bookmarks.revision++; notify("bookmarks");
+            const waiting = bookmarksPending.splice(0);
+            for (const fn of waiting) try { fn(); } catch (_) {}
         });
     }
     function bookmarksHas(id) { return bookmarks.list.some(entry => entry.id === id); }
     function bookmarksToggle(message) {
         const entry = message ? bookmarkFrom(message) : null;
         if (!entry || !entry.id) return false;
+        if (!bookmarks.loaded) { bookmarksWhenLoaded(() => bookmarksToggle(message)); return true; }
         const at = bookmarks.list.findIndex(item => item.id === entry.id);
         if (at >= 0) bookmarks.list.splice(at, 1);
         else { bookmarks.list.unshift(entry); if (bookmarks.list.length > BOOKMARK_LIMIT) bookmarks.list.length = BOOKMARK_LIMIT; }
@@ -23126,9 +23734,18 @@
         return at < 0;
     }
     function bookmarksRemove(id) {
+        if (!bookmarks.loaded) { bookmarksWhenLoaded(() => bookmarksRemove(id)); return; }
         const at = bookmarks.list.findIndex(item => item.id === id);
         if (at < 0) return;
         bookmarks.list.splice(at, 1); bookmarks.revision++; bookmarksPersist(); notify("bookmarks");
+    }
+    // Where a bookmark lives, as the path Discord's own navigation takes: a server channel keeps its guild id, a DM
+    // does not. Taken from the link the bookmark saved, so nothing has to be invented.
+    function bookmarkPath(entry) {
+        const ids = String(entry && entry.id || "").split(":"), channelId = ids[0] || "";
+        const match = typeof (entry && entry.link) === "string" ? /^https:\/\/discord\.com(\/channels\/\d+\/\d+\/\d+)$/.exec(entry.link) : null;
+        if (match) return match[1];
+        return channelId ? "/channels/@me/" + channelId : "";
     }
     function bookmarkLine(entry) {
         const where = entry.dm ? tr("Direct message") : [entry.server, entry.channel].filter(Boolean).join(" \u203a ");
@@ -23146,7 +23763,7 @@
                 el(ui.TableRow, {key:"open", label:tr("Open bookmarks"), icon:rowIcon(13769, "BookmarkOutlineIcon"), arrow:true,
                     subLabel:tr("{n} saved", {n:bookmarks.list.length}), onPress:() => openBookmarks()}),
                 el(ui.TableRow, {key:"add", label:tr("How to save one"), icon:rowIcon(8471, "ChatIcon"),
-                    subLabel:tr("Hold a message in any chat and tap Bookmark.")})),
+                    subLabel:tr("Hold a message in any chat and tap Local bookmark.")})),
             footnote("where", "Bookmarks stay in this phone's files, one list per Discord account. They are not sent to Discord, and clearing them here removes them for good.")];
         return settingsBody(ui, groups);
     }
@@ -23165,10 +23782,25 @@
         const Press = RN.Pressable || RN.View, Group = ui.TableRowGroup || RN.View, Button = inspectedExport(5479, "Button");
         const header = ui.Header ? el(ui.Header, {title:tr("Bookmarks"), trailing:ui.Close ? el(ui.Close, {onPress:() => hideReviewSheet(ui, props.sheetKey)}) : undefined}) : undefined;
         const close = () => hideReviewSheet(ui, props.sheetKey);
+        // A saved message opens where it lives: the chat is opened with Discord's own navigation, then the message is
+        // jumped to by Discord's own jumpToMessage — the same call the Jump to top button uses.
         const open = entry => {
-            // A saved message opens where it lives. Only a handler that is already verified is used; without one the
-            // row still shows the whole message, which is what was saved.
-            try { if (entry.link && typeof global.open === "function") { close(); global.open(entry.link); return; } } catch (_) {}
+            const ids = String(entry && entry.id || "").split(":"), channelId = ids[0], messageId = ids[1];
+            if (!channelId || !messageId) return;
+            close();
+            const actions = msgActions || (msgActions = inspectedExport(7445, "default"));
+            const jump = () => {
+                if (!actions || typeof actions.jumpToMessage !== "function") return false;
+                try { actions.jumpToMessage({channelId, messageId, flash:true, jumpType:"ANIMATED"}); return true; } catch (_) { return false; }
+            };
+            // Open the chat first, then ask for the message: jumping only works in the chat that is on screen, and the
+            // old order tried the jump first, so a bookmark in another channel did nothing at all.
+            const path = bookmarkPath(entry);
+            const go = inspectedExport(1114, "transitionTo");
+            if (path && typeof go === "function") { try { go(path); } catch (_) {} }
+            const settle = () => { if (!jump() && entry.link && typeof global.open === "function") try { global.open(entry.link); } catch (_) {} };
+            later(settle, 450);
+            later(() => { if (!jump()) settle(); }, 900);
         };
         const clear = () => confirmAction("Clear all bookmarks?", "Every bookmark saved on this phone is removed. This can't be undone.", "Clear", () => {
             bookmarks.list = []; bookmarks.revision++; bookmarksPersist(); notify("bookmarks");
@@ -23198,7 +23830,9 @@
         const id = bookmarkId(message);
         if (!id) return tree;
         bookmarksLoad();
-        const saved = bookmarksHas(id), label = saved ? tr("Remove bookmark") : tr("Bookmark");
+        // Named for what it is: Discord 351 has its own "Bookmark Message" next to this one, and two rows both called
+        // Bookmark told nobody which list they were saving into.
+        const saved = bookmarksHas(id), label = saved ? tr("Remove local bookmark") : tr("Local bookmark");
         return sheetAddRow(tree, props, "japatch-bookmark", label, japatchIcon(13769, "BookmarkOutlineIcon"), () => {
             const added = bookmarksToggle(message);
             reviewToast(reviewUI(), added ? tr("Bookmarked") : tr("Bookmark removed"), japatchIcon(added ? 13769 : 6929, added ? "BookmarkOutlineIcon" : "EyeSlashIcon"));
@@ -23223,6 +23857,23 @@
         return el(Switch, {key:"editHistory", label:tr("Keep message edit history"), subLabel:tr("Older versions sit above the message, struck through."),
             value:on, onValueChange:value => setSetting("editHistory", value)});
     }
+    // Saving keeps the page on screen with the list of saved names, so the new name can be seen where it landed; the
+    // pair that named the person is cleared so the next visit starts empty.
+    function localNickSaveFor(guildId, userId, name) {
+        const clean = typeof name === "string" ? name.replace(/\s+/g, " ").trim() : "";
+        if (!clean) return false;
+        localNickSet(guildId, userId, clean);
+        const stored = localNickGet(guildId, userId) === clean.slice(0, LOCAL_NICK_MAX);
+        if (!stored) return false;
+        try { haptic("IMPACT_MEDIUM"); } catch (_) {}
+        try { reviewToast(reviewUI(), tr("Nickname saved"), japatchIcon(15994, "LaptopPhoneIcon")); } catch (_) {}
+        localNickRedraw(localNick.message);
+        return true;
+    }
+    function localNickForgetWho() {
+        setSetting("localNickGuild", "");
+        setSetting("localNickUser", "");
+    }
     function LocalNickSettings() {
         useSettings("localNick", LOCAL_NICKS_KEY);
         const ui = reviewUI();
@@ -23231,10 +23882,13 @@
         const TextInput = ui.TextInput || RN.TextInput;
         const Group = ui.TableRowGroup || RN.View, Row = ui.TableRow;
         const guildId = String(settings.localNickGuild || ""), userId = String(settings.localNickUser || "");
-        // The fields are saved settings (so the page can be opened from the row at all); once the page is up they have
-        // done their job and are cleared, leaving nothing behind but the names themselves.
-        React.useEffect(() => { if (guildId || userId) later(() => { setSetting("localNickGuild", ""); setSetting("localNickUser", ""); }, 0); }, []);
+        // The pair is not cleared here: the field is drawn from it, and clearing it took the field away before anyone
+        // could type. Saving keeps it too, so the page still says who it is for; only Cancel clears it.
         const [name, setName] = React.useState("");
+        // The box starts with what is already saved for this person, so it shows the stored name instead of looking empty.
+        const who = guildId + ":" + userId;
+        React.useEffect(() => { setName(who === ":" ? "" : localNickGet(guildId, userId) || ""); }, [who]);
+        const typed = name.replace(/\s+/g, " ").trim(), canSave = typed.length > 0;
         const rows = [];
         Object.keys(saved).sort().forEach(serverId => {
             const server = saved[serverId] || {}, serverName = localNickServerName(serverId);
@@ -23250,15 +23904,25 @@
             TextInput === RN.TextInput ? el(TextInput, {value:name, onChangeText:setName, placeholder:tr("A name for this phone"), placeholderTextColor:"#80848e",
                 maxLength:LOCAL_NICK_MAX, style:{fontSize:16, padding:12, color:"#f2f3f5"}}) :
                 el(TextInput, {value:name, onChange:text => setName(String(text || "")), placeholder:tr("A name for this phone"), maxLength:LOCAL_NICK_MAX}),
-            el(RN.Pressable, {onPress:() => { localNickSet(guildId, userId, name); setName(""); }, accessibilityRole:"button",
-                style:{backgroundColor:"#5865f2", borderRadius:8, paddingVertical:10, alignItems:"center"}},
-                el(RN.Text, {style:{color:"#ffffff", fontWeight:"600"}}, tr("Save this name")))) : null;
+            canSave ? null : el(RN.Text, {key:"hint", style:{color:"#f0b232", fontSize:12}}, tr("Type a name first.")),
+            el(RN.View, {key:"buttons", style:{flexDirection:"row", gap:8}},
+                el(RN.Pressable, {key:"save", disabled:!canSave, accessibilityRole:"button", accessibilityState:{disabled:!canSave},
+                    onPress:() => { if (!canSave) return; localNickSaveFor(guildId, userId, typed); },
+                    style:{flex:1, borderRadius:8, paddingVertical:10, alignItems:"center", backgroundColor:canSave ? "#5865f2" : "#4e5058", opacity:canSave ? 1 : 0.65}},
+                    el(RN.Text, {style:{color:"#ffffff", fontWeight:"600"}}, tr("Save this name"))),
+                el(RN.Pressable, {key:"cancel", onPress:() => { localNickForgetWho(); setName(""); }, accessibilityRole:"button",
+                    style:{paddingHorizontal:16, borderRadius:8, paddingVertical:10, alignItems:"center", backgroundColor:"#ffffff14"}},
+                    el(RN.Text, {style:{color:"#ffffff", fontWeight:"600"}}, tr("Cancel"))))) : null;
         const groups = [on ? statusCard("status", "Nicknames only on this phone", {leading:el(japatchIcon(15994, "LaptopPhoneIcon"), {size:"md"}),
                 body:tr("Hold a message in a server and pick Nickname to give that person a name of your own. Discord never learns it, and nobody else sees it.")}) : offCard("status", japatchIcon(15994, "LaptopPhoneIcon"), "localNick"),
             field,
             rows.length ? el(Group, {key:"list", title:tr("Saved names")}, rows) :
                 footnote("empty", "No names saved yet. Hold a message from someone in a server and pick Nickname, and it shows up here."),
-            footnote("local", "These names live in this phone's settings file. They are not sent to Discord, and only this phone shows them.")];
+            footnote("local", "These names live in this phone's settings file. They are not sent to Discord, and only this phone shows them."),
+            on && Group ? el(Group, {key:"howfar", title:tr("How far it got")}, [
+                el(Row, {key:"drawn", label:tr("Hold-menu rows added: {n}", {n:localNick.added}), subLabel:tr("Menus seen: {n}", {n:localNick.drawn}),
+                    icon:rowIcon(15994, "LaptopPhoneIcon")}),
+            ]) : null];
         return settingsBody(ui, groups);
     }
     function localNickServer(guildId) {
@@ -23276,14 +23940,38 @@
     }
     function localNickPersonName(userId) { return localNickPerson(userId) || tr("Person {id}", {id:userId}); }
     // The message menu's own row: who the row is from and which server it is in are already on that sheet's message.
+    // The message itself often carries no server: Discord knows it from the channel it is in. Reading only the
+    // message's own field left the row out of every menu it should have been in.
+    function messageGuildId(message) {
+        if (!message) return "";
+        const direct = String(message.guildId || message.guild_id || "");
+        if (rawId(direct)) return direct;
+        try {
+            const channelId = String(message.channelId || message.channel_id || "");
+            const channels = inspectedExport(2068, "default");
+            const channel = channelId && channels && typeof channels.getChannel === "function" ? channels.getChannel(channelId) : null;
+            const fromChannel = String(channel && (channel.guild_id || channel.guildId) || "");
+            if (rawId(fromChannel)) return fromChannel;
+        } catch (_) {}
+        return "";
+    }
+    function messageAuthorId(message) {
+        if (!message) return "";
+        return String(message.authorId || message.author_id || message.author && message.author.id || "");
+    }
+    // What the page reports: how often the menu row was offered, and how often it was actually added.
+    const localNick = {drawn:0, added:0};
     function localNickRow(orig, self, args) {
         const tree = orig.apply(self, args), props = args[0], message = props && props.message;
         if (!enabled("localNick") || !React || !tree || !message) return tree;
-        const guildId = String(message.guildId || message.guild_id || ""), userId = String(message.authorId || message.author && message.author.id || "");
+        const guildId = messageGuildId(message), userId = messageAuthorId(message);
+        localNick.drawn++;
         if (!rawId(guildId) || !rawId(userId) || message.webhookId) return tree;
         const saved = localNickGet(guildId, userId);
+        localNick.added++;
+        localNick.message = message;
         return sheetAddRow(tree, props, "japatch-local-nick", tr(saved ? "Change nickname on this phone" : "Nickname on this phone"),
-            japatchIcon(15994, "LaptopPhoneIcon"), () => setSetting("localNickGuild", guildId) && setSetting("localNickUser", userId) && later(() => openLocalNickSheet(guildId, userId), 60));
+            japatchIcon(15994, "LaptopPhoneIcon"), () => openLocalNickSheet(guildId, userId));
     }
     // A menu row cannot type by itself: Discord's menu this file draws in has no text field, and there is no input
     // alert to borrow that this repo has verified. The page has a field of its own, so the row says who it is for and
@@ -23310,12 +23998,24 @@
         const path = kind === "avatar" ? "/avatars/" + userId + "/" + hash + "." + ext + "?size=" + AVATAR_SLIM : "/banners/" + userId + "/" + hash + "." + ext;
         return "https://cdn.discordapp.com" + path;
     }
+    // Discord's own UserProfileOverflowMenu (14015) is handed a userId and a guildId — nothing else — so the picture
+    // hashes have to be read from UserStore by that id. Without this the menu offered no rows at all, which is why
+    // holding a profile appeared to do nothing.
+    function storeUserRecord(userId) {
+        if (!rawId(userId)) return null;
+        try {
+            if (!userStore) userStore = inspectedExport(1392, "default");
+            return userStore && userStore.getUser && userStore.getUser(userId) || null;
+        } catch (_) { return null; }
+    }
     // The pictures a profile is drawn with, as Discord itself is showing them: the profile's own record when the menu
-    // was opened for a user, and the nested user record as the fallback. Nothing here is invented; a profile without a
-    // banner has an empty hash and simply produces no row.
+    // was opened for a user, the nested user record next, and UserStore last. Nothing here is invented; a profile
+    // without a banner has an empty hash and simply produces no row.
     function saveImageOf(props) {
         const user = props && (props.user || props.otherUser && props.otherUser.user) || {};
-        const userId = rawId(String(props && (props.userId || user.id) || ""));
+        // rawId answers yes or no; the id itself has to survive, or every URL below was built for "true".
+        const rawUserId = String(props && (props.userId || user.id) || "");
+        const userId = rawId(rawUserId) ? rawUserId : "";
         const guildMember = props && (props.guildMember || props.member) || null;
         const profile = props && props.profile || null;
         const list = [user, profile && profile.user, guildMember && guildMember.user].filter(Boolean);
@@ -23323,6 +24023,11 @@
         for (const record of list) {
             if (!avatar && typeof record.avatar === "string" && record.avatar) avatar = record.avatar;
             if (!banner && typeof record.banner === "string" && record.banner) banner = record.banner;
+        }
+        if (!avatar || !banner) {
+            const stored = storeUserRecord(userId) || {};
+            if (!avatar && typeof stored.avatar === "string") avatar = stored.avatar;
+            if (!banner && typeof stored.banner === "string") banner = stored.banner;
         }
         return {userId, avatar, banner};
     }
@@ -23417,10 +24122,10 @@
         if (serverClock.timer !== undefined && global.clearInterval) { try { global.clearInterval(serverClock.timer); } catch (_) {} }
         serverClock.timer = undefined;
     }
-    // Only the clock's own Text redraws each second: it subscribes to the app's one ticker and nothing above re-renders.
-    function ServerClock() {
+    // One subscription for both shapes of the clock: the pill on the settings page, and the plain text that sits in a
+    // chat's title, where a View is not allowed because the title is a Text.
+    function clockNow() {
         useSettings("serverClock");
-        const Text = inspectedExport(5187, "Text");
         const [time, setTime] = React.useState(serverClock.tick || "");
         React.useEffect(() => {
             serverClockEnsure();
@@ -23430,32 +24135,31 @@
             setTime(serverClock.tick);
             return () => { serverClock.waiters.delete(set); if (!serverClock.waiters.size) serverClockStop(); };
         }, []);
+        return time;
+    }
+    // The pill, on the settings page where a View belongs.
+    function ServerClock() {
+        const time = clockNow(), Text = inspectedExport(5187, "Text");
         if (!time) return null;
         const label = tr("This chat's time") + ": " + time;
         return el(RN.View, {key:"japatch-clock", accessible:true, accessibilityLabel:label,
             style:{marginLeft:6, paddingHorizontal:6, paddingVertical:1, borderRadius:6, backgroundColor:"rgba(128,132,142,0.16)"}},
             Text ? el(Text, {variant:"text-xs/medium", color:"text-muted"}, time) : el(RN.Text, {style:{color:"#b5bac1", fontSize:12}}, time));
     }
-    // The same tree walk the platform badges use: find the chat's title text, wrap it in a row with the clock after it,
-    // once per render. A React Native Text may not hold a View, so the title itself becomes the row's first child.
-    function placeServerClock(tree) {
-        if (!tree || !React || !RN || !enabled("serverClock")) return tree;
-        let added = false;
-        return cloneTree(tree, (node, p) => {
-            if (added) return p;
-            const children = Array.isArray(p.children) ? p.children : [p.children];
-            const title = children.find(child => child && child.props && (child.type === RN.Text && typeof child.props.children === "string" ||
-                typeof child.props.variant === "string" && /(?:channel-title|heading|semibold)/.test(child.props.variant)));
-            if (!title || node.type === RN.Text) return p;
-            added = true;
-            return Object.assign({}, p, {children:children.map(child => child !== title ? child :
-                el(RN.View, {key:"japatch-clock-row", style:{flexDirection:"row", alignItems:"center", flexShrink:1, minWidth:0}}, child, el(ServerClock, {})))});
-        }, 0, () => added);
+    // In the chat's title, which is a Text: only text can sit there, so the clock is text as well and joins the name.
+    function ServerClockText() {
+        const time = clockNow();
+        if (!time) return null;
+        return el(RN.Text, {key:"japatch-clock", style:{color:"#b5bac1", fontSize:12}, accessibilityLabel:tr("This chat's time") + ": " + time}, "  " + time);
     }
-    // The chat's header (ChatViewWrapper 13788, already hooked for the platform badges): a pure transform, no hooks here.
-    function serverClockHeader(orig, self, args) {
-        if (React) useSettings("serverClock");
-        return placeServerClock(orig.apply(self, args));
+    // The chat's own title, with the clock beside it. This wraps what Discord draws, so it lands next to the name in
+    // every kind of header instead of hunting for it in the tree of one component.
+    function serverClockTitle(orig, self, args) {
+        const rendered = orig.apply(self, args);
+        if (!React || !RN || !enabled("serverClock") || !rendered) return rendered;
+        // A Fragment, not a View: the title is a Text, and a View inside a Text is dropped by React Native without a
+        // word — which is why the pill never appeared in the header even though it draws fine on the settings page.
+        return el(React.Fragment, {key:"japatch-clock-row"}, rendered, el(ServerClockText, {}));
     }
     function ServerClockSettings() {
         useSettings("serverClock");
@@ -23466,8 +24170,12 @@
         let sample = "";
         try { sample = new Intl.DateTimeFormat(undefined, {hour:"2-digit", minute:"2-digit", timeZoneName: zone ? "short" : undefined, timeZone: zone || undefined}).format(new Date()); } catch (_) { sample = ""; }
         const groups = [on ? statusCard("status", "Server time in the header", {leading:el(japatchIcon(5150, "ClockIcon"), {size:"md"}),
-                body:tr("Each of your servers shows its local time next to its name in a chat. A server has no timezone of its own, so every server uses the one picked here.")}) : offCard("status", japatchIcon(5150, "ClockIcon"), "serverClock"),
+                body:tr("A clock in the chat header, set to the time you pick for your servers.")}) : offCard("status", japatchIcon(5150, "ClockIcon"), "serverClock"),
             on ? switchRow(inspectedExport(7173, "FormSwitch") || ui.TableSwitchRow, "serverClock24", "24-hour clock", "Show 14:05 instead of 02:05 PM.") : null,
+            // The chip itself, drawn by the same component the header uses: if this page shows a time, the clock works
+            // and only where it sits is in question.
+            on ? el(ui.TableRow, {key:"preview", label:tr("Server time"), subLabel:tr("A clock in the chat header, set to the time you pick for your servers."),
+                trailing:el(ServerClock, {})}) : null,
             on ? footnote("now", sample ? tr("Right now that reads {time}.", {time:sample}) : "The phone's date data is not available, so the zone name is left out.") : null,
             on ? footnote("zone", "A server has no timezone of its own in Discord's data, so this one time is used for every server.") : null];
         return settingsBody(ui, groups);
@@ -23485,6 +24193,40 @@
         return settingsBody(ui, groups);
     }
 
+    function WelcomeSettings() {
+        useSettings("welcome", "welcomeText", "welcomeSticker", "welcomeMention");
+        const ui = reviewUI(), on = enabled("welcome");
+        if (!React || !RN) return null;
+        const TextInput = ui.TextInput || RN.TextInput;
+        // The box keeps what is typed locally and writes the setting when it is done, so the page does not re-save on
+        // every keystroke and the list of Features does not redraw under the keyboard.
+        // Written on every keystroke: Android does not always send onBlur when the page is left with the back button,
+        // and a page that only saved on blur lost what was typed.
+        const write = value => { setSetting("welcomeText", welcoming(value)); };
+        const groups = [on ? statusCard("status", "Your own welcome is on", {leading:el(japatchIcon(11405, "HandRequestSpeakIcon"), {size:"md"}),
+                body:tr("The Wave button in a DM sends your words instead of the sticker's hello. Discord's button, its place and the reply stay the same; only what it says changes.")})
+                : offCard("status", japatchIcon(11405, "HandRequestSpeakIcon"), "welcome"),
+            on ? footnote("tags", "{name} and {mention} become the person, {server} the server, {channel} the channel.") : null,
+            on ? el(RN.View, {key:"text", style:{paddingHorizontal:16, gap:8}}, groupTitle("waveText", "What the wave says"),
+                TextInput ? el(TextInput, {value:settings.welcomeText || "", onChange:v => write(v), multiline:true, placeholder:"Hey {name}!"})
+                    : el(RN.TextInput, {value:settings.welcomeText || "", onChangeText:v => write(v), multiline:true, placeholder:"Hey {name}!", style:{fontSize:16, padding:12, minHeight:96}})) : null,
+            on ? el(RN.View, {key:"sticker", style:{paddingHorizontal:16, gap:8}}, groupTitle("waveSticker", "Sticker to send instead (optional)"),
+                TextInput ? el(TextInput, {value:settings.welcomeSticker || "", onChange:v => setSetting("welcomeSticker", welcomingSticker(v)), placeholder:"123456789012345678"})
+                    : el(RN.TextInput, {value:settings.welcomeSticker || "", onChangeText:v => setSetting("welcomeSticker", welcomingSticker(v)), placeholder:"123456789012345678", style:{fontSize:16, padding:12}})) : null,
+            on ? switchRow(inspectedExport(7173, "FormSwitch") || ui.TableSwitchRow, "welcomeMention", "Ping the person", "Off sends {mention} without a notification.") : null];
+        return settingsBody(ui, groups);
+    }
+
+    function AnimationsSettings() {
+        useSettings("animations"); useSettings("animSpeed");
+        const ui = reviewUI();
+        if (!React || !RN || !ui) return null;
+        const on = enabled("animations");
+        return settingsBody(ui, [
+            // One choice only: the speed is the only part of an animation this build can change safely. The old
+            // "How it moves" picker is gone rather than left on the page pretending to do something.
+            radioGroup(ui, "animSpeed", "Speed", "animSpeed", on, [[70, "Slower"], [85, "A little slower"], [100, "Normal"], [125, "Faster"]])]);
+    }
     // ---- Kept drafts (item: drafts that survive a restart) ---------------------------------------------------------
     // A sent message clears its draft the way Discord clears it today, and the file follows on the next change.
     // Discord already keeps a draft for every channel in its own DraftStore, and the message bar reads and writes it;
@@ -23592,6 +24334,133 @@
         }
         draftsLoad();
     }
+    // ---- Your own welcome (item: your own wave message) ------------------------------------------------------------
+    // Discord's Wave button calls sendGreetMessage(channelId, [stickerId], {messageReference}) in MessageActionCreators
+    // (metro 7445); everything else about the button is Discord's. When it is called with the wave sticker the reply is
+    // sent from here with your words instead. An empty box falls through to Discord, so the button never looks dead.
+    const WELCOME_STICKER = "749054660769218631", WELCOME_TEXT_MAX = 500;
+    function welcoming(text) { return typeof text === "string" ? text.slice(0, WELCOME_TEXT_MAX) : ""; }
+    function welcomingSticker(value) { return String(value == null ? "" : value).replace(/[^0-9]/g, "").slice(0, 25); }
+    const welcome = {patched:false, sending:false, sent:0};
+    function welcomeClean(text) {
+        // One message, not a script: a line break would send a string Discord folds into a wall of text, so each line
+        // becomes its own line in the message and the whole thing is capped the way a message is.
+        return typeof text === "string" ? text.slice(0, WELCOME_TEXT_MAX) : "";
+    }
+    function welcomeFill(text, channelId, reference) {
+        let user, server = "", channel = "";
+        const message = reference && reference.message_id ? inspectedExport(5532, "getMessage") : null;
+        try {
+            if (message) {
+                const store = inspectedExport(5532, "default"), found = store && typeof store.getMessage === "function" ? store.getMessage(reference.channel_id || channelId, reference.message_id) : null;
+                user = found && found.author;
+            }
+        } catch (_) {}
+        try {
+            const channels = inspectedExport(2068, "getChannel"), channel0 = channels && channels.getChannel(channelId);
+            if (channel0) {
+                channel = channel0.name ? "#" + channel0.name : "";
+                if (channel0.guild_id) { const guilds = inspectedExport(2090, "getGuild"), guild = guilds && guilds.getGuild(channel0.guild_id); server = guild && guild.name ? guild.name : ""; }
+                else if (!user) {
+                    // A DM has nobody in the reference when the wave is the first message: the other person is the reply's author.
+                    const id = channel0.getRecipientId ? channel0.getRecipientId() : null;
+                    if (id) { const users = inspectedExport(1392, "getUser"); user = users && users.getUser ? users.getUser(id) : {id}; }
+                }
+            }
+        } catch (_) {}
+        const name = user && (user.globalName || user.global_name || user.username) || "";
+        return String(text)
+            .replace(/\{mention\}/gi, user && user.id ? "<@" + user.id + ">" : name)
+            .replace(/\{name\}/gi, name)
+            .replace(/\{server\}/gi, server)
+            .replace(/\{channel\}/gi, channel);
+    }
+    function welcomeSend(store, channelId, reference) {
+        // The store that was just hooked is the one that carries sendMessage: looking it up again by module id would
+        // reach a different object on some builds and lose the hook entirely.
+        const send = store && typeof store.sendMessage === "function" ? store.sendMessage : null;
+        if (!send || !channelId) return false;
+        const text = welcomeClean(settings.welcomeText);
+        const sticker = String(settings.welcomeSticker || "").trim();
+        const ids = sticker && /^\d{15,25}$/.test(sticker) ? [sticker] : [];
+        if (!text.trim() && !ids.length) return false;   // nothing of our own to say: let Discord's own wave through
+        // sendMessage(channelId, message, then?, options?): argued from its two existing callers in the bundle
+        // (chatInputSendMessage and sendActivityInvite), where the third argument is the callback and the body goes
+        // second. A promise comes back anyway, so the log keeps the failure Discord gives.
+        const body = {content: welcomeFill(text, channelId, reference), tts: false};
+        if (ids.length) body.sticker_ids = ids;
+        if (reference) body.message_reference = reference;
+        if (!settings.welcomeMention) body.allowed_mentions = {parse: []};
+        welcome.sending = true;
+        try {
+            Promise.resolve(send.call(store, channelId, body, undefined, undefined))
+                .then(() => { welcome.sent++; welcome.sending = false; }, error => {
+                    welcome.sending = false;
+                    if (settings.debugLog) dlog("W", "welcome", "couldn't send your welcome: " + dlogText(error));
+                });
+        } catch (error) { welcome.sending = false; if (settings.debugLog) dlog("W", "welcome", "couldn't send your welcome: " + dlogText(error)); return false; }
+        return true;
+    }
+    function welcomeActionsHook(store) {
+        if (!store || typeof store.sendGreetMessage !== "function") return store;
+        const original = store.sendGreetMessage;
+        const greet = function (channelId, stickerIds, options) {
+            const reference = options && (options.messageReference || options.message_reference);
+            // Only the wave itself is replaced. Another greeting (a server welcome CTA) keeps Discord's own text.
+            const isWave = Array.isArray(stickerIds) && stickerIds.length === 1 && String(stickerIds[0]) === WELCOME_STICKER;
+            if (isWave && welcomeSend(store, channelId, reference)) return Promise.resolve();
+            return original.apply(this, arguments);
+        };
+        // The store is swapped in place the way the rest of the runtime does it, so a caller holding this object
+        // keeps calling into the hook.
+        try { store.sendGreetMessage = greet; } catch (_) { return store; }
+        return store;
+    }
+
+    // ---- Smoother animations (item: better animations) -------------------------------------------------------------
+    // A softer version of the movement Discord already makes: the same Animated helpers are wrapped once, and every
+    // call keeps its own timing but gets the chosen speed and easing. Nothing new moves.
+    // ---- Animations (Hermes 98): Discord does not animate with React Native's Animated. Its screens use the two
+    // Reanimated preset modules below (39 screens each), built once at startup and shared. Adjusting a preset is
+    // therefore enough for every screen, with no view hooked and no render touched.
+    // Only two kinds of value are written, both of them plain fields the presets already carry: a duration taken
+    // from the number the design already had, and a spring's stiffness. Nothing is added, removed or replaced.
+    const anim = {patched:false, timing:0, spring:0};
+    function animSpeed() { const n = Number(settings.animSpeed); return Number.isFinite(n) && n >= 50 && n <= 200 ? n : 100; }
+    // What the design shipped, remembered once so two speed changes do not multiply: 0 is "no animation" and stays 0.
+    function animBase(preset, field) {
+        const slot = "__japatch" + field;
+        if (typeof preset[slot] !== "number") {
+            const start = preset[field];
+            if (typeof start !== "number") return null;
+            try { Object.defineProperty(preset, slot, {value:start, enumerable:false, writable:true, configurable:true}); } catch (_) { return start; }
+            return start;
+        }
+        return preset[slot];
+    }
+    function hookAnimations(presets) {
+        if (!presets || typeof presets !== "object") return presets;
+        const speed = animSpeed() / 100;
+        const keys = Object.keys(presets);
+        for (let i = 0; i < keys.length; i++) {
+            const preset = presets[keys[i]];
+            if (!preset || typeof preset !== "object") continue;
+            // A timing preset: its duration is the one number every screen reads.
+            if (typeof preset.duration === "number") {
+                const base = animBase(preset, "duration");
+                if (base !== null && base > 0) { try { preset.duration = Math.max(1, Math.round(base * speed)); anim.timing++; } catch (_) {} }
+            } else if (typeof preset.stiffness === "number") {
+                // A spring: softer is slower, so stiffness divides. Damping is left alone, because lowering it is what
+                // makes a spring wobble, and a wobbling app is not a smoother one.
+                const base = animBase(preset, "stiffness");
+                if (base !== null && base > 0) { try { preset.stiffness = base / speed; anim.spring++; } catch (_) {} }
+            }
+        }
+        anim.patched = true;
+        return presets;
+    }
+    // Verified in Hermes 98 with scripts/hbc/hbc.py:
+    // 5195 = design/animation/reanimated/timing/timingPresets.tsx, 5482 = design/animation/reanimated/spring/springPresets.tsx
     // ---- A server nickname of your own (item: local server nickname) -------------------------------------------------
     // Discord keeps one nickname per person per server, and only someone with the permission (or the person) can change
     // it. This is not Discord's nickname: it is a name for this phone only, like Edit servers locally, and it never
@@ -23628,18 +24497,33 @@
         return server && typeof server === "object" && typeof server[userId] === "string" ? server[userId] : "";
     }
     function localNickSet(guildId, userId, name) {
-        if (!rawId(guildId) || !rawId(userId)) return;
+        if (!rawId(guildId) || !rawId(userId)) return false;
         const all = Object.assign({}, localNickAll() || {}), server = Object.assign({}, all[guildId] || {});
         const clean = typeof name === "string" ? name.replace(/\s+/g, " ").trim().slice(0, LOCAL_NICK_MAX) : "";
         if (clean) server[userId] = clean; else delete server[userId];
         if (Object.keys(server).length) all[guildId] = server; else delete all[guildId];
-        setSetting(LOCAL_NICKS_KEY, localNickClean(all));
+        return !!setSetting(LOCAL_NICKS_KEY, localNickClean(all));
+    }
+    // One Flux update for the message the menu was opened on, so that row redraws with the new name at once.
+    function localNickRedraw(message) {
+        if (!message || !message.id) return;
+        const channelId = message.channel_id || message.channelId;
+        if (!channelId) return;
+        let d = dispatcher;
+        if (!d) {
+            const mod = inspectedExport(584, "default");
+            if (mod && typeof mod.dispatch === "function") d = mod.dispatch.bind(mod);
+        }
+        if (typeof d !== "function") return;
+        try { d({type:"MESSAGE_UPDATE", message:{id:message.id, channel_id:channelId, content:message.content || ""}}); } catch (_) {}
     }
     // The swap itself, on the row's own copy: a server's message only, and only when a name is saved for that person
     // there. DMs, group DMs and webhooks have no server to be named in and are left exactly as they were.
     function localNickMessage(message) {
         if (!message || typeof message !== "object" || message.webhookId) return message;
-        const guildId = String(message.guildId || message.guild_id || ""), userId = String(message.authorId || message.author && message.author.id || "");
+        // Read the way the menu row reads them: a chat row's message usually carries only its channel, and the channel
+        // is what knows the server, so `message.guild_id` alone never found the name that had just been saved.
+        const guildId = messageGuildId(message), userId = messageAuthorId(message);
         if (!rawId(guildId) || !rawId(userId)) return message;
         const nick = localNickGet(guildId, userId);
         if (!nick) return message;
@@ -25412,6 +26296,10 @@
     }
     function activatePlugins(id, exports) {
         switch (id) {
+            // Discord's animation presets. Every screen holds this same object, so tuning it here is enough.
+            case 5195: case 5482:
+                if (features.animations && settings.animations) { try { exports = hookAnimations(exports); } catch (_) {} }
+                return exports;
             case 2132:
                 if (exports && exports.default && !localeStore) {
                     localeStore = exports.default;
@@ -25494,7 +26382,7 @@
                 if (features.localNick) exports = hookComponent(exports, localNickRow);
                 return features.bulkDelete ? hookComponent(exports, bulkDeleteSheet) : exports;
             case 9561: return features.splitMessages ? maxLengthModule(exports) : exports;
-            case 17538: return (features.youBarSettings || features.accountSwitcher) ? hookComponent(exports, youBarButtons) : exports;
+            case 17538: return (features.youBarSettings || features.accountSwitcher || features.betterYouBar || features.betterFriendList) ? hookComponent(exports, youBarButtons) : exports;
             // MurmurHashV3 is CommonJS (module.exports=function), not an ES default export.
             case 1266: if (features.pastelize) pastelHash = typeof exports === "function" ? exports : exports.default; return exports;
             case 2128: if (features.pastelize) guildMembers = exports.default; if (features.timeoutDuration && exports && exports.default) timeoutTag.members = exports.default; return exports;
@@ -25502,7 +26390,15 @@
                 if ((features.pastelize || features.noDelete || features.translate || features.messageHighlight || features.bulkDelete || features.staffTag || features.timeoutDuration || features.voiceDownload || features.localEdit || features.localNick) && exports.default && exports.default.prototype)
                     hookExport(exports.default.prototype, "generate", messageRow);
                 return exports;
-            case 5207: if (features.platformIndicators || features.userNotif) { presenceStore = exports.default; if (features.userNotif) userNotifSeedStatuses(); } return exports;
+            case 17143: return betterFolderModuleHook(exports);
+            case 17506: return youBarModuleHook(exports);
+            case 5207:
+                if (features.platformIndicators || features.userNotif || features.lastOnline) {
+                    presenceStore = exports.default;
+                    if (features.userNotif) userNotifSeedStatuses();
+                    if (features.lastOnline) lastOnlineWatch(exports.default);
+                }
+                return exports;
             case 5211: if (features.platformIndicators) sessionsStore = exports.default; return exports;
             case 10858:
                 displayNameType = exports.DisplayName;
@@ -25511,13 +26407,14 @@
                 if (!features.platformIndicators) return exports;
                 exports = hookExport(exports, "DisplayName", platformName);
                 return hookComponent(exports, (orig, self, args) => wrapProfileTree(orig.apply(self, args), displayNameType, platformName, platformWrappers));
-            case 13788: {
-                if (features.platformIndicators) exports = hookComponent(exports, platformHeader);
-                return features.serverClock ? hookComponent(exports, serverClockHeader) : exports;
-            }
+            case 13788: return features.platformIndicators ? hookComponent(exports, platformHeader) : exports;
+            // ChannelHeaderShared (13792) draws the chat's name in every header — a server channel, a forum, a DM — so
+            // the clock rides along here. The old hook sat on the DM header alone, which is why a server channel never
+            // showed a time at all.
+            case 13792: return features.serverClock ? hookExport(exports, "renderChannelTitle", serverClockTitle) : exports;
             // Discord's own DraftStore (stores/DraftStore.tsx): the message bar already reads and writes it, it is only
             // never saved. Hooking it keeps every draft in the one place Discord puts it.
-            case 7510: if (features.drafts) draftsStart(exports); return exports;
+            case 7510: if (features.drafts) draftsWatch(exports); return exports;
             case 17165: return features.platformIndicators ? hookComponent(exports, platformDmRow) : exports;
             // User list rows (UserRow, default export) and voice panel rows (FormComponents' named MemberRowItem).
             case 10531: return features.platformIndicators ? hookComponent(exports, platformPlacementHook("piUserList")) : exports;
@@ -25615,7 +26512,7 @@
                 if (features.saveImages) exports = hookComponent(exports, saveImageMenu);
                 return features.viewRaw ? hookComponent(exports, viewRawProfileMenu) : exports;
             }
-            case 7158: return features.viewRaw ? hookComponent(exports, viewRawRolesCard) : exports;
+            case 7158: return rolesCardModuleHook(exports);
             case 7167: return features.viewRaw ? hookExport(exports, "showSimpleActionSheet", viewRawSimpleSheet) : exports;
             case 1128: if (features.quickDelete || features.noConfirmPin || features.fastDeleteChannels) locale = exports; return exports;
             case 14082: return features.listenAlong ? hookComponent(exports, listenAlongButton, "PlayOnSpotifyButton") : exports;
@@ -25768,6 +26665,8 @@
                     actions = hookExport(actions, "sendMessage", fixEmbedsSend);
                     actions = hookExport(actions, "editMessage", fixEmbedsEdit);
                 }
+                // Discord's own sender for the Wave button: the reply itself is written here instead (see welcomeSend).
+                if (features.welcome) actions = welcomeActionsHook(actions);
                 msgActions = actions;
                 return replaceValue(exports, "default", actions);
             }
@@ -25913,7 +26812,7 @@
                     initFiles(nativeFiles);
             }
             module.exports = activatePlugins(id, module.exports);
-            if (features.hideAnything && HIDE_HOOKED[id]) module.exports = hideAnythingHooks(id, module.exports);
+            if ((features.hideAnything || features.junkCleanup) && HIDE_HOOKED[id]) module.exports = hideAnythingHooks(id, module.exports);
             if (INSTRUMENTED_MODULES.has(id)) module.exports = instrument(module.exports, 0);
         } catch (error) {
             status.audioError = "Hook unavailable: " + String(error);

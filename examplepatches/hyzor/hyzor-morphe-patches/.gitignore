@@ -101,6 +101,9 @@ fabric.properties
 **/build/
 !src/**/build/
 
+# Eclipse/IDE-style source mirrors named bin/ (not a Gradle output, nothing reads them)
+**/bin/
+
 # Ignore Gradle GUI config
 gradle-app.setting
 

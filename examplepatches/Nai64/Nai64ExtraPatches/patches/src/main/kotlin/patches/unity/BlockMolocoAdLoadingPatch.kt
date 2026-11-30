@@ -7,6 +7,7 @@ import patches.universal.telemetry.blockSdkMethods
 @Suppress("unused")
 val blockMolocoAdLoadingPatch = bytecodePatch(
     name = "Block Moloco Ad Loading",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Unity")

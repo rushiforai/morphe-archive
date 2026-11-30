@@ -36,6 +36,43 @@ public final class NezumiPrefs {
     public static final String BUG_LOG_EXIT_SEEN = "bug_log_exit_seen";
     static final String SAVED_ONLINE_SHARING = "saved_online_sharing";
 
+    public static final String RICH_TEXT = "rich_text_toolbar";
+    /** Whether the formatting toolbar above the composer is open; global, remembered across chats. */
+    public static final String RICH_TEXT_TOOLBAR_OPEN = "rich_text_toolbar_open";
+    /** Cache of the selected launcher icon key (original, nature, glitch, pixel, custom); the enabled alias is the source of truth. */
+    public static final String APP_ICON = "app_icon";
+    /** Liquid glass navigation bar; default on. Read when the main screen is created (the Activity is recreated on change). */
+    public static final String LIQUID_GLASS_NAV = "liquid_glass_nav";
+    /*
+     * Liquid glass look, edited in the "Customize liquid glass" dialog and applied to live bars
+     * without a recreate. Defaults and ranges live in LiquidGlassNav.GlassConfig.
+     */
+    /** Backdrop blur of the pill, dp (0-8). */
+    public static final String LIQUID_GLASS_BLUR_DP = "liquid_glass_blur_dp";
+    /** Rim refraction depth of the pill, dp (0-24). */
+    public static final String LIQUID_GLASS_REFRACT_DP = "liquid_glass_refract_dp";
+    /** Tint coverage in Zalo's light theme, percent (0-80). */
+    public static final String LIQUID_GLASS_TINT_LIGHT = "liquid_glass_tint_light";
+    /** Tint coverage in Zalo's dark theme, percent (0-80). */
+    public static final String LIQUID_GLASS_TINT_DARK = "liquid_glass_tint_dark";
+    /** Rainbow (chromatic) split at the rim, percent (0-100; 100 = shader dispersion 0.5). */
+    public static final String LIQUID_GLASS_DISPERSION = "liquid_glass_dispersion";
+    /** Glass drop under the selected tab. */
+    public static final String LIQUID_GLASS_DROP = "liquid_glass_drop";
+    /** Dragging the drop along the bar switches tabs. */
+    public static final String LIQUID_GLASS_DRAG = "liquid_glass_drag";
+    /** Lens press depth and drop lift on touch. */
+    public static final String LIQUID_GLASS_PRESS = "liquid_glass_press";
+    /** Reads an int option; a missing context or a value stored with another type gives {@code fallback}. */
+    public static int integer(Context context, String key, int fallback) {
+        if (context == null) return fallback;
+        try {
+            return of(context).getInt(key, fallback);
+        } catch (ClassCastException wrongType) {
+            return fallback;
+        }
+    }
+
     public static SharedPreferences of(Context context) {
         return context.getSharedPreferences(NAME, Context.MODE_PRIVATE);
     }

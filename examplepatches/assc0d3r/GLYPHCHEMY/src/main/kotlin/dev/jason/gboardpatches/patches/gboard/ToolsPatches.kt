@@ -6,7 +6,7 @@ import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrFlagValuePat
 import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrModelAssetsPatch
 import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrBundledRecognizerPatch
 import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrRuntimePatch
-import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1863AutoFixAcceptancePatch
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1881AutoFixAcceptancePatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
@@ -59,6 +59,6 @@ val gboardAiWritingToolsPatch = resourcePatch(
         gboardPatchesSettingsPatch,
         gboardAiWritingToolsFeatureMarkerPatch,
         gboardAiWritingToolsFlagValuePatch,
-        gboardAiWritingTools1863AutoFixAcceptancePatch,
+        gboardAiWritingTools1881AutoFixAcceptancePatch,
     )
 }

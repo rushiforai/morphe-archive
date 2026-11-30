@@ -193,8 +193,8 @@ private object GroupCallOnCreateFingerprint : Fingerprint(
 
 @Suppress("unused")
 val callBackgroundPatch = bytecodePatch(
-    name = "Black call screen option",
-    description = "Adds a true-black call background toggle to Pro Setting.",
+    name = "Nền đen màn hình gọi",
+    description = "Thêm tùy chọn nền đen khi gọi ở chế độ tối.",
     default = true,
 ) {
     compatibleWith(amoledCompatibility)

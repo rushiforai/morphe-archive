@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-26.
+ * Modified by lavinhoque33, 2026-11-28.
  * Written by lavinhoque33, 2026-11-25
  */
 
@@ -32,9 +32,11 @@ public final class MusicLightTheme {
     public static final int SURFACE = 0xFFF8F9FA;
     public static final int FOREGROUND = 0xFF0F0F0F;
     public static final int CONTROL_SURFACE = 0xFFF1F3F4;
-    private static final int MUTED = 0xFF5F6368;
+    public static final int MUTED = 0xFF5F6368;
     private static final int COVER_GLYPH = 1;
     private static final int RATING_GLYPH = 2;
+    private static final int CARD_GLYPH = 3;
+    private static final String CARD_SHELF = "music_container_card_shelf.";
     public static final String THEME_PREFERENCE_KEY = "morphe_dark_theme";
 
     static final String VALUE = "light";
@@ -120,6 +122,8 @@ public final class MusicLightTheme {
             return MusicLightDetailHeader.styleText(original);
         } else if (isLibraryChipHost(presenter)) {
             return styleLibraryChipLabel(original);
+        } else if (path != null && isCardRowTitle(path)) {
+            color = ElementTextColors.CARD_ROW_TITLE;
         } else if (path != null && isSpeedDialTitle(path)) {
             color = ElementTextColors.SPEED_DIAL_TITLE;
         } else {
@@ -176,6 +180,7 @@ public final class MusicLightTheme {
 
     public static int elementsGlyphRole(StringBuilder path) {
         if (MusicLightDetailHeader.isCoverHeader(path)) return COVER_GLYPH;
+        if (isCardAction(path)) return CARD_GLYPH;
         if (path == null || path.indexOf("video_action_bar.") < 0) return 0;
 
         return path.indexOf("segmented_like_dislike_button.") >= 0
@@ -186,6 +191,7 @@ public final class MusicLightTheme {
     public static Drawable styleElementsGlyph(int role, String asset, Drawable drawable) {
         return switch (role) {
             case COVER_GLYPH -> MusicLightDetailHeader.styleGlyph(asset, drawable);
+            case CARD_GLYPH -> styleCardGlyph(drawable);
             case RATING_GLYPH -> styleRatingGlyph(asset, drawable);
             default -> drawable;
         };
@@ -227,6 +233,38 @@ public final class MusicLightTheme {
         final int titleStart = path.indexOf("|", hashStart + 1);
         return hashStart > item && titleStart > hashStart && path.length() - titleStart == title.length()
                 && path.indexOf(title, titleStart) == titleStart;
+    }
+
+    private static boolean isCardRow(StringBuilder path) {
+        return path.indexOf(CARD_SHELF) == 0 && path.indexOf("|music_container_card_item.") > 0
+                && path.indexOf("|music_list_item.") > 0;
+    }
+
+    /** A row title on a Home collection card, never the card's own heading or a row's subtitle. */
+    private static boolean isCardRowTitle(StringBuilder path) {
+        final String leaf = "|ContainerType|TextType|";
+        return isCardRow(path) && path.lastIndexOf(leaf) == path.length() - leaf.length();
+    }
+
+    /** The Play and Save buttons of a Home collection card, not the menu buttons of its rows. */
+    private static boolean isCardAction(StringBuilder path) {
+        return path != null && path.indexOf(CARD_SHELF) == 0 && path.indexOf("|music_container_card_item.") > 0
+                && path.indexOf("|music_list_item.") < 0
+                && (path.indexOf("|play_button.") > 0 || path.indexOf("|toggle_button.") > 0);
+    }
+
+    /** The card keeps the dark artwork color behind it in Light, so its action glyphs must stay pale. */
+    private static Drawable styleCardGlyph(Drawable drawable) {
+        if (drawable == null) return null;
+
+        Drawable tinted = drawable.mutate();
+        tinted.setColorFilter(CardTints.PALE);
+        return tinted;
+    }
+
+    private static final class CardTints {
+        private static final PorterDuffColorFilter PALE =
+                new PorterDuffColorFilter(MusicLightDetailHeader.PRIMARY, PorterDuff.Mode.SRC_IN);
     }
 
     /** Bind the mark to the reused footer presenter; comment rows have different presenters. */
@@ -288,6 +326,8 @@ public final class MusicLightTheme {
 
     private static final class ElementTextColors {
         private static final ForegroundColorSpan SPEED_DIAL_TITLE = new ForegroundColorSpan(FOREGROUND);
+        private static final ForegroundColorSpan CARD_ROW_TITLE =
+                new ForegroundColorSpan(MusicLightDetailHeader.PRIMARY);
         private static final ForegroundColorSpan COMMENT_COMPOSER = new ForegroundColorSpan(0xFF41464C);
     }
 

@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockOneSignalPatch = bytecodePatch(
-    name = "Block OneSignal",
+    name = "Block OneSignal Push Analytics",
+    description = "Neutralizes analytics calls so usage events never reach the vendor.",
     default = false,
 ) {
     category("Telemetry")

@@ -16,9 +16,11 @@ Every patch can be selected on its own in Morphe Manager.
 | Auto-collect daily wheel | Opening the daily wheel with a free spin spins it, collects the chips and closes it. |
 | Auto-open packs | Opening "My packs" opens every unopened collection pack one after another. |
 | Fast pack opening | Shows all cards of a pack at once and skips the pauses between packs, star packs included. |
-| Remove ads | Removes the full-screen ads before Solo games. Optional reward videos stay. |
+| Remove full-screen ads | Removes every full-screen ad in the game. Optional reward videos stay. |
 | Fast startup on VPN | Stops the loading screen from hanging when a download stalls, e.g. behind a VPN. |
 | Rotate in both landscape directions | The game turns with the phone when it is held upside down in landscape. |
+| Claim missions automatically | Claims daily missions as soon as they are done, even during a game, so the next one starts right away. |
+| Fast game end | Shows the result screen right after the last trick instead of one second later. |
 | MicroG-RE support | Allows Google sign-in through MicroG-RE (needed after patching). |
 
 ### Supported version
@@ -56,11 +58,11 @@ build. A game update needs the addresses to be derived again (see [docs/belote.m
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.1.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**8 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.2.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**10 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Belote.com**](PATCHES.md#belotecom-comgameduellmobilebelote) | 8 | `2.12.9` | [`com.gameduell.mobile.belote`](https://play.google.com/store/apps/details?id=com.gameduell.mobile.belote) |
+| 1 | [**Belote.com**](PATCHES.md#belotecom-comgameduellmobilebelote) | 10 | `2.12.9` | [`com.gameduell.mobile.belote`](https://play.google.com/store/apps/details?id=com.gameduell.mobile.belote) |
 <!-- PATCHES_END -->
 
 ## 🛠️ Building locally

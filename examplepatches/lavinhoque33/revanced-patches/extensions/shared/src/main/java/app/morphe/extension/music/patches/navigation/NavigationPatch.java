@@ -105,14 +105,17 @@ public class NavigationPatch {
         }
     }
 
-    /** Called before assigning the modern pivot list used by the tab bar and toolbar presence check. */
+    /**
+     * Called before assigning the modern pivot list used by the tab bar and toolbar presence check. The Search tab
+     * may leave the list, and a Samples tab may enter it.
+     */
     public static List<?> filterSearchTab(List<?> tabs) {
-        return filterSearchTab(tabs, "FEsearch");
+        return SamplesTab.restore(filterSearchTab(tabs, "FEsearch"));
     }
 
     /** Older Music clients recognize a different native pivot ID. */
     public static List<?> filterLegacySearchTab(List<?> tabs) {
-        return filterSearchTab(tabs, "FEmusic_search");
+        return SamplesTab.restore(filterSearchTab(tabs, "FEmusic_search"));
     }
 
     private static List<?> filterSearchTab(@Nullable List<?> tabs, String searchId) {

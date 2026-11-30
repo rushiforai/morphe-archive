@@ -70,6 +70,8 @@ app table in `README.md`. Keep those anchors stable when changing the generator.
 - Build the bundle locally with `./gradlew :patches:buildAndroid`. No release automation
   is configured.
 - Do not edit generated files by hand.
+- Write patch names in sentence case: capitalize only the first word, acronyms, and
+  proper names (for example `Bypass SSL pinning`, `Unlock Locket Gold`).
 
 ## Tips
 

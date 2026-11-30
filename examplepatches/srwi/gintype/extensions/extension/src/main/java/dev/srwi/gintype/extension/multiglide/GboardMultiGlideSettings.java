@@ -38,6 +38,14 @@ public final class GboardMultiGlideSettings {
     public static final String PREF_KEY_FREQ_WEIGHT_FLOOR = "pref_multiglide_freq_weight_floor";
     public static final String PREF_KEY_GEO_EXPONENT = "pref_multiglide_geo_exponent";
     public static final String PREF_KEY_BEAM_FREQ_WEIGHT = "pref_multiglide_beam_freq_weight";
+    public static final String PREF_KEY_ADAPTIVE_TUNING_ENABLED =
+            "pref_multiglide_adaptive_tuning_enabled";
+    public static final String PREF_KEY_ADAPTIVE_GEO_EXPONENT =
+            "pref_multiglide_adaptive_geo_exponent";
+    public static final String PREF_KEY_ADAPTIVE_FREQ_WEIGHT_FLOOR =
+            "pref_multiglide_adaptive_freq_weight_floor";
+    public static final String PREF_KEY_ADAPTIVE_TUNING_BUFFER =
+            "pref_multiglide_adaptive_tuning_buffer";
     public static final String PREF_KEY_TRACE_LOGGING = "pref_multiglide_trace_logging_enabled";
     public static final boolean DEFAULT_ENABLED = true;
     public static final boolean DEFAULT_AUTO_SPACE = true;
@@ -68,6 +76,7 @@ public final class GboardMultiGlideSettings {
     public static final float MIN_BEAM_FREQ_WEIGHT = 0.0f;
     public static final float MAX_BEAM_FREQ_WEIGHT = 2.0f;
     public static final float DEFAULT_BEAM_FREQ_WEIGHT = 0.50f;
+    public static final boolean DEFAULT_ADAPTIVE_TUNING_ENABLED = false;
     public static final boolean DEFAULT_TRACE_LOGGING = false;
     public static final int MIN_TRACE_EXPORT_MINUTES = 1;
     public static final int MAX_TRACE_EXPORT_MINUTES = 1440;
@@ -184,6 +193,10 @@ public final class GboardMultiGlideSettings {
             if (editor == null) editor = preferences.edit();
             editor.putFloat(PREF_KEY_BEAM_FREQ_WEIGHT, DEFAULT_BEAM_FREQ_WEIGHT);
         }
+        if (!preferences.contains(PREF_KEY_ADAPTIVE_TUNING_ENABLED)) {
+            if (editor == null) editor = preferences.edit();
+            editor.putBoolean(PREF_KEY_ADAPTIVE_TUNING_ENABLED, DEFAULT_ADAPTIVE_TUNING_ENABLED);
+        }
         if (!preferences.contains(PREF_KEY_TRACE_LOGGING)) {
             if (editor == null) editor = preferences.edit();
             editor.putBoolean(PREF_KEY_TRACE_LOGGING, DEFAULT_TRACE_LOGGING);
@@ -215,8 +228,13 @@ public final class GboardMultiGlideSettings {
                     .putFloat(PREF_KEY_FREQ_WEIGHT_FLOOR, DEFAULT_FREQ_WEIGHT_FLOOR)
                     .putFloat(PREF_KEY_GEO_EXPONENT, DEFAULT_GEO_EXPONENT)
                     .putFloat(PREF_KEY_BEAM_FREQ_WEIGHT, DEFAULT_BEAM_FREQ_WEIGHT)
+                    .putBoolean(PREF_KEY_ADAPTIVE_TUNING_ENABLED, DEFAULT_ADAPTIVE_TUNING_ENABLED)
+                    .remove(PREF_KEY_ADAPTIVE_GEO_EXPONENT)
+                    .remove(PREF_KEY_ADAPTIVE_FREQ_WEIGHT_FLOOR)
+                    .remove(PREF_KEY_ADAPTIVE_TUNING_BUFFER)
                     .putBoolean(PREF_KEY_TRACE_LOGGING, DEFAULT_TRACE_LOGGING)
                     .commit();
+            MultiGlideAdaptiveTuner.getInstance().clearHistory(null);
             syncDecoderConstants(preferences);
             return saved;
         } catch (Throwable ignored) {
@@ -224,7 +242,7 @@ public final class GboardMultiGlideSettings {
         }
     }
 
-    /** Resets only the Kinetica decoder tuning parameters to their release defaults. */
+    /** Resets only the Kinetica decoder tuning parameters and adaptive history to defaults. */
     public static boolean resetDecoderToDefaults(SharedPreferences preferences) {
         if (preferences == null) return false;
         try {
@@ -233,7 +251,11 @@ public final class GboardMultiGlideSettings {
                     .putFloat(PREF_KEY_FREQ_WEIGHT_FLOOR, DEFAULT_FREQ_WEIGHT_FLOOR)
                     .putFloat(PREF_KEY_GEO_EXPONENT, DEFAULT_GEO_EXPONENT)
                     .putFloat(PREF_KEY_BEAM_FREQ_WEIGHT, DEFAULT_BEAM_FREQ_WEIGHT)
+                    .remove(PREF_KEY_ADAPTIVE_GEO_EXPONENT)
+                    .remove(PREF_KEY_ADAPTIVE_FREQ_WEIGHT_FLOOR)
+                    .remove(PREF_KEY_ADAPTIVE_TUNING_BUFFER)
                     .commit();
+            MultiGlideAdaptiveTuner.getInstance().clearHistory(null);
             syncDecoderConstants(preferences);
             return saved;
         } catch (Throwable ignored) {
@@ -526,10 +548,17 @@ public final class GboardMultiGlideSettings {
     }
 
     public static void syncDecoderConstants(SharedPreferences preferences) {
+        boolean adaptive = readAdaptiveTuningEnabled(preferences);
+        float floor = adaptive
+                ? readAdaptiveFreqWeightFloor(preferences)
+                : readFreqWeightFloor(preferences);
+        float geo = adaptive
+                ? readAdaptiveGeoExponent(preferences)
+                : readGeoExponent(preferences);
         KineticaConstants.applyRuntimeTuning(
                 readBeamWidth(preferences),
-                readFreqWeightFloor(preferences),
-                readGeoExponent(preferences),
+                floor,
+                geo,
                 readBeamFreqWeight(preferences));
     }
 
@@ -639,6 +668,143 @@ public final class GboardMultiGlideSettings {
 
     public static boolean writeWordReadyVibrationEnabled(SharedPreferences preferences, boolean enabled) {
         return writeBoolean(preferences, PREF_KEY_WORD_READY_VIBRATION, enabled);
+    }
+
+    public static boolean isAdaptiveTuningEnabled(Context context) {
+        try {
+            return readAdaptiveTuningEnabled(resolvePreferences(context));
+        } catch (Throwable ignored) {
+            return DEFAULT_ADAPTIVE_TUNING_ENABLED;
+        }
+    }
+
+    public static boolean readAdaptiveTuningEnabled(SharedPreferences preferences) {
+        return readBoolean(
+                preferences, PREF_KEY_ADAPTIVE_TUNING_ENABLED, DEFAULT_ADAPTIVE_TUNING_ENABLED);
+    }
+
+    public static boolean writeAdaptiveTuningEnabled(SharedPreferences preferences, boolean enabled) {
+        return enabled
+                ? enableAdaptiveTuning(preferences)
+                : disableAdaptiveTuning(preferences, false);
+    }
+
+    /**
+     * Enables adaptive tuning starting from the current manual slider values as the baseline.
+     */
+    public static boolean enableAdaptiveTuning(SharedPreferences preferences) {
+        if (preferences == null) return false;
+        float baselineGeo = readGeoExponent(preferences);
+        float baselineFloor = readFreqWeightFloor(preferences);
+        try {
+            boolean saved = preferences.edit()
+                    .putBoolean(PREF_KEY_ADAPTIVE_TUNING_ENABLED, true)
+                    .putFloat(PREF_KEY_ADAPTIVE_GEO_EXPONENT, baselineGeo)
+                    .putFloat(PREF_KEY_ADAPTIVE_FREQ_WEIGHT_FLOOR, baselineFloor)
+                    .commit();
+            syncDecoderConstants(preferences);
+            return saved;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Disables adaptive tuning. When {@code keepLearned} is true, the adapted values are copied
+     * into the manual slider preferences; otherwise the previous manual baseline is restored.
+     */
+    public static boolean disableAdaptiveTuning(SharedPreferences preferences, boolean keepLearned) {
+        if (preferences == null) return false;
+        try {
+            SharedPreferences.Editor editor = preferences.edit()
+                    .putBoolean(PREF_KEY_ADAPTIVE_TUNING_ENABLED, false);
+            if (keepLearned) {
+                editor.putFloat(PREF_KEY_GEO_EXPONENT, readAdaptiveGeoExponent(preferences));
+                editor.putFloat(
+                        PREF_KEY_FREQ_WEIGHT_FLOOR, readAdaptiveFreqWeightFloor(preferences));
+            }
+            boolean saved = editor.commit();
+            syncDecoderConstants(preferences);
+            return saved;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static float readAdaptiveGeoExponent(SharedPreferences preferences) {
+        float fallback = readGeoExponent(preferences);
+        return readFloat(preferences, PREF_KEY_ADAPTIVE_GEO_EXPONENT,
+                fallback, MIN_GEO_EXPONENT, MAX_GEO_EXPONENT);
+    }
+
+    public static float readAdaptiveFreqWeightFloor(SharedPreferences preferences) {
+        float fallback = readFreqWeightFloor(preferences);
+        return readFloat(preferences, PREF_KEY_ADAPTIVE_FREQ_WEIGHT_FLOOR,
+                fallback, MIN_FREQ_WEIGHT_FLOOR, MAX_FREQ_WEIGHT_FLOOR);
+    }
+
+    /** Returns true when adaptive tuning has shifted either parameter away from the manual baseline. */
+    public static boolean hasAdaptiveChanges(SharedPreferences preferences) {
+        if (preferences == null) return false;
+        float eps = 0.0005f;
+        return Math.abs(readAdaptiveGeoExponent(preferences) - readGeoExponent(preferences)) >= eps
+                || Math.abs(readAdaptiveFreqWeightFloor(preferences)
+                        - readFreqWeightFloor(preferences)) >= eps;
+    }
+
+    public static String readAdaptiveTuningBuffer(SharedPreferences preferences) {
+        if (preferences == null) return "";
+        try {
+            String value = preferences.getString(PREF_KEY_ADAPTIVE_TUNING_BUFFER, "");
+            return value == null ? "" : value;
+        } catch (ClassCastException ignored) {
+            return "";
+        }
+    }
+
+    public static boolean writeAdaptiveTuningBuffer(SharedPreferences preferences, String encoded) {
+        if (preferences == null) return false;
+        try {
+            SharedPreferences.Editor editor = preferences.edit();
+            if (encoded == null || encoded.isEmpty()) {
+                editor.remove(PREF_KEY_ADAPTIVE_TUNING_BUFFER);
+            } else {
+                editor.putString(PREF_KEY_ADAPTIVE_TUNING_BUFFER, encoded);
+            }
+            editor.apply();
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Atomically writes the adaptive-tuned {@code geoExponent} and {@code freqWeightFloor}
+     * values without overwriting the manual baseline, then refreshes {@link KineticaConstants}.
+     */
+    public static boolean writeAdaptiveParameters(
+            SharedPreferences preferences, float geoExponent, float freqWeightFloor) {
+        if (preferences == null) return false;
+        if (!Float.isFinite(geoExponent) || !Float.isFinite(freqWeightFloor)) return false;
+        float sanitizedGeo = sanitizeFloat(
+                geoExponent, DEFAULT_GEO_EXPONENT, MIN_GEO_EXPONENT, MAX_GEO_EXPONENT);
+        float sanitizedFloor = sanitizeFloat(
+                freqWeightFloor, DEFAULT_FREQ_WEIGHT_FLOOR,
+                MIN_FREQ_WEIGHT_FLOOR, MAX_FREQ_WEIGHT_FLOOR);
+        try {
+            boolean saved = preferences.edit()
+                    .putFloat(PREF_KEY_ADAPTIVE_GEO_EXPONENT, sanitizedGeo)
+                    .putFloat(PREF_KEY_ADAPTIVE_FREQ_WEIGHT_FLOOR, sanitizedFloor)
+                    .commit();
+            syncDecoderConstants(preferences);
+            return saved;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static SharedPreferences preferencesForRuntime(Context context) {
+        return resolvePreferences(context);
     }
 
     public static boolean isTraceLoggingEnabled(Context context) {

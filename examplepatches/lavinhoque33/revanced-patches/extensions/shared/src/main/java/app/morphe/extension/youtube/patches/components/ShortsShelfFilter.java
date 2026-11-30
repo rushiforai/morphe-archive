@@ -7,14 +7,16 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
- * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-11-28.
  */
 
 package app.morphe.extension.youtube.patches.components;
 
 import androidx.annotation.Nullable;
 
+import com.google.protobuf.ByteString;
 import com.google.protobuf.CodedInputStream;
+import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.WireFormat;
 
 import java.io.IOException;
@@ -25,9 +27,11 @@ import app.morphe.extension.shared.patches.components.LazyBufferFilter;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.utils.ByteTrieSearch;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.StringTrieSearch;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ComponentType;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ContentImage;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.Element;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ElementModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ElementType;
@@ -55,6 +59,20 @@ public final class ShortsShelfFilter extends LazyBufferFilter {
     // Native full-width Shorts cards use the same template as ordinary videos.
     // See MorpheApp/morphe-patches@49b828305ceb for the A/B layout and content type.
     private static final int LOCKUP_CONTENT_TYPE_SHORT = 3;
+    private static final int LOCKUP_CONTENT_TYPE_UNKNOWN = -1;
+    /**
+     * Thumbnails that are used only by Shorts. 'frame0' is a valid thumbnail for both regular videos and Shorts,
+     * but it appears these thumbnails are used only for Shorts.
+     * The same list as Morphe uses for its modern home feed layout cards (MorpheApp/morphe-patches@decc56b774).
+     */
+    private static final ByteTrieSearch shortsThumbnailSearch = new ByteTrieSearch(
+            ByteTrieSearch.convertStringsToBytes(
+                    "/frame0.jpg",
+                    "/oardefault.jpg", // Vertical orientation video.
+                    "/oar1.jpg",
+                    "/oar2.jpg",
+                    "/oar3.jpg")
+    );
 
     private final StringFilterGroup channelProfile;
     private final StringFilterGroup compactFeedVideoPath;
@@ -150,7 +168,7 @@ public final class ShortsShelfFilter extends LazyBufferFilter {
         if (matchedGroup == standaloneShortCardPath) {
             return contentIndex == 0 && isLockupItemRoot(path)
                     && shouldHideShortsFeedItems(null)
-                    && isShortLockup(buffer.get());
+                    && isShortLockup(path, buffer.get());
         }
 
         return isFiltered(contextSource instanceof ContextInterface contextInterface
@@ -224,21 +242,78 @@ public final class ShortsShelfFilter extends LazyBufferFilter {
                 && path.indexOf('|', hashStart) == path.length() - ITEM_ROOT_SUFFIX.length();
     }
 
-    private static boolean isShortLockup(byte[] bytes) {
-        // Walk only the card's own typed model. Skip images, commands and nested elements without copying them.
+    /**
+     * @param image The image of a thumbnail, as found in {@link ContentImage}.
+     * @return If the image is a thumbnail that only Shorts use.
+     */
+    public static boolean isShortsThumbnail(byte[] image) {
+        return shortsThumbnailSearch.matches(image);
+    }
+
+    /**
+     * A native card is a Short if its content type says so,
+     * or if its own thumbnail is one that only Shorts use, as the content type can differ by A/B layout.
+     * Only the typed view model of the card is read, never the metadata or the nested elements.
+     */
+    private static boolean isShortLockup(String path, byte[] bytes) {
+        // Walk only the card's own typed model. Skip commands and nested elements without copying them.
         CodedInputStream input = CodedInputStream.newInstance(bytes);
+        int contentType = LOCKUP_CONTENT_TYPE_UNKNOWN;
+        ByteString contentImage = null;
         try {
-            return enterMessage(input, Element.TYPE_FIELD_NUMBER)
+            if (enterMessage(input, Element.TYPE_FIELD_NUMBER)
                     && enterMessage(input, ElementType.COMPONENTTYPE_FIELD_NUMBER)
                     && enterMessage(input, ComponentType.MODEL_FIELD_NUMBER)
                     && enterMessage(input, ElementModel.LOCKUPMODEL_FIELD_NUMBER)
                     && enterMessage(input, LockupModel.VIEWMODEL_FIELD_NUMBER)
-                    && enterMessage(input, LockupViewModelHolder.LOCKUPVIEWMODEL_FIELD_NUMBER)
-                    && skipToField(input, LockupViewModel.CONTENTTYPE_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT)
-                    && input.readInt32() == LOCKUP_CONTENT_TYPE_SHORT;
+                    && enterMessage(input, LockupViewModelHolder.LOCKUPVIEWMODEL_FIELD_NUMBER)) {
+                for (int tag; (tag = input.readTag()) != 0; ) {
+                    final int field = WireFormat.getTagFieldNumber(tag);
+                    final int wireType = WireFormat.getTagWireType(tag);
+                    if (field == LockupViewModel.CONTENTTYPE_FIELD_NUMBER && wireType == WireFormat.WIRETYPE_VARINT) {
+                        contentType = input.readInt32();
+                    } else if (field == LockupViewModel.CONTENTIMAGE_FIELD_NUMBER
+                            && wireType == WireFormat.WIRETYPE_LENGTH_DELIMITED) {
+                        contentImage = input.readBytes();
+                    } else if (!input.skipField(tag)) {
+                        break;
+                    }
+                }
+            }
         } catch (IOException ignored) {
+            return logLockupDecision(path, bytes.length, LOCKUP_CONTENT_TYPE_UNKNOWN, false, false);
+        }
+
+        final boolean shortByType = contentType == LOCKUP_CONTENT_TYPE_SHORT;
+        final boolean shortByThumbnail = !shortByType && contentImage != null && hasShortsThumbnail(contentImage);
+        return logLockupDecision(path, bytes.length, contentType, shortByType, shortByThumbnail);
+    }
+
+    private static boolean hasShortsThumbnail(ByteString contentImage) {
+        try {
+            return isShortsThumbnail(ContentImage.parseFrom(contentImage)
+                    .getThumbnailViewModel().getImage().toByteArray());
+        } catch (InvalidProtocolBufferException ignored) {
             return false;
         }
+    }
+
+    /**
+     * Logs what the card of the feed is, to find the cards that are not hidden as expected.
+     * A content type of {@link #LOCKUP_CONTENT_TYPE_UNKNOWN} means no typed card was found in the bytes.
+     *
+     * @return If the card is a Short.
+     */
+    private static boolean logLockupDecision(String path, int byteCount, int contentType,
+                                             boolean shortByType, boolean shortByThumbnail) {
+        final boolean isShort = shortByType || shortByThumbnail;
+        if (BaseSettings.DEBUG.get()) {
+            // The size is only logged for the cards without a typed view model, as it differs by card.
+            logDecision(path, isShort, "card content type: " + contentType
+                    + (shortByThumbnail ? ", Shorts thumbnail" : "")
+                    + (contentType == LOCKUP_CONTENT_TYPE_UNKNOWN ? ", bytes: " + byteCount : ""));
+        }
+        return isShort;
     }
 
     private static boolean enterMessage(CodedInputStream input, int fieldNumber) throws IOException {

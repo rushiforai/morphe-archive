@@ -2,6 +2,10 @@
 """
 Generates PATCHES.md from patches-list.json.
 
+The document follows the layout used by rushiranpise/morphe-patches: one
+heading per app, a supported-versions line, and a two-column patch table.
+Each heading includes the bundled app icon when one is available.
+
 Every app section gets an explicit anchor so the app table in README.md can link
 straight to it, for example PATCHES.md#vtvgo-vnvtvvtvgo.
 
@@ -66,7 +70,7 @@ def pkg_icon(pkg, form_factor):
     """Return an <img> tag for a bundled app icon, or a form-factor emoji."""
     icon = APP_ICONS.get(pkg)
     if icon:
-        return f'<img src="{icon}" alt="" height="20">'
+        return f'<img src="{icon}" alt="" height="24">'
     return pkg_emoji(form_factor)
 
 
@@ -114,11 +118,6 @@ for patch in data["patches"]:
             by_pkg[key]["patches"][patch["name"]] = patch
 
 
-def anchor(name):
-    """Convert a patch name to a GitHub-compatible anchor slug."""
-    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", name.lower())).strip("-")
-
-
 def slug(text):
     """Build a stable app anchor, e.g. 'VTVGo vn.vtv.vtvgo' -> vtvgo-vnvtvvtvgo."""
     stripped = re.sub(r"[^\w\s]", "", text.lower())
@@ -126,106 +125,68 @@ def slug(text):
 
 
 def patches_table(patches):
-    """Render a sorted markdown table of patches with name, description, and options."""
-    rows = [
-        "| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |",
-        "|----------|----------------|-----------|",
-    ]
-    for p in sorted(patches, key=lambda x: x["name"]):
-        a = anchor(p["name"])
+    """Render a sorted two-column markdown table of patches."""
+    rows = ["| Patch | Details |", "|---|---|"]
+    for p in sorted(patches, key=lambda x: x["name"].lower()):
+        desc = (p.get("description") or "").replace("\n", "<br>").replace("|", "\\|")
         options = p.get("options") or []
         if options:
-            # Show only option titles as a bullet list
+            # Show only option titles, inline under the description
             parts = [opt.get("title") or opt.get("key") or "" for opt in options]
-            opts_cell = "<br>".join(f"• {t}" for t in parts)
-        else:
-            opts_cell = ""
-        desc = (p.get("description") or "").replace("\n", "<br>")
-        rows.append(f"| [{p['name']}](#{a}) | {desc} | {opts_cell} |")
+            desc += f"<br><sub>Options: {', '.join(parts)}</sub>"
+        name = p["name"].replace("|", "\\|")
+        rows.append(f"| **{name}** | {desc} |")
     return "\n".join(rows)
 
 
-def versions_table(targets):
-    """Render a markdown table of supported versions.
-    Experimental versions get a 🧪 prefix.
-    Versions with a description get it shown in a second row below.
+def versions_line(targets):
+    """Render the supported versions as a single line.
+    Experimental versions get a 🧪 prefix; target descriptions are kept inline.
     """
-    if not targets:
-        return ""
-
-    cells = []
+    parts = []
     for t in targets:
-        ver   = t["version"]
+        ver = t.get("version")
         if ver is None:
             continue
-        label = f"🧪&nbsp;{ver}" if t.get("isExperimental") else ver
-        cells.append(label)
-
-    if not cells:
-        return ""
-
-    header = "| " + " | ".join(cells) + " |"
-    sep = "| " + " | ".join(":---:" for _ in cells) + " |"
-    rows = [header, sep]
-
-    # Optional description row — only rendered if at least one target has one
-    descs = [(t.get("description") or "").replace("\n", "<br>") for t in targets]
-    if any(descs):
-        rows.append("| " + " | ".join(descs) + " |")
-
-    return "\n".join(rows)
+        label = f"`{ver}`"
+        if t.get("isExperimental"):
+            label = f"🧪 {label}"
+        desc = (t.get("description") or "").replace("\n", " ").strip()
+        if desc:
+            label = f"{label} ({desc})"
+        parts.append(label)
+    return f"**Supported versions:** {', '.join(parts)}" if parts else ""
 
 
-def spoiler(label, count, targets, tbl, expanded=False):
-    """Wrap a patches table in a <details> spoiler with a versions sub-table.
-    If expanded=True, the spoiler is open by default (for repos with few patches).
-    """
-    noun = "patch" if count == 1 else "patches"
-    vtbl = versions_table(targets)
-    versions_section = f"**🎯 Supported versions:**\n\n{vtbl}\n\n" if vtbl else ""
-    tag = "<details open>" if expanded else "<details>"
-    return f"""{tag}
-<summary>{label}&nbsp;&nbsp;•&nbsp;&nbsp;{count} {noun}</summary>
-<br>
+def build_content():
+    """Build the full generated patches section, one heading per app."""
+    sections = []
 
-{versions_section}{tbl}
-
-</details>"""
-
-
-def build_content(expanded=False):
-    """Build the full generated patches section."""
-    lines = [
-        f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
-        f"&nbsp;&nbsp;•&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;•&nbsp;&nbsp;"
-        f"{total} patches total"
-    ]
-
-    # One spoiler per app, in the order they appear in the JSON
-    for entry in by_pkg.values():
+    # One section per app, sorted alphabetically by app name
+    for entry in sorted(by_pkg.values(), key=lambda e: e["name"].lower()):
         patches   = list(entry["patches"].values())
-        label     = f"{entry['icon']} {entry['name']}"
         anchor_id = slug(f"{entry['name']} {entry['pkg']}")
-        lines.append(f'<a id="{anchor_id}"></a>')
-        lines.append(spoiler(label, len(patches), entry["targets"], patches_table(patches), expanded))
-        lines.append("")
+        block = [
+            f'<a id="{anchor_id}"></a>',
+            "",
+            f"## {entry['icon']} {entry['name']} ({entry['pkg']})",
+            "",
+        ]
+        versions = versions_line(entry["targets"])
+        if versions:
+            block += [versions, ""]
+        block.append(patches_table(patches))
+        sections.append("\n".join(block))
 
     # Universal patches (no specific app)
     if universal:
-        uni_patches = list(universal.values())
-        noun = "patch" if len(uni_patches) == 1 else "patches"
-        tag  = "<details open>" if expanded else "<details>"
-        lines.append('<a id="universal"></a>')
-        lines.append(f"""{tag}
-<summary>🌐 Universal&nbsp;&nbsp;•&nbsp;&nbsp;{len(uni_patches)} {noun}</summary>
-<br>
+        sections.append("\n".join([
+            "## Universal",
+            "",
+            patches_table(list(universal.values())),
+        ]))
 
-{patches_table(uni_patches)}
-
-</details>""")
-        lines.append("")
-
-    return "\n".join(lines)
+    return "\n\n---\n\n".join(sections)
 
 
 # Build the standalone document
@@ -235,13 +196,14 @@ ver   = raw_ver.lstrip("v")
 total = sum(len(e["patches"]) for e in by_pkg.values()) + len(universal)
 
 header = (
-    "# Patches list\n\n"
-    "Every patch bundled in this source, grouped by app. See the "
-    "[README](README.md) for the supported apps table.\n\n"
+    "# Patches\n\n"
+    f"> Generated from `patches-list.json` — **v{ver}** (`{branch}`) · "
+    f"**{total} patches** across **{len(by_pkg)} apps** · "
+    "back to [README](README.md)\n\n"
+    "---\n\n"
 )
 
-# PATCHES.md is a dedicated details document, so keep every app section open.
-content = build_content(expanded=True)
+content = build_content()
 
 output_path.write_text(header + content + "\n", encoding="utf-8")
 print(f"Wrote {output_path} (v{ver}, branch={branch}, {total} patches)")

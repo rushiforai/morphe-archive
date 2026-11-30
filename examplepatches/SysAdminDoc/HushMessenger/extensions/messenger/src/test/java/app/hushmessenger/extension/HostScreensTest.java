@@ -116,6 +116,15 @@ public class HostScreensTest {
         assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, HostScreens.intentFor(app, HostScreens.RESTART).getFlags());
     }
 
+    @Test public void aSheetAlwaysGetsAFreshSettingsScreen() {
+        Application app = RuntimeEnvironment.getApplication();
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK, HostScreens.sheetIntentFor(app).getFlags());
+        mount();
+        Intent hosted = HostScreens.sheetIntentFor(app);
+        assertEquals(new ComponentName(app.getPackageName(), HostScreens.SCREEN_HOST), hosted.getComponent());
+        assertEquals(SEPARATE | Intent.FLAG_ACTIVITY_CLEAR_TASK, hosted.getFlags());
+    }
+
     @Test public void aDisabledSettingsActivityCountsAsHosted() {
         Application app = RuntimeEnvironment.getApplication();
         app.getPackageManager().setComponentEnabledSetting(new ComponentName(app, SettingsActivity.class),

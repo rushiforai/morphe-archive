@@ -6,7 +6,8 @@ import patches.universal.telemetry.blockSdkMethods
 
 @Suppress("unused")
 val blockFyberViaUnityPatch = bytecodePatch(
-    name = "Block Fyber via Unity",
+    name = "Block Fyber Ads Integration",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Unity")

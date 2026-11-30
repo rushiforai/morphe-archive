@@ -26,6 +26,25 @@ ISSUE_REF = re.compile(r"(?<![\w&])#\d+\b")
 
 # Newest first. One "## [version] (date)" per release; the body is Morphe's section format.
 RELEASES = r"""
+## [1.0.32] (2026-11-29)
+
+### ✨ New Features
+
+* **JaPatch - Pick the You bar button's icon:** Better you bar has an Icon choice now: Grid, Settings, Friends or Bookmarks, and the button on the bar wears the one you pick. It is a bar button like the others, so it cannot cover a screen or push the account name aside
+* **JaPatch - Last online, one tap from the You bar:** The bar button's menu carries a fourth row: Settings, Friends, Open bookmarks and Last online, and that row opens the Last online page directly instead of the list of features
+* **JaPatch - And more new features:** This page names the two that matter most here; the rest of this release's additions are already inside the app, so open JaPatch settings and read the Features list to see everything that is there
+
+### 🐛 Bug Fixes
+
+* **Discord - Nicknames on this phone actually change the name:** Fixed saving a name looking like it worked while nothing changed. Two silent faults: the list of saved names is a table, and the settings writer turns every value that is not text into a switch, so the name was stored as `true`; and the swap looked for the server on the message itself, while a chat row usually carries only its channel. The table stays a table now, the server is read through the channel the way the menu row reads it, and saving redraws the message it came from instead of waiting for the chat to be reopened
+* **JaPatch - Nicknames page is not empty any more:** Fixed the page clearing the person it had just been opened for, which took the name box with it, since the box is drawn from that person. It shows the name already saved for them and stays put; only Cancel clears it
+* **JaPatch - The bar button's icon follows the pick:** Fixed the button being drawn once and never listening, so choosing Friends still showed the grid. It follows the setting now, and a test fails if that subscription ever goes away
+
+### 🔧 Improvements
+
+* **JaPatch - Save cannot store nothing:** The button stays grey with the reason written under the box until a name is typed, and a save only reports success after reading the name back out of the settings file
+* **JaPatch - Three tests that would have caught these:** One saves a nickname through the real settings writer and swaps it onto a message, one holds the bar button to reading its setting, one holds the Nicknames page to keeping its person. All three fail on the release before this one
+
 ## [1.0.31] (2026-11-26)
 
 ### ✨ New Features

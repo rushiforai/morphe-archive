@@ -256,6 +256,61 @@ public class AvatarShapeTest {
         assertEquals("Pause brings Messenger's ring back", List.of(8f), widths);
     }
 
+    // #215: the width picked under Thin story rings is the share of Messenger's width the ring gets. Nothing saved, or a
+    // width this build doesn't offer, keeps the half the switch always drew.
+    @Test @Config(sdk = 36) @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void thinStoryRingsDrawAtThePickedWidth() {
+        RectF box = new RectF(0, 0, 100, 100);
+        Object ring = new Object();
+        Settings.storyRingMade(ring);
+        List<Float> widths = new ArrayList<>();
+        Canvas canvas = new Canvas() {
+            @Override public void drawArc(RectF oval, float start, float sweep, boolean center, Paint paint) { widths.add(paint.getStrokeWidth()); }
+        };
+        Paint paint = new Paint();
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(8);
+        Settings.preferences.edit().putBoolean(Settings.THIN_STORY_RINGS, true).commit();
+        Settings.storyRingArc(canvas, box, 270, 360, false, paint, ring);
+        for (String level : new String[] {"75", "60", "50", "33", "wide"}) {
+            Settings.preferences.edit().putString(Settings.THIN_RING_LEVEL, level).commit();
+            Settings.storyRingArc(canvas, box, 270, 360, false, paint, ring);
+        }
+        assertEquals(List.of(4f, 6f, 4.8f, 4f, 4f, 4f), widths);
+        assertEquals("the ring's paint gets its width back", 8f, paint.getStrokeWidth(), 0f);
+
+        // The width does nothing with the switch off.
+        Settings.preferences.edit().putBoolean(Settings.THIN_STORY_RINGS, false).putString(Settings.THIN_RING_LEVEL, "75").commit();
+        widths.clear();
+        Settings.storyRingArc(canvas, box, 270, 360, false, paint, ring);
+        assertEquals(List.of(8f), widths);
+    }
+
+    @Test @Config(sdk = 36)
+    public void theRingWidthsSitUnderTheSwitchAndATapSavesOne() {
+        try (var page = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = page.get().getWindow().getDecorView();
+            android.widget.RadioGroup group = root.findViewWithTag("thin_story_rings_choices");
+            assertNotNull(group);
+            View row = root.findViewWithTag(Settings.THIN_STORY_RINGS);
+            assertSame("inside the switch's block", ((View) row.getParent()).getParent(), group.getParent());
+            assertEquals(3, group.getChildCount());
+            android.widget.RadioButton half = root.findViewWithTag(Settings.THIN_RING_LEVEL + "_50");
+            assertTrue("50% shows until one is picked", half.isChecked());
+            android.widget.RadioButton wider = root.findViewWithTag(Settings.THIN_RING_LEVEL + "_75");
+            assertEquals("75%", wider.getText().toString());
+            wider.performClick();
+            assertEquals("75", Settings.preferences.getString(Settings.THIN_RING_LEVEL, null));
+            assertTrue(wider.isChecked());
+            assertFalse(half.isChecked());
+            assertEquals("Story rings show at 75%", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        }
+        Settings.preferences.edit().putBoolean(Settings.THIN_STORY_RINGS, true).commit();
+        String backup = ChoiceCodec.encode(Settings.preferences, Set.of(Settings.THIN_STORY_RINGS));
+        assertEquals(Map.of("paused", false, Settings.THIN_STORY_RINGS, true, Settings.THIN_RING_LEVEL, "75"), ChoiceCodec.parse(backup));
+        assertFalse(ChoiceCodec.encode(Settings.preferences, Set.of("stories")).contains(Settings.THIN_RING_LEVEL));
+    }
+
     // #118: Hide stories and notes drops the ring around each picture too, with or without square pictures.
     @Test public void hideStoriesLeavesOutTheRingButNotTheOverscrollArc() {
         assertTrue(Settings.installed.contains("stories"));

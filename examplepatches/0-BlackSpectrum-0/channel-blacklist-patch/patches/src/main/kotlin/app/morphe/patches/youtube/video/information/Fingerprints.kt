@@ -15,7 +15,6 @@ import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.InstructionLocation.MatchFirst
 import app.morphe.patcher.OpcodesFilter
-import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
@@ -203,7 +202,8 @@ internal object VideoLengthFingerprint : Fingerprint(
         methodCall(returnType = "J", location = MatchAfterWithin(10)),
 
         methodCall(returnType = "Z", parameters = listOf()),
-        opcode(Opcode.CMP_LONG, location = MatchAfterWithin(8))
+        // 21.47+ has a branch before the compare that can skip it.
+        opcode(Opcode.CMP_LONG, location = MatchAfterWithin(30))
     )
 )
 
@@ -291,7 +291,7 @@ internal object PlaybackStartDescriptorToStringFingerprint : Fingerprint(
         methodCall(smali = "Ljava/util/Locale;->getDefault()Ljava/util/Locale;"),
         // First method call after Locale is the video ID.
         methodCall(returnType = "Ljava/lang/String;", parameters = listOf()),
-        string("PlaybackStartDescriptor:", comparison = StringComparisonType.STARTS_WITH)
+        string("PlaybackStartDescriptor:\n  VideoId:%s\n  PlaylistId:%s\n  Index:%d\n  VideoIds:%s")
     )
 )
 
@@ -305,18 +305,6 @@ internal object SetPlaybackSpeedFormattedStringFingerprint : Fingerprint(
             name = "userSelectedPlaybackSpeed",
             parameters = listOf("F")
         )
-    )
-)
-
-// Class name is un-obfuscated in targets before 21.01
-internal object VideoQualityFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
-    parameters = listOf(
-        "I", // Resolution.
-        "L",
-        "Ljava/lang/String;", // Human-readable resolution: "480p", "1080p Premium", etc
-        "Z",
-        "L"
     )
 )
 

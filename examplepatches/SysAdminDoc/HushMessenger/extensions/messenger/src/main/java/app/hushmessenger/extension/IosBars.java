@@ -147,16 +147,18 @@ public final class IosBars {
                 restore(chat);
                 return;
             }
-            if (install(chat, bars, bars.growsUp() ? stripAbove(chat, bars.top) : null)) Settings.enabled(KEY);
+            View above = bars.growsUp() ? stripAbove(chat, bars.top) : null;
+            View below = bars.growsDown() ? stripBelow(bars.bottom) : null;
+            if (install(chat, bars, above, below)) Settings.enabled(KEY);
         } catch (Throwable error) {
             Settings.hookFailedPrivately(KEY, "Can't look over the chat's bars", error);
         }
     }
 
     /**
-     * Both bars and the strip over the top one again, as the messages behind them move. The strip sits outside the
-     * chat, so nothing else draws it again, and it kept the frame from before the list grew under it: solid colour
-     * (#252).
+     * Both bars and the strips over the top one and under the bottom one again, as the messages behind them move. A
+     * strip sits outside the chat, so nothing else draws it again, and it kept the frame from before the list grew under
+     * it: solid colour (#252).
      */
     static void redraw(View chat) {
         Install had = installs.get(chat);
@@ -164,6 +166,7 @@ public final class IosBars {
         if (had.top != null) had.top.invalidate();
         if (had.bottom != null) had.bottom.invalidate();
         if (had.strip != null) had.strip.invalidate();
+        if (had.below != null) had.below.invalidate();
     }
 
     /**
@@ -177,7 +180,8 @@ public final class IosBars {
         try {
             frost(had.top, had.list);
             frost(had.bottom, had.list);
-            frostStrip(had.strip, had.band, had.top, had.list);
+            frostStrip(had.strip, had.band, false, had.top, had.list);
+            frostStrip(had.below, had.bandBelow, true, had.bottom, had.list);
             ride(had);
         } catch (Throwable error) {
             had.broken = true;
@@ -295,6 +299,50 @@ public final class IosBars {
         return inside(top, strip) ? bounds(top).top - bounds(strip).top : strip.getHeight();
     }
 
+    /**
+     * What paints the navigation bar's room right under the message box, or null (#251): stripAbove's twin at the
+     * bottom, which stayed solid under a see-through message box. The walk goes out from the message box to the first
+     * view around it that reaches further down. In there it's either a view with nothing in it that spans the width,
+     * starts where the message box ends and ends at the bottom, or, when that view reaches the bottom of the window and
+     * nothing else is in the band, the view itself, whose background gets the band (see stripRoomBelow).
+     */
+    static View stripBelow(View bottom) {
+        if (bottom == null) return null;
+        Rect bar = bounds(bottom);
+        if (bar.height() <= 0 || bar.width() <= 0) return null;
+        int windowBottom = bounds(bottom.getRootView()).bottom;
+        View inner = bottom;
+        for (ViewParent parent = bottom.getParent(); parent instanceof ViewGroup; parent = parent.getParent()) {
+            ViewGroup group = (ViewGroup) parent;
+            Rect holder = bounds(group);
+            int band = holder.bottom - bar.bottom;
+            if (band <= SLACK) {
+                inner = group;
+                continue;
+            }
+            boolean clear = true;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child == inner || !child.isShown()) continue;
+                Rect at = bounds(child);
+                if (at.height() <= 0 || at.width() <= 0) continue;
+                if (at.bottom > bar.bottom + SLACK && at.top < holder.bottom - SLACK) clear = false;
+                if (child instanceof ViewGroup && ((ViewGroup) child).getChildCount() > 0) continue;
+                if (at.height() > bar.height() || at.width() < bar.width() * WIDE) continue;
+                if (holder.bottom - at.bottom <= SLACK && Math.abs(at.top - bar.bottom) <= SLACK) return child;
+            }
+            return clear && windowBottom - holder.bottom <= SLACK && band <= bar.height()
+                && holder.width() >= bar.width() * WIDE ? group : null;
+        }
+        return null;
+    }
+
+    /** How much room [strip] adds under the message box: its height, or for a view around the box, the band under it. */
+    static int stripRoomBelow(View strip, View bottom) {
+        if (strip == null || bottom == null) return 0;
+        return inside(bottom, strip) ? bounds(strip).bottom - bounds(bottom).bottom : strip.getHeight();
+    }
+
     /** Whether [group] puts [child] where its margins say, so a negative margin lets the child reach past its edge. */
     private static boolean placesByMargins(ViewGroup group, View child) {
         if (!(child.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return false;
@@ -329,22 +377,24 @@ public final class IosBars {
         final View grown, list, top, bottom;
         /** The strip behind the status bar over the top bar, or null (see stripAbove). */
         final View strip;
+        /** The strip behind the navigation bar under the message box, or null (see stripBelow). */
+        final View below;
         final Float topZ, bottomZ;
         final ViewOutlineProvider topOutline, bottomOutline;
         final int topMargin, bottomMargin, padTop, padBottom;
         final boolean clipped;
         /**
-         * The bars' and the strip's heights when this was built, and how far the list grew under each side, 0 for a
-         * side it doesn't reach. At the top that's the bar and the strip over it together.
+         * The bars' and the strips' heights when this was built, and how far the list grew under each side, 0 for a
+         * side it doesn't reach. On each side that's the bar and its strip together.
          */
-        final int topHeight, bottomHeight, stripHeight, grewTop, grewBottom;
-        /** The strip's height when it's a parent of the chat whose background frosts only that band, else 0. */
-        final int band;
+        final int topHeight, bottomHeight, stripHeight, belowHeight, grewTop, grewBottom;
+        /** Each strip's height when it's a view around its bar whose background frosts only that band, else 0. */
+        final int band, bandBelow;
         /** What floats over the messages and was moved back out from under the bars: how far, and where it was left. */
         final Map<View, float[]> riders = new IdentityHashMap<>();
         boolean broken;
 
-        Install(Bars bars, View strip) {
+        Install(Bars bars, View strip, View below) {
             this.bars = bars;
             this.grown = bars.grown;
             this.list = bars.list;
@@ -370,13 +420,18 @@ public final class IosBars {
             this.stripHeight = stripRoom(this.strip, top);
             this.band = this.strip != null && inside(top, this.strip) ? stripHeight : 0;
             this.grewTop = up ? topHeight + stripHeight : 0;
-            this.grewBottom = grows && bars.growsDown() ? bottomHeight : 0;
+            boolean down = grows && bars.growsDown();
+            this.below = down ? below : null;
+            this.belowHeight = stripRoomBelow(this.below, bottom);
+            this.bandBelow = this.below != null && inside(bottom, this.below) ? belowHeight : 0;
+            this.grewBottom = down ? bottomHeight + belowHeight : 0;
         }
 
-        boolean holds(Bars other, View otherStrip) {
+        boolean holds(Bars other, View otherStrip, View otherBelow) {
             return grown == other.grown && list == other.list && top == other.top && bottom == other.bottom &&
                 (top == null || top.getHeight() == topHeight) && (bottom == null || bottom.getHeight() == bottomHeight) &&
-                (grewTop == 0 || (strip == otherStrip && stripRoom(strip, top) == stripHeight));
+                (grewTop == 0 || (strip == otherStrip && stripRoom(strip, top) == stripHeight)) &&
+                (grewBottom == 0 || (below == otherBelow && stripRoomBelow(below, bottom) == belowHeight));
         }
 
         /** Whether the views this was built on are still the chat's. A rebuilt chat gets a fresh search. */
@@ -384,7 +439,8 @@ public final class IosBars {
             return list.getParent() != null && (grown == null || grown.getParent() != null) &&
                 (top == null || (top.getParent() != null && top.isShown())) &&
                 (bottom == null || (bottom.getParent() != null && bottom.isShown())) &&
-                (strip == null || (strip.getParent() != null && strip.isShown()));
+                (strip == null || (strip.getParent() != null && strip.isShown())) &&
+                (below == null || (below.getParent() != null && below.isShown()));
         }
     }
 
@@ -393,15 +449,16 @@ public final class IosBars {
      * layouts, since a chat lays itself out again for every message. A bar whose height changed is done over, so the
      * list's room always matches what the bars take.
      */
-    private static boolean install(View chat, Bars bars, View strip) {
+    private static boolean install(View chat, Bars bars, View strip, View below) {
         Install had = installs.get(chat);
-        if (had != null && had.holds(bars, strip)) return false;
+        if (had != null && had.holds(bars, strip, below)) return false;
         if (had != null) restore(chat);
-        Install install = new Install(bars, strip);
+        Install install = new Install(bars, strip, below);
         installs.put(chat, install);
         frost(bars.top, bars.list);
         frost(bars.bottom, bars.list);
-        frostStrip(install.strip, install.band, bars.top, bars.list);
+        frostStrip(install.strip, install.band, false, bars.top, bars.list);
+        frostStrip(install.below, install.bandBelow, true, bars.bottom, bars.list);
         // Both bars draw over the messages that now run under them, and neither takes a shadow for being raised.
         raise(bars.top);
         raise(bars.bottom);
@@ -431,11 +488,12 @@ public final class IosBars {
     }
 
     /**
-     * [strip] draws the messages behind it blurred too, under a see-through copy of the top bar's colour rather than
-     * its own, so the bar looks like it runs up to the top of the screen (#252). A strip frosted from a colour the bar
-     * no longer has (a new chat theme) is done again.
+     * [strip] draws the messages behind it blurred too, under a see-through copy of [bar]'s colour rather than its own,
+     * so the bar looks like it runs on to the edge of the screen: the top bar up to the top (#252), the message box down
+     * to the bottom when [low] (#251). A strip frosted from a colour the bar no longer has (a new chat theme) is done
+     * again.
      */
-    private static void frostStrip(View strip, int band, View bar, View list) {
+    private static void frostStrip(View strip, int band, boolean low, View bar, View list) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || strip == null || bar == null) return;
         Drawable barOwn = bar.getBackground() instanceof Frost ? ((Frost) bar.getBackground()).own : bar.getBackground();
         Drawable now = strip.getBackground();
@@ -443,7 +501,7 @@ public final class IosBars {
         Drawable own = now instanceof Frost ? ((Frost) now).own : now;
         Integer fallback = solid(barOwn) != null ? solid(barOwn) : solid(own);
         Drawable backdrop = new Backdrop(list, strip, strip.getResources().getDisplayMetrics().density * RADIUS_DP, fallback);
-        strip.setBackground(new StripFrost(backdrop, own, faded(barOwn != null ? barOwn : own, strip), barOwn, band, bar));
+        strip.setBackground(new StripFrost(backdrop, own, faded(barOwn != null ? barOwn : own, strip), barOwn, band, low, bar));
     }
 
     /** [drawable]'s colour when it's a colour nothing shows through, else null. */
@@ -492,19 +550,22 @@ public final class IosBars {
     }
 
     /**
-     * The frost over the status bar. [from] is the top bar's colour it copies, so a new one is noticed. With a [band],
-     * it's the background of a whole parent of the chat: its own background is drawn as it was and the frost only in
-     * the band at the top, and only while the top bar shows, since that parent holds the chat list's screen too.
+     * The frost over the status bar, or under the message box over the navigation bar when [low]. [from] is the bar's
+     * colour it copies, so a new one is noticed. With a [band], it's the background of a whole view around the chat:
+     * its own background is drawn as it was and the frost only in the band at the top (or the bottom), and only while
+     * the bar shows, since that view holds the chat list's screen too.
      */
     static final class StripFrost extends Frost {
         final Drawable from;
         final int band;
+        final boolean low;
         private final WeakReference<View> bar;
 
-        StripFrost(Drawable backdrop, Drawable own, Drawable faded, Drawable from, int band, View bar) {
+        StripFrost(Drawable backdrop, Drawable own, Drawable faded, Drawable from, int band, boolean low, View bar) {
             super(backdrop, own, faded);
             this.from = from;
             this.band = band;
+            this.low = low;
             this.bar = new WeakReference<>(bar);
         }
 
@@ -513,7 +574,9 @@ public final class IosBars {
                 super.onBoundsChange(bounds);
                 return;
             }
-            super.onBoundsChange(new Rect(bounds.left, bounds.top, bounds.right, Math.min(bounds.bottom, bounds.top + band)));
+            super.onBoundsChange(low
+                ? new Rect(bounds.left, Math.max(bounds.top, bounds.bottom - band), bounds.right, bounds.bottom)
+                : new Rect(bounds.left, bounds.top, bounds.right, Math.min(bounds.bottom, bounds.top + band)));
         }
 
         @Override public void draw(Canvas canvas) {
@@ -525,8 +588,8 @@ public final class IosBars {
                 own.setBounds(getBounds());
                 own.draw(canvas);
             }
-            View top = bar.get();
-            if (top != null && top.isShown()) super.draw(canvas);
+            View shown = bar.get();
+            if (shown != null && shown.isShown()) super.draw(canvas);
         }
     }
 
@@ -616,6 +679,7 @@ public final class IosBars {
         give(had.top, had.topZ, had.topOutline);
         give(had.bottom, had.bottomZ, had.bottomOutline);
         if (had.strip != null && had.strip.getBackground() instanceof Frost) had.strip.setBackground(((Frost) had.strip.getBackground()).own);
+        if (had.below != null && had.below.getBackground() instanceof Frost) had.below.setBackground(((Frost) had.below.getBackground()).own);
         for (Map.Entry<View, float[]> entry : had.riders.entrySet()) unride(entry.getKey(), entry.getValue());
         if (had.grewTop == 0 && had.grewBottom == 0) return;
         had.list.setPadding(had.list.getPaddingLeft(), had.padTop, had.list.getPaddingRight(), had.padBottom);

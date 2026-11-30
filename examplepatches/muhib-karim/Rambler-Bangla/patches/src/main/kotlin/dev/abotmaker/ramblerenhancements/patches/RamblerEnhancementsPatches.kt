@@ -21,7 +21,8 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
         "Listening (while you speak): Hex Dot Scope (braided dot oscilloscope), Hex Android Wave (7-row scrolling sine wave), or Gboard Default. " +
         "Processing (after you stop speaking while transcribing): Flow, Pulse, or Sweep. " +
         "Includes independent Listening/Processing colors and minimal Hex tuning (Strip trace vs iOS halo, dot spacing, glow, voice response). " +
-        "Works alongside upstream GboardWu (requires Advanced Voice Typing in GboardWu). $VERSION_NOTE",
+        "Works alongside upstream GboardWu (requires Advanced Voice Typing in GboardWu). " +
+        "Also draws the bar on Android 10-12, where Gboard itself has no Rambler light bar. $VERSION_NOTE",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -76,6 +77,28 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
             """.trimIndent(),
             ExternalLabel("rambler_waveform_stock_draw", firstDrawInstruction),
         )
+
+        // Android 10-12: Gboard has no light bar below API 33, so host the Hex bar from the
+        // controller lifecycle. Every runtime entry point returns at once on API 33+.
+        // /range invokes keep this valid for any register count (no scratch register needed).
+        targets.legacyStartMethod.addInstructions(
+            0,
+            "invoke-static {}, $LEGACY_WAVEFORM_RUNTIME_TYPE->onSessionStart()V",
+        )
+        targets.legacyLevelMethod.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p1}, $LEGACY_WAVEFORM_RUNTIME_TYPE->onListeningLevel(Ljava/lang/Object;I)V",
+        )
+        targets.legacyProcessingMethod.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $LEGACY_WAVEFORM_RUNTIME_TYPE->onProcessing(Ljava/lang/Object;)V",
+        )
+        listOf(targets.legacyDoneMethod, targets.legacyCloseMethod).forEach { method ->
+            method.addInstructions(
+                0,
+                "invoke-static/range {p0 .. p0}, $LEGACY_WAVEFORM_RUNTIME_TYPE->onStop(Ljava/lang/Object;)V",
+            )
+        }
     }
 }
 

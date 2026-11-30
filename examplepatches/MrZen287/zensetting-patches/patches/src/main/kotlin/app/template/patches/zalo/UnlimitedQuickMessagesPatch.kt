@@ -74,8 +74,8 @@ private data class QuickMessageSite(
 
 @Suppress("unused")
 val unlimitedQuickMessagesPatch = bytecodePatch(
-    name = "Unlimited quick messages",
-    description = "Remove the client-side limit on the number of quick messages, ignoring the server-provided cap.",
+    name = "Bỏ giới hạn tin nhắn nhanh",
+    description = "Bỏ giới hạn số lượng mẫu tin nhắn nhanh.",
     default = true,
 ) {
     compatibleWith(Compatibility(

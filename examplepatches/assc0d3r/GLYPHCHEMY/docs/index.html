@@ -1,256 +1,41 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="system">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#090914">
-  <meta name="description" content="Glyphchemy is a bespoke Morphe patch collection for Google Gboard. Explore keyboard gestures, liquid-glass themes, voice typing, productivity tools and privacy controls.">
-  <meta property="og:title" content="GLYPHCHEMY — Alchemy for Every Key">
-  <meta property="og:description" content="A new layer for every key. Explore the Morphe patch collection for Gboard.">
-  <meta property="og:image" content="assets/glyphchemy-banner.svg">
+  <meta name="description" content="GLYPHCHEMY is a live Morphe patch collection for Gboard. Explore patches, inspect build compatibility and preview keyboard styles.">
+  <meta property="og:title" content="GLYPHCHEMY — Alchemy for Every Key"><meta property="og:description" content="A live, searchable Gboard patch collection.">
   <title>GLYPHCHEMY — Alchemy for Every Key</title>
   <link rel="icon" href="assets/glyphchemy-mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/site.css">
+  <link rel="preconnect" href="https://raw.githubusercontent.com"><link rel="stylesheet" href="assets/site.css">
   <script src="assets/site.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <div class="ambient ambient-one" aria-hidden="true"></div>
-  <div class="ambient ambient-two" aria-hidden="true"></div>
-
-  <header class="site-header">
-    <div class="nav-shell">
-      <a class="brand" href="#top" aria-label="Glyphchemy home">
-        <span class="brand-mark" aria-hidden="true">✧</span>
-        <span class="brand-name">GLYPH<span>CHEMY</span></span>
-      </a>
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">
-        <span></span><span></span>
-      </button>
-      <nav class="primary-nav" id="primary-nav" aria-label="Primary navigation">
-        <a href="#features">Features</a>
-        <a href="#catalogue">Patch library</a>
-        <a href="#compatibility">Compatibility</a>
-        <a href="#install">Install</a>
-        <a class="nav-cta" href="https://github.com/assc0d3r/GLYPHCHEMY">View source <span aria-hidden="true">↗</span></a>
-      </nav>
-    </div>
-  </header>
-
-  <main id="main">
-    <section class="hero section-shell" id="top">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-dot"></span> A MORPHE PATCH COLLECTION FOR GBOARD</div>
-        <h1>Your keyboard.<br><span class="gradient-text">Your chemistry.</span></h1>
-        <p class="hero-lede">Transform Gboard from the keys up. Fine-tune the way you type, reshape the way it looks, rethink voice input and decide what your keyboard should do.</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="https://morphe.software/add-source?github=assc0d3r/GLYPHCHEMY">
-            <span class="button-icon" aria-hidden="true">✦</span> Add to Morphe <span aria-hidden="true">↗</span>
-          </a>
-          <a class="button button-secondary" href="#catalogue">Explore the patches <span aria-hidden="true">↓</span></a>
-        </div>
-        <div class="hero-meta">
-          <span><i class="meta-pip pip-violet"></i> Built for Gboard</span>
-          <span><i class="meta-pip pip-cyan"></i> Individually selectable</span>
-          <span><i class="meta-pip pip-amber"></i> GPL-3.0</span>
-        </div>
-      </div>
-
-      <div class="hero-art" aria-label="Animated Glyphchemy keyboard artwork">
-        <div class="art-orbit orbit-a"></div>
-        <div class="art-orbit orbit-b"></div>
-        <div class="art-label art-label-top"><span class="live-dot"></span> LIVE CUSTOMIZATION</div>
-        <div class="keyboard-window">
-          <div class="keyboard-topline"><span class="window-dot"></span><span class="window-dot"></span><span class="window-dot"></span><span class="window-title">your.keyboard / custom</span><span class="window-status">● ACTIVE</span></div>
-          <div class="keyboard-screen">
-            <div class="screen-line"><span class="screen-prompt">type your way</span><span class="screen-glow">✦</span></div>
-            <div class="suggestion-row"><span>the</span><span class="suggestion-active">✨ glyphchemy</span><span>keyboard</span></div>
-            <div class="key-row">
-              <span>Q</span><span>W</span><span>E</span><span>R</span><span>T</span><span>Y</span><span>U</span><span>I</span><span>O</span><span>P</span>
-            </div>
-            <div class="key-row key-row-inset">
-              <span>A</span><span>S</span><span>D</span><span>F</span><span>G</span><span>H</span><span>J</span><span>K</span><span>L</span>
-            </div>
-            <div class="key-row key-row-bottom">
-              <span class="key-alt">⇧</span><span>Z</span><span>X</span><span>C</span><span>V</span><span>B</span><span>N</span><span>M</span><span class="key-alt">⌫</span>
-            </div>
-            <div class="key-row key-row-space"><span class="key-alt">?123</span><span class="space-key">GLYPHCHEMY</span><span class="key-enter">↵</span></div>
-          </div>
-        </div>
-        <div class="art-label art-label-bottom">✧ &nbsp; REWRITE THE RULES</div>
-        <div class="floating-chip chip-glass"><span>◈</span> Frosted Glass</div>
-        <div class="floating-chip chip-voice"><span>◉</span> Voice, reimagined</div>
-      </div>
-
-      <div class="banner-frame">
-        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/glyphchemy-banner-static.svg"><img src="assets/glyphchemy-banner.svg" alt="Glyphchemy banner with glowing keycaps and the Alchemy for Every Key wordmark" width="1600" height="520"></picture>
-        <span class="banner-caption">A LITTLE ALCHEMY GOES A LONG WAY.</span>
-      </div>
-
-      <div class="stats-row" aria-label="Project facts">
-        <div class="stat"><strong id="stat-patches">91</strong><span>manifest entries</span></div>
-        <div class="stat"><strong>8</strong><span>feature families</span></div>
-        <div class="stat"><strong>18.6.3</strong><span>primary Gboard target</span></div>
-        <div class="stat"><strong>GPL-3.0</strong><span>open-source license</span></div>
-      </div>
-      <p class="stat-footnote">Patch count is read from the repository inventory; compatibility varies by Gboard build.</p>
-    </section>
-
-    <section class="section section-features" id="features">
-      <div class="section-shell">
-        <div class="section-heading">
-          <div><p class="eyebrow">THE GOOD STUFF</p><h2>One keyboard.<br><span class="gradient-text">A lot more possibility.</span></h2></div>
-          <p class="section-intro">Not a one-size-fits-all mod. Pick the details you care about and leave the rest alone.</p>
-        </div>
-        <div class="feature-grid">
-          <article class="feature-card feature-large card-violet">
-            <div class="feature-icon">✧</div><div class="feature-tag">01 / VISUAL LANGUAGE</div>
-            <h3>Give your keys<br>a new atmosphere.</h3>
-            <p>Frosted Glass, custom themes, liquid-glass feedback, rounded panels, icon packs and glide-trail styling.</p>
-            <div class="feature-art glass-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-          </article>
-          <article class="feature-card card-cyan">
-            <div class="feature-icon">⌁</div><div class="feature-tag">02 / INPUT & FLOW</div>
-            <h3>Keep your hands<br>in the flow.</h3>
-            <p>Cursor trackpad, swipe-to-delete, flick case, spacebar shortcuts and per-app profiles.</p>
-            <div class="gesture-art" aria-hidden="true"><span class="gesture-trail"></span><b>↗</b><i>SWIPE</i></div>
-          </article>
-          <article class="feature-card card-amber">
-            <div class="feature-icon">◉</div><div class="feature-tag">03 / VOICE & LANGUAGE</div>
-            <h3>Voice typing,<br>on your terms.</h3>
-            <p>Explore Parakeet on-device transcription, Rambler voice typing, voice dictionaries and custom instructions.</p>
-            <div class="wave-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          </article>
-          <article class="feature-card card-pink">
-            <div class="feature-icon">⌘</div><div class="feature-tag">04 / TOOLS & CONTROL</div>
-            <h3>More than<br>a typing surface.</h3>
-            <p>Clipboard upgrades, Web Clipboard, quick insert, calculator, FTP, automation and privacy switches.</p>
-            <div class="tool-art" aria-hidden="true"><span>⌁</span><span>▤</span><span>⌗</span><span>↗</span></div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-catalogue" id="catalogue">
-      <div class="section-shell">
-        <div class="section-heading catalogue-heading">
-          <div><p class="eyebrow">THE PATCH LIBRARY</p><h2>Pick your<br><span class="gradient-text">ingredients.</span></h2></div>
-          <p class="section-intro">Search the live patch inventory. Each patch is a separate choice, with its own defaults, dependencies and target-build coverage.</p>
-        </div>
-        <div class="catalogue-panel">
-          <div class="catalogue-toolbar">
-            <label class="search-box"><span aria-hidden="true">⌕</span><input id="patch-search" type="search" placeholder="Search patches, features or keywords…" autocomplete="off"><kbd>/</kbd></label>
-            <label class="select-wrap"><span class="sr-only">Filter by default status</span><select id="status-filter"><option value="all">All default states</option><option value="enabled">Enabled by default</option><option value="disabled">Disabled by default</option></select></label>
-          </div>
-          <div class="category-tabs" id="category-tabs" role="group" aria-label="Filter patches by feature family">
-            <button class="category-tab is-active" type="button" data-category="all">All patches <span id="all-count">91</span></button>
-            <button class="category-tab" type="button" data-category="typing">Typing & gestures</button>
-            <button class="category-tab" type="button" data-category="visuals">Themes & visuals</button>
-            <button class="category-tab" type="button" data-category="voice">Voice typing</button>
-            <button class="category-tab" type="button" data-category="writing">Text & writing</button>
-            <button class="category-tab" type="button" data-category="tools">Clipboard & tools</button>
-            <button class="category-tab" type="button" data-category="layouts">Layouts</button>
-            <button class="category-tab" type="button" data-category="settings">Settings & automation</button>
-            <button class="category-tab" type="button" data-category="privacy">Privacy & cleanup</button>
-          </div>
-          <div class="catalogue-status"><span id="results-count">Loading patch inventory…</span><span id="manifest-version" class="manifest-version">SOURCE: patches-list.json</span></div>
-          <div class="patch-grid" id="patch-grid" aria-live="polite">
-            <article class="patch-skeleton"></article><article class="patch-skeleton"></article><article class="patch-skeleton"></article>
-          </div>
-          <div class="catalogue-error" id="catalogue-error" hidden>
-            <strong>Could not load the live patch inventory.</strong>
-            <p>Refresh the page and check that the repository manifest is available. The site can load the manifest locally or from the repository.</p>
-            <a href="https://github.com/assc0d3r/GLYPHCHEMY/blob/main/patches-list.json">Open patches-list.json ↗</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-compat" id="compatibility">
-      <div class="section-shell">
-        <div class="section-heading">
-          <div><p class="eyebrow">CHECK BEFORE YOU PATCH</p><h2>Compatibility<br><span class="gradient-text">is part of the recipe.</span></h2></div>
-          <p class="section-intro">A patch only applies when its target signature is present. Morphe skips unmatched patches instead of making the entire run fail.</p>
-        </div>
-        <div class="compat-layout">
-          <div class="compat-table-wrap">
-            <table class="compat-table">
-              <thead><tr><th>Gboard build</th><th>Coverage in manifest</th><th>Notes</th></tr></thead>
-              <tbody>
-                <tr><td><code>18.6.3.1002251336-release-arm64-v8a</code><span class="version-state state-primary">PRIMARY TARGET</span></td><td><strong id="coverage-186">89 entries</strong></td><td>Main supported build. Confirm the installed APK signature/build before patching.</td></tr>
-                <tr><td><code>18.8.0.1022711984-beta-arm64-v8a</code><span class="version-state state-limited">EXPERIMENTAL</span></td><td><strong id="coverage-188">6 entries</strong></td><td>Limited signature coverage; not the full bundle.</td></tr>
-                <tr><td><code>18.5.4.993608717-release-arm64-v8a</code><span class="version-state state-limited">SELECTED PATCHES</span></td><td><strong id="coverage-185">14 entries</strong></td><td>Selected newer typing, gesture, theme and field patches, plus Rambler ports.</td></tr>
-                <tr><td><code>18.0.3.954559732-release-arm64-v8a</code><span class="version-state state-legacy">LEGACY</span></td><td><strong id="coverage-180">3 entries</strong></td><td>Original Glide Trail, Backspace Repeat Haptic Feedback and Enter Key Tasker Event.</td></tr>
-              </tbody>
-            </table>
-            <p class="compat-note">Counts are calculated from the current repository manifest, not inferred from the marketing README. Exact compatibility is build-signature dependent.</p>
-          </div>
-          <aside class="compat-aside">
-            <div class="aside-icon">⌘</div>
-            <h3>Match the exact build.</h3>
-            <p>Android app version labels can be similar while the underlying target signatures differ. Check the full build string before selecting patches.</p>
-            <a href="https://github.com/assc0d3r/GLYPHCHEMY/blob/main/README.md">Read repository notes <span>↗</span></a>
-          </aside>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-install" id="install">
-      <div class="section-shell">
-        <div class="install-card">
-          <div class="install-head"><p class="eyebrow">GET STARTED</p><h2>Start with Morphe.<br><span class="gradient-text">Make it yours.</span></h2><p>Choose the patches you want, keep the ones you don't off, and build your own Gboard setup.</p>
-            <a class="button button-primary" href="https://morphe.software/add-source?github=assc0d3r/GLYPHCHEMY">Add GLYPHCHEMY to Morphe <span aria-hidden="true">↗</span></a>
-          </div>
-          <ol class="install-steps">
-            <li><span class="step-number">01</span><div><h3>Add the source</h3><p>Open Morphe → Settings → Sources → Add Source. Use the one-tap button or the repository URL.</p><code>https://github.com/assc0d3r/GLYPHCHEMY</code></div></li>
-            <li><span class="step-number">02</span><div><h3>Choose your Gboard build</h3><p>Open the Patcher tab and select the exact Gboard build installed on your device.</p></div></li>
-            <li><span class="step-number">03</span><div><h3>Select your patches</h3><p>Review each patch's description, default state, dependencies and compatibility before enabling it.</p></div></li>
-            <li><span class="step-number">04</span><div><h3>Patch and install</h3><p>Run the patcher, install the generated APK and follow Android's signing/package requirements.</p></div></li>
-          </ol>
-        </div>
-        <div class="warning-row"><span class="warning-symbol">!</span><p><strong>Important:</strong> A patched APK is re-signed and does not carry Google's signing key. Do not assume it can update stock Gboard in place. The <code>Change package name</code> patch changes package identity and has additional setup implications—read its patch description before using it.</p></div>
-      </div>
-    </section>
-
-    <section class="section section-details" id="details">
-      <div class="section-shell detail-grid">
-        <article class="detail-card">
-          <p class="eyebrow">AUTOMATE THE ACTION KEY</p><h2>Tasker, meet Gboard.</h2>
-          <p>Enable <strong>Enter Key Tasker Event</strong> to broadcast an event when Enter or an IME action key is pressed.</p>
-          <div class="code-label">INTENT ACTION</div><code class="code-block">dev.custom.gboard.ENTER_PRESSED</code>
-          <div class="payload-list"><span><b>%package</b> Active app package</span><span><b>%action_type</b> ENTER, SEND, SEARCH, GO, DONE, NEXT</span><span><b>%key_code</b> Android keycode</span><span><b>%text_before</b> Text before cursor, up to 100 chars</span><span><b>%timestamp</b> Epoch time in milliseconds</span></div>
-        </article>
-        <article class="detail-card build-card">
-          <p class="eyebrow">FOR THE CURIOUS</p><h2>Build from source.</h2>
-          <p>Compile the patch collection and package the Morphe release bundle with the repository's build script.</p>
-          <div class="code-label">TERMINAL</div>
-          <pre><code>git clone https://github.com/assc0d3r/GLYPHCHEMY.git
-cd GLYPHCHEMY
-./build.sh</code></pre>
-          <a class="text-link" href="https://github.com/assc0d3r/GLYPHCHEMY">Explore source code <span>↗</span></a>
-        </article>
-      </div>
-    </section>
-
-    <section class="section section-safety" id="safety">
-      <div class="section-shell safety-inner">
-        <div><p class="eyebrow">A NOTE BEFORE YOU MIX</p><h2>Power deserves<br><span class="gradient-text">a little care.</span></h2></div>
-        <div class="safety-copy">
-          <p>Some patches change more than appearance. Several are disabled by default because they can alter package identity, network access, permissions, background sync or shell-level behaviour.</p>
-          <ul><li>Read every disabled-by-default patch description before enabling it.</li><li>Check dependencies and the target Gboard build in Morphe.</li><li>Download dictionaries before choosing offline-only operation.</li><li>Understand the implications of disabling Play Services or removing permissions.</li></ul>
-          <a class="text-link" href="https://github.com/assc0d3r/GLYPHCHEMY/blob/main/README.md">Review the full patch notes <span>↗</span></a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="section-shell footer-top">
-      <a class="brand footer-brand" href="#top"><span class="brand-mark">✧</span><span class="brand-name">GLYPH<span>CHEMY</span></span></a>
-      <p>Alchemy for every key.<br><span>A bespoke Morphe patch collection for Gboard.</span></p>
-      <div class="footer-links"><a href="https://github.com/assc0d3r/GLYPHCHEMY">GitHub</a><a href="https://github.com/assc0d3r/GLYPHCHEMY/releases/latest">Releases</a><a href="https://morphe.software/add-source?github=assc0d3r/GLYPHCHEMY">Morphe source</a><a href="https://github.com/assc0d3r/GLYPHCHEMY/blob/main/LICENSE">GPL-3.0</a></div>
-    </div>
-    <div class="section-shell footer-bottom"><span>GLYPHCHEMY · Built for Gboard, powered by Morphe.</span><span>Independent project. Not affiliated with Google.</span></div>
-  </footer>
-</body>
-</html>
+<a class="skip-link" href="#main">Skip to content</a><div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+<header class="site-header"><div class="nav-shell">
+  <a class="brand" href="#top"><span class="brand-mark">✧</span><span>GLYPH<span>CHEMY</span></span></a>
+  <nav id="primary-nav" aria-label="Main navigation"><a href="#studio">Studio</a><a href="#library">Patch library</a><a href="#compatibility">Compatibility</a><a href="#updates">What's new</a><a href="#install">Get started</a></nav>
+  <div class="nav-actions"><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Change appearance">◐ <span>System</span></button><a class="github-link" href="https://github.com/assc0d3r/GLYPHCHEMY" target="_blank" rel="noreferrer">GitHub ↗</a><button id="menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation"><i></i><i></i></button></div>
+</div></header>
+<main id="main">
+<section class="hero shell" id="top"><div class="hero-copy"><p class="eyebrow"><i></i> THE GBOARD PATCH COLLECTION</p><h1>Alchemy for<br><span class="gradient">every key.</span></h1><p class="lede">A more personal Gboard starts with the details. Explore the live patch inventory, inspect what each patch changes, and build a setup that fits the way you type.</p><div class="actions"><a class="button primary" href="https://morphe.software/add-source?github=assc0d3r/GLYPHCHEMY">Add source to Morphe ↗</a><a class="button secondary" href="#library">Explore the library ↓</a></div><div class="signals"><span>✧ Individually selectable</span><span>◈ Manifest-backed</span><span>⌁ GPL-3.0</span></div></div>
+  <div class="hero-art" aria-label="Stylized Gboard keyboard illustration"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="floating f-one">◈ &nbsp; Glass effects</div><div class="floating f-two">⌁ &nbsp; Gesture control</div><div class="keyboard"><div class="keyboard-top"><span>● ● ●</span><span>glyphchemy.keyboard</span><b>PREVIEW</b></div><div class="screen"><div class="screen-title">make every tap yours <span>✦</span></div><div class="suggestions"><span>the</span><b>✧ glyphchemy</b><span>keyboard</span></div><div class="keyrow"><i>Q</i><i>W</i><i>E</i><i>R</i><i>T</i><i>Y</i><i>U</i><i>I</i><i>O</i><i>P</i></div><div class="keyrow inset"><i>A</i><i>S</i><i>D</i><i>F</i><i>G</i><i>H</i><i>J</i><i>K</i><i>L</i></div><div class="keyrow"><i class="mod">⇧</i><i>Z</i><i>X</i><i>C</i><i>V</i><i>B</i><i>N</i><i>M</i><i class="mod">⌫</i></div><div class="keyrow"><i class="mod">?123</i><i class="space">GLYPHCHEMY</i><i class="mod">↵</i></div></div></div><p class="art-note">A LITTLE ALCHEMY GOES A LONG WAY</p></div>
+  <div class="stats"><article><small>PATCHES IN MANIFEST</small><strong id="stat-total">—</strong><span>Live repository inventory</span></article><article><small>ENABLED BY DEFAULT</small><strong id="stat-enabled">—</strong><span id="stat-enabled-share">Waiting for manifest</span></article><article><small>CONFIGURABLE</small><strong id="stat-options">—</strong><span>Patches with options</span></article><article><small>DEPENDENCIES</small><strong id="stat-dependencies">—</strong><span>Patches with prerequisites</span></article></div>
+  <div class="sync-line"><i id="sync-dot"></i><span id="sync-status" role="status" aria-live="polite">Connecting to the live manifest…</span><b id="manifest-version">SOURCE · patches-list.json</b></div>
+</section>
+<section class="intro shell"><div><small>01 / THE COLLECTION</small><h2>Not another all-or-nothing mod.</h2></div><p>Choose individual behaviours. Keep the features that matter, leave the rest alone, and check the exact target build before patching.</p></section>
+<section class="section shell" id="studio"><div class="section-head"><div><p class="eyebrow">THE VISUAL PLAYGROUND</p><h2>Find your<br><span class="gradient">keyboard mood.</span></h2></div><p>Change this illustrative keyboard preview. These controls affect the website mock-up only; they do not configure Gboard or apply patches to your device.</p></div>
+  <div class="studio"><div class="studio-controls"><small>LIVE STYLE PREVIEW</small><h3>Make it feel like yours.</h3><p>Explore visual directions, then use the patch library to see which real patches are present in the collection.</p><label for="skin-select">Preview atmosphere</label><select id="skin-select"><option value="aurora">Aurora glass</option><option value="obsidian">Obsidian AMOLED</option><option value="ice">Arctic glow</option><option value="ember">Ember dusk</option></select><label for="key-roundness">Key shape <output id="roundness-value">Soft</output></label><input id="key-roundness" type="range" min="5" max="22" value="14"><div class="note">ⓘ Preview only. Actual theme support depends on installed Gboard, selected patches and target build.</div><a href="#library" class="text-link">Browse theme and visual patches ↗</a></div>
+    <div class="studio-display"><div class="display-top"><span>● RENDER / KEYBOARD</span><b id="skin-name">AURORA GLASS</b></div><div class="preview-keyboard" id="preview-keyboard" data-skin="aurora" style="--key-radius:14px"><div class="preview-screen"><small>Good ideas start with</small><strong>good input<span>▍</span></strong></div><div class="preview-suggest"><span>good</span><b>ideas</b><span>great</span></div><div class="preview-row"><i>Q</i><i>W</i><i>E</i><i>R</i><i>T</i><i>Y</i><i>U</i><i>I</i><i>O</i><i>P</i></div><div class="preview-row inset"><i>A</i><i>S</i><i>D</i><i>F</i><i>G</i><i>H</i><i>J</i><i>K</i><i>L</i></div><div class="preview-row"><i class="modifier">⇧</i><i>Z</i><i>X</i><i>C</i><i>V</i><i>B</i><i>N</i><i>M</i><i class="modifier">⌫</i></div><div class="preview-row bottom"><i class="modifier">?123</i><i class="spacebar">English (US)</i><i class="modifier">↵</i></div></div><div class="display-foot"><span>ILLUSTRATIVE PREVIEW</span><span>NOT A DEVICE EMULATOR</span></div></div></div>
+</section>
+<section class="section library-section" id="library"><div class="shell"><div class="section-head"><div><p class="eyebrow">02 / LIVE PATCH EXPLORER</p><h2>Choose your<br><span class="gradient">ingredients.</span></h2></div><p>The catalogue is generated from the repository manifest—not a manually maintained list. Search, filter, inspect dependencies, options and target builds.</p></div>
+  <div class="library"><div class="toolbar"><label class="search"><span>⌕</span><input id="patch-search" type="search" placeholder="Search patches, behaviour or keywords…" autocomplete="off"><kbd>/</kbd></label><label><span class="sr-only">Category</span><select id="category-filter"><option value="all">All categories</option></select></label><label><span class="sr-only">Default state</span><select id="status-filter"><option value="all">Any default state</option><option value="enabled">Enabled by default</option><option value="disabled">Disabled by default</option></select></label><label><span class="sr-only">Sort patches</span><select id="sort-filter"><option value="name">Name A–Z</option><option value="enabled">Enabled first</option><option value="disabled">Disabled first</option><option value="options">Most options</option></select></label></div>
+  <div class="library-meta"><div><strong id="results-count">Loading patch inventory…</strong><span id="results-context">Live manifest is the source of truth.</span></div><button id="reset-filters" type="button">Reset filters ↺</button></div><div class="pills" id="category-pills" aria-label="Quick category filters"></div><div class="patch-grid" id="patch-grid" aria-live="polite" aria-busy="true"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+  <div class="catalogue-error" id="catalogue-error" hidden><strong>The live patch inventory is unavailable.</strong><p>The site keeps the last valid inventory when possible. Check your connection or open the source manifest.</p><a href="https://github.com/assc0d3r/GLYPHCHEMY/blob/main/patches-list.json">Open patches-list.json ↗</a></div></div></div></section>
+<section class="section shell" id="compatibility"><div class="section-head"><div><p class="eyebrow">03 / BUILD SIGNATURES</p><h2>Compatibility is<br><span class="gradient">part of the recipe.</span></h2></div><p>Build coverage is calculated from each patch’s <code>compatiblePackages</code> field. No historical support claims or guessed counts.</p></div><div class="compat-layout"><div class="compat-card"><div class="compat-card-head"><div><small>LIVE MANIFEST COVERAGE</small><h3>Package signatures</h3></div><b>MANIFEST-DERIVED</b></div><div id="compatibility-list"><div class="skeleton-line"></div></div><p class="compat-note">A listed signature means the manifest references that build for the patch. It is not a guarantee that every patch is bug-free. Verify the exact Gboard build in Morphe before applying.</p></div><aside class="compat-aside"><span>⌘</span><h3>Match the exact build.</h3><p>Similar version labels can point to different signatures. Select the build installed on your device, then review each patch’s own compatibility entry.</p><a href="https://github.com/assc0d3r/GLYPHCHEMY/blob/main/patches-list.json">Inspect raw compatibility data ↗</a></aside></div></section>
+<section class="section updates-section" id="updates"><div class="shell"><div class="section-head"><div><p class="eyebrow">04 / MANIFEST DIFF</p><h2>What changed<br><span class="gradient">since your last visit?</span></h2></div><p>When this browser has an earlier snapshot, the site compares it with the latest inventory to identify additions, removals and edits.</p></div><div class="updates"><div class="updates-head"><span>● BROWSER-LOCAL CHANGE TRACKER</span><b id="change-window">Awaiting manifest</b></div><div class="change-counts"><div><strong id="change-added">—</strong><span>Added</span></div><div><strong id="change-removed">—</strong><span>Removed</span></div><div><strong id="change-modified">—</strong><span>Modified</span></div></div><div class="change-list" id="change-list"><p>Connect to the manifest to compare inventories.</p></div><p class="privacy-note">History is stored only in this browser’s local storage. It is not sent to GLYPHCHEMY or GitHub. A first visit establishes a baseline and cannot reconstruct earlier changes.</p></div></div></section>
+<section class="section shell" id="install"><div class="section-head"><div><p class="eyebrow">05 / GET STARTED</p><h2>Bring the collection<br><span class="gradient">to Morphe.</span></h2></div><p>GLYPHCHEMY is a patch source. Morphe handles patch selection and application; this website is the catalogue and guide.</p></div><div class="start-layout"><div class="start-card"><small>READY WHEN YOU ARE</small><h3>Your keyboard.<br>Your decisions.</h3><p>Add the repository as a source, select your Gboard build, then choose the patches you actually want.</p><a class="button primary" href="https://morphe.software/add-source?github=assc0d3r/GLYPHCHEMY">Add GLYPHCHEMY to Morphe ↗</a><a class="repo-text" href="https://github.com/assc0d3r/GLYPHCHEMY">Or inspect the source on GitHub ↗</a></div><ol class="steps"><li><b>01</b><div><strong>Add the source</strong><p>Open the one-tap Morphe link or add the repository from Morphe’s source manager.</p><code>https://github.com/assc0d3r/GLYPHCHEMY</code></div></li><li><b>02</b><div><strong>Select the exact Gboard build</strong><p>Choose the build installed on your device. Compare its full signature with live compatibility data.</p></div></li><li><b>03</b><div><strong>Review each patch</strong><p>Check its description, default state, dependencies, options and side effects before enabling it.</p></div></li><li><b>04</b><div><strong>Patch, install and test</strong><p>Follow Morphe’s patching flow and Android’s package/signing requirements. Test the result before relying on it.</p></div></li></ol></div><div class="warning"><b>!</b><p><strong>Before applying:</strong> A patched APK is re-signed and may not update stock Gboard in place. Some patches change package identity, permissions, network behaviour or system integration. Read descriptions and understand the consequences first.</p></div></section>
+<section class="section shell faq-section"><div><p class="eyebrow">06 / QUICK ANSWERS</p><h2>Know what<br><span class="gradient">you’re changing.</span></h2></div><div class="faq"><details><summary>Does this website apply patches to my keyboard?</summary><p>No. It reads the repository manifest, displays patch information and offers a visual mock-up. Patch selection and application happen in Morphe.</p></details><details><summary>How quickly does the catalogue update?</summary><p>The site checks GitHub when opened, when you return to the tab and every three minutes while active. A valid previous inventory remains visible if the network temporarily fails.</p></details><details><summary>Why is a patch “Other / unclassified”?</summary><p>The manifest has no category field. The site classifies from patch names and descriptions; ambiguous patches remain visible in an unclassified group rather than being silently mislabelled.</p></details><details><summary>Does “enabled by default” mean it is active on my device?</summary><p>No. It is the default state recorded in the manifest. You still choose patches in Morphe and apply a patched build.</p></details><details><summary>What does compatibility mean here?</summary><p>It means the manifest lists that package/build signature for a patch. It is not a quality guarantee or a substitute for checking the exact Gboard build and testing the result.</p></details></div></section>
+</main>
+<footer><div class="footer-main shell"><a class="brand" href="#top"><span class="brand-mark">✧</span><span>GLYPH<span>CHEMY</span></span></a><p>ALCHEMY FOR EVERY KEY · MORPHE PATCH COLLECTION FOR GBOARD</p><div><a href="https://github.com/assc0d3r/GLYPHCHEMY">GitHub ↗</a><a href="https://github.com/assc0d3r/GLYPHCHEMY/blob/main/LICENSE">GPL-3.0 ↗</a><a href="#top">Back to top ↑</a></div></div><div class="footer-bottom shell"><span>© GLYPHCHEMY</span><span>Built around the live repository manifest.</span><span id="footer-manifest">MANIFEST · —</span></div></footer>
+</body></html>

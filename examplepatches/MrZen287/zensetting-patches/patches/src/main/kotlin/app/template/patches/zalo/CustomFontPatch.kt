@@ -55,8 +55,8 @@ private object ZaloFontStartupFingerprint : Fingerprint(
 
 @Suppress("unused")
 val customFontPatch = bytecodePatch(
-    name = "Custom font",
-    description = "Choose a font in Nezumi's Settings for Zalo's text, chat messages, info card, options, and contacts.",
+    name = "Đổi phông chữ",
+    description = "Dùng phông chữ tùy chọn trong Zalo.",
     default = true,
 ) {
     compatibleWith(Compatibility(

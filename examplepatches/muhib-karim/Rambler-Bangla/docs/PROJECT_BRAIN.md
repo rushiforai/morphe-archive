@@ -59,6 +59,47 @@ Release gotcha also confirmed this round: right after a release is created from 
 tag, `/releases/download/<tag>/<asset>` returns 404 for a minute or two while GitHub provisions the
 tag. Wait and retry before concluding an asset is broken.
 
+### Status: v32.6.2 released (patch suite)
+
+Published [v32.6.2](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.2) with
+`patches-32.6.2.mpp` (8,218,204 B, sha256 `c5c12e6c…`) and `SHA256SUMS.txt`. 60/60 patches,
+merged via #53 (`e0ac44e`).
+
+**Root cause of the missing waveform on Android 10-12**, verified directly on the reporter's
+Galaxy S10+ (SM-G975F, Android 12) over wireless ADB: the patch *was* installed and bound to the
+right classes (`fkl` drawable, `fkm` AGSL shader — both confirmed present in the installed APK), but
+Gboard's `AbstractRamblerUiController` gates every light-bar call on
+`Build.VERSION.SDK_INT >= 33`, because its bar is an AGSL `RuntimeShader`. Below Android 13 Gboard
+never creates the bar, so `maybeDraw` never ran. This affects every device on Android 10-12, not one
+model. Earlier v32.6.1 opacity work was a real bug but not this one.
+
+Fix: `RamblerLegacyWaveformRuntime` + `RamblerLegacyWaveformDrawable` hook the controller's
+speech-level (`p(I)V`), session-start (`m()V`), processing (`e()V`, identified by `in_noiseRatio`),
+done (`b()V`) and close (`i(Z)V`) and host the Hex bar on the controller's View field (`e`). All
+three concrete controllers (`flv`, `flw`, `flz`) call `super` for those, so hooking the abstract base
+covers them. Every entry point returns immediately on API 33+, leaving stock behaviour untouched.
+Resolution fails closed; injection uses `/range` invokes so it is register-count agnostic.
+Regression tests: `RamblerLegacyWaveformRuntimeTest` (6 cases).
+
+**Outstanding:** the signed APK. Morphe needs the stock `gboard-18.5.4.apks` as input; it is not
+stored locally (it only ever lived on a Colab VM that was recycled), the S10+ is currently off the
+network, and APKPure/APKMirror/divxland all refuse scripted downloads (403 / expired tokens).
+To produce the APK, either re-enable wireless debugging on the S10+ (stock Gboard
+`com.google.android.inputmethod.latin` is installed there, since the patched build is a separate
+package) and pull its splits, or upload the `.apks` again.
+
+### Status: v32.6.6 released (patch suite + signed APK)
+
+[v32.6.6](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.6): `patches-32.6.6.mpp`
+(sha256 `4b753ca1…`) and signed `RamblerBangla-v32.6.6-gboard-18.5.4-arm64-v8a.apk`
+(sha256 `112f9336…`), merged via #57 (`da1897a`). Updater verified: SUMS resolves the APK digest,
+URL 200.
+
+**Settled by reading the real APK:** Gboard's rendered candidate list is unreachable —
+`AbstractRamblerUiController` plus `psy`/`fkl`/`fkw`/`qcl`/`pbw`/`oxg` expose no `List` field. So
+in-place re-casing can never work, and v32.6.5 always collapsed to one appended word. The strip now
+offers all three casings of the touched word at once (`hello · Hello · HELLO`), active step first.
+
 ### Next step
 v33.0.0 Offline Voice: sherpa-onnx + Silero VAD embedded in the APK (0 MB models bundled),
 on-demand downloads for NVIDIA Parakeet TDT 0.6B v3 (English/European) and AI4Bharat
@@ -149,3 +190,35 @@ IndicConformer (Bengali), plus a distinct third mic icon on the toolbar for offl
   "no external fade" instead of a permanently invisible session. Root cause of the S10+ report
   where the light bar was completely blank in both light and dark mode. Regression test:
   `zeroExternalAlphaNeverSuppressesGboardsOwnBar`.
+- 2026-11-29 v32.6.2: S10+ (Android 12) had no waveform because Gboard gates its RuntimeShader
+  light bar on API 33. Added an API < 33 host (`RamblerLegacyWaveformRuntime`/`Drawable`) driven
+  from the controller lifecycle; fail-closed resolution; idle self-stop after 30 s.
+- 2026-11-30 v32.6.2: Android 10-12 had no waveform because Gboard gates its RuntimeShader light
+  bar on API 33. Added an API<33 host driven from the controller lifecycle; 6 regression tests;
+  .mpp released. Signed APK still blocked on the stock Gboard 18.5.4 input.
+- 2026-11-30 v32.6.3: SwiftKey Shift casing never reached the suggestion strip because
+  `RamblerAtMentionStripRuntime.isStripFeatureActive` only allowed @-mentions/shortcuts (both
+  default off). Shift casing now activates the strip, and every tap advances lower→Title→UPPER
+  instead of requiring a sub-300 ms second tap.
+- 2026-11-30 v32.6.3: SwiftKey Shift casing was gated behind @-mentions/shortcuts (default off);
+  now activates the strip itself, and every tap cycles lower→Title→UPPER.
+- 2026-11-30 v32.6.3 APK: signed APK published alongside the .mpp via private-test-build;
+  in-app updater resolves the digest. Stock input came from APKPure (verified Google-signed).
+- 2026-11-30 v32.6.4: "Gboard Default" was blank on Android 10-12 because stock Gboard has no
+  light bar below API 33. Added `GboardDefaultBarRenderer` used only on the legacy path;
+  API 33+ untouched. Also recorded: the AI writing tool being greyed out in airplane mode is
+  Google's cloud feature, not a patch behaviour.
+- 2026-11-30 v32.6.4: stock-style bar for Gboard Default on API<33; Shift casing refreshes every
+  step. Signed APK published and updater verified.
+- 2026-11-30 v32.6.5: whole-strip recasing (`RamblerSwiftKeyStripRecase`, reflective candidate-list
+  discovery, fail-closed) + new `stock_gradient` listening style using Gboard's own GLIF stops.
+  Verified by reading Pixelboard/GboardWu/nl-morphe/abotmaker repos: NO extra listening animations
+  exist anywhere; only 3 styles ever existed, plus these stock looks.
+- 2026-11-30 v32.6.5: whole-strip recasing + GLIF gradient listening style; .mpp and signed APK
+  published, updater verified.
+- 2026-11-30 v32.6.6: proved from the APK that Gboard's rendered candidate list is unreachable
+  (no List field on AbstractRamblerUiController or any helper it holds: psy/fkl/fkw/qcl/pbw/oxg),
+  so in-place re-casing can never work. The strip now offers all three casings of the touched word
+  at once instead of one cycling entry.
+- 2026-11-30 v32.6.6: strip offers every casing at once; candidate-list reachability disproved
+  statically; .mpp + signed APK published and updater verified.

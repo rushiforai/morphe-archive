@@ -39,6 +39,7 @@ import java.util.zip.GZIPOutputStream;
 
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.AppInfo;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.Gzip;
+import app.hoitruyenchu.extension.itruyenchu.patches.shared.HtcPatches;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.HtcSettings;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.JsBridge;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.JsScripts;
@@ -255,6 +256,31 @@ public final class ChapterTitlesPatch {
     /** The app's title of a chapter only repeats its number ("Chương 12"), or is missing. */
     private static boolean isGeneric(Object title) {
         return !(title instanceof String) || GENERIC_TITLE.matcher((String) title).matches();
+    }
+
+    /**
+     * Chapter title for a reading history entry filled by the sync (AutoSyncPatch): listTitle (from the
+     * chapter list) unless it only repeats the chapter number, then the real title, cached or (when
+     * download is true and allowed) downloaded, like the reader shows it.
+     */
+    public static String historyTitle(String slug, String key, String listTitle, boolean download) {
+        try {
+            if (!isGeneric(listTitle) || !HtcPatches.chapterTitles() || !enabled()
+                    || !CHAPTER_KEY.matcher(key).matches()) return listTitle;
+            Book book = book(slug);
+            synchronized (book) {
+                String known = book.titles.get(key);
+                if (known != null) return known;
+                Long checked = book.untitled.get(key);
+                if (checked != null && System.currentTimeMillis() - checked < NO_TITLE_RETRY_MS) return listTitle;
+            }
+            if (!download || !networkAllowed()) return listTitle;
+            String title = downloadTitle(slug, key);
+            book.result(key, title, false);
+            return title != null ? title : listTitle;
+        } catch (Throwable t) {
+            return listTitle;
+        }
     }
 
     // ---------------------------------------------------------------------------------------------

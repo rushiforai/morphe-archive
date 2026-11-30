@@ -7,6 +7,7 @@ import patches.universal.telemetry.blockSdkMethods
 @Suppress("unused")
 val blockUnityOmidMeasurementPatch = bytecodePatch(
     name = "Block Unity OMID Measurement",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Unity")

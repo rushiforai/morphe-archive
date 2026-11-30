@@ -10,7 +10,7 @@ Source: [`patches/src/main/kotlin/dev/hyzor/patches/sparkle/`](../../patches/src
 
 ## How the app decides you have Plus
 
-The licence lives in `se.hedekonsult.utils.LibUtils`, a thin wrapper around the native library
+The license lives in `se.hedekonsult.utils.LibUtils`, a thin wrapper around the native library
 `liblibutilsJNI.so` (shipped for all four ABIs). The model is a bitmask:
 
 ```text
@@ -152,7 +152,7 @@ source, no Play Store and no purchases; the physical-device pass is still pendin
   greyed out as *"Add XMLTV epg (Purchase Sparkle TV Plus)"*.
 - **Timeshift works** during playback (pause/seek into the buffer). This is worth calling out:
   timeshift has been reported broken in other patched Sparkle builds. This port only satisfies
-  the licence decision (`kh.x.e`, the `0xFF` mask and `LibUtils.u()` returning its `0x8` flag);
+  the license decision (`kh.x.e`, the `0xFF` mask and `LibUtils.u()` returning its `0x8` flag);
   it never touches the timeshift session/buffer classes (`th.*`), so that path stays stock.
 - `logcat` shows no `FATAL`/`AndroidRuntime` errors and no timeshift failures during the above.
 - **Movies and Series open and render** on the 4K (3840 x 2160, 640 dpi) emulator. Before the

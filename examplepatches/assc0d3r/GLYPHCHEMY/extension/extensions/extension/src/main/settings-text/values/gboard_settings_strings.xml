@@ -454,6 +454,13 @@
     <string name="gboard_patches_long_press_quick_actions_title">Long-Press Editing Shortcuts</string>
     <string name="gboard_patches_long_press_quick_actions_summary">Long-press designated letter keys to show Select all, Undo, Copy, Cut, Paste, and Redo actions.</string>
     <string name="gboard_patches_long_press_quick_actions_error_title">Long-Press Editing Shortcuts unavailable</string>
+    <string name="gboard_patches_toolbar_round_chips_title">Toolbar Round Chips</string>
+    <string name="gboard_patches_toolbar_round_chips_summary">Adaptive circular backgrounds behind the top toolbar icons, with an optional fixed chip behind the menu grid button.</string>
+    <string name="gboard_patches_toolbar_round_chips_section">Appearance</string>
+    <string name="gboard_patches_toolbar_round_chips_enabled_title">Round toolbar icons</string>
+    <string name="gboard_patches_toolbar_round_chips_enabled_summary">Draw a circular chip behind each access-point icon in the top toolbar. Applies on the next keyboard open.</string>
+    <string name="gboard_patches_toolbar_round_chips_menu_grid_title">Round menu button</string>
+    <string name="gboard_patches_toolbar_round_chips_menu_grid_summary">Keep a circular chip behind the menu grid button even while it is not highlighted.</string>
     <string name="gboard_patches_long_press_quick_actions_error_summary">The Long-Press Editing Shortcuts settings screen failed to load. Reopen Gboard settings and try again.</string>
     <string name="gboard_patches_long_press_quick_actions_enabled_title">Enable Long-Press Editing Shortcuts</string>
     <string name="gboard_patches_long_press_quick_actions_enabled_summary">Reopen the keyboard or switch layouts to fully apply changes.</string>

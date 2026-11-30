@@ -42,9 +42,8 @@ private fun locateAgeResult(method: MutableMethod): Pair<Int, Int> {
 
 @Suppress("unused")
 val removeZaloMediaBackupAgeLimitPatch = bytecodePatch(
-    name = "Remove media backup age limit",
-    description = "Includes media of any age in Drive backup and restore. " +
-        "Drive retention and excluded media still apply.",
+    name = "Bỏ giới hạn tuổi media khi sao lưu",
+    description = "Bỏ giới hạn theo thời gian của tệp media khi sao lưu.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ZALO)

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-28.
  * Written by lavinhoque33, 2026-11-20.
  */
 package app.morphe.extension.shared.downloads;
@@ -28,6 +29,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.shared.ui.AlertDialogButtons;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
@@ -81,7 +83,7 @@ public final class PortableExportDialog extends DialogFragment {
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, -2);
         barParams.topMargin = Utils.dipToPixels(10);
         content.addView(progressBar, barParams);
-        return new AlertDialog.Builder(activity)
+        return new AlertDialogButtons.Builder(activity)
                 .setTitle(str(request != null && request.playlist() ? "rvx_export_playlist" : "rvx_export_file"))
                 .setView(content)
                 .setPositiveButton(str("rvx_export_choose_folder"), null)

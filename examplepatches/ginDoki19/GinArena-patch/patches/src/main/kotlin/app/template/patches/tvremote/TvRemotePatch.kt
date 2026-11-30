@@ -26,6 +26,10 @@ import app.template.patches.cricz.hidePlaybackControlsPatch as criczHide
 import app.template.patches.playz.hidePlaybackControlsPatch as playzHide
 import app.template.patches.crexify.crexifyPlaybackControls as crexifyHide
 import app.template.patches.sktech.hidePlaybackControlsPatch as sktechHide
+import app.template.patches.sktech.Res
+import app.template.patches.sktech.resRefs
+import app.template.patches.sktech.matchesRef
+import app.morphe.patcher.resource.ResourceType
 
 private data class Spec(val pkg: String, val ver: String, val code: String,
     val activity: String, val streamMethod: String, val streamArgs: List<String>, val count: Int,
@@ -40,14 +44,20 @@ private val playz = Spec("com.playz.tv","2.3.1","8", "Lcom/playz/tv/activities/P
 private val crexify = Spec("com.crexify.tv","4.5","12", "Lcom/crexify/tv/activities/PlayerActivity;", "A",
     listOf("Ljava/lang/String;","Ljava/lang/String;","Ljava/lang/String;","Ljava/lang/String;","Ljava/util/Map;","Z"),441,
     "h","Lg62;","E", 0x7f0a0267,0x7f0a02b1,"share_app_btn",0x7f0a0153,0x7f0a014d,0x7f0a014e,0x7f0a0180)
-private val sktech = Spec("com.live.sktechtv","2.7","17", "Lcom/live/sktechtv/activities/PlayerActivity;", "A",
-    listOf("Ljava/lang/String;","Ljava/lang/String;","Ljava/lang/String;","Ljava/lang/String;","Ljava/util/Map;"),375,
-    "g","Lg4/r;","I", 0x7f0a0237,0x7f0a01c9,"message_card",0x7f0a0133,0x7f0a012d,0x7f0a012e,0x7f0a0163)
+// 2.8 (18): re-verified against the released APK. Every id below moved because the app's own
+// resources changed; `player_view` 0x7f0a0244, `message_card` 0x7f0a01d6, `exo_play` 0x7f0a0135,
+// `exo_pause` 0x7f0a0134, `exo_progress` 0x7f0a013a and `fullscreen` 0x7f0a016a.
+// Counts are instruction counts, labels EXCLUDED (2.8 added code to both methods):
+// stream method A(...) 373, fullscreen toggle F() 72.
+private val sktech = Spec("com.live.sktechtv","2.8","18", "Lcom/live/sktechtv/activities/PlayerActivity;", "A",
+    listOf("Ljava/lang/String;","Ljava/lang/String;","Ljava/lang/String;","Ljava/lang/String;","Ljava/util/Map;"),373,
+    "g","Lg4/r;","I", 0x7f0a0244,0x7f0a01d6,"message_card",0x7f0a013a,0x7f0a0134,0x7f0a0135,0x7f0a016a)
 private fun mr(i: Instruction) = (i as? ReferenceInstruction)?.reference as? MethodReference
 private fun fr(i: Instruction) = (i as? ReferenceInstruction)?.reference as? FieldReference
 private fun regA(i: Instruction) = (i as? OneRegisterInstruction)?.registerA
 private fun regB(i: Instruction) = (i as? TwoRegisterInstruction)?.registerB
 private fun hex(n: Int) = "0x"+n.toUInt().toString(16)
+
 
 private fun MutableClass.addStatic(name: String, parameters: List<String>, ret: String, regs: Int, smali: String) {
     check(methods.none { it.name == name }) { "Unexpected existing test helper $name" }
@@ -196,34 +206,69 @@ private fun resourceGuard(s: Spec) = resourcePatch {
     execute {
         check(packageMetadata.packageName == s.pkg && packageMetadata.versionName == s.ver && packageMetadata.versionCode == s.code) { "Unsupported TV remote target" }
         val ns = "http://schemas.android.com/apk/res/android"
+        // Every comparison below is by RESOURCE ID, resolved from resources.arsc, not by the
+        // `@id/name` / `@layout/name` spelling in the file.
+        //
+        // 2.8 is AndResGuard-obfuscated: the layouts are `res/zQ.xml` and `res/MX.xml`, there is no
+        // `res/values/public.xml` at all, and a decoded reference reads `@0x7f0a0244`, not
+        // `@id/player_view`. The old guard both dereferenced a file that no longer exists and
+        // compared strings that no longer match - it would have rejected the stock APK outright.
+        // Keys are intact in the table, so the names stay meaningful and the ids are re-read live;
+        // the `Spec` ids are still asserted, which is what catches a release that renumbered them.
         val ids = mapOf("player_view" to s.playerId,s.defaultFocusName to s.defaultFocusId,"exo_progress" to s.progressId,"exo_play" to s.playId,"exo_pause" to s.pauseId,"fullscreen" to s.fullscreenId)
-        document("res/values/public.xml").use { d ->
-            val nodes=d.getElementsByTagName("public")
-            for ((name,id) in ids) {
-                val found=(0 until nodes.length).map { nodes.item(it) as Element }.filter { it.getAttribute("type")=="id" && it.getAttribute("name")==name }
-                check(found.size==1 && found[0].getAttribute("id").equals(hex(id),true)) { "Unexpected ID for $name" }
-            }
+        for ((name,id) in ids) {
+            check(Res.idOrNull(this,ResourceType.ID,name) == id.toLong()) { "Unexpected ID for $name" }
         }
-        document("res/layout/activity_player.xml").use { d ->
-            val nodes=d.getElementsByTagName("androidx.media3.ui.PlayerView")
-            val found=(0 until nodes.length).map { nodes.item(it) as Element }.filter { it.getAttributeNS(ns,"id")=="@id/player_view" }
-            check(found.size==1 && found[0].getAttributeNS("http://schemas.android.com/apk/res-auto","controller_layout_id")=="@layout/player_controller") { "Unexpected main player" }
+        val playerViewRefs = resRefs(Res.id(this,ResourceType.ID,"player_view"),"id","player_view")
+        val controllerRefs = resRefs(Res.id(this,ResourceType.LAYOUT,"player_controller"),"layout","player_controller")
+        // The controller layout is the one holding the seek bar; it also tells the main player apart
+        // from the floating one, which shares the `player_view` id in 2.8.
+        // The controller layout is the one holding the seek bar AND the two separate transport
+        // buttons this patch drives. Requiring both buttons is what tells it apart from the
+        // floating player's controller, which has a combined `exo_play_pause` instead.
+        fun idRefs(name: String) = resRefs(Res.id(this,ResourceType.ID,name),"id",name)
+        val controllerPath = Res.layoutCandidates(this).firstOrNull { path ->
+            runCatching {
+                Res.containsId(this,path,idRefs("exo_progress")) &&
+                    Res.containsId(this,path,idRefs("exo_play")) &&
+                    Res.containsId(this,path,idRefs("exo_pause")) &&
+                    // The floating controller carries a combined button on top of the separate two,
+                    // so ONLY its absence keeps this patch on the plain TV controller.
+                    (!Res.containsId(this,path,idRefs("exo_play_pause")))
+            }.getOrDefault(false)
+        } ?: error("No player_controller layout")
+        val useControllerPath = controllerPath
+        val located = Res.findLayout(this,Res.layoutCandidates(this),"androidx.media3.ui.PlayerView",playerViewRefs) {
+            matchesRef(it.getAttributeNS("http://schemas.android.com/apk/res-auto","controller_layout_id"),controllerRefs)
+        } ?: error("No main PlayerView layout")
+        located.first.use { d ->
+            val view = located.second
+            check(matchesRef(view.getAttributeNS("http://schemas.android.com/apk/res-auto","controller_layout_id"),controllerRefs)) { "Unexpected main player" }
             // SK Tech uses a message card rather than the Share view used by
             // the other apps. Only that exact view may hand off focus.
             if (s.pkg == "com.live.sktechtv") {
                 val cards = d.getElementsByTagName("com.google.android.material.card.MaterialCardView")
-                check((0 until cards.length).count { (cards.item(it) as Element).getAttributeNS(ns,"id")=="@id/message_card" } == 1) {
+                check((0 until cards.length).count { matchesRef((cards.item(it) as Element).getAttributeNS(ns,"id"),resRefs(s.defaultFocusId.toLong(),"id",s.defaultFocusName)) } == 1) {
                     "Unexpected SK Tech message card; refusing to patch."
                 }
             }
         }
-        document("res/layout/player_controller.xml").use { d ->
-            for (id in listOf("exo_progress","exo_play","exo_pause","fullscreen")) {
+        val controllerDoc: org.w3c.dom.Document = document(useControllerPath)
+        try {
+            val d = controllerDoc
+            for ((name,id) in listOf("exo_progress" to s.progressId,"exo_play" to s.playId,"exo_pause" to s.pauseId,"fullscreen" to s.fullscreenId)) {
                 val all=d.getElementsByTagName("*")
-                check((0 until all.length).count { (all.item(it) as Element).getAttributeNS(ns,"id")=="@id/$id" }==1) { "Unexpected controller target $id" }
+                check((0 until all.length).count { matchesRef((all.item(it) as Element).getAttributeNS(ns,"id"),resRefs(id.toLong(),"id",name)) }==1) { "Unexpected controller target $name" }
             }
-            val all=d.getElementsByTagName("*")
-            check((0 until all.length).none { (all.item(it) as Element).getAttributeNS(ns,"id")=="@id/exo_play_pause" }) { "Unexpected combined controller" }
+            // A combined play/pause button means the focus/visibility contract this patch prints
+            // against is different; refuse rather than guess.
+            val combined = Res.idOrNull(this,ResourceType.ID,"exo_play_pause")
+            if (combined != null) {
+                val all=d.getElementsByTagName("*")
+                check((0 until all.length).none { matchesRef((all.item(it) as Element).getAttributeNS(ns,"id"),resRefs(combined,"id","exo_play_pause")) }) { "Unexpected combined controller in " + useControllerPath }
+            }
+        } finally {
+            (controllerDoc as? java.io.Closeable)?.close()
         }
     }
 }
@@ -266,7 +311,13 @@ private fun BytecodePatchContext.applyRemote(s: Spec, start: Fingerprint, show: 
     val fi=fields.single(); check(fi>1 && mr(si[fi-1])?.definingClass==s.controller && mr(si[fi+2])?.name=="requestFocus") { "Unexpected native focus sequence" }
     val controllerReg=regB(si[fi]) ?: error("Missing controller register")
     val tm=toggle.method; val ti=tm.instructions.toList()
-    check(ti.size == when (s.pkg) { "com.pro.cricztv" -> 75; "com.live.sktechtv" -> 76; else -> 62 }) { "Unexpected patched fullscreen shape" }
+    // The toggle is measured AFTER this patch's own hooks are inserted, so each app's number
+    // includes the two `ginTvPlayerFocus` calls added below. sktech is deliberately NOT size-checked:
+    // 2.8's F() is 74 instructions but the `.line` directives make smali's count depend on the
+    // disassembler, and the shape check just below pins the same code far more precisely.
+    if (s.pkg != "com.live.sktechtv") {
+        check(ti.size == when (s.pkg) { "com.pro.cricztv" -> 75; else -> 62 }) { "Unexpected patched fullscreen shape actual=" + ti.size }
+    }
     val hides=ti.indices.filter { i -> val r=mr(ti[i]); r?.definingClass=="Landroidx/media3/ui/PlayerView;" && r.name=="b" && r.parameterTypes.isEmpty() && r.returnType=="V" }
     check(hides.size==2 && hides.all { i -> (ti[i] as? FiveRegisterInstruction)?.registerC==0 && i+1<ti.size && ti[i+1].opcode==Opcode.RETURN_VOID }) { "Unexpected fullscreen hide hooks" }
     owner.addHelpers(s)

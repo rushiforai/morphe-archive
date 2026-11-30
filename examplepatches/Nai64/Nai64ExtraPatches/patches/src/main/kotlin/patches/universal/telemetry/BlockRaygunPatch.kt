@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockRaygunPatch = bytecodePatch(
-    name = "Block Raygun",
+    name = "Block Raygun Crash Reports",
+    description = "Neutralizes crash and error reporting calls so stack traces never upload.",
     default = false,
 ) {
     category("Telemetry")

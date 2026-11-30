@@ -54,18 +54,22 @@ public final class RecordingRetention {
             java.util.ArrayList<Uri> expired = new java.util.ArrayList<>();
             try (Cursor cursor = activity.getContentResolver().query(AUDIO,
                     new String[] {"_id", "_display_name"}, FILTER, args, null)) {
-                if (cursor == null) return;
-                while (cursor.moveToNext()) {
+                while (cursor != null && cursor.moveToNext()) {
                     String name = cursor.getString(1);
                     if (name != null && name.matches("ZC-[0-9a-f-]{36}-.+\\.(m4a|wav)")) {
                         expired.add(ContentUris.withAppendedId(AUDIO, cursor.getLong(0)));
                     }
                 }
-            } catch (RuntimeException unavailable) { return; }
+            } catch (RuntimeException unavailable) { /* Private recordings are still available. */ }
+            java.io.File[] privateExpired = RecordingSaver.privateDirectory(activity).listFiles(
+                file -> (file.getName().endsWith(".m4a") || file.getName().endsWith(".wav"))
+                    && file.lastModified() > 0 && file.lastModified() <= now - days * DAY);
+            int privateCount = privateExpired == null ? 0 : privateExpired.length;
             prefs.edit().putLong(LAST_RUN, now).apply();
-            if (expired.isEmpty()) return;
+            if (expired.isEmpty() && privateCount == 0) return;
             Runnable cleanup = () -> {
                 if (prefs.getInt(DAYS, 60) != days) return;
+                if (privateExpired != null) for (java.io.File file : privateExpired) file.delete();
                 for (Uri uri : expired) {
                     try { activity.getContentResolver().delete(uri, FILTER, args); }
                     catch (RuntimeException unavailable) { /* Retry at the next daily check. */ }
@@ -75,7 +79,7 @@ public final class RecordingRetention {
             else activity.runOnUiThread(() -> {
                 if (activity.isFinishing() || activity.isDestroyed() || prefs.getInt(DAYS, 60) != days) return;
                 new AlertDialog.Builder(activity).setTitle("Tự xóa bản ghi")
-                    .setMessage("Có " + expired.size() + " bản ghi quá " + days + " ngày. Bật tự xóa và dọn các bản này?")
+                    .setMessage("Có " + (expired.size() + privateCount) + " bản ghi quá " + days + " ngày. Bật tự xóa và dọn các bản này?")
                     .setNegativeButton("Để sau", null)
                     .setPositiveButton("Bật và xóa", (dialog, button) -> {
                         if (prefs.getInt(DAYS, 60) != days) return;

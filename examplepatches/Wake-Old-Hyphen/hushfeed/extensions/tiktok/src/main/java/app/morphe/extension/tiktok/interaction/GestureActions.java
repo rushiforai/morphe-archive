@@ -189,21 +189,58 @@ public final class GestureActions {
      * Runs a double tap's choice. Seek back / forward is the double tap's own: it places the tap
      * in a third of the window the way Seek from the edges places a long press, and moves the
      * video on screen back on the left and forward on the right. A tap in the middle, one with
-     * no event or window to place it against, or any tap on a photo post goes on to TikTok's like.
+     * no event or window to place it against, any tap on a photo post, and one on a post with
+     * nothing playing to move go on to TikTok's like.
      */
     private static boolean runDoubleTap(String action, MotionEvent event) {
         if (!SEEK.equals(action)) return runAction(action);
         long delta = doubleTapSeekDelta(event);
         if (delta == 0) return false;
         Object aweme = onScreenAweme();
+        Object playing = CurrentVideoAuthor.getAweme();
         // A photo post has no timeline to move, so a side tap likes it as the middle does. Its
-        // sound's player ticks under the post's own id, so the seek was taken on the sound:
-        // nothing on screen moved, no toast came, and the like was lost.
-        if (StoryControls.isPhoto(aweme)) return false;
-        // Named, as the edge seek names it, so a post that never reported progress isn't moved.
+        // sound's player ticks under the post's own id, so a seek would be taken on the sound:
+        // nothing on screen moves and the like is lost. Either post counts, the one on screen
+        // and the one the player named, since a slideshow may only have reached one of them.
+        String photo = isPhotoPost(aweme) ? "on screen" : isPhotoPost(playing) ? "playing" : null;
+        long length = videoLengthMs(aweme);
         String videoId = Reflect.string(aweme, "getAid", "aid");
-        if (!FeedSeek.seekBy(videoId, delta)) Utils.showToastShort(L10n.t("Nothing is playing to seek"));
-        return true;
+        // Named, as the edge seek names it, so a post that never reported progress isn't moved.
+        // Nothing to move leaves the tap to TikTok rather than swallowing the like.
+        boolean seek = photo == null && length != 0 && FeedSeek.seekBy(videoId, delta);
+        String chosen = seek ? "seek " + delta + " ms"
+                : photo != null ? "like, the " + photo + " post is a photo post"
+                : length == 0 ? "like, the post on screen has no video length"
+                : "like, nothing is playing it";
+        String playingId = Reflect.string(playing, "getAid", "aid");
+        Logger.printDebug(() -> "Seek double tap: " + chosen + " (on screen " + videoId
+                + " photo=" + isPhotoPost(aweme) + ", playing " + playingId
+                + " photo=" + isPhotoPost(playing) + ", video length " + length + " ms)");
+        return seek;
+    }
+
+    /**
+     * Whether a post is a photo post, the three ways TikTok carries one: a story's or an older
+     * post's pictures, a feed slideshow's photo mode pictures, or a text post's slides. A feed
+     * slideshow (aweme type 150) fills only the photo mode one, so asking for pictures alone,
+     * as a story's seek bar does, took it for a video (#555).
+     */
+    static boolean isPhotoPost(Object aweme) {
+        if (aweme == null) return false;
+        if (StoryControls.isPhoto(aweme)) return true;
+        return Reflect.property(aweme, "getPhotoModeImageInfo", "photoModeImageInfo") != null
+                || Reflect.property(aweme, "getPhotoModeTextInfo", "photoModeTextInfo") != null;
+    }
+
+    /**
+     * The length the post's own video says it has, in milliseconds: 0 when it says it has none,
+     * as a photo post's does, and -1 when there's no post or video to ask.
+     */
+    static long videoLengthMs(Object aweme) {
+        Object video = aweme == null ? null : Reflect.property(aweme, "getVideo", "video");
+        Object length = video == null ? null : Reflect.property(video, "getDuration", "duration");
+        if (!(length instanceof Number)) return -1;
+        return Math.max(0, ((Number) length).longValue());
     }
 
     /** How far a Seek back / forward double tap at this event moves the video, in milliseconds. */
@@ -1082,7 +1119,7 @@ public final class GestureActions {
     /**
      * How far a horizontal movement goes toward the profile page: to the left in a left-to-right
      * layout, to the right in a right-to-left one, where TikTok's pager runs the other way. Decided
-     * the way TikTok decides it (X.05jG.LIZJ): the layout direction of the configuration.
+     * the way TikTok decides it (X.05ji.LIZJ): the layout direction of the configuration.
      */
     static float towardProfile(Object pager, float dx) {
         boolean rtl = pager instanceof View
@@ -1143,9 +1180,9 @@ public final class GestureActions {
     static final String FAVORITE_SERVICE = "com.ss.android.ugc.aweme.favorites.service.IFavoriteService";
     static final String ACCOUNT_SERVICE = "com.ss.android.ugc.aweme.IAccountUserService";
     /** The view TikTok's own long press on Favorites places its popup beside (i_0 on 47.9.3). */
-    static final String[] FAVORITE_POPUP_ANCHOR_IDS = {"48.0.2:id2"};
+    static final String[] FAVORITE_POPUP_ANCHOR_IDS = {"48.0.4:id2"};
     /** The Favorites button itself, for a cell where that view isn't laid out. */
-    static final String[] FAVORITE_BUTTON_IDS = {"48.0.2:ie6"};
+    static final String[] FAVORITE_BUTTON_IDS = {"48.0.4:ie6"};
     static final ResourceIdCache ANCHOR_IDS = new ResourceIdCache();
     /** What TikTok's feed calls itself when it opens the popup with no cell to ask. */
     static final String FEED_ENTER_FROM = "homepage_hot";

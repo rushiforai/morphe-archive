@@ -137,7 +137,7 @@ private fun sharedChecks(): List<WalkCheck> = listOf(
     inboundCopies, tempFolderChecks, configHolders, playoutSwitches, playoutWriters, recordHandovers, recentMediaDetectors,
     attributionUploads, instantCaptures, pinLimitLoaders, sharedFlagReaders, aiMentionShapes, imagineYourselfReaders, headerRenders, logBars,
     ringMountClasses, roundingPrinterClasses, legacyRoundings, tileShapeFlags, messageDebugStrings,
-    profileMenuBuilders, profileCallRows, recoveryCodeRows, noteLimitMethods, contactMenuRows, contactDeleteCallbacks,
+    profileMenuBuilders, profileCallRows, recoveryCodeRows, noteLimitMethods, contactMenuRows, contactDeleteCallbacks, unsendFailures, unsendChecks,
     searchResultSources, searchSectionTypes, aiChatLaunchers,
     storyTrayBuilders,
     messageSoundPickers,
@@ -302,6 +302,9 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(AUTO_REPLY).addAll(findMessageLogHook(classes))
     found.getValue(UNSENT_RECALL).addAll(findUnsentRecall(classes))
     found.getValue(UNSENT_CLEAR).addAll(findUnsentClear(classes))
+    found.getValue(MESSAGE_LOG_MEDIA).addAll(findMessageLogMedia(classes))
+    found.getValue(MESSAGE_LOG_LOOKUP).addAll(findMessageLogLookup(classes))
+    found.getValue(MESSAGE_LOG_PREFETCH).addAll(findMessageLogPrefetch(classes))
     found.getValue(QUIET_LOG_CHECK).addAll(findQuietLogCheck(classes))
     found.getValue(QUIET_LOG_DROP).addAll(findQuietLogDrop(classes))
     found.getValue(CHAT_CHANNEL_KEEP).addAll(findChatChannelKeep(classes))
@@ -312,8 +315,10 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(CALL_BUTTON_BUILT).addAll(callButtonBuilders)
     found.getValue(HIDE_CALL_LISTS).addAll(findCallButtonLists(classes, callButtonBuilders))
     autoReplyPictureRecipe = resolveAutoReplyPictureRecipe(classes)
+    scheduledSendRecipe = resolveScheduledSendRecipe(classes)
     messageLogContract = resolveMessageLogContract(classes)
     quietChatContract = resolveQuietChatContract(classes, messageLogContract)
+    found.getValue(UNSEND_MORE).addAll(findUnsendMore(classes, messageLogContract))
     readReceiptThreadFields = resolveReadReceiptThreadFields(classes)
     val (markReadBar, markReadClick) = findMarkReadButton(classes)
     found.getValue(MARK_READ_BAR).addAll(markReadBar)
@@ -338,6 +343,12 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(MARK_READ_LOCALLY).addAll(findMarkReadLocally(classes))
     found.getValue(UNREAD_BADGE).addAll(findUnreadBadge(classes))
     found.getValue(CONFIRM_STRANGERS).addAll(findConfirmStrangers(classes))
+    found.getValue(HIDE_CALL_GAMES).addAll(findCallGames(classes))
+    found.getValue(BUBBLE_KEYBOARD).addAll(findBubbleKeyboard(classes))
+    val (selectState, selectBar, selectClick) = findSelectAllChats(classes)
+    found.getValue(SELECT_ALL_STATE).addAll(selectState)
+    found.getValue(SELECT_ALL_BAR).addAll(selectBar)
+    found.getValue(SELECT_ALL_CLICK).addAll(selectClick)
     return found
 }
 

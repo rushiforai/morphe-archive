@@ -13,6 +13,19 @@ public final class Attachment {
     public String A0C;
     public String A0J;
     public String A0L;
+    /** The type Messenger reads to tell a picture from anything else, "image/jpeg" or "video/mp4". */
+    public String A0O;
+
+    /**
+     * An encrypted chat's attachment as the push translator builds it, with an id and a type and no media yet, or a copy
+     * of one: the translator builds both from the one builder, so they say the same thing.
+     */
+    public static Attachment pushed(String id, String type) {
+        Attachment attachment = new Attachment();
+        attachment.A0L = id;
+        attachment.A0O = type;
+        return attachment;
+    }
 
     public static Attachment audio(AudioData audio) {
         Attachment attachment = new Attachment();

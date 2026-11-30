@@ -26,7 +26,9 @@ import java.util.List;
 import dev.vortexnode.sbrowserx.extension.SBrowserXCrxInstaller;
 import dev.vortexnode.sbrowserx.extension.SBrowserXGoogleTranslator;
 import dev.vortexnode.sbrowserx.extension.SBrowserXHooks;
+import dev.vortexnode.sbrowserx.extension.SBrowserXRestartManager;
 import dev.vortexnode.sbrowserx.extension.SBrowserXPrefs;
+import dev.vortexnode.sbrowserx.extension.SBrowserXSearchEngineManager;
 import dev.vortexnode.sbrowserx.extension.SBrowserXStrings;
 import dev.vortexnode.sbrowserx.extension.SBrowserXWebRtcManager;
 
@@ -183,6 +185,14 @@ public final class SBrowserXSettingsActivity extends Activity {
                 SBrowserXStrings.get(SBrowserXStrings.TEXT_REFLOW_SUMMARY),
                 SBrowserXPrefs.isTextReflowOnZoomEnabled(this), night, textPrimary, textSecondary, null,
                 (btn, checked) -> SBrowserXPrefs.setTextReflowOnZoomEnabled(this, checked));
+        dlTabsCard.addView(divider(night));
+        boolean isRuLang = "ru".equalsIgnoreCase(SBrowserXStrings.getAppLang(this));
+        addActionRow(dlTabsCard,
+                isRuLang ? "Поисковые системы" : "Search engines",
+                isRuLang ? "Brave, Ecosia, Kagi, Perplexity, Mojeek, MetaGer + добавить свой (%s)"
+                        : "Brave, Ecosia, Kagi, Perplexity, Mojeek, MetaGer + add custom (%s)",
+                textPrimary, textSecondary, null,
+                v -> showCustomSearchEnginesDialog());
         root.addView(dlTabsCard);
 
         // --- Card C: Backup & Sync ---
@@ -314,6 +324,7 @@ public final class SBrowserXSettingsActivity extends Activity {
 
         scroll.addView(root);
         setContentView(scroll);
+        dev.vortexnode.sbrowserx.extension.SBrowserXHooks.applySettingsSystemBars(this, bgColor, night);
         refreshDynamicViews();
         scroll.getViewTreeObserver().addOnScrollChangedListener(this::markVisibleHubFeaturesViewed);
         scroll.postDelayed(this::markVisibleHubFeaturesViewed, 350L);
@@ -993,5 +1004,82 @@ public final class SBrowserXSettingsActivity extends Activity {
     private int dp(int value) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics()));
+    }
+
+    private void showCustomSearchEnginesDialog() {
+        boolean isRu = "ru".equalsIgnoreCase(SBrowserXStrings.getAppLang(this));
+        java.util.List<SBrowserXSearchEngineManager.CustomEngine> list = SBrowserXSearchEngineManager.getCustomEngines(this);
+        String[] items = new String[list.size() + 1];
+        items[0] = isRu ? "+ Добавить свою поисковую систему" : "+ Add custom search engine";
+        for (int i = 0; i < list.size(); i++) {
+            SBrowserXSearchEngineManager.CustomEngine ce = list.get(i);
+            items[i + 1] = ce.label + "  (" + ce.searchUrl.replace("{searchTerms}", "%s") + ")";
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(isRu ? "Поисковые системы" : "Custom search engines")
+                .setItems(items, (d, which) -> {
+                    if (which == 0) {
+                        showAddCustomSearchEngineDialog();
+                    } else {
+                        final SBrowserXSearchEngineManager.CustomEngine target = list.get(which - 1);
+                        new android.app.AlertDialog.Builder(this)
+                                .setTitle(target.label)
+                                .setMessage(isRu ? "Удалить эту поисковую систему?" : "Remove this custom search engine?")
+                                .setPositiveButton(isRu ? "Удалить" : "Remove", (d2, w2) -> {
+                                    SBrowserXSearchEngineManager.removeCustomEngine(this, target.id);
+                                    android.widget.Toast.makeText(this,
+                                            isRu ? "Удалено. Обновите список в настройках поисковика." : "Removed. Check Settings -> Search engine.",
+                                            android.widget.Toast.LENGTH_SHORT).show();
+                                })
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .show();
+                    }
+                })
+                .setNegativeButton(android.R.string.ok, null)
+                .show();
+    }
+
+    private void showAddCustomSearchEngineDialog() {
+        boolean isRu = "ru".equalsIgnoreCase(SBrowserXStrings.getAppLang(this));
+        float d = getResources().getDisplayMetrics().density;
+        int pad = Math.round(18 * d);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, Math.round(10 * d), pad, Math.round(4 * d));
+
+        android.widget.EditText etName = new android.widget.EditText(this);
+        etName.setHint(isRu ? "Название (например, Startpage или SearXNG)" : "Name (e.g. SearXNG)");
+        etName.setSingleLine(true);
+        box.addView(etName);
+
+        android.widget.EditText etUrl = new android.widget.EditText(this);
+        etUrl.setHint("https://example.com/search?q=%s");
+        etUrl.setSingleLine(true);
+        etUrl.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        box.addView(etUrl);
+
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(isRu ? "Добавить поисковую систему" : "Add custom search engine")
+                .setMessage(isRu
+                        ? "Укажите URL поиска с %s на месте запроса. После добавления выберите его в Настройки -> Поисковая система."
+                        : "Enter a search URL with %s for the query. Then select it in Settings -> Search engine.")
+                .setView(box)
+                .setPositiveButton(isRu ? "Добавить" : "Add", (dlg, w) -> {
+                    String err = SBrowserXSearchEngineManager.addCustomEngine(
+                            this, etName.getText().toString(), etUrl.getText().toString());
+                    if (err == null) {
+                        android.widget.Toast.makeText(this,
+                                isRu ? "Добавлено! Выберите в Настройки -> Поисковая система" : "Added! Pick it in Settings -> Search engine",
+                                android.widget.Toast.LENGTH_LONG).show();
+                    } else if ("BLOCKED_RU".equals(err)) {
+                        android.widget.Toast.makeText(this,
+                                isRu ? "Российские поисковые системы заблокированы в SBrowserX" : "Removed Russian search engines are not allowed",
+                                android.widget.Toast.LENGTH_LONG).show();
+                    } else {
+                        android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 }

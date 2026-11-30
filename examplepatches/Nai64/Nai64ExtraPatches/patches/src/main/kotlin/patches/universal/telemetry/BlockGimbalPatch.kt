@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockGimbalPatch = bytecodePatch(
-    name = "Block Gimbal",
+    name = "Block Gimbal Beacon Tracking",
+    description = "Neutralizes location tracking calls so movement and beacons are not reported.",
     default = false,
 ) {
     category("Telemetry")

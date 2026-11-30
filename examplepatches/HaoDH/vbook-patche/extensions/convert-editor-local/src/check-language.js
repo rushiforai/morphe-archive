@@ -7,5 +7,5 @@ function execute() {
         '. Nguồn đã chọn: ' + (from || '(tự động/chưa chọn)') + '. Đích đã chọn: ' + (to || '(chưa chọn)') + '.';
     console.log(summary);
     if (to !== 'qaa') return Response.error(summary + '\nVào cài đặt dịch của truyện, chọn extension này và đích “Tiếng Việt – biên tập”. Không chọn “Tiếng Việt” thông thường. Sau đó tải lại chương.');
-    return Response.success(summary + '\nĐích biên tập đã chọn đúng. Bật dịch nội dung chương bằng extension này và tải lại chương. Kết quả A–B chỉ lưu riêng, không ghi đè truyện gốc. Nếu vẫn không đổi, kiểm tra xem trang đọc đang hiển thị bản gốc hay bản dịch.');
+    return Response.success(summary + '\nĐích biên tập đã chọn đúng. Bật dịch nội dung chương bằng extension này và tải lại chương. Tải nhiều chương bằng chức năng tải chương theo mô hình dịch của vBook; bản gốc được giữ riêng. Nếu vẫn không đổi, kiểm tra xem trang đọc đang hiển thị bản gốc hay bản dịch.');
 }

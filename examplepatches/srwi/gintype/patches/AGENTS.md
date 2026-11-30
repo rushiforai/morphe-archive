@@ -1,6 +1,6 @@
 # `patches/` — Morphe Patch Module Guide
 
-This directory contains the Kotlin Morphe patches, version-binding compiler, runtime ABI verifier, and metadata generators targeting Gboard `18.5.4.993608717-release-arm64-v8a`.
+This directory contains the Kotlin Morphe patches, version-binding compiler, runtime ABI verifier, and metadata generators targeting supported Gboard releases (`18.5.4.993608717-release-arm64-v8a`, `18.6.3.1002251336-release-arm64-v8a`, and `18.8.1.1022711984-beta-arm64-v8a`).
 
 ---
 
@@ -14,7 +14,9 @@ patches/
 │       ├── features/
 │       │   ├── thicctopbar/                   # Thicc Top Bar hook & feature marker
 │       │   ├── multiglide/                    # MultiGlide gesture hooks & feature marker
-│       │   └── packagerename/                       # Side-by-side manifest/label rename
+│       │   ├── typingeffects/                 # Typing Effects overlay hooks & feature marker
+│       │   ├── customholdpopups/              # Custom Hold Popups hooks & feature marker
+│       │   └── packagerename/                 # Side-by-side manifest/label rename
 │       ├── registry/
 │       │   ├── GboardPatchRegistry.kt               # Public patch definitions & catalog
 │       │   ├── GboardContributionWiring.kt          # Multi-contribution ordering rules

@@ -107,8 +107,9 @@ private val pushReceiverPatch = resourcePatch {
 val sendToCarPatch = bytecodePatch(
     name = "Send to car",
     description = "Lets phone Maps send a trip to the head unit through MicroG-RE (push routes, the notification " +
-        "service identity and maps.app.goo.gl links). Adds a Send to car row in Settings: a status check and the " +
-        "car's name in phone Maps (default \"Vehicle 1\").",
+        "service identity and maps.app.goo.gl links). A sent trip opens on the display Maps is on, so Maps stays in " +
+        "a launcher's map frame. Adds a Send to car row in Settings: a status check and the car's name in phone Maps " +
+        "(default \"Vehicle 1\").",
     default = true,
 ) {
     compatibleWith(compatibility)
@@ -120,6 +121,7 @@ val sendToCarPatch = bytecodePatch(
         useOriginalPackageForChime()
         val sentTripHelper = expandSendToCarLinks()
         logTripPushes(sentTripHelper)
+        keepTripOnMapsDisplay(sentTripHelper)
         useCarName()
         IncludedFeatures.settingsRows += CAR_NAME_CLASS
         IncludedFeatures.features += "send_to_car"

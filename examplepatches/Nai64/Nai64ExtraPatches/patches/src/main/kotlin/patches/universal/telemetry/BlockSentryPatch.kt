@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockSentryPatch = bytecodePatch(
-    name = "Block Sentry",
+    name = "Block Sentry Error Reports",
+    description = "Neutralizes crash and error reporting calls so stack traces never upload.",
     default = false,
 ) {
     category("Telemetry")

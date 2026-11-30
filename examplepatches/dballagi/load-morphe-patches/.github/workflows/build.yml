@@ -1,0 +1,85 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the configured version and update Manager source metadata
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and public checks
+    runs-on: windows-2025
+    outputs:
+      version: ${{ steps.bundle.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install pinned Android SDK packages
+        shell: pwsh
+        run: |
+          & (Join-Path $env:ANDROID_HOME 'cmdline-tools\latest\bin\sdkmanager.bat') 'platforms;android-36' 'build-tools;36.0.0'
+          if ($LASTEXITCODE -ne 0) { throw 'Android SDK package installation failed.' }
+      - name: Build bundle and candidate metadata
+        id: bundle
+        shell: pwsh
+        run: |
+          .\build-patches.ps1 -JavaHome $env:JAVA_HOME -AndroidSdk $env:ANDROID_HOME
+          $configuration = Get-Content -LiteralPath 'bundle.json' -Raw | ConvertFrom-Json
+          "version=$($configuration.version)" >> $env:GITHUB_OUTPUT
+      - name: Check scripts and release metadata without app APKs
+        shell: pwsh
+        run: |
+          $tests = @(Get-ChildItem -LiteralPath 'src\test\js' -Filter '*.cjs' -File | ForEach-Object { $_.FullName })
+          & node --test @tests
+          if ($LASTEXITCODE -ne 0) { throw 'Public checks failed.' }
+          & .\src\test\powershell\PublishTest.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: load-patches-${{ steps.bundle.outputs.version }}
+          if-no-files-found: error
+          path: |
+            build\libs\patches-${{ steps.bundle.outputs.version }}.mpp
+            build\libs\patches-bundle.json
+            build\libs\patches-list.json
+            build\libs\SHA256SUMS
+
+  publish:
+    name: Publish stable release and Manager index
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-stable
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: load-patches-${{ needs.build.outputs.version }}
+          path: build\release
+      - name: Publish the exact checked bundle before advertising it to Manager
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          & .\.github\scripts\publish.ps1

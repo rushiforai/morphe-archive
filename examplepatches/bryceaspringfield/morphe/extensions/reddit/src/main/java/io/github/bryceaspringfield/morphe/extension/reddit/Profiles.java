@@ -70,6 +70,15 @@ final class Profiles {
         return context == null || name == null ? null : context.getSharedPreferences(name, Context.MODE_PRIVATE);
     }
 
+    static boolean morpheSwitch(String key) {
+        try {
+            SharedPreferences prefs = morphe();
+            return prefs != null && prefs.getBoolean(key, false);
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
     static void morpheFile(String name) {
         SharedPreferences store = store();
         if (store != null && name != null && !name.equals(store.getString(MORPHE_FILE, null))) {

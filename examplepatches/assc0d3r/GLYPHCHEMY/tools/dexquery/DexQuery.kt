@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.VtableIndexInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.VerificationErrorInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import java.io.File
 import java.util.zip.ZipFile
 
@@ -75,6 +76,66 @@ fun main(args: Array<String>) {
                         .toSet()
                     if (hits.isNotEmpty()) {
                         println("${classDef.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType} :: ${hits.joinToString(" | ")}")
+                    }
+                }
+            }
+        }
+        "frefs" -> {
+            // frefs <Class;-><field>[:<type>]   methods that read or write the given field
+            val spec = args[2]
+            classes.forEach { classDef ->
+                classDef.methods.forEach { method ->
+                    val insns = method.implementation?.instructions?.toList() ?: return@forEach
+                    val hit = insns.any { instruction ->
+                        val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                        reference != null && "${reference.definingClass}->${reference.name}:${reference.type}" == spec
+                    }
+                    if (hit) {
+                        println("${classDef.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType} size=${insns.size}")
+                    }
+                }
+            }
+        }
+        "insnsv" -> {
+            // insnsv <class> <method>   like insns, but every instruction carries its register indices
+            val wanted = args[2]
+            val methodName = args[3]
+            classes.filter { it.type == wanted }.forEach { classDef ->
+                classDef.methods.filter { it.name == methodName }.forEach { method ->
+                    println("--- ${classDef.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType} regs=${method.implementation?.registerCount ?: 0} flags=${flags(method.accessFlags)}")
+                    method.implementation?.instructions?.forEachIndexed { index, instruction ->
+                        val registers = when (instruction) {
+                            is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD, instruction.registerE, instruction.registerF, instruction.registerG).take(instruction.registerCount)
+                            is ThreeRegisterInstruction -> listOf(instruction.registerA, instruction.registerB, instruction.registerC)
+                            is TwoRegisterInstruction -> listOf(instruction.registerA, instruction.registerB)
+                            is OneRegisterInstruction -> listOf(instruction.registerA)
+                            else -> emptyList()
+                        }
+                        val ref = if (instruction is ReferenceInstruction) " " + instruction.reference.toString() else ""
+                        val literal = (instruction as? WideLiteralInstruction)?.let { " = " + it.wideLiteral } ?: ""
+                        val shown = when (instruction) {
+                            is FiveRegisterInstruction -> "v" + registers.joinToString(", v") { it.toString() }
+                            is RegisterRangeInstruction -> "v${instruction.startRegister}..v${instruction.startRegister + instruction.registerCount - 1}"
+                            else -> if (registers.isEmpty()) "" else "v" + registers.joinToString(", v")
+                        }
+                        println("  $index: ${instruction.opcode.name}${literal}${ref}   [$shown]")
+                    }
+                }
+            }
+        }
+        "typeref" -> {
+            // typeref <type>   methods that name the type in any instruction reference (check-cast,
+            // new-instance, const-class, ...), which is how a descriptor array reveals its element.
+            val wanted = args[2]
+            classes.forEach { classDef ->
+                classDef.methods.forEach { method ->
+                    val insns = method.implementation?.instructions?.toList() ?: return@forEach
+                    val hit = insns.any { instruction ->
+                        val reference = (instruction as? ReferenceInstruction)?.reference
+                        reference is TypeReference && reference.type == wanted
+                    }
+                    if (hit) {
+                        println("${classDef.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}")
                     }
                 }
             }
@@ -326,6 +387,26 @@ fun main(args: Array<String>) {
             println("unresolved=$findings")
         }
 
+        "impls" -> {
+            // impls <interfaceDescriptor>   list the classes that declare it as an interface
+            val wanted = args[2]
+            classes.forEach { classDef ->
+                if (classDef.interfaces.any { it == wanted }) {
+                    println("${classDef.type} super=${classDef.superclass} flags=${flags(classDef.accessFlags)}")
+                }
+            }
+        }
+        "dump" -> {
+            // dump <desc;desc;...>   fields and methods of several classes in one APK pass
+            val wanted = args[2].split(';').map { it.trim() }.filter { it.isNotEmpty() }.map { it + ";" }
+            classes.filter { it.type in wanted }.forEach { classDef ->
+                println("${flags(classDef.accessFlags)} ${classDef.type} super=${classDef.superclass} interfaces=${classDef.interfaces.joinToString("")}")
+                classDef.fields.forEach { println("  field ${it.type} ${it.name} ${flags(it.accessFlags)}") }
+                classDef.methods.sortedBy { it.name }.forEach { m ->
+                    println("  method ${m.returnType} ${m.name}(${m.parameterTypes.joinToString("")}) size=${m.implementation?.instructions?.count() ?: 0} ${flags(m.accessFlags)}")
+                }
+            }
+        }
         else -> System.err.println("unknown command: $command")
     }
 }

@@ -52,7 +52,13 @@ internal fun ByteArray.stubHermesBoolGetter(
     pattern: ByteArray,
     value: Boolean,
     label: String
-) {
+) = stubHermesFunction(
+    pattern,
+    if (value) byteArrayOf(0x78, 0x00, 0x5C, 0x00) else byteArrayOf(0x79, 0x00, 0x5C, 0x00),
+    label
+)
+
+private fun ByteArray.stubHermesFunction(pattern: ByteArray, stub: ByteArray, label: String) {
     val offset = indexOfSequence(pattern)
     if (offset == -1) {
         throw PatchException("Could not locate $label in $HERMES_BUNDLE_PATH.")
@@ -61,11 +67,6 @@ internal fun ByteArray.stubHermesBoolGetter(
         throw PatchException("$label is not unique in $HERMES_BUNDLE_PATH.")
     }
 
-    val stub = if (value) {
-        byteArrayOf(0x78, 0x00, 0x5C, 0x00)
-    } else {
-        byteArrayOf(0x79, 0x00, 0x5C, 0x00)
-    }
     stub.copyInto(this, offset)
     fill(0x00, offset + stub.size, offset + pattern.size)
     rehashHermes()

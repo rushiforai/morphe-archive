@@ -11,13 +11,13 @@ Rules: append-only. Record what failed, why, the attempted fix, and the evidence
 - Result: checklist now exists at `docs/phase2-analysis.md`.
 
 ### Missing: mobile-reverse global references
-- Attempt: searched `/home/madusha` for `field-journal.md` and `tool-index.md` referenced by the skill.
+- Attempt: searched the home dir for `field-journal.md` and `tool-index.md` referenced by the skill.
 - Symptom: neither file exists in the local agent skill installation.
 - Fix: used the available `morphe-patching` references, repo precedent corpus, and the installed Android RE toolchain instead; recorded the missing files rather than inventing their contents.
 - Result: recon can proceed; this is a tooling limitation, not an APK finding.
 
 ### Failed: first Pluralsight decompile launch
-- Attempt: launched Apktool and JADX with a not-yet-created `/home/madusha/dev/work/phase2/pluralsight` working directory.
+- Attempt: launched Apktool and JADX with a not-yet-created `<local workdir>/phase2/pluralsight` working directory.
 - Symptom: both processes exited before decompilation because `workdir` did not exist.
 - Fix: created the work directory and restarted each command once.
 - Result: Apktool completed successfully. JADX completed with 11,514 partial-decode errors, but produced 28,452 mapped classes; local source/resource inspection remains available.

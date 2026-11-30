@@ -14,13 +14,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-private const val EXTENSION_CLASS = "Lapp/bin0culars/extension/reddit/FullScreenReplyPatch;"
+internal const val EXTENSION_CLASS = "Lapp/bin0culars/extension/reddit/FullScreenReplyPatch;"
 
 @Suppress("unused")
 val fullScreenReplyPatch =
     patch(
         name = "Full-screen reply",
-        description = "Opens replies in the older full-screen editor that shows the comment you're replying to, so you can select and quote its text. Turn it on in Settings → bin0culars mods.",
+        description = "Opens replies in the older full-screen editor that shows the comment you're replying to, with a button to quote it. Turn it on in Settings → bin0culars mods.",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
@@ -34,7 +34,7 @@ val fullScreenReplyPatch =
                     section = POSTS,
                     title = "Full-screen reply",
                     summary =
-                    "Replies open in the older full-screen editor that shows the comment you're replying to, so you can select and quote its text. Image cropping isn't available there. Restart Reddit after changing this.",
+                    "Replies open in the older full-screen editor that shows the comment you're replying to. Tap Quote under it to quote the whole comment, or select part of it and tap Quote. Image cropping isn't available there. Restart Reddit after changing this.",
                     default = false,
                 ),
             )
@@ -92,5 +92,7 @@ val fullScreenReplyPatch =
                 """.trimIndent()
 
             getterMethods.single().addInstructionsWithLabels(0, smali)
+
+            hookQuoteButton()
         }
     }

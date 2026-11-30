@@ -206,6 +206,26 @@ remove_contact_row	Xóa liên hệ
 remove_contact_done	Đã xóa khỏi danh bạ của bạn
 # context: remove_contact_failed, the toast when that row couldn't take the person out of your contacts
 remove_contact_failed	Không xóa được liên hệ này
+# context: select_all_chats_all, the button that switch adds to that top bar. A tap picks every chat. Keep it as short as Messenger's own buttons there.
+select_all_chats_all	Chọn tất cả
+# context: select_all_chats_none, the same button once every chat is picked. A tap clears the selection. Keep it as short as Messenger's own buttons there.
+select_all_chats_none	Bỏ chọn tất cả
+# context: unsend_more_button, the third button this switch adds to Messenger's Unsend confirm dialog, the one you get by holding a message you sent and tapping Unsend. A tap opens a list of your other messages to unsend too. Keep it as short as Messenger's own buttons there.
+unsend_more_button	Chọn thêm
+# context: unsend_more_title, the heading of that list of your messages
+unsend_more_title	Thu hồi tin nhắn
+# context: unsend_more_all, the list's button that ticks every message
+unsend_more_all	Chọn tất cả
+# context: unsend_more_none, the same button once every message is ticked. A tap clears the ticks.
+unsend_more_none	Bỏ chọn tất cả
+# context: unsend_more_go, the list's button that unsends the ticked messages. Use Messenger's own Unsend label.
+unsend_more_go	Thu hồi
+# context: unsend_more_no_text, the list's line for a message with no words, like a photo, sticker, voice clip or file
+unsend_more_no_text	Ảnh, nhãn dán hoặc tệp
+# context: unsend_more_done, the toast once the ticked messages are unsent. The first number is how many went, the second how many were ticked. Keep it under 28 characters.
+unsend_more_done	Đã thu hồi %1$d/%2$d
+# context: unsend_more_stopped, the toast when an unsend failed or got no answer and the rest were left alone. Same numbers, same length.
+unsend_more_stopped	Đã dừng. Đã thu hồi %1$d/%2$d
 special_contacts_track	Theo dõi người này
 special_contacts_untrack	Ngừng theo dõi
 special_contacts_tracked	Đang theo dõi người này
@@ -225,6 +245,30 @@ special_contacts_offline_at	Ngoại tuyến lúc %1$s, hoạt động lần cu�
 special_contacts_typing	Đang nhập lúc %s
 special_contacts_since	Theo dõi từ %s
 special_contacts_renamed	Đổi tên thành %2$s lúc %1$s
+scheduled_messages_row	Hẹn giờ gửi tin
+scheduled_messages_to	Gửi tới %1$s. HushMessenger gửi tin từ điện thoại này vào lúc bạn chọn, nên hãy để điện thoại bật.
+scheduled_messages_hint	Tin nhắn
+scheduled_messages_day	Ngày: %1$s
+scheduled_messages_time	Giờ: %1$s
+scheduled_messages_close	Hủy
+scheduled_messages_schedule	Hẹn giờ
+scheduled_messages_saved	Đã hẹn lúc %1$s
+scheduled_messages_no_text	Hãy viết tin nhắn trước
+scheduled_messages_too_soon	Hãy chọn giờ cách bây giờ ít nhất một phút
+scheduled_messages_full	Tối đa 50 tin có thể chờ gửi
+scheduled_messages_failed	Không hẹn được. Hãy thử lại.
+scheduled_messages_cancel_failed	Không đổi được. Hãy thử lại.
+scheduled_messages_canceled	Đã hủy tin hẹn giờ
+scheduled_messages_removed	Đã xóa khỏi danh sách
+scheduled_messages_none	Tin bạn hẹn giờ sẽ hiện ở đây. Nhấn giữ một phòng chat rồi chọn Hẹn giờ gửi tin.
+scheduled_messages_at	Gửi lúc %1$s
+scheduled_messages_missed	Chưa gửi. Lẽ ra gửi lúc %1$s.
+scheduled_messages_cancel	Hủy
+scheduled_messages_remove	Xóa
+scheduled_messages_exact	Cho phép đúng giờ
+scheduled_messages_exact_help	Android có thể gửi trễ vài phút cho đến khi bạn cho phép Chuông báo và lời nhắc cho Messenger.
+scheduled_messages_exact_missing	Hãy cho phép trong cài đặt ứng dụng Android
+scheduled_messages_unsupported	Phiên bản Messenger này chưa gửi được. Lựa chọn của bạn đã được lưu.
 message_actions_sent	Tin nhắn bạn gửi
 message_actions_got	Tin nhắn bạn nhận
 message_actions_empty_sent	Nhấn giữ một tin nhắn bạn gửi, các thao tác của nó sẽ hiện ở đây.
@@ -296,6 +340,8 @@ see_through_tab_bar_picked	%1$s sẽ hiện sau khi Messenger khởi động l�
 see_through_tab_bar_help	Mờ cho thấy ít đoạn chat nhất, Trong nhất cho thấy nhiều nhất.
 story_row_size_picked	Thanh tin giờ hiện ở %1$s
 story_row_size_help	%1$s gần nhất với cỡ gốc của Messenger, %2$s là nhỏ nhất.
+thin_story_rings_picked	Vòng tin hiện ở %1$s
+thin_story_rings_help	%1$s gần nhất với vòng gốc của Messenger, %2$s là mỏng nhất.
 hidden_words_words	Từ cần ẩn
 hidden_words_hint	Tối đa %1$d ký tự, cách nhau bằng dấu phẩy
 hidden_words_help	Phải khớp cả từ, nên "ok" không ẩn "okay". Chữ hoa chữ thường không quan trọng.
@@ -327,6 +373,15 @@ home_header_font_help	Chỉ chữ trên tiêu đề dùng phông này. Phần c�
 home_header_font_saved	Đã lưu phông chữ.
 home_header_font_removed	Đã xóa phông chữ.
 home_header_font_remove_failed	Không thể xóa phông chữ.
+home_header_center	Căn giữa
+home_header_center_help	Đặt tiêu đề ở giữa phía trên danh sách đoạn chat thay vì ở đầu.
+home_header_color	Màu
+home_header_color_own	Màu gốc
+home_header_color_white	Trắng
+home_header_color_code	Mã màu
+home_header_color_use	Dùng màu này
+home_header_color_help	Tô màu logo chữ của Messenger hoặc chữ của bạn thay cho màu gốc. Ảnh vẫn giữ màu của nó. Nhập mã sáu chữ số như #E1306C để dùng màu khác.
+home_header_color_saved	Đã lưu màu tiêu đề.
 emoji_font	Phông biểu tượng cảm xúc của riêng bạn
 emoji_font_none	Biểu tượng cảm xúc đang dùng bộ của điện thoại. Chọn phông biểu tượng cảm xúc .ttf tối đa %1$d MB để dùng phông của bạn.
 emoji_font_using	Biểu tượng cảm xúc đang dùng %1$s.
@@ -902,6 +957,8 @@ hidden_chats.title	Ẩn các phòng chat đã chọn
 hidden_chats.description	Thêm mục Ẩn khỏi danh sách trò chuyện vào menu hiển thị khi nhấn giữ phòng chat. Phòng chat đã ẩn sẽ không hiện lại trong danh sách trò chuyện khi có tin nhắn mới, và vẫn tìm thấy được bằng tìm kiếm. Việc ẩn chỉ lưu trên điện thoại này, và bạn có thể bỏ ẩn trong cài đặt HushMessenger. Tính năng này không tắt thông báo, nên hãy tắt thông báo phòng chat trong Messenger nếu cần.
 special_contacts.title	Liên hệ đặc biệt
 special_contacts.description	Thêm mục Theo dõi người này vào menu hiển thị khi nhấn giữ phòng chat với một người. Sau đó HushMessenger lưu lịch sử khi người đó trực tuyến, ngoại tuyến, nhập tin cho bạn và đổi tên, dựa trên những gì Messenger vốn đã hiển thị cho bạn. Lịch sử chỉ lưu trên điện thoại này, và bạn có thể xem trong cài đặt HushMessenger.
+scheduled_messages.title	Tin nhắn hẹn giờ
+scheduled_messages.description	Thêm Hẹn giờ gửi tin vào menu hiện ra khi bạn nhấn giữ một phòng chat. Viết tin, chọn ngày và giờ, rồi HushMessenger sẽ gửi tin từ điện thoại này vào lúc đó qua tính năng trả lời từ thông báo của chính Messenger, nên cả phòng chat mã hóa cũng dùng được. Điện thoại phải bật, và bạn có thể xem hoặc hủy các tin đang chờ trong cài đặt HushMessenger.
 chat_menu_items.title	Ẩn mục trong menu phòng chat
 chat_menu_items.description	Ẩn các mục bạn chọn khỏi menu hiện ra khi nhấn giữ một phòng chat trong danh sách trò chuyện. Nhấn giữ một phòng chat bất kỳ một lần, các mục của menu đó sẽ hiện bên dưới công tắc này để bạn chọn.
 profile_menu_items.title	Ẩn mục trong menu hồ sơ
@@ -912,6 +969,9 @@ remove_contact.description	Thêm lại mục Xóa liên hệ vào menu hiện ra
 # context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
 hide_customize.title	Ẩn nút Tùy chỉnh
 hide_customize.description	Bỏ nút Tùy chỉnh khỏi trang chi tiết mở ra khi bạn chạm vào tên đoạn chat, ở cả nhóm chat lẫn đoạn chat với một người.
+# context: select_all_chats, the Chat menu switch that adds a Select all button to the top bar Messenger shows while you pick chats with Select chats, next to its Delete, Archive and Hide buttons. Use Messenger's own labels for those.
+select_all_chats.title	Chọn tất cả đoạn chat
+select_all_chats.description	Thêm nút Chọn tất cả cạnh Xóa, Lưu trữ và Ẩn khi bạn chọn đoạn chat bằng Chọn đoạn chat. Nút này chọn mọi đoạn chat mà danh sách đã tải, và khi tất cả đã được chọn thì nút chuyển thành Bỏ chọn tất cả.
 facebook.title	Ẩn phím tắt Facebook
 facebook.description	Ẩn nút Facebook, phím tắt trang cá nhân và chia sẻ, cũng như phần 'Các sản phẩm khác của Meta' và 'Đăng ký' trong tab 'Menu'. Phù hợp với người dùng chỉ sử dụng Messenger.
 meta_ai.title	Ẩn Meta AI
@@ -983,6 +1043,9 @@ disappearing_swipe.title	Vô hiệu hóa vuốt lên để mở tin nhắn tạm
 disappearing_swipe.description	Khi vuốt lên ở cuối phòng chat, tính năng tin nhắn tạm thời sẽ không còn được bật nữa. Tính năng cuộn không bị ảnh hưởng, bạn vẫn có thể cài đặt tin nhắn tạm thời trong cài đặt phòng chat.
 message_actions.title	Tùy chỉnh thao tác tin nhắn
 message_actions.description	Chọn thứ tự các thao tác hiện ra khi bạn nhấn giữ một tin nhắn và ẩn những thao tác bạn không dùng, riêng cho tin nhắn bạn gửi và tin nhắn bạn nhận. Các thao tác đầu tiên hiện ở hàng dưới tin nhắn, phần còn lại nằm trong Xem thêm. Nhấn giữ một tin nhắn một lần để các thao tác của nó hiện bên dưới.
+# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend and Select all labels.
+unsend_more.title	Thu hồi nhiều tin nhắn
+unsend_more.description	Thêm nút Chọn thêm vào hộp thoại Thu hồi hiện ra khi bạn nhấn giữ một tin nhắn bạn đã gửi. Nút này liệt kê các tin nhắn của bạn mà đoạn chat đã tải, có nút Chọn tất cả, và thu hồi lần lượt những tin bạn chọn, giống như Thu hồi làm với một tin. Hãy cuộn lên trong đoạn chat trước để tới các tin cũ hơn.
 auto_reply.title	Phản hồi tự động
 auto_reply.description	Khi tin nhắn chứa từ khóa do bạn chỉ định, hãy gửi phản hồi được thiết lập bên dưới; nếu để trống từ khóa, hãy phản hồi tất cả tin nhắn. Phản hồi được gửi qua tính năng trả lời thông báo của chính Messenger, áp dụng cả cho phòng chat mã hóa, phản hồi năm phút một lần cho mỗi phòng chat, trừ khi bạn chọn khoảng chờ khác bên dưới. Mặc định chỉ phản hồi phòng chat 1-1 trừ khi bạn cho phép nhóm. Các phòng chat bật tin nhắn tạm thời không thể sử dụng tính năng trả lời thông báo của Messenger, vì vậy sẽ không tự động phản hồi.
 text_style.title	Văn bản in đậm và in nghiêng
@@ -1011,6 +1074,9 @@ hide_call_buttons.title	Ẩn nút gọi
 hide_call_buttons.description	Bỏ nút gọi thoại và gọi video khỏi thanh trên cùng của đoạn chat, đoạn chat với doanh nghiệp và màn hình Tin nhắn mới để bạn không bấm nhầm. Cuộc gọi đến vẫn đổ chuông, và bạn vẫn có thể tham gia cuộc gọi đang diễn ra.
 call_confirm.title	Hỏi trước khi gọi
 call_confirm.description	Khi bấm nút gọi thoại hoặc gọi video, bạn sẽ được hỏi trước để không lỡ gọi cho ai. Áp dụng cho thanh trên cùng của đoạn chat, menu ở ảnh của một người, đoạn chat với doanh nghiệp và màn hình Tin nhắn mới. Gọi sẽ bắt đầu cuộc gọi, Hủy thì không. Cuộc gọi đến không bị ảnh hưởng.
+# context: hide_call_games, the Calls switch that takes Messenger's in-call games out of video calls (the call menu and the things you can share in a call)
+hide_call_games.title	Ẩn trò chơi trong cuộc gọi
+hide_call_games.description	Gỡ trò chơi khỏi cuộc gọi video để không ai lỡ bắt đầu một trò. Trò chơi biến mất khỏi menu của cuộc gọi và khỏi danh sách những thứ bạn có thể chia sẻ trong cuộc gọi. Thay đổi có hiệu lực từ cuộc gọi tiếp theo.
 original_photo.title	Gửi ảnh với chất lượng gốc
 original_photo.description	Khi bật HD, hãy gửi ảnh JPEG với kích thước đầy đủ, không còn thu nhỏ nữa. Thông tin vị trí sẽ vẫn bị xóa. Ảnh lớn hơn 20 MB vẫn sẽ bị thu nhỏ.
 original_video.title	Gửi video mà không mã hóa lại
@@ -1100,11 +1166,13 @@ material_you.description	Trong Android 12 trở lên, tô màu chế độ tối
 avatar_shape.title	Ảnh đại diện hình vuông
 avatar_shape.description	Hiển thị ảnh đại diện của người dùng bằng hình vuông thay vì hình tròn. Bật 'Góc bo tròn' bên dưới để đổi thành hình vuông bo tròn. Có hiệu lực sau khi khởi động lại Messenger.
 thin_story_rings.title	Vòng tin mỏng
-thin_story_rings.description	Vẽ vòng màu quanh ảnh đại diện có tin với độ dày bằng một nửa bình thường để chiếm ít chỗ hơn.
+thin_story_rings.description	Vẽ vòng màu quanh ảnh đại diện có tin mỏng hơn, theo độ dày bạn chọn bên dưới, để chiếm ít chỗ hơn.
 story_row_size.title	Thanh tin nhỏ hơn
 story_row_size.description	Vẽ thanh tin và ghi chú phía trên danh sách trò chuyện nhỏ hơn, theo cỡ bạn chọn bên dưới, để vừa nhiều hơn trên màn hình. Chạm vẫn mở tin hoặc ghi chú dưới ngón tay bạn.
 home_header.title	Tiêu đề trang chủ của riêng bạn
-home_header.description	Đặt chữ hoặc ảnh của riêng bạn ở đầu danh sách đoạn chat, thay cho logo chữ của Messenger. Nhập chữ hoặc chọn ảnh bên dưới. Nếu không có cả hai, logo chữ vẫn được giữ. Khởi động lại Messenger để thấy thay đổi.
+home_header.description	Đặt chữ hoặc ảnh của riêng bạn ở đầu danh sách đoạn chat, thay cho logo chữ của Messenger. Nhập chữ hoặc chọn ảnh bên dưới. Nếu không có cả hai, logo chữ vẫn được giữ. Căn giữa và Màu bên dưới cũng áp dụng cho logo chữ. Khởi động lại Messenger để thấy thay đổi.
+hide_new_message.title	Ẩn nút tin nhắn mới
+hide_new_message.description	Bỏ nút tin nhắn mới khỏi phía trên danh sách đoạn chat. Bạn vẫn có thể bắt đầu đoạn chat bằng cách tìm ai đó.
 custom_font.title	Sử dụng phông chữ tùy chỉnh
 custom_font.description	Thay thế phông chữ Meta bằng phông chữ điện thoại để hiển thị văn bản Messenger, hoặc bạn có thể sử dụng tệp phông chữ .ttf hoặc .otf được chọn bên dưới, đồng thời điều chỉnh kích thước hoặc vị trí lên xuống. Biểu tượng cảm xúc không bị ảnh hưởng. Có thể thấy thay đổi sau khi khởi động lại Messenger.
 menu_blur.title	Làm mờ phía sau menu

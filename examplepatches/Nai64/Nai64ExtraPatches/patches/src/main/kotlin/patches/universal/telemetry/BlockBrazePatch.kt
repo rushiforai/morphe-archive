@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockBrazePatch = bytecodePatch(
-    name = "Block Braze",
+    name = "Block Braze Push Analytics",
+    description = "Neutralizes analytics calls so usage events never reach the vendor.",
     default = false,
 ) {
     category("Telemetry")

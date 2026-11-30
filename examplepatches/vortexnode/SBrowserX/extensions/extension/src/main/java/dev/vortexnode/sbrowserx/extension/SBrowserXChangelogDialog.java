@@ -24,8 +24,8 @@ import java.lang.reflect.Method;
  * Shown once on first launch after updating SBrowserX.
  */
 public final class SBrowserXChangelogDialog {
-    public static final String CURRENT_VERSION = "1.4.1";
-    private static final String ACK_KEY_VERSION = "1.4.1-release";
+    public static final String CURRENT_VERSION = "1.4.2";
+    private static final String ACK_KEY_VERSION = "1.4.2-release";
     private static volatile boolean sShowing = false;
 
     private SBrowserXChangelogDialog() {}
@@ -130,7 +130,7 @@ public final class SBrowserXChangelogDialog {
             }
             if (hRemoved != null && !hRemoved.isEmpty() && removedBody != null && !removedBody.isEmpty()) {
                 cards.addView(buildSectionCard(act, d, cardBg, cardBorder,
-                        night ? 0xFFF87171 : 0xFFDC2626, textSecondary, hRemoved, removedBody, 1));
+                        night ? 0xFFC084FC : 0xFF7C3AED, textSecondary, hRemoved, removedBody, 1));
             }
 
             sv.addView(cards);

@@ -9,6 +9,7 @@
     "Advanced downloads": [
       "download_button",
       "hold_save_to_download",
+      "hold_save_with",
       "download_button_position",
       "download_video_quality",
       "download_video_codec",
@@ -22,6 +23,7 @@
       "download_watermark_fallback",
       "download_cover",
       "save_cover_button",
+      "save_sound_button",
       "save_episodes_button",
       "download_without_sound",
       "download_progress",
@@ -191,6 +193,7 @@
       "hide_comment_close_button",
       "hide_comment_expand_button",
       "show_comment_expand_button",
+      "remember_comments_expanded",
       "keep_video_size_under_comments",
       "share_any_comment",
       "larger_comment_like_target"
@@ -233,7 +236,8 @@
       "custom_offline_videos",
       "custom_offline_video_limit",
       "delete_watched_offline_videos",
-      "keep_offline_videos"
+      "keep_offline_videos",
+      "offline_best_quality"
     ],
     "Dark mode": [
       "lite_dark_mode"
@@ -367,9 +371,11 @@
       "bottom_navigation_block_new_tabs",
       "discover_bottom_tab",
       "friends_top_tab",
+      "community_bottom_tab",
       "bottom_tab_icon_style",
       "bottom_bar_height",
       "hide_tab_badges",
+      "badge_hidden_kinds",
       "hide_bottom_tab_labels",
       "bottom_tab_name_home",
       "bottom_tab_name_friends",
@@ -486,6 +492,7 @@
       "turn_off_chat_double_tap",
       "turn_off_chat_swipe_reply",
       "hide_inbox_custom_titles",
+      "inbox_hidden_kinds",
       "show_inbox_filters",
       "pin_more_chats",
       "show_message_times",
@@ -496,6 +503,7 @@
     ],
     "Hide profile shortcuts": [
       "hide_profile_menu_balance",
+      "hide_coin_purchases",
       "hide_profile_menu_minis_icons",
       "hidden_profile_shortcuts",
       "profile_shortcut_picks",
@@ -698,6 +706,7 @@
       "rail_hold_share",
       "rail_hold_favorites",
       "hold_save_to_download",
+      "hold_save_with",
       "long_press_full_menu_on_profiles",
       "long_press_full_menu_in_search",
       "long_press_compact_menu",
@@ -826,7 +835,8 @@
       "simspoof_mccmnc",
       "simspoof_op_name",
       "simspoof_presets",
-      "simspoof_feed_real"
+      "simspoof_feed_real",
+      "simspoof_keep_network"
     ],
     "Sanitize sharing links": [
       "custom_share_domain",
@@ -1267,6 +1277,12 @@
       "type": "boolean",
       "default": false
     },
+    "badge_hidden_kinds": {
+      "field": "BADGE_HIDDEN_KINDS",
+      "key": "badge_hidden_kinds",
+      "type": "string",
+      "default": ""
+    },
     "bio_mention_links": {
       "field": "BIO_MENTION_LINKS",
       "key": "bio_mention_links",
@@ -1652,6 +1668,12 @@
     "comments_full_height": {
       "field": "COMMENTS_FULL_HEIGHT",
       "key": "comments_full_height",
+      "type": "boolean",
+      "default": false
+    },
+    "community_bottom_tab": {
+      "field": "COMMUNITY_BOTTOM_TAB",
+      "key": "community_bottom_tab",
       "type": "boolean",
       "default": false
     },
@@ -2649,6 +2671,12 @@
       "type": "boolean",
       "default": false
     },
+    "hide_coin_purchases": {
+      "field": "HIDE_COIN_PURCHASES",
+      "key": "hide_coin_purchases",
+      "type": "boolean",
+      "default": false
+    },
     "hide_comment_avatars": {
       "field": "HIDE_COMMENT_AVATARS",
       "key": "hide_comment_avatars",
@@ -3495,6 +3523,12 @@
       "type": "boolean",
       "default": false
     },
+    "hold_save_with": {
+      "field": "HOLD_SAVE_WITH",
+      "key": "hold_save_with",
+      "type": "string",
+      "default": "same"
+    },
     "hold_speed": {
       "field": "HOLD_SPEED",
       "key": "hold_speed",
@@ -3564,6 +3598,12 @@
       "key": "imported_font",
       "type": "boolean",
       "default": false
+    },
+    "inbox_hidden_kinds": {
+      "field": "INBOX_HIDDEN_KINDS",
+      "key": "inbox_hidden_kinds",
+      "type": "string",
+      "default": ""
     },
     "inbox_loaded_search": {
       "field": "INBOX_LOADED_SEARCH",
@@ -4307,6 +4347,12 @@
       "type": "boolean",
       "default": false
     },
+    "offline_best_quality": {
+      "field": "OFFLINE_BEST_QUALITY",
+      "key": "offline_best_quality",
+      "type": "boolean",
+      "default": false
+    },
     "open_external_links": {
       "field": "OPEN_EXTERNAL_LINKS",
       "key": "open_external_links",
@@ -4611,6 +4657,12 @@
       "type": "boolean",
       "default": true
     },
+    "remember_comments_expanded": {
+      "field": "REMEMBER_COMMENTS_EXPANDED",
+      "key": "remember_comments_expanded",
+      "type": "boolean",
+      "default": false
+    },
     "remember_live_quality": {
       "field": "REMEMBER_LIVE_QUALITY",
       "key": "remember_live_quality",
@@ -4686,6 +4738,12 @@
     "save_profile_picture": {
       "field": "SAVE_PROFILE_PICTURE",
       "key": "save_profile_picture",
+      "type": "boolean",
+      "default": false
+    },
+    "save_sound_button": {
+      "field": "SAVE_SOUND_BUTTON",
+      "key": "save_sound_button",
       "type": "boolean",
       "default": false
     },
@@ -5070,6 +5128,12 @@
       "key": "simspoof_iso",
       "type": "string",
       "default": "us"
+    },
+    "simspoof_keep_network": {
+      "field": "SIM_SPOOF_KEEP_NETWORK",
+      "key": "simspoof_keep_network",
+      "type": "boolean",
+      "default": false
     },
     "simspoof_mccmnc": {
       "field": "SIMSPOOF_MCCMNC",

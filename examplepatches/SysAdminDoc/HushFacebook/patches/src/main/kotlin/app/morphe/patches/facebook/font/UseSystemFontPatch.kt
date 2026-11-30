@@ -76,7 +76,7 @@ val useSystemFontPatch = patch(
         "Hushfacebook settings > Appearance, then restart Facebook.",
 ) {
     category("Theme")
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, textLayoutObtainPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {
@@ -197,7 +197,7 @@ internal fun MutableMethod.sendDefaultReads(isEquality: (MethodReference) -> Boo
  * An `invoke-static` naming the registers [instruction], a call of [what], passes, in the same
  * form, so a stand-in taking the same arguments reads exactly what the call did.
  */
-private fun MutableMethod.staticArguments(instruction: Instruction, what: String): String = when (instruction) {
+internal fun MutableMethod.staticArguments(instruction: Instruction, what: String): String = when (instruction) {
     is RegisterRangeInstruction ->
         "invoke-static/range { v${instruction.startRegister} .. v${instruction.startRegister + instruction.registerCount - 1} }"
     is FiveRegisterInstruction -> "invoke-static { " + listOf(
@@ -215,7 +215,8 @@ private fun MutableMethod.staticArguments(instruction: Instruction, what: String
 internal fun BytecodePatchContext.hookTextLayouts(): List<String> {
     val owners = fontSites().layouts
     val sent = owners.flatMap { type -> mutableClassDefByOrNull(type)?.methods?.flatMap { it.sendTextLayouts() }.orEmpty() }
-    for (call in listOf(OBTAIN_LAYOUT, SET_INCLUDE_PAD, BUILD_LAYOUT)) {
+    // [textLayoutObtainPatch], which this patch carries, has sent the obtains already.
+    for (call in listOf(SET_INCLUDE_PAD, BUILD_LAYOUT)) {
         if (call !in sent) throw PatchException("$PATCH: found no call of $call outside the extension")
     }
     return sent

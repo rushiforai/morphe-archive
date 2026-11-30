@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-28.
  * Written by lavinhoque33, 2026-11-26.
  */
 
@@ -23,7 +24,7 @@ import app.morphe.extension.shared.utils.ResourceUtils;
 
 /** Foreground roles for the stock dark scrim, not the light surface underneath the track list. */
 public final class MusicLightDetailHeader {
-    private static final int PRIMARY = 0xFFF1F1F1;
+    static final int PRIMARY = 0xFFF1F1F1;
     private static final int SECONDARY = 0xFFAAAAAA;
     private static final String HEADER = "music_page_header.eml";
 

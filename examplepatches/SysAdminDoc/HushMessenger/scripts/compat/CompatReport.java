@@ -178,11 +178,13 @@ public class CompatReport {
         PATCHES.put("Keep taps in the chat preview", List.of("chat_preview_size", "hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
         PATCHES.put("Hide Mark as read", List.of("mark_read_action"));
         PATCHES.put("Hide Customize", List.of("hide_customize"));
+        PATCHES.put("Select all chats", List.of("select_all_state", "select_all_bar", "select_all_click"));
         PATCHES.put("Pin more chats", List.of("pinned_chats", "pin_rows", "pin_ask", "pin_drop", "pin_full", "pin_list"));
         PATCHES.put("Hide chosen chats", List.of("hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
         PATCHES.put("Hide chat menu items", List.of("chat_menu_items"));
         PATCHES.put("Hide profile menu items", List.of("profile_menu_items"));
         PATCHES.put("Show Remove contact", List.of("remove_contact"));
+        PATCHES.put("Unsend several messages", List.of("unsend_more"));
         PATCHES.put("Hide Facebook shortcuts", List.of("facebook", "facebook_profile", "facebook_profile_header"));
         PATCHES.put("Hide Meta AI", List.of("ai_menu", "ai_fab", "ai_toolbar", "ai_tab", "ai_muse_tab", "ai_search", "ai_search_chip", "ai_mentions", "ai_commands", "ai_search_hint", "ai_search_screen_hint", "ai_mention_rows", "ai_summary", "tab_config", "search_sections", "search_items"));
         PATCHES.put("Hide Chat Moments", List.of("moments"));
@@ -213,7 +215,7 @@ public class CompatReport {
         PATCHES.put("Hide event prompts", List.of("event_prompts"));
         PATCHES.put("Hide typing indicator", List.of("typing", "typing_mailbox"));
         PATCHES.put("Open web links externally", List.of("browser"));
-        PATCHES.put("Allow chat bubbles", List.of("bubbles", "bubble_mode"));
+        PATCHES.put("Allow chat bubbles", List.of("bubbles", "bubble_mode", "bubble_keyboard"));
         PATCHES.put("Use system emoji", List.of("emoji_typeface"));
         PATCHES.put("Send photos at original quality", List.of("original_photo"));
         PATCHES.put("Send videos without re-encoding", List.of("original_video"));
@@ -236,6 +238,7 @@ public class CompatReport {
         PATCHES.put("Send Instants from your gallery", List.of("instant_gallery"));
         PATCHES.put("Offer View once in every chat", List.of("view_once_anywhere"));
         PATCHES.put("Special contacts", List.of("special_contacts", "hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
+        PATCHES.put("Scheduled messages", List.of("hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
         PATCHES.put("Play video links in the chat", List.of("link_player"));
         PATCHES.put("Stop analytics uploads", List.of("analytics_uploads"));
         PATCHES.put("Stop ad attribution uploads", List.of("attribution_uploads"));
@@ -253,7 +256,7 @@ public class CompatReport {
         PATCHES.put("Hide Create story", List.of("story_create_tile"));
         PATCHES.put("Show pinned messages", List.of("pinned_bar"));
         PATCHES.put("Keep a message log", List.of("message_log", "unsent_recall", "unsent_clear", "message_log_button", "message_log_click",
-            "quiet_log_check", "quiet_log_drop", "hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
+            "quiet_log_check", "quiet_log_drop", "message_log_media", "message_log_lookup", "message_log_prefetch", "hidden_chat_list", "hidden_chat_row", "hidden_chat_tap"));
         // No hooks of its own: it runs in the row text getter Keep unsent messages reads and the notification pair the log reads.
         PATCHES.put("Hide messages with your words", List.of("unsent_indicator", "message_log", "quiet_log_drop"));
         PATCHES.put("Auto reply", List.of("auto_reply"));
@@ -268,6 +271,7 @@ public class CompatReport {
         PATCHES.put("Hide call buttons", List.of("hide_call_bar", "hide_call_lists"));
         PATCHES.put("Hide Add friend", List.of("hide_call_bar"));
         PATCHES.put("Ask before a call", List.of("hide_call_bar", "call_button_built", "profile_menu_call"));
+        PATCHES.put("Hide games in calls", List.of("hide_call_games"));
         PATCHES.put("Allow screenshots", List.of("allow_screenshot", "screenshot_viewers"));
         PATCHES.put("Block screenshots in chats", List.of("secure_chat"));
         PATCHES.put("Invisible buttons", List.of("invisible_buttons"));
@@ -282,6 +286,7 @@ public class CompatReport {
         PATCHES.put("Square profile pictures", List.of("avatar_shape", "story_ring"));
         PATCHES.put("Thin story rings", List.of("story_ring"));
         PATCHES.put("Your own home header", List.of("home_header"));
+        PATCHES.put("Hide the new message button", List.of("message_log_button"));
         PATCHES.put("Use your own font", List.of("font_layout", "font_repository", "font_roboto", "font_by_name", "font_input"));
         PATCHES.put("Blur behind menus", List.of("menu_blur"));
         PATCHES.put("View stories anonymously", List.of("anonymous_stories"));

@@ -211,6 +211,10 @@ final class Strings {
                 "Recuperar la reproducción cuando cambia la conexión");
         put("fix_network_summary", "Reloads a video stuck loading once the internet connection returns",
                 "Recarga un video que se queda cargando cuando vuelve la conexión a internet");
+        put("swipe_not_interested", "Swipe a Home video to mark it Not interested",
+                "Deslizar un video de Inicio para marcarlo No me interesa");
+        put("swipe_not_interested_summary", "A horizontal swipe on a card in the Home feed opens the card's menu and taps its Not interested row, the same as tapping the row by hand",
+                "Un deslizado horizontal sobre una tarjeta del feed de Inicio abre el menú de la tarjeta y toca su fila No me interesa, igual que tocarla a mano");
         put("debug", "Log feed items", "Registrar los elementos del feed");
         put("debug_summary", "Each item's channel, length, and type in the log (Morphe's Debug logging)",
                 "El canal, la duración y el tipo de cada elemento en el registro (registro de depuración de Morphe)");

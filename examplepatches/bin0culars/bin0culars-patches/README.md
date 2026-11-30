@@ -4,7 +4,7 @@ Patches for apps patched with [Morphe](https://morphe.software), made by bin0cul
 
 ## ❓ About
 
-bin0culars patches adds quality-of-life and layout changes to Android apps. It currently targets Reddit: tablet layouts, feed and comment tweaks, media and sharing improvements. Everything is built to work alongside Morphe's own Reddit patches.
+bin0culars patches adds quality-of-life and layout changes to Android apps. It currently targets Reddit: tablet layouts, a customizable glass navigation bar, Material You wallpaper colors, feed and comment tweaks, media and sharing improvements, and tracker removal. Everything is built to work alongside Morphe's own Reddit patches.
 
 ### How to use these patches
 
@@ -17,42 +17,50 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.16.0](https://github.com/bin0culars/bin0culars-patches/releases/tag/v1.16.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;22 patches total
+> **[v1.18.0](https://github.com/bin0culars/bin0culars-patches/releases/tag/v1.18.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;30 patches total
 <details open>
-<summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;22 patches</summary>
+<summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;30 patches</summary>
 <br>
 
 **Package name:** `com.reddit.frontpage`
 
 **🎯 Supported versions:**
 
-| 2026.47.0 | 2026.46.0 | 2026.45.0 |
-| :---: | :---: | :---: |
+| 2026.48.0 | 2026.47.0 | 2026.46.0 | 2026.45.0 |
+| :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Account switcher private mode](#account-switcher-private-mode) | Lets you choose whether the account switcher offers Anonymous Browsing or Incognito, even with one account. Choose in Settings → bin0culars mods. |  |
 | [Always show Hide](#always-show-hide) | Keeps the Hide option in the post menu on Home, even when Reddit swaps it for recommendation options. Turn it on in Settings → bin0culars mods. |  |
-| [AutoModerator comments](#automoderator-comments) | Collapses or hides comments from u/AutoModerator. Choose in Settings → bin0culars mods. |  |
+| [AutoModerator comments](#automoderator-comments) | Collapses or hides comments from u/AutoModerator, other bot accounts and comments moderators pin at the top. Choose in Settings → bin0culars mods. |  |
 | [Collapse all comments](#collapse-all-comments) | Adds a button next to the comment count on a post that collapses or expands all comments. Choose what it collapses in Settings → bin0culars mods. |  |
 | [Colorize comment indent lines](#colorize-comment-indent-lines) | Gives each reply level in a comment thread its own line colour. Turn it on in Settings → bin0culars mods. |  |
+| [Comment emoji reply](#comment-emoji-reply) | Press and hold a comment to reply with an emoji. Turn it on or off in Settings → bin0culars mods. |  |
 | [Content-type filter](#content-type-filter) | Show only videos, images, text or link posts on Home and Popular. |  |
 | [Create button in communities](#create-button-in-communities) | Adds a Create post button to the top bar of each community. Turn it on in Settings → bin0culars mods. |  |
+| [Customize navigation bar](#customize-navigation-bar) | Restyles the bottom navigation bar (the side rail on tablets): floating glass, solid or ready-made templates, plus a search button and Home tabs in the top bar. Turn it on in Settings → bin0culars mods → Navigation bar. |  |
 | [Disable bottom bar auto-hide](#disable-bottom-bar-auto-hide) | Keeps the bottom navigation bar visible while scrolling. Turn it on in Settings → bin0culars mods. |  |
 | [Disable home feed auto-refresh](#disable-home-feed-auto-refresh) | Stops the home feed from reloading and jumping to the top when you come back to the app. Turn it on in Settings → bin0culars mods. |  |
 | [Disable refresh on back to exit](#disable-refresh-on-back-to-exit) | Pressing back on the home feed exits without scrolling to the top and reloading. Turn it on in Settings → bin0culars mods. |  |
+| [Disable trackers](#disable-trackers) | Stops the AppsFlyer attribution SDK and turns off Firebase Crashlytics, Analytics and Sessions data collection. |  |
+| [Double-tap to upvote](#double-tap-to-upvote) | Double-tap a post in the feed to upvote it and show an upvote animation. |  |
 | [Download all from gallery](#download-all-from-gallery) | Tapping Download on a gallery post asks whether to save just the current item or every item in the gallery. |  |
 | [Feed auto-scroll](#feed-auto-scroll) | Adds a play button to the navigation bar that slowly scrolls the feed on screen. Speed is set in bin0culars mods. |  |
-| [Full-screen reply](#full-screen-reply) | Opens replies in the older full-screen editor that shows the comment you're replying to, so you can select and quote its text. Turn it on in Settings → bin0culars mods. |  |
-| [Glass navigation bar](#glass-navigation-bar) | Turns the bottom navigation bar (the side rail on tablets) into a floating see-through capsule. Turn it on in Settings → bin0culars mods. |  |
+| [Full-screen reply](#full-screen-reply) | Opens replies in the older full-screen editor that shows the comment you're replying to, with a button to quote it. Turn it on in Settings → bin0culars mods. |  |
+| [Hide suspension banner](#hide-suspension-banner) | Adds an option to hide the banner Reddit shows while your account is suspended or permanently banned. Turn it on in Settings → bin0culars mods. |  |
+| [High-contrast navigation buttons](#high-contrast-navigation-buttons) | Shows the unselected buttons of the navigation bar in black or white instead of grey. Turn it on in Settings → bin0culars mods. |  |
 | [Home feed tabs](#home-feed-tabs) | Adds swipeable For You, Following and Popular tabs to the home feed. Turn it on in Settings → bin0culars mods. |  |
+| [Navigation bar editor](#navigation-bar-editor) | Adds an editor to reorder, remove and add back navigation bar buttons, and an option to move You to the Home top bar. Turn it on in Settings → bin0culars mods. |  |
 | [Post side panel](#post-side-panel) | On tablets in landscape, opens posts in a panel on the right while the feed stays visible. Can be turned off in Settings → bin0culars mods. |  |
+| [Repost button downloads](#repost-button-downloads) | Adds an option to turn the Repost button under posts into a one-tap Download button. Turn it on in Settings → bin0culars mods. |  |
 | [Same-subreddit full-screen media](#same-subreddit-full-screen-media) | Lets full-screen videos and images show only posts from the subreddit you opened. Turn it on in Settings → bin0culars mods. |  |
 | [See-through status bar](#see-through-status-bar) | Lets the home feed scroll up under the status bar, fading into it. Turn it on in Settings → bin0culars mods. |  |
 | [Share post content](#share-post-content) | App shortcuts and "Share via…" in the share sheet send the post's image, video or text instead of its link. |  |
 | [Swipe up for comments](#swipe-up-for-comments) | In the full-screen video player, swiping up opens the comments and the next video is a sideways swipe away. Turn it on in Settings → bin0culars mods. |  |
 | [Tablet grid feed](#tablet-grid-feed) | Shows the feed as a grid with 2 or 3 columns on tablets and other wide screens. Phones are unchanged. |  |
 | [Video playback speed](#video-playback-speed) | Adds Reddit's playback speed controls to the full-screen video player. Turn it on in Settings → bin0culars mods. |  |
+| [Wallpaper colors](#wallpaper-colors) | Recolors Reddit's blue accents and grey surfaces to match your wallpaper (Android 12+). Turn it on in Settings → bin0culars mods. |  |
 
 </details>
 
@@ -62,19 +70,56 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 
 ### Highlights
 
-- **Tablets:** a 2–3 column grid feed on wide screens, and posts that open in a side panel in landscape while the feed stays visible.
-- **Feed:** swipeable For You / Following / Popular tabs, a content-type filter, hands-free auto-scroll, Hide always available in the post menu, and no surprise reloads: Home keeps its place when you come back to the app or press back to exit.
-- **Navigation:** a floating see-through glass bar (side rail on tablets) with the feed scrolling underneath, in Auto, Light or Dark, Tinted or Frosted glass (a real blur of what's behind the glass with a light edge, on the bar, the search button and the glass circles and tabs capsule at the top of Home, Android 14 and newer), a Glass strength choice (Clear, Balanced or Solid: a thin outline and soft shadow keep the glass visible on any background), with sliders for opacity, blur strength, height, width and bar position (lift it off the bottom edge), icons only (hide the labels), and a choice of round ends or corners (on tablets the rail floats on the same background as the feed), and an iOS-style search button: search moves from the top of Home into a round glass button next to the bar, while the menu and avatar float as small glass circles over the feed, the For You / Following / Popular tabs move up into a glass capsule in the same row (the selected tab gets a soft pill highlight, as does the selected item in the bottom bar), the top bar is white (black in dark theme) at the top of Home and see-through once you scroll, and a soft fade keeps posts clear of the clock (phone); a see-through status bar that lets the home feed scroll up under the clock and fade into it (phone layout); keep the bottom bar visible while you scroll, and a + button in each community's top bar (next to Search) that starts a post in that community, handy if you hide the Create button.
-- **Posts and comments:** a collapse/expand-all button next to the comment count (fold all comments, only replies, or only deep replies), the full-screen reply editor with the parent comment visible (select and quote its text), AutoModerator comments shown, collapsed or hidden, and coloured comment lines (one colour per reply level; Rainbow, Pastel or Muted).
-- **Media:** playback speed for videos (0.5× to 2× from the player's ⋮ menu, plus hold to speed up), swipe up for comments in the video player, and full-screen media that stays in the subreddit you opened (the list ends when the subreddit has no more media, so it no longer gets stuck on a loading screen; videos hosted elsewhere, such as RedGIFs, aren't included).
-- **Sharing:** share the post's image, video or text instead of its link, and download every item of a gallery at once.
-- **Privacy:** choose whether the account switcher offers Anonymous Browsing or Incognito.
+- **Tablets**
+  - A 2–3 column grid feed on wide screens.
+  - In landscape, posts open in a side panel while the feed stays visible.
+- **Feed**
+  - Swipeable For You / Following / Popular tabs and a content-type filter.
+  - Hands-free auto-scroll.
+  - Double-tap a post (title, text, image, gallery or video) to upvote it with a small arrow animation. A single tap opens the post a moment later; not on the post page yet.
+  - Hide always available in the post menu.
+  - Hide the banner Reddit shows while your account is suspended or permanently banned (cosmetic only: the suspension still applies).
+  - No surprise reloads: Home keeps its place when you come back to the app or press back to exit.
+- **Navigation bar** (Customize navigation bar)
+  - **Templates:** iOS Liquid Glass, Material 3, One UI, ColorOS or Reddit default set a ready-made look in one tap, then switch to Custom as you fine-tune.
+  - **Custom style:** the bottom bar (side rail on tablets) floats over the feed, which scrolls underneath.
+  - **Look:** Colour (Auto, Light or Dark), Effect (Tinted, or Frosted: a real blur with a light edge on Android 14 and newer), Blur, Contrast (Clear, Balanced or Solid), Opacity, Round ends, Show labels.
+  - **Size and position:** Height, Width, Distance from bottom.
+  - **Search and tabs:** search moves into a round button next to the bar, the menu and avatar float as small circles over the feed, and the For You / Following / Popular tabs move up into a capsule in the same row (Tabs height and Tabs width sliders). The selected tab and bar item get a soft pill highlight. On phones the top bar is white or black at the top of Home and see-through once you scroll, with a soft fade that keeps posts clear of the clock.
+  - **Buttons:** high-contrast icons and labels (black or white instead of grey), and a + button in each community's top bar to start a post there.
+  - **Behaviour:** keep the bar visible while scrolling.
+- **Navigation bar editor**
+  - Drag the bar's buttons into any order, remove them, add them back, or reset to Reddit's order. The tablet side rail follows the same order. Home can't be removed.
+  - Tabs Reddit has but hides (Answers, Communities, Games: it normally shows only one) are listed under "Removed", so you can add them side by side.
+  - **Profile button in top bar:** moves You out of the bar into a round button with your avatar in the Home top bar. Removing You in the editor turns it on, and the other way round.
+  - Works on its own or with Customize navigation bar; changes apply after a restart.
+- **Posts and comments**
+  - A collapse/expand-all button next to the comment count: fold all comments, only replies, or only deep replies.
+  - The full-screen reply editor with the parent comment visible and a Quote button (quote the whole comment, or select part of it).
+  - Emoji replies: press and hold a comment for an emoji bar with your six most-used emojis (+ opens more); the one you pick is posted right away as a reply.
+  - AutoModerator, other bot (App) and pinned moderator comments shown, collapsed or hidden.
+  - Coloured comment lines, one colour per reply level (Rainbow, Pastel or Muted).
+- **Media**
+  - Playback speed for videos: 0.5× to 2× from the player's ⋮ menu, plus hold to speed up.
+  - Swipe up for comments in the video player.
+  - Full-screen media that stays in the subreddit you opened. The list ends when the subreddit runs out of media; videos hosted elsewhere, such as RedGIFs, aren't included.
+- **Sharing**
+  - Turn the Repost button under posts into a one-tap Download button for the image, video or gallery (Repost stays in the Share menu).
+  - Share the post's image, video or text instead of its link.
+  - Download every item of a gallery at once.
+- **Look**
+  - Material You wallpaper colors (Android 12 and newer): backgrounds, greys, blue accents, notification badges, the navigation bar and the Reddit logo (can be turned off separately) follow your wallpaper in light and dark mode. On Android 14 and newer, so do older screens such as Reddit's own Settings and community sidebars.
+  - Choose Subtle (Android's neutral tones) or Vivid (stronger tinted backgrounds behind lighter cards, plus accent-colored buttons such as Join). Upvote and downvote colors stay. Restart Reddit after changing your wallpaper.
+  - A see-through status bar lets the home feed scroll up under the clock and fade into it (phone layout).
+- **Privacy**
+  - Choose whether the account switcher offers Anonymous Browsing or Incognito (Reddit 2026.47.0 and older; 2026.48.0 removed Anonymous Browsing, so it always uses Incognito).
+  - Tracker removal: AppsFlyer is never started and Firebase Crashlytics, Analytics and Sessions stop collecting data. No setting: it's on whenever the Disable trackers patch is included.
 
 ### Settings
 
-All Reddit patches are controlled from Reddit Settings → **bin0culars mods** (this row replaces the "Reddit rules" link). Settings are grouped into Feed, Posts and comments, Media viewer, Navigation, Links and sharing, and Privacy. Some changes need a restart; Reddit offers one when you leave the screen.
+All Reddit patches are controlled from Reddit Settings → **bin0culars mods** (this row replaces the "Reddit rules" link). Settings are grouped into pages: Feed, Posts and comments, Media viewer, Navigation bar (with Look, Size and position, Search and tabs, Buttons (incl. Edit navigation bar and Profile button in top bar) and Behaviour headings), Appearance (Wallpaper colors, See-through status bar), Links and sharing, Privacy, and Other. Tap the search icon to find any setting by name and change it straight from the results; press and hold a result to jump to it on its page. Some changes need a restart; Reddit offers one when you leave the screen.
 
-Tested on Reddit 2026.45.0, 2026.46.0 and 2026.47.0.
+Tested on Reddit 2026.45.0, 2026.46.0, 2026.47.0 and 2026.48.0.
 
 ### Use with Morphe's Reddit patches
 

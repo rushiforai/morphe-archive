@@ -33,7 +33,7 @@ private fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.disableImaR
 
 @Suppress("unused")
 val vtvgoRemoveVideoAdsPatch = bytecodePatch(
-    name = "Remove Video Ads",
+    name = "Remove video ads",
     description = "Removes VTVGo pre-roll, mid-roll, welcome TVC and other VAST/IMA ads by rejecting " +
         "ad requests before playback starts.",
     default = true
@@ -53,7 +53,7 @@ val vtvgoRemoveVideoAdsPatch = bytecodePatch(
 
 @Suppress("unused")
 val vtvgoBlockProductAdsPatch = bytecodePatch(
-    name = "Block Product Ad Banners",
+    name = "Block product ad banners",
     description = "Points the product-ad API endpoint at a non-existent path so in-app ad banners are " +
         "not loaded. Best effort: ads embedded in content responses are not affected.",
     default = true

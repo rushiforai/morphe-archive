@@ -68,6 +68,15 @@ public class IosBarsTest {
     }
 
     private void buildChat(boolean bars) {
+        buildChat(bars, false);
+    }
+
+    /**
+     * With [framed], the list sits in a view of its own between the bars, as Messenger's does, so the room it's given
+     * grows it there and the bars stay where they are. Without, the column's weight gives the list's room to the bars'
+     * places instead, which is fine for reading the room but moves the message box up.
+     */
+    private void buildChat(boolean bars, boolean framed) {
         controller = Robolectric.buildActivity(Activity.class).setup();
         activity = controller.get();
         chat = new FrameLayout(activity);
@@ -79,7 +88,13 @@ public class IosBarsTest {
             bar.setBackgroundColor(0xFF102030);
             column.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, BAR));
         }
-        column.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        if (framed) {
+            FrameLayout frame = new FrameLayout(activity);
+            frame.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            column.addView(frame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        } else {
+            column.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        }
         if (bars) {
             composer = new LinearLayout(activity);
             composer.setBackgroundColor(0xFF203040);
@@ -108,8 +123,8 @@ public class IosBarsTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1));
     }
 
-    private LinearLayout.LayoutParams room() {
-        return (LinearLayout.LayoutParams) list.getLayoutParams();
+    private ViewGroup.MarginLayoutParams room() {
+        return (ViewGroup.MarginLayoutParams) list.getLayoutParams();
     }
 
     @Config(sdk = 36)
@@ -518,6 +533,153 @@ public class IosBarsTest {
         assertFrosted(bar, (ColorDrawable) barPaint);
         assertEquals(BAR, list.getPaddingTop());
         assertEquals(-BAR, room().topMargin);
+    }
+
+    /**
+     * A chat that stops short of the bottom of the screen, with a strip under it where the navigation bar sits, like the
+     * one over the top bar. [gap] puts that much room between the message box and the strip.
+     */
+    private View openChatOverStrip(int gap, boolean counting) {
+        buildChat(true, true);
+        FrameLayout content = new FrameLayout(activity);
+        FrameLayout.LayoutParams above = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT);
+        above.bottomMargin = STRIP + gap;
+        content.addView(chat, above);
+        View strip = counting ? new CountingStrip(activity) : new View(activity);
+        strip.setBackground(new ColorDrawable(0xFF000000));
+        content.addView(strip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, STRIP,
+            android.view.Gravity.BOTTOM));
+        activity.setContentView(content);
+        showChat(true);
+        idle();
+        return strip;
+    }
+
+    /**
+     * #251: the message box went see-through, but the strip under it behind the navigation bar stayed solid, so the
+     * messages stopped at a bar of colour along the bottom. That strip is frosted too, under the message box's colour,
+     * and the messages reach down under it.
+     */
+    @Config(sdk = 36)
+    @Test public void theStripBehindTheNavigationBarGoesSeeThroughWithTheMessageBox() {
+        on();
+        View strip = openChatOverStrip(0, false);
+        assertTrue(strip.getBackground() instanceof IosBars.StripFrost);
+        Drawable stripPaint = ((IosBars.Frost) strip.getBackground()).own;
+        assertEquals(0xFF000000, ((ColorDrawable) stripPaint).getColor());
+        LayerDrawable layers = (LayerDrawable) strip.getBackground();
+        assertEquals(2, layers.getNumberOfLayers());
+        assertTrue(layers.getDrawable(0) instanceof IosBars.Backdrop);
+        assertEquals("The strip takes the message box's colour, so the two read as one bar",
+            0x203040, ((ColorDrawable) layers.getDrawable(1)).getColor() & 0xFFFFFF);
+        assertEquals(IosBars.TINT, layers.getDrawable(1).getAlpha());
+        assertEquals(255, stripPaint.getAlpha());
+        assertFrosted(composer, (ColorDrawable) composerPaint);
+
+        assertEquals("The messages reach down under the strip too", COMPOSER + STRIP, list.getPaddingBottom());
+        assertEquals(-(COMPOSER + STRIP), room().bottomMargin);
+        assertEquals(BAR, list.getPaddingTop());
+        assertEquals(-BAR, room().topMargin);
+        assertEquals("The list runs down to the bottom of the strip", screen(strip).bottom, screen(list).bottom);
+        assertEquals("The message box stays where it was", screen(strip).top, screen(composer).bottom);
+
+        // A layout later changes nothing, and Messenger painting the strip again gets the blur put back.
+        Drawable frosted = strip.getBackground();
+        IosBars.look(chat, true);
+        IosBars.upkeep(chat);
+        assertSame(frosted, strip.getBackground());
+        assertEquals(COMPOSER + STRIP, list.getPaddingBottom());
+        ColorDrawable again = new ColorDrawable(0xFF000000);
+        strip.setBackground(again);
+        IosBars.upkeep(chat);
+        assertSame(again, ((IosBars.Frost) strip.getBackground()).own);
+
+        Settings.preferences.edit().putBoolean(IosBars.KEY, false).commit();
+        IosBars.look(chat, true);
+        assertSame("The strip gets back the colour it had last", again, strip.getBackground());
+        assertEquals(0, list.getPaddingBottom());
+        assertEquals(0, room().bottomMargin);
+        assertFalse(Settings.hookErrors.containsKey(IosBars.KEY));
+    }
+
+    /** The strip under the message box sits outside the chat too, so it's drawn again as the messages move (#251). */
+    @Config(sdk = 36)
+    @Test public void theStripUnderTheMessageBoxIsDrawnAgainAsTheMessagesMove() {
+        on();
+        CountingStrip strip = (CountingStrip) openChatOverStrip(0, true);
+        assertTrue(strip.getBackground() instanceof IosBars.StripFrost);
+        strip.redraws = 0;
+        IosBars.redraw(chat);
+        assertEquals("The strip draws the messages now behind it", 1, strip.redraws);
+
+        Settings.preferences.edit().putBoolean(IosBars.KEY, false).commit();
+        IosBars.look(chat, true);
+        strip.redraws = 0;
+        IosBars.redraw(chat);
+        assertEquals("Switched off, nothing is drawn again for it", 0, strip.redraws);
+    }
+
+    /**
+     * A chat with nothing under it but the window gets the frost in a band at the bottom of the view around it, as high
+     * as the room under the message box, and only while the message box shows (#251).
+     */
+    @Config(sdk = 36)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test public void aChatWithNothingUnderItGetsTheFrostInTheWindowsBottomBand() {
+        on();
+        buildChat(true, true);
+        FrameLayout content = new FrameLayout(activity);
+        ColorDrawable contentPaint = new ColorDrawable(0xFF000000);
+        content.setBackground(contentPaint);
+        FrameLayout.LayoutParams above = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT);
+        above.bottomMargin = STRIP;
+        content.addView(chat, above);
+        activity.setContentView(content);
+        showChat(true);
+        idle();
+
+        assertTrue(content.getBackground() instanceof IosBars.StripFrost);
+        assertSame(contentPaint, ((IosBars.Frost) content.getBackground()).own);
+        assertEquals(COMPOSER + STRIP, list.getPaddingBottom());
+        assertEquals(-(COMPOSER + STRIP), room().bottomMargin);
+        Drawable band = content.getBackground();
+        // The window's own colour would be the blur's base, so the base is the message box's colour here.
+        for (ViewParent at = content.getParent(); at instanceof View; at = at.getParent()) ((View) at).setBackground(null);
+        int height = content.getHeight();
+        band.setBounds(0, 0, content.getWidth(), height);
+        Rect frosted = ((LayerDrawable) band).getDrawable(0).getBounds();
+        assertEquals("Only the band under the message box is frosted", STRIP, frosted.height());
+        assertEquals(height, frosted.bottom);
+        Bitmap drawn = Bitmap.createBitmap(content.getWidth(), height, Bitmap.Config.ARGB_8888);
+        band.draw(new Canvas(drawn));
+        assertEquals("The band takes the message box's colour", 0xFF203040, drawn.getPixel(10, height - STRIP / 2));
+        assertEquals("Over the band the view keeps its own colour", 0xFF000000, drawn.getPixel(10, height - STRIP - COMPOSER - 10));
+
+        composer.setVisibility(View.GONE);
+        drawn.eraseColor(0);
+        band.draw(new Canvas(drawn));
+        assertEquals("With the message box gone the band is the view's own colour again",
+            0xFF000000, drawn.getPixel(10, height - STRIP / 2));
+        composer.setVisibility(View.VISIBLE);
+
+        Settings.preferences.edit().putBoolean(IosBars.KEY, false).commit();
+        IosBars.look(chat, true);
+        assertSame(contentPaint, content.getBackground());
+        assertEquals(0, list.getPaddingBottom());
+        assertFalse(Settings.hookErrors.containsKey(IosBars.KEY));
+    }
+
+    /** A view at the bottom that doesn't touch the message box isn't the navigation bar's strip, and stays as it is. */
+    @Config(sdk = 36)
+    @Test public void aStripThatDoesntTouchTheMessageBoxIsLeftAlone() {
+        on();
+        View strip = openChatOverStrip(20, false);
+        assertTrue(strip.getBackground() instanceof ColorDrawable);
+        assertFrosted(composer, (ColorDrawable) composerPaint);
+        assertEquals(COMPOSER, list.getPaddingBottom());
+        assertEquals(-COMPOSER, room().bottomMargin);
     }
 
     /** [bar] shows the blur under a see-through copy of [own], and [own] itself is untouched. */

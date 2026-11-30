@@ -10,8 +10,94 @@ on:
   push:
 
 jobs:
+  # Basic tests that gate the release (scripts/cd, see scripts/cd/README.md): static checks, JVM unit
+  # tests, patching the original app, then the patched app on an Android emulator. Every step runs
+  # even if an earlier one failed, so the summary of the run lists everything that is wrong.
+  test:
+    name: Test
+    if: github.event_name != 'workflow_dispatch' || inputs.apk_tag == ''
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Static checks (js2java, JS syntax, app modules)
+        id: static
+        run: python3 scripts/cd/static_checks.py
+
+      - name: Unit tests (JVM)
+        id: unit
+        if: ${{ !cancelled() }}
+        run: python3 scripts/cd/unit_tests.py
+
+      - name: Build the patch bundle
+        id: build
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Patch the original app
+        id: patch
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_KEYSTORE_BASE64: ${{ secrets.MORPHE_KEYSTORE_BASE64 }}
+        run: |
+          gh release download app-source --repo "$GITHUB_REPOSITORY" --pattern 'app-*.apk' --dir build/cd/app
+          python3 scripts/cd/patch_check.py
+
+      - name: Enable KVM
+        if: ${{ !cancelled() && steps.patch.outcome == 'success' }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulator smoke test
+        id: smoke
+        if: ${{ !cancelled() && steps.patch.outcome == 'success' }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: rc=0; for apk in build/cd/apk/*-test.apk; do python3 scripts/cd/smoke.py --apk "$apk" || rc=1; done; exit $rc
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: python3 scripts/cd/summary.py >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep screenshots, logs and the test APK
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cd-report
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            build/cd/report/
+            build/cd/smoke/
+            build/cd/apk/
+
   release:
     name: Release
+    needs: test
     if: github.event_name != 'workflow_dispatch' || inputs.apk_tag == ''
     outputs:
       published: ${{ steps.release.outputs.new_release_published }}

@@ -206,6 +206,26 @@ remove_contact_row	Удалить контакт
 remove_contact_done	Удалено из ваших контактов
 # context: remove_contact_failed, the toast when that row couldn't take the person out of your contacts
 remove_contact_failed	Не удалось удалить этот контакт
+# context: select_all_chats_all, the button that switch adds to that top bar. A tap picks every chat. Keep it as short as Messenger's own buttons there.
+select_all_chats_all	Выбрать все
+# context: select_all_chats_none, the same button once every chat is picked. A tap clears the selection. Keep it as short as Messenger's own buttons there.
+select_all_chats_none	Снять выбор
+# context: unsend_more_button, the third button this switch adds to Messenger's Unsend confirm dialog, the one you get by holding a message you sent and tapping Unsend. A tap opens a list of your other messages to unsend too. Keep it as short as Messenger's own buttons there.
+unsend_more_button	Выбрать ещё
+# context: unsend_more_title, the heading of that list of your messages
+unsend_more_title	Отмена отправки
+# context: unsend_more_all, the list's button that ticks every message
+unsend_more_all	Выбрать все
+# context: unsend_more_none, the same button once every message is ticked. A tap clears the ticks.
+unsend_more_none	Снять выбор
+# context: unsend_more_go, the list's button that unsends the ticked messages. Use Messenger's own Unsend label.
+unsend_more_go	Отменить отправку
+# context: unsend_more_no_text, the list's line for a message with no words, like a photo, sticker, voice clip or file
+unsend_more_no_text	Фото, стикер или файл
+# context: unsend_more_done, the toast once the ticked messages are unsent. The first number is how many went, the second how many were ticked. Keep it under 28 characters.
+unsend_more_done	Отменено %1$d из %2$d
+# context: unsend_more_stopped, the toast when an unsend failed or got no answer and the rest were left alone. Same numbers, same length.
+unsend_more_stopped	Остановлено. Отменено %1$d из %2$d
 special_contacts_track	Отслеживать этого человека
 special_contacts_untrack	Не отслеживать
 special_contacts_tracked	Теперь вы отслеживаете этого человека
@@ -225,6 +245,30 @@ special_contacts_offline_at	Не в сети в %1$s, последняя акт�
 special_contacts_typing	Печатает в %s
 special_contacts_since	Отслеживается с %s
 special_contacts_renamed	Имя изменено на %2$s в %1$s
+scheduled_messages_row	Запланировать сообщение
+scheduled_messages_to	Для: %1$s. HushMessenger отправит его с этого телефона в выбранное время, поэтому не выключайте телефон.
+scheduled_messages_hint	Сообщение
+scheduled_messages_day	День: %1$s
+scheduled_messages_time	Время: %1$s
+scheduled_messages_close	Отмена
+scheduled_messages_schedule	Запланировать
+scheduled_messages_saved	Запланировано на %1$s
+scheduled_messages_no_text	Сначала напишите сообщение
+scheduled_messages_too_soon	Выберите время хотя бы через минуту
+scheduled_messages_full	Ждать могут до 50 сообщений
+scheduled_messages_failed	Не удалось запланировать. Попробуйте ещё раз.
+scheduled_messages_cancel_failed	Не удалось изменить. Попробуйте ещё раз.
+scheduled_messages_canceled	Запланированное сообщение отменено
+scheduled_messages_removed	Убрано из списка
+scheduled_messages_none	Здесь появятся запланированные сообщения. Нажмите и удерживайте чат и выберите «Запланировать сообщение».
+scheduled_messages_at	Отправка: %1$s
+scheduled_messages_missed	Не отправлено. Срок был: %1$s.
+scheduled_messages_cancel	Отменить
+scheduled_messages_remove	Убрать
+scheduled_messages_exact	Разрешить точное время
+scheduled_messages_exact_help	Android может отправлять их с опозданием на несколько минут, пока для Messenger не разрешено «Будильники и напоминания».
+scheduled_messages_exact_missing	Разрешите это в настройках приложений Android
+scheduled_messages_unsupported	Эта версия Messenger пока не может их отправлять. Ваш выбор сохранён.
 message_actions_sent	Отправленные вами сообщения
 message_actions_got	Полученные сообщения
 message_actions_empty_sent	Нажмите и удерживайте отправленное вами сообщение, и его действия появятся здесь.
@@ -296,6 +340,8 @@ see_through_tab_bar_picked	«%1$s» появится после перезапу
 see_through_tab_bar_help	Сквозь «Матовую» ваши чаты видны меньше всего, а сквозь «Самую прозрачную» больше всего.
 story_row_size_picked	Размер ряда историй: %1$s
 story_row_size_help	%1$s ближе всего к размеру в Messenger, а %2$s самый маленький.
+thin_story_rings_picked	Кольца историй: %1$s
+thin_story_rings_help	%1$s ближе всего к кольцу в Messenger, а %2$s самое тонкое.
 hidden_words_words	Слова для скрытия
 hidden_words_hint	До %1$d символов, через запятую
 hidden_words_help	Совпадать должно всё слово, поэтому «ок» не скроет «окей». Заглавные буквы не важны.
@@ -327,6 +373,15 @@ home_header_font_help	Этот шрифт используется только 
 home_header_font_saved	Шрифт сохранён.
 home_header_font_removed	Шрифт убран.
 home_header_font_remove_failed	Не удалось убрать шрифт.
+home_header_center	По центру
+home_header_center_help	Ставит заголовок посередине вверху списка чатов, а не в начале.
+home_header_color	Цвет
+home_header_color_own	Свои цвета
+home_header_color_white	Белый
+home_header_color_code	Код цвета
+home_header_color_use	Использовать этот цвет
+home_header_color_help	Окрашивает надпись Messenger или ваши слова вместо их собственных цветов. Картинка сохраняет свои. Введите шестизначный код, например #E1306C, чтобы выбрать любой другой цвет.
+home_header_color_saved	Цвет заголовка сохранён.
 emoji_font	Свой шрифт эмодзи
 emoji_font_none	Эмодзи берутся из набора телефона. Чтобы использовать свои, выберите шрифт эмодзи .ttf размером до %1$d МБ.
 emoji_font_using	Эмодзи берутся из %1$s.
@@ -902,6 +957,8 @@ hidden_chats.title	Скрывать выбранные чаты
 hidden_chats.description	Добавляет «Скрыть из списка чатов» в меню, которое появляется при нажатии и удержании чата. Скрытый чат не появляется в списке чатов, когда приходят новые сообщения, но поиск его находит. Скрытие действует на этом телефоне, а вернуть чаты можно в настройках HushMessenger. Уведомления это не отключает, поэтому для этого выключите уведомления чата в Messenger.
 special_contacts.title	Особые контакты
 special_contacts.description	Добавляет «Отслеживать этого человека» в меню, которое появляется при нажатии и удержании чата с одним человеком. Затем HushMessenger ведёт историю того, когда человек появляется в сети, выходит из сети, печатает вам и меняет имя, по тому, что Messenger и так вам показывает. История хранится на этом телефоне, и её можно посмотреть в настройках HushMessenger.
+scheduled_messages.title	Запланированные сообщения
+scheduled_messages.description	Добавляет «Запланировать сообщение» в меню, которое открывается, если нажать и удерживать чат. Напишите сообщение, выберите день и время, и HushMessenger отправит его с этого телефона в это время через собственный ответ Messenger из уведомления, поэтому зашифрованные чаты тоже работают. Телефон должен быть включён, а увидеть или отменить ожидающие сообщения можно в настройках HushMessenger.
 chat_menu_items.title	Скрыть пункты меню чата
 chat_menu_items.description	Скрывает выбранные вами пункты меню, которое появляется при нажатии и удержании чата в списке чатов. Нажмите и удерживайте любой чат один раз, и пункты этого меню появятся под этим переключателем, чтобы вы могли их выбрать.
 profile_menu_items.title	Скрыть пункты меню профиля
@@ -912,6 +969,9 @@ remove_contact.description	Возвращает пункт «Удалить ко
 # context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
 hide_customize.title	Скрыть «Настроить»
 hide_customize.description	Убирает кнопку «Настроить» со страницы сведений, которая открывается при нажатии на название чата, в групповых чатах и в чатах с одним человеком.
+# context: select_all_chats, the Chat menu switch that adds a Select all button to the top bar Messenger shows while you pick chats with Select chats, next to its Delete, Archive and Hide buttons. Use Messenger's own labels for those.
+select_all_chats.title	Выбрать все чаты
+select_all_chats.description	Добавляет кнопку «Выбрать все» рядом с «Удалить», «Архивировать» и «Скрыть», когда вы выбираете чаты через «Выбрать чаты». Она выбирает все чаты, загруженные в списке, а когда выбраны все, превращается в «Снять выбор».
 facebook.title	Скрыть ярлыки Facebook
 facebook.description	Скрывает кнопки Facebook, ярлыки профиля и функций «Поделиться», а также разделы «Также от Meta» и «Подписки» во вкладке «Меню». Удобно, если вы пользуетесь только Messenger.
 meta_ai.title	Скрыть Meta AI
@@ -983,6 +1043,9 @@ disappearing_swipe.title	Отключить свайп для исчезающи
 disappearing_swipe.description	Свайп вверх внизу чата больше не включает исчезающие сообщения. Прокрутка работает как обычно, а включить их по-прежнему можно в настройках чата.
 message_actions.title	Настроить действия с сообщениями
 message_actions.description	Выберите порядок действий, которые появляются при нажатии и удержании сообщения, и скройте ненужные, отдельно для отправленных и полученных сообщений. Первые показываются в ряду под сообщением, а остальные в разделе «Ещё». Нажмите и удерживайте сообщение один раз, и его действия появятся ниже.
+# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend and Select all labels.
+unsend_more.title	Отмена отправки нескольких сообщений
+unsend_more.description	Добавляет кнопку «Выбрать ещё» в окно отмены отправки, которое открывается, когда вы удерживаете отправленное вами сообщение. Показывает ваши сообщения, которые чат уже загрузил, с кнопкой «Выбрать все», и отменяет отправку выбранных одного за другим, так же как «Отменить отправку» делает для одного. Чтобы добраться до более старых, сначала прокрутите чат вверх.
 auto_reply.title	Автоответ
 auto_reply.description	Отвечает на сообщение ответом, который вы напишете ниже, если в нём есть выбранные вами слова, или на любое сообщение, если слова не указаны. Ответы уходят через ответ из уведомления самого Messenger, в том числе в зашифрованных чатах, раз в пять минут на чат, если ниже не выбран другой интервал. Только личные чаты, если вы не разрешите группы. Для чата с включёнными исчезающими сообщениями Messenger не даёт ответить из уведомления, поэтому на него ответа не будет.
 text_style.title	Жирный текст и курсив
@@ -1011,6 +1074,9 @@ hide_call_buttons.title	Скрыть кнопки звонков
 hide_call_buttons.description	Убирает кнопки аудио- и видеозвонка с верхней панели чата, из чатов с компаниями и с экрана «Новое сообщение», чтобы вы не нажали их случайно. Звонки по-прежнему приходят, и к идущему звонку всё ещё можно присоединиться.
 call_confirm.title	Спрашивать перед звонком
 call_confirm.description	При нажатии кнопки аудио- или видеозвонка сначала появляется вопрос, чтобы случайное нажатие никому не позвонило. Это касается верхней панели чата, меню на фото человека, чатов с компаниями и экрана «Новое сообщение». «Позвонить» начинает звонок, «Отмена» нет. Входящие звонки не затрагиваются.
+# context: hide_call_games, the Calls switch that takes Messenger's in-call games out of video calls (the call menu and the things you can share in a call)
+hide_call_games.title	Скрыть игры в звонках
+hide_call_games.description	Убирает игры из видеозвонков, чтобы никто не запустил игру случайно. Они пропадают из меню звонка и из списка того, чем можно поделиться в звонке. Изменение действует со следующего звонка.
 original_photo.title	Отправлять фото в исходном качестве
 original_photo.description	При включённом HD отправляет фото JPEG в полном размере, а не уменьшенную копию. Местоположение всё равно удаляется. Фото больше 20 МБ всё равно уменьшаются.
 original_video.title	Отправлять видео без перекодирования
@@ -1100,11 +1166,13 @@ material_you.description	Окрашивает тёмную тему Messenger в
 avatar_shape.title	Квадратные фото профиля
 avatar_shape.description	Показывает фото профиля людей квадратами вместо кругов. Включите ниже «Скруглить углы», чтобы квадраты были со скруглёнными углами. Перезапустите Messenger, чтобы увидеть изменение.
 thin_story_rings.title	Тонкие кольца историй
-thin_story_rings.description	Рисует цветное кольцо вокруг фото профиля с историей вдвое тоньше обычного, чтобы оно занимало меньше места.
+thin_story_rings.description	Рисует цветное кольцо вокруг фото профиля с историей тоньше, с шириной, которую вы выберете ниже, чтобы оно занимало меньше места.
 story_row_size.title	Уменьшенный ряд историй
 story_row_size.description	Делает ряд историй и заметок над вашими чатами меньше на выбранный ниже размер, чтобы на экране помещалось больше. Нажатие по-прежнему открывает историю или заметку под пальцем.
 home_header.title	Свой заголовок списка чатов
-home_header.description	Ставит ваши слова или картинку вверху списка чатов вместо надписи Messenger. Введите слова или выберите картинку ниже. Если нет ни того, ни другого, надпись остаётся. Перезапустите Messenger, чтобы увидеть изменение.
+home_header.description	Ставит ваши слова или картинку вверху списка чатов вместо надписи Messenger. Введите слова или выберите картинку ниже. Если нет ни того, ни другого, надпись остаётся. «По центру» и «Цвет» ниже работают и для надписи. Перезапустите Messenger, чтобы увидеть изменение.
+hide_new_message.title	Скрыть кнопку нового сообщения
+hide_new_message.description	Убирает кнопку нового сообщения сверху списка чатов. Начать чат по-прежнему можно, найдя человека через поиск.
 custom_font.title	Свой шрифт
 custom_font.description	Показывает текст Messenger шрифтом телефона вместо шрифта Meta или шрифтом из файла .ttf или .otf, который вы выберете ниже. Его также можно увеличить или уменьшить и сдвинуть вверх или вниз. Эмодзи не меняются. Перезапустите Messenger, чтобы увидеть изменение.
 menu_blur.title	Размытие за меню

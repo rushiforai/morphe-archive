@@ -34,6 +34,10 @@ public final class SBrowserXGoogleTranslator {
     private static volatile String sBingToken = null;
     private static volatile String sBingCookie = null;
     private static volatile long sBingExpiryMs = 0L;
+    private static volatile long sGeminiCooldownUntilMs = 0L;
+    private static volatile String sGeminiCooldownKey = "";
+    private static final java.util.concurrent.ConcurrentHashMap<String, Long> sGeminiModelCooldowns =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     public static final String[][] SUPPORTED_LANGUAGES = new String[][] {
             {"en", "English"},
@@ -133,11 +137,20 @@ public final class SBrowserXGoogleTranslator {
             Context ctx = SBrowserXPrefs.getAppContext();
             String key = ctx != null ? SBrowserXPrefs.getTranslateApiKey(ctx).trim() : "";
             if (!key.isEmpty()) {
-                try {
-                    return translateBatchGemini(key, src, dst, items);
-                } catch (Throwable t) {
-                    Log.w(TAG, "Gemini Translator failed, falling back to Google Chrome NMT", t);
+                boolean onCooldown = key.equals(sGeminiCooldownKey)
+                        && System.currentTimeMillis() < sGeminiCooldownUntilMs;
+                if (!onCooldown) {
+                    try {
+                        return translateBatchGemini(key, src, dst, items);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Gemini Translator failed, falling back to Bing Translator", t);
+                    }
                 }
+            }
+            try {
+                return translateBatchBing(src, dst, items);
+            } catch (Throwable bingErr) {
+                Log.w(TAG, "Bing fallback failed, falling back to Google Chrome NMT", bingErr);
             }
         } else if ("deepl".equalsIgnoreCase(engine)) {
             Context ctx = SBrowserXPrefs.getAppContext();
@@ -162,15 +175,75 @@ public final class SBrowserXGoogleTranslator {
                 Log.w(TAG, "Yandex Translate failed, falling back to Google Chrome NMT", t);
             }
         }
-        return translateBatchGoogleChrome(src, dst, items);
+        try {
+            return translateBatchGoogleChrome(src, dst, items);
+        } catch (Throwable gErr) {
+            if (!"bing".equalsIgnoreCase(engine) && !"microsoft".equalsIgnoreCase(engine)) {
+                try {
+                    return translateBatchBing(src, dst, items);
+                } catch (Throwable ignored) {}
+            }
+            throw gErr instanceof Exception ? (Exception) gErr : new RuntimeException(gErr);
+        }
     }
 
     private static BatchResult translateBatchGoogleChrome(String sl, String tl, String[] items) throws Exception {
         try {
             return translateBatchGoogleEndpoint("gtx", sl, tl, items);
-        } catch (Throwable t) {
-            Log.w(TAG, "Google gtx failed, falling back to dict-chrome-ex", t);
-            return translateBatchGoogleEndpoint("dict-chrome-ex", sl, tl, items);
+        } catch (Throwable t1) {
+            Log.w(TAG, "Google gtx failed, falling back to dict-chrome-ex", t1);
+            try {
+                return translateBatchGoogleEndpoint("dict-chrome-ex", sl, tl, items);
+            } catch (Throwable t2) {
+                Log.w(TAG, "Google dict-chrome-ex failed, falling back to single", t2);
+                return translateBatchGoogleSingle(sl, tl, items);
+            }
+        }
+    }
+
+    private static BatchResult translateBatchGoogleSingle(String sl, String tl, String[] items) throws Exception {
+        StringBuilder joined = new StringBuilder();
+        for (int i = 0; i < items.length; i++) {
+            if (i > 0) joined.append("\n|||SBX").append(i).append("|||\n");
+            joined.append(items[i] != null ? items[i] : "");
+        }
+        String urlStr = "https://translate.googleapis.com/translate_a/single?client=gtx"
+                + "&sl=" + URLEncoder.encode(sl, "UTF-8")
+                + "&tl=" + URLEncoder.encode(tl, "UTF-8")
+                + "&dt=t";
+        byte[] bodyBytes = ("q=" + URLEncoder.encode(joined.toString(), "UTF-8")).getBytes(StandardCharsets.UTF_8);
+        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+        conn.setRequestMethod("POST");
+        conn.setDoOutput(true);
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(15000);
+        conn.setRequestProperty("User-Agent", CHROME_UA);
+        conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+        try {
+            try (OutputStream os = conn.getOutputStream()) { os.write(bodyBytes); }
+            int code = conn.getResponseCode();
+            if (code != 200) throw new IllegalStateException("Google single HTTP " + code);
+            JSONArray root = new JSONArray(readUtf8(conn.getInputStream()));
+            JSONArray segs = root.getJSONArray(0);
+            StringBuilder translated = new StringBuilder();
+            for (int i = 0; i < segs.length(); i++) {
+                JSONArray seg = segs.optJSONArray(i);
+                if (seg != null && !seg.isNull(0)) translated.append(seg.optString(0, ""));
+            }
+            String detected = root.length() > 2 ? normalizeLang(root.optString(2, "")) : "";
+            String full = translated.toString();
+            String[] out = new String[items.length];
+            if (items.length == 1) {
+                out[0] = full;
+            } else {
+                String[] split = full.split("\\s*\\|\\|\\|SBX\\d+\\|\\|\\|\\s*", -1);
+                for (int i = 0; i < items.length; i++) {
+                    out[i] = i < split.length ? split[i].trim() : items[i];
+                }
+            }
+            return new BatchResult(out, detected);
+        } finally {
+            conn.disconnect();
         }
     }
 
@@ -209,22 +282,28 @@ public final class SBrowserXGoogleTranslator {
 
             // When sl="auto", dict-chrome-ex returns [["translated", "en"], ...]
             // When sl is explicit, it returns ["translated1", "translated2", ...]
-            for (int i = 0; i < items.length; i++) {
-                if (i < root.length()) {
-                    Object el = root.get(i);
-                    if (el instanceof JSONArray) {
-                        JSONArray pair = (JSONArray) el;
-                        out[i] = pair.optString(0, items[i]);
-                        if (detected.isEmpty() && pair.length() > 1) {
-                            detected = normalizeLang(pair.optString(1, ""));
+            if (items.length == 1 && root.length() >= 2
+                    && root.get(0) instanceof String && root.get(1) instanceof String) {
+                out[0] = root.optString(0, items[0]);
+                detected = normalizeLang(root.optString(1, ""));
+            } else {
+                for (int i = 0; i < items.length; i++) {
+                    if (i < root.length()) {
+                        Object el = root.get(i);
+                        if (el instanceof JSONArray) {
+                            JSONArray pair = (JSONArray) el;
+                            out[i] = pair.optString(0, items[i]);
+                            if (detected.isEmpty() && pair.length() > 1) {
+                                detected = normalizeLang(pair.optString(1, ""));
+                            }
+                        } else if (el instanceof String) {
+                            out[i] = (String) el;
+                        } else {
+                            out[i] = items[i];
                         }
-                    } else if (el instanceof String) {
-                        out[i] = (String) el;
                     } else {
                         out[i] = items[i];
                     }
-                } else {
-                    out[i] = items[i];
                 }
             }
             return new BatchResult(out, detected);
@@ -344,7 +423,7 @@ public final class SBrowserXGoogleTranslator {
                 if (count == 1) {
                     out[start] = translatedAll;
                 } else {
-                    String[] split = translatedAll.split("\\s*\\|\\|\\|SBX\\d+\\|\\|\\|\\s*", -1);
+                    String[] split = translatedAll.split("(?i)\\s*\\|\\|\\|\\s*SBX\\s*\\d+\\s*\\|\\|\\|\\s*", -1);
                     if (split.length == count) {
                         for (int k = 0; k < count; k++) out[start + k] = split[k].trim();
                     } else {
@@ -478,34 +557,76 @@ public final class SBrowserXGoogleTranslator {
         JSONObject body = new JSONObject()
                 .put("contents", new JSONArray().put(content))
                 .put("generationConfig", genCfg);
+        if (!apiKey.equals(sGeminiCooldownKey)) {
+            sGeminiModelCooldowns.clear();
+            sGeminiCooldownKey = apiKey;
+            sGeminiCooldownUntilMs = 0L;
+        }
         String[] models = new String[] {
-                "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.6-flash", "gemini-flash-latest"
+                "gemini-flash-lite-latest", "gemini-flash-latest"
         };
         byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
         JSONObject root = null;
         int lastCode = 0;
+        boolean sawDailyQuota = false;
+        long nowMs = System.currentTimeMillis();
+        outer:
         for (String model : models) {
+            Long until = sGeminiModelCooldowns.get(model);
+            if (until != null && nowMs < until) {
+                sawDailyQuota = true;
+                lastCode = 429;
+                continue;
+            }
             String urlStr = "https://generativelanguage.googleapis.com/v1beta/models/" + model
-                    + ":generateContent?key=" + URLEncoder.encode(apiKey, "UTF-8");
-            HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
-            conn.setRequestMethod("POST");
-            conn.setDoOutput(true);
-            conn.setConnectTimeout(12000);
-            conn.setReadTimeout(25000);
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            try {
-                try (OutputStream os = conn.getOutputStream()) { os.write(payload); }
-                lastCode = conn.getResponseCode();
-                if (lastCode == 200) {
-                    root = new JSONObject(readUtf8(conn.getInputStream()));
+                    + ":generateContent";
+            for (int attempt = 0; attempt < 2; attempt++) {
+                HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(12000);
+                conn.setReadTimeout(25000);
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                conn.setRequestProperty("X-goog-api-key", apiKey);
+                try {
+                    try (OutputStream os = conn.getOutputStream()) { os.write(payload); }
+                    lastCode = conn.getResponseCode();
+                    if (lastCode == 200) {
+                        root = new JSONObject(readUtf8(conn.getInputStream()));
+                        sGeminiCooldownUntilMs = 0L;
+                        break outer;
+                    }
+                    String errBody = "";
+                    try {
+                        if (conn.getErrorStream() != null) errBody = readUtf8(conn.getErrorStream());
+                    } catch (Throwable ignored) {}
+                    String lowErr = errBody.toLowerCase(java.util.Locale.US);
+                    boolean isDaily = lastCode == 429 && (lowErr.contains("per day")
+                            || lowErr.contains("free_tier_requests")
+                            || (lowErr.contains("retry in") && lowErr.contains("h")));
+                    if (isDaily) {
+                        sawDailyQuota = true;
+                        sGeminiModelCooldowns.put(model, System.currentTimeMillis() + 10 * 60_000L);
+                        break;
+                    }
+                    if ((lastCode == 429 || lastCode == 503) && attempt == 0) {
+                        try { Thread.sleep(450L); } catch (InterruptedException ignored) {}
+                        continue;
+                    }
+                    if (lastCode != 404 && lastCode != 400 && lastCode != 429 && lastCode != 503) break outer;
                     break;
+                } finally {
+                    conn.disconnect();
                 }
-                if (lastCode != 404 && lastCode != 400) break;
-            } finally {
-                conn.disconnect();
             }
         }
-        if (root == null) throw new IllegalStateException("Gemini HTTP " + lastCode);
+        if (root == null) {
+            if (sawDailyQuota || lastCode == 429) {
+                sGeminiCooldownKey = apiKey;
+                sGeminiCooldownUntilMs = System.currentTimeMillis() + 10 * 60_000L;
+            }
+            throw new IllegalStateException("Gemini HTTP " + lastCode);
+        }
         try {
             String text = root.getJSONArray("candidates").getJSONObject(0)
                     .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text").trim();
@@ -516,7 +637,7 @@ public final class SBrowserXGoogleTranslator {
             }
             JSONArray outArr = new JSONArray(text);
             if (outArr.length() != items.length) {
-                throw new IllegalStateException("Gemini length mismatch: " + outArr.length() + " vs " + items.length);
+                throw new IllegalStateException("Gemini length mismatch: " + outArr.length() + " != " + items.length);
             }
             String[] out = new String[items.length];
             for (int i = 0; i < items.length; i++) {

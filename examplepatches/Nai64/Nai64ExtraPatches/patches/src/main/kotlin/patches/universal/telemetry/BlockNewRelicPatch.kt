@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockNewRelicPatch = bytecodePatch(
-    name = "Block New Relic",
+    name = "Block New Relic APM",
+    description = "Neutralizes performance monitoring calls so traces never upload.",
     default = false,
 ) {
     category("Telemetry")

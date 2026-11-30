@@ -40,6 +40,7 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -62,6 +63,13 @@ import app.morphe.extension.youtube.videoplayer.LegacyPlayerControlButton;
 
 @SuppressWarnings("unused")
 public class CustomPlaybackSpeedPatch {
+
+    /**
+     * Implemented by the old playback speed menu during patching.
+     */
+    public interface OldPlaybackSpeedMenu {
+        void patch_showOldPlaybackSpeedMenu();
+    }
 
     /**
      * How much +/- speed adjustment buttons change the current speed.
@@ -132,6 +140,11 @@ public class CustomPlaybackSpeedPatch {
      * The last time the playback menu was forcefully called.
      */
     private static volatile long lastTimePlaybackMenuInvoked;
+
+    /**
+     * The old playback speed menu that was last initialized.
+     */
+    private static volatile WeakReference<OldPlaybackSpeedMenu> oldPlaybackSpeedMenuRef = new WeakReference<>(null);
 
     static {
         final float holdSpeed = Settings.SPEED_TAP_AND_HOLD.get();
@@ -351,9 +364,19 @@ public class CustomPlaybackSpeedPatch {
         return true;
     }
 
+    /**
+     * Injection point. Called each time the old playback speed menu initializes its speeds.
+     */
+    public static void setOldPlaybackSpeedMenu(OldPlaybackSpeedMenu menu) {
+        oldPlaybackSpeedMenuRef = new WeakReference<>(menu);
+    }
+
     public static void showOldPlaybackSpeedMenu() {
-        // Rest of the implementation added by patch.
         Logger.printDebug(() -> "showOldPlaybackSpeedMenu");
+        OldPlaybackSpeedMenu menu = oldPlaybackSpeedMenuRef.get();
+        if (menu != null) {
+            menu.patch_showOldPlaybackSpeedMenu();
+        }
     }
 
     /**
@@ -565,7 +588,10 @@ public class CustomPlaybackSpeedPatch {
     private static ShapeDrawable createButtonBackground() {
         ShapeDrawable background = new ShapeDrawable(new RoundRectShape(
                 Dim.roundedCorners(20), null, null));
-        background.getPaint().setColor(getAdjustedBackgroundColor(false));
+        // The background color adjusted to the current theme for visual contrast:
+        // lightened for dark themes (1.115f), or darkened by 5% for light themes (0.95f).
+        background.getPaint().setColor(Utils.adjustColorBrightness(
+                LegacyPlayerControlButton.getDialogBackgroundColor(), 0.95f, 1.115f));
         return background;
     }
 
@@ -768,22 +794,6 @@ public class CustomPlaybackSpeedPatch {
         return Utils.clamp(pitch, (float) PITCH_ADJUSTMENT_CHANGE, VideoInformation.PLAYBACK_AUDIO_PITCH_MAXIMUM);
     }
 
-    /**
-     * Adjusts the background color based on the current theme.
-     *
-     * @param isHandleBar If true, applies a stronger darkening factor (0.9) for the handle bar in light theme;
-     *                    if false, applies a standard darkening factor (0.95) for other elements in light theme.
-     * @return A modified background color, lightened by 20% for dark themes or darkened by 5% (or 10% for handle bar)
-     *         for light themes to ensure visual contrast.
-     */
-    public static int getAdjustedBackgroundColor(boolean isHandleBar) {
-        // 1.25f for handleBar, 1.115f for others in dark theme.
-        final float darkThemeFactor = isHandleBar ? 1.25f : 1.115f;
-        // 0.9f for handleBar, 0.95f for others in light theme.
-        final float lightThemeFactor = isHandleBar ? 0.9f : 0.95f;
-        return Utils.adjustColorBrightness(LegacyPlayerControlButton.getDialogBackgroundColor(),
-                lightThemeFactor, darkThemeFactor);
-    }
 }
 
 /**

@@ -2797,7 +2797,7 @@ public class Settings extends BaseSettings {
      * {@link app.morphe.extension.facebook.chats.ChatBackground}): blank for Facebook's own, one
      * {@code #RRGGBB} code, or two for a fade from top to bottom. A chat with a color of its own in
      * {@link #CHAT_BACKGROUNDS} takes that one. Not a switch, and a paused Facebook reads it blank.
-     * A settings file leaves it out for now.
+     * A settings file carries it as its row keeps it ({@link SettingsBackup#CHAT_BACKGROUND}).
      */
     public static final StringSetting CHAT_BACKGROUND_COLOR =
             new StringSetting("hushfacebook_chat_background_color", "");
@@ -3996,6 +3996,25 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_COMMENT_PROFILE_PICTURES =
             new BooleanSetting("hushfacebook_hide_comment_profile_pictures", FALSE);
+
+    /**
+     * How big the profile picture at the top of posts is, in dp, digits only, blank for Facebook's
+     * ({@link app.morphe.extension.facebook.feed.ProfilePictures}, #633). Not a switch. Read as each
+     * post's header draws.
+     */
+    public static final StringSetting POST_PICTURE_SIZE =
+            new StringSetting("hushfacebook_post_picture_size", "");
+
+    /** The same for the picture beside comments, replies following in proportion (#633). Read as each comment draws. */
+    public static final StringSetting COMMENT_PICTURE_SIZE =
+            new StringSetting("hushfacebook_comment_picture_size", "");
+
+    /**
+     * Profile pictures on posts and comments drawn as rounded squares, the shape Facebook gives a
+     * Page's picture, instead of circles (#633). Off by default. Read as each picture draws.
+     */
+    public static final BooleanSetting SQUARE_PROFILE_PICTURES =
+            new BooleanSetting("hushfacebook_square_profile_pictures", FALSE);
 
     /**
      * Posts you've already scrolled past stay out of the feed on later loads

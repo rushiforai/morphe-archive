@@ -24,7 +24,7 @@ public final class ZaloMicroGSupport {
   private static final Object REFRESH_LOCK = new Object();
   private static final Map<Object, RefreshRequest> PENDING_REFRESHES = new WeakHashMap<>();
   /**
-   * Account-refresh method names by target version: {@code A6} on 26.08.01, {@code P6} on
+   * Account-refresh method names include {@code P6} on
    * 26.10.02, and {@code R6} in diagnostic 26.11.01 builds. Keep in sync with
    * {@code MicroGContracts.isAccountRefreshCall} in the patch module.
    */

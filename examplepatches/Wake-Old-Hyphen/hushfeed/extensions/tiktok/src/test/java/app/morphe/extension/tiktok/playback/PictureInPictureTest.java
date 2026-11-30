@@ -1,5 +1,6 @@
 package app.morphe.extension.tiktok.playback;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
@@ -13,8 +14,14 @@ import android.app.RemoteAction;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.os.Looper;
 import android.util.Rational;
+import android.view.Gravity;
+import android.view.Surface;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -142,15 +149,15 @@ public class PictureInPictureTest {
     /** #413: with this switch on, TikTok's LIVE window stops refusing screens it files as tablets. */
     @Test public void theLiveWindowOpensOnScreensTikTokCallsLarge() {
         Settings.PICTURE_IN_PICTURE.save(false);
-        assertEquals("off, TikTok's answer stands", 1, PictureInPicture.liveWindowLargeScreen(1));
-        assertEquals(0, PictureInPicture.liveWindowLargeScreen(0));
+        assertTrue("off, TikTok's answer stands", PictureInPicture.liveWindowLargeScreen(1));
+        assertFalse(PictureInPicture.liveWindowLargeScreen(0));
 
         Settings.PICTURE_IN_PICTURE.save(true);
-        assertEquals(0, PictureInPicture.liveWindowLargeScreen(1));
-        assertEquals(0, PictureInPicture.liveWindowLargeScreen(0));
+        assertFalse(PictureInPicture.liveWindowLargeScreen(1));
+        assertFalse(PictureInPicture.liveWindowLargeScreen(0));
 
         SettingsStatus.pictureInPictureEnabled = false;
-        assertEquals("left out of the patch, TikTok's answer stands", 1, PictureInPicture.liveWindowLargeScreen(1));
+        assertTrue("left out of the patch, TikTok's answer stands", PictureInPicture.liveWindowLargeScreen(1));
     }
 
     /**
@@ -765,8 +772,11 @@ public class PictureInPictureTest {
         assertEquals(0.4f, held.getScaleY(), 0.0001f);
         int[] at = new int[2];
         held.getLocationInWindow(at);
+        int[] shownIn = new int[2];
+        content.getLocationInWindow(shownIn);
         assertEquals(0, at[0]);
-        assertEquals("400 by 640, centered in 800", 80, at[1]);
+        assertEquals("400 by 640, centered in the content under the action bar",
+                Math.round(shownIn[1] + (content.getHeight() - 640) / 2f), at[1]);
         PictureInPicture.fitLiveVideos(decor);
         assertEquals("the next frame leaves it", 0.4f, held.getScaleX(), 0.0001f);
 
@@ -782,6 +792,143 @@ public class PictureInPictureTest {
         PictureInPicture.onModeChanged(activity, false);
         assertEquals("the window closed", 1f, held.getScaleX(), 0f);
         assertEquals(1f, held.getScaleY(), 0f);
+    }
+
+    /**
+     * #554: an ordinary room's video keeps its full screen size in TikTok's LIVE window too, centered
+     * in a player box under the status bar's strip that cuts it, so the window showed the middle of
+     * the frame at full size. The window's own layout check fits it whole into that box, no Ghost
+     * mode needed, and it goes back as the window closes.
+     */
+    @Test public void anOrdinaryRoomsFullSizeVideoIsFitIntoTheBoxItShowsIn() {
+        Settings.PICTURE_IN_PICTURE.save(true);
+        Activity activity = owner.get();
+        FrameLayout content = (FrameLayout) cell.getParent();
+        // Small enough to sit inside the window at any size the settle's traversal lays it out at.
+        FrameLayout box = new FrameLayout(activity);
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(300, 300);
+        under.topMargin = 50;
+        content.addView(box, under);
+        TextureView live = new TextureView(activity);
+        box.addView(live, new FrameLayout.LayoutParams(1080, 1920, Gravity.CENTER));
+        relayout();
+
+        PictureInPicture.onModeChanged(activity, true);
+        settle();
+        float scale = 300 / 1920f;
+        assertEquals("300 tall in a 300 by 300 box", scale, live.getScaleX(), 0.0001f);
+        assertEquals(scale, live.getScaleY(), 0.0001f);
+        int[] boxAt = new int[2];
+        box.getLocationInWindow(boxAt);
+        int[] at = new int[2];
+        live.getLocationInWindow(at);
+        assertEquals("169 wide, centered in the box", boxAt[0] + Math.round((300 - 1080 * scale) / 2), at[0]);
+        assertEquals("the box's top, not the window's", boxAt[1], at[1]);
+
+        PictureInPicture.onModeChanged(activity, false);
+        assertEquals("the window closed", 1f, live.getScaleX(), 0f);
+        assertEquals(1f, live.getScaleY(), 0f);
+    }
+
+    /**
+     * #554, #413: on a screen TikTok calls large, the LIVE room page drops the room's controls as
+     * TikTok's window changes its size and builds them again only outside picture-in-picture, so
+     * Expand brought back the video alone. While a LIVE is in that window, or has left it and its
+     * room page hasn't come back to the front, the page hears that the screen isn't large.
+     */
+    @Test public void theRoomPageKeepsItsPhoneLayoutWhileItsLiveIsInTheWindow() {
+        Activity activity = owner.get();
+        assertTrue("no window: TikTok's answer", PictureInPicture.liveRoomLargeScreen(1));
+        assertFalse(PictureInPicture.liveRoomLargeScreen(0));
+
+        Settings.PICTURE_IN_PICTURE.save(true);
+        assertTrue("the switch alone changes nothing", PictureInPicture.liveRoomLargeScreen(1));
+        PictureInPicture.onModeChanged(activity, true);
+        assertFalse("in the window", PictureInPicture.liveRoomLargeScreen(1));
+        assertFalse(PictureInPicture.liveRoomLargeScreen(0));
+        PictureInPicture.onModeChanged(activity, false);
+        assertFalse("Expand: the page's change comes right after the window's",
+                PictureInPicture.liveRoomLargeScreen(1));
+        PictureInPicture.liveWindowSwitch();
+        assertTrue("the room page is in front again", PictureInPicture.liveRoomLargeScreen(1));
+
+        PictureInPicture.onModeChanged(activity, true);
+        PictureInPicture.liveWindowGone(activity);
+        assertTrue("the LIVE closed with its window", PictureInPicture.liveRoomLargeScreen(1));
+
+        Settings.PICTURE_IN_PICTURE.save(false);
+        PictureInPicture.onModeChanged(activity, true);
+        assertTrue("with the switch off the window is TikTok's", PictureInPicture.liveRoomLargeScreen(1));
+        PictureInPicture.onModeChanged(activity, false);
+        assertTrue(PictureInPicture.liveRoomLargeScreen(1));
+
+        assertTrue(PictureInPicture.roomLargeScreen(true, true, false));
+        assertFalse(PictureInPicture.roomLargeScreen(true, true, true));
+        assertTrue(PictureInPicture.roomLargeScreen(true, false, true));
+        assertFalse(PictureInPicture.roomLargeScreen(false, false, false));
+    }
+
+    /**
+     * #554: TikTok's LIVE player keeps drawing the room at the size it had before the window, so
+     * the window showed that frame's top left corner at full size. The room's surface is held at
+     * that size, which Android scales into the window whole, and follows its view again once the
+     * window closes.
+     */
+    @Test public void aLiveSurfaceIsHeldAtItsFullScreenSizeInTheWindowAndLetGoAfter() {
+        Settings.PICTURE_IN_PICTURE.save(true);
+        Activity activity = owner.get();
+        FrameLayout content = (FrameLayout) cell.getParent();
+        LiveSurface live = new LiveSurface(activity);
+        content.addView(live, new FrameLayout.LayoutParams(1080, 2160));
+        relayout();
+
+        PictureInPicture.onModeChanged(activity, true);
+        settle();
+        assertNull("the window hasn't shrunk the room yet", live.holder.fixed);
+
+        live.setLayoutParams(new FrameLayout.LayoutParams(400, 800));
+        relayout();
+        settle();
+        assertArrayEquals("the frame it draws, for Android to scale into the window",
+                new int[] {1080, 2160}, live.holder.fixed);
+        assertEquals("held once, and the checks after leave it", 1, live.holder.fixes);
+
+        PictureInPicture.onModeChanged(activity, false);
+        assertNull("the window closed", live.holder.fixed);
+        assertEquals(1, live.holder.followed);
+    }
+
+    /** A LIVE surface TikTok sized itself, as its GPU experiment does, keeps TikTok's size. */
+    @Test public void aLiveSurfaceTikTokSizedItselfIsLeftToTikTok() {
+        Settings.PICTURE_IN_PICTURE.save(true);
+        Activity activity = owner.get();
+        FrameLayout content = (FrameLayout) cell.getParent();
+        LiveSurface live = new LiveSurface(activity);
+        live.getHolder().setFixedSize(720, 1280);
+        content.addView(live, new FrameLayout.LayoutParams(1080, 2160));
+        relayout();
+
+        PictureInPicture.onModeChanged(activity, true);
+        live.setLayoutParams(new FrameLayout.LayoutParams(400, 800));
+        relayout();
+        settle();
+        PictureInPicture.onModeChanged(activity, false);
+        assertEquals("only TikTok's own", 1, live.holder.fixes);
+        assertEquals(0, live.holder.followed);
+        assertArrayEquals(new int[] {720, 1280}, live.holder.fixed);
+    }
+
+    /** The held size has the window's shape, so the frame scales evenly and shows whole. */
+    @Test public void aHeldLiveSurfaceHasTheWindowsShapeWithTheWholeFrameInIt() {
+        assertArrayEquals("the room's frame, scaled to 304 wide",
+                new int[] {1080, 2160}, PictureInPicture.heldSize(1080, 2160, 304, 608));
+        assertNull("drawn for the window already", PictureInPicture.heldSize(304, 608, 304, 608));
+        assertNull("a pixel over is still the window's", PictureInPicture.heldSize(305, 609, 304, 608));
+        assertNull("nothing drawn yet", PictureInPicture.heldSize(0, 0, 304, 608));
+        assertArrayEquals("a 9:16 frame keeps its shape, with room under it",
+                new int[] {1080, 2160}, PictureInPicture.heldSize(1080, 1920, 304, 608));
+        assertArrayEquals("a taller frame gets room beside it",
+                new int[] {1170, 2340}, PictureInPicture.heldSize(1080, 2340, 304, 608));
     }
 
     /** TikTok can swap the room's player while the window is up: the window keeps the new one. */
@@ -841,6 +988,85 @@ public class PictureInPictureTest {
         decor.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
         decor.layout(0, 0, 400, 800);
+    }
+
+    /** Runs what the LIVE window's checks left for later. */
+    private static void settle() {
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+    }
+
+    /** A SurfaceView whose holder keeps the sizes asked of it, which Robolectric's doesn't. */
+    private static final class LiveSurface extends SurfaceView {
+        final SizedHolder holder = new SizedHolder(this);
+
+        LiveSurface(Context context) {
+            super(context);
+        }
+
+        @Override public SurfaceHolder getHolder() {
+            return holder;
+        }
+    }
+
+    /** A surface that follows its view's size until one is fixed, as a SurfaceView's does. */
+    private static final class SizedHolder implements SurfaceHolder {
+        private final View view;
+        int[] fixed;
+        int fixes;
+        int followed;
+
+        SizedHolder(View view) {
+            this.view = view;
+        }
+
+        @Override public void setFixedSize(int width, int height) {
+            fixed = new int[] {width, height};
+            fixes++;
+        }
+
+        @Override public void setSizeFromLayout() {
+            fixed = null;
+            followed++;
+        }
+
+        @Override public Rect getSurfaceFrame() {
+            return fixed != null ? new Rect(0, 0, fixed[0], fixed[1])
+                    : new Rect(0, 0, view.getWidth(), view.getHeight());
+        }
+
+        @Override public void addCallback(Callback callback) {
+        }
+
+        @Override public void removeCallback(Callback callback) {
+        }
+
+        @Override public boolean isCreating() {
+            return false;
+        }
+
+        @Override public void setType(int type) {
+        }
+
+        @Override public void setFormat(int format) {
+        }
+
+        @Override public void setKeepScreenOn(boolean screenOn) {
+        }
+
+        @Override public Canvas lockCanvas() {
+            return null;
+        }
+
+        @Override public Canvas lockCanvas(Rect dirty) {
+            return null;
+        }
+
+        @Override public void unlockCanvasAndPost(Canvas canvas) {
+        }
+
+        @Override public Surface getSurface() {
+            return null;
+        }
     }
 
     private static Intent sentBy(RemoteAction button) {

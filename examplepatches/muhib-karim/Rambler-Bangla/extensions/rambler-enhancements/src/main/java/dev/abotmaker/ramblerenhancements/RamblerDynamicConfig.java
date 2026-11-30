@@ -38,6 +38,8 @@ public final class RamblerDynamicConfig {
     public static String SHADER_COLLAPSING_FIELD = "i";
     public static String SHADER_EXIT_FADE_FIELD = "j";
     public static String SHADER_GLOBAL_ALPHA_FIELD = "o";
+    /** View field on AbstractRamblerUiController that hosts the light bar (18.5.4: "e"). */
+    public static String LEGACY_CONTROLLER_VIEW_FIELD = "e";
 
     // UserFeatureCache / MUSE_STATS / Protobuf (Gboard 18.5.4 defaults)
     public static String MODULE_LOAD_METHOD = "b";

@@ -69,20 +69,20 @@ import java.util.WeakHashMap;
  * </pre>
  */
 public final class InboxFilter {
-    private static final String[] LIST_IDS = {"48.0.2:l93"};
-    private static final String[] SYSTEM_ROW_IDS = {"48.0.2:v5x"};
-    private static final String[] CHAT_ROW_IDS = {"48.0.2:wak"};
+    private static final String[] LIST_IDS = {"48.0.4:l93"};
+    private static final String[] SYSTEM_ROW_IDS = {"48.0.4:v5x"};
+    private static final String[] CHAT_ROW_IDS = {"48.0.4:wak"};
     private static final String[] MESSAGE_REQUESTS_IDS = {"tv_request_unread_count"};
-    private static final String[] SAY_HI_ROW_IDS = {"48.0.2:orj"};
-    private static final String[] SYSTEM_ROW_TITLE_IDS = {"48.0.2:bzf"};
+    private static final String[] SAY_HI_ROW_IDS = {"48.0.4:orj"};
+    private static final String[] SYSTEM_ROW_TITLE_IDS = {"48.0.4:bzf"};
     private static final String[] USER_ROW_TITLE_IDS = {"user_name"};
-    private static final String[] STORIES_TITLE_IDS = {"48.0.2:x1u"};
-    private static final String[] SUGGESTED_HEADER_IDS = {"48.0.2:q8z"};
-    private static final String[] SUGGESTED_TITLE_IDS = {"48.0.2:u_4"};
-    private static final String[] SUGGESTED_REMOVE_IDS = {"48.0.2:g65"};
-    private static final String[] HEADER_ADD_PEOPLE_IDS = {"48.0.2:fo_"};
-    private static final String[] HEADER_SEARCH_IDS = {"48.0.2:kup"};
-    private static final String[] HEADER_ACTIVITY_STATUS_IDS = {"48.0.2:l95"};
+    private static final String[] STORIES_TITLE_IDS = {"48.0.4:x1u"};
+    private static final String[] SUGGESTED_HEADER_IDS = {"48.0.4:q8z"};
+    private static final String[] SUGGESTED_TITLE_IDS = {"48.0.4:u_4"};
+    private static final String[] SUGGESTED_REMOVE_IDS = {"48.0.4:g65"};
+    private static final String[] HEADER_ADD_PEOPLE_IDS = {"48.0.4:fo_"};
+    private static final String[] HEADER_SEARCH_IDS = {"48.0.4:kup"};
+    private static final String[] HEADER_ACTIVITY_STATUS_IDS = {"48.0.4:l95"};
 
     /** One dismissal at a time, so bulk clearing does not hammer TikTok's API. */
     private static final long DISMISS_INTERVAL_MS = 300L;
@@ -127,6 +127,8 @@ public final class InboxFilter {
     /** Original row heights, so a hidden row can be restored exactly. */
     private static final WeakHashMap<View, Integer> ORIGINAL_HEIGHTS = new WeakHashMap<>();
     private static final WeakHashMap<View, BooleanSetting> SYSTEM_ROWS = new WeakHashMap<>();
+    /** #558: rows of one kind of notification, which Keep out of the Inbox can hide. */
+    private static final WeakHashMap<View, NoticeKinds.Kind> KIND_ROWS = new WeakHashMap<>();
 
     /**
      * On this day cells TikTok has bound into the stories tray, so a layout pass can apply the
@@ -150,11 +152,15 @@ public final class InboxFilter {
         Object item = app.morphe.extension.tiktok.blockauthor.Reflect.readField(holder, "itemView");
         if (!(item instanceof View)) return;
         View row = (View) item;
-        if (SYSTEM_ROWS.remove(row) != null) setRowHidden(row, false);
+        boolean tracked = SYSTEM_ROWS.remove(row) != null;
+        if (KIND_ROWS.remove(row) != null) tracked = true;
+        if (tracked) setRowHidden(row, false);
         BooleanSetting setting = InboxModelFilter.settingFor(model);
-        if (setting != null) {
-            SYSTEM_ROWS.put(row, setting);
-            setRowHidden(row, setting.get());
+        NoticeKinds.Kind kind = InboxModelFilter.kindFor(model);
+        if (setting != null) SYSTEM_ROWS.put(row, setting);
+        if (kind != null) KIND_ROWS.put(row, kind);
+        if (setting != null || kind != null) {
+            setRowHidden(row, (setting != null && setting.get()) || InboxKinds.isHidden(kind));
         }
     }
 
@@ -634,13 +640,16 @@ public final class InboxFilter {
             // switch hides it as well, and the conversations switch still does what it always did.
             BooleanSetting named = SYSTEM_ROWS.get(row);
             return (named != null && named.get())
+                    || InboxKinds.isHidden(KIND_ROWS.get(row))
                     || Settings.HIDE_INBOX_CONVERSATIONS.get()
                     || matchesCustomList(textOf(findWithin(activity, row, USER_ROW_TITLE_IDS)));
         }
 
         BooleanSetting category = SYSTEM_ROWS.get(row);
-        if (category != null) {
-            return category.get()
+        NoticeKinds.Kind kind = KIND_ROWS.get(row);
+        if (category != null || kind != null) {
+            return (category != null && category.get())
+                    || InboxKinds.isHidden(kind)
                     || matchesCustomList(textOf(findWithin(activity, row, SYSTEM_ROW_TITLE_IDS)));
         }
 

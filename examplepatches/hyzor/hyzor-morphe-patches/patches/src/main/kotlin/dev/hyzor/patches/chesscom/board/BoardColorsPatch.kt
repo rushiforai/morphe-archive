@@ -3,7 +3,8 @@ package dev.hyzor.patches.chesscom.board
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
@@ -29,7 +30,7 @@ internal object DarkAndLightSquaresToStringFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val boardColorsPatch = bytecodePatch(
+val boardColorsPatch = patch(
     name = "Board colors",
     description = "Choose the board's square colours: your own, or one of chess.com's colour " +
         "themes, on every board of the app. In Noam's Patches → Board colors.",

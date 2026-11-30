@@ -1664,6 +1664,78 @@ public class MultiGlideIntegrationTest {
         session.onActionUp(startMs + 70L, settings, editor, decoder, callbacks);
     }
 
+    @Test
+    public void nonLetterSwipeEmitsNoTokenAndNeverTriggersMultiGlideDecode() {
+        SettingsSnapshot settings = new SettingsSnapshot(true, true, 300, 150);
+        DecodePort neverCalled = (tokens, prevWord) -> {
+            throw new AssertionError("Decoder must not run for non-letter swipes");
+        };
+        float threshold = session.multiGlideThresholdPx();
+
+        // 1. Direct PointerTrack check: dragging on Spacebar far past threshold must not classify as swipe.
+        MultiGlideWordSession.PointerTrack spaceTrack =
+                new MultiGlideWordSession.PointerTrack(0, spaceX, spaceY, 100L, '\0', false, 0, session.geometry);
+        spaceTrack.overlapped = true;
+        spaceTrack.addPoint(spaceX + 120f, spaceY, 600L, session.geometry);
+        assertFalse(spaceTrack.isSwipe(threshold));
+        assertFalse(spaceTrack.isRestingFinger(threshold));
+        assertEquals(null, spaceTrack.toToken(threshold));
+        assertEquals(null, spaceTrack.toSnapshotToken(threshold));
+
+        // 2. Multi-touch rollover: thumb 0 taps a letter while thumb 1 swipes on Spacebar.
+        session.onActionDown(0, letterAX, letterAY, 1000L, settings, editor, callbacks);
+        session.onPointerDown(1, spaceX, spaceY, 1020L);
+        session.activePointers.get(1).addPoint(spaceX + 150f, spaceY, 1060L, session.geometry);
+        session.onPointerUp(1, spaceX + 150f, spaceY, 1070L, true, callbacks);
+        session.onActionUp(1090L, settings, editor, neverCalled, callbacks);
+
+        assertFalse(session.multiGlideTakeoverActive);
+        assertFalse(session.shouldInterceptGestureDispatch());
+        assertEquals("rollover_no_swipe", callbacks.lastSkippedReason);
+
+        // 3. Multi-touch rollover: thumb 0 swipes on Period while thumb 1 taps a letter.
+        callbacks.lastSkippedReason = null;
+        session.onActionDown(0, periodX, periodY, 2000L, settings, editor, callbacks);
+        session.onPointerDown(1, letterLX, letterLY, 2020L);
+        session.activePointers.get(0).addPoint(periodX - 100f, periodY, 2060L, session.geometry);
+        session.onPointerUp(1, letterLX, letterLY, 2070L, true, callbacks);
+        session.onActionUp(2090L, settings, editor, neverCalled, callbacks);
+
+        assertFalse(session.multiGlideTakeoverActive);
+        assertFalse(session.shouldInterceptGestureDispatch());
+        assertEquals("rollover_no_swipe", callbacks.lastSkippedReason);
+    }
+
+    @Test
+    public void nonLetterActionDownNeverForcesLetterStartedOrOtherOwnerCoexistence() {
+        SettingsSnapshot settings = new SettingsSnapshot(true, true, 300, 150);
+
+        // Spacebar ACTION_DOWN: must yield to Spacebar cursor handler and never force letterStarted.
+        session.onActionDown(0, spaceX, spaceY, 1000L, settings, editor, callbacks);
+        assertFalse(session.lastDownOnLetterArea);
+        assertFalse(session.shouldReceiveEventsDuringOtherOwner(true));
+        assertFalse(session.resolveLetterStarted(true, false));
+
+        // Even if a second pointer touches down while Spacebar is held, do not force letterStarted or gu().
+        session.onPointerDown(1, letterAX, letterAY, 1020L);
+        assertFalse(session.resolveLetterStarted(true, false));
+        assertFalse(session.shouldReceiveEventsDuringOtherOwner(true));
+
+        // Period ACTION_DOWN: same behavior.
+        session.onActionDown(0, periodX, periodY, 2000L, settings, editor, callbacks);
+        assertFalse(session.lastDownOnLetterArea);
+        assertFalse(session.shouldReceiveEventsDuringOtherOwner(true));
+        assertFalse(session.resolveLetterStarted(true, false));
+
+        // Contrast with letter ACTION_DOWN: gu() and multi-touch resolveLetterStarted remain active.
+        session.onActionDown(0, letterAX, letterAY, 3000L, settings, editor, callbacks);
+        assertTrue(session.lastDownOnLetterArea);
+        assertTrue(session.shouldReceiveEventsDuringOtherOwner(true));
+        session.onPointerDown(1, letterLX, letterLY, 3020L);
+        assertTrue(session.resolveLetterStarted(true, false));
+        assertTrue(session.shouldReceiveEventsDuringOtherOwner(true));
+    }
+
     private static final class FakeEditor implements EditorAdapter {
         private final StringBuilder buf = new StringBuilder();
         private int composingStart = -1;

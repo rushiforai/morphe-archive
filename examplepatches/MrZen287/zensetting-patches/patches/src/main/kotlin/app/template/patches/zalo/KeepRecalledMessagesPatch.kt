@@ -43,8 +43,8 @@ private object IncomingDeleteControlFingerprint : Fingerprint(
 
 @Suppress("unused")
 val keepRecalledMessagesPatch = bytecodePatch(
-    name = "Keep recalled messages",
-    description = "Keep received messages and locally available photos after another user recalls them, when enabled in Nezumi Settings.",
+    name = "Giữ tin nhắn đã thu hồi",
+    description = "Giữ bản tin nhắn đã nhận trên thiết bị khi người gửi thu hồi.",
     default = true,
 ) {
     compatibleWith(Compatibility(

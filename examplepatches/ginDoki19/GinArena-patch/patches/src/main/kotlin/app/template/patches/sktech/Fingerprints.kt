@@ -14,7 +14,7 @@ import com.android.tools.smali.dexlib2.Opcode
 // SK Tech TV is a sibling fork of CricZ TV — same signing certificate,
 // same DataHelper architecture, same encrypted-config pipeline. Every
 // fingerprint below was verified instruction-by-instruction against the
-// audited SK Tech TV 2.7 (versionCode 17) DEX.
+// audited SK Tech TV 2.8 (versionCode 18) DEX.
 // ============================================================================
 
 /** Class constants — single source of truth for the patch. */
@@ -67,7 +67,7 @@ internal object DataHelperAppDataFingerprint : Fingerprint(
  */
 internal object ParseAppConfigFingerprint : Fingerprint(
     definingClass = SKTECH_CONFIG_PARSER_CLASS,
-    name = "s",
+    name = "v",
     returnType = SKTECH_CONFIG_CLASS,
     parameters = listOf(
         "Landroid/content/Context;",
@@ -91,7 +91,7 @@ internal object ParseAppConfigFingerprint : Fingerprint(
  */
 internal object LaunchExternalAdFingerprint : Fingerprint(
     definingClass = SKTECH_CONFIG_PARSER_CLASS,
-    name = "w",
+    name = "z",
     returnType = "V",
     parameters = listOf("Landroid/content/Context;"),
     filters = listOf(
@@ -179,7 +179,7 @@ internal object PlayerActivityExitUpdateCheckFingerprint : Fingerprint(
     parameters = emptyList(),
     filters = listOf(
         string("is_tv"),
-        opcode(Opcode.IF_EQ),
+        opcode(Opcode.IF_LE),
     ),
 )
 
@@ -210,7 +210,7 @@ internal object WebActivityOnCreateFingerprint : Fingerprint(
  * promotional FCM notifications.
  *
  * CricZ equivalent: `PushServiceMessageReceivedFingerprint`.
- * Parameter type `Lsb/q;` verified against the audited 2.7 (17) DEX.
+ * Parameter type `Lsb/q;` verified against the audited 2.8 (18) DEX.
  */
 internal object PushServiceMessageReceivedFingerprint : Fingerprint(
     definingClass = "Lcom/live/sktechtv/firebase/PushService;",
@@ -330,8 +330,8 @@ internal object TrustManagerCheckServerFingerprint : Fingerprint(
  * CricZ equivalent: `OpenPlayerOrSupportGateFingerprint` matching `kc.k.T(...)`.
  */
 internal object OpenPlayerOrSupportGateFingerprint : Fingerprint(
-    definingClass = "Ljc/j;",
-    name = "T",
+    definingClass = "Ljc/i;",
+    name = "V",
     returnType = "V",
     parameters = listOf(
         "Lh/j;",

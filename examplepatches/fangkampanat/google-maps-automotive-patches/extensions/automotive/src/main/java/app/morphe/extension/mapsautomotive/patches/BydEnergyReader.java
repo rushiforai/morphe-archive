@@ -33,6 +33,8 @@ final class BydEnergyReader implements BydBatterySource {
         double recentConsumptionKwhPer100Km = Double.NaN;
         /** Display-speed signal, accepted only with metric speed and mileage units. */
         double speedKmh = Double.NaN;
+        /** GPS speed of the last fresh fix (BydAltitude.speedKmh), for data only: never used to accept a reading. */
+        double gpsKmh = Double.NaN;
         int consumptionUnit = -1;
         int speedUnit = -1;
         int mileageUnit = -1;
@@ -66,6 +68,8 @@ final class BydEnergyReader implements BydBatterySource {
     private Method mileageUnitGetter;
     private boolean optionalInitAttempted;
     private String optionalInitStatus = "optional_init=not_attempted";
+    /** The last full read found metric speed and mileage units, so {@link #speedKmh} may read the speed alone. */
+    private volatile boolean metricSpeed;
 
     @Override
     public String init(Context context) {
@@ -152,6 +156,16 @@ final class BydEnergyReader implements BydBatterySource {
         }
     }
 
+    /**
+     * The display speed alone, one SDK call, for the speed on the map (any thread): km/h while the last full read
+     * found metric units, else NaN. Never throws.
+     */
+    double speedKmh() {
+        if (!metricSpeed) return Double.NaN;
+        double speed = optionalNumber(speedGetter, statistic);
+        return Double.isFinite(speed) && speed >= 0 && speed <= 282 ? speed : Double.NaN;
+    }
+
     /** Optional failures leave NaN values, never invalidate a fresh SOC/Wh reading. */
     private void readOptional(Sample sample) {
         sample.consumptionUnit = optionalUnit(consumptionUnitGetter, statistic);
@@ -163,7 +177,8 @@ final class BydEnergyReader implements BydBatterySource {
             sample.recentConsumptionKwhPer100Km = validConsumption(
                     optionalNumber(recentConsumptionGetter, statistic));
         }
-        if (sample.speedUnit == METRIC_UNIT && sample.mileageUnit == METRIC_UNIT) {
+        metricSpeed = sample.speedUnit == METRIC_UNIT && sample.mileageUnit == METRIC_UNIT;
+        if (metricSpeed) {
             double speed = optionalNumber(speedGetter, statistic);
             if (Double.isFinite(speed) && speed >= 0 && speed <= 282) sample.speedKmh = speed;
         }

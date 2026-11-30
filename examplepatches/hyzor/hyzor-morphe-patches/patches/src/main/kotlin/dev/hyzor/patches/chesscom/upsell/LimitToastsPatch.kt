@@ -2,14 +2,14 @@ package dev.hyzor.patches.chesscom.upsell
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
 
 @Suppress("unused")
-val limitToastsPatch = bytecodePatch(
+val limitToastsPatch = patch(
     name = "Limits as toasts",
     description = "When a free limit is reached (Game Review, puzzles, lessons, drills, videos…) " +
         "a short toast says so instead of a full-screen Premium offer, and promotional pop-ups " +

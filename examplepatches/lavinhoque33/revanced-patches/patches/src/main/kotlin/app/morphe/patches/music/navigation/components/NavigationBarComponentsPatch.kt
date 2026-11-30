@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-20.
+ * Modified by lavinhoque33, 2026-11-29.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -69,6 +70,7 @@ import app.morphe.patches.music.utils.settings.addPreferenceWithIntent
 import app.morphe.patches.music.utils.settings.addSwitchPreference
 import app.morphe.patches.music.utils.settings.addTextPreference
 import app.morphe.patches.music.utils.settings.settingsPatch
+import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.REGISTER_TEMPLATE_REPLACEMENT
 import app.morphe.util.findMutableClassOrThrow
@@ -133,6 +135,7 @@ val navigationBarComponentsPatch = bytecodePatch(
 
     dependsOn(
         changeStartPagePatch,
+        fixProtoLibraryPatch,
         navigationBarComponentsResourcePatch,
         sharedResourceIdPatch,
         settingsPatch,
@@ -414,11 +417,13 @@ val navigationBarComponentsPatch = bytecodePatch(
         } else {
             legacyTabLayoutTextFingerprint.methodOrThrow()
         }
-        if (installSearchTabFilter(pivotRenderer)) {
+        val pivotItem = installSearchTabFilter(pivotRenderer)
+        if (pivotItem != null) {
             addSwitchPreference(CategoryType.NAVIGATION, "revanced_hide_navigation_search_tab", "false")
         } else {
             printWarn("Hide Search tab: native Search pivot hook unavailable on ${packageMetadata.versionName}.")
         }
+        val samplesTabRestorable = pivotItem != null && installSamplesTabFactory(pivotItem)
 
         addSwitchPreference(
             CategoryType.NAVIGATION,
@@ -435,6 +440,13 @@ val navigationBarComponentsPatch = bytecodePatch(
             "revanced_hide_navigation_home_button",
             "false"
         )
+        if (samplesTabRestorable) {
+            addSwitchPreference(
+                CategoryType.NAVIGATION,
+                "revanced_restore_navigation_samples_tab",
+                "false"
+            )
+        }
         addSwitchPreference(
             CategoryType.NAVIGATION,
             "revanced_hide_navigation_samples_button",

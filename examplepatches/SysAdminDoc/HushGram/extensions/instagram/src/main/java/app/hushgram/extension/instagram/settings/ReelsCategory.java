@@ -189,6 +189,9 @@ final class ReelsCategory {
         if (build.contains(PatchFamily.REEL_DECLUTTER)) {
             reels.add(toggle(context, Settings.HIDE_REEL_FOLLOW_BUTTON, L10n.t("Hide the Follow button"),
                     L10n.t("The Follow and Subscribe buttons beside a reel's author. Their profile still has them.")));
+            reels.add(toggle(context, Settings.HIDE_REEL_AUTHOR_PHOTO, L10n.t("Hide the author's photo on reels"),
+                    L10n.t("The name and the lines under it move into its place, and tapping the name still opens the "
+                            + "profile. With the time and how long ago both shown, they share one line.")));
             reels.add(toggle(context, Settings.HIDE_REEL_CHIPS, L10n.t("Hide promotion buttons on reels"),
                     L10n.t("Hides the buttons that push Edits, templates, Meta AI and Ray-Ban Meta glasses. Live "
                             + "badges and state-controlled media labels stay.")));
@@ -262,6 +265,9 @@ final class ReelsCategory {
                     L10n.t("Takes away the number under the Share button beside a reel. The button stays.")));
             reels.add(toggle(context, Settings.HIDE_REEL_SAVE_COUNT, L10n.t("Hide save counts on reels"),
                     L10n.t("Takes away the number under the Save button beside a reel. The button stays.")));
+            reels.add(toggle(context, Settings.SHOW_REEL_VIEW_COUNT, L10n.t("Show view counts on reels"),
+                    L10n.t("Shows how many times a reel was played, under its comment count. Instagram sends that "
+                            + "number with only some reels, so the rest show none.")));
             reels.add(toggle(context, Settings.HIDE_REEL_PAUSE_ICON, L10n.t("Hide the pause icon on reels"),
                     L10n.t("A paused reel shows just its frame, without the big pause icon and the sound button over "
                             + "it. Tap the reel to play it again.")));
@@ -346,6 +352,8 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.GROW_LIKE_HEART, L10n.t("Grow the heart"),
                     L10n.t("Double tap the same post again within a second and a half and the heart pops up bigger, "
                             + "up to nearly twice its size. A pause and it starts small again.")));
+            reels.add(page.likePictureRow(context));
+            reels.add(page.removeLikePictureRow(context));
         }
         if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
             reels.add(toggle(context, Settings.FULL_SCREEN_REELS, L10n.t("Full screen Reels"),
@@ -356,6 +364,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.FIT_REEL_SCREEN, L10n.t("Show the whole reel"),
                     L10n.t("Every reel fits inside the screen, with black bars where its shape differs, so nothing is "
                             + "cut off at the sides. Works without Full screen Reels and wins over Fill the screen.")));
+            reels.add(toggle(context, Settings.HIDE_REEL_COVER, L10n.t("Hide the cover before a reel plays"),
+                    L10n.t("A reel stays black until its video starts, instead of showing its cover picture first. "
+                            + "Works without Full screen Reels.")));
         }
         if (build.contains(PatchFamily.KEEP_REEL_SPEED)) {
             reels.add(toggle(context, Settings.KEEP_REEL_SPEED, L10n.t("Keep the reel speed"),
@@ -366,11 +377,20 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.REEL_ABOVE_COMMENTS, L10n.t("Control the reel above comments"),
                     L10n.t("With a reel's comments open, tap the reel above them to pause or play it, "
                             + "or hold it to play at 2x. The comments stay open.")));
+            reels.add(toggle(context, Settings.SOUND_BUTTON_ON_REEL, L10n.t("Put the sound button on the reel"),
+                    L10n.t("With a reel's comments open, the sound button sits in the reel's bottom right corner, "
+                            + "like on feed videos, instead of on top of the comments.")));
+            reels.add(toggle(context, Settings.COMMENTS_UNDER_REEL, L10n.t("Move comments up to the reel"),
+                    L10n.t("With comments open on a landscape reel, the comments move up to meet the video, "
+                            + "leaving no gap between them.")));
         }
         if (build.contains(PatchFamily.REEL_LINKS)) {
             reels.add(toggle(context, Settings.OPEN_REEL_LINKS_FIRST, L10n.t("Open reel links on that reel"),
                     L10n.t("A reel link opens on the reel it points to. Instagram doesn't play another reel "
                             + "it kept on your phone while that one loads.")));
+            reels.add(toggle(context, Settings.HIDE_LINK_SHARER, L10n.t("Hide who shared a link"),
+                    L10n.t("A reel someone sent you as a link opens without the card naming them with a Follow "
+                            + "button. Instagram isn't asked who shared it.")));
         }
         if (build.contains(PatchFamily.REEL_SCREEN_SLEEP)) {
             reels.add(toggle(context, Settings.REEL_SCREEN_SLEEP, L10n.t("Let the screen sleep when a reel stops"),
@@ -405,6 +425,10 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.PHOTO_REEL_SEEK_BAR, L10n.t("Seek bar on photos with music"),
                     L10n.t("Reels that are a photo with a song get the same seek bar and time as a video reel, "
                             + "following the song. Drag it to seek.")));
+            reels.add(toggle(context, Settings.REEL_SEEK_ON_GESTURE_LINE, L10n.t("Seek bar right above the gesture line"),
+                    L10n.t("On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just "
+                            + "above the gesture line instead of a little higher, clear of where a swipe up goes home. "
+                            + "A drag that starts on the bar's lower edge can then take you home.")));
             reels.add(toggle(context, Settings.HIDE_REEL_SEEK_BAR, L10n.t("Hide the seek bar on reels"),
                     L10n.t("Takes the seek bar off the bottom of every reel, long ones too. Drag sideways along "
                             + "the bottom edge of a reel to bring it back and seek. Keep a seek bar and the seek bar looks above win over it. "

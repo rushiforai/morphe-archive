@@ -5,7 +5,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.misc.extension.extensionHookPatch
@@ -21,7 +22,7 @@ private const val MORE_KEY = "Lcom/chess/home/more/MoreMenuItemKey;"
 private const val MORE_ENTRY = "${Constants.EXTENSION_PACKAGE}/settings/MoreEntry;"
 
 @Suppress("unused")
-val settingsPatch = bytecodePatch(
+val settingsPatch = patch(
     name = "Noam's Patches settings",
     description = "Adds a Noam's Patches row at the top of the More tab, where the other patches " +
         "of this bundle are switched on and off. Patches you did not select do not show up there.",

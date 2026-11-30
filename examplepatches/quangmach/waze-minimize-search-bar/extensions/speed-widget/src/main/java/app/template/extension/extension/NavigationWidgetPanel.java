@@ -7,6 +7,8 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.text.Layout;
+import android.text.StaticLayout;
 import android.text.TextUtils;
 
 import java.util.List;
@@ -16,10 +18,7 @@ final class NavigationWidgetPanel {
     private static final int INK = 0xffffffff;
     private static final int MUTED = 0xffaeb4ba;
     private static final int ACCENT = 0xff46c9ee;
-    private static final int WIDTH = 700;
     private static final int HEIGHT = 170;
-    private static final int GUIDANCE_WIDTH = 280;
-    private static final int SPEED_WIDTH = 270;
 
     private final Canvas canvas;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -29,25 +28,25 @@ final class NavigationWidgetPanel {
 
     static Bitmap draw(Context context, int turn, int exit, String distance, String street,
                        String speed, String units, String limit, boolean usSign,
-                       List<NavigationWidget.Alert> alerts) {
-        Bitmap bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+                       List<NavigationWidget.Alert> alerts, int width) {
+        Bitmap bitmap = Bitmap.createBitmap(width, HEIGHT, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         NavigationWidgetPanel panel = new NavigationWidgetPanel(canvas);
-        int guidanceWidth = GUIDANCE_WIDTH;
-        int speedEnd = guidanceWidth + SPEED_WIDTH;
-        // The transparent inset prevents launcher clipping from flattening the corners.
-        panel.outlinedBox(5, 5, WIDTH - 5, HEIGHT - 5, 46, 0xbf0e0e14, 0xff364258);
+        int guidanceWidth = Math.round(width * .4f);
+        int speedWidth = Math.round(width * (270f / 700f));
+        int speedEnd = guidanceWidth + speedWidth;
+        panel.outlinedBox(0, 5, width, HEIGHT - 5, 46, 0xbf0e0e14, 0xff364258);
         panel.box(guidanceWidth - 1, 47, guidanceWidth + 1, 123, 0, 0x80ffffff);
         panel.box(speedEnd - 1, 47, speedEnd + 1, 123, 0, 0x80ffffff);
-        panel.maneuver(turn, exit, distance, street);
+        panel.maneuver(turn, exit, distance, street, guidanceWidth);
         String displayedSpeed = DASH.equals(speed) ? "0" : speed;
-        panel.text(displayedSpeed, guidanceWidth + 66, 89,
+        panel.text(displayedSpeed, guidanceWidth + speedWidth * (66f / 270f), 89,
                 displayedSpeed.length() > 2 ? 50 : 58, INK, true);
-        panel.text(units, guidanceWidth + 66, 124, 20, MUTED, false);
-        panel.speedSign(guidanceWidth + 185, 85, 43, limit, usSign);
+        panel.text(units, guidanceWidth + speedWidth * (66f / 270f), 124, 20, MUTED, false);
+        panel.speedSign(guidanceWidth + speedWidth * (185f / 270f), 85, 43, limit, usSign);
 
         float alertStart = speedEnd + 5;
-        float alertWidth = WIDTH - alertStart - 10;
+        float alertWidth = width - alertStart - 5;
         if (alerts.isEmpty()) {
             panel.text(DASH, alertStart + alertWidth / 2, 94, 27, MUTED, true);
         } else {
@@ -61,10 +60,10 @@ final class NavigationWidgetPanel {
         return bitmap;
     }
 
-    private void maneuver(int turn, int exit, String distance, String street) {
+    private void maneuver(int turn, int exit, String distance, String street, int width) {
         if (turn <= 0) {
-            fitText(street.isEmpty() ? DASH : street, 140, 94, 27, 220,
-                    street.isEmpty() ? MUTED : INK, true);
+            streetText(street.isEmpty() ? DASH : street, width / 2f, 28, 142, 27,
+                    Math.max(1, width - 35), street.isEmpty() ? MUTED : INK, true);
             return;
         }
         String arrow;
@@ -78,13 +77,35 @@ final class NavigationWidgetPanel {
             case "Destination": arrow = "⚑"; break;
             default: arrow = "↑"; break;
         }
-        text(arrow, 58, 100, 65, INK, true);
+        float arrowX = width * (58f / 280f);
+        float nameX = width * (171f / 280f);
+        text(arrow, arrowX, 100, 65, INK, true);
         if (exit > 0) {
-            box(35, 96, 72, 124, 8, 0xff16283a);
-            text(Integer.toString(exit), 54, 117, 20, ACCENT, true);
+            box(arrowX - 19, 96, arrowX + 18, 124, 8, 0xff16283a);
+            text(Integer.toString(exit), arrowX, 117, 20, ACCENT, true);
         }
-        fitText(distance.isEmpty() ? direction(turn) : distance, 171, street.isEmpty() ? 94 : 78, 29, 160, INK, true);
-        if (!street.isEmpty()) fitText(street, 171, 113, 20, 160, ACCENT, false);
+        int nameWidth = Math.max(1, Math.round(width * (160f / 280f)));
+        fitText(distance.isEmpty() ? direction(turn) : distance, nameX, street.isEmpty() ? 94 : 72, 29, nameWidth, INK, true);
+        if (!street.isEmpty()) streetText(street, nameX, 81, 137, 20, nameWidth, ACCENT, false);
+    }
+
+    private void streetText(String value, float center, int top, int bottom, int size, int width, int color, boolean bold) {
+        measure.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        measure.setColor(color);
+        StaticLayout layout;
+        do {
+            measure.setTextSize(size);
+            layout = StaticLayout.Builder.obtain(value, 0, value.length(), measure, width)
+                    .setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(false).build();
+            if (layout.getHeight() <= bottom - top || size <= 10) break;
+            size--;
+        } while (true);
+        float scale = Math.min(1f, (bottom - top) / (float) Math.max(1, layout.getHeight()));
+        canvas.save();
+        canvas.translate(center - width * scale / 2f, top + (bottom - top - layout.getHeight() * scale) / 2f);
+        canvas.scale(scale, scale);
+        layout.draw(canvas);
+        canvas.restore();
     }
 
     static String direction(int turn) {

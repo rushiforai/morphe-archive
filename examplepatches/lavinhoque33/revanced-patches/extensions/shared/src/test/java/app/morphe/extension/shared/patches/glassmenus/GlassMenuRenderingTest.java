@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-11-29.
  * Written by lavinhoque33, 2026-11-24.
  */
 
@@ -105,7 +106,15 @@ public class GlassMenuRenderingTest {
     }
 
     @Test
-    public void onlyMarkedLandscapeGearUsesTheInnerPanelAndGlassDefaultsOff() {
+    public void glassTintStandsInForTheStockFillOnlyWhileACopyIsInFlightAndNotLost() {
+        assertTrue(BlurRegion.isAwaitingSnapshot(true, 1_000, 1_000));
+        assertTrue(BlurRegion.isAwaitingSnapshot(true, 1_000, 2_500));
+        assertFalse(BlurRegion.isAwaitingSnapshot(true, 1_000, 2_501));
+        assertFalse(BlurRegion.isAwaitingSnapshot(false, 1_000, 1_001));
+    }
+
+    @Test
+    public void onlyMarkedLandscapeSheetUsesTheInnerPanelAndGlassDefaultsOff() {
         Context app = RuntimeEnvironment.getApplication();
         Utils.setContext(app);
         Context landscape = oriented(app, Configuration.ORIENTATION_LANDSCAPE);
@@ -114,20 +123,20 @@ public class GlassMenuRenderingTest {
         FrameLayout root = (FrameLayout) panel.getParent();
 
         assertFalse(SharedYouTubeSettings.GLASS_MENUS.get());
-        GlassMenusPatch.markLandscapePlayerGearView(root);
-        assertNull(GlassMenusPatch.landscapePlayerGearPanel(host));
+        GlassMenusPatch.markLandscapePlayerSheetView(root);
+        assertNull(GlassMenusPatch.landscapePlayerSheetPanel(host));
 
         SharedYouTubeSettings.GLASS_MENUS.save(true);
-        assertNull(GlassMenusPatch.landscapePlayerGearPanel(host));
-        GlassMenusPatch.markLandscapePlayerGearView(root);
-        assertSame(panel, GlassMenusPatch.landscapePlayerGearPanel(host));
+        assertNull(GlassMenusPatch.landscapePlayerSheetPanel(host));
+        GlassMenusPatch.markLandscapePlayerSheetView(root);
+        assertSame(panel, GlassMenusPatch.landscapePlayerSheetPanel(host));
         assertSame(root, panel.getParent());
 
         Context portrait = oriented(app, Configuration.ORIENTATION_PORTRAIT);
         FrameLayout portraitHost = new FrameLayout(portrait);
         LinearLayout portraitPanel = gearPanel(portrait, portraitHost);
-        GlassMenusPatch.markLandscapePlayerGearView((View) portraitPanel.getParent());
-        assertNull(GlassMenusPatch.landscapePlayerGearPanel(portraitHost));
+        GlassMenusPatch.markLandscapePlayerSheetView((View) portraitPanel.getParent());
+        assertNull(GlassMenusPatch.landscapePlayerSheetPanel(portraitHost));
 
         SharedYouTubeSettings.GLASS_MENUS.save(false);
     }
@@ -146,6 +155,25 @@ public class GlassMenuRenderingTest {
         root.addView(panel);
         host.addView(root);
         return panel;
+    }
+
+    @Test
+    public void alertDialogPanelIsTheSolidContentRootAndNothingElse() {
+        Context context = RuntimeEnvironment.getApplication();
+        Dialog dialog = new Dialog(context);
+        Window window = dialog.getWindow();
+        assertNull(GlassMenusPatch.alertDialogPanel(window));
+
+        LinearLayout panel = new LinearLayout(context);
+        panel.setBackground(new ColorDrawable(0xFF202020));
+        dialog.setContentView(panel);
+        assertSame(panel, GlassMenusPatch.alertDialogPanel(window));
+
+        panel.setBackground(new ColorDrawable(0x80202020));
+        assertNull(GlassMenusPatch.alertDialogPanel(window));
+
+        panel.setBackground(null);
+        assertNull(GlassMenusPatch.alertDialogPanel(window));
     }
 
     @Test
@@ -230,5 +258,44 @@ public class GlassMenuRenderingTest {
         found.clear();
         LithoFills.visitInside(panel, (drawable, color, mountedHost) -> found.add(drawable));
         assertTrue(found.isEmpty());
+    }
+
+    @Test
+    public void sheetContentCountsOnlyOnceAVisibleChildHasBeenMeasured() {
+        Context context = RuntimeEnvironment.getApplication();
+        FrameLayout host = new FrameLayout(context);
+        assertFalse(GlassSurface.hasLaidOutContent(host));
+        assertFalse(GlassSurface.hasLaidOutContent(new View(context)));
+
+        View content = new View(context);
+        host.addView(content);
+        assertFalse(GlassSurface.hasLaidOutContent(host));
+
+        content.layout(0, 0, 100, 40);
+        assertTrue(GlassSurface.hasLaidOutContent(host));
+
+        content.setVisibility(View.GONE);
+        assertFalse(GlassSurface.hasLaidOutContent(host));
+    }
+
+    @Test
+    public void fillThatWasNeverDrawnIsSizedLikeItsFirstDrawSoItCanBeHiddenFromTheFirstFrame() {
+        Context context = RuntimeEnvironment.getApplication();
+        ColorDrawable leaf = new ColorDrawable(Color.BLACK);
+        View host = new View(context);
+        host.setBackground(new InsetDrawable(leaf, 5, 0, 5, 7));
+        host.layout(0, 0, 100, 50);
+        assertTrue(leaf.getBounds().isEmpty());
+
+        GlassSurface.sizeBackground(host);
+        assertEquals(new Rect(5, 0, 95, 43), leaf.getBounds());
+        assertSame(leaf, SolidColors.leafOf(host.getBackground()));
+
+        ColorDrawable unsizedLeaf = new ColorDrawable(Color.BLACK);
+        View unsized = new View(context);
+        unsized.setBackground(new InsetDrawable(unsizedLeaf, 5, 0, 5, 7));
+        GlassSurface.sizeBackground(unsized);
+        GlassSurface.sizeBackground(new View(context));
+        assertTrue(unsizedLeaf.getBounds().isEmpty());
     }
 }

@@ -53,7 +53,8 @@ public final class Automix {
     // Settings (Morphe's settings screen, its morphe_prefs file)
 
     static final String KEY_ENABLED = "ayham_automix_enabled", KEY_VERSION = "ayham_automix_version",
-            KEY_BARS = "ayham_automix_bars", KEY_KEY_AWARE = "ayham_automix_key_aware";
+            KEY_BARS = "ayham_automix_bars", KEY_KEY_AWARE = "ayham_automix_key_aware",
+            KEY_APPLE = "ayham_automix_apple_analysis";
 
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("morphe_prefs", Context.MODE_PRIVATE);
@@ -61,6 +62,11 @@ public final class Automix {
 
     static boolean enabled() {
         return app != null && prefs(app).getBoolean(KEY_ENABLED, true);
+    }
+
+    /** apple-analysis.md rule 1: "Use Apple Music's analysis", on by default; off, every song goes through our models. */
+    static boolean appleAnalysis() {
+        return app != null && prefs(app).getBoolean(KEY_APPLE, true);
     }
 
     static Planner.Settings settings() {
@@ -198,6 +204,11 @@ public final class Automix {
     /** The song version lookup reads the queue too (for the next song), with or without automix. */
     public static void refreshQueue() {
         main.postDelayed(Automix::readQueue, 1500);
+    }
+
+    /** Best Mix and Restore wrote the queue: read again now (it runs on YT's queue thread after the write). */
+    static void refreshQueueNow() {
+        main.post(Automix::readQueue);
     }
 
     private static void readQueue() {
@@ -449,6 +460,8 @@ public final class Automix {
         Planner.LoopPlan loop;
         /** A mix that couldn't be built: not tried again before this (elapsedRealtime ms). */
         long buildRetryAt;
+        /** The queue plays this song again next (rule 6): said once. */
+        boolean self;
 
         Song(String id) {
             this.id = id;
@@ -463,6 +476,14 @@ public final class Automix {
         Engine e = engine;
         return e != null && e.running();
     }
+
+    /** Mixes being built (counted on the main thread): the engine is set only once one is armed. */
+    static volatile int building;
+
+    /** A mix is being built, armed or playing: its next song is fixed (Best Mix and Restore wait). */
+    static boolean mixAhead() {
+        return building > 0 || mixing();
+    }
     private static Object lastPlayer;
     private static double lastDur, lastPos;
 
@@ -471,6 +492,14 @@ public final class Automix {
     /** A pair whose decoded audio was not there yet (still being decoded again) is tried again from then. */
     private static volatile long loopRetryAt;
     private static volatile Planner.LoopPlan loopPlan;
+
+    /**
+     * playback.md "The queue during a mix" rule 6: the song the queue plays next is the playing song
+     * (repeat all over a one-song queue, the same song twice in a row). No mix is planned for it.
+     */
+    static boolean selfPair(String id, String next) {
+        return id != null && id.equals(next);
+    }
 
     private static void tick() {
         try {
@@ -530,6 +559,19 @@ public final class Automix {
 
         Analyzer.request(app, id, true);
         if (next != null && !next.equals(id)) Analyzer.request(app, next, false);
+        // playback.md "The queue during a mix" rule 6: a song is never mixed into itself
+        if (selfPair(id, next)) {
+            if (!amx.self) Log.i(TAG, id + " is next after itself: no mix, it plays to its end and starts again");
+            amx.self = true;
+            // a mix being built for the pair before the queue changed is let go when it is ready
+            if (amx.state.equals("building")) amx.state = "idle";
+            amx.shown = null;
+            amx.plan = null;
+            amx.loop = null;
+            noTransition = false;
+            return;
+        }
+        amx.self = false;
         if (!amx.state.equals("idle")) {
             if (amx.state.equals("armed") && pos > amx.takeover + 1) amx.state = "idle";
             return;
@@ -571,7 +613,7 @@ public final class Automix {
                 ? Planner.plan(s, id, next, from, to, dur, pos, pos + EARLIEST_LEAD, sung, pick, sOut, sIn, true) : null;
         Planner.Plan p = curator != null && curator.curator ? curator : usual;
         boolean loop = lp != null && choice.loop && lp.out.loopStart > pos + EARLIEST_LEAD;
-        amx.choice = lp != null ? choice.why : null;
+        amx.choice = lp != null ? choiceWhy(choice, loop, lp.out.loopStart) : null;
         double takeover = loop ? lp.out.loopStart : p.mixOutTrackTime - Mix.HAND_LEAD * Mix.leadRate(p) - (p.style.equals("blend") ? p.rampSongSec : 0);
         String shown = (loop ? lp.toString() : p.toString()) + (amx.choice != null ? " [" + amx.choice + "]" : "");
         if (!shown.equals(amx.shown)) {
@@ -592,13 +634,29 @@ public final class Automix {
         if (SystemClock.elapsedRealtime() < amx.buildRetryAt) return;
 
         amx.state = "building";
+        building++;
         Song me = amx;
         Object outPlayer = player;
         String inId = next;
         new Thread(() -> {
-            Mix mix = loop ? Mix.loop(lp, id, inId, dur) : Mix.blend(s.version == 3 ? kickLocked(p, id, inId) : p, id, inId, dur);
-            Engine built = Engine.build(app, mix, listener);
+            Mix mix;
+            Engine built;
+            try {
+                mix = loop ? Mix.loop(lp, id, inId, dur) : Mix.blend(s.version == 3 ? kickLocked(p, id, inId) : p, id, inId, dur);
+                built = Engine.build(app, mix, listener);
+            } catch (Throwable t) {
+                Log.w(TAG, "mix build failed", t);
+                main.post(() -> {
+                    building--;
+                    if (amx == me && me.state.equals("building")) {
+                        me.state = "idle";
+                        me.buildRetryAt = SystemClock.elapsedRealtime() + 5000;
+                    }
+                });
+                return;
+            }
             main.post(() -> {
+                building--;
                 if (amx != me || !me.state.equals("building")) {
                     if (built != null) built.abort("stale", false);
                     return;
@@ -689,6 +747,96 @@ public final class Automix {
         return e == null || !e.running() ? null : e.m.inId;
     }
 
+    /** A mix is heard now (our decks took over): a loop mix holds YT's player paused meanwhile. */
+    public static boolean mixHeard() {
+        Engine e = engine;
+        return e != null && e.running() && e.tookOverOnce();
+    }
+
+    /**
+     * The overview's ■ (editor.md §14 rule 6) while a mix is heard: YT's player pauses, and the mix
+     * stops as the listener's pause stops it once YT's session reads paused (PAUSE_STOP_MS at most).
+     * Stopped first, the mix gave YT's still playing player its volume back, heard at full volume
+     * until YT's pause came through. A loop mix holds YT paused, so it stops at once (pausing YT
+     * alone would leave the loop playing). False when no mix is heard.
+     */
+    public static boolean pauseMix() {
+        Engine e = engine;
+        if (e == null || !e.running() || !e.tookOverOnce()) return false;
+        ourPauseAt = SystemClock.uptimeMillis();
+        Context c = context();
+        if (c == null || e.loopHolding()) {
+            e.stopNow("paused");
+            if (c != null) ytControls(c, t -> t.pause());
+            return true;
+        }
+        long from = SystemClock.elapsedRealtime();
+        ytControls(c, t -> {
+            t.pause();
+            main.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (engine != e || !e.running()) return;
+                    if (Features.ytSessionPaused() || SystemClock.elapsedRealtime() - from >= PAUSE_STOP_MS) e.stopNow("paused");
+                    else main.postDelayed(this, PAUSE_CHECK_MS);
+                }
+            });
+        });
+        // YT's session not reached: the mix stops all the same
+        main.postDelayed(() -> {
+            if (engine == e && e.running()) e.stopNow("paused");
+        }, PAUSE_STOP_MS + 500);
+        return true;
+    }
+
+    /**
+     * Why the loop mix or the blend plays, as the overview's note shows it. The loop mix chosen but its
+     * loop already too close (or passed) from where the song stands plays the blend: its note says so,
+     * not the loop-vs-blend scores that chose the loop (after ■ in Vaina Loca's loop mix, phone,
+     * 2026-11-29: "Blend: loop 0.2403 vs blend 0.1705 (the blend needs 0.02 more)").
+     */
+    static String choiceWhy(Planner.Choice choice, boolean loopPlays, double loopStart) {
+        if (choice.loop && !loopPlays)
+            return String.format(Locale.US, "the loop mix starts at %.1f s, too soon from here", loopStart);
+        return choice.why;
+    }
+
+    /** The longest the overview's ■ waits for YT's session to read paused before it stops the mix. */
+    static final long PAUSE_STOP_MS = 1500;
+
+    /**
+     * The overview's own ■ (uptime), until YT's session reads it or its ▶; 0 for none. The mix it
+     * stopped is planned and armed again before the session says paused (phone, 2026-11-29: armed at
+     * 40.878, the session paused at 41.300), so the arm started the engine on a paused player.
+     */
+    private static volatile long ourPauseAt;
+
+    /** How long the overview's ■ counts as a pause before YT's session confirms it. */
+    static final long OUR_PAUSE_MS = 3000;
+
+    /** The overview's ■ is pressed and YT's session has not read paused yet. Engine.arm's pause check. */
+    static boolean ourPause() {
+        boolean session = Features.ytSessionPaused();
+        long at = ourPauseAt;
+        if (session && at != 0) ourPauseAt = 0; // confirmed: the session says it from here
+        return ourPauseHolds(at, SystemClock.uptimeMillis(), session);
+    }
+
+    /** ourPause's rule: a ■ at [at] holds for OUR_PAUSE_MS until the session reads paused. */
+    static boolean ourPauseHolds(long at, long now, boolean sessionPaused) {
+        return at > 0 && !sessionPaused && now - at < OUR_PAUSE_MS;
+    }
+
+    /** The overview's ▶ and ■ with no mix heard: YT's own play or pause, as the listener's press. */
+    public static void playerPlay(boolean play) {
+        ourPauseAt = play ? 0 : SystemClock.uptimeMillis();
+        Context c = context();
+        if (c != null) ytControls(c, t -> {
+            if (play) t.play();
+            else t.pause();
+        });
+    }
+
     /** True while a loop mix runs (takeover to handover): the lyric line holds, as the extension's. */
     public static boolean holdLyrics() {
         Engine e = engine;
@@ -767,38 +915,56 @@ public final class Automix {
      * past MAX_LOCKED is refused.
      */
     public static String setOverride(String pairKey, MixOverride ov) {
-        ov = MixOverride.normalize(ov);
         synchronized (Automix.class) {
             java.util.LinkedHashMap<String, MixOverride> m = overrides();
-            MixOverride was = m.get(pairKey);
-            if (ov != null && ov.lock && (was == null || !was.lock)) {
-                int locked = 0;
-                for (MixOverride o : m.values()) if (o.lock) locked++;
-                if (locked >= MixOverride.MAX_LOCKED) return MixOverride.MAX_LOCKED + " pairs are locked already: unlock one first"; // (editor.md §2, exact)
-            }
-            m.remove(pairKey);
-            if (ov != null) {
-                ov.engine = settings().version == 3 ? 3 : 2;
-                ov.savedAt = System.currentTimeMillis();
-                m.put(pairKey, ov);
-            }
-            int unlocked = 0;
-            for (MixOverride o : m.values()) if (!o.lock) unlocked++;
-            for (java.util.Iterator<MixOverride> it = m.values().iterator(); unlocked > MixOverride.MAX_UNLOCKED && it.hasNext(); ) {
-                if (!it.next().lock) {
-                    it.remove();
-                    unlocked--;
-                }
-            }
-            try {
-                java.util.Map<String, Object> o = new java.util.LinkedHashMap<>();
-                for (java.util.Map.Entry<String, MixOverride> e : m.entrySet()) o.put(e.getKey(), e.getValue().toJson());
-                if (app != null) prefs(app).edit().putString(KEY_PICKS, Json.write(o)).apply();
-            } catch (Throwable t) {
-                Log.w(TAG, "pair overrides not saved", t);
-            }
+            String refused = MixOverride.saveInto(m, pairKey, ov, settings().version == 3 ? 3 : 2, System.currentTimeMillis());
+            if (refused != null) return refused;
+            ov = m.get(pairKey);
+            writeOverrides(m);
         }
         Log.i(TAG, "override for " + pairKey + ": " + (ov == null ? "auto" : Json.write(ov.toJson())));
+        replanIfPlaying(pairKey);
+        return null;
+    }
+
+    /**
+     * Many pairs' overrides saved at once (a mix file's import, mix-file.md): each as setOverride
+     * takes it (the locked cap, the oldest unlocked out), the saved edits written once and one log
+     * line. Off the main thread is fine. Returns why each was refused, null where saved.
+     */
+    public static java.util.List<String> setOverrides(java.util.List<String> pairKeys, java.util.List<MixOverride> ovs) {
+        java.util.List<String> why;
+        String playing = curId + ">" + nextId;
+        boolean replan = false;
+        int saved = 0;
+        synchronized (Automix.class) {
+            java.util.LinkedHashMap<String, MixOverride> m = overrides();
+            why = MixOverride.saveAllInto(m, pairKeys, ovs, settings().version == 3 ? 3 : 2, System.currentTimeMillis());
+            for (int i = 0; i < why.size(); i++) {
+                if (why.get(i) != null) continue;
+                saved++;
+                if (pairKeys.get(i).equals(playing)) replan = true;
+            }
+            if (saved > 0) writeOverrides(m);
+        }
+        Log.i(TAG, "overrides imported: " + saved + " saved, " + (why.size() - saved) + " refused");
+        if (replan) main.post(() -> replanIfPlaying(playing));
+        return why;
+    }
+
+    /** The saved overrides into the app's storage (holding Automix.class). */
+    private static void writeOverrides(java.util.LinkedHashMap<String, MixOverride> m) {
+        try {
+            java.util.Map<String, Object> o = new java.util.LinkedHashMap<>();
+            for (java.util.Map.Entry<String, MixOverride> e : m.entrySet()) o.put(e.getKey(), e.getValue().toJson());
+            if (app != null) prefs(app).edit().putString(KEY_PICKS, Json.write(o)).apply();
+        } catch (Throwable t) {
+            Log.w(TAG, "pair overrides not saved", t);
+        }
+    }
+
+    /** The pair playing now is planned afresh after its override changed (editor.md §8). */
+    private static void replanIfPlaying(String pairKey) {
         // planned afresh (an armed mix, not started yet, is dropped for the new plan)
         if (pairKey.equals(curId + ">" + nextId)) {
             Engine e = engine;
@@ -808,7 +974,6 @@ public final class Automix {
                 amx.shown = null;
             }
         }
-        return null;
     }
 
     /** The playing song jumps to [sec] (the overview's preview: just before the mix). */
@@ -855,6 +1020,7 @@ public final class Automix {
         }
         Planner.Plan plan = null;
         Planner.LoopPlan loop = null;
+        boolean done = false;
         if (live) {
             plan = e.m.plan;
             loop = e.m.loopPlan;
@@ -866,6 +1032,7 @@ public final class Automix {
                 o.why = "Nothing queued after this song";
                 return o;
             }
+            done = id.equals(s.id) && "done".equals(s.state) && (!(s.dur > 0) || Math.abs(s.dur - curDur()) < 0.5);
             if (id.equals(s.id) && s.shown != null && !"done".equals(s.state) && (!(s.dur > 0) || Math.abs(s.dur - curDur()) < 0.5)) {
                 loop = s.loop;
                 plan = loop == null ? s.plan : null;
@@ -924,7 +1091,7 @@ public final class Automix {
             }
         }
         if (plan == null && loop == null) {
-            o.why = live ? "A plain crossfade is playing" : "Planning the mix…";
+            o.why = noPlanWhy(live, done);
             return o;
         }
         o.live = live;
@@ -974,6 +1141,18 @@ public final class Automix {
             if ("ready".equals(loopState) && lp != null && lp.none != null) o.loopNone = lp.none;
         }
         return o;
+    }
+
+    /**
+     * What the overview says with no plan to draw: a live mix with none is a plain crossfade; a song
+     * whose mix is over ("done": played, or cut short by going back, playback.md rule 1) plays on with
+     * no mix until it is played again from before its mix point (rule 2); else the plan is being made.
+     * "Planning the mix…" only then: it stood for good over a song left "done" (rule 2).
+     */
+    static String noPlanWhy(boolean live, boolean done) {
+        if (live) return "A plain crossfade is playing";
+        if (done) return "No mix from here: this song plays to its end, then the next one";
+        return "Planning the mix…";
     }
 
     /** Why [status] last returned null (the final phone pass looks for the line vanishing, item 6). */
@@ -1084,11 +1263,29 @@ public final class Automix {
             // the moves heard, for "no effect three times running": only a mix that played to its end counts
             Planner.ended(e.m.loopPlan != null ? "loop" : Planner.moveOf(e.m.plan), ok, e.handedOver());
             if (amx.id.equals(e.m.outId)) {
-                // not started (a seek past its takeover): planned again from here; else this song is done
-                amx.state = e.tookOverOnce() ? "done" : "idle";
+                amx.state = stateAfterMix(e.tookOverOnce(), ok, e.calledOffByListener(), e.askedNext());
+                if (amx.state.equals("idle") && e.tookOverOnce()) Log.i(TAG, "the listener called the mix off on " + amx.id + ": planned again from where it is");
             }
         }
     };
+
+    /**
+     * The song's state once its mix ends: "done" (no mix planned for it again until rule 2 sees it
+     * played from before its mix point) or "idle" (planned again from where it is now).
+     * <ul>
+     * <li>not taken over (a seek past its takeover): planned again from here;</li>
+     * <li>played to its end, or cut short by the queue (going back, rule 1; a skip): done;</li>
+     * <li>called off by the listener on the playing song, before our Next (their pause, rule 5; their
+     * seek): not marked (rule 2, "a mix the listener calls off never marks the outgoing song"), so
+     * planned again from where the player is. It had stayed "done" past its mix point, and the
+     * overview said "Planning the mix…" for good (2026-11-29, ■ 7 s into Vaina Loca's loop mix).</li>
+     * </ul>
+     */
+    static String stateAfterMix(boolean tookOver, boolean ok, boolean byListener, boolean askedNext) {
+        if (!tookOver) return "idle";
+        if (!ok && byListener && !askedNext) return "idle";
+        return "done";
+    }
 
     /** Each song's sung spans from synced lyrics, or null (the vocal mask) when it has none. */
     private static Planner.Sung sung(String id, String next) {

@@ -1,3 +1,15 @@
+## Giữ tên chương
+
+Giữ nguyên dòng tiêu đề chương, chỉ gửi thân chương cho AI. Cache cũ vẫn dùng được; không cần xóa dữ liệu hoặc API key.
+
+## Menu AI Controls7
+
+Trong menu chương: **Biên tập lại chương này** yêu cầu xác nhận; **Lỗi / thống kê AI** không gọi API. Cần cập nhật cả APK và extension để dùng. Bản dịch được app lưu vào kho chương và đánh dấu dịch sau khi ghi thành công, giữ bản gốc. Không gỡ extension để cập nhật.
+
+# Cập nhật 1.1.1
+
+Đã bỏ biên tập khoảng A–B; dùng tải chương theo mô hình dịch của vBook. Giữ nguyên định danh, khóa đã lưu và cache. Chỉ hiện cấu hình của nguồn AI đang chọn; bật mục nâng cao để chỉnh prompt/bộ nhớ và giới hạn nếu có.
+
 # Local AI – Biên tập truyện convert 1.0.2
 
 Bản **chỉ chạy local** của extension biên tập truyện convert: dùng một model AI chạy ngay trên máy bạn (Ollama, llama.cpp, LM Studio), điện thoại gọi qua **wifi LAN**. **Miễn phí, riêng tư, không gọi dịch vụ ngoài và không có fallback trả phí** — nếu server local không kết nối được, extension báo lỗi rõ ràng chứ không âm thầm dùng API khác.
@@ -7,7 +19,7 @@ Bản **chỉ chạy local** của extension biên tập truyện convert: dùng
 ## Cập nhật / cài trong vBook
 
 1. Thêm hoặc làm mới nguồn: https://raw.githubusercontent.com/HaoDH/vbook-patche/main/extensions/plugin.json
-2. Cài **Local AI – Biên tập truyện convert** (metadata version **2**).
+2. Cài **Local AI – Biên tập truyện convert** (metadata version **6**).
 3. Trong cài đặt dịch của truyện: nguồn **Việt convert (QT/Hán Việt)**, đích **Tiếng Việt – biên tập**, model **Local (PC qua LAN)**.
 
 Đường dẫn ZIP cố định: https://raw.githubusercontent.com/HaoDH/vbook-patche/main/extensions/convert-editor-local.zip
@@ -39,7 +51,7 @@ Mở cài đặt extension:
 
 ## Tính năng biên tập
 
-Giống bản nhiều nguồn: gửi **nguyên chương trong một lượt** để AI đủ ngữ cảnh và tự sửa ngắt dòng; lưu toàn chương theo truyện (bảng `edited_chapters`); bộ nhớ tên nhân vật/địa điểm/thuật ngữ theo truyện và **xuất/nhập dùng chung** giữa các truyện; **phong cách theo thể loại** (kiếm hiệp, ngôn tình, cung đấu, huyền huyễn…); **glossary dùng chung** mọi truyện; **tự chia nhỏ** chương khi model trả kết quả bị cắt (context nhỏ), chia đôi rồi biên tập từng nửa trên cùng server. Có chức năng **biên tập khoảng chương A–B**.
+Giống bản nhiều nguồn: gửi **nguyên chương trong một lượt** để AI đủ ngữ cảnh và tự sửa ngắt dòng; lưu toàn chương theo truyện (bảng `edited_chapters`); bộ nhớ tên nhân vật/địa điểm/thuật ngữ theo truyện và **xuất/nhập dùng chung** giữa các truyện; **phong cách theo thể loại** (kiếm hiệp, ngôn tình, cung đấu, huyền huyễn…); **glossary dùng chung** mọi truyện; **tự chia nhỏ** chương khi model trả kết quả bị cắt (context nhỏ), chia đôi rồi biên tập từng nửa trên cùng server. Để xử lý nhiều chương, dùng chức năng tải theo model dịch sẵn có của vBook. Bật **Hiện cài đặt nâng cao** để sửa prompt và bộ nhớ. Ẩn mục không xóa cài đặt hay bản đã lưu.
 
 Khác bản nhiều nguồn: chỉ một nguồn local, **không có DeepSeek và không fallback**. Lỗi kết nối server sẽ hiện trong Nhật ký (`Local Editor 1.0.2: server …`) thay vì tự dùng nguồn khác.
 

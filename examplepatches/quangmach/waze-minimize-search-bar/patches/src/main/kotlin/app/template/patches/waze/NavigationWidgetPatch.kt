@@ -39,7 +39,7 @@ val navigationWidgetPatch = patch(
     default = false,
 ) {
     compatibleWith(
-        Compatibility(name = "Waze", packageName = "com.waze", targets = listOf(AppTarget("5.27.5.0"), AppTarget("5.28.5.0", isExperimental = true))),
+        Compatibility(name = "Waze", packageName = "com.waze", targets = listOf(AppTarget("5.28.5.0", isExperimental = true))),
     )
     dependsOn(widgetSupport, navigationWidgetResources)
     execute {

@@ -4,7 +4,9 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
@@ -26,7 +28,7 @@ internal object NavigationBarStateToStringFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val customTabsPatch = bytecodePatch(
+val customTabsPatch = patch(
     name = "Customize bottom bar",
     description = "Choose the tabs between Home and More (Puzzles, Learn, Watch, Bots, Train) and " +
         "their order, in Noam's Patches → Bottom bar.",

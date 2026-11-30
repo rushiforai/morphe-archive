@@ -256,6 +256,14 @@ STABLE240_ARRAYS_CONFLICT_BLOBS = (
     "fcf84c66bd02b4bd9b7e5b2bb9ed7a97585f8505",
 )
 
+# Match the reviewed Morphe dev.5 tag because dev.4 has identical casting arrays.
+DEV2505_ARRAYS_UPSTREAM_COMMIT = "f69ce0c6c68a3fccb9bf6ae475d836a1354eda90"
+DEV2505_ARRAYS_CONFLICT_BLOBS = (
+    "e4aa4f58d14e7a599a286048ba39ac5a63f256aa",
+    "66dfde763cdd4084763380b9b0afbfa379a9eaab",
+    "8686e19ff249772a62979cc908244589beac6e67",
+)
+
 # One-time, fail-closed merge of Morphe 1.48.0-dev.8 Series Tracker with
 # Dual VoT's Yandex settings. Any different source versions require review.
 DEV148_SETTINGS_PATH = (
@@ -644,9 +652,13 @@ def resolve_dual_yandex_arrays_conflict() -> None:
         STABLE210_ARRAYS_CONFLICT_BLOBS,
         DEV220_ARRAYS_CONFLICT_BLOBS,
         DEV2411_ARRAYS_CONFLICT_BLOBS,
+        DEV2505_ARRAYS_CONFLICT_BLOBS,
         STABLE240_ARRAYS_CONFLICT_BLOBS,
         STABLE220_ARRAYS_CONFLICT_BLOBS,
     ):
+        return
+    if (blobs == DEV2505_ARRAYS_CONFLICT_BLOBS
+            and output_of("git", "rev-parse", "MERGE_HEAD") != DEV2505_ARRAYS_UPSTREAM_COMMIT):
         return
     base, ours, theirs = (
         run("git", "show", f":{stage}:{path}", capture=True).stdout

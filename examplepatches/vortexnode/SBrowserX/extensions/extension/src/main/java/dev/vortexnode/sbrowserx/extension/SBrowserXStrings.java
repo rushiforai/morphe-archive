@@ -198,6 +198,7 @@ public final class SBrowserXStrings {
     public static final String AI_SUM_COPY = "ai_sum_copy";
     public static final String AI_SUM_COPIED = "ai_sum_copied";
     public static final String AI_SUM_ERR = "ai_sum_err";
+    public static final String AI_SUM_QUOTA_ERR = "ai_sum_quota_err";
     public static final String CAT_ASSIST_TRANSLATE = "cat_assist_translate";
     public static final String CAT_DOWNLOADS_TABS = "cat_downloads_tabs";
     public static final String CAT_BACKUP_SECTION = "cat_backup_section";
@@ -663,6 +664,7 @@ public final class SBrowserXStrings {
         putOne("en", AI_SUM_COPY, "Copy");
         putOne("en", AI_SUM_COPIED, "Summary copied");
         putOne("en", AI_SUM_ERR, "Gemini API error");
+        putOne("en", AI_SUM_QUOTA_ERR, "Daily free Gemini API key limit reached. Try again later or enter another Gemini API key in Settings.");
         putOne("en", CAT_ASSIST_TRANSLATE, "Assistant & Translate");
         putOne("en", CAT_DOWNLOADS_TABS, "Downloads & Tabs");
         putOne("en", CAT_BACKUP_SECTION, "Backup & Sync");
@@ -786,6 +788,7 @@ public final class SBrowserXStrings {
         putOne("ru", AI_SUM_COPY, "Копировать");
         putOne("ru", AI_SUM_COPIED, "Сводка скопирована");
         putOne("ru", AI_SUM_ERR, "Ошибка Gemini API");
+        putOne("ru", AI_SUM_QUOTA_ERR, "Дневной лимит бесплатного ключа Gemini исчерпан. Повторите позже или укажите другой ключ Gemini API в настройках.");
         putOne("ru", CAT_ASSIST_TRANSLATE, "Ассистент и перевод");
         putOne("ru", CAT_DOWNLOADS_TABS, "Загрузки и вкладки");
         putOne("ru", CAT_BACKUP_SECTION, "Резервное копирование");

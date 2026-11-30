@@ -1,0 +1,1 @@
+import java.util.*;public class tzi {public final String id,url;public final Map<String,String> title;public tzi(String id,String url,Map<String,String> title){this.id=id;this.url=url;this.title=title;}public static tzi a(tzi old,Map<String,String> title){return new tzi(old.id,old.url,title);}}

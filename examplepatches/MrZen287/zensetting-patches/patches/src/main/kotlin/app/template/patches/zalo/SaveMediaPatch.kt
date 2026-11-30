@@ -156,8 +156,8 @@ private object ShortVideoShareSheetGateFingerprint : Fingerprint(
 
 @Suppress("unused")
 val saveMediaPatch = bytecodePatch(
-    name = "Save media",
-    description = "Adds Save to Gallery for profile avatar, profile cover, Story, Zalo Video, feed videos, and post videos and photos.",
+    name = "Lưu ảnh và video",
+    description = "Thêm tùy chọn lưu ảnh và video từ các màn hình được hỗ trợ.",
     default = true,
 ) {
     compatibleWith(Compatibility(

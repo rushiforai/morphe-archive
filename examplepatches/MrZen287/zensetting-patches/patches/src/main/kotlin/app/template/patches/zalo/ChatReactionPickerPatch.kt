@@ -45,8 +45,8 @@ internal object ZaloSettingsFingerprint : Fingerprint(
 
 @Suppress("unused")
 val chatReactionPickerPatch = bytecodePatch(
-    name = "Chat reaction picker",
-    description = "Allow the enabled chat reaction UI without a matching subscription package.",
+    name = "Bảng chọn cảm xúc",
+    description = "Mở rộng lựa chọn cảm xúc cho tin nhắn.",
     default = true,
 ) {
     compatibleWith(Compatibility(

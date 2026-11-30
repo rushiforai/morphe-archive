@@ -25,6 +25,7 @@ targets:
     sources:
       - path: Sources/Shared
       - path: Sources/App
+      - path: Resources/Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.smartworldarafath.gboardpro
@@ -32,6 +33,7 @@ targets:
         PRODUCT_MODULE_NAME: GboardProApp
         INFOPLIST_FILE: Config/App-Info.plist
         CODE_SIGN_ENTITLEMENTS: Config/App.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
     dependencies:
       - target: GboardProKeyboard

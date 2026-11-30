@@ -209,6 +209,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting DOWNLOAD_COVER = new BooleanSetting("download_cover", FALSE);
     /** A Save cover button beside Download in a video's share sheet; Download then saves only the video (#146). */
     public static final BooleanSetting SAVE_COVER_BUTTON = new BooleanSetting("save_cover_button", FALSE);
+    /** A Save sound button beside Download in a video's share sheet, saving just its sound (#562). */
+    public static final BooleanSetting SAVE_SOUND_BUTTON = new BooleanSetting("save_sound_button", FALSE);
     /** A Save episodes button in a mini drama episode's share sheet, listing the drama's episodes to pick from (#444). */
     public static final BooleanSetting SAVE_EPISODES_BUTTON = new BooleanSetting("save_episodes_button", FALSE);
     public static final BooleanSetting DOWNLOAD_WITHOUT_SOUND =
@@ -739,8 +741,16 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting DISCOVER_BOTTOM_TAB = new BooleanSetting("discover_bottom_tab", FALSE, true);
     /** Friends in the row of tabs along the top of the feed; TikTok reads the layout once at launch. */
     public static final BooleanSetting FRIENDS_TOP_TAB = new BooleanSetting("friends_top_tab", FALSE, true);
+    /** Community in the second spot of the bottom bar and off the top tabs; TikTok reads the layout once at launch. */
+    public static final BooleanSetting COMMUNITY_BOTTOM_TAB = new BooleanSetting("community_bottom_tab", FALSE, true);
     /** The red count on Inbox and the dot on Profile, the pull that reopens the app. */
     public static final BooleanSetting HIDE_TAB_BADGES = new BooleanSetting("hide_tab_badges", FALSE, true);
+    /**
+     * Kinds of notification left out of the Inbox count, its dot and the bubble over Inbox
+     * (#558), as NoticeKinds keys ("live, other"). Empty counts every kind, as TikTok does. Read
+     * each time a count comes in.
+     */
+    public static final StringSetting BADGE_HIDDEN_KINDS = new StringSetting("badge_hidden_kinds", "");
     /** The names under the bottom tab icons, and a name of the user's own for each; empty keeps TikTok's. Read before each frame. */
     public static final BooleanSetting HIDE_BOTTOM_TAB_LABELS = new BooleanSetting("hide_bottom_tab_labels", FALSE);
     public static final StringSetting BOTTOM_TAB_NAME_HOME = new StringSetting("bottom_tab_name_home", "");
@@ -866,6 +876,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting KEEP_OFFLINE_VIDEOS = new BooleanSetting("keep_offline_videos", FALSE, true);
     /** Watched offline videos are deleted at each start, so the next download replaces them. */
     public static final BooleanSetting DELETE_WATCHED_OFFLINE_VIDEOS = new BooleanSetting("delete_watched_offline_videos", FALSE, true);
+    /** Offline videos save in their sharpest version instead of TikTok's pick, read at each download (#563). */
+    public static final BooleanSetting OFFLINE_BEST_QUALITY = new BooleanSetting("offline_best_quality", FALSE);
     public static final BooleanSetting SHOW_SEEKBAR = new BooleanSetting("show_seekbar", TRUE);
     /** The time played and the video's length at the end of the progress bar (#90). */
     public static final BooleanSetting SEEKBAR_TIME = new BooleanSetting("seekbar_time", FALSE);
@@ -1381,6 +1393,12 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting VIDEO_BUTTONS_OVER_RAIL = new BooleanSetting("video_buttons_over_rail", FALSE);
     /** Holding TikTok's own save button in the right column downloads the video (#433). */
     public static final BooleanSetting HOLD_SAVE_TO_DOWNLOAD = new BooleanSetting("hold_save_to_download", FALSE);
+    /**
+     * What that hold saves with (#570): "same" as Download, "hushfeed" saves here even with Send
+     * links to another app set, "app" sends the link to that app and leaves every other save here.
+     */
+    public static final StringSetting HOLD_SAVE_WITH = new StringSetting("hold_save_with", "same", false,
+            Setting.parent(HOLD_SAVE_TO_DOWNLOAD));
     /** TikTok's audio focus waits for a video to play, so opening the app or a chat leaves other apps' music alone (#283). */
     public static final BooleanSetting FOCUS_WAITS_FOR_VIDEO = new BooleanSetting("focus_waits_for_video", FALSE);
     public static final BooleanSetting HIDE_FEED_CAPTION = new BooleanSetting("hide_feed_caption", FALSE);
@@ -1743,6 +1761,11 @@ public class Settings extends BaseSettings {
             new BooleanSetting("keep_chat_place", FALSE);
     public static final StringSetting HIDE_INBOX_CUSTOM_TITLES =
             new StringSetting("hide_inbox_custom_titles", "");
+    /**
+     * #558: the kinds of notification kept out of the Inbox, as NoticeKinds keys separated by
+     * commas. Read at each row bind and Activity page load. See InboxKinds.
+     */
+    public static final StringSetting INBOX_HIDDEN_KINDS = new StringSetting("inbox_hidden_kinds", "");
     // Feed filter additions. The list based ones are read live, so a sound blocked from
     // the player takes effect on the next feed page without a restart.
     public static final BooleanSetting HIDE_BLOCKED_SOUNDS = new BooleanSetting("hide_blocked_sounds", TRUE);
@@ -1943,6 +1966,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_PROFILE_ADD_FRIENDS = new BooleanSetting("hide_profile_add_friends", FALSE);
     /** The Balance cell in your profile's menu (#194). Read each time the menu is built. */
     public static final BooleanSetting HIDE_PROFILE_MENU_BALANCE = new BooleanSetting("hide_profile_menu_balance", FALSE);
+    /** TikTok's coin purchase pages, Get Coins and the pay SDK's recharge page or sheet (#565). Read as each opens. */
+    public static final BooleanSetting HIDE_COIN_PURCHASES = new BooleanSetting("hide_coin_purchases", FALSE);
     /** The row of app icons under TikTok Minis in your profile's menu (#230). Read each time the menu is built. */
     public static final BooleanSetting HIDE_PROFILE_MENU_MINIS_ICONS = new BooleanSetting("hide_profile_menu_minis_icons", FALSE);
     public static final BooleanSetting HIDE_VISUAL_SEARCH = new BooleanSetting("hide_visual_search", FALSE);
@@ -2050,6 +2075,16 @@ public class Settings extends BaseSettings {
     /** Answers two comment sheet experiments, read once per TikTok start (#479, CommentSheetGates). */
     public static final BooleanSetting SHOW_COMMENT_EXPAND_BUTTON =
             new BooleanSetting("show_comment_expand_button", FALSE, true);
+    /** The comments open the way their expand button last left them (#558, ExpandedComments). */
+    public static final BooleanSetting REMEMBER_COMMENTS_EXPANDED =
+            new BooleanSetting("remember_comments_expanded", FALSE);
+    /**
+     * Whether the expand button last left the comments stretched, kept while
+     * {@link #REMEMBER_COMMENTS_EXPANDED} is on. No row of its own. How one phone's screen was
+     * left, so it stays out of backups like {@link #LIVE_ROOM_INFO_COLLAPSED}.
+     */
+    public static final BooleanSetting COMMENTS_LEFT_EXPANDED =
+            new BooleanSetting("comments_left_expanded", FALSE, false, false);
     public static final BooleanSetting KEEP_VIDEO_SIZE_UNDER_COMMENTS =
             new BooleanSetting("keep_video_size_under_comments", FALSE, true);
     public static final BooleanSetting LARGER_COMMENT_LIKE_TARGET =
@@ -2196,6 +2231,10 @@ public class Settings extends BaseSettings {
     // Read by the region patch's request hooks as each For You request is built, so no restart.
     public static final BooleanSetting SIM_SPOOF_FEED_REAL =
             new BooleanSetting("simspoof_feed_real", FALSE, false, Setting.parent(SIM_SPOOF));
+    // Leaves TikTok's network stack on the preset, as before 0.85.0 (#560). TTNet reads its
+    // carrier region and init-region header as it starts, so a restart.
+    public static final BooleanSetting SIM_SPOOF_KEEP_NETWORK =
+            new BooleanSetting("simspoof_keep_network", FALSE, true, Setting.parent(SIM_SPOOF));
     // Network proxy. Off by default, and every value is read once as TikTok starts, before its
     // network stack is built, so each one takes a restart. The user name and password stay out
     // of backups: a backup file is easy to pass around.

@@ -5,8 +5,9 @@ import java.util.regex.*;
 
 /**
  * Prepares Vietnamese novel lines for Android TextToSpeech by removing/splitting on ellipses,
- * stripping empty-after-ellipsis or unbalanced edge quotes/brackets, and expanding or silencing
- * tildes while keeping a character-level index map back to the original line.
+ * stripping empty-after-ellipsis or unbalanced edge quotes/brackets, expanding or silencing
+ * tildes and joining words split with hyphens ("n-gười" -> "người") while keeping a
+ * character-level index map back to the original line.
  */
 final class SpeechText {
 
@@ -35,6 +36,14 @@ final class SpeechText {
     /** Pause or closing punctuation that should not be preceded by an inserted ", ". */
     private static final String PAUSE_OR_CLOSING_PUNCT =
             ",.?!;:)]}\u201D\u2019\uFF09\u3011\u300D\u300F\u300B\u2014\u2013-\"'";
+
+    /**
+     * One Vietnamese syllable, written without tone marks or the hats of ă â ê ô ơ ư (đ as d):
+     * initial consonant, 1-3 vowels, final consonant.
+     */
+    private static final Pattern SYLLABLE = Pattern.compile(
+            "^(?:ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnprstvx])?[aeiouy]{1,3}(?:ch|ng|nh|[cmnpt])?$");
+    private static final Pattern MARKS = Pattern.compile("\\p{M}+");
 
     private SpeechText() {
     }
@@ -169,9 +178,13 @@ final class SpeechText {
     private static PieceBuilder replaceTildes(String sub, int start, int end, int from) {
         PieceBuilder buf = new PieceBuilder(end - start + 8);
         boolean hasWordBefore = false;
+        boolean[] joined = joinedHyphens(sub, start, end);
 
         for (int i = start; i < end; i++) {
             char c = sub.charAt(i);
+            if (joined[i]) {
+                continue;
+            }
             if (!isTilde(c)) {
                 buf.append(c, from + i);
                 if (Character.isLetterOrDigit(c)) {
@@ -239,6 +252,93 @@ final class SpeechText {
             }
         }
         return buf;
+    }
+
+    /**
+     * Hyphens of [start, end) to leave out. Some sites split words with a hyphen to get past word
+     * filters ("n-gười c-hết", "chế-t", "n-g-ười"), and the voice spells them ("en nờ gười xê hết").
+     * The parts are joined when one of them has no vowel and together they make one Vietnamese
+     * syllable. Every other hyphen stays: stutters ("T-tôi": "ttôi" is no syllable), names
+     * ("Mi-ca-en", "X-Men"), "S-cấp", "F-16".
+     */
+    private static boolean[] joinedHyphens(String sub, int start, int end) {
+        boolean[] drop = new boolean[sub.length()];
+        int i = start;
+        while (i < end) {
+            if (!isWordChar(sub.charAt(i))) {
+                i++;
+                continue;
+            }
+            // A chain of letter runs linked by single hyphens; part k = [parts[2k], parts[2k + 1]).
+            List<Integer> parts = new ArrayList<Integer>();
+            int p = i;
+            while (true) {
+                int q = p;
+                while (q < end && isWordChar(sub.charAt(q))) {
+                    q++;
+                }
+                parts.add(p);
+                parts.add(q);
+                if (q + 1 < end && isHyphen(sub.charAt(q)) && isWordChar(sub.charAt(q + 1))) {
+                    p = q + 1;
+                } else {
+                    i = q;
+                    break;
+                }
+            }
+            int count = parts.size() / 2;
+            if (count < 2) {
+                continue;
+            }
+            if (joinable(sub, parts, 0, count)) {
+                for (int k = 1; k < count; k++) {
+                    drop[parts.get(2 * k) - 1] = true;
+                }
+                continue;
+            }
+            for (int k = 1; k < count; k++) {
+                if (joinable(sub, parts, k - 1, k + 1)) {
+                    drop[parts.get(2 * k) - 1] = true;
+                    k++; // the next part belongs to this word now
+                }
+            }
+        }
+        return drop;
+    }
+
+    /** Parts [a, b) of the chain: one has no vowel and joined they are one syllable. */
+    private static boolean joinable(String sub, List<Integer> parts, int a, int b) {
+        StringBuilder word = new StringBuilder();
+        boolean vowelless = false;
+        for (int k = a; k < b; k++) {
+            String part = plain(sub.substring(parts.get(2 * k), parts.get(2 * k + 1)));
+            boolean vowel = false;
+            for (int j = 0; j < part.length(); j++) {
+                if ("aeiouy".indexOf(part.charAt(j)) >= 0) {
+                    vowel = true;
+                    break;
+                }
+            }
+            if (!vowel) {
+                vowelless = true;
+            }
+            word.append(part);
+        }
+        return vowelless && SYLLABLE.matcher(word).matches();
+    }
+
+    /** Lower case without tone marks and hats (đ as d): "Người" -> "nguoi". */
+    private static String plain(String text) {
+        String bare = MARKS.matcher(java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)).replaceAll("");
+        return bare.replace('đ', 'd').replace('Đ', 'd').toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean isWordChar(char c) {
+        return Character.isLetter(c) || Character.getType(c) == Character.NON_SPACING_MARK;
+    }
+
+    private static boolean isHyphen(char c) {
+        return c == '-' || c == '‐' || c == '‑';
     }
 
     private static void appendIfSpeakable(PieceBuilder buf, List<String> pieces, List<int[]> starts) {

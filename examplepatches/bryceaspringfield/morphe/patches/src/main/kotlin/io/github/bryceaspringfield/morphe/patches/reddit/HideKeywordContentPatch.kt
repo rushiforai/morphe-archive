@@ -647,6 +647,11 @@ val mediaOptionsPatch = bytecodePatch(
         captionsOnByDefault()
         mediaLinksInApp()
         nsfwBlurSwitch()
+        hideToasts()
+        hideModRecruitment()
+        skipContentWarnings()
+        hideNotificationPrompts()
+        noHaptics()
     }
 }
 
@@ -885,4 +890,261 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.keepBarsShown() {
         hooked++
     }
     logger.info("Bars kept shown on scroll: hooked $hooked of ${implementers.size} screens of $listener")
+}
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.redirectCalls(
+    owner: String, name: String, params: List<String>, ret: String, hook: String, label: String
+) {
+    fun matches(i: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
+        i.opcode == Opcode.INVOKE_VIRTUAL && i.getReference<MethodReference>()?.let {
+            it.definingClass == owner && it.name == name && it.parameterTypes.map { p -> p.toString() } == params
+        } == true
+    val found = mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>()
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith("Lapp/morphe/") || classDef.type.startsWith("Lio/github/bryceaspringfield/")) return@classDefForEach
+        if (classDef.methods.any { m -> m.implementation?.instructions?.any { matches(it) } == true }) found.add(classDef)
+    }
+    val target = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+        EXTENSION_CLASS, hook, listOf(owner) + params, ret)
+    var total = 0
+    found.forEach { classDef ->
+        mutableClassDefBy(classDef).methods.forEach { method ->
+            if (method.implementation == null) return@forEach
+            method.instructions.toList().forEachIndexed { index, instruction ->
+                if (!matches(instruction)) return@forEachIndexed
+                val i = instruction as com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+                method.replaceInstruction(index, BuilderInstruction35c(Opcode.INVOKE_STATIC, i.registerCount,
+                    i.registerC, i.registerD, i.registerE, i.registerF, i.registerG, target))
+                total++
+            }
+        }
+    }
+    logger.warning("$label: $total calls redirected")
+}
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.hideToasts() =
+    redirectCalls("Landroid/widget/Toast;", "show", emptyList(), "V", "showToast", "Hide toasts")
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.noHaptics() {
+    redirectCalls("Landroid/view/View;", "performHapticFeedback", listOf("I"), "Z", "haptic", "Disable haptic feedback")
+    redirectCalls("Landroid/view/View;", "performHapticFeedback", listOf("I", "I"), "Z", "haptic", "Disable haptic feedback (flags)")
+    redirectCalls("Landroid/os/Vibrator;", "vibrate", listOf("J"), "V", "vibrate", "Disable vibration (duration)")
+    redirectCalls("Landroid/os/Vibrator;", "vibrate", listOf("Landroid/os/VibrationEffect;"), "V", "vibrate", "Disable vibration (effect)")
+    redirectCalls("Landroid/os/Vibrator;", "vibrate", listOf("[J", "I"), "V", "vibrate", "Disable vibration (pattern)")
+}
+
+private const val GATED_SHEET = "Lcom/reddit/safety/roadblocks/gated/GatedCommunityBottomSheet;"
+private const val CLICK_LISTENER = "Landroid/content/DialogInterface\$OnClickListener;"
+
+private fun showsGatedSheet(m: Method) =
+    m.parameterTypes.size == 5 && m.parameterTypes[0].toString() == "Landroid/app/Activity;" &&
+        m.implementation?.instructions?.any {
+            it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == GATED_SHEET
+        } == true
+
+private val NOTIFICATION_PROMPTS = setOf(
+    "Lcom/reddit/notification/impl/reenablement/NotificationReEnablementNativeDialogScreen;",
+    "Lcom/reddit/notification/impl/reenablement/NotificationReEnablementBottomSheet;",
+    "Lcom/reddit/notification/impl/ui/bottomsheets/frequentreenablement/NotifFrequentReEnableBottomSheet;",
+)
+
+private fun createsPrompt(i: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
+    i.opcode == Opcode.NEW_INSTANCE && i.getReference<TypeReference>()?.type in NOTIFICATION_PROMPTS
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.hideNotificationPrompts() {
+    val owners = mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>()
+    classDefForEach { classDef ->
+        if (classDef.methods.any { m -> m.implementation?.instructions?.any { createsPrompt(it) } == true }) owners.add(classDef)
+    }
+    var total = 0
+    owners.forEach { found ->
+        val owner = mutableClassDefBy(found)
+        val helpers = mutableMapOf<String, String>()
+        val added = mutableListOf<app.morphe.patcher.util.proxy.mutableTypes.MutableMethod>()
+        owner.methods.toList().forEach { method ->
+            if (method.implementation == null) return@forEach
+            val list = method.instructions.toList()
+            list.forEachIndexed { index, instruction ->
+                if (!createsPrompt(instruction)) return@forEachIndexed
+                val screen = (instruction as OneRegisterInstruction).registerA
+                for (j in index + 1 until minOf(list.size, index + 20)) {
+                    val call = list[j]
+                    if (call.opcode != Opcode.INVOKE_STATIC) continue
+                    val ref = call.getReference<MethodReference>() ?: continue
+                    val five = call as FiveRegisterInstruction
+                    val regs = listOf(five.registerC, five.registerD, five.registerE, five.registerF, five.registerG)
+                        .take(five.registerCount)
+                    val params = ref.parameterTypes.map { it.toString() }
+                    if (ref.returnType != "V" || screen !in regs || params.any { it == "J" || it == "D" } || regs.size != params.size) continue
+                    val name = helpers.getOrPut(ref.toString()) {
+                        val helper = "morpheShowPrompt${helpers.size}"
+                        val args = params.indices.joinToString(", ") { "p$it" }
+                        added.add(
+                            ImmutableMethod(
+                                owner.type, helper,
+                                params.mapIndexed { n, t -> ImmutableMethodParameter(t, emptySet(), "a$n") },
+                                "V", AccessFlags.PRIVATE.value or AccessFlags.STATIC.value, emptySet(), null,
+                                MutableMethodImplementation(params.size + 1),
+                            ).toMutable().apply {
+                                addInstructionsWithLabels(
+                                    0,
+                                    """
+                                        invoke-static { }, $EXTENSION_CLASS->hideNotificationPrompts()Z
+                                        move-result v0
+                                        if-nez v0, :skip
+                                        invoke-static { $args }, $ref
+                                        :skip
+                                        return-void
+                                    """
+                                )
+                            }
+                        )
+                        helper
+                    }
+                    val target = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+                        owner.type, name, params, "V")
+                    method.replaceInstruction(j, BuilderInstruction35c(Opcode.INVOKE_STATIC, five.registerCount,
+                        five.registerC, five.registerD, five.registerE, five.registerF, five.registerG, target))
+                    total++
+                    break
+                }
+            }
+        }
+        added.forEach { owner.methods.add(it) }
+    }
+    logger.warning("Hide notification prompts: $total calls in ${owners.size} classes")
+}
+
+private const val NSFW_SCREEN_PACKAGE = "Lcom/reddit/screen/nsfw/"
+private const val NSFW_COMMUNITY_SHEET = "Lcom/reddit/safety/roadblocks/nsfw/NsfwCommunityBottomSheet;"
+
+private fun asksNsfw(m: Method) =
+    !AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
+        m.parameterTypes.map { it.toString() } == listOf("Lkotlin/jvm/functions/Function0;") &&
+        m.implementation?.instructions?.any {
+            it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == NSFW_COMMUNITY_SHEET
+        } == true
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.skipMaturePostDialog(
+    found: com.android.tools.smali.dexlib2.iface.ClassDef?
+) {
+    if (found == null) {
+        logger.warning("Could not find the mature post dialog; it still shows")
+        return
+    }
+    val method = mutableClassDefBy(found).methods.first { asksNsfw(it) }
+    if (method.implementation!!.registerCount - method.parameters.size - 1 < 1) {
+        logger.warning("Could not hook the mature post dialog in ${found.type}")
+        return
+    }
+    method.addInstructionsWithLabels(
+        0,
+        """
+            if-eqz p1, :show_dialog
+            invoke-static { }, $EXTENSION_CLASS->skipContentWarning()Z
+            move-result v0
+            if-eqz v0, :show_dialog
+            invoke-interface { p1 }, Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;
+            return-void
+            :show_dialog
+            nop
+        """
+    )
+    logger.warning("Skip content warning: hooked the mature post dialog ${found.type}->${method.name}")
+}
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.skipContentWarnings() {
+    var owner: com.android.tools.smali.dexlib2.iface.ClassDef? = null
+    var nsfwOwner: com.android.tools.smali.dexlib2.iface.ClassDef? = null
+    classDefForEach { classDef ->
+        if (nsfwOwner == null && classDef.type.startsWith(NSFW_SCREEN_PACKAGE) && classDef.methods.any { asksNsfw(it) }) {
+            nsfwOwner = classDef
+        }
+        if (owner != null || classDef.type.startsWith("Lcom/reddit/safety/roadblocks/")) return@classDefForEach
+        if (classDef.methods.any { showsGatedSheet(it) }) owner = classDef
+    }
+    skipMaturePostDialog(nsfwOwner)
+    val found = owner ?: run {
+        logger.warning("Could not find the community content warning; it still shows")
+        return
+    }
+    val roadblocks = mutableClassDefBy(found)
+    fun firstParam(m: Method) = if (AccessFlags.STATIC.isSet(m.accessFlags)) 0 else 1
+    fun hasLocal(m: Method) = m.implementation!!.registerCount - m.parameters.size - firstParam(m) >= 1
+    val sheet = roadblocks.methods.first { showsGatedSheet(it) }
+    val listener = sheet.parameterTypes[4].toString()
+    val callback = mutableClassDefByOrNull(listener)?.methods?.firstOrNull {
+        it.returnType == "V" && it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;")
+    }
+    if (callback == null || !hasLocal(sheet)) {
+        logger.warning("Could not hook the content warning sheet in ${found.type}")
+    } else {
+        val base = firstParam(sheet)
+        val key = "p${base + 3}"
+        val target = "p${base + 4}"
+        sheet.addInstructionsWithLabels(
+            0,
+            """
+                if-eqz $target, :show_sheet
+                invoke-static { }, $EXTENSION_CLASS->skipContentWarning()Z
+                move-result v0
+                if-eqz v0, :show_sheet
+                invoke-interface { $target, $key }, $listener->${callback.name}(Ljava/lang/String;)V
+                return-void
+                :show_sheet
+                nop
+            """
+        )
+        logger.warning("Skip content warning: hooked the sheet ${found.type}->${sheet.name}")
+    }
+    val dialog = roadblocks.methods.firstOrNull {
+        it.returnType == "V" && it.parameterTypes.map { p -> p.toString() } ==
+            listOf("Landroid/app/Activity;", "Ljava/lang/String;", "Ljava/lang/String;", CLICK_LISTENER, CLICK_LISTENER)
+    }
+    if (dialog == null || !hasLocal(dialog)) {
+        logger.warning("Could not find the content warning dialog in ${found.type}")
+        return
+    }
+    dialog.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { p${firstParam(dialog) + 3} }, $EXTENSION_CLASS->skipContentWarning($CLICK_LISTENER)Z
+            move-result v0
+            if-eqz v0, :show_dialog
+            return-void
+            :show_dialog
+            nop
+        """
+    )
+    logger.warning("Skip content warning: hooked the dialog ${found.type}->${dialog.name}")
+}
+
+private const val SUBREDDIT_PAGER = "Lcom/reddit/screens/pager/v2/SubredditPagerViewModel;"
+private const val MOD_RECRUITMENT_STEP = "Lcom/reddit/screens/pager/v2/SubredditPagerViewModel\$showModRecruitmentBannerIfNeeded\$1;"
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.hideModRecruitment() {
+    val pager = mutableClassDefByOrNull(SUBREDDIT_PAGER)
+    val method = pager?.methods?.firstOrNull { m ->
+        AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "Ljava/lang/Object;" &&
+            m.implementation?.instructions?.any {
+                it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == MOD_RECRUITMENT_STEP
+            } == true
+    }
+    if (method == null || method.implementation!!.registerCount - method.parameters.size < 1) {
+        logger.warning("Could not find the moderator recruitment banner step; its switch does nothing")
+        return
+    }
+    method.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { }, $EXTENSION_CLASS->hideModRecruitment()Z
+            move-result v0
+            if-eqz v0, :show_banner
+            sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+            return-object v0
+            :show_banner
+            nop
+        """
+    )
+    logger.warning("Hide moderator recruitment banner: hooked ${method.name}")
 }

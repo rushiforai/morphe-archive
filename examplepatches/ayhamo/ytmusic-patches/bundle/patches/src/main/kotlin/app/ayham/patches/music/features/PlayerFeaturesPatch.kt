@@ -6,6 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -65,6 +66,62 @@ val playerFeaturesPatch = patch(
             0,
             "invoke-static/range { p0 .. p0 }, $FEATURES->onActivityCreate(Landroid/app/Activity;)V",
         )
+
+        // YT's landscape player hides the status and navigation bars through the old
+        // View.setSystemUiVisibility flags, re-applied on each layout pass. Every such call goes
+        // through PlayerScreen.systemUi, which leaves the hiding bits out while our sideways layout
+        // has the bars shown (videos and portrait: as YT asked).
+        val sysUi = "Landroid/view/View;->setSystemUiVisibility(I)V"
+        val owners = mutableSetOf<String>()
+        classDefForEach { c ->
+            if (!c.type.startsWith("Lapp/")) c.methods.forEach { m ->
+                m.implementation?.instructions?.forEach { i ->
+                    if (i.opcode == Opcode.INVOKE_VIRTUAL && (i as ReferenceInstruction).reference.toString() == sysUi) owners += c.type
+                }
+            }
+        }
+        var routed = 0
+        owners.forEach { type ->
+            mutableClassDefBy(type).methods.forEach { m ->
+                val impl = m.implementation ?: return@forEach
+                impl.instructions.forEachIndexed { idx, i ->
+                    if (i.opcode == Opcode.INVOKE_VIRTUAL && (i as ReferenceInstruction).reference.toString() == sysUi) {
+                        val r = i as com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+                        m.replaceInstruction(idx, "invoke-static { v${r.registerC}, v${r.registerD} }, " +
+                                "Lapp/ayham/extension/music/features/SystemBars;->systemUi(Landroid/view/View;I)V")
+                        routed++
+                    }
+                }
+            }
+        }
+        log.info("PlayerScreen: $routed setSystemUiVisibility calls routed")
+
+        // YT drops the navigation bar's padding on its main layout while the player is up; each setPadding
+        // call goes through SystemBars.padding, which keeps that one at least the bar's width.
+        val padRef = Regex("""^Landroid/[^;]+;->setPadding\(IIII\)V$""")
+        val padOwners = mutableSetOf<String>()
+        classDefForEach { c ->
+            if (!c.type.startsWith("Lapp/")) c.methods.forEach { m ->
+                m.implementation?.instructions?.forEach { i ->
+                    if (i.opcode == Opcode.INVOKE_VIRTUAL && padRef.matches((i as ReferenceInstruction).reference.toString())) padOwners += c.type
+                }
+            }
+        }
+        var padded = 0
+        padOwners.forEach { type ->
+            mutableClassDefBy(type).methods.forEach { m ->
+                val impl = m.implementation ?: return@forEach
+                impl.instructions.forEachIndexed { idx, i ->
+                    if (i.opcode == Opcode.INVOKE_VIRTUAL && padRef.matches((i as ReferenceInstruction).reference.toString())) {
+                        val r = i as com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+                        m.replaceInstruction(idx, "invoke-static { v${r.registerC}, v${r.registerD}, v${r.registerE}, v${r.registerF}, v${r.registerG} }, " +
+                                "Lapp/ayham/extension/music/features/SystemBars;->padding(Landroid/view/View;IIII)V")
+                        padded++
+                    }
+                }
+            }
+        }
+        log.info("PlayerScreen: $padded setPadding calls routed")
     }
 
     finalize {
@@ -257,6 +314,13 @@ val playerFeaturesPatch = patch(
                         setAttribute("android:title", "Shorter blend when keys clash")
                         setAttribute("android:summary", "Classic only (Automix v2 always checks keys). Two songs in keys that don't go together get a short blend (2 bars, about 4-6 s) so the out-of-tune moment is brief. Keys that go together (the same, relative major/minor, a neighbour on the Camelot wheel) keep the normal length.")
                         setAttribute("android:defaultValue", "false")
+                    }
+                    appendChild("SwitchPreference") {
+                        setAttribute("android:key", "ayham_automix_apple_analysis")
+                        setAttribute("android:title", "Use Apple Music's analysis")
+                        setAttribute("android:summary", "Apple Music has already worked out each song's beats, bars, key and where it is sung. With this on, a song Apple has is analysed in a fraction of the time, once its beats are checked against YouTube's copy. A song Apple doesn't have, or whose copy doesn't line up, is analysed the usual way. Songs already analysed keep their analysis.")
+                        setAttribute("android:defaultValue", "true")
+                        setAttribute("android:dependency", "ayham_automix_enabled")
                     }
                     appendChild("$AUTOMIX.AutomixVersionPreference") {
                         setAttribute("android:key", "ayham_automix_bars")

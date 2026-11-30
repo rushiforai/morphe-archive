@@ -82,8 +82,9 @@ public final class HtcSettings {
     public static final String TAP_CURRENT_LINE = "tap.currentLine";
     /** Tapping another line while reading: "jump", "mark" or "nothing". */
     public static final String TAP_OTHER_LINE = "tap.otherLine";
-    /** A tap on a line counts only when held at least this long, in ms (0 = any tap). */
+    /** A tap on a line counts only when held at least this long, in ms (0 = any tap, at most {@link #TAP_MIN_PRESS_MAX}). */
     public static final String TAP_MIN_PRESS = "tap.minPress";
+    public static final int TAP_MIN_PRESS_MAX = 100;
     /** Where the line being read stays when the reader follows the voice: "top", "middle", "bottom", "page". */
     public static final String TAP_FOLLOW_POSITION = "tap.followPosition";
     // Floating settings button
@@ -139,7 +140,7 @@ public final class HtcSettings {
         DEFAULTS.put(TAP_CURRENT_LINE, "nothing");
         DEFAULTS.put(TAP_OTHER_LINE, "jump");
         DEFAULTS.put(TAP_FOLLOW_POSITION, "bottom");
-        DEFAULTS.put(TAP_MIN_PRESS, 150);
+        DEFAULTS.put(TAP_MIN_PRESS, 50);
         DEFAULTS.put(GEAR_ENABLED, true);
         DEFAULTS.put(GEAR_SCREENS, "reader");
         DEFAULTS.put(TITLES_ENABLED, true);
@@ -173,8 +174,18 @@ public final class HtcSettings {
             Context context = context();
             if (context == null) return null;
             prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            migrate(prefs);
         }
         return prefs;
+    }
+
+    /** Values saved by older versions that the settings screen no longer offers. */
+    private static void migrate(SharedPreferences p) {
+        try {
+            // Before 2.2.5 the hold time went up to 400 ms; now 0-100 ms.
+            if (p.getInt(TAP_MIN_PRESS, 0) > TAP_MIN_PRESS_MAX) p.edit().putInt(TAP_MIN_PRESS, TAP_MIN_PRESS_MAX).apply();
+        } catch (Throwable ignored) {
+        }
     }
 
     public static Object defaultOf(String key) {
@@ -319,6 +330,7 @@ public final class HtcSettings {
             count++;
         }
         editor.apply();
+        migrate(p);
         changed();
         return count;
     }

@@ -9,7 +9,8 @@ const ROOT = path.resolve(__dirname, "..", "..");
 const SOURCE = fs.readFileSync(path.join(ROOT, "patches/src/main/resources/japatch/bootstrap.js"), "utf8");
 const lines = SOURCE.split("\n");
 
-const LINE_BUDGET = 26000;   // 24,573 when this was written
+const LINE_BUDGET = 26900;   // 24,573 when this was written; 26,160 after the wave message; 26,204 after the speed fix;
+                             // 26,256 after the clock preview and the duplicate-bookmark check
 const FUNCTION_BUDGET = 460; // the largest one (translateForget) is 423
 
 let failures = 0;
@@ -33,6 +34,23 @@ check("no single function takes over the file", () => {
     });
     assert.ok(worst.size <= FUNCTION_BUDGET, `${worst.name} is ${worst.size} lines, budget ${FUNCTION_BUDGET}`);
     console.log("     largest: " + worst.name + " (" + worst.size + " lines)");
+});
+
+check("no name is declared twice, so nothing silently shadows what it meant to wrap", () => {
+    // `function youBarButtons()` added by the You bar shortcuts sat in the same scope as Discord's own
+    // youBarButtons(orig, self, args) wrapper further up the file. JavaScript keeps the last one, so the bar's own
+    // wrapper became a list builder: the bell was replaced by a list and the shortcuts never reached the bar. A
+    // duplicate declaration never throws, so it is looked for here instead.
+    const seen = new Map();
+    lines.forEach((line, i) => {
+        const m = /^    (?:function|const|let|var) ([A-Za-z_$][\w$]*)/.exec(line);
+        if (!m) return;
+        const name = m[1];
+        if (!seen.has(name)) seen.set(name, []);
+        seen.get(name).push(i + 1);
+    });
+    const twice = [...seen].filter(([, at]) => at.length > 1).map(([name, at]) => name + " at " + at.join(", "));
+    assert.deepStrictEqual(twice, [], "declared more than once: " + twice.join("; "));
 });
 
 check("the two build placeholders are still there, exactly once", () => {

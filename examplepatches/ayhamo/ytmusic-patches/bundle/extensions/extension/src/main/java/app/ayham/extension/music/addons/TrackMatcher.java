@@ -151,6 +151,8 @@ public final class TrackMatcher {
             "song", "songs", "video", "audio", "lyrics", "lyric", "lyrical",
             "official", "full", "hd", "hq", "4k", "mp3", "ost", "soundtrack");
     private static final Set<String> JOINING_WORDS = set("and");
+    /** The words that may join the names of a credit version ("(A x B Version)", "(The A with B Version)"). */
+    private static final Set<String> CREDIT_GLUE = set("x", "and", "vs", "the", "with", "feat", "ft", "featuring");
 
     // ---- small helpers ----
 
@@ -295,7 +297,8 @@ public final class TrackMatcher {
     /** How confident this is the same recording, or null when it is not one. */
     public static Integer score(Candidate candidate, Target target) {
         Parsed wanted = parseTitle(nz(target.title), nz(target.artist));
-        Parsed got = parseTitle(nz(candidate.title), nz(candidate.artist));
+        // the row's credit versions must name someone the YouTube side names (protocol.md §7)
+        Parsed got = parseTitle(nz(candidate.title), nz(candidate.artist), nz(target.title) + " " + nz(target.artist));
         if (Js.blank(wanted.core) || Js.blank(got.core)) return null;
         // ours (protocol.md §7, mashups; not in BitChord a2d886e6): a mashup's title holds whole song
         // titles, so one of them inside it is another song; the whole title must match, and the credit must
@@ -384,19 +387,28 @@ public final class TrackMatcher {
     // ---- title ----
 
     static Parsed parseTitle(String raw, String artist) {
+        return parseTitle(raw, artist, null);
+    }
+
+    /**
+     * [other]: the other side's title and credit (YouTube's, when a row is scored against it), whose
+     * words a credit version's names must be among; null: not checked (a search query, one side alone).
+     */
+    static Parsed parseTitle(String raw, String artist, String other) {
         final LinkedHashSet<String> versions = new LinkedHashSet<>(), context = new LinkedHashSet<>();
+        final Set<String> named = other == null ? null : new HashSet<>(wordsOf(foldLatin(normalize(other))));
         String text = normalize(raw);
 
         for (int pass = 0; pass < BRACKET_PASSES; pass++) {
             if (!has(BRACKETED, text)) continue;
             text = Js.replace(text, BRACKETED, m -> {
-                classify(m.group(1), versions, context);
+                classify(m.group(1), versions, context, artist, named);
                 return " ";
             });
         }
         int open = firstOf(text, '(', '[');
         if (open >= 0) {
-            classify(text.substring(open), versions, context);
+            classify(text.substring(open), versions, context, artist, named);
             text = text.substring(0, open);
         }
 
@@ -450,9 +462,33 @@ public final class TrackMatcher {
     }
 
     private static void classify(String segment, Set<String> versions, Set<String> context) {
+        classify(segment, versions, context, null, null);
+    }
+
+    private static void classify(String segment, Set<String> versions, Set<String> context, String artist, Set<String> named) {
         List<String> words = wordsOf(segment);
         if (words.isEmpty()) return;
         if (NEUTRAL_SEGMENTS.contains(String.join("", words))) return;
+        // protocol.md §7, credit versions (ours): a bracketed "<credited artists> Version" names who sings
+        // this release, not another take ("Mi Chico (Jason Derulo x Melody Version)" by DJ Goja, Jason
+        // Derulo & Melody); every other word must be a word of the row's own credit. Artists are compared
+        // folded (§7 rule 5), so "(Beyonce Version)" by Beyoncé is her credit too. A version or noise word
+        // keeps it a take even when the credit has it: "(Karaoke Kings Version)" by Karaoke Kings is karaoke.
+        // Scored against a YouTube song ([named]), each name must also be one YouTube's title or credit
+        // names: "(Baekhyun Version)" is another release than YouTube's "(Official - Suzy)", and a YouTube
+        // side that names no one takes no credit version
+        if (artist != null && !artist.isEmpty() && words.size() > 1 && "version".equals(words.get(words.size() - 1))) {
+            Set<String> names = new java.util.HashSet<>(wordsOf(foldLatin(normalize(artist))));
+            boolean any = false, all = true;
+            for (String w : words.subList(0, words.size() - 1)) {
+                if (CREDIT_GLUE.contains(w)) continue;
+                any = true;
+                String f = foldLatin(w);
+                if (!names.contains(f) || (named != null && !named.contains(f)) || VERSION_WORDS.contains(w) || NOISE_WORDS.contains(w))
+                    all = false;
+            }
+            if (any && all) return;
+        }
         boolean marked = false;
         for (String w : words) {
             if (VERSION_WORDS.contains(w)) {

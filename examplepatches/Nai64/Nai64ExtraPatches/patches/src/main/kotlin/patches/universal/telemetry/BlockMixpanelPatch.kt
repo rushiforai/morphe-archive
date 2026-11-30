@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockMixpanelPatch = bytecodePatch(
-    name = "Block Mixpanel",
+    name = "Block Mixpanel Analytics",
+    description = "Neutralizes analytics calls so usage events never reach the vendor.",
     default = false,
 ) {
     category("Telemetry")

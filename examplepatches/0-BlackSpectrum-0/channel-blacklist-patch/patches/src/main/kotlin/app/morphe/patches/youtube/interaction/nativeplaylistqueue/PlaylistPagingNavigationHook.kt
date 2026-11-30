@@ -39,11 +39,7 @@ internal fun installPlaylistPagingNavigation(
     owner.addPatchInterface(
         NAVIGATOR,
         "patch_resumePlaylistNavigation",
-        """
-            check-cast p1, $requestType
-            invoke-virtual {p0, p1}, $navigate
-            return-void
-        """
+        navigate
     )
     var dispatch = owner.methods.single { it.name == navigate.name && it.parameterTypes == navigate.parameterTypes }
     // Shared autoplay/loop hooks can also prepend guards. Replaying the original
@@ -76,15 +72,10 @@ internal fun installPlaylistPagingSequence(
     // Older constructors delegate to an overload with an extra marker parameter.
     // The request still declares exactly one field of the discovered intent enum.
     val intent = classDefBy(requestType).fields.single { it.type == enumType }
-    mutableClassDefBy(wrapperType).addBridgeMethod(
+    mutableClassDefBy(wrapperType).addPatchInterface(
+        NATIVE_PLAYBACK_INTERFACE,
         "patch_getQueueSequence",
-        emptyList(),
-        "Ljava/lang/Object;",
-        1,
-        """
-            iget-object v0, p0, $navigator
-            return-object v0
-        """
+        navigator
     )
     val descriptor = NativeQueueDescriptorFingerprint.method
     val commit = playlistQueueCommitFingerprint(queueType, requestType, descriptorType).method

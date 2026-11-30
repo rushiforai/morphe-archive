@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockBranchIoPatch = bytecodePatch(
-    name = "Block Branch.io",
+    name = "Block Branch Attribution",
+    description = "Neutralizes attribution calls so installs and opens are never credited.",
     default = false,
 ) {
     category("Telemetry")

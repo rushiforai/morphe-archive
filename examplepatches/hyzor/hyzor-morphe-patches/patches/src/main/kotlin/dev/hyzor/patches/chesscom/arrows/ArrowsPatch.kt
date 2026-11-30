@@ -5,8 +5,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.arcade.StandardAnimationsToStringFingerprint
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
@@ -54,7 +58,7 @@ private fun Document.addString(name: String, value: String) {
     )
 }
 
-private val arrowsResourcePatch = resourcePatch(
+private val arrowsResourcePatch = patch(
     description = "Adds the Arrows and Clear buttons to the game control bars.",
 ) {
     execute {
@@ -104,7 +108,7 @@ private val arrowsResourcePatch = resourcePatch(
 }
 
 @Suppress("unused")
-val arrowsPatch = bytecodePatch(
+val arrowsPatch = patch(
     name = "Arrows in games",
     description = "Adds Arrows and Clear buttons to the live, daily and pass-and-play game bars, and a " +
         "small chip over the board in bot games. While Arrows is on, dragging on the board draws an arrow " +

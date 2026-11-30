@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import app.hushgram.extension.instagram.misc.MicroG;
 import app.hushgram.extension.instagram.misc.ScreenReport;
 import app.hushgram.extension.instagram.misc.VersionCode;
 import app.hushgram.extension.shared.L10n;
@@ -49,6 +50,7 @@ public enum PatchFamily {
             Settings.REMOVE_BUILD_EXPIRED_POPUP),
     RESTORE_TRUST(FamilyNames.RESTORE_TRUST, "restoreTrust", "the re-signed build fix"),
     WITHOUT_PLAY_SERVICES(FamilyNames.WITHOUT_PLAY_SERVICES, "withoutPlayServices", "the Play services crash fix"),
+    GMS_CORE_SUPPORT(FamilyNames.GMS_CORE_SUPPORT, "gmsCoreSupport", "the microG-RE route"),
     REMOVE_AD_ID(FamilyNames.REMOVE_AD_ID, "removeAdId", "the removed advertising ID permissions"),
     REEL_WATCH_HISTORY(FamilyNames.REEL_WATCH_HISTORY, "reelWatchHistory", null,
             Settings.DONT_SEND_REEL_WATCH_HISTORY),
@@ -78,7 +80,7 @@ public enum PatchFamily {
             Settings.HIDE_STORY_LIKE_BUTTON, Settings.HIDE_STORY_COMMENT_BUTTON, Settings.HIDE_STORY_SHARE_BUTTON,
             Settings.HIDE_STORY_COMMENTS),
     STORY_BUTTONS_ROOM(FamilyNames.STORY_BUTTONS_ROOM, "storyButtonsRoom", null, Settings.KEEP_STORY_BUTTONS_BELOW,
-            Settings.STORY_CONTROLS_OFF_STORY),
+            Settings.STORY_CONTROLS_OFF_STORY, Settings.STORY_PROGRESS_ABOVE_NAME),
     STORY_FONTS(FamilyNames.STORY_FONTS, "storyFonts", null, Settings.STORY_FONTS, Settings.STORY_EMOJI),
     STORY_UPLOAD_QUALITY(FamilyNames.STORY_UPLOAD_QUALITY, "storyUploadQuality", null, Settings.UPLOAD_STORIES_AT_FULL_QUALITY),
     FEED_SOUND(FamilyNames.FEED_SOUND, "feedSound", null, Settings.START_FEED_VIDEOS_WITH_SOUND,
@@ -147,7 +149,8 @@ public enum PatchFamily {
     SENT_FOLLOW_REQUESTS(FamilyNames.SENT_FOLLOW_REQUESTS, "sentRequests", null, Settings.SENT_FOLLOW_REQUESTS),
     SAVE_TRAY(FamilyNames.SAVE_TRAY, "saveTray", null, Settings.SKIP_COLLECTIONS_TRAY),
     STORIES_TRAY(FamilyNames.STORIES_TRAY, "storiesTray", null, Settings.HIDE_SUGGESTED_STORIES,
-            Settings.HIDE_STORY_REWINDS, Settings.HIDE_STORY_RECAPS, Settings.HIDE_TRAY_LIVE, Settings.STOP_LOADING_STORIES,
+            Settings.HIDE_STORY_REWINDS, Settings.HIDE_STORY_RECAPS, Settings.HIDE_TRAY_LIVE, Settings.HIDE_WATCHED_STORIES,
+            Settings.STOP_LOADING_STORIES,
             Settings.HIDE_STORIES_TRAY, Settings.KEEP_TRAY_IN_FEED, Settings.HIDE_MUSIC_CARD, Settings.HIDE_STORY_SUGGESTIONS,
             Settings.HIDE_ADD_YOURS_CARDS, Settings.FILTER_TRAY_BY_BADGE),
     STORY_RING(FamilyNames.STORY_RING, "storyRingSize", null, Settings.STORY_RING, Settings.HIDE_OTHER_STORY_RINGS),
@@ -201,7 +204,8 @@ public enum PatchFamily {
             Settings.GLASS_TAB_BAR_MATERIAL, Settings.GLASS_TAB_BAR_REFRACT,
             Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND),
     FULL_SCREEN_BARS(FamilyNames.FULL_SCREEN_BARS, "fullScreenBars", null, Settings.FULL_SCREEN_REELS,
-            Settings.FILL_REEL_SCREEN, Settings.FIT_REEL_SCREEN, Settings.FULL_SCREEN_HOME, Settings.FULL_SCREEN_MESSAGES,
+            Settings.FILL_REEL_SCREEN, Settings.FIT_REEL_SCREEN, Settings.HIDE_REEL_COVER, Settings.FULL_SCREEN_HOME,
+            Settings.FULL_SCREEN_MESSAGES,
             Settings.FILL_STORY_SCREEN, Settings.FULL_SCREEN_STORIES, Settings.FULL_SCREEN_EXPLORE,
             Settings.FULL_SCREEN_PROFILE, Settings.SEE_THROUGH_STATUS_BAR),
     SAVED_ON_PROFILE(FamilyNames.SAVED_ON_PROFILE, "savedOnProfile", null, Settings.SAVED_ON_PROFILE,
@@ -256,7 +260,8 @@ public enum PatchFamily {
     COMMENT_COPY(FamilyNames.COMMENT_COPY, "commentCopy", null, Settings.COPY_COMMENTS, Settings.COPY_COMMENT_AUTHORS,
             Settings.COPY_COMMENTS_WITHOUT_MENTIONS, Settings.SELECT_TEXT),
     COMMENT_PHOTO(FamilyNames.COMMENT_PHOTO, "commentPhoto", null, Settings.SAVE_COMMENT_PHOTOS,
-            Settings.REPLY_WITH_COMMENT_GIFS, Settings.SHOW_COMMENT_GIF_NAMES, Settings.SEND_SAVED_GIFS),
+            Settings.REPLY_WITH_COMMENT_GIFS, Settings.SHOW_COMMENT_GIF_NAMES, Settings.SEND_SAVED_GIFS,
+            Settings.FAVORITE_COMMENT_GIFS),
     PROFILE_PICTURE(FamilyNames.PROFILE_PICTURE, "profilePicture", null, Settings.SAVE_PROFILE_PICTURES,
             Settings.VIEW_PROFILE_PICTURES, Settings.COPY_PROFILE_TEXT, Settings.PROFILE_EXTRAS_BUTTON,
             Settings.ABOUT_ACCOUNT_BUTTON, Settings.PROFILE_HISTORY, Settings.PROFILE_HISTORY_SAVE_PICTURES,
@@ -270,7 +275,9 @@ public enum PatchFamily {
     COMMENT_KEYBOARD(FamilyNames.COMMENT_KEYBOARD, "commentKeyboard", null, Settings.COMMENT_KEYBOARD_DOWN),
     COMMENT_PHOTO_BACK(FamilyNames.COMMENT_PHOTO_BACK, "commentPhotoBack", null, Settings.COMMENT_PHOTO_BACK),
     COMMENT_TAP_REPLY(FamilyNames.COMMENT_TAP_REPLY, "commentTapReply", null, Settings.COMMENT_TAP_NO_REPLY),
-    COMMENT_GIF_FULL_SCREEN(FamilyNames.COMMENT_GIF_FULL_SCREEN, "commentGifFullScreen", null, Settings.COMMENT_GIF_FULL_SCREEN),
+    COMMENT_GIF_FULL_SCREEN(FamilyNames.COMMENT_GIF_FULL_SCREEN, "commentGifFullScreen", null, Settings.COMMENT_GIF_FULL_SCREEN,
+            Settings.SHOW_FULL_SCREEN_GIF_NAMES),
+    COMMENT_PHOTO_ZOOM(FamilyNames.COMMENT_PHOTO_ZOOM, "commentPhotoZoom", null, Settings.ZOOM_COMMENT_PHOTOS),
     COMMENT_TRANSLATE(FamilyNames.COMMENT_TRANSLATE, "autoTranslateComments", null, Settings.AUTO_TRANSLATE_COMMENTS),
     COMMENT_GIFS(FamilyNames.COMMENT_GIFS, "commentGifs", null, Settings.HIDE_COMMENT_GIFS),
     COMMENT_SEARCH(FamilyNames.COMMENT_SEARCH, "commentSearch", null, Settings.COMMENT_SEARCH, Settings.COMMENT_KEEP_PLACE),
@@ -305,7 +312,7 @@ public enum PatchFamily {
             Settings.REEL_BUTTONS_IN_A_ROW,
             Settings.HIDE_REEL_SAVE_BUTTON, Settings.HIDE_REEL_LIKE_COUNT, Settings.HIDE_REEL_COMMENT_COUNT,
             Settings.HIDE_REEL_REPOST_COUNT, Settings.HIDE_REEL_SHARE_COUNT, Settings.HIDE_REEL_SAVE_COUNT,
-            Settings.HIDE_REEL_PAUSE_ICON, Settings.KEEP_REEL_CLEAR_MODE, Settings.QUIET_REEL_CLEAR_MODE,
+            Settings.SHOW_REEL_VIEW_COUNT, Settings.HIDE_REEL_PAUSE_ICON, Settings.HIDE_REEL_AUTHOR_PHOTO, Settings.KEEP_REEL_CLEAR_MODE, Settings.QUIET_REEL_CLEAR_MODE,
             Settings.CLEAR_MODE_SEEK_BAR, Settings.PINCH_CLEAR_MODE, Settings.HIDE_CLEAR_MODE_EXIT_BUTTON,
             Settings.SHOW_REELS_FRIENDS_TAB, Settings.PICK_FRIENDS_TAB),
     KEEP_REELS_TOP_BAR(FamilyNames.KEEP_REELS_TOP_BAR, "keepReelsTopBar", null, Settings.KEEP_REELS_TOP_BAR),
@@ -338,12 +345,14 @@ public enum PatchFamily {
     SEEN_REELS(FamilyNames.SEEN_REELS, "seenReels", null, Settings.HIDE_SEEN_REELS),
     SAVED_STORY_RINGS(FamilyNames.SAVED_STORY_RINGS, "savedStoryRings", null, Settings.SAVED_STORY_RINGS),
     KEEP_REEL_SPEED(FamilyNames.KEEP_REEL_SPEED, "keepReelSpeed", null, Settings.KEEP_REEL_SPEED),
-    REEL_ABOVE_COMMENTS(FamilyNames.REEL_ABOVE_COMMENTS, "reelAboveComments", null, Settings.REEL_ABOVE_COMMENTS),
-    REEL_LINKS(FamilyNames.REEL_LINKS, "reelLinks", null, Settings.OPEN_REEL_LINKS_FIRST),
+    REEL_ABOVE_COMMENTS(FamilyNames.REEL_ABOVE_COMMENTS, "reelAboveComments", null, Settings.REEL_ABOVE_COMMENTS,
+            Settings.SOUND_BUTTON_ON_REEL, Settings.COMMENTS_UNDER_REEL),
+    REEL_LINKS(FamilyNames.REEL_LINKS, "reelLinks", null, Settings.OPEN_REEL_LINKS_FIRST, Settings.HIDE_LINK_SHARER),
     REEL_SCREEN_SLEEP(FamilyNames.REEL_SCREEN_SLEEP, "reelScreenSleep", null, Settings.REEL_SCREEN_SLEEP),
     REEL_POST_TIME(FamilyNames.REEL_POST_TIME, "reelPostTime", null, Settings.SHOW_REEL_POST_TIME),
     REEL_SEEK_BAR(FamilyNames.REEL_SEEK_BAR, "reelSeekBar", null, Settings.REEL_SEEK_BAR, Settings.REEL_SEEK_THUMB, Settings.BIG_REEL_SEEK_BAR,
-            Settings.DM_REEL_SEEK_BAR, Settings.REEL_SEEK_LINE_UP, Settings.PHOTO_REEL_SEEK_BAR, Settings.HIDE_REEL_SEEK_BAR),
+            Settings.DM_REEL_SEEK_BAR, Settings.REEL_SEEK_LINE_UP, Settings.PHOTO_REEL_SEEK_BAR, Settings.REEL_SEEK_ON_GESTURE_LINE,
+            Settings.HIDE_REEL_SEEK_BAR),
     REEL_BLUR_BARS(FamilyNames.REEL_BLUR_BARS, "reelBlurBars", null, Settings.BLUR_REEL_BARS),
     REEL_TAP_AND_VOLUME(FamilyNames.REEL_TAP_AND_VOLUME, "reelTapAndVolume", null, Settings.KEEP_REELS_MUTED),
     REEL_SOUND(FamilyNames.REEL_SOUND, "reelSound", null, Settings.START_REELS_WITH_SOUND,
@@ -544,6 +553,23 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(COMMENT_PHOTO) && families.contains(COMMENT_COPY);
         return COMMENT_PHOTO.inBuild() && SettingsStatus.commentGifName() && commentAuthorInBuild();
+    }
+
+    /** Whether a test says this build keeps favorite comment GIFs, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean commentGifFavoritesForTests;
+
+    /**
+     * Whether this build keeps favorite comment GIFs (#931). They're sent through the GIF reply's
+     * Reply and send and their rows and labels come from Copy username, so the switch isn't
+     * offered without both.
+     */
+    public static boolean commentGifFavoritesInBuild() {
+        Boolean forced = commentGifFavoritesForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(COMMENT_PHOTO) && families.contains(COMMENT_COPY);
+        return COMMENT_PHOTO.inBuild() && SettingsStatus.commentGifReply() && commentAuthorInBuild();
     }
 
     /** Whether a test says this build puts the caption at the top of reel comments, instead of asking {@link SettingsStatus}. */
@@ -908,6 +934,9 @@ public enum PatchFamily {
                 if (family == COMMENT_PHOTO && !commentGifPickInBuild()) {
                     lines.add("  Send saved GIFs as GIFs: not in this build (the GIF send or the comment box's gallery pick didn't match)");
                 }
+                if (family == COMMENT_PHOTO && !commentGifFavoritesInBuild()) {
+                    lines.add("  Favorite comment GIFs: not in this build (the comment screen's Reply or GIF send, or Copy username's row, didn't match)");
+                }
                 if (family == PROFILE_BANNERS && !profileLinksInBuild()) {
                     lines.add("  Hide links: not in this build (the profile header's links row didn't match)");
                 }
@@ -917,6 +946,7 @@ public enum PatchFamily {
                     lines.add("  Recent unfollowers: not in this build (Instagram's follow list pager didn't match)");
                 }
                 if (family == VERSION_CODE) lines.add("  " + VersionCode.reportLine());
+                if (family == GMS_CORE_SUPPORT) lines.add("  " + MicroG.reportLine());
                 if (family == SANITIZE_SHARING_LINKS || family == TRANSLATED_START) {
                     try {
                         String encoded = (String) SettingsStatus.class.getMethod(family.statusMethod + "Coverage").invoke(null);

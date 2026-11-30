@@ -11,7 +11,7 @@ package dev.hyzor.patches.trakt.vip
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -51,7 +51,7 @@ import dev.hyzor.patches.util.getReference
  * for the account (the website badge, API-level perks) keep following the real tier.
  */
 @Suppress("unused")
-val unlockVipPatch = bytecodePatch(
+val unlockVipPatch = patch(
     name = "Unlock VIP",
     description = "Reports the signed-in account as VIP to the app's own checks, unlocking the " +
         "local VIP gates (the recap screens, the VIP badge and the other surfaces gated on that " +

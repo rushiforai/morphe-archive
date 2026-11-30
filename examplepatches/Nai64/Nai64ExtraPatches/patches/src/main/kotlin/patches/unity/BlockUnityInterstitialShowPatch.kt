@@ -7,6 +7,7 @@ import patches.universal.misc.noOpVoidInvoke
 @Suppress("unused")
 val blockUnityInterstitialShowPatch = bytecodePatch(
     name = "Block Unity Interstitial Show",
+    description = "Neutralizes this SDK's entry points so its calls do nothing.",
     default = false,
 ) {
     category("Unity")

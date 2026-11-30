@@ -83,6 +83,8 @@ import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.FloatSetting;
 import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.shared.settings.StringSetting;
+import app.morphe.extension.shared.ui.AlertDialogButtons;
+import app.morphe.extension.shared.ui.ViewAnimations;
 
 @SuppressWarnings("deprecation")
 public class Utils {
@@ -719,6 +721,8 @@ public class Utils {
         final int dip16 = dipToPixels(16);
         button.setPadding(dip16, 0, dip16, 0);
 
+        ViewAnimations.applyPressEffect(button);
+
         button.setOnClickListener(v -> {
             if (onClick != null) {
                 onClick.run();
@@ -854,7 +858,7 @@ public class Utils {
     }
 
     public static AlertDialog.Builder getDialogBuilder(@NonNull Context context) {
-        return new AlertDialog.Builder(context, isSDKAbove(22)
+        return new AlertDialogButtons.Builder(context, isSDKAbove(22)
                 ? android.R.style.Theme_DeviceDefault_Dialog_Alert
                 : AlertDialog.THEME_DEVICE_DEFAULT_DARK
         );
@@ -878,6 +882,7 @@ public class Utils {
             builder.getContext().setTheme(dialogStyle);
         }
         AlertDialog dialog = builder.show();
+        AlertDialogButtons.applyPressEffect(dialog);
         Window window = dialog.getWindow();
         if (dialogStyle != 0 && window != null) {
             window.setBackgroundDrawable(null); // Remove default dialog background.

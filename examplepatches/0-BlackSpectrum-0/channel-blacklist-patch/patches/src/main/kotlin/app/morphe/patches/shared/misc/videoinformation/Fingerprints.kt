@@ -2,12 +2,12 @@ package app.morphe.patches.shared.misc.videoinformation
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.classDefBy
-import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.anyInstruction
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstStringInstructionOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -21,14 +21,28 @@ internal object PlayerControllerSetTimeReferenceFingerprint : Fingerprint(
             name = "<init>",
             parameters = listOf("J", "J", "J", "J", "J", "J", "J", "Z", "Ljava/lang/String;")
         ),
-        string("Media progress reported outside media playback: ", comparison = StringComparisonType.CONTAINS)
+        anyInstruction(
+            string("Media progress reported outside media playback: "),
+            string("Media progress reported outside media playback: %s") // 21.20+
+        )
+    )
+)
+
+// Class name is un-obfuscated in targets before 21.01
+internal object VideoQualityFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    parameters = listOf(
+        "I", // Resolution.
+        "L",
+        "Ljava/lang/String;", // Human-readable resolution: "480p", "1080p Premium", etc
+        "Z",
+        "L"
     )
 )
 
 /**
- * Matches method {androidx.media3.exoplayer.ExoPlayerImpl.setPlaybackParameters(PlaybackParameters p1)}
- *
- * @param playbackParametersType The PlaybackParameters type, obtained from [PlaybackParametersToStringFingerprint].
+ * Matches method {androidx.media3.exoplayer.ExoPlayerImpl.setPlaybackParameters(PlaybackParameters p1)}.
+ * The PlaybackParameters type is obtained from [PlaybackParametersToStringFingerprint].
  */
 internal object PlaybackParametersSetterFingerprint : Fingerprint(
     interfaces = listOf("Landroidx/media3/exoplayer/ExoPlayer;"),

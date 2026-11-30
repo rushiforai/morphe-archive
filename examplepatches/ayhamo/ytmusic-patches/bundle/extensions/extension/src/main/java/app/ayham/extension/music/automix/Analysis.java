@@ -45,7 +45,15 @@ public final class Analysis {
     public ChromaCurve chromaCurve;
     /** A stand-in for a song with no analysis (the planner's stub). */
     public boolean stub;
+    /** Set when the grids, beat tracks, key and vocal mask came from Apple Music's analysis (apple-analysis.md 5.7). */
+    public AppleRef appleAnalysis;
     public String analysisVersion = VERSION;
+
+    /** The Apple song id, the offset (YouTube time = Apple time + offsetSec) and the check's step that found it. */
+    public static final class AppleRef {
+        public String id, why;
+        public double offsetSec;
+    }
 
     public static final class LocalGrid {
         public double bpm, beatIntervalSec, firstDownbeatSec, gridConfidence;
@@ -103,6 +111,7 @@ public final class Analysis {
         a.chroma = chroma;
         a.chromaCurve = chromaCurve;
         a.stub = stub;
+        a.appleAnalysis = appleAnalysis;
         a.analysisVersion = analysisVersion;
         return a;
     }
@@ -145,6 +154,13 @@ public final class Analysis {
         }
         m.put("vocals", v);
         m.put("musicVideo", musicVideo);
+        if (appleAnalysis != null) {
+            Map<String, Object> r = new LinkedHashMap<>();
+            r.put("id", appleAnalysis.id);
+            r.put("offsetSec", appleAnalysis.offsetSec);
+            r.put("why", appleAnalysis.why);
+            m.put("appleAnalysis", r);
+        }
         if (!Double.isNaN(subBassRatio)) m.put("subBassRatio", subBassRatio);
         if (bassCurve != null) m.put("bassCurve", curve(bassCurve));
         if (chroma != null) m.put("chroma", chroma);
@@ -263,6 +279,16 @@ public final class Analysis {
             }
         }
         a.musicVideo = Boolean.TRUE.equals(m.get("musicVideo"));
+        if (m.get("appleAnalysis") instanceof Map) {
+            Map<String, Object> r = (Map<String, Object>) m.get("appleAnalysis");
+            if (r.get("id") != null && !Double.isNaN(Json.num(r, "offsetSec"))) {
+                AppleRef ref = new AppleRef();
+                ref.id = String.valueOf(r.get("id"));
+                ref.offsetSec = Json.num(r, "offsetSec");
+                ref.why = r.get("why") instanceof String ? (String) r.get("why") : "";
+                a.appleAnalysis = ref;
+            }
+        }
         a.subBassRatio = Json.num(m, "subBassRatio");
         a.bassCurve = curve(m.get("bassCurve"));
         a.loudnessCurve = curve(m.get("loudnessCurve"));

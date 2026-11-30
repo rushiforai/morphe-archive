@@ -1,0 +1,86 @@
+{
+  "_about": "best-mix.md rules 4-6 on made-up summaries. predict: a tail and a head (fields of rule 3; absent = none) -> the cost, within 1e-6. harmony: two Camelot keys -> h. optimize: start costs and a pair matrix (null = the song itself) -> the order (rule 5). sort: songs in queue order with their summaries (null: none) and, when 'plans' is given, the planner's costs by 'fromKey>toKey' (a pair not listed is not plannable; every song with a summary is plannable when plans is given) -> the order, the number of plans, and the refusal.",
+  "predict": [
+    { "name": "half time folds", "tail": { "bpm": 140 }, "head": { "bpm": 70 }, "cost": 9 },
+    { "name": "7.5% apart still beat-matches", "tail": { "bpm": 100 }, "head": { "bpm": 107.5 }, "cost": 9.46875 },
+    { "name": "12% apart plays out", "tail": { "bpm": 100 }, "head": { "bpm": 112 }, "cost": 20 },
+    { "name": "no tempo plays out", "tail": {}, "head": { "bpm": 100 }, "cost": 20 },
+    { "name": "two production styles", "tail": { "bpm": 120, "subBass": 0.2 }, "head": { "bpm": 120, "subBass": 1.2 }, "cost": 20.4 },
+    { "name": "same style, a little apart", "tail": { "bpm": 120, "subBass": 0.2 }, "head": { "bpm": 120, "subBass": 0.65 }, "cost": 9.2 },
+    { "name": "a fifth", "tail": { "bpm": 120, "key": { "num": 8, "letter": "B" } }, "head": { "bpm": 120, "key": { "num": 9, "letter": "B" } }, "cost": 9.075 },
+    { "name": "a tritone", "tail": { "bpm": 120, "key": { "num": 8, "letter": "B" } }, "head": { "bpm": 120, "key": { "num": 2, "letter": "B" } }, "cost": 9.5 },
+    { "name": "both sung", "tail": { "bpm": 120, "vocal": 1 }, "head": { "bpm": 120, "vocal": 0.9 }, "cost": 9.28 },
+    { "name": "one half sung: no term", "tail": { "bpm": 120, "vocal": 0.5 }, "head": { "bpm": 120, "vocal": 1 }, "cost": 9 },
+    { "name": "loudness and energy apart", "tail": { "bpm": 120, "loudness": -6, "energy": 0.5 }, "head": { "bpm": 120, "loudness": -18, "energy": 2.0 }, "cost": 9.6 }
+  ],
+  "harmony": [
+    [{ "num": 8, "letter": "B" }, { "num": 8, "letter": "B" }, 1],
+    [{ "num": 8, "letter": "B" }, { "num": 9, "letter": "B" }, 0.85],
+    [{ "num": 8, "letter": "B" }, { "num": 7, "letter": "B" }, 0.85],
+    [{ "num": 8, "letter": "B" }, { "num": 10, "letter": "B" }, 0.65],
+    [{ "num": 8, "letter": "B" }, { "num": 3, "letter": "B" }, 0.3],
+    [{ "num": 8, "letter": "B" }, { "num": 2, "letter": "B" }, 0],
+    [{ "num": 8, "letter": "B" }, { "num": 12, "letter": "B" }, 0.4],
+    [{ "num": 8, "letter": "B" }, { "num": 8, "letter": "A" }, 0.95],
+    [{ "num": 8, "letter": "B" }, { "num": 5, "letter": "A" }, 0.7],
+    [{ "num": 8, "letter": "B" }, { "num": 9, "letter": "A" }, 0.6],
+    [{ "num": 8, "letter": "B" }, { "num": 1, "letter": "A" }, 0.3],
+    [{ "num": 1, "letter": "A" }, { "num": 12, "letter": "A" }, 0.85]
+  ],
+  "optimize": [
+    { "name": "nearest neighbour alone is worse: Or-opt moves the first song to the end",
+      "start": [0, 1, 9], "pair": [[null, 9, 9], [9, null, 1], [1, 9, null]], "order": [1, 2, 0] },
+    { "name": "already best", "start": [0, 5, 5], "pair": [[null, 1, 5], [5, null, 1], [5, 5, null]], "order": [0, 1, 2] }
+  ],
+  "sort": [
+    { "name": "too few songs with a summary",
+      "before": null,
+      "songs": [{ "key": "a", "summary": { "head": { "bpm": 120 }, "tail": { "bpm": 120 } } }, { "key": "b", "summary": null }, { "key": "c", "summary": { "head": { "bpm": 120 }, "tail": { "bpm": 120 } } }],
+      "refused": "not enough songs with an analysis" },
+    { "name": "tempo order; a song without a summary keeps its place and splits the runs",
+      "before": { "key": "now", "summary": { "head": { "bpm": 100 }, "tail": { "bpm": 100 } } },
+      "songs": [
+        { "key": "fast", "summary": { "head": { "bpm": 128 }, "tail": { "bpm": 128 } } },
+        { "key": "mid", "summary": { "head": { "bpm": 104 }, "tail": { "bpm": 116 } } },
+        { "key": "slow", "summary": { "head": { "bpm": 101 }, "tail": { "bpm": 104 } } },
+        { "key": "unknown", "summary": null },
+        { "key": "x", "summary": { "head": { "bpm": 90 }, "tail": { "bpm": 90 } } },
+        { "key": "y", "summary": { "head": { "bpm": 90 }, "tail": { "bpm": 90 } } }
+      ],
+      "order": ["slow", "mid", "fast", "unknown", "x", "y"] },
+    { "name": "the planner refuses a predicted pair: the path goes round it",
+      "before": { "key": "now", "summary": { "head": { "bpm": 120 }, "tail": { "bpm": 120 } } },
+      "songs": [
+        { "key": "a", "summary": { "head": { "bpm": 120 }, "tail": { "bpm": 120 } } },
+        { "key": "b", "summary": { "head": { "bpm": 120 }, "tail": { "bpm": 120 } } },
+        { "key": "c", "summary": { "head": { "bpm": 120 }, "tail": { "bpm": 120 } } }
+      ],
+      "plans": { "now>a": 0, "a>b": 20, "b>c": 0, "a>c": 0, "c>b": 0, "now>b": 0, "now>c": 0, "b>a": 0, "c>a": 0 },
+      "order": ["b", "c", "a"], "planned": 5 },
+    { "name": "every pair plans alike: the keys still order them (rule 6)",
+      "before": { "key": "now", "summary": { "head": { "bpm": 120, "key": { "num": 8, "letter": "B" } }, "tail": { "bpm": 120, "key": { "num": 8, "letter": "B" } } } },
+      "songs": [
+        { "key": "a", "summary": { "head": { "bpm": 120, "key": { "num": 2, "letter": "B" } }, "tail": { "bpm": 120, "key": { "num": 2, "letter": "B" } } } },
+        { "key": "b", "summary": { "head": { "bpm": 120, "key": { "num": 9, "letter": "B" } }, "tail": { "bpm": 120, "key": { "num": 9, "letter": "B" } } } },
+        { "key": "c", "summary": { "head": { "bpm": 120, "key": { "num": 8, "letter": "B" } }, "tail": { "bpm": 120, "key": { "num": 8, "letter": "B" } } } }
+      ],
+      "plans": { "now>a": 0, "now>b": 0, "now>c": 0, "a>b": 0, "a>c": 0, "b>a": 0, "b>c": 0, "c>a": 0, "c>b": 0 },
+      "order": ["c", "b", "a"] },
+    { "name": "a song never follows another copy of itself: not the playing song again (rule 4, audit 2026-11-28)",
+      "before": { "key": "a", "summary": { "head": { "bpm": 120 }, "tail": { "bpm": 120 } } },
+      "songs": [
+        { "key": "a", "summary": { "head": { "bpm": 120 }, "tail": { "bpm": 120 } } },
+        { "key": "b", "summary": { "head": { "bpm": 120 }, "tail": { "bpm": 120 } } },
+        { "key": "c", "summary": { "head": { "bpm": 150 }, "tail": { "bpm": 150 } } }
+      ],
+      "order": ["b", "a", "c"] },
+    { "name": "a song never follows another copy of itself: the same video twice in the queue (rule 4, audit 2026-11-28)",
+      "before": null,
+      "songs": [
+        { "key": "x", "summary": { "head": { "bpm": 120 }, "tail": { "bpm": 120 } } },
+        { "key": "y", "summary": { "head": { "bpm": 126 }, "tail": { "bpm": 126 } } },
+        { "key": "x", "summary": { "head": { "bpm": 120 }, "tail": { "bpm": 120 } } }
+      ],
+      "order": ["x", "y", "x"] }
+  ]
+}

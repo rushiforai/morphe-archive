@@ -5,7 +5,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
@@ -35,7 +37,7 @@ private val ROLES = mapOf(
 )
 
 @Suppress("unused")
-val amoledPatch = bytecodePatch(
+val amoledPatch = patch(
     name = "AMOLED black",
     description = "Pure black backgrounds instead of chess.com's dark grey, in the newer and the " +
         "older screens. Switch it in Noam's Patches (then restart the app).",

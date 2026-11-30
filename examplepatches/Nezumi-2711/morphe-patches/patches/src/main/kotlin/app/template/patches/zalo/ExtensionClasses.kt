@@ -5,6 +5,8 @@ package app.template.patches.zalo
 private const val EXTENSION = "Lapp/template/extension/zalo"
 
 internal const val NEZUMI_SETTINGS = "$EXTENSION/settings/NezumiSettings;"
+internal const val NEZUMI_BUILD_INFO = "$EXTENSION/settings/NezumiBuildInfo;"
+internal const val UPDATE_CHECKER = "$EXTENSION/update/UpdateChecker;"
 internal const val CHAT_OPTIONS = "$EXTENSION/chat/ChatOptions;"
 internal const val CHAT_HEAD_ACTION = "$EXTENSION/chat/ChatHeadAction;"
 internal const val MUTE_MENTION_ALL = "$EXTENSION/chat/MuteMentionAll;"
@@ -20,7 +22,9 @@ internal const val RICH_TEXT_CLIPBOARD = "$EXTENSION/chat/richtext/RichTextClipb
 internal const val MESSAGES_TAB = "$EXTENSION/messages/MessagesTab;"
 internal const val OFFICIAL_ACCOUNTS = "$EXTENSION/messages/OfficialAccounts;"
 internal const val FEED_ADS = "$EXTENSION/feed/FeedAds;"
+internal const val VIDEO_ADS = "$EXTENSION/video/VideoAds;"
 internal const val DISCOVERY_TAB = "$EXTENSION/navigation/DiscoveryTab;"
+internal const val LIQUID_GLASS_NAV = "$EXTENSION/navigation/LiquidGlassNav;"
 internal const val CUSTOM_FONT = "$EXTENSION/appearance/CustomFont;"
 internal const val AMOLED_THEME = "$EXTENSION/appearance/AmoledTheme;"
 internal const val CUSTOM_ICON = "$EXTENSION/appearance/CustomIcon;"

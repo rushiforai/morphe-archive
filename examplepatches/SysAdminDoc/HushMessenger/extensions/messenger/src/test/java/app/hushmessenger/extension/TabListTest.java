@@ -448,12 +448,13 @@ public class TabListTest {
         assertNull(Settings.activeAt.get(Settings.SHOW_MENU_TAB));
     }
 
-    @Test public void theMenuRowSitsUnderTheInstantsRowAndStartsOff() {
+    @Test public void theMenuRowSitsUnderTheInstantsRowsAndStartsOff() {
         int instants = -1, menu = -1;
         for (int i = 0; i < SettingsActivity.CONTROLS.length; i++) {
-            if (SettingsActivity.CONTROLS[i][0].equals(Settings.SHOW_INSTANTS_TAB)) instants = i;
+            if (SettingsActivity.CONTROLS[i][0].equals("instants_button")) instants = i;
             if (SettingsActivity.CONTROLS[i][0].equals(Settings.SHOW_MENU_TAB)) menu = i;
         }
+        // Show Instants tab and Hide the Instants button go together, so the Menu row comes after both.
         assertEquals(instants + 1, menu);
         assertEquals("Show Menu tab", SettingsActivity.CONTROLS[menu][1]);
         assertEquals("tab_bar", SettingsActivity.CONTROLS[menu][3]);

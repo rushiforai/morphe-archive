@@ -471,6 +471,17 @@ val googleTranslatePatch = bytecodePatch(
             "invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onTransBarLoadFinished()V",
         )
 
+        // 21b. Early auto-translate trigger on first visible paint (does not wait 5-15s for ads/trackers on CNN/GSMArena)
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/sbrowser_tab/TabEventHandler;",
+            methodName = "onFirstVisuallyNonEmptyPaint",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            "invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onTransBarLoadFinished()V",
+        )
+
         // 22. CustomTabActivity.onResume() & onLoadFinished(String) -> auto-translate in Telegram / Custom Tabs
         findMethodOrThrow(
             classType = CUSTOM_TAB_ACTIVITY_CLASS,
@@ -485,6 +496,16 @@ val googleTranslatePatch = bytecodePatch(
         findMethodOrThrow(
             classType = CUSTOM_TAB_ACTIVITY_CLASS,
             methodName = "onLoadFinished",
+            parameterTypes = listOf("Ljava/lang/String;"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            "invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onCustomTabLoadFinished(Landroid/app/Activity;Ljava/lang/String;)V",
+        )
+
+        findMethodOrThrow(
+            classType = CUSTOM_TAB_ACTIVITY_CLASS,
+            methodName = "onUpdateUrl",
             parameterTypes = listOf("Ljava/lang/String;"),
             returnType = "V",
         ).addInstructions(

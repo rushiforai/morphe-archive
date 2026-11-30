@@ -17,6 +17,8 @@
  * https://github.com/MorpheApp/morphe-patches/commit/f5371ca998c019609c2b5558b3408ab1fec065c8
  * https://github.com/MorpheApp/morphe-patches/pull/2638
  *
+ * Modified by lavinhoque33, 2026-11-28
+ *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
 
@@ -380,6 +382,9 @@ public class CustomDialog {
         button.setTextColor(isDarkModeEnabled()
                 ? (isOkButton ? Color.BLACK : Color.WHITE)
                 : (isOkButton ? Color.WHITE : Color.BLACK));
+
+        // The pop on press that Morphe's dialog buttons have. Never delays or swallows the click below.
+        ViewAnimations.applyPressEffect(button);
 
         button.setOnClickListener(v -> {
             if (onClick != null) onClick.run();

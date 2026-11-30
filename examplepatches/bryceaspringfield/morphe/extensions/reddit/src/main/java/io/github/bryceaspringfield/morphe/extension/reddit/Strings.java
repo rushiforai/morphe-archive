@@ -91,6 +91,9 @@ final class Strings {
         es("Remove all filters for %s?", "¿Quitar todos los filtros de %s?");
         es("Back", "Atrás");
         es("Search settings", "Buscar ajustes");
+        es("Hide prompts to turn on notifications", "Ocultar avisos para activar notificaciones");
+        es("Skips Reddit's sheets asking to turn on notifications, such as \"Don't miss a reply\".",
+                "Omite los avisos de Reddit que piden activar las notificaciones, como «No te pierdas ninguna respuesta».");
         es("No settings found", "No se encontraron ajustes");
         es("Create post", "Crear publicación");
 

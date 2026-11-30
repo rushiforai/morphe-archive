@@ -17,7 +17,6 @@ Second \"item\" text"</string>
 -->
 <resources>
   <!-- misc.settings.settingsResourcePatch -->
-  <string name="morphe_settings_submenu_title">Instellingen</string>
   <string name="morphe_settings_confirm_user_dialog_title">Weet je zeker dat je door wilt gaan?</string>
   <string name="morphe_settings_save">Opslaan</string>
   <string name="morphe_settings_reset">Terugzetten</string>
@@ -26,9 +25,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_restart_title">Opnieuw opstarten vereist</string>
   <string name="morphe_settings_restart_dialog_message">Start de app opnieuw op om deze wijziging door te voeren</string>
   <string name="morphe_settings_restart">Opnieuw starten</string>
-  <!-- String is also duplicated in Reddit import / export preference -->
   <string name="morphe_settings_import">Importeren</string>
-  <string name="morphe_settings_import_copy">Kopiëren</string>
   <string name="morphe_settings_import_reset">Morphe-instellingen zijn teruggezet naar de standaardinstellingen</string>
   <string name="morphe_settings_import_success">%s instellingen geïmporteerd</string>
   <string name="morphe_settings_import_failure_parse">Importeren mislukt: %s</string>
@@ -74,18 +71,33 @@ Om nieuwe talen te vertalen of bestaande vertalingen te verbeteren, bezoek morph
   <string name="morphe_settings_export_file">Exporteren naar bestand</string>
   <string name="morphe_settings_export_file_success">Instellingen succesvol geëxporteerd</string>
   <string name="morphe_settings_export_file_failed">Het exporteren van instellingen is mislukt</string>
-  <!-- String is also duplicated in Reddit about preference -->
-  <string name="morphe_settings_about_links_body_version_current">U gebruikt de nieuwste Morphe Patches versie &lt;i&gt;%s&lt;/i&gt;</string>
-  <string name="morphe_settings_about_links_body_version_outdated">U gebruikt Morphe Patches versie &lt;i&gt;%1$s&lt;/i&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Bijwerking beschikbaar: &lt;i&gt;%2$s&lt;/i&gt;&lt;/b&gt;&lt;br&gt;&lt;br&gt;Om uw patches bij te werken, gebruikt u Morphe om deze app opnieuw te patchen</string>
-  <string name="morphe_settings_about_links_dev_header">Opmerking</string>
-  <string name="morphe_settings_about_links_dev_body">Deze versie is een pre-release en je kunt onverwachte problemen ondervinden</string>
+  <!-- Names which part of Morphe the About dialog is about, under the name "Morphe". The Morphe app says "Manager" in the same place -->
+  <string name="morphe_settings_about_component">Patches</string>
+  <string name="morphe_settings_about_version">Versie</string>
+  <string name="morphe_settings_about_prerelease">Pre-release</string>
+  <string name="morphe_settings_about_update_available">Update beschikbaar: %s</string>
+  <string name="morphe_settings_about_update_hint">Om je patches bij te werken, gebruik Morphe om deze app opnieuw te patchen</string>
   <string name="morphe_settings_about_links_header">Officiële links</string>
   <string name="morphe_settings_about_links_website">Website</string>
   <string name="morphe_settings_about_links_donate">Doneren</string>
   <string name="morphe_settings_about_links_translations">Vertalingen</string>
-  <string name="morphe_settings_about_links_credits">Credits</string>
   <string name="morphe_settings_about_links_dev_header_up_to_date">Up to date</string>
-  <string name="morphe_settings_about_links_dev_header_update_available">Update beschikbaar</string>
+  <string name="morphe_settings_about_contributors">Bijdragers</string>
+  <!-- Periods the contributors are listed for, picked from a menu in the header -->
+  <string name="morphe_settings_about_contributors_all_time">Altijd</string>
+  <string name="morphe_settings_about_contributors_6_months">6 maanden</string>
+  <string name="morphe_settings_about_contributors_3_months">3 maanden</string>
+  <!-- Spoken name of the button in the header that opens the menu of periods -->
+  <string name="morphe_settings_about_contributors_period_menu">Tijdsperiode</string>
+  <!-- Under the title of the contributors, how many are listed for the period picked. %s is the number -->
+  <string name="morphe_settings_about_contributors_count">%s gebruikers</string>
+  <!-- People who donate to Morphe -->
+  <string name="morphe_settings_about_supporters">Supporters</string>
+  <string name="morphe_settings_about_supporters_summary">Backers op Open Collective</string>
+  <string name="morphe_settings_about_supporters_become">Word een supporter</string>
+  <!-- Row under a list of people, leading to the rest of them. %s is how many more there are -->
+  <string name="morphe_settings_about_people_more">En nog %s meer</string>
+  <string name="morphe_settings_about_people_unavailable">Lijst kon niet worden geladen</string>
   <string name="morphe_settings_about_contributors_current">Huidige ontwikkeling</string>
   <string name="morphe_settings_about_contributors_prior">Eerdere ontwikkeling</string>
   <string name="morphe_settings_about_links_morphe">Actieve ontwikkeling</string>
@@ -93,7 +105,6 @@ Om nieuwe talen te vertalen of bestaande vertalingen te verbeteren, bezoek morph
   <string name="morphe_settings_about_links_rv">2022 – 2025</string>
   <string name="morphe_settings_about_links_vanced">2019 – 2022</string>
   <string name="morphe_settings_about_links_licenses">Licentiemeldingen</string>
-  <string name="morphe_settings_about_licenses_loading">Bezig met laden</string>
   <!-- misc.debugging.enableDebuggingPatch -->
   <string name="morphe_debug_screen_title">Debuggen</string>
   <string name="morphe_debug_screen_summary">Configureer geavanceerde ontwikkelaarsopties en diagnostische logs</string>
@@ -110,7 +121,6 @@ Je wordt niet op de hoogte gesteld van onverwachte gebeurtenissen"</string>
   <string name="morphe_debug_export_logs_success">Debuglogboeken succesvol geëxporteerd</string>
   <string name="morphe_debug_export_logs_failed">Exporteren van debuglogboeken is mislukt</string>
   <string name="morphe_debug_logs_search_hint">Zoek in foutopsporingslogboeken…</string>
-  <string name="morphe_debug_export_logs_clear">Wissen</string>
   <string name="morphe_debug_logs_disabled">Foutopsporing is uitgeschakeld</string>
   <string name="morphe_debug_logs_none_found">Geen debuglogboeken gevonden</string>
   <string name="morphe_debug_logs_copied_to_clipboard">Debuglogboeken gekopieerd</string>
@@ -127,15 +137,8 @@ Je wordt niet op de hoogte gesteld van onverwachte gebeurtenissen"</string>
   <string name="morphe_debug_feature_flags_manager_filter_blocked">Geblokkeerd (%s)</string>
   <!-- Keep short, four of these are shown in one row. -->
   <string name="morphe_debug_feature_flags_manager_filter_forced">Geforceerd (%s)</string>
-  <!-- Keep short, shown as a badge and as a button. -->
-  <string name="morphe_debug_feature_flags_manager_state_auto">Automatisch</string>
-  <!-- Keep short, shown as a badge and as a button. -->
-  <string name="morphe_debug_feature_flags_manager_state_blocked">Uit</string>
-  <!-- Keep short, shown as a badge and as a button. -->
-  <string name="morphe_debug_feature_flags_manager_state_forced">Aan</string>
   <string name="morphe_debug_feature_flags_manager_action_force_on">Forceer aan</string>
   <string name="morphe_debug_feature_flags_manager_action_force_off">Blokkeer</string>
-  <string name="morphe_debug_feature_flags_manager_action_remove">Verwijderen</string>
   <string name="morphe_debug_feature_flags_manager_toast_saved">Functie-flags opgeslagen</string>
   <string name="morphe_debug_feature_flags_manager_toast_reset">Functie-flags gereset</string>
   <string name="morphe_debug_feature_flags_manager_toast_copied">Functie-flags gekopieerd naar klembord</string>
@@ -185,7 +188,6 @@ Het gedrag verdween eerder in de zoektocht, dus er kan meer dan één flag bij b
   <string name="gms_core_dialog_outdated_message">"Je MicroG v%1$s is verouderd en kan problemen veroorzaken.
 
 Update MicroG naar de nieuwste versie v%2$s"</string>
-  <string name="gms_core_dialog_update_text">Update</string>
   <string name="gms_core_dialog_ignore_text">Negeren</string>
   <string name="gms_core_dialog_conflict_message">"De geïnstalleerde MicroG wordt niet aanbevolen door Morphe:
 
@@ -205,7 +207,6 @@ Dit is vereist om de app te laten werken"</string>
 Door batterijoptimalisaties voor MicroG uit te schakelen, wordt het batterijgebruik niet negatief beïnvloed.
 
 Tik op de knop Doorgaan en sta wijzigingen in de optimalisatie toe"</string>
-  <string name="gms_core_dialog_continue_text">Doorgaan</string>
   <string name="morphe_gms_core_battery_optimization_dialog_title">Toon MicroG dialoog voor batterijoptimalisatie</string>
   <string name="morphe_gms_core_battery_optimization_dialog_user_dialog_message">"Het uitschakelen hiervan verbergt het MicroG-prompt voor batterijoptimalisatie.
 
@@ -213,6 +214,9 @@ Als batterijoptimalisaties niet worden gewijzigd, kun je het volgende ervaren:
 • De app kan willekeurig sluiten
 • Meldingen werken mogelijk niet
 • Achtergrondafspelen werkt mogelijk niet"</string>
+  <!-- misc.sharesheet.openSystemShareSheetPatch -->
+  <string name="morphe_open_system_share_sheet_title">Systeemdeelblad openen</string>
+  <string name="morphe_open_system_share_sheet_summary">Opent het systeemdeelblad i.p.v. het ingebouwde deelblad bij het delen van content</string>
   <!-- misc.gms.linkHandlingPatch -->
   <string name="morphe_link_handling_title">App-linkbeheer</string>
   <string name="morphe_link_handling_summary">Configureer links om te openen in deze app</string>
@@ -241,9 +245,29 @@ Als je de meest probleemloze ervaring wilt, &lt;b&gt;verwijder&lt;/b&gt; dit dan
   <string name="morphe_patches_update_notice_dialog_fixes">🐛 Bugfixes</string>
   <string name="morphe_patches_update_notice_dialog_other">🚀 Andere wijzigingen</string>
   <string name="morphe_patches_update_notice_dialog_more">…en nog %s meer</string>
-  <string name="morphe_patches_update_notice_dialog_update">Bijwerken</string>
   <string name="morphe_patches_update_notice_dialog_dismiss">Afwijzen</string>
   <!-- misc.crashlog.crashLogPatch -->
   <string name="morphe_crash_log_saved_documents">Crashlog opgeslagen in gebruikersdocumenten: %s</string>
   <string name="morphe_crash_log_saved">Crashlog opgeslagen: %s</string>
+  <!-- Shared strings -->
+  <!-- In languages where "About" is ambiguous, translate this as "About Morphe" (i.e., About this app). -->
+  <string name="morphe_about_screen_title">Over</string>
+  <string name="morphe_ads_screen_title">Advertenties</string>
+  <string name="morphe_misc_screen_title">Diversen</string>
+  <string name="morphe_navigation_bar_screen_title">Navigatiebalk</string>
+  <string name="morphe_post_buttons_screen_title">Berichtenknoppen</string>
+  <string name="morphe_custom_branding_icon_title">App-pictogram</string>
+  <string name="morphe_download">Download</string>
+  <string name="morphe_hide_create_button_title">Knop Maken verbergen</string>
+  <string name="morphe_hide_post_comment_button_title">Verberg de knop \"Reacties\"</string>
+  <string name="morphe_sanitize_sharing_links_summary">Verwijder tracking queryparameters uit gedeelde links</string>
+  <string name="morphe_sanitize_sharing_links_title">Deelbare links opschonen</string>
+  <string name="morphe_settings_add">Toevoegen</string>
+  <string name="morphe_settings_clear">Wissen</string>
+  <string name="morphe_settings_close">Sluiten</string>
+  <string name="morphe_settings_continue">Doorgaan</string>
+  <string name="morphe_settings_copy">Kopiëren</string>
+  <string name="morphe_settings_delete">Verwijderen</string>
+  <string name="morphe_settings_remove">Verwijderen</string>
+  <string name="morphe_settings_update">Bijwerken</string>
 </resources>

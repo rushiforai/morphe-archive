@@ -25,8 +25,8 @@ private data class FeedListMatch(
 
 @Suppress("unused")
 val hideFeedAdsPatch = bytecodePatch(
-    name = "Hide feed ads",
-    description = "Remove sponsored and advertising items from Zalo's user feed when enabled in Nezumi Settings.",
+    name = "Ẩn quảng cáo Nhật ký",
+    description = "Ẩn quảng cáo trên trang Nhật ký.",
     default = true,
 ) {
     compatibleWith(Compatibility(

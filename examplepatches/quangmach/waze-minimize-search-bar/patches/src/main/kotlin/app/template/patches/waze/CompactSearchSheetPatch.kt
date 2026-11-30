@@ -35,11 +35,8 @@ val compactSearchSheetPatch = patch(
     default = true,
 ) {
     compatibleWith(Compatibility(
-        name = "Waze Mod", packageName = "com.chisadin.wazemod", apkFileType = ApkFileType.APK,
-        appIconColor = 0x33CCFF, targets = listOf(AppTarget(version = "5.24.5.0")),
-    ), Compatibility(
         name = "Waze", packageName = "com.waze", apkFileType = ApkFileType.APK,
-        appIconColor = 0x33CCFF, targets = listOf(AppTarget(version = "5.24.5.0", isExperimental = true), AppTarget(version = "5.27.5.0", isExperimental = true), AppTarget(version = "5.28.5.0", isExperimental = true)),
+        appIconColor = 0x33CCFF, targets = listOf(AppTarget(version = "5.28.5.0", isExperimental = true)),
     ))
     extendWith("extensions/extension.mpe")
     execute {

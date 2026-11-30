@@ -1,5 +1,39 @@
 # Honista Local Patches
 
+## Local 1.1.14 response-stream candidate (unreleased)
+
+The November 29 device audit confirmed that the installed replacement methods
+match 1.1.13, including restoration of the original interceptor setup class.
+A reproduced login failure did not crash the process or emit `HonistaHTTP`
+entries. Logcat did not expose the failing login request or its server response;
+the exact cause of that attempt is not yet confirmed.
+
+The installed pinned module contains a definite stream-loss bug: `X.Y.e0`
+consumes its input, but `X.Y.b8.w` returns the original, exhausted stream when
+JSON parsing fails or a later operation throws. The candidate stream hook returns
+`LocalSponsoredFilter.stream` directly, avoiding the additional module pass.
+Authentication endpoints outside the filter allowlist retain their original
+stream. This also skips other module processing on this hook; module-dependent
+features on that path need device testing. The separate ByteBuffer hooks and
+startup module remain unchanged, so this is not a full module compatibility fix.
+Raw OkHttp URL/body logging is removed to avoid exposing session data and adding
+body reads to request handling.
+
+The module also decodes 53 class names absent from both this APK and the module
+(out of 84 class-like string-table entries checked). This exposes unresolved
+reflective targets, not that every entry is executed during login. Direct-reference checks
+do not validate these reflective names. The input audit list again includes the
+unchanged interceptor setup class retained in the nine-class trusted baseline;
+1.1.13 had removed it from the list without changing the baseline, breaking
+`verifyInput`.
+
+`tests/android/AuthStreamTest.java` uses synthetic responses in a separate Android
+process: login/Bloks/attestation streams pass through without reads, feed filtering
+still removes ads, and the frozen module wrapper exhausts its source. Input/reference validation and full compilation of 35 DEX files pass. A successful
+login on the candidate is still required before calling this a login fix. Do not
+uninstall or clear data; any device update must use the installed signing key.
+The remote release descriptor is unchanged.
+
 ## Local 1.1.10 startup-module candidate
 
 Device logs on Samsung SM-S938U1 / Android 17 show repeated process deaths at

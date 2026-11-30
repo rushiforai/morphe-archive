@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/5197
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-11-29.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -25,6 +25,8 @@ import android.widget.TextView;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.patches.general.ToolbarButton;
+import app.morphe.extension.youtube.patches.general.ToolbarButtonOrderPatch;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.ShortsPlayerState;
@@ -133,6 +135,7 @@ public final class GhostPlayToolbarButton {
         var context = anchor.getContext();
         LinearLayout group = new LinearLayout(context);
         group.setTag(TOOLBAR_TAG);
+        ToolbarButtonOrderPatch.register(group, ToolbarButton.GHOST);
         group.setOrientation(LinearLayout.HORIZONTAL);
         group.setGravity(Gravity.CENTER_VERTICAL);
 

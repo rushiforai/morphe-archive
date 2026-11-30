@@ -38,6 +38,7 @@ public class MessageLogLinkTest {
     private static final String ID = "mid.700";
 
     private java.util.function.LongConsumer retryLater;
+    private Runnable drainSoon;
 
     /** A card the way Messenger types one: an interface of its own over a tree class over TreeJNI. */
     static class CardTree extends TreeJNI {
@@ -54,6 +55,8 @@ public class MessageLogLinkTest {
         CrashGuard.onProcessStart(RuntimeEnvironment.getApplication());
         retryLater = MessageLog.retryLater;
         MessageLog.retryLater = delay -> { };
+        drainSoon = MessageLog.drainSoon;
+        MessageLog.drainSoon = () -> { };
         MessageLog.retry();
         MessageLog.forgetCaptures();
         Settings.hookErrors.clear();
@@ -73,6 +76,7 @@ public class MessageLogLinkTest {
         TreeJNI.failing = false;
         Settings.appContext.getSystemService(NotificationManager.class).cancelAll();
         MessageLog.retryLater = retryLater;
+        MessageLog.drainSoon = drainSoon;
         logFile().delete();
         new File(Settings.appContext.getFilesDir(), MessageLog.NAMES).delete();
         MessageLogMedia.deleteAll(Settings.appContext);

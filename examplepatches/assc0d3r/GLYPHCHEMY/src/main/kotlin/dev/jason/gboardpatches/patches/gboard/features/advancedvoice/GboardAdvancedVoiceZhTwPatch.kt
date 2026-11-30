@@ -12,9 +12,10 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitt
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
-// 18.6.3 renamed the whole Advanced Voice chain. Every target below comes from the generated
+// 18.8.1 renamed the whole Advanced Voice chain again. Every target below comes from the generated
 // bindings instead of being repeated as a literal, so a future release only needs a binding
-// update. Old -> 18.6.3:
+// update. The bindings now carry the 18.8.1 classes, which were reached by shape: ProposeRetarget
+// only offers same-name candidates and every one of these classes was renamed. Old -> 18.6.3:
 //   readiness holder          Lssi;->a()Z              -> Lsmi;->a()Z   (flag field Lsmi;->b:Lwbb;)
 //   eligibility constructor   Lssx;(...,Set)           -> Lsmz;(...,Set)
 //   formatter constructor     Lsmo;(Locale,Letg;,...)  -> Lsgm;(Locale,Leqn;,...)
@@ -22,7 +23,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 //   download journal          Lacbw;->ak(Laclu;ILachc;I) -> Labue;->bJ(Lacdy;ILabzl;I)
 //   zh-TW callback            Lsjs;(Lsjt;,Locale,...)  -> Lsdw;(Lsdx;,Locale,Labxm;)
 //   settings/config gate      Letg;->c:Leta; / Leta;->H -> Leqn;->c:Leqh; / Leqh;->H
-private const val VOICE_CALLBACK_INTERFACE = "Labzl;"
+private const val VOICE_CALLBACK_INTERFACE = "Lbeld;"
 
 private const val NATIVE_READINESS_HELPER = "morpheNativeSplitReady"
 private const val MDD_REQUEST_HELPER = "morpheRequestZhTwMdd"

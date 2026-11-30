@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockTenjinPatch = bytecodePatch(
-    name = "Block Tenjin",
+    name = "Block Tenjin Attribution",
+    description = "Neutralizes attribution calls so installs and opens are never credited.",
     default = false,
 ) {
     category("Telemetry")

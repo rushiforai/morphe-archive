@@ -1,3 +1,33 @@
+## [1.7.5](https://github.com/Darkaxt/morphe-patches/compare/v1.7.4...v1.7.5) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **doodlejump:** count live monsters as steps in the gap filler ([6a2b505](https://github.com/Darkaxt/morphe-patches/commit/6a2b505c87f81106475be8473079011a1ddde2df))
+
+## [1.7.4](https://github.com/Darkaxt/morphe-patches/compare/v1.7.3...v1.7.4) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **doodlejump:** only bridge gaps in already-climbed height ([8cef1c5](https://github.com/Darkaxt/morphe-patches/commit/8cef1c5635ac460de9f493adea02fe6191019d90))
+
+## [1.7.3](https://github.com/Darkaxt/morphe-patches/compare/v1.7.2...v1.7.3) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **doodlejump:** keep coin-carrying platforms below the screen ([6708a2e](https://github.com/Darkaxt/morphe-patches/commit/6708a2eace575c450b57d7548ec24e55853f0723))
+
+## [1.7.2](https://github.com/Darkaxt/morphe-patches/compare/v1.7.1...v1.7.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **doodlejump:** keep spike/icicle platforms and hazards below the screen ([b8e054b](https://github.com/Darkaxt/morphe-patches/commit/b8e054b3bf467951ff1bce8dd19820369e508bd7))
+
+## [1.7.1](https://github.com/Darkaxt/morphe-patches/compare/v1.7.0...v1.7.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **doodlejump:** keep coins alive below the screen ([9fb8a44](https://github.com/Darkaxt/morphe-patches/commit/9fb8a4476001e1336e9314c6367a3dde50c18f5e))
+
 ## [1.7.0](https://github.com/Darkaxt/morphe-patches/compare/v1.6.4...v1.7.0) (2026-11-28)
 
 ### ✨ New Features

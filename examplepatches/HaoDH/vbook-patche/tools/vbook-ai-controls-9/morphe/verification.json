@@ -1,0 +1,10 @@
+{
+  "version": "1.4.2",
+  "sha256": "0b0ce9ab3d10f61d3d89b133d1793d3f2b268140fc8e01645a6281981fd17f4f",
+  "replacedMethods": 17,
+  "verifiedStockClasses": 25209,
+  "verifiedStockMethods": 116444,
+  "identicalHelperClasses": 42,
+  "resourcesPreserved": true,
+  "phoneTest": "APK AI9 on SM-S948B; Manager UI not tested"
+}

@@ -51,11 +51,15 @@ val liveChatTranslatePatch = patch(
                     SwitchPreference("morphe_live_chat_translate", summary = true),
                     ListPreference(
                         "morphe_live_chat_translate_language",
+                        titleKey = "morphe_translation_language_title",
                         entriesKey = "morphe_post_translate_language_entries",
                         entryValuesKey = "morphe_post_translate_language_entry_values",
                     ),
                     TextPreference("morphe_live_chat_translate_exclude"),
-                    ListPreference("morphe_live_chat_translate_provider"),
+                    ListPreference(
+                        "morphe_live_chat_translate_provider",
+                        titleKey = "morphe_vot_translation_service_title"
+                    ),
                     TextPreference("morphe_live_chat_translate_deepl_api_key"),
                     SwitchPreference("morphe_live_chat_translate_copy_button", summary = true),
                     ListPreference("morphe_live_chat_translate_style"),

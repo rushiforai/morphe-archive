@@ -59,7 +59,11 @@ val hideVideoActionButtonsPatch = patch(
                             SwitchPreference("morphe_hide_action_bar"),
                             SwitchPreference("morphe_hide_ask_button"),
                             SwitchPreference("morphe_hide_channel_profile_button", summary = true),
-                            SwitchPreference("morphe_hide_channel_profile_subscribe_button", summary = true),
+                            SwitchPreference(
+                                "morphe_hide_channel_profile_subscribe_button",
+                                titleKey = "morphe_hide_subscribe_button_title",
+                                summary = true
+                            ),
                             SwitchPreference("morphe_hide_clip_button", summary = true),
                             SwitchPreference("morphe_hide_comments_button"),
                             SwitchPreference("morphe_hide_connect_button"),
@@ -87,8 +91,8 @@ val hideVideoActionButtonsPatch = patch(
                             SwitchPreference("morphe_hide_quick_actions", titleKey = "morphe_hide_action_bar_title"),
                             SwitchPreference("morphe_hide_quick_actions_ask_button", titleKey = "morphe_hide_ask_button_title"),
                             SwitchPreference("morphe_hide_quick_actions_comments_button", titleKey = "morphe_hide_comments_button_title"),
-                            SwitchPreference("morphe_hide_quick_actions_dislike_button"),
-                            SwitchPreference("morphe_hide_quick_actions_like_button"),
+                            SwitchPreference("morphe_hide_quick_actions_dislike_button", titleKey = "morphe_hide_dislike_button_title"),
+                            SwitchPreference("morphe_hide_quick_actions_like_button", titleKey = "morphe_hide_like_button_title"),
                             SwitchPreference("morphe_hide_quick_actions_live_chat_button"),
                             SwitchPreference("morphe_hide_quick_actions_mix_button"),
                             SwitchPreference("morphe_hide_quick_actions_more_button", titleKey = "morphe_hide_more_button_title"),

@@ -27,8 +27,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Exports the bug log: every process's files are joined into one {@code nezumi-log-<time>.txt}
- * saved to {@code Download/Nezumi/}, where the user can pick it up and send it themselves.
+ * Exports the bug log: every process's files are joined into one {@code zen-log-<time>.txt}
+ * saved to {@code Download/Zen/}, where the user can pick it up and send it themselves.
  * Nothing leaves the device. The file opens with a {@link ExportSummary} (per-patch errors and
  * hooks, crashes, the latest session header) so the developer sees the patch at fault first.
  */
@@ -36,7 +36,7 @@ public final class BugLogExport {
     private BugLogExport() { }
 
     private static final String TAG = "BugLogExport";
-    private static final String FOLDER = "Nezumi";
+    private static final String FOLDER = "Zen";
 
     public interface Callback {
         /** Runs on the main thread with the saved file's path for the user, or null when export failed. */
@@ -72,7 +72,7 @@ public final class BugLogExport {
                 // The in-memory lines (detailed logging off) belong in the export too.
                 NezumiLog.flushBuffered();
                 String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
-                path = save(context, "nezumi-log-" + stamp + ".txt");
+                path = save(context, "zen-log-" + stamp + ".txt");
             } catch (IOException | RuntimeException failure) {
                 NezumiLog.e(Patch.CORE, TAG, "export failed", failure);
             }
@@ -129,7 +129,7 @@ public final class BugLogExport {
     }
 
     private static void writeCombined(Context context, OutputStream stream) throws IOException {
-        String intro = "Nezumi bug log export " + new Date() + "\n\n";
+        String intro = "Zen bug log export " + new Date() + "\n\n";
         stream.write(intro.getBytes(StandardCharsets.UTF_8));
         List<File> files = logFiles(context);
         List<ExportSummary.LogFile> contents = new ArrayList<>(files.size());
@@ -141,13 +141,21 @@ public final class BugLogExport {
             // A summary bug must not cost the user the export itself.
             summary = "(summary unavailable: " + failure + ")\n";
         }
-        stream.write((summary + "\n").getBytes(StandardCharsets.UTF_8));
+        stream.write((forExport(summary) + "\n").getBytes(StandardCharsets.UTF_8));
         if (files.isEmpty()) stream.write("(no log entries yet)\n".getBytes(StandardCharsets.UTF_8));
         for (ExportSummary.LogFile file : contents) {
-            stream.write(("----- " + file.name + " -----\n").getBytes(StandardCharsets.UTF_8));
-            stream.write(file.text.getBytes(StandardCharsets.UTF_8));
+            stream.write(("----- " + forExport(file.name) + " -----\n").getBytes(StandardCharsets.UTF_8));
+            stream.write(forExport(file.text).getBytes(StandardCharsets.UTF_8));
             stream.write('\n');
         }
+    }
+
+    private static String forExport(String text) {
+        return text.replaceAll("(?i)nezumi(?: patches)?", "Zen")
+            .replace("Zensetting Patches", "Zen")
+            .replaceAll("(?i)\\b(?:https?|content|file)://\\S+", "[link]")
+            .replaceAll("(?<!\\w)/(?:data|storage|sdcard|mnt|system|apex|vendor|proc|dev|product)/[^\\s\\\"]+", "[path]")
+            .replaceAll("(?i)\\b[A-Z]:[\\\\/][^\\s\\\"]+", "[path]");
     }
 
     private static String read(File file) throws IOException {

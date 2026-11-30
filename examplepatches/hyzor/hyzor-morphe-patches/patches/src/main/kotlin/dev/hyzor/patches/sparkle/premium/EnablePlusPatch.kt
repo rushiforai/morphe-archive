@@ -9,9 +9,10 @@
 package dev.hyzor.patches.sparkle.premium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -76,7 +77,7 @@ import dev.hyzor.patches.sparkle.shared.Constants.STARTUP_TIME
  * because Morphe re-signs the APK.
  */
 @Suppress("unused")
-val enablePlusPatch = bytecodePatch(
+val enablePlusPatch = patch(
     name = "Enable Plus",
     description = "Unlocks the Plus subscription features, including DVR, timeshift, multiview, " +
         "VOD (movies & series), multi-source setup and channel/category editing.",
@@ -208,7 +209,7 @@ private fun returnConstant(value: Boolean): String = returnConstant(if (value) 1
  * locals on top of `this` and the `Bundle`. `onCreate` has `.locals 7` in 2.4.0; check the frame
  * anyway so a future build fails here instead of clobbering `p0`/`p1` and crashing at runtime.
  */
-private fun BytecodePatchContext.seedStartupTime() {
+private fun seedStartupTime() {
     val onCreate = OnCreateFingerprint.method
     val registers = onCreate.implementation?.registerCount
         ?: throw PatchException(
@@ -292,7 +293,7 @@ private class MaskStore(val classType: String, val index: Int, val register: Int
  *    The fragments that merely read the extra and discard it are left alone (their first field
  *    store after the read is an object field, which is how they are told apart).
  */
-private fun BytecodePatchContext.forceSetupFragmentMasks() {
+private fun forceSetupFragmentMasks() {
     val stores = mutableListOf<MaskStore>()
     val overviews = mutableListOf<Pair<String, List<String>>>()
 

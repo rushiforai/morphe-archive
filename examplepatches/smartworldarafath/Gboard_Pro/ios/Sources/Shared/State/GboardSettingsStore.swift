@@ -10,74 +10,76 @@ public final class GboardSettingsStore: ObservableObject {
     public static let shared = GboardSettingsStore()
 
     private let defaults: UserDefaults
+    private let useKeychainBridge: Bool
+    private var isHydrating = false
 
     @Published public var uiStyleMode: UIStyleMode {
-        didSet { defaults.set(uiStyleMode.rawValue, forKey: PreferenceKeys.uiStyleMode) }
+        didSet { persist { defaults.set(uiStyleMode.rawValue, forKey: PreferenceKeys.uiStyleMode) } }
     }
     @Published public var selectedTheme: KeyboardThemeOption {
-        didSet { defaults.set(selectedTheme.rawValue, forKey: PreferenceKeys.selectedThemeKey) }
+        didSet { persist { defaults.set(selectedTheme.rawValue, forKey: PreferenceKeys.selectedThemeKey) } }
     }
     @Published public var amoledBlackEnabled: Bool {
-        didSet { defaults.set(amoledBlackEnabled, forKey: PreferenceKeys.amoledBlack) }
+        didSet { persist { defaults.set(amoledBlackEnabled, forKey: PreferenceKeys.amoledBlack) } }
     }
     @Published public var enabledLanguageCodes: [String] {
-        didSet { defaults.set(enabledLanguageCodes, forKey: PreferenceKeys.enabledLanguages) }
+        didSet { persist { defaults.set(enabledLanguageCodes, forKey: PreferenceKeys.enabledLanguages) } }
     }
     @Published public var activeLanguageCode: String {
-        didSet { defaults.set(activeLanguageCode, forKey: PreferenceKeys.activeLanguageCode) }
+        didSet { persist { defaults.set(activeLanguageCode, forKey: PreferenceKeys.activeLanguageCode) } }
     }
 
     // Keyboard Preferences
     @Published public var numberRowEnabled: Bool {
-        didSet { defaults.set(numberRowEnabled, forKey: PreferenceKeys.numberRow) }
+        didSet { persist { defaults.set(numberRowEnabled, forKey: PreferenceKeys.numberRow) } }
     }
     @Published public var keyPressPopupEnabled: Bool {
-        didSet { defaults.set(keyPressPopupEnabled, forKey: PreferenceKeys.keyPressPopup) }
+        didSet { persist { defaults.set(keyPressPopupEnabled, forKey: PreferenceKeys.keyPressPopup) } }
     }
     @Published public var hapticFeedbackEnabled: Bool {
-        didSet { defaults.set(hapticFeedbackEnabled, forKey: PreferenceKeys.hapticFeedback) }
+        didSet { persist { defaults.set(hapticFeedbackEnabled, forKey: PreferenceKeys.hapticFeedback) } }
     }
     @Published public var hapticStrength: Double {
-        didSet { defaults.set(hapticStrength, forKey: PreferenceKeys.hapticStrength) }
+        didSet { persist { defaults.set(hapticStrength, forKey: PreferenceKeys.hapticStrength) } }
     }
     @Published public var keySoundEnabled: Bool {
-        didSet { defaults.set(keySoundEnabled, forKey: PreferenceKeys.keySound) }
+        didSet { persist { defaults.set(keySoundEnabled, forKey: PreferenceKeys.keySound) } }
     }
     @Published public var oneHandedMode: Bool {
-        didSet { defaults.set(oneHandedMode, forKey: PreferenceKeys.oneHandedMode) }
+        didSet { persist { defaults.set(oneHandedMode, forKey: PreferenceKeys.oneHandedMode) } }
     }
     @Published public var keyboardHeightScale: Double {
-        didSet { defaults.set(keyboardHeightScale, forKey: PreferenceKeys.keyboardHeightScale) }
+        didSet { persist { defaults.set(keyboardHeightScale, forKey: PreferenceKeys.keyboardHeightScale) } }
     }
 
     // Corrections & Suggestions
     @Published public var showSuggestionStrip: Bool {
-        didSet { defaults.set(showSuggestionStrip, forKey: PreferenceKeys.showSuggestionStrip) }
+        didSet { persist { defaults.set(showSuggestionStrip, forKey: PreferenceKeys.showSuggestionStrip) } }
     }
     @Published public var autoCorrectionEnabled: Bool {
-        didSet { defaults.set(autoCorrectionEnabled, forKey: PreferenceKeys.autoCorrection) }
+        didSet { persist { defaults.set(autoCorrectionEnabled, forKey: PreferenceKeys.autoCorrection) } }
     }
     @Published public var autoCapitalizationEnabled: Bool {
-        didSet { defaults.set(autoCapitalizationEnabled, forKey: PreferenceKeys.autoCapitalization) }
+        didSet { persist { defaults.set(autoCapitalizationEnabled, forKey: PreferenceKeys.autoCapitalization) } }
     }
     @Published public var doubleSpacePeriodEnabled: Bool {
-        didSet { defaults.set(doubleSpacePeriodEnabled, forKey: PreferenceKeys.doubleSpacePeriod) }
+        didSet { persist { defaults.set(doubleSpacePeriodEnabled, forKey: PreferenceKeys.doubleSpacePeriod) } }
     }
 
     // Glide Typing
     @Published public var glideTypingEnabled: Bool {
-        didSet { defaults.set(glideTypingEnabled, forKey: PreferenceKeys.glideTyping) }
+        didSet { persist { defaults.set(glideTypingEnabled, forKey: PreferenceKeys.glideTyping) } }
     }
     @Published public var showGestureTrail: Bool {
-        didSet { defaults.set(showGestureTrail, forKey: PreferenceKeys.showGestureTrail) }
+        didSet { persist { defaults.set(showGestureTrail, forKey: PreferenceKeys.showGestureTrail) } }
     }
 
     // Clipboard
     @Published public var clipboardHistoryEnabled: Bool {
-        didSet { defaults.set(clipboardHistoryEnabled, forKey: PreferenceKeys.clipboardHistoryEnabled) }
+        didSet { persist { defaults.set(clipboardHistoryEnabled, forKey: PreferenceKeys.clipboardHistoryEnabled) } }
     }
     @Published public var clipboardItems: [String] {
-        didSet { defaults.set(clipboardItems, forKey: PreferenceKeys.clipboardItems) }
+        didSet { persist { defaults.set(clipboardItems, forKey: PreferenceKeys.clipboardItems) } }
     }
 
     // Notifications (Android Beta 3 parity)
@@ -96,8 +98,15 @@ public final class GboardSettingsStore: ObservableObject {
         didSet { defaults.set(betaNewFeaturesSliderEnabled, forKey: PreferenceKeys.betaNewFeaturesSlider) }
     }
 
-    public init(defaults: UserDefaults = AppGroupConfig.sharedDefaults) {
+    // Gemini Rambler handoff text (Host App -> Keyboard Extension)
+    @Published public var pendingRamblerText: String {
+        didSet { persist { defaults.set(pendingRamblerText, forKey: PreferenceKeys.pendingRamblerText) } }
+    }
+    public var pendingRamblerTimestamp: TimeInterval = 0
+
+    public init(defaults: UserDefaults = AppGroupConfig.sharedDefaults, useKeychainBridge: Bool? = nil) {
         self.defaults = defaults
+        self.useKeychainBridge = useKeychainBridge ?? (defaults === AppGroupConfig.sharedDefaults)
 
         let styleRaw = defaults.string(forKey: PreferenceKeys.uiStyleMode) ?? UIStyleMode.classic.rawValue
         self.uiStyleMode = UIStyleMode(rawValue: styleRaw) ?? .classic
@@ -139,9 +148,63 @@ public final class GboardSettingsStore: ObservableObject {
         self.notifyBetaApkAlert = defaults.object(forKey: PreferenceKeys.notifyBetaBuilds) as? Bool ?? true
         self.notifyBetaFeatures = defaults.object(forKey: PreferenceKeys.notifyBetaFeatures) as? Bool ?? true
         self.betaNewFeaturesSliderEnabled = defaults.object(forKey: PreferenceKeys.betaNewFeaturesSlider) as? Bool ?? false
+
+        self.pendingRamblerText = defaults.string(forKey: PreferenceKeys.pendingRamblerText) ?? ""
+        self.pendingRamblerTimestamp = defaults.double(forKey: PreferenceKeys.pendingRamblerTimestamp)
+
+        if self.useKeychainBridge {
+            reloadFromSharedDefaults()
+        }
+    }
+
+    private func persist(_ writeDefaults: () -> Void) {
+        guard !isHydrating else { return }
+        let now = Date().timeIntervalSince1970
+        writeDefaults()
+        defaults.set(now, forKey: PreferenceKeys.sharedUpdatedAt)
+        guard useKeychainBridge else { return }
+        KeychainSharedBridge.save(makePayload(updatedAt: now))
+        KeychainSharedBridge.postSettingsChangedNotification()
+    }
+
+    private func makePayload(updatedAt: TimeInterval) -> SharedSettingsPayload {
+        SharedSettingsPayload(
+            updatedAt: updatedAt,
+            uiStyleModeRaw: uiStyleMode.rawValue,
+            selectedThemeRaw: selectedTheme.rawValue,
+            amoledBlackEnabled: amoledBlackEnabled,
+            enabledLanguageCodes: enabledLanguageCodes,
+            activeLanguageCode: activeLanguageCode,
+            numberRowEnabled: numberRowEnabled,
+            keyPressPopupEnabled: keyPressPopupEnabled,
+            hapticFeedbackEnabled: hapticFeedbackEnabled,
+            hapticStrength: hapticStrength,
+            keySoundEnabled: keySoundEnabled,
+            oneHandedMode: oneHandedMode,
+            keyboardHeightScale: keyboardHeightScale,
+            showSuggestionStrip: showSuggestionStrip,
+            autoCorrectionEnabled: autoCorrectionEnabled,
+            autoCapitalizationEnabled: autoCapitalizationEnabled,
+            doubleSpacePeriodEnabled: doubleSpacePeriodEnabled,
+            glideTypingEnabled: glideTypingEnabled,
+            showGestureTrail: showGestureTrail,
+            clipboardHistoryEnabled: clipboardHistoryEnabled,
+            clipboardItems: clipboardItems,
+            pendingRamblerText: pendingRamblerText,
+            pendingRamblerTimestamp: pendingRamblerTimestamp
+        )
     }
 
     public func reloadFromSharedDefaults() {
+        let defaultsUpdated = defaults.double(forKey: PreferenceKeys.sharedUpdatedAt)
+        if useKeychainBridge, let remote = KeychainSharedBridge.load(), remote.updatedAt > defaultsUpdated {
+            applyPayload(remote)
+            return
+        }
+
+        isHydrating = true
+        defer { isHydrating = false }
+
         let styleRaw = defaults.string(forKey: PreferenceKeys.uiStyleMode) ?? UIStyleMode.classic.rawValue
         let nextStyle = UIStyleMode(rawValue: styleRaw) ?? .classic
         if nextStyle != uiStyleMode { uiStyleMode = nextStyle }
@@ -153,11 +216,83 @@ public final class GboardSettingsStore: ObservableObject {
         let nextAmoled = defaults.object(forKey: PreferenceKeys.amoledBlack) as? Bool ?? false
         if nextAmoled != amoledBlackEnabled { amoledBlackEnabled = nextAmoled }
 
-        let nextLangs = defaults.stringArray(forKey: PreferenceKeys.enabledLanguages) ?? ["en-US"]
+        let nextLangs = defaults.stringArray(forKey: PreferenceKeys.enabledLanguages) ?? ["en-US", "bn-BD", "ko-KR"]
         if nextLangs != enabledLanguageCodes && !nextLangs.isEmpty { enabledLanguageCodes = nextLangs }
 
         let nextActive = defaults.string(forKey: PreferenceKeys.activeLanguageCode) ?? nextLangs.first ?? "en-US"
         if nextActive != activeLanguageCode { activeLanguageCode = nextActive }
+
+        numberRowEnabled = defaults.object(forKey: PreferenceKeys.numberRow) as? Bool ?? numberRowEnabled
+        keyPressPopupEnabled = defaults.object(forKey: PreferenceKeys.keyPressPopup) as? Bool ?? keyPressPopupEnabled
+        hapticFeedbackEnabled = defaults.object(forKey: PreferenceKeys.hapticFeedback) as? Bool ?? hapticFeedbackEnabled
+        hapticStrength = defaults.object(forKey: PreferenceKeys.hapticStrength) as? Double ?? hapticStrength
+        oneHandedMode = defaults.object(forKey: PreferenceKeys.oneHandedMode) as? Bool ?? oneHandedMode
+        keyboardHeightScale = defaults.object(forKey: PreferenceKeys.keyboardHeightScale) as? Double ?? keyboardHeightScale
+        showSuggestionStrip = defaults.object(forKey: PreferenceKeys.showSuggestionStrip) as? Bool ?? showSuggestionStrip
+        glideTypingEnabled = defaults.object(forKey: PreferenceKeys.glideTyping) as? Bool ?? glideTypingEnabled
+        showGestureTrail = defaults.object(forKey: PreferenceKeys.showGestureTrail) as? Bool ?? showGestureTrail
+        if let clips = defaults.stringArray(forKey: PreferenceKeys.clipboardItems), clips != clipboardItems {
+            clipboardItems = clips
+        }
+        pendingRamblerText = defaults.string(forKey: PreferenceKeys.pendingRamblerText) ?? ""
+        pendingRamblerTimestamp = defaults.double(forKey: PreferenceKeys.pendingRamblerTimestamp)
+    }
+
+    private func applyPayload(_ payload: SharedSettingsPayload) {
+        isHydrating = true
+        defer { isHydrating = false }
+
+        uiStyleMode = UIStyleMode(rawValue: payload.uiStyleModeRaw) ?? .classic
+        selectedTheme = KeyboardThemeOption(rawValue: payload.selectedThemeRaw) ?? .systemDefault
+        amoledBlackEnabled = payload.amoledBlackEnabled
+        enabledLanguageCodes = payload.enabledLanguageCodes.isEmpty ? ["en-US"] : payload.enabledLanguageCodes
+        activeLanguageCode = payload.activeLanguageCode
+        numberRowEnabled = payload.numberRowEnabled
+        keyPressPopupEnabled = payload.keyPressPopupEnabled
+        hapticFeedbackEnabled = payload.hapticFeedbackEnabled
+        hapticStrength = payload.hapticStrength
+        keySoundEnabled = payload.keySoundEnabled
+        oneHandedMode = payload.oneHandedMode
+        keyboardHeightScale = payload.keyboardHeightScale
+        showSuggestionStrip = payload.showSuggestionStrip
+        autoCorrectionEnabled = payload.autoCorrectionEnabled
+        autoCapitalizationEnabled = payload.autoCapitalizationEnabled
+        doubleSpacePeriodEnabled = payload.doubleSpacePeriodEnabled
+        glideTypingEnabled = payload.glideTypingEnabled
+        showGestureTrail = payload.showGestureTrail
+        clipboardHistoryEnabled = payload.clipboardHistoryEnabled
+        clipboardItems = payload.clipboardItems
+        pendingRamblerText = payload.pendingRamblerText
+        pendingRamblerTimestamp = payload.pendingRamblerTimestamp
+
+        defaults.set(payload.updatedAt, forKey: PreferenceKeys.sharedUpdatedAt)
+        defaults.set(payload.uiStyleModeRaw, forKey: PreferenceKeys.uiStyleMode)
+        defaults.set(payload.selectedThemeRaw, forKey: PreferenceKeys.selectedThemeKey)
+        defaults.set(payload.amoledBlackEnabled, forKey: PreferenceKeys.amoledBlack)
+        defaults.set(payload.enabledLanguageCodes, forKey: PreferenceKeys.enabledLanguages)
+        defaults.set(payload.activeLanguageCode, forKey: PreferenceKeys.activeLanguageCode)
+        defaults.set(payload.numberRowEnabled, forKey: PreferenceKeys.numberRow)
+        defaults.set(payload.pendingRamblerText, forKey: PreferenceKeys.pendingRamblerText)
+        defaults.set(payload.pendingRamblerTimestamp, forKey: PreferenceKeys.pendingRamblerTimestamp)
+    }
+
+    public func savePendingRamblerText(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        pendingRamblerTimestamp = Date().timeIntervalSince1970
+        defaults.set(pendingRamblerTimestamp, forKey: PreferenceKeys.pendingRamblerTimestamp)
+        pendingRamblerText = trimmed
+        saveClipboardEntry(trimmed)
+        #if canImport(UIKit)
+        UIPasteboard.general.string = trimmed
+        #endif
+    }
+
+    public func consumePendingRamblerText() -> String? {
+        let trimmed = pendingRamblerText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        pendingRamblerText = ""
+        return trimmed
     }
 
     public func addLanguage(_ code: String) {

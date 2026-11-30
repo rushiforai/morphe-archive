@@ -3,7 +3,7 @@
  * https://github.com/Entree3k/Morning-Entree-Patches
  *
  * Ported from the Projectivy Launcher 4.71 "Unlock Premium" patch in
- * Morning-Entree-Patches (GPLv3), re-resolved for 4.73.
+ * Morning-Entree-Patches (GPLv3), re-resolved for 4.74 (101).
  */
 
 package dev.hyzor.patches.projectivy.premium
@@ -19,23 +19,22 @@ private const val PT_APPLICATION = "Lcom/spocky/projengmenu/PTApplication;"
 /**
  * `PTApplication.<init>()V` — the constructor that seeds the premium StateFlow.
  *
- * 4.73 creates two `MutableStateFlow`s in the constructor: a `Boolean` one for the licence
+ * 4.74 creates two `MutableStateFlow`s in the constructor: a `Boolean` one for the licence
  * state and an `Int` one for something unrelated. The Boolean one is the only `Boolean.TRUE`
  * loaded in the whole class:
  *
  *   sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
- *   invoke-static {v0}, Los1;->a(Ljava/lang/Object;)Lze4;   // MutableStateFlow(TRUE)
- *   iput-object v0, p0, PTApplication;->x:Lze4;
- *   invoke-static {v0}, Lmv4;->c(Lze4;)Lyp3;               // asStateFlow()
- *   iput-object v0, p0, PTApplication;->y:Lyp3;
+ *   invoke-static {v0}, Lke4;->d(Ljava/lang/Object;)Ldi4;   // MutableStateFlow(TRUE)
+ *   iput-object v0, p0, PTApplication;->x:Ldi4;
+ *   invoke-static {v0}, Lty4;->b(Ldi4;)Lus3;               // asStateFlow()
+ *   iput-object v0, p0, PTApplication;->y:Lus3;
  *
- * (The helper/field types above are from the APKMirror build; the GitHub build renames them.
- * Neither is pinned by the match.)
+ * (The helper class names above are the 4.74 GitHub build's; they move with every release —
+ * 4.73 used `Los1;`/`Lmv4;` and `Lze4;`/`Lyp3;` — and are not pinned by the match.)
  *
  * `TRUE` is the "premium is locked" state (see [PremiumLockWriterFingerprint]), so the patch
  * swaps this one constant for `Boolean.FALSE`. The `sget-object` reference is the anchor: it
- * does not pin the obfuscated `x`/`y` field names or the helper classes, so it matches both
- * the APKMirror APKM and the GitHub APK.
+ * does not pin the obfuscated `x`/`y` field names or the helper classes.
  */
 object PremiumSeedFingerprint : Fingerprint(
     definingClass = PT_APPLICATION,
@@ -65,10 +64,11 @@ object PremiumSeedFingerprint : Fingerprint(
  * soon as the (always failing) purchase check reports in. The patch replaces its body with
  * `return-void`, which leaves the seeded `false` in place.
  *
- * `d` has no stable name, and the two 4.73 builds do not share R8 names: the APKMirror APKM
- * reads `Lcj3;->l` and writes through `Lze4;->h`, the GitHub APK reads `Lmj3;->l` and writes
- * through `Llf4;->h`. Anchoring on either mapping would tie the patch to one build, so the
- * match uses only what both share:
+ * `d` has no stable name, and the R8 mapping moves with every release: 4.74 reads
+ * `Ldm3;->l` and writes through `Ldi4;->h`; 4.73's APKMirror APKM read `Lcj3;->l` and wrote
+ * through `Lze4;->h`, and its GitHub APK read `Lmj3;->l` and wrote through `Llf4;->h`.
+ * Anchoring on any one mapping would tie the patch to one build, so the match uses only what
+ * every build shares:
  *
  *   invoke-static {}, Ljava/lang/System;->currentTimeMillis:()J
  *   ...
@@ -76,9 +76,9 @@ object PremiumSeedFingerprint : Fingerprint(
  *   ...
  *   iget-object v4, v4, LPTApplication;->x:...   // the premium flow field
  *
- * The field name `x` is stable across both builds even though its type is re-obfuscated, and
- * the `(Z)V` shape plus these three anchors is unique in `PTApplication` in both. If a future
- * release changes the eight-day constant, re-resolve this fingerprint.
+ * The field name `x` is stable while its type is re-obfuscated per build, and the `(Z)V`
+ * shape plus these three anchors is unique in `PTApplication` in every ported build. If a
+ * future release changes the eight-day constant, re-resolve this fingerprint.
  */
 object PremiumLockWriterFingerprint : Fingerprint(
     definingClass = PT_APPLICATION,

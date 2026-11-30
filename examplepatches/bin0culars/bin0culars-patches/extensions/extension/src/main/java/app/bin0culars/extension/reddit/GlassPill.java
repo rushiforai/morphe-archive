@@ -7,8 +7,11 @@ final class GlassPill {
 
     private static final float NAV_PILL_INSET_DP = 6f;
     private static final float CAPSULE_CORNER_RADIUS_DP = 18f;
+    private static final float ROUND_PILL_CORNER_DP = 100f;
     private static final float LIGHT_PILL_ALPHA = 0.07f;
     private static final float DARK_PILL_ALPHA = 0.14f;
+
+    private static volatile Object navItemShape;
 
     private static final Function1<Object, Object> NAV_PILL_DRAW =
             new Function1<Object, Object>() {
@@ -43,10 +46,23 @@ final class GlassPill {
 
     static Object navItemModifier(boolean selected, Object modifier) {
         try {
-            if (modifier == null || !selected || !isActive()) {
+            if (modifier == null || !isActive()) {
                 return modifier;
             }
-            return GlassBlur.drawWithContent(modifier, NAV_PILL_DRAW);
+            Object result = selected ? GlassBlur.drawWithContent(modifier, NAV_PILL_DRAW) : modifier;
+            Object shape = navItemShape;
+            if (shape == null) {
+                float cornerDp = BinocularsMods.isEnabled("glass_navigation_round")
+                        ? ROUND_PILL_CORNER_DP
+                        : CAPSULE_CORNER_RADIUS_DP - NAV_PILL_INSET_DP;
+                shape = GlassTabLabel.roundedCornerShape(cornerDp);
+                if (shape == null) {
+                    return result;
+                }
+                navItemShape = shape;
+            }
+            return GlassSearch.graphicsLayer(
+                    result, 0f, 0f, 0f, 0f, 0f, shape, true, 0, GlassTabLabel.GRAPHICS_LAYER_CLIP_MASK);
         } catch (Throwable ignored) {
             return modifier;
         }
@@ -67,7 +83,7 @@ final class GlassPill {
             return;
         }
         float left = (scopeWidth - pillWidth) / 2f;
-        float top = (scopeHeight - pillHeight) / 2f;
+        float top = (GlassNavPatch.barRowHeightPx() - pillHeight) / 2f;
         float radius = BinocularsMods.isEnabled("glass_navigation_round")
                 ? pillHeight / 2f
                 : (CAPSULE_CORNER_RADIUS_DP - NAV_PILL_INSET_DP) * density;

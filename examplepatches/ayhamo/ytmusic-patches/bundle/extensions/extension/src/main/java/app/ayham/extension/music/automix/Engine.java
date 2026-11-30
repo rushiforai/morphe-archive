@@ -244,6 +244,23 @@ final class Engine {
         return r;
     }
 
+    /**
+     * An addon deck has the song's boost in its samples (AddonPcm.write); where our player can't
+     * have it (PlayerBoost: before Android 9, no effect made, or another app took it), the deck is
+     * turned down by the same amount, so the takeover and the hand-over keep the level heard.
+     */
+    private static void unboost(Region r, String id) {
+        app.ayham.extension.music.addons.AddonPrep.Prepared p = app.ayham.extension.music.addons.AddonPrep.get(id);
+        double db = p == null ? 0 : p.boostDb();
+        if (!PlayerBoost.wanted(db) || AddonDirect.boostHeard(id)) return;
+        float g = (float) Math.pow(10, -db / 20);
+        for (int i = 0; i < r.left.length; i++) {
+            r.left[i] *= g;
+            if (r.right != r.left) r.right[i] *= g;
+        }
+        Log.i(TAG, String.format(Locale.US, "%s: its deck %.2f dB down, as our player has no boost", id, db));
+    }
+
     /** The decks loaded and the renderers ready; null (logged) when the decoded audio doesn't cover the mix. */
     static Engine build(Context ctx, Mix m, Listener listener) {
         long hOut = 0, hIn = 0;
@@ -282,6 +299,8 @@ final class Engine {
             }
             Region ro = region(outPcm, m.out.needFrom, m.out.needTo);
             Region ri = region(inPcm, Math.max(0, m.in.needFrom), m.in.needTo);
+            if (ao != null) unboost(ro, m.outId);
+            if (ai != null) unboost(ri, m.inId);
             Engine e = new Engine(m, listener);
             e.inRegionEnd = ri.end();
             if (m.in.trackAt(m.elementAt) + 2 > e.inRegionEnd) {
@@ -354,17 +373,53 @@ final class Engine {
                     return;
                 }
                 long now = Automix.position(outPlayer);
-                if (now >= at - 3000 && now < at - 600) {
+                // the overview's own ■ counts at once: the mix it stopped is armed again before YT's
+                // session reads paused (phone, 2026-11-29: armed 0.4 s ahead of it, the engine started)
+                boolean paused = app.ayham.extension.music.features.Features.ytSessionPaused()
+                        || app.ayham.extension.music.features.Features.ytTapPaused()
+                        || Automix.ourPause();
+                int step = armStep(now, at, paused);
+                if (step == ARM_START) {
+                    if (pauseLogged) Log.i(TAG, "YT plays at " + now + " ms: the armed mix's engine starts");
                     start();
                     return;
                 }
-                if (now >= at - 600) {
+                if (step == ARM_PASSED) {
                     finish(false, "the takeover point passed before the engine was up (" + now + " ms)");
                     return;
+                }
+                if (paused && now >= at - 3000 && !pauseLogged) {
+                    pauseLogged = true;
+                    Log.i(TAG, "mix armed at " + now + " ms with YT paused: the engine starts once YT plays");
                 }
                 main.postDelayed(this, 50);
             }
         });
+    }
+
+    private boolean pauseLogged;
+
+    static final int ARM_WAIT = 0, ARM_START = 1, ARM_PASSED = -1;
+
+    /**
+     * arm's step at YT's position [now] ms for a takeover at [at] ms: the engine starts 3 s to 0.6 s
+     * ahead; past that the point has passed. While YT is paused it waits: a paused player gives the
+     * decks no clock, and an engine started then was aborted 8 s later ("no clock"), planned again
+     * and started again, a new audio session every 8 s for as long as the pause lasted (Vaina Loca's
+     * loop mix after ■, emulator 2026-11-29).
+     */
+    static int armStep(long now, long at, boolean ytPaused) {
+        if (now >= at - 600) return ARM_PASSED;
+        if (ytPaused || now < at - 3000) return ARM_WAIT;
+        return ARM_START;
+    }
+
+    /** The decks' watchdog: no clock from YT this long after the engine started, counting only time YT played. */
+    static final long NO_CLOCK_MS = 8000;
+
+    /** The watchdog's new start: while YT reads paused before the clock lock, the wait starts again. */
+    static long noClockFrom(long startedAt, long now, boolean ytPaused) {
+        return ytPaused ? now : startedAt;
     }
 
     private long startedAt;
@@ -817,7 +872,10 @@ final class Engine {
         }
         double heard = heardFrames();
         // the decks never got on YT's clock: no takeover happened, YT plays on (and nothing stays held)
-        if (offsetFrames == Long.MIN_VALUE && !tookOver && android.os.SystemClock.uptimeMillis() - startedAt > 8000) {
+        // (a paused YT gives no clock: that time doesn't count)
+        if (offsetFrames == Long.MIN_VALUE && !tookOver)
+            startedAt = noClockFrom(startedAt, SystemClock.uptimeMillis(), app.ayham.extension.music.features.Features.ytSessionPaused());
+        if (offsetFrames == Long.MIN_VALUE && !tookOver && SystemClock.uptimeMillis() - startedAt > NO_CLOCK_MS) {
             abort("no clock from the audio track or YT's player within 8 s", true);
             return;
         }
@@ -922,12 +980,13 @@ final class Engine {
                 lastSeekCheck = now;
                 long p = Automix.position(outPlayer);
                 if (p >= 0 && Math.abs(p - ytSongAt(m.takeoverSong, mix, ytRate()) * 1000) > 1500) {
+                    byListener = true;
                     abort("the playing song was seeked", true);
                     return;
                 }
             }
         }
-        if (tookOver && !asked && mix >= m.askAt) {
+        if (pressesNext(tookOver, asked, skipSeen, mix, m.askAt)) {
             asked = true;
             if (inPlayer == null) {
                 Log.i(TAG, String.format(Locale.US, "mix %.2f s: YT moves to the next song", mix));
@@ -938,12 +997,23 @@ final class Engine {
         if (inPlayer != null && !handedOver) {
             checkSong();
             if (!Double.isNaN(fadeFrom)) return;
+            // rule 7: the listener's Previous on the new song (it starts again) ends the mix, and the
+            // song plays on from its start: not lined up again with the deck, which undid the press
+            long ip = Automix.position(inPlayer);
+            if (SystemClock.elapsedRealtime() >= restartWatchFrom) {
+                if (restarted(lastInP, ip)) {
+                    keepSpot = true;
+                    abort("the listener started the next song again during the mix", true);
+                    return;
+                }
+                if (ip >= 0) lastInP = ip;
+            }
             if (Double.isNaN(handoverAt)) align(mix);
         }
         // hand over once the player is in time (or as late as the decoded audio allows)
         // ...but never mid-nudge: putting YT's speed back at the handover re-plans its audio as it is
         // unmuted, heard as a short cut (phone, 2026-11-17: x0.994 -> x1.000 2 ms before the unmute).
-        // A nudge ends (silent) within 1 s, then the speed settles 300 ms.
+        // A nudge ends (silent) within NUDGE_MAX_MS, then the speed settles 300 ms.
         boolean speedSettled = nudgeUntil == 0 && SystemClock.elapsedRealtime() - speedSetAt >= 300;
         boolean ready = aligned && speedSettled && mix >= m.elementAt - 0.3
                 // the stream deck lines up (silently) after the last nudge: up to 3 s for it
@@ -1072,6 +1142,7 @@ final class Engine {
             // skipMuted, not holding: the abort lets holding go, and Morphe's crossfade ramp would
             // bring it up early. The outgoing player gets its volume back then too, not on top of the deck.
             skipMuted = player;
+            skipSeen = true;
             setVolume(player, 0f);
             main.post(() -> {
                 abort("the song was skipped during the mix", false);
@@ -1115,6 +1186,10 @@ final class Engine {
         if (id.equals(m.inId)) return;
         Log.i(TAG, "the queue played " + id + " instead of " + m.inId + ": crossfading into it as it is");
         speedBack();
+        // the gate is let go: that song may play in a player made after ours (the listener's Next at
+        // the hand-over with Morphe's crossfade on), whose volume the gate held at 0
+        holding = false;
+        letStrayIn();
         released = inPlayer;
         Automix.rampVolume(inPlayer, 1.5);
         fadeOut(1.5);
@@ -1148,6 +1223,7 @@ final class Engine {
         Log.w(TAG, "mix aborted: " + why);
         holding = false;
         released = null;
+        letStrayIn();
         Object p = inPlayer != null ? inPlayer : outPlayer;
         if (p != null && restoreOut) restoreVolume(p);
         if (inPlayer != null) {
@@ -1157,7 +1233,7 @@ final class Engine {
         // a late entry (mix-file.md rule 2) called off before B came in: YT plays B from its mix-in,
         // not from where its silent player ran up to it
         double at = mixNow();
-        if (m.inStart > 0 && !Double.isNaN(at) && at < m.inStart && inPlayer instanceof SeekAccess && !handedOver && (inIdSeen == null || m.inId.equals(inIdSeen)))
+        if (!keepSpot && m.inStart > 0 && !Double.isNaN(at) && at < m.inStart && inPlayer instanceof SeekAccess && !handedOver && (inIdSeen == null || m.inId.equals(inIdSeen)))
             ((SeekAccess) inPlayer).ayham_seekTo(incomingSpotMs(m, at));
         if (track == null || offsetFrames == Long.MIN_VALUE) {
             finish(false, why);
@@ -1208,6 +1284,56 @@ final class Engine {
 
     private String finishReason;
 
+    // ---- the listener's Next or Previous at the hand-over (playback.md "The queue during a mix" rule 7) ----
+
+    /** YT made a player for a song the listener skipped to before our Next: ours is never pressed after it. */
+    private boolean skipSeen;
+    /** The incoming player's last position (ms; -1: none since our last seek), and from when it is watched again. */
+    private long lastInP = -1, restartWatchFrom;
+    /** The mix is called off for a press on the incoming song: its player stays where the press put it. */
+    private boolean keepSpot;
+
+    /**
+     * The mix presses Next: once, at [askAt], and never after the listener's own Next was seen (that
+     * one moved the queue on already; a second would skip the song it went to).
+     */
+    static boolean pressesNext(boolean tookOver, boolean asked, boolean skipSeen, double mix, double askAt) {
+        return tookOver && !asked && !skipSeen && mix >= askAt;
+    }
+
+    /**
+     * The incoming song started again: its position fell back by over 3 s to its first 1.5 s (the
+     * listener's Previous on it). A stall never goes back, and our own seeks aren't watched (seek).
+     */
+    static boolean restarted(long beforeMs, long nowMs) {
+        return beforeMs >= 0 && nowMs >= 0 && nowMs < 1500 && beforeMs - nowMs > 3000;
+    }
+
+    /**
+     * YT's playing player when it is neither of this mix's: one made after ours (the listener's Next
+     * or Previous at the hand-over, with Morphe's crossfade on). Null when the mix holds it.
+     */
+    static Object stray(Object playing, Object out, Object in) {
+        return playing != null && playing != out && playing != in ? playing : null;
+    }
+
+    /**
+     * A stray player's last volume set again, now that the gate lets it through: while the mix held
+     * the gate, YT's and Morphe's volumes for it all came out as 0, and nothing sets them again.
+     */
+    private void letStrayIn() {
+        if (!tookOver) return;
+        try {
+            Object p = stray(PlayerTap.current(), outPlayer, inPlayer);
+            if (p == null) return;
+            Float out = gateOut.get(p), in = gateIn.get(p);
+            reapply(p);
+            if (out != null && in != null && out < in) Log.i(TAG, "another player plays now (a song skipped to at the hand-over): its volume back");
+        } catch (Throwable t) {
+            Log.w(TAG, "the playing player's volume not set again", t);
+        }
+    }
+
     /**
      * The listener's pause (playback.md "The queue during a mix" rule 5): the mix is called off at
      * once, not marked; YT's paused players get their volumes back (paused, never started here), the
@@ -1216,9 +1342,11 @@ final class Engine {
     void stopNow(String why) {
         if (stop || finished || stopping) return;
         stopping = true;
+        byListener = true;
         Log.i(TAG, "mix stopped: " + why);
         holding = false;
         released = null;
+        letStrayIn();
         if (outPlayer != null) restoreVolume(outPlayer);
         if (inPlayer != null) {
             speedBack();
@@ -1247,7 +1375,14 @@ final class Engine {
     }
 
     private volatile boolean stopping;
+    /** The listener called the mix off on the playing song (their pause, rule 5; their seek): not marked (rule 2). */
+    private volatile boolean byListener;
     static final double PAUSE_FADE_SEC = 0.1;
+
+    /** Whether the listener called this mix off (a pause or a seek of theirs), not the mix failing on its own. */
+    boolean calledOffByListener() {
+        return byListener;
+    }
 
     private final ClockWatch clockWatch = new ClockWatch();
 
@@ -1337,6 +1472,7 @@ final class Engine {
         if (why == null) why = finishReason;
         holding = false;
         released = null;
+        letStrayIn();
         speedBack();
         // stopped mid-crossfade (a soft hand-over): YT's volume is given back whole, not left part way
         if (softRamp && inPlayer != null) {
@@ -1488,13 +1624,10 @@ final class Engine {
             seek(want, base, now);
             return;
         }
-        // a speed nudge (no re-buffer): ~70% of the error over up to 1 s, at most 8% off the deck's
-        // rate; the player is silent until the handover, so its speed can move this much unheard
-        double T = 1;
-        double take = 0.7 * err;
-        float sp = (float) Math.max(0.92, Math.min(1.08, 1 - take / (T * 1000)));
-        long dur = Math.round(take / (1 - sp));
-        dur = Math.max(100, Math.min(Math.round(T * 1000), Math.abs(dur)));
+        // a speed nudge (no re-buffer): ~70% of the error, at most 8% off the deck's rate; the player
+        // is silent until the handover, so its speed can move this much unheard
+        float sp = nudgeRate(err);
+        long dur = nudgeMs(err, sp);
         nudge = sp;
         setSpeed = base * sp;
         speed(inPlayer, setSpeed);
@@ -1503,6 +1636,24 @@ final class Engine {
         nudgeEnds.put(inPlayer, nudgeUntil);
         nudges++;
         alignLog.append(String.format(Locale.US, " err %d ms -> x%.3f for %d ms;", err, sp, dur));
+    }
+
+    /** The longest nudge: a large error runs at the 8% cap this long instead of 1 s. */
+    static final long NUDGE_MAX_MS = 2500;
+
+    /** A nudge's speed for an error of [err] ms: ~70% of it over 1 s, at most 8% off the deck's rate. */
+    static float nudgeRate(long err) {
+        return (float) Math.max(0.92, Math.min(1.08, 1 - 0.7 * err / 1000.0));
+    }
+
+    /**
+     * How long the nudge at [sp] runs to take ~70% of [err] ms: 1 s while the rate is under its 8% cap,
+     * longer (up to NUDGE_MAX_MS) when the cap holds it back. Capped at 1 s, 287 ms after the seek took
+     * six steps (287, 239, 166, 107, 42, 20) and the hand-over was forced 8 s late (phone, 2026-11-29).
+     */
+    static long nudgeMs(long err, float sp) {
+        long d = Math.round(0.7 * err / (1 - sp));
+        return Math.max(100, Math.min(NUDGE_MAX_MS, Math.abs(d)));
     }
 
     private void seek(double want, float base, long now) {
@@ -1514,6 +1665,9 @@ final class Engine {
         aligned = false;
         lastP = -1;
         alignLog.append(" seek ").append(target).append(" (lead ").append(lead).append(')');
+        // our own seek isn't the listener's Previous (restarted)
+        lastInP = -1;
+        restartWatchFrom = now + 1500;
         errs.clear();
         alignReads = 0;
         settleUntil = now + 300;

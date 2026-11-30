@@ -33,8 +33,16 @@ fun BytecodePatchContext.restorePairIpHolders(resourceDir: String) {
             ?: error("Missing: /$resourceDir/$name")
 
     fun bakeClinit(type: String, registerCount: Int, body: String) {
-        val holder = mutableClassDefByOrNull(type) ?: error("Holder $type not found")
-        if (holder.methods.any { it.name == "<clinit>" }) error("$type already has <clinit>")
+        // Fail-soft: the TSVs are captured per-build from the VM at runtime, so after an
+        // app update the holder names no longer match. A missing holder means the bake
+        // is stale — skip it (the VM re-decrypts at runtime as in the unpatched app)
+        // instead of failing the whole patch: the version-neutral PairIP verdict sweep
+        // below still applies, which is the part the licence gate actually needs.
+        val holder = mutableClassDefByOrNull(type) ?: run {
+            println("[restorePairIpHolders] holder $type not found in this build — skipping (stale TSV, regenerate from a VM capture)")
+            return
+        }
+        if (holder.methods.any { it.name == "<clinit>" }) return
         val clinit = ImmutableMethod(
             type, "<clinit>", emptyList(), "V",
             AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value,

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
+ * Modified by lavinhoque33, 2026-11-29.
  * Written by lavinhoque33, 2026-11-20.
  */
 package app.morphe.extension.shared.patches;
@@ -33,10 +34,19 @@ final class LauncherAliasReconciler {
     private LauncherAliasReconciler() {
     }
 
-    static void reconcile(Context context, String icon, int nameIndex, boolean useSystemSplash) {
+    /**
+     * Enables the launcher alias of the selected icon and name and retires the others.
+     *
+     * <p>Every decision is logged with the debug setting, so a launcher that does not switch can be
+     * explained from the device log alone.</p>
+     *
+     * @param launchMainActivityDirectly selects the {@code _system} alias of the icon, which starts the main
+     *                                   activity itself instead of the transparent forwarding activity.
+     */
+    static void reconcile(Context context, String icon, int nameIndex, boolean launchMainActivityDirectly) {
         String packageName = context.getPackageName();
         String prefix = packageName + ".morphe_";
-        String selectedName = prefix + icon + '_' + nameIndex + (useSystemSplash ? "_system" : "");
+        String selectedName = prefix + icon + '_' + nameIndex + (launchMainActivityDirectly ? "_system" : "");
         Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName);
         PackageManager manager = context.getPackageManager();
 
@@ -44,23 +54,16 @@ final class LauncherAliasReconciler {
             // This is the installed resolver's effective state, including manifest defaults and
             // per-user overrides. A version, source or saved selection alone cannot prove it.
             List<ResolveInfo> enabled = manager.queryIntentActivities(launcher, 0);
-            boolean selectedEnabled = false;
-            boolean otherEnabled = false;
-            for (ResolveInfo result : enabled) {
-                if (!isBrandingAlias(result, prefix)) continue;
-
-                if (selectedName.equals(result.activityInfo.name)) {
-                    selectedEnabled = true;
-                } else {
-                    otherEnabled = true;
-                }
-            }
-            if (selectedEnabled && !otherEnabled) return;
+            List<String> enabledNames = brandingAliasNames(enabled, prefix);
+            boolean selectedEnabled = enabledNames.contains(selectedName);
+            Logger.printDebug(() -> "Branding launcher wanted " + selectedName + ", enabled " + enabledNames);
+            if (selectedEnabled && enabledNames.size() == 1) return;
 
             // Only an installed MAIN/LAUNCHER alias can replace an existing launcher. The
             // resources may be patched even though PM never parsed the patched manifest (root).
             if (!selectedEnabled && !hasAlias(
                     manager.queryIntentActivities(launcher, MATCH_DISABLED_COMPONENTS), prefix, selectedName)) {
+                Logger.printDebug(() -> "Branding launcher " + selectedName + " is not installed, keeping it as is");
                 return;
             }
 
@@ -71,11 +74,12 @@ final class LauncherAliasReconciler {
                 }
             }
             ComponentName enable = selectedEnabled ? null : new ComponentName(packageName, selectedName);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                Api33.apply(manager, enable, retire);
-            } else {
-                applySeparately(manager, launcher, prefix, enable, retire);
-            }
+            boolean batched = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    && applyBatched(manager, launcher, prefix, selectedName, enable, retire);
+            if (!batched) applySeparately(manager, launcher, prefix, enable, retire);
+
+            Logger.printDebug(() -> "Branding launchers after the change "
+                    + brandingAliasNames(manager.queryIntentActivities(launcher, 0), prefix));
         } catch (RuntimeException exception) {
             Logger.printDebug(() -> "Could not reconcile branding launcher " + selectedName, exception);
         }
@@ -87,11 +91,38 @@ final class LauncherAliasReconciler {
                 && activity.name.startsWith(prefix);
     }
 
-    private static boolean hasAlias(List<ResolveInfo> results, String prefix, String name) {
+    private static List<String> brandingAliasNames(List<ResolveInfo> results, String prefix) {
+        List<String> names = new ArrayList<>();
         for (ResolveInfo result : results) {
-            if (isBrandingAlias(result, prefix) && name.equals(result.activityInfo.name)) return true;
+            if (isBrandingAlias(result, prefix)) names.add(result.activityInfo.name);
         }
-        return false;
+        return names;
+    }
+
+    private static boolean hasAlias(List<ResolveInfo> results, String prefix, String name) {
+        return brandingAliasNames(results, prefix).contains(name);
+    }
+
+    /**
+     * Applies the change in one call.
+     *
+     * @return whether that left exactly the selected launcher enabled. When the platform rejected or
+     * ignored the batch the caller changes one component at a time instead.
+     */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private static boolean applyBatched(PackageManager manager, Intent launcher, String prefix, String selectedName,
+                                        @Nullable ComponentName enable, Set<ComponentName> retire) {
+        try {
+            Api33.apply(manager, enable, retire);
+        } catch (RuntimeException exception) {
+            Logger.printDebug(() -> "The batched launcher change failed, retrying one by one", exception);
+            return false;
+        }
+
+        List<String> names = brandingAliasNames(manager.queryIntentActivities(launcher, 0), prefix);
+        boolean effective = names.size() == 1 && names.get(0).equals(selectedName);
+        if (!effective) Logger.printDebug(() -> "The batched launcher change left " + names + ", retrying one by one");
+        return effective;
     }
 
     private static void applySeparately(PackageManager manager, Intent launcher, String prefix,
@@ -100,7 +131,10 @@ final class LauncherAliasReconciler {
             manager.setComponentEnabledSetting(enable, COMPONENT_ENABLED_STATE_ENABLED, DONT_KILL_APP);
             // Do not retire the old launcher unless the new one really became resolvable.
             if (!retire.isEmpty() && !hasAlias(manager.queryIntentActivities(launcher, 0),
-                    prefix, enable.getClassName())) return;
+                    prefix, enable.getClassName())) {
+                Logger.printDebug(() -> "Enabling " + enable.getClassName() + " had no effect, keeping the old one");
+                return;
+            }
         }
         for (ComponentName alias : retire) {
             manager.setComponentEnabledSetting(alias, COMPONENT_ENABLED_STATE_DISABLED, DONT_KILL_APP);
@@ -110,7 +144,8 @@ final class LauncherAliasReconciler {
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private static final class Api33 {
         private static void apply(PackageManager manager, @Nullable ComponentName enable, Set<ComponentName> retire) {
-            var changes = new ArrayList<PackageManager.ComponentEnabledSetting>(retire.size() + (enable == null ? 0 : 1));
+            int changeCount = retire.size() + (enable == null ? 0 : 1);
+            var changes = new ArrayList<PackageManager.ComponentEnabledSetting>(changeCount);
             if (enable != null) {
                 changes.add(new PackageManager.ComponentEnabledSetting(enable,
                         COMPONENT_ENABLED_STATE_ENABLED, DONT_KILL_APP));

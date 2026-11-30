@@ -29,9 +29,8 @@ import app.zeldrisho.patches.shared.Constants.COMPATIBILITY_ZALO
  */
 @Suppress("unused")
 val filterZaloPromoNotificationsPatch = bytecodePatch(
-    name = "Filter promo notifications",
-    description = "Filters Timeline, Stories and Zalo Video notifications. Message, call, " +
-        "friend-request and birthday notifications are unaffected.",
+    name = "Lọc thông báo khuyến mãi",
+    description = "Ẩn các thông báo quảng bá được nhận diện.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ZALO)

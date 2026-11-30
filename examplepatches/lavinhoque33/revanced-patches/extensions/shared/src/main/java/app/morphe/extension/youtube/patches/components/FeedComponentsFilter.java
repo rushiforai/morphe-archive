@@ -7,7 +7,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
- * Modified by lavinhoque33, 2026-11-25
+ * Modified by lavinhoque33, 2026-11-28
  */
 
 package app.morphe.extension.youtube.patches.components;
@@ -795,9 +795,14 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
     private static final int BUTTON_VIEW_MODEL_FIELD = 461054335;
     private static final int SUBSCRIBE_BUTTON_VIEW_MODEL_FIELD = 518912898;
 
+    /**
+     * Templates of the page headers. The You tab of YouTube 21.45 uses 'page_header_slim' for its pill header,
+     * which a search for 'page_header.e' does not find.
+     */
     private static final ByteArrayFilterGroup pageHeaderBuffer = new ByteArrayFilterGroup(
             null,
-            "page_header.e"
+            "page_header.e",
+            "page_header_slim.e"
     );
 
     /**
@@ -851,6 +856,7 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
             hideChannelProfileHeaderSpacers = false;
             if (!Settings.HIDE_SUBSCRIBE_BUTTON_IN_CHANNEL_PAGE.get()
                     && !pageHeaderButtonIdsBufferGroupList.check(bytes).isFiltered()) {
+                Logger.printDebug(() -> "Page header has no enabled button id, bytes: " + bytes.length);
                 return bytes;
             }
 
@@ -860,6 +866,8 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
             }
 
             boolean modified = false;
+            int removedButtons = 0;
+            int visibleTotal = 0;
             for (List<ProtoNode> buttons : findButtonLists(element)) {
                 int visibleButtons = 0;
                 boolean hasHiddenSubscribeButton = false;
@@ -877,21 +885,28 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                     } else {
                         if (ProtoNode.field(fields, BUTTON_VIEW_MODEL_FIELD) != null) {
                             if (isPageHeaderButtonHidden(fields)) {
+                                Logger.printDebug(() -> "Page header button removed: " + ProtoNode.texts(fields));
                                 button.remove();
                                 modified = true;
+                                removedButtons++;
                             } else {
+                                Logger.printDebug(() -> "Page header button kept: " + ProtoNode.texts(fields));
                                 visibleButtons++;
                             }
                         }
                     }
                 }
 
+                visibleTotal += visibleButtons;
                 if (hasHiddenSubscribeButton) {
                     // The spacers are only needed with 2 or more visible buttons.
                     hideChannelProfileHeaderSpacers = visibleButtons < 2;
                 }
             }
 
+            final int removed = removedButtons;
+            final int visible = visibleTotal;
+            Logger.printDebug(() -> "Page header buttons removed: " + removed + ", kept: " + visible);
             return modified ? ProtoNode.write(element) : bytes;
         } catch (Exception ex) {
             Logger.printException(() -> "hidePageHeaderButtons failure", ex);

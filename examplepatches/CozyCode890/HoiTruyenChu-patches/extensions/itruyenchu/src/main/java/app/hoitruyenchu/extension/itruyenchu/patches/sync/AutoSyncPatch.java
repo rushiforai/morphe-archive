@@ -18,10 +18,13 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -32,6 +35,7 @@ import java.util.concurrent.TimeUnit;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.AppInfo;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.Gzip;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.HtcSettings;
+import app.hoitruyenchu.extension.itruyenchu.patches.titles.ChapterTitlesPatch;
 import okhttp3.OkHttpClient;
 
 /**
@@ -71,7 +75,10 @@ public final class AutoSyncPatch {
     static final String PULL_PATH = "/users/sync-books-new";
 
     private static final int BOOK_INFO_TIMEOUT_MS = 2_000;
+    /** How long filling book titles may take at app start (the app waits for it) ... */
     private static final long BOOK_INFO_BUDGET_MS = 2_500;
+    /** ... and after a sync button press (the button shows it is working). */
+    private static final long BUTTON_BOOK_INFO_BUDGET_MS = 7_000;
 
     private static final String KEY_READ = "read";
     private static final String KEY_AUTH = "auth-storage";
@@ -214,7 +221,7 @@ public final class AutoSyncPatch {
 
         int pushed = pushNewer(local, remote);
         JSONArray merged = merge(new JSONArray(local.toString()), remote);
-        fillBookInfo(merged);
+        fillBookInfo(merged, BUTTON_BOOK_INFO_BUDGET_MS, true);
 
         JSONArray ordered = merged;
         if (!newestFirst) {
@@ -316,7 +323,7 @@ public final class AutoSyncPatch {
             // merge() and fillBookInfo() work on the local entry objects: compare with a snapshot.
             String before = local.toString();
             JSONArray merged = merge(new JSONArray(before), remote == null ? new JSONArray() : remote);
-            int filled = fillBookInfo(merged);
+            int filled = fillBookInfo(merged, BOOK_INFO_BUDGET_MS, false);
             if (merged.toString().equals(before)) {
                 Log.i(TAG, "startup sync: local=" + local.length() + " server=" + remoteCount + ", nothing new");
                 return;
@@ -410,12 +417,16 @@ public final class AutoSyncPatch {
      *   <li>title, categories, totalChapter (= released chapters) from {@code STATIC_URL/books/{slug}.json}
      *       (getBookBySlug), when the title is missing or totalChapter is not above the current chapter;</li>
      *   <li>chapterTitle from the chapter list {@code STATIC_URL/chapters/{slug}.json.gz}
-     *       ({@code {"92": {"title": ..}}}, fetchChapters), when it is missing.</li>
+     *       ({@code {"92": {"title": ..}}}, fetchChapters), when it is missing; the real title
+     *       (ChapterTitlesPatch) when the list only says "Chương 92".</li>
      * </ul>
+     * Also repairs the entries the account tab's button (before 2.2.5) left without titles.
      *
+     * @param budgetMs how long the lookups may take; what was found by then is kept.
+     * @param download whether a real chapter title may be downloaded (else only cached titles).
      * @return number of entries changed.
      */
-    static int fillBookInfo(JSONArray items) {
+    static int fillBookInfo(JSONArray items, long budgetMs, boolean download) {
         List<JSONObject> missing = new ArrayList<>();
         for (int i = 0; i < items.length(); i++) {
             JSONObject item = items.optJSONObject(i);
@@ -424,7 +435,7 @@ public final class AutoSyncPatch {
         }
         if (missing.isEmpty()) return 0;
         try {
-            return fillBookInfo(missing);
+            return fillBookInfo(missing, budgetMs, download);
         } finally {
             // The history screen divides by totalChapter: never leave it empty.
             for (JSONObject item : missing) {
@@ -442,32 +453,30 @@ public final class AutoSyncPatch {
                 || number(item.opt("totalChapter")) <= chapterOf(item);
     }
 
-    private static int fillBookInfo(List<JSONObject> missing) {
-        ExecutorService pool = Executors.newFixedThreadPool(Math.min(4, missing.size()));
+    private static int fillBookInfo(List<JSONObject> missing, long budgetMs, boolean download) {
+        ExecutorService pool = Executors.newFixedThreadPool(Math.min(6, missing.size()));
         try {
-            List<Callable<JSONObject>> tasks = new ArrayList<>();
+            List<Callable<Boolean>> tasks = new ArrayList<>();
+            List<Map<String, Object>> found = new ArrayList<>();
             for (JSONObject item : missing) {
-                // Tasks only read copies, so an abandoned (timed out) task never touches the list.
+                // Tasks only read copies and write to their own map, so an abandoned (timed out) task
+                // never touches the list; what it found before the time ran out is still used.
                 final JSONObject copy = new JSONObject(item.toString());
-                tasks.add(() -> lookUp(copy));
+                final Map<String, Object> updates = new ConcurrentHashMap<>();
+                found.add(updates);
+                tasks.add(() -> lookUp(copy, updates, download));
             }
-            List<Future<JSONObject>> results = pool.invokeAll(tasks, BOOK_INFO_BUDGET_MS, TimeUnit.MILLISECONDS);
+            List<Future<Boolean>> results = pool.invokeAll(tasks, budgetMs, TimeUnit.MILLISECONDS);
             int filled = 0;
             for (int i = 0; i < missing.size(); i++) {
-                JSONObject updates;
-                try {
-                    updates = results.get(i).get();
-                } catch (Throwable t) {
+                if (results.get(i).isCancelled()) {
                     Log.w(TAG, "book info " + missing.get(i).optString("slug") + " timed out");
-                    continue;
                 }
-                if (updates.length() == 0) continue;
+                // Copy: a timed out task may still be writing.
+                Map<String, Object> updates = new HashMap<>(found.get(i));
+                if (updates.isEmpty()) continue;
                 JSONObject item = missing.get(i);
-                Iterator<String> fields = updates.keys();
-                while (fields.hasNext()) {
-                    String field = fields.next();
-                    item.put(field, updates.get(field));
-                }
+                for (Map.Entry<String, Object> field : updates.entrySet()) item.put(field.getKey(), field.getValue());
                 filled++;
             }
             return filled;
@@ -479,10 +488,9 @@ public final class AutoSyncPatch {
         }
     }
 
-    /** Fetches what one entry lacks. @return the fields to update (empty if nothing found). */
-    private static JSONObject lookUp(JSONObject item) throws Exception {
+    /** Fetches what one entry lacks into updates (the fields to change). */
+    private static boolean lookUp(JSONObject item, Map<String, Object> updates, boolean download) throws Exception {
         String slug = item.optString("slug");
-        JSONObject updates = new JSONObject();
         if (needsBookInfo(item)) {
             JSONObject book = getPublicJson("/books/" + Uri.encode(slug) + ".json", "book info " + slug);
             if (book != null && !isEmpty(book.opt("title"))) {
@@ -498,8 +506,10 @@ public final class AutoSyncPatch {
             JSONObject chapter = chapters == null ? null : chapters.optJSONObject(chapterKey(item));
             String title = chapter == null ? "" : chapter.optString("title", "");
             if (!title.isEmpty()) updates.put("chapterTitle", title);
+            String real = ChapterTitlesPatch.historyTitle(slug, chapterKey(item), title, download);
+            if (real != null && !real.isEmpty()) updates.put("chapterTitle", real);
         }
-        return updates;
+        return true;
     }
 
     /** "92" for currentChapter 92 (or 92.0 / "92"). */

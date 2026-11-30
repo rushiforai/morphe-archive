@@ -3,6 +3,7 @@
     "Advanced downloads": [
       "DOWNLOAD_BUTTON",
       "HOLD_SAVE_TO_DOWNLOAD",
+      "HOLD_SAVE_WITH",
       "DOWNLOAD_BUTTON_POSITION",
       "DOWNLOAD_VIDEO_QUALITY",
       "DOWNLOAD_VIDEO_CODEC",
@@ -16,6 +17,7 @@
       "DOWNLOAD_WATERMARK_FALLBACK",
       "DOWNLOAD_COVER",
       "SAVE_COVER_BUTTON",
+      "SAVE_SOUND_BUTTON",
       "SAVE_EPISODES_BUTTON",
       "DOWNLOAD_WITHOUT_SOUND",
       "DOWNLOAD_PROGRESS",
@@ -188,6 +190,7 @@
       "HIDE_COMMENT_CLOSE_BUTTON",
       "HIDE_COMMENT_EXPAND_BUTTON",
       "SHOW_COMMENT_EXPAND_BUTTON",
+      "REMEMBER_COMMENTS_EXPANDED",
       "KEEP_VIDEO_SIZE_UNDER_COMMENTS",
       "SHARE_ANY_COMMENT",
       "LARGER_COMMENT_LIKE_TARGET"
@@ -230,7 +233,8 @@
       "CUSTOM_OFFLINE_VIDEOS",
       "CUSTOM_OFFLINE_VIDEO_LIMIT",
       "DELETE_WATCHED_OFFLINE_VIDEOS",
-      "KEEP_OFFLINE_VIDEOS"
+      "KEEP_OFFLINE_VIDEOS",
+      "OFFLINE_BEST_QUALITY"
     ],
     "Dark mode": [
       "LITE_DARK_MODE"
@@ -364,9 +368,11 @@
       "BOTTOM_NAVIGATION_BLOCK_NEW_TABS",
       "DISCOVER_BOTTOM_TAB",
       "FRIENDS_TOP_TAB",
+      "COMMUNITY_BOTTOM_TAB",
       "BOTTOM_TAB_ICON_STYLE",
       "BOTTOM_BAR_HEIGHT",
       "HIDE_TAB_BADGES",
+      "BADGE_HIDDEN_KINDS",
       "HIDE_BOTTOM_TAB_LABELS",
       "BOTTOM_TAB_NAME_HOME",
       "BOTTOM_TAB_NAME_FRIENDS",
@@ -483,6 +489,7 @@
       "TURN_OFF_CHAT_DOUBLE_TAP",
       "TURN_OFF_CHAT_SWIPE_REPLY",
       "HIDE_INBOX_CUSTOM_TITLES",
+      "INBOX_HIDDEN_KINDS",
       "SHOW_INBOX_FILTERS",
       "PIN_MORE_CHATS",
       "SHOW_MESSAGE_TIMES",
@@ -493,6 +500,7 @@
     ],
     "Hide profile shortcuts": [
       "HIDE_PROFILE_MENU_BALANCE",
+      "HIDE_COIN_PURCHASES",
       "HIDE_PROFILE_MENU_MINIS_ICONS",
       "HIDDEN_PROFILE_SHORTCUTS",
       "PROFILE_SHORTCUT_PICKS",
@@ -688,6 +696,7 @@
       "RAIL_HOLD_SHARE",
       "RAIL_HOLD_FAVORITES",
       "HOLD_SAVE_TO_DOWNLOAD",
+      "HOLD_SAVE_WITH",
       "LONG_PRESS_FULL_MENU_ON_PROFILES",
       "LONG_PRESS_FULL_MENU_IN_SEARCH",
       "LONG_PRESS_COMPACT_MENU",
@@ -905,7 +914,8 @@
       "SIMSPOOF_MCCMNC",
       "SIMSPOOF_OP_NAME",
       "SIM_SPOOF_PRESETS",
-      "SIM_SPOOF_FEED_REAL"
+      "SIM_SPOOF_FEED_REAL",
+      "SIM_SPOOF_KEEP_NETWORK"
     ],
     "Skip content warnings": [
       "HIDE_SENSITIVE_WARNINGS",
@@ -1019,6 +1029,7 @@
     "BOTTOM_NAVIGATION_OBSERVED_TABS": "Runtime state or legacy migration data; not a configurable feature default.",
     "COMMENT_TRANSLATE_BUTTON_TURNED_ON": "Runtime state or legacy migration data; not a configurable feature default.",
     "COMMENT_TRANSLATION_TURNED_OFF": "Runtime state or legacy migration data; not a configurable feature default.",
+    "COMMENTS_LEFT_EXPANDED": "Runtime state or legacy migration data; not a configurable feature default.",
     "DOWNLOAD_PATH": "Runtime state or legacy migration data; not a configurable feature default.",
     "DOWNLOAD_PATHS_MIGRATED": "Runtime state or legacy migration data; not a configurable feature default.",
     "SESSION_BUDGET_PENDING": "Runtime state or legacy migration data; not a configurable feature default.",

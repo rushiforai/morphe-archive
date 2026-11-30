@@ -1,3 +1,80 @@
+## [1.2.0](https://github.com/AWTMODS/AWT-Morphe/compare/v1.1.0...v1.2.0) (2026-11-29)
+
+### ✨ New Features
+
+* add universal patches and mimo support ([67f08b7](https://github.com/AWTMODS/AWT-Morphe/commit/67f08b7975a88eadbb442226c7e46288d1379177))
+* **mimo:** update mimo patches ([ed56258](https://github.com/AWTMODS/AWT-Morphe/commit/ed56258cdc9d093a6c0de0b3110455b541522f65))
+
+### 🐛 Bug Fixes
+
+* **build:** exclude transitive morphe-patcher and smali from morphe-patches-library ([94d860d](https://github.com/AWTMODS/AWT-Morphe/commit/94d860d24759f2a3920e7cbe57af074da50b8fa7))
+* **mimo:** fix MimoSignatureSpoofPatch compilation ([69af45d](https://github.com/AWTMODS/AWT-Morphe/commit/69af45d57c9d58c8e26c41d638c594fd76a2d01c))
+* **mimo:** fix package and import in ProUserUnlockPatch ([9e81225](https://github.com/AWTMODS/AWT-Morphe/commit/9e8122503fdc83dfbc816fc6dc25fed1fa8967d7))
+* **mimo:** fix SignatureCheckFingerprint import ([374ffc8](https://github.com/AWTMODS/AWT-Morphe/commit/374ffc8af8cca71e3148b85048768b0c5bfb2ae4))
+* **mimo:** update MimoSignatureSpoofPatch ([06850d1](https://github.com/AWTMODS/AWT-Morphe/commit/06850d164a2293dc59b98d1b5592e0954f25b140))
+* **mimo:** update patch ([b8d20ce](https://github.com/AWTMODS/AWT-Morphe/commit/b8d20ce7fd9d1a2460dbaf9a338d3d11e244c949))
+* **mimo:** update patches ([464e1d0](https://github.com/AWTMODS/AWT-Morphe/commit/464e1d0f4366145fc705ece5b0ecb7251ed45fc1))
+
+### 🚀 Updated App Support
+
+* **regain:** add support for Regain 76.3.2156 ([69ed521](https://github.com/AWTMODS/AWT-Morphe/commit/69ed52189ce43313a081227ee5cdadd09fa44773))
+
+## [1.2.0-dev.6](https://github.com/AWTMODS/AWT-Morphe/compare/v1.2.0-dev.5...v1.2.0-dev.6) (2026-11-29)
+
+### 🚀 Updated App Support
+
+* **regain:** add support for Regain 76.3.2156 ([69ed521](https://github.com/AWTMODS/AWT-Morphe/commit/69ed52189ce43313a081227ee5cdadd09fa44773))
+
+## [1.2.0-dev.5](https://github.com/AWTMODS/AWT-Morphe/compare/v1.2.0-dev.4...v1.2.0-dev.5) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **mimo:** update MimoSignatureSpoofPatch ([06850d1](https://github.com/AWTMODS/AWT-Morphe/commit/06850d164a2293dc59b98d1b5592e0954f25b140))
+
+## [1.2.0-dev.4](https://github.com/AWTMODS/AWT-Morphe/compare/v1.2.0-dev.3...v1.2.0-dev.4) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **mimo:** fix SignatureCheckFingerprint import ([374ffc8](https://github.com/AWTMODS/AWT-Morphe/commit/374ffc8af8cca71e3148b85048768b0c5bfb2ae4))
+* **mimo:** update patches ([464e1d0](https://github.com/AWTMODS/AWT-Morphe/commit/464e1d0f4366145fc705ece5b0ecb7251ed45fc1))
+
+## [1.2.0-dev.3](https://github.com/AWTMODS/AWT-Morphe/compare/v1.2.0-dev.2...v1.2.0-dev.3) (2026-11-27)
+
+### ✨ New Features
+
+* **mimo:** update mimo patches ([ed56258](https://github.com/AWTMODS/AWT-Morphe/commit/ed56258cdc9d093a6c0de0b3110455b541522f65))
+
+### 🐛 Bug Fixes
+
+* **mimo:** fix MimoSignatureSpoofPatch compilation ([69af45d](https://github.com/AWTMODS/AWT-Morphe/commit/69af45d57c9d58c8e26c41d638c594fd76a2d01c))
+
+## [1.2.0-dev.2](https://github.com/AWTMODS/AWT-Morphe/compare/v1.2.0-dev.1...v1.2.0-dev.2) (2026-11-27)
+
+### 🐛 Bug Fixes
+
+* **mimo:** update patch ([b8d20ce](https://github.com/AWTMODS/AWT-Morphe/commit/b8d20ce7fd9d1a2460dbaf9a338d3d11e244c949))
+
+## [1.2.0-dev.1](https://github.com/AWTMODS/AWT-Morphe/compare/v1.1.0...v1.2.0-dev.1) (2026-11-27)
+
+### ✨ New Features
+
+* add universal patches and mimo support ([67f08b7](https://github.com/AWTMODS/AWT-Morphe/commit/67f08b7975a88eadbb442226c7e46288d1379177))
+
+### 🐛 Bug Fixes
+
+* **build:** exclude transitive morphe-patcher and smali from morphe-patches-library ([94d860d](https://github.com/AWTMODS/AWT-Morphe/commit/94d860d24759f2a3920e7cbe57af074da50b8fa7))
+* **mimo:** fix package and import in ProUserUnlockPatch ([9e81225](https://github.com/AWTMODS/AWT-Morphe/commit/9e8122503fdc83dfbc816fc6dc25fed1fa8967d7))
+
+## [1.2.0-dev.1](https://github.com/AWTMODS/AWT-Morphe/compare/v1.1.0...v1.2.0-dev.1) (2026-11-27)
+
+### ✨ New Features
+
+* add universal patches and mimo support ([67f08b7](https://github.com/AWTMODS/AWT-Morphe/commit/67f08b7975a88eadbb442226c7e46288d1379177))
+
+### 🐛 Bug Fixes
+
+* **mimo:** fix package and import in ProUserUnlockPatch ([9e81225](https://github.com/AWTMODS/AWT-Morphe/commit/9e8122503fdc83dfbc816fc6dc25fed1fa8967d7))
+
 ## [1.1.0](https://github.com/AWTMODS/AWT-Morphe/compare/v1.0.1...v1.1.0) (2026-11-27)
 
 ### ✨ New Features

@@ -81,7 +81,8 @@ public final class GlassNavPatch {
             updateDarkTheme(original);
 
             if (!BinocularsMods.isEnabled("glass_navigation")) {
-                return original;
+                int s = DynamicColorsPatch.surfaceArgb(isDarkTheme());
+                return s != 0 ? ((long) s & 0xFFFFFFFFL) << 32 : original;
             }
             return original & 0x00FFFFFFFFFFFFFFL;
         } catch (Throwable ignored) {
@@ -194,6 +195,27 @@ public final class GlassNavPatch {
         }
     }
 
+    public static float buttonTopSpace(float original) {
+        try {
+            return GlassPill.isActive() ? 0f : original;
+        } catch (Throwable ignored) {
+            return original;
+        }
+    }
+
+    public static float barRowHeight(float original) {
+        try {
+            if (!BinocularsMods.isEnabled("glass_navigation")) {
+                return original;
+            }
+            float baseCapsuleDp = BAR_ROW_HEIGHT_DP + 10f;
+            float capsuleDp = baseCapsuleDp * BinocularsMods.getInt("glass_navigation_height") / 100f;
+            return original + Math.max(0f, capsuleDp - baseCapsuleDp);
+        } catch (Throwable ignored) {
+            return original;
+        }
+    }
+
     public static Object barModifier(Object modifier) {
         try {
             if (!BinocularsMods.isEnabled("glass_navigation")) {
@@ -271,7 +293,8 @@ public final class GlassNavPatch {
     static long getCapsuleColor() {
         try {
             boolean effectiveDark = glassIsDark();
-            int rgb = effectiveDark ? 0x1C1C1E : 0xF2F2F7;
+            int s = DynamicColorsPatch.surfaceArgb(effectiveDark);
+            int rgb = s != 0 ? (s & 0xFFFFFF) : (effectiveDark ? 0x1C1C1E : 0xF2F2F7);
             int opacity = BinocularsMods.getInt("glass_navigation_opacity_percent");
             if (GlassStyle.isSolid()) {
                 opacity = Math.max(opacity, 85);
@@ -316,6 +339,10 @@ public final class GlassNavPatch {
         return pad + inset;
     }
 
+    static float barRowHeightPx() {
+        return barRowHeight(BAR_ROW_HEIGHT_DP) * getDensity();
+    }
+
     static float capsuleHeightPx() {
         float density = getDensity();
         int heightPercent = BinocularsMods.getInt("glass_navigation_height");
@@ -335,7 +362,7 @@ public final class GlassNavPatch {
         }
 
         float capsuleHeight = capsuleHeightPx();
-        float top = (BAR_ROW_HEIGHT_DP * density - capsuleHeight) / 2f;
+        float top = (barRowHeightPx() - capsuleHeight) / 2f;
 
         if (capsuleWidth <= 0f || capsuleHeight <= 0f) {
             return;

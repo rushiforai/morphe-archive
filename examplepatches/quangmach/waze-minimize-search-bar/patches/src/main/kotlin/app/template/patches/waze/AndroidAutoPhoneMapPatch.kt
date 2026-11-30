@@ -208,7 +208,6 @@ val androidAutoPhoneMapPatch = patch(
     default = false,
 ) {
     compatibleWith(Compatibility(name = "Waze", packageName = "com.waze", targets = listOf(
-        AppTarget(version = "5.27.5.0", isExperimental = true),
         AppTarget(version = "5.28.5.0", isExperimental = true),
     )))
     extendWith("extensions/extension.mpe")

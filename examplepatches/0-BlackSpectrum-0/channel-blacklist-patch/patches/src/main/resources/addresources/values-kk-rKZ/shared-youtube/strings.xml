@@ -78,9 +78,9 @@ Second \"item\" text"</string>
   <string name="morphe_export_download_folder_missing">Экспорттау папкасы %s табылмады</string>
   <string name="morphe_export_download_flyout_title">Құрылғыға экспорттау</string>
   <string name="morphe_export_download_canceled">Экспорттау тоқтатылды</string>
+  <string name="morphe_offline_video_quality_1440p">Quad HD (1440p)</string>
   <!-- Translations of this should be identical to morphe_custom_branding_icon_entry_7 -->
   <string name="morphe_custom_branding_name_entry_5">Жеке</string>
-  <string name="morphe_custom_branding_icon_title">Қосымша белгішесі</string>
   <string name="morphe_custom_branding_icon_entry_1">Түпнұсқа</string>
   <string name="morphe_custom_branding_icon_entry_2">Morphe қара</string>
   <string name="morphe_custom_branding_icon_entry_3">Morphe қою</string>
@@ -106,7 +106,6 @@ Second \"item\" text"</string>
   <!-- misc.dns.checkWatchHistoryDomainNameResolutionPatch -->
   <string name="morphe_check_watch_history_domain_name_dialog_title">Morphe хабарламасы</string>
   <string name="morphe_check_watch_history_domain_name_dialog_message">Сіздің қарау тарихыңыз сақталмай тұр.&lt;br&gt;&lt;br&gt;Бұл, сірә, DNS жарнама бұғаттағышының немесе желілік проксидің әсерінен болуы мүмкін.&lt;br&gt;&lt;br&gt;Мұны түзету үшін &lt;b&gt;s.youtube.com&lt;/b&gt; адресын ақ тізімге қосыңыз немесе барлық DNS бұғаттағыштар мен проксилерді өшіріңіз</string>
-  <string name="morphe_check_watch_history_domain_name_dialog_ignore">Қайта көрсетпеу</string>
   <!-- misc.spoof.spoofVideoStreamsPatch -->
   <string name="morphe_spoof_video_streams_screen_title">Бейне ағындарын имитациялау</string>
   <string name="morphe_spoof_video_streams_screen_summary">Ойнату кезіндегі мәселелердің алдын алу үшін клиенттік спуфингті баптаңыз</string>
@@ -133,22 +132,23 @@ Android System WebView қолданбасын ашу үшін OK түймесі�
 Android System WebView соңғы нұсқасына дейін жаңартылмағанша бейнеді ойнату мүмкін емес.
 
 Android System WebView қолданбасын ашу үшін OK түймесін басыңыз."</string>
-  <string name="morphe_spoof_video_streams_webview_dialog_ignore">Қайта көрсетпеу</string>
   <string name="morphe_spoof_video_streams_webview_toast_not_installed">Android System WebView орнатылмаған. Бейнеді ойнатуды түзету үшін оны орнатыңыз</string>
   <!-- 'Spoof video streams' must use the same translation as morphe_spoof_video_streams_title.
          "Sign in to Android VR" must use the same translation as morphe_spoof_video_streams_sign_in_android_vr_about_title -->
   <string name="morphe_spoof_video_streams_no_clients_suggest_vr_toast">Мынаны қосып көріңіз: Бейне ағындарын имитациялау &gt; Android VR кіру</string>
   <string name="morphe_spoof_video_streams_client_type_title">Әдепкі клиент</string>
+  <string name="morphe_spoof_video_streams_player_js_quack_title">QuackJS қолдану</string>
+  <string name="morphe_spoof_video_streams_player_js_quack_summary">Деобфускация үшін yt-dlp-ejs (WebView) орнына QuackJS қолданыңыз</string>
   <!-- Ensure this translation matches the translation of morphe_spoof_video_streams_no_clients_suggest_vr_toast -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Android VR кіру</string>
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Android VR үшін бөлек кіру қажет. Жалғастыру үшін осы жерді түктіңіз</string>
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Қазір Android VR-ге кірген</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">\"Android VR\" жүйесіне кіру</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' үшін бөлек кіру қажет. Жалғастыру үшін осында түртіңіз</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Қазіргі уақытта \'Android VR\'-ге кірген</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Бұл функцияны пайдалану үшін \"Әдепкі клиент\" параметрін Android VR-ге өзгертіңіз</string>
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Android VR-ге кіру</string>
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Android VR жүйесіне кіру кейбір пайдаланушылар үшін ойнату мәселелерін шеше алады
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Бұл функцияны пайдалану үшін \'Әдепкі клиентті\' \'Android VR\' деп өзгертіңіз</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">\'Android VR\'-ге кіру</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"'Android VR'-ге кіру кейбір пайдаланушылар үшін ойнату мәселелерін шешуі мүмкін
 
-Кіру үшін төмендегі «Жалғастыру» түймесін басыңыз"</string>
+Кіру үшін төмендегі жалғастыру түймесін басыңыз"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Шығу</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Нұсқаулықтар</string>
   <!-- "Open website" must use the same translation as gms_core_dialog_open_website_text -->
@@ -167,40 +167,40 @@ Android System WebView қолданбасын ашу үшін OK түймесі�
 • Morphe баптаулары Android VR аутентификациясын импорттамайды/экспорттамайды
 • Егер бұл қолданба 6 ай бойы пайдаланылмаса, Google бұл аутентификацияны жояды
 • Егер Google құпия сөзіңізді өзгертсеңіз немесе бұл құрылғыны Google баптауларынан тіркеуден шығарсаңыз, қайта кіруіңіз қажет болады"</string>
-  <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">Мобильді веб-нұсқада кіру</string>
+  <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">Веб-кіру кіру</string>
   <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">Міндетсіз: бейнелерді өз аккаунтыңызбен қосып ойнату үшін YouTube веб-сайтына кіріңіз. Жалғастыру үшін осында түртіңіз</string>
-  <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">Қазір Мобильді веб-нұсқаға кірген</string>
+  <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">Қазіргі уақытта YouTube веб-сайтына кіру орындалды</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">Бұл мүмкіндікті пайдалану үшін \"Әдепкі клиентті\" Mobile Web-ке өзгертіңіз</string>
-  <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">Mobile Web-ке кіріңіз</string>
-  <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"Mobile Web жүйеге кірмеген күйде немесе YouTube веб-сайтына кіріп тұрғанда бейнелерді ойнатады
+  <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">Бұл функцияны пайдалану үшін \"Әдепкі клиентті\" Веб-клиентке өзгертіңіз</string>
+  <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">YouTube веб-сайтына кіру</string>
+  <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"Веб-клиенттер бейнелерді жүйеге кірмей-ақ немесе YouTube веб-сайтына кіру арқылы ойнатады
 
 • Жүйеге кіргенде, жас шектеуі бар бейнелер сияқты аккаунтты қажет ететін бейнелерді ойнатуға болады
-• Google-ге кіру беті осы қолданбада ашылады
+• Google кіру беті осы қолданбада ашылады
 • Кіру тек сіз ойнататын бейнелерді алу үшін қолданылады
 • Кіру мәліметтері тек осы құрылғыда сақталады
+• Әрбір веб-клиенттің таңдалған әдепкі клиент үшін өз кіруі болады
 
-Кіру үшін төмендегі \"Жалғастыру\" түймесін басыңыз"</string>
-  <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"Кіру мәліметтері сақталды
+Кіру үшін төмендегі \"Жалғастыру\" батырмасын басыңыз"</string>
+  <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"Кіру сақталды
 
-• Morphe параметрлері Mobile Web кіру мәліметтерін импорттамайды/экспорттамайды
-• Егер Google сессияны аяқтаса, қайта кіргенге дейін бейнелер жүйеге кірмеген күйде ойнатылады
-• Жүйеден шығу кезінде бұл құрылғы YouTube веб-сайтынан да шығады"</string>
-  <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">Мобильді веб-нұсқадағы сеанс аяқталды, қайта кіруге тырысыңыз</string>
-  <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">Мобильді веб-нұсқадан шығылды</string>
-  <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">Android System WebView қолжетімді емес. Кіру үшін оны орнатыңыз немесе қосыңыз</string>
+• Morphe параметрлері YouTube веб-сайтына кіруді импорттамайды/экспорттамайды
+• Егер Google сеансты аяқтаса, қайта кіргеніңіз əзірге бейнелер жүйеге кірмей ойнатылады
+• Жүйеден шығу бұл құрылғыны YouTube веб-сайтынан да шығарады"</string>
+  <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">Веб-кіру мерзімі аяқталды, қайта кіріп көріңіз</string>
+  <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">YouTube веб-сайтынан шығылды</string>
+  <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">\'Android System WebView\' қолжетімді емес. Кіру үшін оны орнатыңыз немесе қосыңыз</string>
   <string name="morphe_oauth2_connection_failure_timeout">OAuth2 уақытша қолжетімді емес (API уақыты бітті)</string>
-  <string name="morphe_oauth2_connection_failure_status_400">Android VR кіру мерзімі аяқталды, VR-ге қайта кіріп көріңіз</string>
+  <string name="morphe_oauth2_connection_failure_status_400">\'Android VR\' кіру мерзімі аяқталды, VR-ға қайта кіруге тырысыңыз</string>
   <string name="morphe_oauth2_connection_failure_status">OAuth2 уақытша қолжетімсіз (күйі %s)</string>
   <string name="morphe_oauth2_connection_failure_generic">OAuth2 уақытша қолжетімді емес</string>
   <string name="morphe_oauth2_connection_failure_auth_not_approved">VR-ге кіру мүмкін емес, веб-сайт аутентификациясы мақұлданбады</string>
   <string name="morphe_oauth2_connection_failure_auth_error">VR-ге кіру мүмкін емес: %s</string>
-  <string name="morphe_oauth2_toast_reset">Android VR-ден шықтыңыз</string>
+  <string name="morphe_oauth2_toast_reset">\'Android VR\'-ден шықтыңыз</string>
   <string name="morphe_oauth2_toast_invalid">VR-ге кіру токені жарамсыз, VR-ге қайта кіріп көріңіз</string>
   <!-- misc.medianotification.mediaNotificationControlsPatch -->
   <string name="morphe_notification_media_screen_title">Хабарламадағы медиа басқару элементтері</string>
   <string name="morphe_notification_media_screen_summary">Блоктау экраны мен хабарламалар панелінде көрсетілетін ойнату басқару элементтерін баптаңыз</string>
-  <string name="morphe_hide_notification_media_prev_next_title">\"Алдыңғы\" &amp; \"Келесі\" батырмаларын жасыру</string>
   <string name="morphe_hide_notification_media_prev_next_summary">Медиа хабарламада, блоктау экранында және құлаққап басқару элементтерінде \"Алдыңғы\" және \"Келесі\" батырмаларын жасырады</string>
   <string name="morphe_disable_notification_media_seekbar_title">Іздеу жолағын өшіру</string>
   <string name="morphe_disable_notification_media_seekbar_summary">Блоктау экраны мен хабарламалар панелінде іздеу жолағын жылжытуды болдырмайды</string>
@@ -213,8 +213,15 @@ Android System WebView қолданбасын ашу үшін OK түймесі�
   <string name="morphe_seek_notification_media_length_invalid">Іздеу ұзындығы 1 және %s секунд арасында болуы керек. Әдепкі мән қолданылады</string>
   <!-- misc.quic.disableQUICProtocolPatch -->
   <string name="morphe_disable_quic_protocol_title">QUIC хаттамасын өшіру</string>
+  <!-- video.quality.prioritizeVideoQualityPatch -->
+  <string name="morphe_prioritize_video_quality_title">Бейне сапасына басымдық беру</string>
+  <string name="morphe_prioritize_video_quality_summary">Кодек тиімділігінен гөрі қолжетімді ең жоғары бейне сапасына басымдық береді</string>
+  <string name="morphe_prioritize_video_quality_dialog">Егер бұл параметр өшірілсе, онда ескі бейнелерде бейне сапасының параметрлері көрсетілмеуі мүмкін</string>
   <!-- misc.audio.drc.disableDRCAudioPatch  -->
-  <string name="morphe_disable_drc_audio_title">DRC аудиосын өшіру</string>
+  <string name="morphe_disable_drc_audio_stream_title">DRC аудиосын өшіру</string>
+  <string name="morphe_disable_drc_audio_stream_summary">Динамикалық диапазомы сығылған нұсқаның орнына түпнұсқа аудионы ойнатады</string>
+  <string name="morphe_disable_loudness_normalization_title">Дыбыс деңгейін нормализациялауды өшіру</string>
+  <string name="morphe_disable_loudness_normalization_summary">Қатты аудионы стандартты деңгейге дейін төмендетпей, түпнұсқа дыбыс деңгейінде ойнатады</string>
   <!-- misc.audio.tracks.forceOriginalAudioPatch -->
   <string name="morphe_force_original_audio_title">Түпнұсқа аудио тілін мәжбүрлеу</string>
   <string name="morphe_force_original_audio_summary">Дубляжталған нұсқасының орнына әрқашан бейнебаянның түпнұсқа аудио жолағын ойнатады</string>
@@ -223,6 +230,29 @@ Android System WebView қолданбасын ашу үшін OK түймесі�
   <string name="morphe_skip_silence_summary">Бейне аудиосындағы үнсіз үзілістерді автоматты түрде өткізіп жібереді</string>
   <string name="morphe_skip_silence_minimum_pause_title">Үзілістің минималды ұзақтығы</string>
   <string name="morphe_skip_silence_minimum_pause_summary">Тек кемінде осы уақытша үзілістер қысқартылады. Келесі бейнебаян басталғанда күшіне енгізіледі</string>
+  <!-- misc.videoeffects.videoEffectsPatch -->
+  <string name="morphe_video_effect_title">Бейне эффектісі</string>
+  <string name="morphe_video_effect_entry_none">Өшірулі</string>
+  <string name="morphe_video_effects_custom_title">Бейне эффектілерін өңдеу</string>
+  <string name="morphe_video_effects_custom_summary">Бейне эффектілерін өзгерту, қайта атау, жою немесе қосу. Эффектілер — бұл шейдер коды, сондықтан AI чат-бот жаңаларын жаза алады</string>
+  <string name="morphe_video_effects_custom_empty">Бейне эффектілері жоқ. Жасау үшін «Эффектіні қосу» түймесін басыңыз.</string>
+  <string name="morphe_video_effects_custom_add">Эффектіні қосу</string>
+  <string name="morphe_video_effects_custom_restore">Әдепкі мәнге қайтару</string>
+  <string name="morphe_video_effects_custom_add_title">Жаңа эффект</string>
+  <string name="morphe_video_effects_custom_edit_title">Эффектіні өңдеу</string>
+  <string name="morphe_video_effects_custom_name_empty">Эффект үшін атау енгізіңіз</string>
+  <string name="morphe_video_effects_custom_name_exists">Бұл атаулы эффект бұрыннан бар</string>
+  <string name="morphe_video_effects_custom_error_title">Эффектте қате бар</string>
+  <string name="morphe_video_effects_custom_error_message">"Код түзетілгенше бейнелер эффектісіз көрсетіледі. Осы қатені кодты жазған AI-ға жіберіңіз:
+
+%s"</string>
+  <string name="morphe_video_effects_custom_cut_off_message">"Код функцияның немесе түсініктеменің ішінде аяқталады, сондықтан ол көшірілгенде немесе қойылғанда қиылып кеткен болуы мүмкін. Қойылған мәтін %d таңбадан кейін қиылуы мүмкін.
+
+ЖИ-ден қысқарақ код сұраңыз немесе кодты бөліктерге бөліп қойыңыз."</string>
+  <string name="morphe_video_effects_custom_copy_error">Қатені көшіру</string>
+  <string name="morphe_video_effects_custom_save_anyway">Бәрібір сақтау</string>
+  <string name="morphe_video_effects_custom_delete_title">Эффектіні өшіру керек пе?</string>
+  <string name="morphe_video_effects_custom_delete_message">%s өшіріледі.</string>
   <!-- misc.proxy.networkProxyPatch -->
   <string name="morphe_proxy_screen_title">Желілік прокси</string>
   <string name="morphe_proxy_screen_summary">Қолдау көрсетілетін желілік сұраныстарды прокси арқылы бағыттау</string>
@@ -248,12 +278,10 @@ Android System WebView қолданбасын ашу үшін OK түймесі�
           'Android Studio' and 'Android VR Downgraded' must be kept untranslated. -->
   <string name="morphe_force_original_audio_not_available">Бұл мүмкіндікті пайдалану үшін \"Бейне ағындарын имитациялау\" параметрін \"Android Studio\" және \"Android VR Downgraded\" клиенттерінен басқа кез келген клиентке өзгертіңіз</string>
   <!-- misc.privacy.sanitizeSharingLinksPatch -->
-  <string name="morphe_sanitize_sharing_links_title">Бөлісу сілтемелерін тазарту</string>
-  <string name="morphe_sanitize_sharing_links_summary">Бөлісілген сілтемелерден бақылау сұраныс параметрлерін алып тастайды</string>
   <string name="morphe_replace_music_with_youtube_title">Бөлісу сілтемелерін youtube.com-ға өзгерту</string>
   <string name="morphe_replace_music_with_youtube_summary">Бөлісілген сілтемелерде music.youtube.com мекенжайын youtube.com мекенжайына ауыстырады</string>
   <string name="morphe_replace_links_with_shortener_title">Бөлісу сілтемелерін youtu.be-ге өзгерту</string>
-  <string name="morphe_replace_links_with_shortener_summary">Бейнероликтер үшін қысқартылған youtu.be URL форматын қолдануды мәжбүрлейді</string>
+  <string name="morphe_replace_links_with_shortener_summary">Бейнелердің қысқартылған \'youtu.be\' URL форматын қолдануын мәжбүрлейді</string>
   <!-- video.quality.rememberVideoQualityPatch -->
   <!-- Translations should match the language used in 'morphe_custom_playback_speeds_auto'. -->
   <string name="morphe_video_quality_default_entry_1">Автоматты</string>
@@ -265,19 +293,16 @@ Android System WebView қолданбасын ашу үшін OK түймесі�
   <string name="morphe_video_quality_default_mobile_title">Мобильді желідегі стандартты видео сапасы</string>
   <string name="morphe_remember_video_quality_toast_mobile">Әдепкі мобильді сапа мынаға өзгертілді: %s</string>
   <string name="morphe_remember_video_quality_toast_wifi">Әдепкі Wi-Fi сапасы мынаға өзгертілді: %s</string>
-  <!-- misc.sharesheet.openSystemShareSheetPatch -->
-  <string name="morphe_open_system_share_sheet_title">Жүйелік бөлісу парағын ашу</string>
-  <string name="morphe_open_system_share_sheet_summary">Мазмұнмен бөліскен кезде қолданбадағының орнына жүйелік бөлісу парағын ашады</string>
   <!-- misc.debugging.enableDebuggingPatch -->
   <string name="morphe_debug_litho_title">Litho логгау</string>
   <string name="morphe_debug_litho_entry_disabled">Өшірілген</string>
   <string name="morphe_debug_litho_entry_path">Жол</string>
   <string name="morphe_debug_litho_entry_path_and_buffer">Жол және буфер</string>
-  <string name="morphe_debug_litho_user_dialog_message">"Litho логгау қолданбаның лейаут компоненттерін, соның ішінде кейбір UI компоненттерінің экрандағы мәтіндерін тіркейді.
+  <string name="morphe_debug_litho_user_dialog_message">"Қолданбаның лейаут компоненттерін, соның ішінде кейбір UI компоненттері үшін экрандағы мәтінді тіркеді.
 
-Бұл теңшелтілген фильтрлерді жасағанда компоненттерді анықтауға көмектеседі.
+Бұл жеке сүзгілерді жасаған кезде компоненттерді анықтауға көмектеседі.
 
-Дегенмен, бұл сіздің IP-мекенжайыңыз сияқты кейбір пайдаланушы деректерін де тіркейді"</string>
+Дегенмен, бұл сіздің IP-мекенжайыңыз сияқты кейбір пайдаланушы деректерін де тіркеді"</string>
   <!-- Custom filter -->
   <string name="morphe_custom_filter_screen_title">Жеке сүзгі</string>
   <string name="morphe_custom_filter_screen_summary">Кез келген компонентті жасыру үшін жеке сүзгілерді баптаңыз</string>
@@ -337,11 +362,20 @@ PotHelper жүктеу үшін осында түртіңіз"</string>
   <string name="morphe_custom_font_type_title">Қаріп</string>
   <string name="morphe_custom_font_type_entry_default">Әдепкі</string>
   <string name="morphe_custom_font_type_entry_system">Құрылғы жүйесінің қаріпі</string>
-  <string name="morphe_custom_font_type_entry_custom">Арнайы қаріп файлы</string>
   <string name="morphe_custom_font_file_title">Қосымша шрифт файлы</string>
   <string name="morphe_custom_font_file_summary">TTF немесе OTF шрифт файлын таңдаңыз</string>
   <string name="morphe_custom_font_file_invalid">Таңдалған файл TTF немесе OTF шрифті емес</string>
   <string name="morphe_custom_font_failed_to_load">Жеке қаріп жүктелмеді және өшірілді</string>
+  <!-- layout.glassmenus.glassMenusPatch -->
+  <string name="morphe_glass_menus_screen_title">Шыны мәзірлер</string>
+  <string name="morphe_glass_menus_screen_summary">Көрінетін мазмұнның үстіндегі күңгірт шыны тәрізді мәзірлер</string>
+  <string name="morphe_glass_menus_title">Шиша мәзірлерді қосу</string>
+  <string name="morphe_glass_menus_summary">Мәзірлер мен төменгі парақшаларды мамыл шиша ретінде көрсетеді, олардың артындағы мазмұн бұлдыратылады</string>
+  <string name="morphe_glass_menus_opacity_summary">Мәзір бұлдыратылған мазмұнды қаншалықты жабады (0 - мөлдір, 100 - мөлдір емес)</string>
+  <string name="morphe_glass_menus_blur_title">Бұлдырату</string>
+  <string name="morphe_glass_menus_blur_summary">Мәзірдің артындағы мазмұн қаншалықты бұлдыратылады</string>
+  <string name="morphe_glass_menus_dim_title">Көлеңкелеу</string>
+  <string name="morphe_glass_menus_dim_summary">Төменгі парақшаның айналасындағы экран қаншалықты күңгірттеледі</string>
   <!-- layout.returnyoutubedislike.returnYouTubeDislikePatch -->
   <!-- Brief notification (toast) shown if network connection times out. Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
   <string name="morphe_ryd_failure_connection_timeout">Ұнамағандар уақытша қолжетімді емес (API уақыты бітті)</string>
@@ -357,7 +391,6 @@ PotHelper жүктеу үшін осында түртіңіз"</string>
   <string name="morphe_ryd_dislike_percentage_summary">Ұнамауларды сан ретінде емес, ұнатулардың пайызы ретінде көрсетеді</string>
   <string name="morphe_ryd_estimated_like_title">Болжамды лайктарды көрсету</string>
   <string name="morphe_ryd_estimated_like_summary">Автор лайктарды өшірген видеоларда лайктардың болжамды санын көрсетеді</string>
-  <string name="morphe_ryd_toast_on_connection_error_title">Байланыс қатесі туралы ескертулерді көрсету</string>
   <string name="morphe_ryd_toast_on_connection_error_summary">Return YouTube Dislike сервері қолжетімсіз болғанда хабарламаны көрсетеді</string>
   <string name="morphe_ryd_attribution_summary">"Return YouTube Dislike YouTube 2021 жылы жасырған ұнамау сандарын қайтарады. Сандар жойылғанға дейін мұрағатталған деректерден алынады және жаңа бейнебаяндар үшін пайдаланушылардың дауыстарына сүйене отырып есептеледі, сондықтан олар шамамен көрсетіледі және бірнеше күн сайын жаңартылады
 
@@ -379,4 +412,89 @@ PotHelper жүктеу үшін осында түртіңіз"</string>
   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_zero_summary">Клиенттің жылдамдық шектеулері кездестірілген жоқ</string>
   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_non_zero_summary">Клиенттік шектеу лимиті %s рет кездесті</string>
   <string name="morphe_ryd_statistics_millisecond_text">%s миллисекунд</string>
+  <string name="morphe_navigation_bar_screen_summary">Төменгі навигациялық жолақта қай түймелер пайда болатынын таңдаңыз</string>
+  <string name="morphe_toolbar_screen_title">Құралдар панелі</string>
+  <string name="morphe_toolbar_screen_summary">Құралдар панелінде көрсетілетін компоненттерді таңдаңыз</string>
+  <!-- Shared strings -->
+  <string name="morphe_duration_1s">1 секунд</string>
+  <string name="morphe_duration_2s">2 секунд</string>
+  <string name="morphe_duration_3s">3 секунд</string>
+  <string name="morphe_duration_4s">4 секунд</string>
+  <string name="morphe_duration_5s">5 секунд</string>
+  <string name="morphe_duration_6s">6 секунд</string>
+  <string name="morphe_duration_7s">7 секунд</string>
+  <string name="morphe_duration_8s">8 секунд</string>
+  <string name="morphe_duration_9s">9 секунд</string>
+  <string name="morphe_duration_10s">10 секунд</string>
+  <string name="morphe_change_start_page_entry_default">Әдепкі</string>
+  <string name="morphe_change_start_page_entry_explore">Зерттеу</string>
+  <string name="morphe_change_start_page_entry_history">Тарих</string>
+  <string name="morphe_change_start_page_entry_library">Кітапхана</string>
+  <string name="morphe_change_start_page_entry_playlists">Плейлисттер</string>
+  <string name="morphe_change_start_page_entry_search">Іздеу</string>
+  <string name="morphe_change_start_page_entry_subscriptions">Жазылымдар</string>
+  <string name="morphe_change_start_page_title">Бастапқы бет</string>
+  <string name="morphe_action_buttons_screen_title">Әрекет батырмалары</string>
+  <string name="morphe_comments_screen_title">Пікірлер</string>
+  <string name="morphe_feed_screen_title">Лента</string>
+  <string name="morphe_flyout_menu_screen_title">Ашылмалы мәзір</string>
+  <string name="morphe_general_title">Жалпы</string>
+  <string name="morphe_miniplayer_screen_title">Шағын плеер</string>
+  <string name="morphe_player_screen_title">Плеер</string>
+  <string name="morphe_video_screen_title">Бейне</string>
+  <string name="morphe_appearance_title">Сыртқы келбет</string>
+  <string name="morphe_cancel">Бас тарту</string>
+  <string name="morphe_comments_screen_summary">Пікірлер бөлімінде қай компоненттер көрсетілетінін таңдаңыз</string>
+  <string name="morphe_copy_code">Кодты көшіру</string>
+  <string name="morphe_corner_radius_title">Бұрыштық радиус</string>
+  <string name="morphe_do_not_show_again">Қайта көрсетпеу</string>
+  <string name="morphe_download_force_4k_title">4K жүктеу қолжетімділігін күштеу</string>
+  <string name="morphe_glass_opacity_title">Шыны мөлдірлігі</string>
+  <string name="morphe_header_logo_title">Тақырып логотипі</string>
+  <string name="morphe_hide_action_bar_title">Әрекет жолағын жасыру</string>
+  <string name="morphe_hide_cast_button_title">Cast түймесін жасыру</string>
+  <string name="morphe_hide_comments_button_title">Пікірлер түймесін жасыру</string>
+  <string name="morphe_hide_comments_community_guidelines_title">Қоғамдық ережелерді жасыру</string>
+  <string name="morphe_hide_comments_emoji_button_title">Emoji түймесін жасыру</string>
+  <string name="morphe_hide_comments_gif_button_title">GIF түймесін жасыру</string>
+  <string name="morphe_hide_comments_gifs_and_images_summary">Пікірлер мен жауаптарға тіркелген GIF-тер мен кескіндерді жасырады</string>
+  <string name="morphe_hide_comments_gifs_and_images_title">GIF-тер мен кескіндерді жасыру</string>
+  <string name="morphe_hide_comments_info_button_title">Ақпарат түймесін жасыру</string>
+  <string name="morphe_hide_comments_timestamp_button_title">Уақыт белгісі түймесін жасыру</string>
+  <string name="morphe_hide_horizontal_shelves_title">Көлденең сөрелерді жасыру</string>
+  <string name="morphe_hide_like_dislike_button_title">«Лайк» және «Дизлайк» түймелерін жасыру</string>
+  <string name="morphe_hide_like_dislike_buttons_title">«Лайк» және «Дизлайк» түймелерін жасыру</string>
+  <string name="morphe_hide_navigation_bar_title">Навигациялық панельді жасыру</string>
+  <string name="morphe_hide_navigation_button_labels_title">Навигациялық түймелердің белгілерін жасыру</string>
+  <string name="morphe_hide_previous_next_buttons_title">«Алдыңғы» &amp; «Келесі» түймелерін жасыру</string>
+  <string name="morphe_hide_search_button_title">Іздеу түймесін жасыру</string>
+  <string name="morphe_hide_translate_button_title">Аудару түймесін жасыру</string>
+  <string name="morphe_hide_video_ads_title">Бейнежарнамаларды жасыру</string>
+  <string name="morphe_loading">Жүктелуде…</string>
+  <string name="morphe_name">Атауы</string>
+  <string name="morphe_navigation_bar_glass_size_button_spacing">Түймелер арасындағы қашықтық</string>
+  <string name="morphe_navigation_bar_glass_size_buttons_shown">Көрсетілген түймелер: %2$s-тің %1$s-і</string>
+  <string name="morphe_navigation_bar_glass_size_height">Биіктігі</string>
+  <string name="morphe_navigation_bar_glass_size_width">Максималды ені</string>
+  <string name="morphe_navigation_bar_glass_title">Шыны навигациялық панельді қосу</string>
+  <string name="morphe_positive_number_invalid">Мән оң сан болуы керек</string>
+  <string name="morphe_private_user_id_invalid">Жеке пайдаланушы ID-і кемінде 30 таңбадан тұруы керек</string>
+  <string name="morphe_private_user_id_title">Сіздің жеке пайдаланушы ID-іңіз</string>
+  <string name="morphe_rename">Қайта атау</string>
+  <string name="morphe_show_settings_button_title">Баптаулар түймесін көрсету</string>
+  <string name="morphe_show_settings_button_type_title">Баптаулар түймесінің әрекеті</string>
+  <string name="morphe_show_video_effect_menu_title">Бейне эффектілері мәзірін көрсету</string>
+  <string name="morphe_submit">Жіберу</string>
+  <string name="morphe_time_adjustment_step_title">Уақытты реттеу қадамы</string>
+  <string name="morphe_toast_on_connection_error_title">Байланыс қатесі туралы ескертулерді көрсету</string>
+  <string name="morphe_toast_on_skip_title">Өткізу туралы хабарландыруды көрсету</string>
+  <string name="morphe_translated_only">Тек аударылғандар</string>
+  <string name="morphe_translating">Аударылуда…</string>
+  <string name="morphe_translation_language_title">Аударма тілі</string>
+  <string name="morphe_username_change_unknown_error">Пайдаланушы атын өзгерту мүмкін емес: Мәртебе: %1$s %2$s</string>
+  <string name="morphe_username_changed">Пайдаланушы аты сәтті өзгертілді</string>
+  <string name="morphe_username_html">Сіздің пайдаланушы атыңыз: &lt;b&gt;%s&lt;/b&gt;</string>
+  <string name="morphe_videos">Бейнелер</string>
+  <string name="morphe_vote_downvote">Төменгі дауыс</string>
+  <string name="morphe_vote_upvote">Жоғарғы дауыс</string>
 </resources>

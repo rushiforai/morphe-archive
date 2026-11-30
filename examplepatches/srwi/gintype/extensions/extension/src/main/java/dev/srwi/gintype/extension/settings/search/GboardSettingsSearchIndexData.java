@@ -30,6 +30,7 @@ final class GboardSettingsSearchIndexData {
             {0, R.string.gboard_patches_multiglide_spacebar_timer_indicator_title, R.string.gboard_patches_multiglide_spacebar_timer_indicator_summary, 0},
             {0, R.string.gboard_patches_multiglide_word_ready_vibration_title, R.string.gboard_patches_multiglide_word_ready_vibration_summary, 0},
             {1, R.string.gboard_patches_kinetica_title, R.string.gboard_patches_kinetica_summary, 1},
+            {1, R.string.gboard_patches_kinetica_adaptive_title, R.string.gboard_patches_kinetica_adaptive_summary, 0},
             {1, R.string.gboard_patches_multiglide_beam_width_title, R.string.gboard_patches_multiglide_beam_width_summary, 0},
             {1, R.string.gboard_patches_multiglide_freq_weight_floor_title, R.string.gboard_patches_multiglide_freq_weight_floor_summary, 0},
             {1, R.string.gboard_patches_multiglide_geo_exponent_title, R.string.gboard_patches_multiglide_geo_exponent_summary, 0},

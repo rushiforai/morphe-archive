@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-28.
  * Written by lavinhoque33, 2026-11-20.
  */
 package app.morphe.extension.music.patches.downloads;
@@ -20,6 +21,7 @@ import java.util.Map;
 
 import app.morphe.extension.shared.downloads.PortableExport;
 import app.morphe.extension.shared.downloads.PortableExportDialog;
+import app.morphe.extension.shared.ui.AlertDialogButtons;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
@@ -29,7 +31,7 @@ public final class MusicDeviceExport {
 
     public static void show(Activity activity) {
         String[] actions = {str("rvx_export_file"), str("rvx_export_playlist")};
-        new AlertDialog.Builder(activity)
+        new AlertDialogButtons.Builder(activity)
                 .setTitle(str("morphe_music_export_device_files_title"))
                 .setItems(actions, (dialog, which) -> choose(activity, which == 1, actions[which]))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -37,7 +39,7 @@ public final class MusicDeviceExport {
     }
 
     private static void choose(Activity activity, boolean playlist, String title) {
-        AlertDialog loading = new AlertDialog.Builder(activity)
+        AlertDialog loading = new AlertDialogButtons.Builder(activity)
                 .setTitle(title)
                 .setMessage(str("rvx_export_loading"))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -94,7 +96,7 @@ public final class MusicDeviceExport {
             names[index] = playlist ? str("rvx_export_playlist_choice", choice.title(), choice.media().size())
                     : choice.title();
         }
-        new AlertDialog.Builder(activity)
+        new AlertDialogButtons.Builder(activity)
                 .setTitle(title)
                 .setItems(names, (dialog, which) -> PortableExportDialog.show(activity, choices.get(which)))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -102,7 +104,7 @@ public final class MusicDeviceExport {
     }
 
     private static void showMessage(Activity activity, String title, String messageKey) {
-        new AlertDialog.Builder(activity)
+        new AlertDialogButtons.Builder(activity)
                 .setTitle(title)
                 .setMessage(str(messageKey))
                 .setPositiveButton(android.R.string.ok, null)

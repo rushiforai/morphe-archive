@@ -1,0 +1,6 @@
+package vbook.ai7;
+import java.io.*;import java.lang.reflect.*;import java.util.*;
+import app.morphe.patcher.*;import app.morphe.patcher.patch.*;import app.morphe.patcher.dex.*;
+public final class GuardSelfTest {
+ public static void main(String[]a)throws Exception {java.lang.reflect.Method check=Class.forName("vbook.ai7.NativeAiPatch").getDeclaredMethod("check",BytecodePatchContext.class);check.setAccessible(true);String[][] cases={{"wrong.package","1.3.1","33"},{"com.vbook.android","1.3.0","33"},{"com.vbook.android","1.3.1","32"}};for(String[] x:cases){PatcherConfig conf=new PatcherConfig(new File(a[0]),new File(a[1]),Collections.emptySet(),BytecodeMode.FULL,NoOpDexVerifier.INSTANCE,null,null,true,null,Collections.emptyMap());BytecodePatchContext context=new BytecodePatchContext(conf,new PackageMetadata(x[0],x[1],x[2],null,Collections.emptyMap()));try{check.invoke(null,context);throw new AssertionError("Accepted wrong metadata");}catch(InvocationTargetException e){Throwable reason=e;while(reason.getCause()!=null)reason=reason.getCause();if(!reason.getMessage().contains("requires stock"))throw e;}finally{context.close();}}System.out.println("PASS wrong package, wrong version and wrong versionCode rejected before payload mutation");}
+}

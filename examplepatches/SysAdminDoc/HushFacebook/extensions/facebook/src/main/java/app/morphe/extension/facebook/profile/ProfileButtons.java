@@ -42,6 +42,12 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * stays, a row holding a Like or Friends among them, is kept. A node holding such a tree among its
  * attributes is read from the tree itself.
  *
+ * <p>On 588 the Follow and Following buttons of a person's profile and a Page never reach that map.
+ * Each of those buttons holds the role {@code button}, and an impression event a level or two below
+ * it logs {@code profile_engagement_events} for its action bar slot, naming {@code following_status}
+ * the way a Page's Sign up names {@code sign_up}. A node with the role and that event is left out as
+ * a Follow button while its switch is on, whatever language its label is in.
+ *
  * <p>A node keeps the actions it named when it was first laid out, so going back to a friend's
  * profile after a stranger's whose attribute had the same name reads the friend's. A Page's Like is
  * never hidden, and Friends, Requested and Respond stay.
@@ -83,6 +89,23 @@ public final class ProfileButtons {
 
     /** The longest attribute name a script's quotes are looked up by. */
     private static final int MAX_NAME = 120;
+
+    /**
+     * What the impression event of the Follow or Following button in a profile's action bar names on
+     * 588: the event, then the button's feature, its section and the event's name.
+     */
+    static final String ENGAGEMENT_EVENTS = "\"profile_engagement_events\"";
+    static final String FOLLOW_IMPRESSION = "\"following_status\" \"action\" \"action_bar\"";
+
+    /** The role a button's own attributes hold, whatever the label's language. */
+    static final String BUTTON_ROLE = "button";
+
+    /** How many levels below a button its impression event is looked for, and how many nodes at most. */
+    static final int IMPRESSION_DEPTH = 2;
+    private static final int IMPRESSION_NODES = 64;
+
+    /** Whether each node is a Follow button or logs its impression. Bloks nodes are never changed once built. */
+    private static final Map<Object, Boolean> FOLLOW_BUTTONS = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** One header action as the handler would read it: its type and, for FRIEND, the friendship status. */
     static final class Action {
@@ -203,14 +226,18 @@ public final class ProfileButtons {
 
     /**
      * What [node] is left out as under [switches], or null when it stays: when its own attributes
-     * name at least one action and a switch hides every one of them. Asked by
+     * name at least one action and a switch hides every one of them, or, naming none, when it's a
+     * Follow or Following button or the node that logs its impression, by
+     * {@link #logsAFollowImpression}. Asked by
      * {@link ProfileNotes#children} for each child.
      */
     @Nullable
     static String hiddenAs(@Nullable Object node, int switches) throws IllegalAccessException {
         if (node == null || switches == 0) return null;
         Action[] actions = actionsOf(node);
-        if (actions.length == 0) return null;
+        if (actions.length == 0) {
+            return (switches & FOLLOW) != 0 && logsAFollowImpression(node) ? FOLLOW_REASON : null;
+        }
         String reason = null;
         for (Action action : actions) {
             String why = reasonFor(action.type, action.friendship, switches);
@@ -275,10 +302,102 @@ public final class ProfileButtons {
         return found == null ? NONE : found.toArray(NONE);
     }
 
+    /**
+     * Whether [node] is the Follow or Following button of a profile's action bar on 588, whose tap
+     * never reaches {@link #attributes}, or the node holding it that logs its impression. 588 logs
+     * that impression from a node three levels above the button, in a list of that node's own
+     * (S22, 2026-11-29), so that node goes and takes the button with it. A node holding the button
+     * role whose event, on it or up to {@link #IMPRESSION_DEPTH} levels below it, names
+     * {@link #FOLLOW_IMPRESSION} goes too. The action bar holds that node in a list but names no
+     * event in one of its own, and the event node names it in its own attributes, so both stay.
+     */
+    static boolean logsAFollowImpression(Object node) throws IllegalAccessException {
+        Boolean known = FOLLOW_BUTTONS.get(node);
+        if (known != null) return known;
+        SparseArray<?> attributes = attributesOf(node);
+        int[] budget = {IMPRESSION_NODES};
+        boolean follow = attributes != null && (listsAFollowImpression(attributes, budget)
+                || holdsTheButtonRole(attributes) && namesAFollowImpression(attributes, IMPRESSION_DEPTH, budget));
+        FOLLOW_BUTTONS.put(node, follow);
+        if (follow) {
+            HookStatus.bound(FamilyNames.PROFILE_NOTES, node.getClass().getName() + " follow impression");
+            Logger.printDebug(() -> "Profile buttons: a Follow button told apart by its impression event");
+        }
+        return follow;
+    }
+
+    @Nullable
+    private static SparseArray<?> attributesOf(@Nullable Object node) throws IllegalAccessException {
+        if (node == null || node instanceof String || node instanceof Number || node instanceof Boolean) return null;
+        Field field = ProfileNotes.attributes(node.getClass());
+        return field == null ? null : (SparseArray<?>) field.get(node);
+    }
+
+    /** Whether a list in [attributes] holds a node whose own attributes name a Follow impression. */
+    private static boolean listsAFollowImpression(SparseArray<?> attributes, int[] budget) throws IllegalAccessException {
+        for (int index = 0, size = attributes.size(); index < size; index++) {
+            Object value = attributes.valueAt(index);
+            if (!(value instanceof List)) continue;
+            List<?> items = (List<?>) value;
+            for (int at = 0, count = items.size(); at < count; at++) {
+                SparseArray<?> item = attributesOf(items.get(at));
+                if (item == null) continue;
+                if (budget[0]-- <= 0) return false;
+                if (namesAFollowImpression(item, 0, budget)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean holdsTheButtonRole(SparseArray<?> attributes) {
+        for (int index = 0, size = attributes.size(); index < size; index++) {
+            if (BUTTON_ROLE.equals(attributes.valueAt(index))) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether a string in [attributes] is a profile engagement event naming the Follow button, or
+     * one in a node up to [depth] levels below, through list and node attributes alike, reading no
+     * more nodes than [budget] holds.
+     */
+    private static boolean namesAFollowImpression(SparseArray<?> attributes, int depth, int[] budget)
+            throws IllegalAccessException {
+        int size = attributes.size();
+        for (int index = 0; index < size; index++) {
+            Object value = attributes.valueAt(index);
+            if (value instanceof String) {
+                String text = (String) value;
+                if (text.contains(FOLLOW_IMPRESSION) && text.contains(ENGAGEMENT_EVENTS)) return true;
+            }
+        }
+        if (depth == 0) return false;
+        for (int index = 0; index < size; index++) {
+            Object value = attributes.valueAt(index);
+            if (value instanceof List) {
+                List<?> items = (List<?>) value;
+                for (int at = 0, count = items.size(); at < count; at++) {
+                    if (namesAFollowImpressionBelow(items.get(at), depth, budget)) return true;
+                }
+            } else if (namesAFollowImpressionBelow(value, depth, budget)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean namesAFollowImpressionBelow(@Nullable Object node, int depth, int[] budget)
+            throws IllegalAccessException {
+        SparseArray<?> below = attributesOf(node);
+        if (below == null || budget[0]-- <= 0) return false;
+        return namesAFollowImpression(below, depth - 1, budget);
+    }
+
     /** Forgets every name and node, for tests. */
     static void forgetForTests() {
         ACTIONS.clear();
         BOUND.clear();
+        FOLLOW_BUTTONS.clear();
         GENERATION.set(0);
     }
 }

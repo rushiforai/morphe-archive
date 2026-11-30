@@ -112,7 +112,9 @@ public final class AtmosWav {
     public static final double MAX_BOOST_DB = 14;
     /** Sample ceiling: 0.5 dB under the -1 dBTP target, room for the peaks between samples. */
     static final double CEILING_DBFS = -1.5;
-    static final double LOOKAHEAD_SEC = 0.005, RELEASE_SEC = 0.08;
+    static final double LOOKAHEAD_SEC = 0.005;
+    /** The limiter's release; our player's limiter (PlayerBoost) takes the same. */
+    public static final double RELEASE_SEC = 0.08;
 
     /** The gain our decode is given: the fit's, or more toward YouTube's loudness (wantDb). */
     public static double boostDb(double gainDb, double wantDb) {

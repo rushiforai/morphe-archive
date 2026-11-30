@@ -27,6 +27,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val BAR = "LX/MlBar;"
@@ -288,6 +289,30 @@ class MessageLogButtonTest {
             "private" to logButtonStub(AccessFlags.PRIVATE.value or AccessFlags.STATIC.value)))
             assertFailsWith<PatchException>(case) { messageLogButtonBuilder(stub, recipe) }
         assertFailsWith<PatchException> { messageLogButtonIdReader(logButtonStub(), recipe) }
+    }
+
+    /** #266: Hide the new message button rides the log's bar call. Either order leaves one call, and the id reader is written once. */
+    @Test fun hidingTheNewMessageButtonSharesTheBarCallWithTheLog() {
+        for (order in listOf(listOf(MESSAGE_LOG, HIDE_NEW_MESSAGE), listOf(HIDE_NEW_MESSAGE, MESSAGE_LOG), listOf(HIDE_NEW_MESSAGE))) {
+            val bar = logBar()
+            val click = logClick()
+            findMessageLogButton(messageLogButtonFixture(bar, click))
+            val before = bar.code()
+            for (key in order) injectControl(key, if (key == MESSAGE_LOG) mapOf(MESSAGE_LOG_BUTTON to listOf(bar), MESSAGE_LOG_CLICK to listOf(click))
+                else mapOf(MESSAGE_LOG_BUTTON to listOf(bar)))
+            val code = bar.code()
+            assertEquals(1, code.count { it.ref() == MESSAGE_LOG_BUTTON_ADD }, "$order")
+            assertEquals(MESSAGE_LOG_BUTTON_ADD, code[BAR_SITE + 3].ref(), "$order")
+            assertEquals(before.map { it.opcode }, code.filterIndexed { i, _ -> i !in BAR_SITE until BAR_SITE + 4 }.map { it.opcode }, "$order")
+            // Only the log takes the tap on its clock.
+            assertEquals(MESSAGE_LOG in order, click.code()[0].ref() == MESSAGE_LOG_BUTTON_CLICKED, "$order")
+        }
+        findMessageLogButton(messageLogButtonFixture())
+        val recipe = messageLogButtonRecipe!!
+        val stub = logButtonIdStub()
+        assertFalse(stub.isMessageLogIdReader(recipe))
+        assertTrue(messageLogButtonIdReader(stub, recipe).isMessageLogIdReader(recipe))
+        assertFalse(logButtonStub().isMessageLogIdReader(recipe))
     }
 
     @Test fun everySupportedBuildMakesTheButtonFromItsOwnNewMessageButton() {

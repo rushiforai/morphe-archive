@@ -169,6 +169,9 @@ final class Controls {
         found.get("auto_reply").addAll(messageLogHooks(classes));
         found.get("unsent_recall").addAll(unsentRecall(classes));
         found.get("unsent_clear").addAll(unsentClear(classes));
+        found.get("message_log_media").addAll(messageLogMedia(classes));
+        found.get("message_log_lookup").addAll(messageLogLookup(classes));
+        found.get("message_log_prefetch").addAll(messageLogPrefetch(classes));
         found.get("quiet_log_check").addAll(quietLogCheck(classes));
         found.get("quiet_log_drop").addAll(quietLogDrop(classes));
         found.get("chat_channel_keep").addAll(chatChannelKeep(classes));
@@ -812,12 +815,16 @@ final class Controls {
         var profileMenus = profileMenuItems(classes);
         found.get("profile_menu_items").addAll(profileMenus);
         found.get("remove_contact").addAll(removeContact(classes));
+        found.get("unsend_more").addAll(unsendMore(classes));
         found.get("profile_menu_call").addAll(profileMenuCalls(classes, profileMenus, stringTables));
         found.get("refresh_rate").addAll(refreshRate(classes));
         found.get("story_row_size").addAll(refreshRate(classes));
         found.get("mark_read_locally").addAll(markReadLocally(classes));
         found.get("unread_badge").addAll(unreadBadge(classes));
         found.get("confirm_strangers").addAll(confirmStrangers(classes));
+        found.get("hide_call_games").addAll(callGames(classes));
+        found.get("bubble_keyboard").addAll(bubbleKeyboard(classes));
+        for (var selectAll : selectAllChats(classes).entrySet()) found.get(selectAll.getKey()).addAll(selectAll.getValue());
         return found;
     }
 

@@ -108,6 +108,33 @@ public class SupportRowTest {
         }
     }
 
+    /**
+     * #267: a report with Allow screenshots on couldn't say whether the Save button under it was on. The switches under
+     * a control that are on follow its title, and one under a control that's off isn't listed.
+     */
+    @Test public void theReportNamesTheSwitchesUnderAControlThatAreOn() throws Exception {
+        Settings.preferences.edit().putBoolean("allow_screenshot", true).putBoolean(ViewOnceSave.KEY, true)
+            .putBoolean(HomeHeader.KEY, true).putBoolean(HomeHeader.CENTER, true).putBoolean(TabSlide.KEY, true).commit();
+        long now = System.currentTimeMillis();
+        Settings.activeAt.put("allow_screenshot", now);
+        Settings.activeAt.put(HomeHeader.KEY, now);
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            root.findViewWithTag("tab_app").performClick();
+            root.findViewWithTag("report_problem").performClick();
+            Intent opened = Shadows.shadowOf(screen.get()).getNextStartedActivity();
+            String prefix = ProblemReport.NEW_ISSUE + "?title=&body=";
+            String body = java.net.URLDecoder.decode(opened.getDataString().substring(prefix.length()), "UTF-8");
+            String controls = body.substring(body.indexOf("Controls on: "), body.indexOf("\n\nWhat happened:"));
+            assertTrue(controls, controls.contains("Allow screenshots (with Save button on view-once media)"));
+            assertTrue(controls, controls.contains("Your own home header (with Center it)"));
+            assertFalse(controls, controls.contains("Swipe between tabs"));
+        } finally {
+            Settings.activeAt.remove("allow_screenshot");
+            Settings.activeAt.remove(HomeHeader.KEY);
+        }
+    }
+
     @Test public void withoutABrowserTheRowSaysSo() {
         Shadows.shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {

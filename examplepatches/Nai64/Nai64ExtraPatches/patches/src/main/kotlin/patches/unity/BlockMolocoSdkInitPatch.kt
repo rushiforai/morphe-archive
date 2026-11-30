@@ -7,6 +7,7 @@ import patches.universal.telemetry.blockSdkMethods
 @Suppress("unused")
 val blockMolocoSdkInitPatch = bytecodePatch(
     name = "Block Moloco SDK Init",
+    description = "Neutralizes this SDK's entry points so its calls do nothing.",
     default = false,
 ) {
     category("Unity")

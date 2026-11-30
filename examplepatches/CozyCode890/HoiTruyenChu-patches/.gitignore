@@ -135,3 +135,6 @@ local.properties
 
 # Antigravity CLI plans and reports
 .agy/
+
+# Python
+__pycache__/

@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-26.
+ * Modified by lavinhoque33, 2026-11-28.
  * Written by lavinhoque33, 2026-11-25
  */
 
@@ -41,6 +41,12 @@ public class MusicLightThemeElementsTest {
     private static final String SHELF = "music_speed_dial_shelf.eml-js-fe|27cb8c57bfa90fa6|CellType|";
     private static final String TILE = "music_speed_dial_item.eml-fe|25ac56eecf77073|CellType|";
     private static final String TITLE = "ContainerType|ContainerType|ContainerType|TextType|";
+    private static final String CARD = "music_container_card_shelf.eml-fe|d59f44ccf28b0a65|CellType|CollectionType|"
+            + "music_container_card_item.eml-fe|3fa4584427d692cd|CellType|ContainerType|ContainerType|";
+    private static final String CARD_ROW = "music_list_item.eml-fe|f396c6c35f61ad9|CellType|"
+            + "ContainerType|ContainerType|ContainerType|ContainerType|";
+    private static final String CARD_BUTTON = "music_circle_icon_button.eml-fe|f59e515705794870|button.eml-fe|"
+            + "d9973e6a8af54f9e|button_inner.eml-fe|8be5e869fe890e20|ContainerType|ImageType|";
 
     @Before
     public void enableLight() {
@@ -85,6 +91,50 @@ public class MusicLightThemeElementsTest {
 
         setStartupTheme("dark");
         assertSame(text, style(titlePath, text));
+    }
+
+    @Test
+    public void homeCardRowTitlesTurnPaleWhileTheHeadingAndSubtitlesStayStock() {
+        SpannableString stock = new SpannableString("LA SENAL");
+        stock.setSpan(new ForegroundColorSpan(MusicLightTheme.FOREGROUND), 0, stock.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+        Spanned title = (Spanned) style(CARD + CARD_ROW + "TextType|", stock);
+        ForegroundColorSpan[] colors = title.getSpans(0, title.length(), ForegroundColorSpan.class);
+        assertEquals(1, colors.length);
+        assertEquals(0xFFF1F1F1, colors[0].getForegroundColor());
+
+        String text = "Zericxxn, AVARU & HxllxrD";
+        String subtitle = CARD + CARD_ROW + "ContainerType|badged_text.eml-fe|8ee1ba869f5e354f|TextType|";
+        assertSame(text, style(subtitle, text));
+        assertSame(text, style(CARD + "ContainerType|ContainerType|TextType|", text));
+        assertSame(text, style("music_list_item.eml-fe|f396c6c35f61ad9|CellType|ContainerType|TextType|", text));
+
+        setStartupTheme("dark");
+        assertSame(text, style(CARD + CARD_ROW + "TextType|", text));
+    }
+
+    @Test
+    public void homeCardPlayAndSaveGlyphsTurnPaleButRowMenusAreUntouched() {
+        String play = CARD + "ContainerType|ContainerType|play_button.eml-fe|9a8b7c6d|music_circle_icon_button.eml-fe|"
+                + "f59e515705794870|button.eml-fe|d9973e6a8af54f9e|button_inner.eml-fe|8be5e869fe890e20|"
+                + "ContainerType|ImageType|";
+        String save = CARD + "ContainerType|ContainerType|toggle_button.eml-fe|1a2b3c4d|toggle_button_inner.eml-fe|"
+                + "5e6f7a8b|button.eml-fe|d9973e6a8af54f9e|button_inner.eml-fe|8be5e869fe890e20|"
+                + "ContainerType|ImageType|";
+        PaintedGlyph glyph = new PaintedGlyph();
+        PorterDuffColorFilter pale = new PorterDuffColorFilter(0xFFF1F1F1, PorterDuff.Mode.SRC_IN);
+
+        for (String path : new String[] { play, save }) {
+            glyph.setColorFilter(new PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN));
+            int role = MusicLightTheme.elementsGlyphRole(new StringBuilder(path));
+            assertSame(glyph, MusicLightTheme.styleElementsGlyph(role, "yt_fill_play_vd_theme_24", glyph));
+            assertEquals(pale, glyph.getColorFilter());
+        }
+
+        assertEquals(0, MusicLightTheme.elementsGlyphRole(new StringBuilder(CARD + CARD_ROW + CARD_BUTTON)));
+        assertEquals(0, MusicLightTheme.elementsGlyphRole(
+                new StringBuilder("other_shelf.eml-fe|abc|CellType|ContainerType|play_button.eml-fe|abc|ImageType|")));
     }
 
     @Test

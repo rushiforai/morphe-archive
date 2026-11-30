@@ -51,6 +51,7 @@ final class GboardProUITests: XCTestCase {
 
         app.buttons["btn_preview_keyboard"].tap()
         XCTAssertTrue(app.staticTexts["LIVE IPHONE / IPAD KEYBOARD SANDBOX"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["btn_keyboard_rambler_mic"].waitForExistence(timeout: 3))
     }
 
     func testAllLiquidGlassThemesApplyCleanly() throws {

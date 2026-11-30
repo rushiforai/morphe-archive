@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockKochavaPatch = bytecodePatch(
-    name = "Block Kochava",
+    name = "Block Kochava Attribution",
+    description = "Neutralizes attribution calls so installs and opens are never credited.",
     default = false,
 ) {
     category("Telemetry")

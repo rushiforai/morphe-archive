@@ -160,6 +160,12 @@ public final class SavedChain {
     /** How long a scroll gets to settle before the next card is looked for again. */
     static final long SCROLL_SETTLE_MS = 300;
 
+    /** How long apart the chain looks at a Reels row tile to see whether the row is still sliding (#599). */
+    static final long ROW_STILL_MS = 120;
+
+    /** How many looks that see a Reels row still sliding the chain takes before it taps anyway. */
+    static final int MAX_ROW_WAITS = 20;
+
     /** How long the made-up finger stays down. */
     static final long PRESS_MS = 60;
 
@@ -265,6 +271,9 @@ public final class SavedChain {
         boolean chained;
         /** Whether the viewer opened from a Reels row in the feed rather than from Saved (#599). */
         final boolean feed;
+        /** Where in the window the row tile tapped next sat at the last look, and how many looks saw it move. */
+        int rowLeft = Integer.MIN_VALUE;
+        int rowWaits;
         /** The pictures of the cards after and before this one, for the move on from it. */
         volatile SavedPictures.Pair pictures = SavedPictures.Pair.NONE;
 
@@ -1524,12 +1533,16 @@ public final class SavedChain {
             if (next == null) {
                 int step = Math.max(1, (sideways ? list.getWidth() : list.getHeight()) / 2);
                 int by = back ? -step : step;
-                if (current.scrolls < MAX_SCROLLS && (sideways ? scrollRow(list, card, by) : scroll(list, card, by))) {
+                if (current.scrolls < MAX_SCROLLS && (sideways ? slideRow(current, list, by) : scroll(list, card, by))) {
                     current.scrolls++;
                     Utils.runOnMainThreadDelayed(() -> tapNext(current), SCROLL_SETTLE_MS);
                     return;
                 }
                 ends(current);
+                return;
+            }
+            if (sideways && !rowStill(current, next)) {
+                Utils.runOnMainThreadDelayed(() -> tapNext(current), ROW_STILL_MS);
                 return;
             }
             float[] point = tapPoint(next);
@@ -1542,7 +1555,7 @@ public final class SavedChain {
                 float side = visible.width() * EDGE_SHARE;
                 if (point[0] < visible.left + side || point[0] > visible.right - side) {
                     int dx = Math.round(point[0] - visible.exactCenterX());
-                    if (dx != 0 && current.scrolls < MAX_SCROLLS && scrollRow(list, card, dx)) {
+                    if (dx != 0 && current.scrolls < MAX_SCROLLS && slideRow(current, list, dx)) {
                         current.scrolls++;
                         Utils.runOnMainThreadDelayed(() -> tapNext(current), SCROLL_SETTLE_MS);
                         return;
@@ -1612,16 +1625,18 @@ public final class SavedChain {
     }
 
     /**
-     * Whether [current]'s card, back in front, is the last one its way: shown whole, with no card past
-     * it and its list unable to scroll that way. Then Saved shows at once instead of black for the
-     * settle wait first (#404). False whenever that can't be told, and tapNext looks as before.
+     * Whether [current]'s card, back in front, is the last one its way: no card past it, and its list
+     * unable to scroll that way. Then Saved shows at once instead of black for the settle wait first
+     * (#404). A card cut by the screen's edge, or a list that still scrolls, gets its scroll now: a
+     * list lays out what comes next as it scrolls (a RecyclerView fills inside scrollBy), so a card
+     * after it shows up there and then. False whenever that can't be told, and tapNext looks as before.
      */
     static boolean endsHere(Chain current) {
         try {
             Card card = current.card;
             ViewGroup list = card.list.get();
             if (list == null || list.getWindowToken() == null) return false;
-            List<View> tiles = tiles(list, card.width);
+            List<View> tiles = tiles(list, card);
             int at = labelled(tiles, card);
             if (at < 0) {
                 for (int i = 0; i < tiles.size(); i++) {
@@ -1632,24 +1647,31 @@ public final class SavedChain {
             if (at < 0) return false;
             boolean back = current.direction < 0;
             if (back ? at != 0 : at != tiles.size() - 1) return false;
-            View played = tiles.get(at);
-            Rect shown = new Rect();
-            if (!played.getGlobalVisibleRect(shown) || shown.width() != played.getWidth() || shown.height() != played.getHeight()) {
-                return false;
-            }
             int way = back ? -1 : 1;
-            if (current.feed && card.row) return !list.canScrollHorizontally(way);
-            return scroller(list, way) == null;
+            boolean whole = whole(tiles.get(at));
+            if (current.feed && card.row) return whole && !list.canScrollHorizontally(way);
+            if (whole && scroller(list, way) == null) return true;
+            if (current.scrolls >= MAX_SCROLLS || !scroll(list, card, Math.max(1, list.getHeight() / 2) * way)) {
+                return scroller(list, way) == null;
+            }
+            current.scrolls++;
+            return (back ? previousTile(list, card) : nextTile(list, card)) == null && scroller(list, way) == null;
         } catch (Throwable failure) {
             Logger.printDebug(() -> name(current) + ": whether the chain ends here couldn't be read: " + failure);
             return false;
         }
     }
 
+    /** Whether [view] shows whole on screen, none of it clipped. */
+    private static boolean whole(View view) {
+        Rect shown = new Rect();
+        return view.getGlobalVisibleRect(shown) && shown.width() == view.getWidth() && shown.height() == view.getHeight();
+    }
+
     /** The card after [card] among [list]'s children, or null when none of them is. */
     @Nullable
     static View nextTile(ViewGroup list, Card card) {
-        List<View> tiles = tiles(list, card.width);
+        List<View> tiles = tiles(list, card);
         int at = labelled(tiles, card);
         if (at >= 0) return at + 1 < tiles.size() ? tiles.get(at + 1) : null;
         for (View tile : tiles) {
@@ -1663,7 +1685,7 @@ public final class SavedChain {
     /** The card before [card] among [list]'s children, or null when none of them is. */
     @Nullable
     static View previousTile(ViewGroup list, Card card) {
-        List<View> tiles = tiles(list, card.width);
+        List<View> tiles = tiles(list, card);
         int at = labelled(tiles, card);
         if (at >= 0) return at > 0 ? tiles.get(at - 1) : null;
         View before = null;
@@ -1693,13 +1715,18 @@ public final class SavedChain {
         return at;
     }
 
-    /** [list]'s shown children [width] wide, in reading order: down by top, then left to right. */
-    static List<View> tiles(ViewGroup list, int width) {
+    /**
+     * [list]'s shown children shaped like [card], in reading order: down by top, then left to right.
+     * In a row going sideways that's every child as tall as the card, since 588 draws its feed Reels
+     * row's first tile narrower than the rest (#599); anywhere else, every child as wide.
+     */
+    static List<View> tiles(ViewGroup list, Card card) {
         List<View> tiles = new ArrayList<>();
         for (int i = 0; i < list.getChildCount(); i++) {
             View child = list.getChildAt(i);
             if (child == null || child.getVisibility() != View.VISIBLE) continue;
-            if (Math.abs(child.getWidth() - width) <= SAME_PX) tiles.add(child);
+            int off = card.row ? child.getHeight() - card.height : child.getWidth() - card.width;
+            if (Math.abs(off) <= SAME_PX) tiles.add(child);
         }
         Collections.sort(tiles, (a, b) -> a.getTop() != b.getTop()
                 ? Integer.compare(a.getTop(), b.getTop())
@@ -1754,10 +1781,49 @@ public final class SavedChain {
         return true;
     }
 
+    /** {@link #scrollRow} for [current]'s row, moving its last look at the next tile along with it. */
+    private static boolean slideRow(Chain current, ViewGroup list, int dx) {
+        int before = current.card.left;
+        if (!scrollRow(list, current.card, dx)) return false;
+        if (current.rowLeft != Integer.MIN_VALUE) current.rowLeft -= before - current.card.left;
+        return true;
+    }
+
+    /**
+     * Whether [next], the Reels row tile the chain taps next, sits where it did at the last look.
+     * Facebook slides its feed's Reels row along by itself as the viewer closes, and a press on a
+     * row still sliding only stops it, so the chain's tap opened nothing (#599 on 588). The first
+     * look only notes where the tile is, and after MAX_ROW_WAITS looks that saw it move the chain
+     * taps anyway.
+     */
+    static boolean rowStill(Chain current, View next) {
+        int[] at = new int[2];
+        next.getLocationInWindow(at);
+        boolean first = current.rowLeft == Integer.MIN_VALUE;
+        boolean still = !first && at[0] == current.rowLeft;
+        current.rowLeft = at[0];
+        if (still) return true;
+        if (!first) current.rowWaits++;
+        return current.rowWaits > MAX_ROW_WAITS;
+    }
+
+    /** The first look {@link #rowStill} compares with: where [current]'s next row tile sits as the feed comes back. */
+    static void lookAtRow(Chain current) {
+        try {
+            if (!current.feed || !current.card.row) return;
+            ViewGroup list = current.card.list.get();
+            if (list == null) return;
+            View next = current.direction < 0 ? previousTile(list, current.card) : nextTile(list, current.card);
+            if (next != null) rowStill(current, next);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, CHAIN_HOOK, failure);
+        }
+    }
+
     /**
      * Whether [child] sits in a row of [list]'s that goes sideways: the list scrolls left or right,
-     * or, scrolling neither up nor down, it shows another child as wide as [child] beside it (#599).
-     * Saved's grid scrolls down and a feed's posts sit one under the other, so neither is a row.
+     * or, scrolling neither up nor down, it shows another child beside [child] (#599). Saved's grid
+     * scrolls down and a feed's posts sit one under the other, so neither is a row.
      */
     static boolean inRow(ViewGroup list, View child) {
         if (list.canScrollHorizontally(1) || list.canScrollHorizontally(-1)) return true;
@@ -1765,10 +1831,20 @@ public final class SavedChain {
         for (int i = 0; i < list.getChildCount(); i++) {
             View other = list.getChildAt(i);
             if (other == null || other == child || other.getVisibility() != View.VISIBLE) continue;
-            if (Math.abs(other.getWidth() - child.getWidth()) > SAME_PX) continue;
-            if (Math.abs(other.getTop() - child.getTop()) <= SAME_PX && other.getLeft() != child.getLeft()) return true;
+            if (beside(other, child)) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether [other] stands beside [child] as the next tile of a row would: as tall, as high up,
+     * somewhere else along it. Width doesn't count, since 588's feed Reels row draws its first tile
+     * 23 pixels narrower than the ones after it, which start with a gap (#599).
+     */
+    static boolean beside(View other, View child) {
+        return Math.abs(other.getHeight() - child.getHeight()) <= SAME_PX
+                && Math.abs(other.getTop() - child.getTop()) <= SAME_PX
+                && other.getLeft() != child.getLeft();
     }
 
     /** Where in the window to tap [tile]: across its middle, {@link #TAP_DOWN} of the way down. */
@@ -1812,9 +1888,15 @@ public final class SavedChain {
                 InputDevice.SOURCE_TOUCHSCREEN, 0);
     }
 
+    /** The most views {@link #cardAt} looks at under one press. */
+    static final int MAX_VIEWS_UNDER_PRESS = 3000;
+
     /**
      * The card under ([x], [y]) in [activity]'s window: the deepest view on the way down that's a
      * child of a scrolling list with another shown child the same width. Null when there's none.
+     * Views under the point are tried from the top one down, as a press falls through a layer that
+     * doesn't take it: 588 lays an empty frame over most of Home, and stopping at it found no card
+     * under any press on the feed (#599).
      */
     @Nullable
     static Card cardAt(Activity activity, float x, float y) {
@@ -1823,27 +1905,42 @@ public final class SavedChain {
         if (view == null) return null;
         List<View> path = new ArrayList<>();
         path.add(view);
-        float px = x;
-        float py = y;
-        while (view instanceof ViewGroup) {
+        return cardUnder(activity, path, x, y, new int[]{MAX_VIEWS_UNDER_PRESS});
+    }
+
+    /**
+     * The card on the first way down from [path]'s last view, at ([x], [y]) in its own coordinates,
+     * that ends in one. [budget] counts down the views still allowed; when it runs out the path so far
+     * is read as it is.
+     */
+    @Nullable
+    private static Card cardUnder(Activity activity, List<View> path, float x, float y, int[] budget) {
+        View view = path.get(path.size() - 1);
+        boolean under = false;
+        if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
-            View hit = null;
-            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+            for (int i = group.getChildCount() - 1; i >= 0 && budget[0] > 0; i--) {
                 View child = group.getChildAt(i);
                 if (child == null || child.getVisibility() != View.VISIBLE) continue;
-                float cx = px + group.getScrollX() - child.getLeft() - child.getTranslationX();
-                float cy = py + group.getScrollY() - child.getTop() - child.getTranslationY();
-                if (cx >= 0 && cy >= 0 && cx < child.getWidth() && cy < child.getHeight()) {
-                    hit = child;
-                    px = cx;
-                    py = cy;
-                    break;
-                }
+                float cx = x + group.getScrollX() - child.getLeft() - child.getTranslationX();
+                float cy = y + group.getScrollY() - child.getTop() - child.getTranslationY();
+                if (cx < 0 || cy < 0 || cx >= child.getWidth() || cy >= child.getHeight()) continue;
+                under = true;
+                budget[0]--;
+                path.add(child);
+                Card card = cardUnder(activity, path, cx, cy, budget);
+                path.remove(path.size() - 1);
+                if (card != null) return card;
             }
-            if (hit == null) break;
-            path.add(hit);
-            view = hit;
         }
+        // A way down that went on and found nothing has already read every view above it.
+        if (under && budget[0] > 0) return null;
+        return cardOn(activity, path);
+    }
+
+    /** The card [path] passes through: its deepest view that's a list's child with a twin, or null. */
+    @Nullable
+    private static Card cardOn(Activity activity, List<View> path) {
         for (int i = path.size() - 2; i >= 0; i--) {
             View parent = path.get(i);
             View child = path.get(i + 1);
@@ -1864,12 +1961,13 @@ public final class SavedChain {
         return false;
     }
 
-    /** Whether [list] shows another child as wide as [child], somewhere else. */
+    /** Whether [list] shows another child as wide as [child] somewhere else, or one {@link #beside} it. */
     static boolean hasTwin(ViewGroup list, View child) {
         if (child.getWidth() <= 0) return false;
         for (int i = 0; i < list.getChildCount(); i++) {
             View other = list.getChildAt(i);
             if (other == null || other == child || other.getVisibility() != View.VISIBLE) continue;
+            if (beside(other, child)) return true;
             if (Math.abs(other.getWidth() - child.getWidth()) > SAME_PX) continue;
             if (other.getLeft() != child.getLeft() || other.getTop() != child.getTop()) return true;
         }
@@ -2019,7 +2117,10 @@ public final class SavedChain {
             if (back != null) {
                 Chain next = back;
                 if (on(next) && endsHere(next)) ends(next);
-                else Utils.runOnMainThreadDelayed(() -> tapNext(next), SETTLE_MS);
+                else {
+                    lookAtRow(next);
+                    Utils.runOnMainThreadDelayed(() -> tapNext(next), SETTLE_MS);
+                }
             }
             Tapped card;
             synchronized (SavedChain.class) {

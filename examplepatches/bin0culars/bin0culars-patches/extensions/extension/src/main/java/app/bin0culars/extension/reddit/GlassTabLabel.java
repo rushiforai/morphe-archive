@@ -7,7 +7,7 @@ final class GlassTabLabel {
     private static final int TEXT_OVERRIDE_BITS = (1 << 3) | (1 << 10);
     private static final float PILL_CORNER_DP = 100f;
     // Compose graphicsLayer mask: bits 0..18 set except shape (bit 11) and clip (bit 12).
-    private static final int GRAPHICS_LAYER_CLIP_MASK = 0x7e7ff;
+    static final int GRAPHICS_LAYER_CLIP_MASK = 0x7e7ff;
 
     private static volatile Object pillShape;
 
@@ -69,7 +69,7 @@ final class GlassTabLabel {
         return 0x100000000L | (Float.floatToRawIntBits(value) & 0xFFFFFFFFL);
     }
 
-    private static Object roundedCornerShape(float dp) {
+    static Object roundedCornerShape(float dp) {
         return null;
     }
 }

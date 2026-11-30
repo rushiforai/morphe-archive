@@ -31,6 +31,7 @@ import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import app.morphe.extension.facebook.chats.ChatBackground;
 import app.morphe.extension.facebook.comments.CommentOrder;
 import app.morphe.extension.facebook.comments.CommentsHeight;
 import app.morphe.extension.facebook.reels.BurnInMode;
@@ -205,6 +206,7 @@ public final class SettingsBackup {
             Settings.SHOW_POST_COMMENT_BUTTON,
             Settings.HIDE_FEED_PROFILE_PICTURES,
             Settings.HIDE_COMMENT_PROFILE_PICTURES,
+            Settings.SQUARE_PROFILE_PICTURES,
             Settings.HIDE_SEEN_POSTS,
             Settings.SEEN_POSTS_COME_BACK_ONCE,
             Settings.HIDE_META_AI_QUESTIONS,
@@ -864,6 +866,14 @@ public final class SettingsBackup {
     static final EnumSetting<RecentlyWatched.Keep> WATCHED_KEEP = Settings.RECENTLY_WATCHED_KEEP;
 
     /**
+     * Chat background (#573), held in a file as its row keeps it: blank, or one or two
+     * {@code #RRGGBB} codes in capitals that {@link ChatBackground} takes, a space between them.
+     * Anything else refuses the whole file, as a Badge color does. The chats with a color of their
+     * own never go in a file: their keys are this account's chats.
+     */
+    static final StringSetting CHAT_BACKGROUND = Settings.CHAT_BACKGROUND_COLOR;
+
+    /**
      * How long a seen post stays hidden, held in a file as its {@link SeenPosts.Keep#fileValue}.
      * Anything else refuses the whole file, as a lock time does. The list of seen posts itself is
      * never carried: it stays on the phone.
@@ -960,7 +970,7 @@ public final class SettingsBackup {
 
     /**
      * The rows that take a typed number (#589): Round picture size, Dim to, Bar opacity, Blur strength, Tab bar
-     * width and height, and Box darkness. Each is held in a file exactly as its row stores it, digits
+     * width and height, the post and comment picture sizes, and Box darkness. Each is held in a file exactly as its row stores it, digits
      * only and at most {@link #MAX_NUMBER_DIGITS} of them, blank for the row's default, and a value its
      * row would store any other way refuses the whole file, as a switch that isn't true or false does.
      * They're picked by eye for a screen, so another phone may want one nudged, but a restore after a
@@ -972,11 +982,14 @@ public final class SettingsBackup {
     static final StringSetting BLUR = Settings.SEE_THROUGH_BLUR;
     static final StringSetting TAB_BAR_WIDTH = Settings.TAB_BAR_WIDTH;
     static final StringSetting TAB_BAR_HEIGHT = Settings.TAB_BAR_HEIGHT;
+    static final StringSetting POST_PICTURE_SIZE = Settings.POST_PICTURE_SIZE;
+    static final StringSetting COMMENT_PICTURE_SIZE = Settings.COMMENT_PICTURE_SIZE;
     static final StringSetting BOX_DARKNESS = Settings.TEXT_BOX_DARKNESS;
 
     /** Those number rows, in the order Settings declares them. */
     static final List<StringSetting> NUMBERS = Collections.unmodifiableList(
-            Arrays.asList(TRAY_SIZE, DIM_TO, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BOX_DARKNESS));
+            Arrays.asList(TRAY_SIZE, DIM_TO, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, POST_PICTURE_SIZE,
+                    COMMENT_PICTURE_SIZE, BOX_DARKNESS));
 
     /** The most digits a number row's field takes. */
     static final int MAX_NUMBER_DIGITS = 3;
@@ -1005,7 +1018,7 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
@@ -1129,6 +1142,7 @@ public final class SettingsBackup {
         private static final String BADGE_NAME = "badge_color";
         private static final String LOGO_NAME = "logo_color";
         private static final String TAB_NAME = "tab_color";
+        private static final String CHAT_BACKGROUND_NAME = "chat_background_color";
         private static final String HEADER_TEXT_NAME = "header_text";
         private static final String HEADER_FONT_NAME = "header_text_font";
         private static final String LOGO_EMOJI_NAME = "logo_emoji";
@@ -1273,6 +1287,9 @@ public final class SettingsBackup {
         /** The Selected tab color the file holds, the same way. */
         @Nullable
         String tab;
+        /** The Chat background the file holds, blank or one or two codes, or null when it names none. Set once, as it's read. */
+        @Nullable
+        String chatBackground;
         /** The Home header text the file holds, the same way. */
         @Nullable
         String headerText;
@@ -1567,6 +1584,8 @@ public final class SettingsBackup {
             if (logoChange != null) changes.put(LOGO, logoChange);
             String tabChange = tabChange();
             if (tabChange != null) changes.put(TAB, tabChange);
+            String chatBackgroundChange = chatBackgroundChange();
+            if (chatBackgroundChange != null) changes.put(CHAT_BACKGROUND, chatBackgroundChange);
             String headerTextChange = headerTextChange();
             if (headerTextChange != null) changes.put(HEADER_TEXT, headerTextChange);
             HeaderFont headerFontChange = headerFontChange();
@@ -1845,6 +1864,13 @@ public final class SettingsBackup {
             return lightBackground.equals(LIGHT_BACKGROUND.savedValue()) ? null : lightBackground;
         }
 
+        /** The Chat background this file sets, or null when it names none or the one already set. */
+        @Nullable
+        String chatBackgroundChange() {
+            if (chatBackground == null) return null;
+            return chatBackground.equals(CHAT_BACKGROUND.savedValue()) ? null : chatBackground;
+        }
+
         /** The Badge color this file sets, or null when it names none or the one already set. */
         @Nullable
         String badgeChange() {
@@ -2048,6 +2074,7 @@ public final class SettingsBackup {
             if (badge != null) state.putString(BADGE_NAME, badge);
             if (logo != null) state.putString(LOGO_NAME, logo);
             if (tab != null) state.putString(TAB_NAME, tab);
+            if (chatBackground != null) state.putString(CHAT_BACKGROUND_NAME, chatBackground);
             if (headerText != null) state.putString(HEADER_TEXT_NAME, headerText);
             if (headerFont != null) state.putString(HEADER_FONT_NAME, headerFont.fileValue);
             if (logoEmoji != null) state.putString(LOGO_EMOJI_NAME, logoEmoji);
@@ -2165,6 +2192,8 @@ public final class SettingsBackup {
             read.logo = isMarkColor(logo) ? (String) logo : null;
             Object tab = state.get(TAB_NAME);
             read.tab = isMarkColor(tab) ? (String) tab : null;
+            Object chatBackground = state.get(CHAT_BACKGROUND_NAME);
+            read.chatBackground = isChatBackground(chatBackground) ? (String) chatBackground : null;
             Object headerText = state.get(HEADER_TEXT_NAME);
             read.headerText = HeaderText.isClean(headerText instanceof String ? (String) headerText : null)
                     ? (String) headerText : null;
@@ -2281,6 +2310,8 @@ public final class SettingsBackup {
             switches.put(LOGO.key, logo == null ? "" : logo);
             String tab = MarkColors.stored(of(TAB));
             switches.put(TAB.key, tab == null ? "" : tab);
+            String chatBackground = ChatBackground.stored(of(CHAT_BACKGROUND));
+            switches.put(CHAT_BACKGROUND.key, chatBackground == null ? "" : chatBackground);
             switches.put(HEADER_TEXT.key, HeaderText.clean(of(HEADER_TEXT)));
             switches.put(HEADER_FONT.key, of(HEADER_FONT).fileValue);
             switches.put(LOGO_EMOJI.key, LogoEmoji.clean(of(LOGO_EMOJI)));
@@ -2432,6 +2463,7 @@ public final class SettingsBackup {
         String badge = null;
         String logo = null;
         String tab = null;
+        String chatBackground = null;
         String headerText = null;
         HeaderFont headerFont = null;
         String logoEmoji = null;
@@ -2555,6 +2587,12 @@ public final class SettingsBackup {
                 if (BADGE.key.equals(name)) badge = (String) value;
                 else if (LOGO.key.equals(name)) logo = (String) value;
                 else tab = (String) value;
+                continue;
+            }
+            if (CHAT_BACKGROUND.key.equals(name)) {
+                Object value = values.opt(name);
+                if (!isChatBackground(value)) throw new Rejected(Reason.VALUE, "Not a Chat background: " + name);
+                chatBackground = (String) value;
                 continue;
             }
             if (HEADER_TEXT.key.equals(name)) {
@@ -2880,6 +2918,7 @@ public final class SettingsBackup {
         read.badge = badge;
         read.logo = logo;
         read.tab = tab;
+        read.chatBackground = chatBackground;
         read.headerText = headerText;
         read.headerFont = headerFont;
         read.logoEmoji = logoEmoji;
@@ -2921,6 +2960,11 @@ public final class SettingsBackup {
     /** A Badge, Logo or Selected tab color as its row keeps it, which {@link MarkColors} takes. */
     static boolean isMarkColor(@Nullable Object value) {
         return value instanceof String && value.equals(MarkColors.stored((String) value));
+    }
+
+    /** A Chat background as its row keeps it, blank or one or two codes, which {@link ChatBackground} takes. */
+    static boolean isChatBackground(@Nullable Object value) {
+        return value instanceof String && value.equals(ChatBackground.stored((String) value));
     }
 
     /**

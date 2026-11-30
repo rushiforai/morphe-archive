@@ -1,6 +1,6 @@
 package dev.hyzor.patches.snorelab.premium
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.snorelab.shared.Constants.SNORELAB
 import dev.hyzor.patches.util.returnEarly
 
@@ -26,7 +26,7 @@ import dev.hyzor.patches.util.returnEarly
  * methods, so the fingerprints carry over unchanged.
  */
 @Suppress("unused")
-val enablePremiumPatch = bytecodePatch(
+val enablePremiumPatch = patch(
     name = "Enable Premium",
     description = "Enables app features locked behind the subscription paywall.",
     default = true,

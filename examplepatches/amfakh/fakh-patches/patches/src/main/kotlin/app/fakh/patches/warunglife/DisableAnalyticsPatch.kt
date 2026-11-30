@@ -168,7 +168,7 @@ val warungLifeDisableAnalyticsPatch = patch(
             """
                 invoke-direct { p0 }, $GODOT_IO_CLASS->getContext()Landroid/content/Context;
                 move-result-object v0
-                invoke-static { v0 }, Lapp/fakh/extension/warunglife/DeviceId;->get(Landroid/content/Context;)Ljava/lang/String;
+                invoke-static { v0 }, Lapp/fakh/extension/shared/DeviceId;->get(Landroid/content/Context;)Ljava/lang/String;
                 move-result-object v0
                 return-object v0
             """,

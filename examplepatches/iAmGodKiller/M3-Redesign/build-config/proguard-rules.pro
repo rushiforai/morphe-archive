@@ -14,3 +14,5 @@
 -keep class app.morphe.extension.music.patches.miniplayer.** { *; }
 -dontwarn app.morphe.extension.youtube.**
 -keep class app.morphe.extension.youtube.patches.fullscreen.** { *; }
+-dontwarn app.morphe.extension.instagram.**
+-keep class app.morphe.extension.instagram.patches.savedtab.** { *; }

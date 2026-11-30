@@ -16,13 +16,13 @@ object Constants {
         appIconColor = 0xE53935,
 
         targets = listOf(
-            // Nova's versionName is "90100 (9.0.1)", not "9.0.1"; Morphe compares the
+            // Nova's versionName is "90200 (9.0.2)", not "9.0.2"; Morphe compares the
             // versionName as-is, so the build number is part of the target string.
             //
             // 8.9.5 is deliberately not a target: its settings switches change the persisted
             // preference but do not repaint until the screen is recreated. 8.9.6 fixed that,
             // and every later release keeps the fix.
-            AppTarget(version = "90100 (9.0.1)", versionCode = 90100),
+            AppTarget(version = "90200 (9.0.2)", versionCode = 90200),
         ),
     )
 }

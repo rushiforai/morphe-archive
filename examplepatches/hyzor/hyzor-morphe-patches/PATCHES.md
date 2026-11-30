@@ -1,0 +1,178 @@
+# Patches
+
+> Generated from `patches-list.json` — **v1.12.1** (`main`) · **41 patches** across **12 apps** · back to [README](README.md)
+
+---
+
+## Chess.com (com.chess)
+
+<img src="https://publicmetadata.co.uk/com.chess" width="48" height="48" alt="">
+
+**Supported versions:** `4.10.27-googleplay`
+
+| Patch | Details |
+|---|---|
+| **AMOLED black** | Pure black backgrounds instead of chess.com's dark grey, in the newer and the older screens. Switch it in Noam's Patches (then restart the app). |
+| **Accent color** | Your own colour in place of chess.com's green, chosen in Noam's Patches → Accent color: buttons, highlights, icons and text of the app. |
+| **Arcade animations** | Adds the chess.com website's Arcade piece animations to the classic board (live games and the Puzzle Rush, Puzzle Battle, Learning and Review puzzle modes): light trails, bursts when a piece is picked up, dropped or captured, a flash on check, outlined last-move squares and animated move hints. The newer board used by bot games, the Daily Puzzle, Solve Puzzles and Lichess Puzzles is not covered yet. Switch it in Noam's Patches. |
+| **Arrows in games** | Adds Arrows and Clear buttons to the live, daily and pass-and-play game bars, and a small chip over the board in bot games. While Arrows is on, dragging on the board draws an arrow and tapping marks a square, as on the website, and pieces don't move. |
+| **Board colors** | Choose the board's square colours: your own, or one of chess.com's colour themes, on every board of the app. In Noam's Patches → Board colors. |
+| **Clone Chess.com** | Renames the app to com.chess.noam so it installs next to the real Chess.com app instead of over it. Leave it off to keep updating your current install. |
+| **Customize Home screen** | Choose which tiles and sections the Home screen shows, and the order of the tiles. |
+| **Customize bottom bar** | Choose the tabs between Home and More (Puzzles, Learn, Watch, Bots, Train) and their order, in Noam's Patches → Bottom bar. |
+| **Hide Premium-only content** | Free accounts no longer see what only Premium members can use: Premium-only bots are not listed, and the Premium toolbar button, the Home and More banners and the Settings Upgrade row, the Home diamond, the sale banner and More's Membership row are gone. Nothing is unlocked. |
+| **Lichess Puzzles** | Puzzles from Lichess becomes the Puzzles tab's big button, with chess.com's Solve Puzzles above it. Lichess's puzzles play in chess.com's own puzzle screen (board, coach, sounds), rated on the phone the way Lichess rates them; nothing is sent to chess.com. |
+| **Limits as toasts** | When a free limit is reached (Game Review, puzzles, lessons, drills, videos…) a short toast says so instead of a full-screen Premium offer, and promotional pop-ups are not shown. Nothing is unlocked: the limits stay exactly as they are. |
+| **No ads** | Banner, full-screen and game-over ads are not loaded or shown, and neither are their Remove Ads links: the app's own "ads enabled" state and the account's show-ads flag, which are off for members, stay off. |
+| **No rating prompts** | The app doesn't ask you to rate it on Google Play. Switch it in Noam's Patches. |
+| **Noam's Patches settings** | Adds a Noam's Patches row at the top of the More tab, where the other patches of this bundle are switched on and off. Patches you did not select do not show up there. |
+| **Stockfish analysis** | Stockfish 19 on your phone, offline (arm64): best-move arrows on finished games, the analysis boards, the game explorer and Game Review (in a Lichess review, on the moves Lichess didn't mark), and an eval bar where chess.com has none of its own. It never shows while a game is being played or in puzzles. Patching downloads the official Stockfish 19 (80 MB) from Stockfish's GitHub, so it needs internet. |
+| **Time controls under a minute** | The custom time slider goes below one minute: 10, 15, 20, 30 and 45 seconds, with or without increment, the way the website allows. Labels read "30 sec" and "0:30+1". |
+| **Unlimited Game Review** | Game Review asks who reviews the game: chess.com, Lichess's servers (online, with your Lichess account) or, with the Stockfish analysis patch, Stockfish on your phone (offline, no daily limit). A Lichess or phone review is scored the Lichess way (accuracy, centipawn loss, and inaccuracies, mistakes and blunders) and shown in chess.com's own review screen. Finished games only; a live game on screen is never analysed. |
+| **Unlimited Play Coach** | Removes the one-free-game-per-day limit on Play Coach, a bot-only practice mode. |
+| **Unlock Premium content** | The app's own premium-tier check always answers with the top tier, so content gated on it (lessons, drills, insights, themes, puzzle-rush extras and anything else that reads the account's tier) treats the account as a member. The server still decides what you may actually play online. |
+| **Unlock all bots** | Every bot in Versus Bots can be played, including ones only Premium members may play. |
+
+---
+
+## Duolingo (com.duolingo)
+
+<img src="https://publicmetadata.co.uk/com.duolingo" width="48" height="48" alt="">
+
+**Supported versions:** `6.104.5`
+
+| Patch | Details |
+|---|---|
+| **Disable dynamic app icon** | Prevents Duolingo from changing the app icon. Only the default icon will be available. |
+| **Enable Premium** | Enables app features locked behind the subscription paywall. Some features like AI video calls may not work.<br><sub>Options: Type</sub> |
+| **Enable debug mode** | Enables hidden debug menu in settings. |
+| **Unlimited RampUp time** | The timer for RampUp challenges will never decrease. |
+
+---
+
+## FolderSync (dk.tacit.android.foldersync.lite)
+
+<img src="https://publicmetadata.co.uk/dk.tacit.android.foldersync.lite" width="48" height="48" alt="">
+
+**Supported versions:** `4.14.0`
+
+| Patch | Details |
+|---|---|
+| **Unlock Premium** | Unlocks FolderSync's premium without the in-app purchase and removes the ads, so you get unlimited sync pairs and the advanced options. |
+
+---
+
+## Nova Launcher (com.teslacoilsw.launcher)
+
+<img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="48" height="48" alt="">
+
+**Supported versions:** `90200 (9.0.2)`
+
+| Patch | Details |
+|---|---|
+| **Disable telemetry** | Stops Nova's telemetry and ad traffic at the source: the analytics consent gate that re-enables Firebase Analytics and Crashlytics, Amplitude (including Session Replay), the Novalytics raw-data upload, and the ad-mediation configuration fetch. Nothing the launcher does changes; for a fully offline launcher use the internet patch. |
+| **Enable Prime** | Unlocks Nova Launcher Prime by starting the app in the prime state and reporting an active subscription, so the settings and features gated on Prime are available. |
+| **Remove internet &amp; tracking permissions** | Removes the INTERNET permission for an OS-enforced offline mode, together with the ad-tracking and licence-check permissions, and disables the Branch Search, Audience Network, FCM and Google Play Services measurement components. |
+
+---
+
+## NYT Games (com.nytimes.crossword)
+
+<img src="https://publicmetadata.co.uk/com.nytimes.crossword" width="48" height="48" alt="">
+
+**Supported versions:** `6.50.0`
+
+| Patch | Details |
+|---|---|
+| **AMOLED Black** | Paints the app's own dark theme pure black (#000000) instead of dark grey, for OLED screens. Native UI only: the games themselves are WebViews with their own web CSS and stay dark grey. |
+| **Unlock Subscription** | Reports the account as an active Games subscriber, unlocking subscriber-only archives and bonus puzzles. Client side only; the backend may still refuse some content. |
+
+---
+
+## nzb360 (com.kevinforeman.nzb360)
+
+<img src="https://publicmetadata.co.uk/com.kevinforeman.nzb360" width="48" height="48" alt="">
+
+**Supported versions:** `25.3`
+
+| Patch | Details |
+|---|---|
+| **Unlock All Access** | Unlocks All Access without the in-app purchase, so every service module and the Upgrade Center behave as if the subscription is active. |
+
+---
+
+## Projectivy Launcher (Android TV) (com.spocky.projengmenu)
+
+<img src="https://publicmetadata.co.uk/com.spocky.projengmenu" width="48" height="48" alt="">
+
+**Supported versions:** `4.74`
+
+| Patch | Details |
+|---|---|
+| **Disable tracking** | Stops Projectivy's analytics events, Firebase Performance configuration, advertising-ID lookup and the Firebase Installations and Crashlytics settings requests. |
+| **Unlock Premium** | Unlocks Projectivy Launcher's premium features by starting the app in its registered state, so the purchase prompts and feature locks are gone. |
+
+---
+
+## Sleep as Android (com.urbandroid.sleep)
+
+<img src="https://publicmetadata.co.uk/com.urbandroid.sleep" width="48" height="48" alt="">
+
+**Supported versions:** `20261016`
+
+| Patch | Details |
+|---|---|
+| **Enable Cloud Premium** | Reports the Sleep Cloud subscription as active. Client side only; the backend may still refuse. |
+| **Enable Premium** | Unlocks Sleep as Android Premium. Tap Wait I already Paid when Prompted |
+
+---
+
+## SnoreLab (com.snorelab.app)
+
+<img src="https://publicmetadata.co.uk/com.snorelab.app" width="48" height="48" alt="">
+
+**Supported versions:** `2.33.7.7953`
+
+| Patch | Details |
+|---|---|
+| **Enable Premium** | Enables app features locked behind the subscription paywall. |
+
+---
+
+## Solid Explorer (pl.solidexplorer2)
+
+<img src="https://publicmetadata.co.uk/pl.solidexplorer2" width="48" height="48" alt="">
+
+**Supported versions:** `3.6.5`
+
+| Patch | Details |
+|---|---|
+| **Disable telemetry** | Stops Solid Explorer's Firebase Analytics and Crashlytics collection, both at the app's own analytics switch and through the SDK manifest flags. |
+| **Enable Pro** | Enables the features locked behind the Pro subscription. |
+
+---
+
+## Sparkle TV (Android TV) (se.hedekonsult.sparkle)
+
+<img src="https://publicmetadata.co.uk/se.hedekonsult.sparkle" width="48" height="48" alt="">
+
+**Supported versions:** `2.4.0`
+
+| Patch | Details |
+|---|---|
+| **Enable Plus** | Unlocks the Plus subscription features, including DVR, timeshift, multiview, VOD (movies &amp; series), multi-source setup and channel/category editing. |
+
+---
+
+## Trakt (tv.trakt.trakt)
+
+<img src="https://publicmetadata.co.uk/tv.trakt.trakt" width="48" height="48" alt="">
+
+**Supported versions:** `3.28.0`
+
+| Patch | Details |
+|---|---|
+| **Fix sign-in** | Signs in through a regular browser tab so the OAuth callback can return to a re-signed build. If the browser offers to open Trakt, choose it. |
+| **Unlock VIP** | Reports the signed-in account as VIP to the app's own checks, unlocking the local VIP gates (the recap screens, the VIP badge and the other surfaces gated on that flag). Client side only: limits and perks the Trakt API enforces server-side still follow the real account tier. |
+
+---

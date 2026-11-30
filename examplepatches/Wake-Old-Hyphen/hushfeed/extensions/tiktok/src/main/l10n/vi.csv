@@ -747,6 +747,9 @@ Hide AI-generated videos,Ẩn video do AI tạo
 Hide Add friends,Ẩn nút Thêm bạn bè
 Hide Balance from the menu your profile's top right button opens. Your coins and gifts stay as they are.,Ẩn số dư khỏi menu mở ra từ nút góc trên bên phải trang cá nhân. Xu và quà tặng của bạn vẫn giữ nguyên.
 Hide Balance in the profile menu,Ẩn số dư trong menu trang cá nhân
+Hide coin purchases,Ẩn mua xu
+Hide coin purchases closed this page,“Ẩn mua xu” đã đóng trang này
+"Close TikTok's Get Coins page and its coin package sheets as they open, so no coin packages or prices show. Your coins, gifts and Balance stay as they are.","Đóng trang Nhận xu của TikTok và các bảng gói xu ngay khi chúng mở, để không gói xu hay giá nào hiện ra. Xu, quà tặng và số dư của bạn vẫn giữ nguyên."
 Hide Bulletin board,Ẩn bảng thông báo
 Hide CAPTCHA popups,Ẩn cửa sổ CAPTCHA
 Hide Check your sources warnings,Ẩn cảnh báo kiểm tra nguồn tin
@@ -2009,6 +2012,8 @@ Sticker added to Saved,Đã thêm nhãn dán vào mục Đã lưu
 Sticker destination,Thư mục lưu nhãn dán
 Sticker saved to %1$s,Đã lưu nhãn dán vào %1$s
 "With the SIM changed, TikTok can keep showing videos you've already watched. Turn this on to stop that. Sticker search and the rest of TikTok still see the SIM above, while For You asks for videos with your phone's own SIM country and carrier. Your IP address and account history still count.","Khi đổi SIM, TikTok có thể liên tục hiện lại các video bạn đã xem. Bật mục này để ngăn điều đó. Tìm kiếm nhãn dán và các phần còn lại của TikTok vẫn sẽ thấy SIM ở trên, trong khi mục Dành cho bạn sẽ yêu cầu các video theo quốc gia và nhà mạng trên SIM thực của điện thoại. Địa chỉ IP và lịch sử tài khoản vẫn được tính."
+Use the preset for TikTok's servers,Dùng cấu hình sẵn cho máy chủ TikTok
+"TikTok's servers pick which country's TikTok you get by the SIM they're told about. Hushfeed tells them your real SIM so pictures load where you are, except in countries where TikTok is blocked or restricted. Turn this on if your region won't change or you can't post. Pictures may then not load without a VPN.","Máy chủ TikTok chọn TikTok của quốc gia nào cho bạn dựa trên SIM mà chúng được báo. Hushfeed báo cho chúng SIM thực của bạn để hình ảnh tải được ở nơi bạn đang ở, trừ ở những quốc gia mà TikTok bị chặn hoặc bị hạn chế. Bật mục này nếu khu vực của bạn không đổi hoặc bạn không đăng bài được. Khi đó, không có VPN thì hình ảnh có thể không tải được."
 "Stickers can't be saved to the folder in that file, so your sticker folder was kept","Không thể lưu nhãn dán vào thư mục trong tệp đó, do đó thư mục nhãn dán của bạn được giữ nguyên"
 Stickers: %1$s,Nhãn dán: %1$s
 Still here. Nothing is waiting.,Vẫn ở đây. Không có tác vụ nào đang chờ.
@@ -2649,6 +2654,7 @@ Auto tap,Tự động chạm
 Start tapping this LIVE,Bắt đầu chạm vào LIVE này
 Stop tapping this LIVE,Dừng chạm vào LIVE này
 Auto tap stopped,Đã dừng tự động chạm
+Auto tap stopped. No safe spot to tap.,Đã dừng tự động chạm. Không có chỗ an toàn.
 Clean up your account,Dọn dẹp tài khoản
 Remove all reposts,Xóa tất cả bài đăng lại
 Removes every repost from your account one after another.,Lần lượt xóa mọi bài đăng lại khỏi tài khoản của bạn.
@@ -3014,6 +3020,8 @@ Share any comment,Chia sẻ mọi bình luận
 Share a comment or send it in a chat even when TikTok says it can't be shared.,Chia sẻ bình luận hoặc gửi trong cuộc trò chuyện ngay cả khi TikTok nói rằng không thể chia sẻ.
 Always show the expand button in comments,Luôn hiện nút mở rộng trong bình luận
 Puts the button that stretches the comments over the whole screen on every video. TikTok only gives it to some accounts. Hide the expand button in comments wins if both are on.,"Đặt nút kéo phần bình luận ra toàn màn hình vào mọi video. TikTok chỉ cho một số tài khoản có nút này. Nếu bật cả hai, Ẩn nút mở rộng trong bình luận sẽ được ưu tiên."
+Remember expanded comments,Ghi nhớ bình luận đã mở rộng
+"Once you stretch the comments over the whole screen with the expand button, they open that way on the next videos too, until you shrink them again.","Khi bạn kéo phần bình luận ra toàn màn hình bằng nút mở rộng, bình luận sẽ mở như vậy ở các video tiếp theo, cho đến khi bạn thu nhỏ lại."
 Keep the video full size under comments,Giữ video ở kích thước đầy đủ dưới bình luận
 "The video keeps its size when you open the comments, and the comments cover its lower part instead of pushing it up into a smaller box.","Video giữ nguyên kích thước khi bạn mở bình luận, và phần bình luận che phần dưới của video thay vì đẩy video lên một khung nhỏ hơn."
 Round the corners on profile grids,Bo tròn góc trên lưới trang cá nhân
@@ -3225,3 +3233,20 @@ Stopped. Something opened over the list.,Đã dừng. Có thứ gì đó mở ra
 Stopped because you left the list,Đã dừng vì bạn rời khỏi danh sách
 Stopped. TikTok asked for a check.,Đã dừng. TikTok yêu cầu xác minh.
 Stopped. TikTok showed an error.,Đã dừng. TikTok hiển thị lỗi.
+Community in the bottom bar,Cộng đồng ở thanh dưới cùng
+"Community leaves the tabs at the top of the feed and gets a button in the bottom bar, with TikTok's own icon for it. TikTok only lets it sit in the second spot, so it takes the place of Friends or Discover there.","Cộng đồng rời khỏi các thẻ ở đầu bảng tin và có một nút ở thanh dưới cùng, với biểu tượng riêng của TikTok. TikTok chỉ cho nó nằm ở vị trí thứ hai, nên ở đó nó thay chỗ Bạn bè hoặc Khám phá."
+Leave out of the Inbox badge,Không tính vào huy hiệu Hộp thư đến
+Pick which notifications the Inbox badge and the bubble over it don't count. They still show in your Inbox. This applies the next time a count comes in.,Chọn những thông báo mà huy hiệu Hộp thư đến và bong bóng phía trên không đếm. Chúng vẫn hiển thị trong Hộp thư đến. Thay đổi có hiệu lực ở lần đếm tiếp theo.
+System and other notices,Thông báo hệ thống và thông báo khác
+Keep out of the Inbox,Không cho vào Hộp thư đến
+"Pick which notifications never show in your Inbox. Their rows leave the Inbox, the Activity page leaves them out of every list but their own tab, and the Inbox badge stops counting them.","Chọn những thông báo không bao giờ hiện trong Hộp thư đến. Các hàng của chúng rời khỏi Hộp thư đến, trang Hoạt động bỏ chúng khỏi mọi danh sách trừ tab riêng của chúng, và huy hiệu Hộp thư đến không đếm chúng nữa."
+Hold saves with,Giữ để lưu bằng
+Same as Download,Giống Tải xuống
+Your other app,Ứng dụng khác của bạn
+"Your other app is the one set in Send links to another app. With Hushfeed, the hold saves here even when that's set. With Your other app, only the hold sends the link there and every other save stays here.","Ứng dụng khác của bạn là ứng dụng đặt trong Gửi liên kết sang ứng dụng khác. Với Hushfeed, thao tác giữ vẫn lưu tại đây kể cả khi đã đặt ứng dụng đó. Với Ứng dụng khác của bạn, chỉ thao tác giữ gửi liên kết sang đó, mọi lần lưu khác vẫn lưu tại đây."
+Save sound,Lưu âm thanh
+Save sound button in the share sheet,Nút lưu âm thanh trong bảng chia sẻ
+"Adds Save sound next to Download when you share a video, so you can save just its sound. It uses the format picked under Sound format, and on Android 10 and later it lands in Music under the same folder name as your videos.","Thêm nút Lưu âm thanh cạnh nút Tải xuống khi bạn chia sẻ video, để bạn chỉ lưu âm thanh của video. Dùng định dạng được chọn trong Định dạng âm thanh, và trên Android 10 trở lên, tệp được lưu vào thư mục Nhạc (Music) dưới cùng tên thư mục với video của bạn."
+This video has no sound to save,Video này không có âm thanh để lưu
+Best quality for Offline videos,Chất lượng tốt nhất cho video ngoại tuyến
+Saves offline videos in the sharpest quality TikTok has instead of the lighter one it usually picks. Each video takes more storage. Videos you already saved stay as they are.,Lưu video ngoại tuyến ở chất lượng sắc nét nhất mà TikTok có thay vì chất lượng nhẹ hơn mà nó thường chọn. Mỗi video sẽ chiếm nhiều dung lượng hơn. Các video bạn đã lưu trước đó vẫn giữ nguyên.

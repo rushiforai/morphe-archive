@@ -33,7 +33,10 @@ import java.util.function.UnaryOperator;
  * parts (VehicleEnergyModelManager, VEMData). This class does the same with this car's readings, but
  * picks the file by capacity ({@link #tableOrder}): the Dolphin's model id has no file of its
  * own and other cars' ids are not known. Between two drain-at-time sets it sends both interpolated by
- * the outside temperature ({@link #drainSelection}) where DiCarServer sends the nearest.
+ * the outside temperature ({@link #drainSelection}) where DiCarServer sends the nearest. A table without a DC charging
+ * curve (every 81_* table) also sends 420_1's ({@link #borrowDcCurves}). Charging curves that run from empty to full
+ * go to full ({@link #toFull}), as Google's fields read, where DiCarServer sends BYD's from-empty points as stored; any
+ * other curve is sent as stored.
  * <p>
  * Read only, nothing of BYD's is bundled. The file is deserialized with a class allowlist; every part
  * must be well-formed protobuf (the drain-at-time entries down to their drain_watts), and the drivetrain losses must
@@ -60,10 +63,20 @@ final class BydVehicleEnergyFile {
     private static final Set<Integer> SET_VEHICLE_FIELDS = new HashSet<>(Arrays.asList(
             MASS, BATTERY_LEVEL, BATTERY_CAPACITY, AIR_DENSITY, EXTERNAL_TEMP, PEAK_MOTOR_POWER, MAX_CHARGING_RATE));
     // MaxRegenPower {1 RegenerationRateAtEnergyLevel {1 energy_level_wh}}; ChargingCurves {1 ChargingCurveAtPower,
-    // 2 ChargingCurvesAtTemperature {2 ChargingCurveAtPower}}; ChargingCurveAtPower {2 TimeToFullBattery
-    // {1 energy_to_full_wh}}.
+    // 2 ChargingCurvesAtTemperature {2 ChargingCurveAtPower}}; ChargingCurveAtPower {1 charger power (W),
+    // 2 TimeToFullBattery {1 energy_to_full_wh, 2 time_to_full_secs}}.
     private static final int REGEN_AT_ENERGY = 1, ENERGY_LEVEL = 1, CURVE_AT_POWER = 1, CURVES_AT_TEMP = 2,
-            TEMP_CURVE_AT_POWER = 2, TIME_TO_FULL = 2, ENERGY_TO_FULL = 1;
+            TEMP_CURVE_AT_POWER = 2, CHARGER_POWER = 1, TIME_TO_FULL = 2, ENERGY_TO_FULL = 1, TIME_TO_FULL_SECS = 2;
+    /**
+     * A charging curve above this charger power is a DC one. Every 81_* table stops at 11 kW AC (DiCarServer 3.4.0 and
+     * 2.1.0), so Maps' server timed every charging stop of a car on 81_1 at 11 kW (an owner's report).
+     */
+    private static final int MAX_AC_POWER_W = 22000;
+    /**
+     * The table a table without a DC curve takes its DC curves from ({@link #borrowDcCurves}): 420_1, the Dolphin's
+     * (100 kW), read from the same DiCarServer. Its curve is the one tested on the Dolphin.
+     */
+    static final String DC_CURVE_TABLE = "420_1.bin";
     // DrivetrainLosses {7 LossesAtSpeed {1 speed (float), 2 LossAtPower {1 power_watts (sint32), 2 losses_watts
     // (IntWithUncertainty)}}}.
     private static final int LOSSES_AT_SPEED = 7, LOSS_SPEED = 1, LOSS_AT_POWER = 2, LOSS_POWER = 1, LOSS_VALUE = 2;
@@ -105,6 +118,18 @@ final class BydVehicleEnergyFile {
     private final TreeMap<Integer, byte[]> maxRegen, batteryLosses;
     private final TreeMap<Integer, List<byte[]>> drainAtTime;
     private final List<byte[]> drainAtTemp;
+    /** Whether the table has a charging curve above {@link #MAX_AC_POWER_W}. */
+    private final boolean ownDcCurve;
+    /** Whether its curves are top-level ones only, at least one, like every table read so far (no per-temperature set). */
+    private final boolean topLevelCurvesOnly;
+    /** The table's charging curves (top level and per temperature) and how many of them go to full ({@link #toFull}). */
+    private final int curveCount, curvesToFull;
+    // DC curves taken from another table ({@link #borrowDcCurves}): its ChargingCurveAtPower messages as stored, its
+    // capacity and table name, how many go to full; none until then. Set on the worker thread before the file is shared
+    // through a volatile.
+    private List<byte[]> borrowedDcCurves = Collections.emptyList();
+    private int borrowedDcCapacityWh, borrowedToFull;
+    private String borrowedDcTable;
 
     /**
      * The asset names to try for a car of this capacity: the table nearest it first (on a tie the
@@ -196,6 +221,11 @@ final class BydVehicleEnergyFile {
         // encode never fails on a file read accepted.
         for (byte[] regen : maxRegen.values()) scaleRegen(regen, capacity);
         if (chargingCurves != null) scaleChargingCurves(chargingCurves, capacity);
+        ownDcCurve = chargingCurves != null && maxChargerPowerW(chargingCurves) > MAX_AC_POWER_W;
+        topLevelCurvesOnly = chargingCurves != null && onlyTopLevelCurves(chargingCurves);
+        int[] counts = chargingCurves != null ? countCurves(chargingCurves, capacity) : new int[2];
+        curveCount = counts[0];
+        curvesToFull = counts[1];
         for (List<byte[]> set : drainAtTime.values()) {
             setPoints(set);
             deviations(set);
@@ -238,7 +268,8 @@ final class BydVehicleEnergyFile {
      * regeneration and charging-curve energies scaled to the capacity. A motor power or charging rate of 0
      * is left out, as in DiCarServer's model. Unlike DiCarServer, the drain at time between two keys is
      * both sets interpolated by the outside temperature ({@link #drainAtTimeEntries}); at a key or at and
-     * outside the end keys it is the nearest set as stored.
+     * outside the end keys it is the nearest set as stored. Also unlike DiCarServer, charging curves that run
+     * from empty to full are turned to full ({@link #sentCurve}).
      */
     byte[] encode(int massKg, int batteryLevelWh, int capacityWh, int externalTempC, int peakMotorPowerW,
                   int maxChargingRateW) throws IOException {
@@ -280,7 +311,8 @@ final class BydVehicleEnergyFile {
 
     /**
      * The model's fields in number order: this car's vehicle info, the given road load and drivetrain losses, the max
-     * regen and battery losses as {@link #encode} picks them, the given drain entries, the scaled charging curves.
+     * regen and battery losses as {@link #encode} picks them, the given drain entries, the charging curves as sent
+     * ({@link #chargingCurves}).
      */
     private byte[] assemble(int massKg, int batteryLevelWh, int capacityWh, int externalTempC, int peakMotorPowerW,
                             int maxChargingRateW, byte[] road, byte[] losses, List<byte[]> drainTime,
@@ -298,7 +330,7 @@ final class BydVehicleEnergyFile {
         }
         for (byte[] entry : drainTime) writeMessage(out, DRAIN_AT_TIME, entry);
         for (byte[] entry : drainTemp) writeMessage(out, DRAIN_AT_TEMP, entry);
-        if (chargingCurves != null) writeMessage(out, CHARGING_CURVES, scaleChargingCurves(chargingCurves, capacityWh));
+        if (chargingCurves != null) writeMessage(out, CHARGING_CURVES, chargingCurves(capacityWh));
         return out.toByteArray();
     }
 
@@ -820,13 +852,68 @@ final class BydVehicleEnergyFile {
         return name.endsWith(".bin") ? name.substring(0, name.length() - 4) : name;
     }
 
+    /**
+     * Whether the table has top-level charging curves only and none above {@link #MAX_AC_POWER_W} (every 81_* table). A
+     * table with no curve or with per-temperature ones is sent as it is.
+     */
+    boolean lacksDcCurve() {
+        return topLevelCurvesOnly && !ownDcCurve;
+    }
+
+    /**
+     * From now on the model also carries {@code donor}'s DC curves (its top-level curves above {@link #MAX_AC_POWER_W}),
+     * after the table's own, sent as the table's own are ({@link #sentCurve}) from the donor's capacity to the car's:
+     * the same share of the battery in the same time. For a table that {@link #lacksDcCurve}, once, before the file is
+     * shared. Throws IOException otherwise or when the donor has no DC curve; nothing changes then.
+     */
+    void borrowDcCurves(BydVehicleEnergyFile donor) throws IOException {
+        if (!lacksDcCurve() || borrowedDcTable != null) throw new IOException(name + " takes no DC curve");
+        List<byte[]> curves = new ArrayList<>();
+        int toFull = 0;
+        if (donor.chargingCurves != null) {
+            for (Reader field = new Reader(donor.chargingCurves); field.next(); ) {
+                if (field.is(CURVE_AT_POWER, LENGTH_DELIMITED)) {
+                    byte[] curve = field.message();
+                    if (chargerPowerW(curve) > MAX_AC_POWER_W) {
+                        curves.add(curve);
+                        if (toFull(curve, donor.fileCapacityWh) != null) toFull++;
+                    }
+                }
+            }
+        }
+        if (curves.isEmpty()) throw new IOException("no DC charging curve in " + donor.name);
+        borrowedDcCurves = Collections.unmodifiableList(curves);
+        borrowedDcCapacityWh = donor.fileCapacityWh;
+        borrowedToFull = toFull;
+        borrowedDcTable = donor.table();
+    }
+
+    /**
+     * For the log and the report: how many of the curves sent go to full ({@link #toFull}), of how many, borrowed ones
+     * included ("4/4"; "0/0" without a curve).
+     */
+    String curvesToFullText() {
+        return (curvesToFull + borrowedToFull) + "/" + (curveCount + borrowedDcCurves.size());
+    }
+
+    /** The table the DC curves were taken from ("420_1"), null if none were. */
+    String borrowedDcTable() {
+        return borrowedDcTable;
+    }
+
+    /** For the log and the report: "table" (its own DC curves), the table they were taken from, or "none". */
+    String dcCurveSource() {
+        return borrowedDcTable != null ? borrowedDcTable : ownDcCurve ? "table" : "none";
+    }
+
     /** For the log. */
     String describe() {
         return String.format(Locale.ROOT, "file=%s;bytes=%d;sha256=%s;file_mass_kg=%d;file_capacity_wh=%d"
                         + ";road_load=%s/%s/%s;air_density=%s;regen_keys=%s;losses_keys=%s;drain_time_keys=%s"
-                        + ";drain_temp=%d;charging_curves=%s;drivetrain_losses=%s", name, size, sha256, fileMassKg, fileCapacityWh,
-                roadA, roadB, roadC, airDensity, maxRegen.keySet(), batteryLosses.keySet(), drainAtTime.keySet(),
-                drainAtTemp.size(), chargingCurves != null, lossesReordered ? "reordered" : "as_stored");
+                        + ";drain_temp=%d;charging_curves=%s;dc_curve=%s;curves_to_full=%s;drivetrain_losses=%s", name, size,
+                sha256, fileMassKg, fileCapacityWh, roadA, roadB, roadC, airDensity, maxRegen.keySet(), batteryLosses.keySet(),
+                drainAtTime.keySet(), drainAtTemp.size(), chargingCurves != null, dcCurveSource(), curvesToFullText(),
+                lossesReordered ? "reordered" : "as_stored");
     }
 
     /** The temperature keys used for an outside temperature, for the log; the drain at time as {@link #drainAtTimeText}. */
@@ -875,24 +962,154 @@ final class BydVehicleEnergyFile {
     }
 
     private byte[] scaleRegen(byte[] regen, int capacityWh) {
-        return rewrite(regen, REGEN_AT_ENERGY, rate -> scaleVarint(rate, ENERGY_LEVEL, capacityWh));
+        return rewrite(regen, REGEN_AT_ENERGY, rate -> scaleVarint(rate, ENERGY_LEVEL, fileCapacityWh, capacityWh));
     }
 
+    /** Every charging curve, top level and per temperature, as sent ({@link #sentCurve}) for the capacity. */
     private byte[] scaleChargingCurves(byte[] curves, int capacityWh) {
-        UnaryOperator<byte[]> curve = atPower -> rewrite(atPower, TIME_TO_FULL,
-                point -> scaleVarint(point, ENERGY_TO_FULL, capacityWh));
+        UnaryOperator<byte[]> curve = atPower -> sentCurve(atPower, fileCapacityWh, capacityWh);
         byte[] scaled = rewrite(curves, CURVE_AT_POWER, curve);
         return rewrite(scaled, CURVES_AT_TEMP, atTemp -> rewrite(atTemp, TEMP_CURVE_AT_POWER, curve));
     }
 
-    /** DiCarServer's scaling: (int) (energy / file capacity * capacity). */
-    private byte[] scaleVarint(byte[] message, int number, int capacityWh) {
+    /**
+     * The table's charging curves as sent for the capacity, followed by the borrowed DC curves ({@link #borrowDcCurves}),
+     * each from its own table's capacity.
+     */
+    private byte[] chargingCurves(int capacityWh) {
+        byte[] scaled = scaleChargingCurves(chargingCurves, capacityWh);
+        if (borrowedDcCurves.isEmpty()) return scaled;
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write(scaled, 0, scaled.length);
+        for (byte[] curve : borrowedDcCurves) writeMessage(out, CURVE_AT_POWER, sentCurve(curve, borrowedDcCapacityWh, capacityWh));
+        return out.toByteArray();
+    }
+
+    /**
+     * One ChargingCurveAtPower as sent: turned to full ({@link #toFull}) when it is a curve from empty to {@code fromWh},
+     * else as stored; then its energy levels scaled from {@code fromWh} to {@code toWh}.
+     */
+    private static byte[] sentCurve(byte[] atPower, int fromWh, int toWh) {
+        byte[] toFull = toFull(atPower, fromWh);
+        return scaleCurve(toFull != null ? toFull : atPower, fromWh, toWh);
+    }
+
+    /** One ChargingCurveAtPower with its energy levels scaled from {@code fromWh} to {@code toWh}; times as given. */
+    private static byte[] scaleCurve(byte[] atPower, int fromWh, int toWh) {
+        return rewrite(atPower, TIME_TO_FULL, point -> scaleVarint(point, ENERGY_TO_FULL, fromWh, toWh));
+    }
+
+    /**
+     * A charging curve turned to full, or null when it is not a curve from empty to {@code fullWh} (it is sent as stored
+     * then): a point with another field or a value above int32, energies or times not strictly rising from (0, 0), or a
+     * last energy other than {@code fullWh}.
+     * <p>
+     * BYD's tables store each point as the energy charged and the time from empty, with (0, 0) implied when not stored
+     * (81_1 starts at 10%): 420_1's 100 kW curve charges to 50% at 52 kW, to 70% at 54 kW and to full at 25 kW. Google's
+     * fields are energy_to_full_wh and time_to_full_secs, and Maps' server reads them so: on the Dolphin
+     * four charging stops fit only that reading, which priced 0–30% at 25 kW and 70–100% at 52 kW. DiCarServer sends the
+     * points as stored. Each point (e, t), the origin included, becomes (full − e, last time − t), in rising order, so
+     * a charge from a to b takes t(b) − t(a), as in the table.
+     */
+    static byte[] toFull(byte[] atPower, int fullWh) {
+        List<long[]> points = new ArrayList<>();
+        points.add(new long[]{0, 0});
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        boolean firstPoint = true;
+        for (Reader field = new Reader(atPower); field.next(); ) {
+            if (!field.is(TIME_TO_FULL, LENGTH_DELIMITED)) {
+                field.copyTo(out);
+                continue;
+            }
+            long energy = 0, seconds = 0;
+            for (Reader value = new Reader(field.message()); value.next(); ) {
+                if (value.is(ENERGY_TO_FULL, VARINT)) energy = value.varint;
+                else if (value.is(TIME_TO_FULL_SECS, VARINT)) seconds = value.varint;
+                else return null;
+            }
+            if (energy > Integer.MAX_VALUE || seconds > Integer.MAX_VALUE) return null;
+            // The origin, stored as the first point.
+            boolean storedOrigin = firstPoint && energy == 0 && seconds == 0;
+            firstPoint = false;
+            if (storedOrigin) continue;
+            long[] last = points.get(points.size() - 1);
+            if (energy <= last[0] || seconds <= last[1]) return null;
+            points.add(new long[]{energy, seconds});
+        }
+        long[] end = points.get(points.size() - 1);
+        if (points.size() < 2 || end[0] != fullWh) return null;
+        for (int i = points.size() - 1; i >= 0; i--) {
+            ByteArrayOutputStream point = new ByteArrayOutputStream();
+            int energyToFull = (int) (end[0] - points.get(i)[0]), secondsToFull = (int) (end[1] - points.get(i)[1]);
+            // Proto3 leaves zero out, as DiCarServer's builders do.
+            if (energyToFull != 0) writeVarintField(point, ENERGY_TO_FULL, energyToFull);
+            if (secondsToFull != 0) writeVarintField(point, TIME_TO_FULL_SECS, secondsToFull);
+            writeMessage(out, TIME_TO_FULL, point.toByteArray());
+        }
+        return out.toByteArray();
+    }
+
+    /** {curves, of them to full}: the top-level and per-temperature ChargingCurveAtPower messages. */
+    private static int[] countCurves(byte[] curves, int fullWh) {
+        int[] counts = new int[2];
+        for (Reader field = new Reader(curves); field.next(); ) {
+            if (field.is(CURVE_AT_POWER, LENGTH_DELIMITED)) {
+                count(counts, field.message(), fullWh);
+            } else if (field.is(CURVES_AT_TEMP, LENGTH_DELIMITED)) {
+                for (Reader curve = new Reader(field.message()); curve.next(); ) {
+                    if (curve.is(TEMP_CURVE_AT_POWER, LENGTH_DELIMITED)) count(counts, curve.message(), fullWh);
+                }
+            }
+        }
+        return counts;
+    }
+
+    private static void count(int[] counts, byte[] atPower, int fullWh) {
+        counts[0]++;
+        if (toFull(atPower, fullWh) != null) counts[1]++;
+    }
+
+    /** The highest charger power among the curves, at the top level and per temperature; 0 without a curve. */
+    private static long maxChargerPowerW(byte[] curves) {
+        long max = 0;
+        for (Reader field = new Reader(curves); field.next(); ) {
+            if (field.is(CURVE_AT_POWER, LENGTH_DELIMITED)) {
+                max = Math.max(max, chargerPowerW(field.message()));
+            } else if (field.is(CURVES_AT_TEMP, LENGTH_DELIMITED)) {
+                for (Reader curve = new Reader(field.message()); curve.next(); ) {
+                    if (curve.is(TEMP_CURVE_AT_POWER, LENGTH_DELIMITED)) max = Math.max(max, chargerPowerW(curve.message()));
+                }
+            }
+        }
+        return max;
+    }
+
+    /** Whether the curves hold at least one top-level ChargingCurveAtPower and nothing else. */
+    private static boolean onlyTopLevelCurves(byte[] curves) {
+        boolean any = false;
+        for (Reader field = new Reader(curves); field.next(); ) {
+            if (!field.is(CURVE_AT_POWER, LENGTH_DELIMITED)) return false;
+            any = true;
+        }
+        return any;
+    }
+
+    /** A ChargingCurveAtPower's charger power; 0 without one. */
+    private static long chargerPowerW(byte[] atPower) {
+        for (Reader field = new Reader(atPower); field.next(); ) {
+            if (field.is(CHARGER_POWER, VARINT)) return field.varint;
+        }
+        return 0;
+    }
+
+    /** DiCarServer's scaling: (int) (energy / file capacity * capacity), here from {@code fromWh} to {@code toWh}. */
+    private static byte[] scaleVarint(byte[] message, int number, int fromWh, int toWh) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Reader field = new Reader(message);
         while (field.next()) {
             if (field.is(number, VARINT)) {
                 if (field.varint < 0 || field.varint > Integer.MAX_VALUE) throw new IllegalArgumentException("energy " + field.varint);
-                int scaled = (int) ((((double) field.varint) / ((double) fileCapacityWh)) * ((double) capacityWh));
+                int scaled = (int) ((((double) field.varint) / ((double) fromWh)) * ((double) toWh));
                 // Proto3 leaves zero out, as DiCarServer's builders do.
                 if (scaled != 0) writeVarintField(out, number, scaled);
             } else {

@@ -25,6 +25,8 @@ public final class ThumbBeam {
     private final KineticaDtwDecoder.CandidateHeap heap;
     private final DtwMatcher dtw;
     private final boolean dropsTap;
+    private final float beamFreqWeight;
+    private final float[] freqPullLn;
 
     private final int[][] streams;
     private final int[] swipeItems;
@@ -67,6 +69,9 @@ public final class ThumbBeam {
         this.heap = heap;
         this.dtw = dtw;
         this.dropsTap = dropsTap;
+        KineticaConstants.RuntimeTuning tuning = KineticaConstants.runtimeTuning();
+        this.beamFreqWeight = tuning.beamFreqWeight;
+        this.freqPullLn = tuning.freqPullLn;
 
         List<Integer> left = new ArrayList<>();
         List<Integer> right = new ArrayList<>();
@@ -551,10 +556,8 @@ public final class ThumbBeam {
             int lastCode0, int lastCode1,
             float ideal0, float ideal1
     ) {
-        int maxDesc = Math.min(255, trie.getMaxSubtreeFreq(child));
-        float fwMax = KineticaConstants.FREQ_WEIGHT_FLOOR +
-                (1.0f - KineticaConstants.FREQ_WEIGHT_FLOOR) * (maxDesc / 255.0f);
-        float priority = cost + tapPen - KineticaConstants.BEAM_FREQ_WEIGHT * (float) Math.log(fwMax);
+        int maxDesc = Math.max(0, Math.min(255, trie.getMaxSubtreeFreq(child)));
+        float priority = cost + tapPen - beamFreqWeight * freqPullLn[maxDesc];
 
         return new Hyp(
                 child,
@@ -697,16 +700,26 @@ public final class ThumbBeam {
         float bmApplied = KineticaConstants.appliedBoost(bm, geoFit);
         float score = fw * geo * bmApplied * keep;
 
+        float saturationCap = KineticaConstants.BEAM_UNSATURATED
+                ? Float.POSITIVE_INFINITY
+                : KineticaConstants.GEO_SATURATION_KW;
         List<MultiGlideTrie.WordForm> forms = trie.getWordForms(node);
         if (forms != null && !forms.isEmpty()) {
             for (int i = 0; i < forms.size(); i++) {
                 MultiGlideTrie.WordForm f = forms.get(i);
+                float freqNorm = Math.min(255, f.frequency) / 255.0f;
                 float fv = KineticaConstants.FREQ_WEIGHT_FLOOR +
-                        (1.0f - KineticaConstants.FREQ_WEIGHT_FLOOR) * (f.frequency / 255.0f);
-                heap.offer(new KineticaDtwDecoder.Candidate(f.displayWord, fv * geo * bmApplied * keep, dTotal, f.isProperNoun));
+                        (1.0f - KineticaConstants.FREQ_WEIGHT_FLOOR) * freqNorm;
+                MultiGlideInputToken.ScoringFeatures sf = new MultiGlideInputToken.ScoringFeatures(
+                        dTotal, geoFit, freqNorm, bm, keep, saturationCap);
+                heap.offer(new KineticaDtwDecoder.Candidate(
+                        f.displayWord, fv * geo * bmApplied * keep, dTotal, f.isProperNoun, sf));
             }
         } else if (word != null) {
-            heap.offer(new KineticaDtwDecoder.Candidate(word, score, dTotal, false));
+            float freqNorm = Math.min(255, rawFreq) / 255.0f;
+            MultiGlideInputToken.ScoringFeatures sf = new MultiGlideInputToken.ScoringFeatures(
+                    dTotal, geoFit, freqNorm, bm, keep, saturationCap);
+            heap.offer(new KineticaDtwDecoder.Candidate(word, score, dTotal, false, sf));
         }
 
         offered++;

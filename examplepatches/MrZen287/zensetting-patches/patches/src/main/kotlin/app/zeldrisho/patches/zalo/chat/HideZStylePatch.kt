@@ -11,9 +11,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
 /** Hides the exact observed display name from the ordinary chat list, without deleting it. */
 @Suppress("unused")
 val hideZaloZStylePatch = bytecodePatch(
-    name = "Hide zStyle conversation",
-    description = "Hides the exact name zStyle – Phong cách Zalo from the chat list. " +
-        "Another conversation with the same name is also hidden.",
+    name = "Ẩn hội thoại zStyle",
+    description = "Ẩn hội thoại zStyle khỏi danh sách tin nhắn.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ZALO_261002_AND_EXPERIMENTAL)

@@ -1,0 +1,1 @@
+public interface f5c { Object getValue(); void setValue(Object value); }

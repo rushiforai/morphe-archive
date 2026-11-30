@@ -7,6 +7,7 @@ import patches.universal.telemetry.blockSdkMethods
 @Suppress("unused")
 val blockUnityStoreBillingPatch = bytecodePatch(
     name = "Block Unity Store Billing",
+    description = "Neutralizes this SDK's calls so its tracking and delivery never run.",
     default = false,
 ) {
     category("Unity")

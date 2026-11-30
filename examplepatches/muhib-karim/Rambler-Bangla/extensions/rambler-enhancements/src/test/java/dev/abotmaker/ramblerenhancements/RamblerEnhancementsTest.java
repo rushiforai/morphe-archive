@@ -2,6 +2,7 @@ package dev.abotmaker.ramblerenhancements;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -175,6 +176,41 @@ public final class RamblerEnhancementsTest {
         Canvas canvas = new Canvas(Bitmap.createBitmap(1080, 144, Bitmap.Config.ARGB_8888));
         assertTrue("Hex animation must still paint when globalAlpha reads 0",
                 RamblerWaveformRuntime.maybeDraw(drawable, canvas));
+    }
+
+    /**
+     * The suggestion strip used to bail out unless @-mentions or text shortcuts were enabled, so
+     * SwiftKey-style Shift re-casing never reached the strip on a stock-configured install.
+     */
+    @Test
+    public void shiftCasingAloneActivatesTheStripPipeline() {
+        Context context = RuntimeEnvironment.getApplication();
+        // Turn off both pre-existing strip sources so only Shift casing can activate the pipeline.
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        assertNotNull("test needs real prefs", prefs);
+        boolean savedMentions =
+                prefs.getBoolean(RamblerAtMentionStore.PREF_KEY_ENABLED, true);
+        prefs.edit()
+                .putBoolean(RamblerAtMentionStore.PREF_KEY_ENABLED, false)
+                .putBoolean(RamblerSwiftKeyShortcutsStore.PREF_KEY_SWIFTKEY_ENABLED, false)
+                .commit();
+        try {
+            RamblerSwiftKeyStripCase.resetForTesting();
+            assertFalse("no strip source enabled and Shift idle: pipeline must be off",
+                    RamblerAtMentionStripRuntime.isStripFeatureActive(context));
+
+            RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_TITLE);
+            assertTrue("engaging Shift casing alone must activate the strip pipeline",
+                    RamblerAtMentionStripRuntime.isStripFeatureActive(context));
+
+            RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_NONE);
+            assertFalse(RamblerAtMentionStripRuntime.isStripFeatureActive(context));
+        } finally {
+            prefs.edit()
+                    .putBoolean(RamblerAtMentionStore.PREF_KEY_ENABLED, savedMentions)
+                    .commit();
+            RamblerSwiftKeyStripCase.resetForTesting();
+        }
     }
 
     @Test

@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockRadarPatch = bytecodePatch(
-    name = "Block Radar",
+    name = "Block Radar Location Tracking",
+    description = "Neutralizes location tracking calls so movement and beacons are not reported.",
     default = false,
 ) {
     category("Telemetry")

@@ -39,7 +39,7 @@ private const val AES_IV = "d2WT1lR4ckEvUsdk"         // 16 bytes, second native
 
 @Suppress("unused")
 val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
-    name = "Remove ads, telemetry & restrictions",
+    name = "Remove ads and telemetry",
     description = "Removes ads, tracking, and forced updates, and keeps channels working after patching.",
     default = true,
 ) {
@@ -53,6 +53,8 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
     val bypassEnvironmentChecks by bypassEnvironmentChecksOption()
     stripNativeAndTelemetryBloatOption()
     val disableWebActivity by disableWebActivityOption()
+    val marqueeOn by marqueeOption()
+    val marqueeText by marqueeTextOption()
 
     execute {
         // ====================================================================
@@ -238,29 +240,31 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
         val parseConfig = ParseAppConfigFingerprint.method
         val launchExternalAd = LaunchExternalAdFingerprint.method
 
-        // 2a. Sanitize parsed `app.txt` configuration in `sc.b.s(...)` right
-        // before `return-object v0`. Verified `mc.a` field map for 2.7 (17):
+        // 2a. Sanitize parsed `app.txt` configuration in `sc.b.v(...)` right
+        // before `return-object v0`. `mc.a` field map re-verified for 2.8 (18):
         //   h = banner_ad, i = banner_ad_action, j = start_ad,
         //   k = start_ad_action, n = supportAd, d = message, e = message_url,
         //   r = app_version; the parser also mirrors message/message_url
-        //   into `ProApplication.E` / `ProApplication.F`.
+        //   into `ProApplication.F` / `ProApplication.G` (2.7 put them in E/F;
+        //   `E` is now a List and the app itself moved the URL to G).
         //   - Force banner/start ads off (`"no"`), blank the SupportActivity
         //     sponsor URL and the promo marquee message, disable the
         //     external-ad SharedPreferences switches.
-        //   - Optionally force `mc.a.r = 17` (current versionCode) so the
+        //   - Optionally force `mc.a.r = 18` (current versionCode) so the
         //     update gate never triggers from remote-config changes.
         // ----------------------------------------------------------------
         run {
             val returnIdx = parseConfig.instructions.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
-            if (returnIdx < 0) throw PatchException("Could not find return-object in sc.b.s")
+            if (returnIdx < 0) throw PatchException("Could not find return-object in sc.b.v")
             val retReg = (parseConfig.instructions[returnIdx] as OneRegisterInstruction).registerA
-            check(retReg == 0) { "Expected mc.a return register v0 in sc.b.s, got v$retReg" }
+            check(retReg == 0) { "Expected mc.a return register v0 in sc.b.v, got v$retReg" }
 
             val sanitizeSmali = buildString {
                 appendLine(
                     """
-                        sget-object v1, ${SKTECH_APPLICATION_CLASS}->I:$SKTECH_APPLICATION_CLASS
+                        sget-object v1, ${SKTECH_APPLICATION_CLASS}->J:$SKTECH_APPLICATION_CLASS
                         const-string v2, ""
+                        ${if (marqueeOn == true) "const-string v6, " + smaliQuote(marqueeText ?: "") else ""}
                         const-string v3, "no"
                         # banner_ad / banner_ad_action = "no" (mc/a h, i)
                         iput-object v3, v0, ${SKTECH_CONFIG_CLASS}->h:Ljava/lang/String;
@@ -270,14 +274,19 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
                         iput-object v3, v0, ${SKTECH_CONFIG_CLASS}->k:Ljava/lang/String;
                         # supportAd sponsor URL = "" (mc/a n)
                         iput-object v2, v0, ${SKTECH_CONFIG_CLASS}->n:Ljava/lang/String;
-                        # promo marquee message / message_url = "" (mc/a d, e and app E, F)
-                        iput-object v2, v0, ${SKTECH_CONFIG_CLASS}->d:Ljava/lang/String;
-                        iput-object v2, v0, ${SKTECH_CONFIG_CLASS}->e:Ljava/lang/String;
-                        iput-object v2, v1, ${SKTECH_APPLICATION_CLASS}->E:Ljava/lang/String;
+                        # message / message_url = "" (mc/a d, e) and the application's
+                        # mirrored copies (ProApplication F, G - G is the URL).
+                        iput-object ${if (marqueeOn == true) "v6" else "v2"}, v0, ${SKTECH_CONFIG_CLASS}->d:Ljava/lang/String;
+                        iput-object ${if (marqueeOn == true) "v6" else "v2"}, v0, ${SKTECH_CONFIG_CLASS}->e:Ljava/lang/String;
                         iput-object v2, v1, ${SKTECH_APPLICATION_CLASS}->F:Ljava/lang/String;
+                        iput-object ${if (marqueeOn == true) "v6" else "v2"}, v1, ${SKTECH_APPLICATION_CLASS}->G:Ljava/lang/String;
 
-                        # SharedPreferences injection - disable all ad-enable prefs
-                        invoke-static {v1}, ${SKTECH_CONFIG_PARSER_CLASS}->j(Landroid/content/Context;)Landroid/content/SharedPreferences${'$'}Editor;
+                        # SharedPreferences injection - disable all ad-enable prefs.
+                        # 2.8: `sc.b.j(Context)` now returns the SharedPreferences itself
+                        # (it used to return its Editor), so `.edit()` is taken here.
+                        invoke-static {v1}, ${SKTECH_CONFIG_PARSER_CLASS}->j(Landroid/content/Context;)Landroid/content/SharedPreferences;
+                        move-result-object v4
+                        invoke-interface {v4}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
                         move-result-object v3
                         const/4 v4, 0x0
                         const-string v5, "tv_external_ad_enabled"
@@ -295,8 +304,8 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
                 if (bypassUpdateGate == true) {
                     appendLine(
                         """
-                            # Force mc.a.r = 17 (current versionCode) so the update gate never fires
-                            const/16 v3, 0x11
+                            # Force mc.a.r = 18 (current versionCode) so the update gate never fires
+                            const/16 v3, 0x12
                             iput v3, v0, ${SKTECH_CONFIG_CLASS}->r:I
                         """.trimIndent(),
                     )
@@ -306,7 +315,7 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
         }
 
         // 2b. Disable external browser / Chrome CustomTabs popunder redirects
-        // (`sc.b.w(Context)V`). Player start paths can still call it; it now
+        // (`sc.b.z(Context)V`). Player start paths can still call it; it now
         // returns before reading preferences or starting Support/CustomBrowser
         // activities.
         launchExternalAd.replaceWithCleanBody(
@@ -315,7 +324,7 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
             smaliBody = "return-void",
         )
 
-        // 2c. Bypass the timed `SupportActivity` sponsor gate in `jc.j.T(...)`
+        // 2c. Bypass the timed `SupportActivity` sponsor gate in `jc.i.V(...)`
         // so streams open directly in `PlayerActivity` or `FloatingPlayer`.
         // The conditional branch immediately before the `SupportActivity`
         // launch already targets the direct-launch block when the gate does
@@ -329,17 +338,17 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
                     ((insn as ReferenceInstruction).reference as TypeReference).type ==
                     "Lcom/live/sktechtv/activities/SupportActivity;"
             }
-            if (supportClassIdx < 0) throw PatchException("Could not find SupportActivity launch in jc.j.T")
+            if (supportClassIdx < 0) throw PatchException("Could not find SupportActivity launch in jc.i.V")
             val ifOpcodes = setOf(
                 Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
                 Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
             )
             val gateBranchIdx = ((supportClassIdx - 1) downTo 0).firstOrNull { idx ->
                 insns[idx] is BuilderOffsetInstruction && insns[idx].opcode in ifOpcodes
-            } ?: throw PatchException("Could not find support-gate branch in jc.j.T")
+            } ?: throw PatchException("Could not find support-gate branch in jc.i.V")
             val directTarget = (insns[gateBranchIdx] as BuilderOffsetInstruction).target
             check(directTarget.location.index > supportClassIdx) {
-                "Unexpected support-gate branch target in jc.j.T."
+                "Unexpected support-gate branch target in jc.i.V."
             }
             openPlayer.replaceInstruction(
                 gateBranchIdx,
@@ -457,9 +466,20 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
                     }
             }
             if (versionReadIdx < 0) throw PatchException("Could not find mc.a.r read in SplashActivity.A")
+            // 2.8 changed the branch: the gate now reads
+            // `if-le <remote>, <installed>, :cond_launch` (update only when the
+            // server version is strictly newer) instead of 2.7's `if-eq`. Accept
+            // any two-register integer comparison so the patch survives either
+            // encoding; the target of that branch is always the "launch the app"
+            // path, so a `goto` to it bypasses the update screen all the same.
+            val versionCompares = setOf(
+                Opcode.IF_EQ, Opcode.IF_NE,
+                Opcode.IF_LT, Opcode.IF_GE,
+                Opcode.IF_GT, Opcode.IF_LE,
+            )
             val splashCmpIdx = ((versionReadIdx + 1) until splashInsns.size).firstOrNull { idx ->
-                splashInsns[idx].opcode == Opcode.IF_EQ
-            } ?: throw PatchException("Could not find version if-eq in SplashActivity.A")
+                splashInsns[idx].opcode in versionCompares
+            } ?: throw PatchException("Could not find version comparison in SplashActivity.A")
             val splashProceedTarget = (splashInsns[splashCmpIdx] as BuilderOffsetInstruction).target
             splashUpdate.replaceInstruction(
                 splashCmpIdx,
@@ -575,6 +595,29 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
 // alphabet characters, re-pads with '=' to a multiple of 4, then decodes.
 // Scratch registers: v6 (builder/result), v7 (index), v8 (length),
 // v9 (char), v10 (temp). [inputReg] must be a String register outside v6-v10.
+/**
+ * Quote a string for a smali `const-string`, which is a Java string literal.
+ *
+ * Backslash and double quote are the two that actually break a patch; the rest of the control range
+ * is escaped so a pasted banner cannot turn into a newline inside a one-line literal. Anything
+ * outside ASCII is left alone - smali files are UTF-8 and so is the string pool.
+ */
+private fun smaliQuote(text: String): String {
+    val sb = StringBuilder("\"")
+    for (ch in text) {
+        when {
+            ch == '\\' -> sb.append("\\\\")
+            ch == '"' -> sb.append("\\\"")
+            ch == '\n' -> sb.append("\\n")
+            ch == '\r' -> sb.append("\\r")
+            ch == '\t' -> sb.append("\\t")
+            ch.code < 0x20 -> sb.append(String.format("\\u%04x", ch.code))
+            else -> sb.append(ch)
+        }
+    }
+    return sb.append('"').toString()
+}
+
 private fun lenientBase64Smali(inputReg: String, outputReg: String, tag: String): String = """
     new-instance v6, Ljava/lang/StringBuilder;
     invoke-direct {v6}, Ljava/lang/StringBuilder;-><init>()V

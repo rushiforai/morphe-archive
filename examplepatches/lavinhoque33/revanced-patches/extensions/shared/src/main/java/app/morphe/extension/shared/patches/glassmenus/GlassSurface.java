@@ -8,6 +8,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-11-29.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -63,9 +64,12 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             "ytRaisedBackground", "ytBaseBackground", "ytMenuBackground", "ytAdditiveBackground",
             "colorBackgroundFloating"
     };
+    /** Debug lines per surface about its first frames: scan outcomes and fills reported while it first draws. */
+    private static final int TRACE_LIMIT = 24;
     private static final ColorFilter CLEAR = new PorterDuffColorFilter(Color.TRANSPARENT, PorterDuff.Mode.SRC);
     private static final Map<View, WeakReference<GlassSurface>> tracked = new WeakHashMap<>();
     private static volatile int visibleSurfaces;
+    private static volatile int unhostedTraceLines;
 
     private final View view;
     private final View foreground;
@@ -115,6 +119,11 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private boolean failed;
     private boolean focusLost;
     private boolean backdropDirty;
+    private boolean firstFillGuessed;
+    private boolean guessedPanel;
+    private int traceLines;
+    private String lastOutcome = "";
+    private boolean inactiveTraced;
     @Nullable private WindowDim windowDim;
     private int appliedRadius;
     private int windowBottom;
@@ -133,6 +142,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
         surface = new GlassSurface(view, foreground, window, owner, shape);
         tracked.put(view, new WeakReference<>(surface));
+        unhostedTraceLines = 0;
         if (beforeShow) surface.prepareDimBeforeShow();
         view.addOnAttachStateChangeListener(surface);
         if (view.isAttachedToWindow()) surface.onViewAttachedToWindow(view);
@@ -169,18 +179,34 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         return visibleSurfaces != 0;
     }
 
-    /** A bounds/color callback can precede draw without requesting a global View layout. */
-    static void onLithoBoundsChanged(View host) {
+    /**
+     * A fill can report its color while it is first drawn, after this surface's pre-draw has run. Hide it before
+     * that very draw paints it, and ask for a rescan so the panel follows it from the next frame.
+     */
+    static void onLithoFillChanged(Drawable drawable, int color, View host) {
         if (visibleSurfaces == 0 || Looper.myLooper() != Looper.getMainLooper()) return;
 
         for (Object current = host; current instanceof View child; current = child.getParent()) {
             WeakReference<GlassSurface> reference = tracked.get(child);
             GlassSurface surface = reference == null ? null : reference.get();
-            if (surface != null && !surface.lithoChanged && surface.systemBlur && !surface.powerSaver) {
+            if (surface == null || !surface.systemBlur || surface.powerSaver) continue;
+
+            surface.hideReportedFill(drawable, color, host);
+            if (!surface.lithoChanged) {
                 surface.lithoChanged = true;
                 child.postInvalidateOnAnimation();
             }
         }
+    }
+
+    /** Debug aid: a fill reported its color before it had a view, so no surface could hide it in that draw. */
+    static void traceUnhostedFill(int color) {
+        if (unhostedTraceLines >= TRACE_LIMIT) return;
+
+        unhostedTraceLines++;
+        boolean mainThread = Looper.myLooper() == Looper.getMainLooper();
+        Logger.printDebug(() -> "Glass first-open: fill " + String.format("#%08x", color)
+                + " reported without a view, main thread=" + mainThread);
     }
 
     private GlassSurface(View view, View foreground, @Nullable Window window, @Nullable Activity owner, Shape shape) {
@@ -268,6 +294,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
     @Override
     public void onViewDetachedFromWindow(View view) {
+        if (shape == Shape.LANDSCAPE_PLAYER) handOffToReplacement(view);
+
         stopObserving();
         deactivate();
         failed = false;
@@ -278,6 +306,63 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         stockColor = Color.TRANSPARENT;
         viewFills.clear();
         lithoFills.clear();
+        firstFillGuessed = false;
+        guessedPanel = false;
+        traceLines = 0;
+        lastOutcome = "";
+        inactiveTraced = false;
+    }
+
+    /**
+     * An Elements sheet first shows a loading column, then removes the whole column and adds a new one when its
+     * content arrives. The glass belongs to the column, so it moves to the new one before the next frame draws.
+     */
+    private void handOffToReplacement(View column) {
+        if (!(column.getParent() instanceof ViewGroup root) || !root.isAttachedToWindow()) return;
+
+        WindowDim dim = windowDim;
+        ViewTreeObserver.OnPreDrawListener adopt = new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                ViewTreeObserver current = root.getViewTreeObserver();
+                if (current.isAlive()) current.removeOnPreDrawListener(this);
+
+                try {
+                    adoptReplacement(root, column, dim);
+                } catch (RuntimeException ex) {
+                    Logger.printException(() -> "Could not move glass to the replaced sheet column", ex);
+                }
+                return true;
+            }
+        };
+        root.getViewTreeObserver().addOnPreDrawListener(adopt);
+        Logger.printDebug(() -> "Glass handoff: " + describeSheetView(column) + " left " + describeSheetView(root));
+    }
+
+    private void adoptReplacement(ViewGroup root, View removed, @Nullable WindowDim dim) {
+        if (!root.isAttachedToWindow() || !GlassMenusPatch.isEnabled()) return;
+
+        View column = root.getChildCount() == 1 ? root.getChildAt(0) : null;
+        boolean adoptable = column != null && column != removed
+                && GlassMenusPatch.isLandscapePlayerSheetColumn(column);
+        Logger.printDebug(() -> "Glass handoff: " + (adoptable ? "adopting " : "not adopting ")
+                + (column == null ? root.getChildCount() + " children" : describeSheetView(column)));
+        if (!adoptable) return;
+
+        apply(column, column, window, owner, Shape.LANDSCAPE_PLAYER, false);
+        WeakReference<GlassSurface> reference = tracked.get(column);
+        GlassSurface surface = reference == null ? null : reference.get();
+        if (surface == null) return;
+
+        // The old surface restored the window dim as it detached; the new one takes it over again.
+        if (surface.windowDim == null) surface.windowDim = dim;
+        surface.onPreDraw();
+    }
+
+    private static String describeSheetView(View node) {
+        Class<?> type = node.getClass();
+        return type.getSimpleName() + ">" + type.getSuperclass().getSimpleName() + " "
+                + node.getWidth() + "x" + node.getHeight();
     }
 
     private void stopObserving() {
@@ -349,7 +434,9 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         try {
             if (backdropDirty) {
                 backdropDirty = false;
-                dropBackdrop();
+                // A PixelCopy snapshot keeps drawing until its replacement lands; dropping it would flash the
+                // stock opaque fill. Any other backdrop is cheap to rebuild within the same traversal.
+                if (region == null || !region.refreshSnapshot()) dropBackdrop();
                 if (windowManager != null) systemBlur = windowManager.isCrossWindowBlurEnabled();
                 if (powerManager != null) powerSaver = powerManager.isPowerSaveMode();
             }
@@ -357,6 +444,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             if (systemBlur && !powerSaver && GlassMenusPatch.isEnabled()) {
                 update();
             } else {
+                traceInactive();
                 deactivate();
             }
         } catch (RuntimeException ex) {
@@ -385,6 +473,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         }
 
         if (!isKnownSolidPanel(stockColor) && !SolidColors.isTransparent(stock)) {
+            traceOutcome("keeps a stock background that is not a menu panel");
             if (windowDim != null) {
                 windowDim.restore();
                 windowDim = null;
@@ -411,6 +500,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
         previousPanel.set(panel);
         if (!findPanel()) {
+            traceOutcome("found no panel");
             restore();
             return;
         }
@@ -420,13 +510,18 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         boolean roundBottom = hasRoundBottom();
         boolean platform = canUseWindowBlur(roundBottom);
         boolean boundsChanged = !previousPanel.equals(panel);
-        if (!platform && !prepareRegion(blurRadius, layout || boundsChanged)) {
+        boolean backdropReady = platform || prepareRegion(blurRadius, layout || boundsChanged);
+        // While the first snapshot is in flight, the unblurred glass tint stands in for the stock opaque fill.
+        if (!backdropReady && !(region != null && region.awaitsSnapshot())) {
+            traceOutcome("has no backdrop yet");
             restore();
             if (windowDim != null && (region == null || region.hasFailedCopy())) windowDim.restore();
             return;
         }
 
         applyDim();
+        // The whole-host panel is a one-frame stand-in; it only counts once it is really on screen.
+        if (guessedPanel) firstFillGuessed = true;
 
         boolean changeRenderer = !installed || nativeBlur != platform;
         if (changeRenderer) {
@@ -437,13 +532,15 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             }
         }
 
-        boolean outlineChanged = tint.configure(panel, cornerRadius, roundBottom, opacity, platform ? null : region);
+        BlurRegion backdrop = backdropReady && !platform ? region : null;
+        boolean outlineChanged = tint.configure(panel, cornerRadius, roundBottom, opacity, backdrop);
         if (changeRenderer) {
             install(platform);
             updateHiddenFills();
         } else if (newLitho || boundsChanged) {
             updateHiddenFills();
         }
+        traceOutcome(guessedPanel ? "installed on a provisional whole-sheet panel" : "installed");
         if (outlineChanged) {
             view.invalidateOutline();
         }
@@ -456,8 +553,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private boolean prepareRegion(int blurRadius, boolean layout) {
         if (!regionChecked) {
             regionChecked = true;
-            region = BlurRegion.create(view, foreground, owner, BaseThemeUtils.getAppBackgroundColor(),
-                    shape == Shape.LANDSCAPE_PLAYER);
+            region = BlurRegion.create(view, foreground, owner, BaseThemeUtils.getAppBackgroundColor());
         }
         return region != null && region.prepare(panel, blurRadius, layout);
     }
@@ -478,6 +574,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
     private boolean findPanel() {
         panel.setEmpty();
+        guessedPanel = false;
         if (view.getWidth() <= 0 || view.getHeight() <= 0) return false;
 
         view.getLocationOnScreen(viewLocation);
@@ -494,6 +591,12 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             } else if (knownStock) {
                 basis = SolidColors.leafOf(stock);
                 setStockPanel(basis);
+            } else if (isAwaitingFirstFill()) {
+                // The mounted fills of an Elements sheet report their color only once they are first drawn, so
+                // the first scan of a new sheet cannot see them. Frost the whole host for that frame; each fill
+                // is hidden as it reports, and the next scan fits the panel to the real fill.
+                guessedPanel = true;
+                setStockPanel(null);
             }
         } else if (knownStock) {
             basis = SolidColors.leafOf(stock);
@@ -556,16 +659,27 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
                 || (fill.litho ? LithoFills.hostOf(drawable) != host
                         : SolidColors.leafOf(host.getBackground()) != drawable)) return false;
 
+        if (!fill.litho && drawable.getBounds().isEmpty()) sizeBackground(host);
+
         fillBounds.set(drawable.getBounds());
-        if (fillBounds.isEmpty() && !fill.litho && host.getBackground() == drawable) {
-            fillBounds.set(0, 0, host.getWidth(), host.getHeight());
-        }
         if (fillBounds.isEmpty()) return false;
 
         host.getLocationOnScreen(hostLocation);
         fillBounds.offset(hostLocation[0] - viewLocation[0], hostLocation[1] - viewLocation[1]);
         return fillBounds.intersect(0, 0, view.getWidth(), view.getHeight())
                 && fillBounds.width() >= (view.getWidth() + 1) / 2;
+    }
+
+    /**
+     * A view sizes its background in the draw that first paints it, so a fill that was never drawn has no bounds,
+     * and a wrapper such as an InsetDrawable has not placed its inner fill. Size it now, exactly as that draw
+     * will, so the glass fits the real fill and hides it from the first frame.
+     */
+    static void sizeBackground(View host) {
+        Drawable background = host.getBackground();
+        if (background != null && host.getWidth() > 0 && host.getHeight() > 0) {
+            background.setBounds(0, 0, host.getWidth(), host.getHeight());
+        }
     }
 
     private void collectViewFills(View parent) {
@@ -587,6 +701,89 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         if (drawable != stock && !drawable.isStateful() && isMenuColor(color)) {
             lithoFills.add(new Fill(host, drawable, true));
         }
+    }
+
+    private boolean isAwaitingFirstFill() {
+        return shape == Shape.BOTTOM_SHEET && !firstFillGuessed && SolidColors.isTransparent(stock)
+                && hasLaidOutContent(view);
+    }
+
+    /** True once a visible child of the host has been measured, so the sheet is about to draw content. */
+    static boolean hasLaidOutContent(View host) {
+        if (!(host instanceof ViewGroup group)) return false;
+
+        for (int index = 0, count = group.getChildCount(); index < count; index++) {
+            View child = group.getChildAt(index);
+            if (child.getVisibility() == View.VISIBLE && child.getWidth() > 0 && child.getHeight() > 0) return true;
+        }
+        return false;
+    }
+
+    private void hideReportedFill(Drawable drawable, int color, View host) {
+        String result = tryHideReportedFill(drawable, color, host);
+        if (traceLines >= TRACE_LIMIT) return;
+
+        traceLines++;
+        Logger.printDebug(() -> "Glass first-open: " + shape + " fill " + String.format("#%08x", color)
+                + " reported: " + result + ", installed=" + installed + ", panel=" + panel.toShortString());
+    }
+
+    /** Hides a fill while it is first drawn. Returns "hidden", or the reason the stock fill stays visible. */
+    private String tryHideReportedFill(Drawable drawable, int color, View host) {
+        if (!installed) return "no glass installed yet";
+        if (drawable == stock || drawable.isStateful() || hidden.containsKey(drawable)) return "not hideable";
+        if (!isMenuColor(color)) return "not a menu color";
+
+        Fill fill = new Fill(host, drawable, true);
+        if (!boundsOf(fill) || !panel.contains(fillBounds)) return "outside the glass panel";
+
+        lithoFills.add(fill);
+        hidden.put(drawable, drawable.getColorFilter());
+        wanted.put(drawable, host);
+        drawable.setColorFilter(CLEAR);
+        return "hidden";
+    }
+
+    /** Debug aid: logs when the outcome of the pre-draw scan changes, which shows what the first frames did. */
+    private void traceOutcome(String outcome) {
+        String key = outcome + hidden.size();
+        if (key.equals(lastOutcome) || traceLines >= TRACE_LIMIT) return;
+
+        lastOutcome = key;
+        traceLines++;
+        Logger.printDebug(() -> "Glass first-open: " + shape + " " + outcome + ", stock="
+                + (stock == null ? "none" : stock.getClass().getSimpleName() + String.format("#%08x", stockColor))
+                + ", viewFills=" + describeFills(viewFills) + ", lithoFills=" + lithoFills.size()
+                + ", hidden=" + hidden.size() + ", panel=" + panel.toShortString()
+                + ", content=" + hasLaidOutContent(view) + ", guessed=" + firstFillGuessed
+                + ", nativeBlur=" + nativeBlur
+                + ", region=" + (region == null ? "none" : "v" + region.renderVersion()));
+    }
+
+    private static String describeFills(List<Fill> fills) {
+        StringBuilder text = new StringBuilder().append(fills.size());
+        for (int index = 0; index < Math.min(3, fills.size()); index++) {
+            Fill fill = fills.get(index);
+            Drawable background = fill.host.getBackground();
+            text.append(" [").append(fill.host.getClass().getSimpleName()).append(' ')
+                    .append(fill.host.getWidth()).append('x').append(fill.host.getHeight())
+                    .append(" shown=").append(fill.host.isShown())
+                    .append(" background=").append(background == null ? "none" : background.getClass().getSimpleName())
+                    .append(" leaf=").append(fill.drawable.getClass().getSimpleName())
+                    .append(fill.drawable.getBounds().toShortString()).append(']');
+        }
+        return text.toString();
+    }
+
+    /** Debug aid: logs when the glass is off because of the system state, not because of a scan outcome. */
+    private void traceInactive() {
+        if (inactiveTraced || traceLines >= TRACE_LIMIT) return;
+
+        inactiveTraced = true;
+        traceLines++;
+        Logger.printDebug(() -> "Glass first-open: " + shape + " inactive, systemBlur=" + systemBlur
+                + ", powerSaver=" + powerSaver + ", enabled=" + GlassMenusPatch.isEnabled()
+                + ", installed=" + installed);
     }
 
     private void updateHiddenFills() {
@@ -614,7 +811,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
     private void addWanted(List<Fill> fills) {
         for (Fill fill : fills) {
-            if (boundsOf(fill) && panel.contains(fillBounds)) wanted.put(fill.drawable, fill.host);
+            if (guessedPanel || (boundsOf(fill) && panel.contains(fillBounds))) wanted.put(fill.drawable, fill.host);
         }
     }
 

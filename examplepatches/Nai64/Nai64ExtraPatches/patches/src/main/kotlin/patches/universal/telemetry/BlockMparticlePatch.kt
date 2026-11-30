@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockMparticlePatch = bytecodePatch(
-    name = "Block mParticle",
+    name = "Block mParticle Data Pipeline",
+    description = "Neutralizes data pipeline calls so events never stream to warehouses.",
     default = false,
 ) {
     category("Telemetry")

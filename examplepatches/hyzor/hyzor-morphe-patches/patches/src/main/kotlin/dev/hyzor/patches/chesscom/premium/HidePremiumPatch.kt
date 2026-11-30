@@ -5,9 +5,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.home.HomeContentToStringFingerprint
@@ -26,24 +28,22 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PREMIUM = "${Constants.EXTENSION_PACKAGE}/premium/Premium;"
 
-context(context: BytecodePatchContext)
 private fun findMethodOrNull(predicate: (ClassDef, Method) -> Boolean): Pair<ClassDef, Method>? {
     val found = mutableListOf<Pair<ClassDef, Method>>()
-    context.classDefForEach { classDef ->
+    classDefForEach { classDef ->
         classDef.methods.forEach { method -> if (predicate(classDef, method)) found += classDef to method }
     }
     return found.singleOrNull()
 }
 
-context(context: BytecodePatchContext)
 private fun findMethod(description: String, predicate: (ClassDef, Method) -> Boolean): MutableMethod {
     val found = mutableListOf<Pair<ClassDef, Method>>()
-    context.classDefForEach { classDef ->
+    classDefForEach { classDef ->
         classDef.methods.forEach { method -> if (predicate(classDef, method)) found += classDef to method }
     }
     val (classDef, method) = found.singleOrNull()
         ?: throw PatchException("Expected one $description, found ${found.size}")
-    return context.mutableClassDefBy(classDef).methods.first {
+    return mutableClassDefBy(classDef).methods.first {
         it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
     }
 }
@@ -62,7 +62,7 @@ private fun MutableMethod.nullOffer(index: Int, register: String, offerType: Str
 )
 
 @Suppress("unused")
-val hidePremiumPatch = bytecodePatch(
+val hidePremiumPatch = patch(
     name = "Hide Premium-only content",
     description = "Free accounts no longer see what only Premium members can use: Premium-only " +
         "bots are not listed, and the Premium toolbar button, the Home and More banners and the " +

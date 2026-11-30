@@ -800,6 +800,9 @@ Hide tabs TikTok adds later unless you allow them.,隐藏选项卡 TikTok 稍后
 "Hide the ""Search this image"" prompt shown over videos. The feed search button and suggestions above comments are separate settings.",隐藏视频上显示的“搜索此图片”提示。信息流搜索按钮和评论上方的建议是单独的设置.
 Hide the Add friends button at the top of your profile. The menu button stays where it is.,隐藏个人资料顶部的“添加朋友”按钮。菜单按钮保持在原来的位置.
 Hide Balance in the profile menu,在个人资料菜单中隐藏余额
+Hide coin purchases,隐藏金币购买
+Hide coin purchases closed this page,“隐藏金币购买”已关闭此页面
+"Close TikTok's Get Coins page and its coin package sheets as they open, so no coin packages or prices show. Your coins, gifts and Balance stay as they are.",在 TikTok 的“获取金币”页面和金币套餐面板打开时立即关闭它们，这样就不会显示任何金币套餐或价格。你的金币、礼物和余额保持不变.
 Hide Balance from the menu your profile's top right button opens. Your coins and gifts stay as they are.,从个人资料右上角按钮打开的菜单中隐藏“余额”。你的金币和礼物保持不变.
 "Hide the Check sources banner TikTok puts on videos it marks as unverified, and the warnings it shows when you share one.",隐藏 TikTok 在其标记为未经验证的视频上放置的“检查来源”横幅，以及在你共享视频时显示的警告.
 "Hide the Check your sources banner TikTok puts across the top of some videos, and the prompt it shows when you share one.",隐藏某些视频顶部的“检查来源”横幅 TikTok 以及共享视频时显示的提示.
@@ -1082,6 +1085,8 @@ Keep the For You feed on your real SIM,让“为你”使用真实 SIM 卡
 Users,用户
 Videos,视频
 "With the SIM changed, TikTok can keep showing videos you've already watched. Turn this on to stop that. Sticker search and the rest of TikTok still see the SIM above, while For You asks for videos with your phone's own SIM country and carrier. Your IP address and account history still count.",更改 SIM 卡后，TikTok 可能会反复显示你已经看过的视频。打开此项即可避免。贴纸搜索和 TikTok 的其他部分仍会看到上面的 SIM 卡，而“为你”会按你手机自己的 SIM 卡国家和运营商请求视频。你的 IP 地址和账号历史仍会起作用.
+Use the preset for TikTok's servers,TikTok 服务器也使用预设
+"TikTok's servers pick which country's TikTok you get by the SIM they're told about. Hushfeed tells them your real SIM so pictures load where you are, except in countries where TikTok is blocked or restricted. Turn this on if your region won't change or you can't post. Pictures may then not load without a VPN.",TikTok 服务器会按告知它们的 SIM 卡决定你看到哪个国家/地区的 TikTok。Hushfeed 会告诉它们你的真实 SIM 卡，让图片在你所在的地方正常加载，但在 TikTok 被封锁或受限的国家/地区除外。如果你的地区改不过来或无法发布，请打开此项。这样在没有 VPN 时图片可能无法加载.
 Match text stickers too,也匹配文字贴纸
 Matches the rule: %1$s,匹配规则：%1$s
 Maximum,最大
@@ -2649,6 +2654,7 @@ Auto tap,自动点击
 Start tapping this LIVE,开始点击此 LIVE
 Stop tapping this LIVE,停止点击此 LIVE
 Auto tap stopped,自动点击已停止
+Auto tap stopped. No safe spot to tap.,自动点击已停止。没有可安全点击的位置.
 Clean up your account,清理你的账号
 Remove all reposts,移除所有转发
 Removes every repost from your account one after another.,逐一删除你账号中的所有转发.
@@ -3014,6 +3020,8 @@ Share any comment,分享任意评论
 Share a comment or send it in a chat even when TikTok says it can't be shared.,即使 TikTok 说某条评论不能分享，也可以分享它或在聊天中发送.
 Always show the expand button in comments,始终显示评论中的展开按钮
 Puts the button that stretches the comments over the whole screen on every video. TikTok only gives it to some accounts. Hide the expand button in comments wins if both are on.,在每个视频的评论里都放上把评论拉满整个屏幕的按钮。TikTok 只给部分账号这个按钮。两个开关都打开时，以“隐藏评论中的展开按钮”为准.
+Remember expanded comments,记住展开的评论
+"Once you stretch the comments over the whole screen with the expand button, they open that way on the next videos too, until you shrink them again.",用展开按钮把评论拉满整个屏幕后，接下来的视频也会这样打开评论，直到你再把它缩回去.
 Keep the video full size under comments,评论打开时保持视频原大小
 "The video keeps its size when you open the comments, and the comments cover its lower part instead of pushing it up into a smaller box.",打开评论时视频保持原来的大小，评论盖住视频的下半部分，而不是把视频推到上方的小框里.
 Round the corners on profile grids,个人资料网格显示圆角
@@ -3225,3 +3233,20 @@ Stopped. Something opened over the list.,已停止。有内容在列表上方打
 Stopped because you left the list,已停止，因为你离开了列表
 Stopped. TikTok asked for a check.,已停止。TikTok 要求进行验证.
 Stopped. TikTok showed an error.,已停止。TikTok 显示了错误.
+Community in the bottom bar,底部栏显示“社区”
+"Community leaves the tabs at the top of the feed and gets a button in the bottom bar, with TikTok's own icon for it. TikTok only lets it sit in the second spot, so it takes the place of Friends or Discover there.",“社区”会离开信息流顶部的标签，在底部栏获得一个按钮，使用 TikTok 自己的图标。TikTok 只允许它放在第二个位置，所以它会在那里占据“朋友”或“发现”的位置.
+Leave out of the Inbox badge,不计入收件箱角标
+Pick which notifications the Inbox badge and the bubble over it don't count. They still show in your Inbox. This applies the next time a count comes in.,选择收件箱角标和上方气泡不计入的通知。它们仍会显示在收件箱中。下次收到计数时生效.
+System and other notices,系统及其他通知
+Keep out of the Inbox,不在收件箱中显示
+"Pick which notifications never show in your Inbox. Their rows leave the Inbox, the Activity page leaves them out of every list but their own tab, and the Inbox badge stops counting them.",选择永不在收件箱中显示的通知。它们的行会从收件箱中移除，活动页面会在除其自身标签页外的所有列表中隐藏它们，收件箱角标也不再计入它们.
+Hold saves with,长按时的保存方式
+Same as Download,与“下载”相同
+Your other app,你的另一个应用
+"Your other app is the one set in Send links to another app. With Hushfeed, the hold saves here even when that's set. With Your other app, only the hold sends the link there and every other save stays here.",你的另一个应用就是在“发送链接到另一个应用程序”中设置的那个。选 Hushfeed 时，即使设置了它，长按也会在这里保存。选“你的另一个应用”时，只有长按会把链接发到那里，其他保存都留在这里.
+Save sound,保存声音
+Save sound button in the share sheet,分享菜单中的“保存声音”按钮
+"Adds Save sound next to Download when you share a video, so you can save just its sound. It uses the format picked under Sound format, and on Android 10 and later it lands in Music under the same folder name as your videos.",分享视频时，在“下载”旁边添加“保存声音”，让你只保存它的声音。它使用在“声音格式”中选择的格式，在 Android 10 及更高版本上，它会保存到 Music 中与你的视频同名的文件夹里.
+This video has no sound to save,该视频没有可保存的声音
+Best quality for Offline videos,离线视频最佳画质
+Saves offline videos in the sharpest quality TikTok has instead of the lighter one it usually picks. Each video takes more storage. Videos you already saved stay as they are.,以 TikTok 提供的最清晰画质保存离线视频，而不是它通常选用的较低画质。每个视频会占用更多存储空间。你已保存的视频保持不变.

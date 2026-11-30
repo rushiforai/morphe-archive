@@ -61,7 +61,11 @@ object Constants {
         packageName = "net.omobio.dialogsc",
         apkFileType = ApkFileType.APK,
         appIconColor = 0xF26522,
-        targets = listOf(AppTarget(version = "18.6.5", versionCode = 1130100213))
+        // Same Dialog Selfcare cert across 18.6.5 and 18.7.0 (verified).
+        targets = listOf(
+            AppTarget(version = "18.7.0", versionCode = 1130100232),
+            AppTarget(version = "18.6.5", versionCode = 1130100213)
+        )
     )
 
     val HUTCH_COMPATIBILITY = Compatibility(
@@ -103,6 +107,9 @@ object Constants {
         signatures = setOf("25512576dacc619bd925d1ea05a3e140311d31b0b853183abe1d9da8fd3f240f"),
         targets = listOf(
             AppTarget(version = "4.80.0", versionCode = 1717895889, minSdk = 29),
+            // 4.80.1 ships in two repacks — APKMirror (…629) and APKCube (…625) — same
+            // versionName, same signer (verified). One AppTarget per version; the
+            // generator rejects duplicate (package, version) pairs.
             AppTarget(version = "4.80.1", versionCode = 1717921629, minSdk = 29)
         )
     )
@@ -115,6 +122,8 @@ object Constants {
         appIconColor = 0x00A0DC,
         signatures = setOf("b04f1f3ee9399ec2a19a4d5dfe2d9bfe708726d1a0ad20ab3dd8464d0d66fd5f"),
         targets = listOf(
+            // Same Jooble cert across 1.47.0 and 1.49.0 (verified).
+            AppTarget(version = "1.49.0", versionCode = 264064, minSdk = 24),
             AppTarget(version = "1.47.0", versionCode = 247611, minSdk = 24)
         )
     )
@@ -127,6 +136,8 @@ object Constants {
         appIconColor = 0x0CAA41,
         signatures = setOf("417fbc259ee23a858641efaed3229cdca31cd9b514086c91fbe041b5c15fa952"),
         targets = listOf(
+            // Same Glassdoor cert across 13.15.1 and 13.16.0 (verified).
+            AppTarget(version = "13.16.0", versionCode = 125340, minSdk = 32),
             AppTarget(version = "13.15.1", versionCode = 125125, minSdk = 32)
         )
     )

@@ -36,7 +36,6 @@ public final class GboardSwiftKeyRuntime {
     public static final int CASE_UPPER = 2;
 
     /** Matches Android's default double-tap timeout used by Gboard's Caps Lock gesture. */
-    static final long DOUBLE_TAP_WINDOW_MS = 300L;
     private static final long SETTINGS_CACHE_TTL_MS = 1000L;
     private static final int LOOKAROUND_CHARS = 64;
 
@@ -212,16 +211,19 @@ public final class GboardSwiftKeyRuntime {
     }
 
     /**
-     * Pure Shift-state transition mirroring Gboard: off &rarr; Shift on a tap, Shift &rarr; Caps
-     * Lock on a quick second tap, anything else &rarr; off.
+     * Cycles the strip's case once per Shift tap, the way SwiftKey does: lower → Title → UPPER →
+     * lower. Every tap advances regardless of pace; the previous rule required the second tap
+     * within the double-tap window, so a normal-paced second tap silently reset to lowercase
+     * instead of reaching UPPER. Gboard's own double-tap Caps Lock is untouched: the events still
+     * pass through, so a fast double tap both advances the cycle and engages Caps Lock, which
+     * lands on UPPER either way.
      */
     public static int nextCaseModeOnShiftTap(int current, long sinceLastShiftTapMs) {
-        if (current == CASE_TITLE && sinceLastShiftTapMs >= 0L
-                && sinceLastShiftTapMs <= DOUBLE_TAP_WINDOW_MS) {
-            return CASE_UPPER;
-        }
         if (current == CASE_NONE) {
             return CASE_TITLE;
+        }
+        if (current == CASE_TITLE) {
+            return CASE_UPPER;
         }
         return CASE_NONE;
     }

@@ -325,6 +325,53 @@ class SyncUpstreamTests(unittest.TestCase):
                     destination.write_text.assert_not_called()
                     run.assert_not_called()
 
+    def test_morphe2505_arrays_keep_casting_and_yandex_choices(self):
+        def array(name, value):
+            return f'    <string-array name="{name}"><item>{value}</item></string-array>\n'
+
+        casting = "".join((
+            array("morphe_cast_ad_free_codecs_entries", "@string/morphe_cast_ad_free_codecs_entry_av1"),
+            array("morphe_cast_ad_free_codecs_entry_values", "AV1"),
+            array("morphe_cast_ad_free_quality_entries", "2160p (4K)"),
+            array("morphe_cast_ad_free_quality_entry_values", "P2160"),
+        ))
+        yandex = "".join(
+            array(f"dualvot_yandex_{name}", value)
+            for name, value in (
+                ("target_language_entries", "Russian"),
+                ("target_language_entry_values", "ru"),
+                ("source_language_entries", "Auto"),
+                ("source_language_entry_values", "auto"),
+                ("timer_position_entries", "Inside"),
+                ("timer_position_entry_values", "inside"),
+            )
+        )
+        prefix, end = "<resources>\n", "</resources>\n"
+        path = sync_upstream.DUAL_YANDEX_ARRAYS_PATH
+        blobs = sync_upstream.DEV2505_ARRAYS_CONFLICT_BLOBS
+        commit = sync_upstream.DEV2505_ARRAYS_UPSTREAM_COMMIT
+        with (mock.patch.object(sync_upstream, "ROOT") as root,
+              mock.patch.object(sync_upstream, "unresolved_paths", return_value=[path]),
+              mock.patch.object(sync_upstream, "output_of", side_effect=(*blobs, commit)),
+              mock.patch.object(sync_upstream, "run") as run):
+            run.side_effect = [mock.Mock(stdout=prefix + block + end) for block in ("", yandex, casting)] + [mock.Mock()]
+            sync_upstream.resolve_dual_yandex_arrays_conflict()
+            root.__truediv__.return_value.write_text.assert_called_once_with(
+                prefix + casting + yandex + end, encoding="utf-8", newline=""
+            )
+            self.assertEqual(run.call_args_list, [
+                mock.call("git", "show", f":{stage}:{path}", capture=True) for stage in (1, 2, 3)
+            ] + [mock.call("git", "add", "--", path)])
+
+    def test_morphe2505_arrays_reject_other_tags_with_same_blobs(self):
+        path = sync_upstream.DUAL_YANDEX_ARRAYS_PATH
+        with (mock.patch.object(sync_upstream, "unresolved_paths", return_value=[path]),
+              mock.patch.object(sync_upstream, "output_of",
+                                side_effect=(*sync_upstream.DEV2505_ARRAYS_CONFLICT_BLOBS, "other-commit")),
+              mock.patch.object(sync_upstream, "run") as run):
+            sync_upstream.resolve_dual_yandex_arrays_conflict()
+            run.assert_not_called()
+
     def test_morphe220_arrays_keep_seekbar_scaling_and_all_dual_choices(self):
         names = ('target_language_entries', 'target_language_entry_values',
                  'source_language_entries', 'source_language_entry_values',
@@ -711,6 +758,8 @@ class SyncUpstreamTests(unittest.TestCase):
 
     def test_dev210_unknown_inputs_remain_unresolved(self):
         cases = (
+            (sync_upstream.DEV2505_ARRAYS_CONFLICT_BLOBS,
+             sync_upstream.DUAL_YANDEX_ARRAYS_PATH, sync_upstream.resolve_dual_yandex_arrays_conflict),
             (sync_upstream.STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS,
              sync_upstream.STREAMING_DATA_REQUEST_PATH, sync_upstream.resolve_streaming_data_request_conflict),
             (sync_upstream.DEV2412_PLAYER_OVERLAY_CONFLICT_BLOBS,

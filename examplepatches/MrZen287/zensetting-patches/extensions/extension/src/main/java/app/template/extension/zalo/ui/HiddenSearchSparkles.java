@@ -36,7 +36,6 @@ public final class HiddenSearchSparkles {
     }
 
     private static void updateNavigation(ImageView view) {
-        if (LiquidGlass.enabled(view.getContext())) LiquidGlass.findNavigation(view);
     }
 
     private static final class SparkleDrawable extends Drawable {

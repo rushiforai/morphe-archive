@@ -60,6 +60,8 @@ internal const val CONTACTS_RUNTIME_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerContactsRuntime;"
 internal const val WAVEFORM_RUNTIME_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerWaveformRuntime;"
+internal const val LEGACY_WAVEFORM_RUNTIME_TYPE =
+    "Ldev/abotmaker/ramblerenhancements/RamblerLegacyWaveformRuntime;"
 internal const val PREF_LAUNCHER_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerPreferenceLauncher;"
 internal const val CUSTOM_INSTR_RULES_TYPE =
@@ -1033,6 +1035,7 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putStr("SHADER_COLLAPSING_FIELD", wf?.shaderCollapsingField ?: "i")
     putStr("SHADER_EXIT_FADE_FIELD", wf?.shaderExitFadeField ?: "j")
     putStr("SHADER_GLOBAL_ALPHA_FIELD", wf?.shaderGlobalAlphaField ?: "o")
+    putStr("LEGACY_CONTROLLER_VIEW_FIELD", wf?.legacyViewField ?: "e")
 
     // MUSE_STATS / Protobuf bindings (resolved or 18.5.4 defaults)
     val ms = state.museStatsTargets

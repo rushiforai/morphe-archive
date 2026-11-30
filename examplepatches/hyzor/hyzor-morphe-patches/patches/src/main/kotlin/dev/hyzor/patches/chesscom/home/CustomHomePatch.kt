@@ -3,7 +3,9 @@ package dev.hyzor.patches.chesscom.home
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
@@ -27,7 +29,7 @@ private val REDESIGN_SECTIONS = listOf(
 private const val ACTIVITIES = "Lcom/chess/home/play/RecommendedActivitiesSection;"
 
 @Suppress("unused")
-val customHomePatch = bytecodePatch(
+val customHomePatch = patch(
     name = "Customize Home screen",
     description = "Choose which tiles and sections the Home screen shows, and the order of the " +
         "tiles.",
@@ -67,9 +69,8 @@ val customHomePatch = bytecodePatch(
 }
 
 /** The redesign section a class prints, wherever in its toString the prefix sits. */
-context(context: app.morphe.patcher.patch.BytecodePatchContext)
 private fun sectionPrefix(type: String): String? =
-    context.classDefByOrNull { it.type == type }?.methods?.firstOrNull { it.name == "toString" }
+    classDefByOrNull { it.type == type }?.methods?.firstOrNull { it.name == "toString" }
         ?.implementation?.instructions
         ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? StringReference }
         ?.firstOrNull { reference -> REDESIGN_SECTIONS.any { reference.string.startsWith(it) } }

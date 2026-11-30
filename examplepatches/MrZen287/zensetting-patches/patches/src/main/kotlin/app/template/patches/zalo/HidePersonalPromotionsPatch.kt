@@ -28,8 +28,8 @@ private object PersonalRowsFingerprint : Fingerprint(
 
 @Suppress("unused")
 val hidePersonalPromotionsPatch = bytecodePatch(
-    name = "Hide zBusiness, zCloud and zStyle in Personal",
-    description = "Hides zBusiness, zCloud and the Vietnamese zStyle promotion in the Personal tab.",
+    name = "Ẩn zBusiness, zCloud và zStyle",
+    description = "Ẩn ba mục quảng bá trong tab Cá nhân và thêm lối vào Pro Setting.",
     default = true,
 ) {
     compatibleWith(Compatibility(

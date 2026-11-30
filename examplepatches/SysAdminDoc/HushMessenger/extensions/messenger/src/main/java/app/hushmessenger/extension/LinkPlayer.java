@@ -1,6 +1,10 @@
 package app.hushmessenger.extension;
 
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import java.util.Arrays;
 import java.util.List;
@@ -196,5 +200,34 @@ final class LinkPlayer {
         Embed embed = embedFor(link);
         if (embed == null) return false;
         return LinkPlayerSheet.show(context, link, embed);
+    }
+
+    /** The apps a link on [link]'s site opens in, best first, or none when it isn't one of the four platforms. */
+    static List<String> appsFor(Uri link) {
+        String host = host(link);
+        if (host.equals("facebook.com") || host.equals("fb.com") || host.equals("fb.watch"))
+            return Arrays.asList("com.facebook.katana");
+        if (host.equals("instagram.com") || host.equals("instagr.am")) return Arrays.asList("com.instagram.android");
+        if (host.equals("tiktok.com") || host.endsWith(".tiktok.com"))
+            return Arrays.asList("com.zhiliaoapp.musically", "com.ss.android.ugc.trill");
+        if (host.equals("youtube.com") || host.equals("youtu.be")) return Arrays.asList("com.google.android.youtube");
+        return java.util.Collections.emptyList();
+    }
+
+    /**
+     * [open] sent to the first screen of the first of its site's apps that takes it, or null when none on the phone does
+     * (#269). A patched app is signed by whoever patched it, so Android doesn't count it as the site's own and sends a
+     * plain link to the browser, where a friends-only video asks for a login. Facebook also has two screens for a link,
+     * and naming one keeps Android from asking which.
+     */
+    static Intent inApp(PackageManager packages, Intent open) {
+        for (String app : appsFor(open.getData())) {
+            Intent candidate = new Intent(open).setPackage(app);
+            List<ResolveInfo> screens = packages.queryIntentActivities(candidate, PackageManager.MATCH_DEFAULT_ONLY);
+            if (screens == null || screens.isEmpty() || screens.get(0).activityInfo == null) continue;
+            ActivityInfo screen = screens.get(0).activityInfo;
+            return candidate.setClassName(screen.packageName, screen.name);
+        }
+        return null;
     }
 }

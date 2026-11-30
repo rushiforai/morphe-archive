@@ -52,10 +52,10 @@ public class SeeThroughBottomBarTest {
         context = RuntimeEnvironment.getApplication();
         Utils.setContext(context);
         VideoOverlayHider.resolveForTests("view_rootview", CELL_ID);
-        VideoOverlayHider.resolveForTests("48.0.2:e1z", SPACER_ID);
-        VideoOverlayHider.resolveForTests("48.0.2:osm", BAR_ID);
-        VideoOverlayHider.resolveForTests("48.0.2:byp", ANCHOR_ID);
-        VideoOverlayHider.resolveForTests("48.0.2:o83", LIVE_CAPTION_ID);
+        VideoOverlayHider.resolveForTests("48.0.4:e1z", SPACER_ID);
+        VideoOverlayHider.resolveForTests("48.0.4:osm", BAR_ID);
+        VideoOverlayHider.resolveForTests("48.0.4:byp", ANCHOR_ID);
+        VideoOverlayHider.resolveForTests("48.0.4:o83", LIVE_CAPTION_ID);
         SeeThroughBottomBar.reset();
     }
 
@@ -640,15 +640,19 @@ public class SeeThroughBottomBarTest {
                 SeeThroughBottomBar.iconMiddle(tab), 0f);
     }
 
-    /** HushGram's proportions: 5% of the width each side, at least 16dp, the pill no wider than 420dp. */
+    /** HushGram's proportions: 5% of the width each side and at least 16dp, at any width. */
     @Test
     public void thePillKeepsHushGramsProportions() {
         // A 1080 px phone at 2.8125: 5% of the width.
         assertEquals(54, SeeThroughBottomBar.sidePx(1080, 2.8125f));
         // A narrow screen: at least 16dp.
         assertEquals(32, SeeThroughBottomBar.sidePx(400, 2f));
-        // A wide one: the pill stops at 420dp.
-        assertEquals((2000 - 840) / 2, SeeThroughBottomBar.sidePx(2000, 2f));
+        // A tablet in landscape, 2960 px at 2.0: still 5% a side, so the pill spans the bar the
+        // way TikTok spreads its tabs there. It stopped at 420dp, a third of the bar (#567).
+        assertEquals(148, SeeThroughBottomBar.sidePx(2960, 2f));
+        Rect wide = new Rect();
+        SeeThroughBottomBar.pillBounds(new Rect(0, 0, 2960, 120), 2f, false, wide);
+        assertEquals(2960 - 2 * 148, wide.width());
 
         Rect out = new Rect();
         SeeThroughBottomBar.pillBounds(new Rect(0, 0, 1080, 150), 2.8125f, false, out);
@@ -1389,7 +1393,7 @@ public class SeeThroughBottomBarTest {
      */
     @Test
     public void theFollowingFeedsBandUnderTheBarGoesAndComesBack() {
-        VideoOverlayHider.resolveForTests("48.0.2:x17", BAND_ID);
+        VideoOverlayHider.resolveForTests("48.0.4:x17", BAND_ID);
         Settings.SEE_THROUGH_BOTTOM_BAR.save(true);
         try (var controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
             Activity activity = controller.get();
@@ -1421,9 +1425,9 @@ public class SeeThroughBottomBarTest {
             VideoOverlayHider.applyTo(activity);
             assertTrue("a page without the band called the overlay hooks broken: "
                             + HookStatus.missing("overlay"),
-                    HookStatus.missing("overlay").stream().noneMatch(line -> line.contains("48.0.2:x17")));
+                    HookStatus.missing("overlay").stream().noneMatch(line -> line.contains("48.0.4:x17")));
         } finally {
-            VideoOverlayHider.resolveForTests("48.0.2:x17", 0);
+            VideoOverlayHider.resolveForTests("48.0.4:x17", 0);
             HookStatus.clear();
         }
     }
@@ -1493,7 +1497,7 @@ public class SeeThroughBottomBarTest {
      */
     @Test
     public void theMainFeedStripGoesAndTheCaptionStaysAboveTheBar() {
-        VideoOverlayHider.resolveForTests("48.0.2:cuv", STRIP_ID);
+        VideoOverlayHider.resolveForTests("48.0.4:cuv", STRIP_ID);
         VideoOverlayHider.resolveForTests("viewpager_container", COLUMN_ID);
         VideoOverlayHider.resolveForTests("widget_container", LAYER_ID);
         VideoOverlayHider.resolveForTests("video_seek_bar", SEEK_BAR_ID);
@@ -1587,7 +1591,7 @@ public class SeeThroughBottomBarTest {
         } finally {
             Settings.FLOATING_BOTTOM_BAR.save(false);
             VideoOverlayHider.resolveForTests("video_seek_bar", 0);
-            VideoOverlayHider.resolveForTests("48.0.2:cuv", 0);
+            VideoOverlayHider.resolveForTests("48.0.4:cuv", 0);
             VideoOverlayHider.resolveForTests("viewpager_container", 0);
             VideoOverlayHider.resolveForTests("widget_container", 0);
         }
@@ -1645,7 +1649,7 @@ public class SeeThroughBottomBarTest {
      */
     @Test
     public void aLivePreviewsCardStaysAboveTheBar() {
-        VideoOverlayHider.resolveForTests("48.0.2:cuv", STRIP_ID);
+        VideoOverlayHider.resolveForTests("48.0.4:cuv", STRIP_ID);
         VideoOverlayHider.resolveForTests("viewpager_container", COLUMN_ID);
         VideoOverlayHider.resolveForTests("widget_container", LAYER_ID);
         VideoOverlayHider.resolveForTests("tv_live_nickname", LIVE_NAME_ID);
@@ -1699,7 +1703,7 @@ public class SeeThroughBottomBarTest {
             assertEquals(View.VISIBLE, strip.getVisibility());
             assertEquals(0f, info.getTranslationY(), 0f);
         } finally {
-            VideoOverlayHider.resolveForTests("48.0.2:cuv", 0);
+            VideoOverlayHider.resolveForTests("48.0.4:cuv", 0);
             VideoOverlayHider.resolveForTests("viewpager_container", 0);
             VideoOverlayHider.resolveForTests("widget_container", 0);
             VideoOverlayHider.resolveForTests("tv_live_nickname", 0);
@@ -1715,7 +1719,7 @@ public class SeeThroughBottomBarTest {
      */
     @Test
     public void aDramasInfoBesideTheWidgetLayerGoesUpWithIt() {
-        VideoOverlayHider.resolveForTests("48.0.2:cuv", STRIP_ID);
+        VideoOverlayHider.resolveForTests("48.0.4:cuv", STRIP_ID);
         VideoOverlayHider.resolveForTests("viewpager_container", COLUMN_ID);
         VideoOverlayHider.resolveForTests("widget_container", LAYER_ID);
         VideoOverlayHider.resolveForTests("tv_drama_tips", DRAMA_TIPS_ID);
@@ -1771,7 +1775,7 @@ public class SeeThroughBottomBarTest {
             assertEquals(0f, infos[0].getTranslationY(), 0f);
             assertEquals(0f, layers[0].getTranslationY(), 0f);
         } finally {
-            VideoOverlayHider.resolveForTests("48.0.2:cuv", 0);
+            VideoOverlayHider.resolveForTests("48.0.4:cuv", 0);
             VideoOverlayHider.resolveForTests("viewpager_container", 0);
             VideoOverlayHider.resolveForTests("widget_container", 0);
             VideoOverlayHider.resolveForTests("tv_drama_tips", 0);
@@ -1787,7 +1791,7 @@ public class SeeThroughBottomBarTest {
      */
     @Test
     public void aCardsSwipeHintGoesUpWithTheRoom() {
-        VideoOverlayHider.resolveForTests("48.0.2:cuv", STRIP_ID);
+        VideoOverlayHider.resolveForTests("48.0.4:cuv", STRIP_ID);
         VideoOverlayHider.resolveForTests("viewpager_container", COLUMN_ID);
         VideoOverlayHider.resolveForTests("widget_container", LAYER_ID);
         VideoOverlayHider.resolveForTests("tv_swipe_up", SWIPE_HINT_ID);
@@ -1855,7 +1859,7 @@ public class SeeThroughBottomBarTest {
             assertEquals(0f, cards[0].getTranslationY(), 0f);
             assertEquals(0f, layer.getTranslationY(), 0f);
         } finally {
-            VideoOverlayHider.resolveForTests("48.0.2:cuv", 0);
+            VideoOverlayHider.resolveForTests("48.0.4:cuv", 0);
             VideoOverlayHider.resolveForTests("viewpager_container", 0);
             VideoOverlayHider.resolveForTests("widget_container", 0);
             VideoOverlayHider.resolveForTests("tv_swipe_up", 0);
@@ -1871,7 +1875,7 @@ public class SeeThroughBottomBarTest {
      */
     @Test
     public void aStripTikTokShowsAgainDoesNotEndTheCollapse() {
-        VideoOverlayHider.resolveForTests("48.0.2:cuv", STRIP_ID);
+        VideoOverlayHider.resolveForTests("48.0.4:cuv", STRIP_ID);
         VideoOverlayHider.resolveForTests("viewpager_container", COLUMN_ID);
         VideoOverlayHider.resolveForTests("widget_container", LAYER_ID);
         Settings.SEE_THROUGH_BOTTOM_BAR.save(true);
@@ -1920,7 +1924,7 @@ public class SeeThroughBottomBarTest {
             assertEquals(-138f, layer.getTranslationY(), 0f);
             assertTrue(SeeThroughBottomBar.collapseAllowed());
         } finally {
-            VideoOverlayHider.resolveForTests("48.0.2:cuv", 0);
+            VideoOverlayHider.resolveForTests("48.0.4:cuv", 0);
             VideoOverlayHider.resolveForTests("viewpager_container", 0);
             VideoOverlayHider.resolveForTests("widget_container", 0);
         }
@@ -1954,7 +1958,7 @@ public class SeeThroughBottomBarTest {
      */
     @Test
     public void aCellHalfwayThroughASwipeDoesNotEndTheCollapse() {
-        VideoOverlayHider.resolveForTests("48.0.2:cuv", STRIP_ID);
+        VideoOverlayHider.resolveForTests("48.0.4:cuv", STRIP_ID);
         VideoOverlayHider.resolveForTests("viewpager_container", COLUMN_ID);
         VideoOverlayHider.resolveForTests("widget_container", LAYER_ID);
         Settings.SEE_THROUGH_BOTTOM_BAR.save(true);
@@ -2014,7 +2018,7 @@ public class SeeThroughBottomBarTest {
                     ((View) anchors[1].getParent().getParent()).getTop() - pager.getScrollY()
                             + anchors[1].getBottom() + layers[1].getTranslationY(), 0f);
         } finally {
-            VideoOverlayHider.resolveForTests("48.0.2:cuv", 0);
+            VideoOverlayHider.resolveForTests("48.0.4:cuv", 0);
             VideoOverlayHider.resolveForTests("viewpager_container", 0);
             VideoOverlayHider.resolveForTests("widget_container", 0);
         }

@@ -1,8 +1,10 @@
 package io.github.bryceaspringfield.morphe.extension.youtube;
 
 import static java.lang.Boolean.FALSE;
+import static java.lang.Boolean.TRUE;
 
 import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.StringSetting;
 
 public final class XSettings {
@@ -78,8 +80,10 @@ public final class XSettings {
 
     public static final BooleanSetting CHAT_AVATAR_CHANNEL = new BooleanSetting("yx_chat_avatar_channel", true);
 
-    public static final BooleanSetting FIX_NAVIGATION_TAPS = new BooleanSetting("yx_fix_navigation_taps", FALSE);
+    public static final BooleanSetting FIX_NAVIGATION_TAPS = new BooleanSetting("yx_fix_navigation_taps", TRUE);
     public static final BooleanSetting FIX_NETWORK_RECOVERY = new BooleanSetting("yx_fix_network_recovery", FALSE);
+
+    public static final BooleanSetting SWIPE_NOT_INTERESTED = new BooleanSetting("yx_swipe_not_interested", FALSE);
 
     public static final BooleanSetting DEBUG = new BooleanSetting("yx_debug", FALSE);
 
@@ -87,5 +91,22 @@ public final class XSettings {
     }
 
     public static void load() {
+    }
+
+    static final String MORPHE_HIDE_LIVE = "morphe_hide_live_streams";
+
+    static Setting<?> morphe(String key) {
+        try {
+            Class.forName("app.morphe.extension.youtube.settings.Settings");
+            return Setting.getSettingFromPath(key);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    static boolean hideHomeLive() {
+        Setting<?> morphe = morphe(MORPHE_HIDE_LIVE);
+        boolean ours = HIDE_HOME_LIVE.get();
+        return morphe == null ? ours : ours || Boolean.TRUE.equals(morphe.get());
     }
 }

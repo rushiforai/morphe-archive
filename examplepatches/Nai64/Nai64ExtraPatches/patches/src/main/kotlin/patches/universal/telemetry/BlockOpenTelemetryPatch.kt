@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockOpenTelemetryPatch = bytecodePatch(
-    name = "Block OpenTelemetry",
+    name = "Block OpenTelemetry Traces",
+    description = "Neutralizes performance monitoring calls so traces never upload.",
     default = false,
 ) {
     category("Telemetry")

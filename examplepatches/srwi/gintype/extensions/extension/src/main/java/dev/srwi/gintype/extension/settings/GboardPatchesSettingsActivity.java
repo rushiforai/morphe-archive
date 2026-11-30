@@ -3240,9 +3240,11 @@ public final class GboardPatchesSettingsActivity extends Activity
                             List<String> installedLanguages = recognitionSupport == null
                                     ? Collections.emptyList()
                                     : recognitionSupport.getInstalledOnDeviceLanguages();
-                            Log.i(TAG, "Speech Services installed offline languages from "
-                                    + recognitionService.flattenToShortString()
-                                    + ": " + installedLanguages);
+                            if (Log.isLoggable(TAG, Log.DEBUG)) {
+                                Log.i(TAG, "Speech Services installed offline languages from "
+                                        + recognitionService.flattenToShortString()
+                                        + ": " + installedLanguages);
+                            }
                             completeOfflineSpeechLanguageQuery(
                                     queryGeneration,
                                     GboardPatchesSettingsContract.OfflineSpeechLanguages.available(

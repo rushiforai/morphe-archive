@@ -650,7 +650,9 @@ public final class ThiccTopBarGboardReflector {
                     if (m.getParameterCount() == 1 && m.getParameterTypes()[0].isAssignableFrom(softKey.getClass())) {
                         m.setAccessible(true);
                         m.invoke(softKeyboardView, softKey);
-                        Log.i(TAG, "commitCandidateNative: successfully invoked " + m.getName() + " on SoftKeyboardView");
+                        if (Log.isLoggable(TAG, Log.DEBUG)) {
+                            Log.i(TAG, "commitCandidateNative: successfully invoked " + m.getName() + " on SoftKeyboardView");
+                        }
                         return true;
                     }
                 }

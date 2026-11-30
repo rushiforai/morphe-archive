@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockAppodealPatch = bytecodePatch(
-    name = "Block Appodeal",
+    name = "Block Appodeal Ads",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Telemetry")

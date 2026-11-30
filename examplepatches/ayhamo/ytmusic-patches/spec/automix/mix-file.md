@@ -18,7 +18,8 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
    { "format": "vivi-mix", "version": 1, "mixes": [ … ] }
    ```
 
-   At most 300 mixes and 2 MB.
+   At most 500 mixes and 2 MB (raised from 300 on 2026-11-28 [all], the user: "Raise cap to 500", for
+   the 388 research mixes in one file; 500 mixes come to about 0.6 MB written out, so 2 MB stays).
 
 2. **[all] A mix.** `{ "from": song, "to": song, "override": override }`.
    - `from` is the playing song (A), `to` the next (B). A song is `{ "videoId", "title"?, "artist"? }`.
@@ -73,7 +74,7 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
    - `version` isn't a whole number from 1 up: "the mix file has no valid version";
    - `version` is higher than the app reads: "this mix file is version N, newer than this app reads
      (1): update the app to import it";
-   - `mixes` is missing or empty: "the mix file has no mixes"; or it has more than 300.
+   - `mixes` is missing or empty: "the mix file has no mixes"; or it has more than 500.
 
    Unknown fields are ignored at every level, so a newer writer's additions within version 1 don't
    break an older reader.
@@ -115,7 +116,7 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
    plays ("beat match: auto → sync").
 
 6. **[all] Saving.** Each imported override is saved per pair as the editor would save it: this app's
-   `engine`, `savedAt` now, the 300-pair cap and the locked cap (editor.md §1). A lock past the
+   `engine`, `savedAt` now, the 500-pair cap and the locked cap (editor.md §1). A lock past the
    locked cap is refused for that pair with the editor's message. The pair plays the import the next
    time it is planned, also when it is the pair on screen.
 

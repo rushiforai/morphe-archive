@@ -20,8 +20,8 @@ private data class MessageAdsMatch(
 
 @Suppress("unused")
 val hideMessageAdsPatch = bytecodePatch(
-    name = "Hide ads in Messages",
-    description = "Hide Z Instant Ads rows in Zalo's Messages page when enabled in Nezumi Settings.",
+    name = "Ẩn quảng cáo trong Tin nhắn",
+    description = "Ẩn vị trí quảng cáo trong danh sách hội thoại.",
     default = true,
 ) {
     compatibleWith(Compatibility(

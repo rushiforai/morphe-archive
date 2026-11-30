@@ -25,21 +25,25 @@ if [[ -f "$WORK_DIR/gradle/libs.versions.toml" ]]; then
   grep -Ei 'morphe|patcher|patches' "$WORK_DIR/gradle/libs.versions.toml" | head -n 20 || true
 fi
 
-echo "==> Overlaying M3-Redesign and YouTube fullscreen sources and standalone build configuration"
+echo "==> Overlaying M3-Redesign, YouTube, and Instagram sources and standalone build configuration"
 rm -rf \
   "$WORK_DIR/extensions/music/src/main/java/app/morphe/extension/music/patches/miniplayer" \
   "$WORK_DIR/extensions/youtube/src/main/java" \
   "$WORK_DIR/extensions/youtube/src/main/proto" \
   "$WORK_DIR/extensions/youtube/src/test" \
+  "$WORK_DIR/extensions/instagram" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/music/layout/miniplayer/m3navigation" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/youtube/layout/fullscreen" \
+  "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/instagram/layout/savedtab" \
   "$WORK_DIR/patches/src/main/resources"
 
 mkdir -p \
   "$WORK_DIR/extensions/music/src/main/java/app/morphe/extension/music/patches/miniplayer" \
   "$WORK_DIR/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/fullscreen" \
+  "$WORK_DIR/extensions/instagram/src/main/java/app/morphe/extension/instagram/patches/savedtab" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/music/layout/miniplayer/m3navigation" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/youtube/layout/fullscreen" \
+  "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/instagram/layout/savedtab" \
   "$WORK_DIR/patches/src/main/resources"
 
 cp -r "$ROOT_DIR/extension/." \
@@ -50,6 +54,17 @@ cp -r "$ROOT_DIR/youtube/extension/." \
   "$WORK_DIR/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/fullscreen/"
 cp -r "$ROOT_DIR/youtube/patch/." \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/youtube/layout/fullscreen/"
+cp -r "$ROOT_DIR/instagram/extension/." \
+  "$WORK_DIR/extensions/instagram/src/main/java/app/morphe/extension/instagram/patches/savedtab/"
+cp -r "$ROOT_DIR/instagram/patch/." \
+  "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/instagram/layout/savedtab/"
+
+cat > "$WORK_DIR/extensions/instagram/src/main/AndroidManifest.xml" <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:supportsRtl="true" />
+</manifest>
+EOF
 
 if [[ "$INCLUDE_PRERELEASE" == "true" ]]; then
   echo "==> Including pre-release patches from prerelease/"
@@ -67,6 +82,7 @@ fi
 
 cp "$ROOT_DIR/build-config/extensions-music-build.gradle.kts" "$WORK_DIR/extensions/music/build.gradle.kts"
 cp "$ROOT_DIR/build-config/extensions-youtube-build.gradle.kts" "$WORK_DIR/extensions/youtube/build.gradle.kts"
+cp "$ROOT_DIR/build-config/extensions-instagram-build.gradle.kts" "$WORK_DIR/extensions/instagram/build.gradle.kts"
 cp "$ROOT_DIR/build-config/patches-build.gradle.kts" "$WORK_DIR/patches/build.gradle.kts"
 cp "$ROOT_DIR/build-config/proguard-rules.pro" "$WORK_DIR/extensions/proguard-rules.pro"
 cp "$ROOT_DIR/build-config/gradle.properties" "$WORK_DIR/gradle.properties"
@@ -93,7 +109,7 @@ echo "==> Generating patches list and building Android DEX .mpp bundle (buildAnd
 (
   cd "$WORK_DIR"
   chmod +x ./gradlew
-  ./gradlew :extensions:music:clean :extensions:youtube:clean :patches:generatePatchesList "${GRADLE_COMMON_ARGS[@]}"
+  ./gradlew :extensions:music:clean :extensions:youtube:clean :extensions:instagram:clean :patches:generatePatchesList "${GRADLE_COMMON_ARGS[@]}"
   ./gradlew :patches:buildAndroid "${GRADLE_COMMON_ARGS[@]}"
 )
 
@@ -120,18 +136,20 @@ for cand in candidates:
     has_root_dex = "classes.dex" in names
     has_ext = "extensions/m3navigation.mpe" in names
     has_yt_ext = "extensions/ytfullscreen.mpe" in names
+    has_ig_ext = "extensions/igsavedtab.mpe" in names
     has_patch_cls = any("M3NavigationPatch" in n and n.endswith(".class") for n in names)
     has_yt_patch_cls = any("YouTubeFullscreenPatch" in n and n.endswith(".class") for n in names)
+    has_ig_patch_cls = any("InstagramSavedTabPatch" in n and n.endswith(".class") for n in names)
     has_tsb_cls = any("TransparentStatusBarPatch" in n and n.endswith(".class") for n in names)
     tsb_ok = has_tsb_cls if include_prerelease else (not has_tsb_cls)
     print(
         f"Candidate: {cand.name} (size={cand.stat().st_size}, "
-        f"root_classes_dex={has_root_dex}, m3_ext={has_ext}, yt_ext={has_yt_ext}, "
-        f"m3_patch_cls={has_patch_cls}, yt_patch_cls={has_yt_patch_cls}, "
+        f"root_classes_dex={has_root_dex}, m3_ext={has_ext}, yt_ext={has_yt_ext}, ig_ext={has_ig_ext}, "
+        f"m3_patch_cls={has_patch_cls}, yt_patch_cls={has_yt_patch_cls}, ig_patch_cls={has_ig_patch_cls}, "
         f"tsb_patch_cls={has_tsb_cls}, prerelease={include_prerelease})",
         file=sys.stderr,
     )
-    if has_root_dex and has_ext and has_yt_ext and has_patch_cls and has_yt_patch_cls and tsb_ok:
+    if has_root_dex and has_ext and has_yt_ext and has_ig_ext and has_patch_cls and has_yt_patch_cls and has_ig_patch_cls and tsb_ok:
         chosen = cand
         break
 
@@ -150,6 +168,7 @@ with zipfile.ZipFile(chosen) as zf:
                 "META-INF/MANIFEST.MF",
                 "app/morphe/patches/music/",
                 "app/morphe/patches/youtube/",
+                "app/morphe/patches/instagram/",
             ))
         ):
             print(f"  {info.filename} ({info.file_size} bytes)", file=sys.stderr)

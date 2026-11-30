@@ -162,6 +162,7 @@ public class FeedScreenCoverageTest {
         put("video_button_size", YES, YES, NONE);
         put("video_buttons_over_rail", YES, YES, NONE);
         put("hold_save_to_download", YES, YES, NONE);
+        put("hold_save_with", YES, YES, NONE);
 
         // Video info. The text sizes, the date and the creator row hook TikTok's own owners,
         // which both windows share.
@@ -540,14 +541,14 @@ public class FeedScreenCoverageTest {
         int cellId = 0x7f0a1c01;
         Map<String, Integer> ids = new LinkedHashMap<>();
         ids.put("desc", 0x7f0a1c02);
-        ids.put("48.0.2:oan", 0x7f0a1c03);
-        ids.put("48.0.2:lkv", 0x7f0a1c04);
-        ids.put("48.0.2:feu", 0x7f0a1c05);
+        ids.put("48.0.4:oan", 0x7f0a1c03);
+        ids.put("48.0.4:lkv", 0x7f0a1c04);
+        ids.put("48.0.4:feu", 0x7f0a1c05);
         Map<BooleanSetting, String> switches = new LinkedHashMap<>();
         switches.put(Settings.HIDE_FEED_CAPTION, "desc");
-        switches.put(Settings.HIDE_FEED_MUSIC, "48.0.2:oan");
-        switches.put(Settings.HIDE_FEED_ACTION_BAR, "48.0.2:lkv");
-        switches.put(Settings.HIDE_FEED_SURVEYS, "48.0.2:feu");
+        switches.put(Settings.HIDE_FEED_MUSIC, "48.0.4:oan");
+        switches.put(Settings.HIDE_FEED_ACTION_BAR, "48.0.4:lkv");
+        switches.put(Settings.HIDE_FEED_SURVEYS, "48.0.4:feu");
         for (BooleanSetting setting : switches.keySet()) {
             Coverage coverage = TABLE.get(setting.key);
             assertNotNull(setting.key, coverage);

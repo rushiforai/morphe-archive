@@ -4,6 +4,7 @@ struct LiveKeyboardSandboxView: View {
     @EnvironmentObject private var store: GboardSettingsStore
     let palette: GboardPalette
     @State private var sampleText = ""
+    @State private var showRamblerSheet = false
 
     var body: some View {
         ZStack {
@@ -32,9 +33,16 @@ struct LiveKeyboardSandboxView: View {
                     onInsertText: { sampleText.append($0) },
                     onBackspace: {
                         if !sampleText.isEmpty { sampleText.removeLast() }
+                    },
+                    onOpenRambler: {
+                        showRamblerSheet = true
+                    },
+                    onApplyWritingTool: { style in
+                        guard !sampleText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+                        sampleText = GeminiRamblerEngine.transform(sampleText, style: style)
                     }
                 )
-                .frame(height: 310)
+                .frame(height: 318)
             }
             .frame(maxWidth: 740)
             .frame(maxWidth: .infinity)
@@ -42,5 +50,14 @@ struct LiveKeyboardSandboxView: View {
         }
         .navigationTitle("Live Keyboard")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showRamblerSheet) {
+            RamblerDictationSheet(palette: palette, autoStart: true) { dictated in
+                if !sampleText.isEmpty && !sampleText.hasSuffix(" ") {
+                    sampleText.append(" ")
+                }
+                sampleText.append(dictated)
+            }
+            .environmentObject(store)
+        }
     }
 }

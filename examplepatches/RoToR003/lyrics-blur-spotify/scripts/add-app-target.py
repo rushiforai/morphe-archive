@@ -15,7 +15,7 @@ ANCHOR = (
     '            ),\n'
 )
 INSERT = ANCHOR + (
-    '            // Lyrics blur is verified against this build (Compose lyrics, p.* names).\n'
+    '            // This overlay is verified against this build.\n'
     '            AppTarget(\n'
     f'                version = "{TARGET}"\n'
     '            ),\n'

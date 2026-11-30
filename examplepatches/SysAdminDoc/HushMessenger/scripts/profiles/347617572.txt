@@ -72,6 +72,7 @@ hook avatar_stickers LX/Uvp;->A01(LX/Uvp;)Z
 hook avatar_tabs Lcom/facebook/messaging/msys/thread/composer/configuration/xapp/BaseXappComposerConfigurationFactory;->A0Y()Lcom/google/common/collect/ImmutableList;
 hook blocked_list_pictures LX/Kd9;->call()Ljava/lang/Object;
 hook browser Lcom/facebook/messaging/browser/util/MessengerBrowserLauncher;->A0L(Landroid/net/Uri;Lcom/facebook/auth/usersession/FbUserSession;)Z
+hook bubble_keyboard LX/5m0;->A01(Landroid/view/View;LX/5m0;IZ)V
 hook bubble_mode LX/2SU;->A01(Lcom/facebook/auth/usersession/FbUserSession;)Z
 hook bubbles LX/2SU;->A00()Z
 hook business_suggestions LX/7qe;->A05(LX/7qe;)Z
@@ -177,6 +178,7 @@ hook hidden_chat_row LX/KDa;->CCe()Ljava/util/ArrayList;
 hook hidden_chat_tap LX/KDa;->Eow(I)V
 hook hide_call_bar LX/5jY;->A02(Landroid/content/Context;LX/0YG;Lcom/facebook/auth/usersession/FbUserSession;LX/0MK;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/5nH;Lcom/facebook/mig/scheme/interfaces/MigColorScheme;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/map/HeterogeneousMap;LX/78N;Lcom/google/common/collect/ImmutableList$Builder;Lcom/google/common/collect/ImmutableList;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIZZZZ)Ljava/lang/Object;
 hook hide_call_bar LX/7oG;->Fou(Lcom/facebook/messaging/model/threadkey/ThreadKey;Lcom/facebook/messaging/send/trigger/NavigationTrigger;LX/7Vl;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Ljava/lang/String;Z)V
+hook hide_call_games LX/BQY;->A00()Z
 hook hide_call_lists LX/5nH;->A00(LX/0YG;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/5nH;Lcom/facebook/mig/scheme/interfaces/MigColorScheme;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/map/HeterogeneousMap;Lcom/google/common/collect/ImmutableList;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)Lcom/google/common/collect/ImmutableList;
 hook hide_call_lists LX/PGc;->A00(LX/PGc;)V
 hook hide_customize LX/KE0;->A02()Z
@@ -240,6 +242,9 @@ hook message_actions_more LX/6pz;->Eoz(LX/1PS;LX/5Du;LX/H8b;LX/BFb;)V
 hook message_log Lcom/facebook/messaging/notify/type/NewMessageNotification;-><init>(Lcom/facebook/messaging/accountswitch/model/MessengerAccountType;Lcom/facebook/messaging/model/messages/Message;Lcom/facebook/messaging/model/threads/ThreadSummary;LX/9SU;LX/5Wm;Lcom/facebook/messaging/push/flags/ServerMessageAlertFlags;Lcom/facebook/push/constants/PushProperty;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZZZZZZZ)V
 hook message_log_button LX/2UT;->DDe()Ljava/util/List;
 hook message_log_click LX/2UT;->ETa(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;I)V
+hook message_log_lookup LX/9Kw;->A00(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/9Kv;)Landroid/net/Uri;
+hook message_log_media LX/AWg;->A01(Lcom/facebook/messaging/model/messages/ParticipantInfo;LX/AWb;)Lcom/facebook/messaging/model/messages/Message;
+hook message_log_prefetch LX/2km;->A05(Ljava/lang/String;Ljava/lang/String;)V
 hook moments LX/Htb;->A05()Z
 hook moments LX/KDD;->A05()Z
 hook mqtt_telemetry LX/13J;->A0N(Ljava/lang/String;)V
@@ -314,6 +319,9 @@ hook screenshot_viewers Lcom/facebook/messaging/media/ephemeralmedia/viewer/Ephe
 hook search_items LX/PEs;-><init>(LX/NgB;Lcom/google/common/collect/ImmutableList;Lcom/google/common/collect/ImmutableMap;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Z)V
 hook search_sections LX/PJ6;-><init>(Lcom/google/common/collect/ImmutableList;Ljava/lang/Integer;I)V
 hook secure_chat LX/1oH;->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V
+hook select_all_bar LX/2UT;->DDe()Ljava/util/List;
+hook select_all_click LX/2UT;->ETa(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;I)V
+hook select_all_state LX/25F;->A00(Lcom/google/common/collect/ImmutableList;)V
 hook share_story LX/PU3;->A9m()V
 hook share_story Lcom/facebook/messaging/sharing/broadcastflow/mutation/loader/plugins/sections/morewaystoshare/hoisted/BroadcastFlowHoistedMoreWaysToShareSectionsLoader;->A01()V
 hook share_story_target LX/7dm;->onActivityCreated(Landroid/os/Bundle;)V
@@ -353,6 +361,10 @@ hook text_style LX/AQH;->onSelectionChanged(II)V
 hook typing LX/Bhb;->run()V
 hook typing_mailbox LX/95s;->A0L(Ljava/lang/String;Z)LX/37V;
 hook unread_badge LX/7QS;->A0D(Ljava/lang/String;Ljava/lang/String;IIIII)V
+hook unsend_more LX/KKn;->Ede(Ljava/lang/String;Z)V
+hook unsend_more LX/KKn;->onSuccess()V
+hook unsend_more Lcom/facebook/messaging/deletemessage/ui/UnsendMessageDialogFragment;->onCreate(Landroid/os/Bundle;)V
+hook unsend_more Lcom/facebook/messaging/dialog/ConfirmActionDialogFragment;->A1o()V
 hook unsent_clear Lcom/facebook/messaging/notify/client/MessagesNotificationManager;->A0D(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/NewMessageNotification;)V
 hook unsent_indicator LX/5n0;->DFQ(I)Ljava/lang/String;
 hook unsent_indicator LX/cvc;->DFQ(I)Ljava/lang/String;

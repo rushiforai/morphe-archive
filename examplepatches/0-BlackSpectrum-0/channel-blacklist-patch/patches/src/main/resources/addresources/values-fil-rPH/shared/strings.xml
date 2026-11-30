@@ -17,7 +17,6 @@ Second \"item\" text"</string>
 -->
 <resources>
   <!-- misc.settings.settingsResourcePatch -->
-  <string name="morphe_settings_submenu_title">Mga pagpipilian</string>
   <string name="morphe_settings_confirm_user_dialog_title">Sigurado ka bang nais mong magpatuloy?</string>
   <string name="morphe_settings_save">I-save</string>
   <string name="morphe_settings_reset">Ipawalang-bisa</string>
@@ -26,9 +25,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_restart_title">Kailangan ng restart</string>
   <string name="morphe_settings_restart_dialog_message">I-restart ang aplikasyon upang magkabisa ang pagbabagong ito</string>
   <string name="morphe_settings_restart">I-restart</string>
-  <!-- String is also duplicated in Reddit import / export preference -->
   <string name="morphe_settings_import">I-import</string>
-  <string name="morphe_settings_import_copy">Kopyahin</string>
   <string name="morphe_settings_import_reset">Ibinalik sa default ang mga pagpipilian sa Morphe</string>
   <string name="morphe_settings_import_success">Na-import ang %s na setting</string>
   <string name="morphe_settings_import_failure_parse">Nabigong ma-import: %s</string>
@@ -74,18 +71,33 @@ Upang isalin ang mga bagong wika o pagbutihin ang mga kasalukuyang pagsasalin, b
   <string name="morphe_settings_export_file">Mag-export sa file</string>
   <string name="morphe_settings_export_file_success">Matagumpay na na-export ang mga setting</string>
   <string name="morphe_settings_export_file_failed">Nabigong ma-export ang mga setting</string>
-  <!-- String is also duplicated in Reddit about preference -->
-  <string name="morphe_settings_about_links_body_version_current">Ginagamit mo ang pinakabagong bersyon ng Morphe Patches &lt;i&gt;%s&lt;/i&gt;</string>
-  <string name="morphe_settings_about_links_body_version_outdated">Gumagamit ka ng Morphe Patches na may bersyon&lt;i&gt;%1$s&lt;/i&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Magagamit ang isang update:&lt;i&gt;%2$s&lt;/i&gt;&lt;/b&gt;&lt;br&gt;&lt;br&gt;Upang i-update ang iyong mga patch, gamitin ang Morphe upang ire-patch ang aplikasyong ito</string>
-  <string name="morphe_settings_about_links_dev_header">Paunawa</string>
-  <string name="morphe_settings_about_links_dev_body">Isang pre-release ang bersyon na ito at maaari kang makaranas ng hindi inaasahang mga isyu</string>
+  <!-- Names which part of Morphe the About dialog is about, under the name "Morphe". The Morphe app says "Manager" in the same place -->
+  <string name="morphe_settings_about_component">Mga patch</string>
+  <string name="morphe_settings_about_version">Bersyon</string>
+  <string name="morphe_settings_about_prerelease">Pre-release</string>
+  <string name="morphe_settings_about_update_available">May available na update: %s</string>
+  <string name="morphe_settings_about_update_hint">Para i-update ang iyong mga patch, gamitin ang Morphe para i-repatch ang app na ito</string>
   <string name="morphe_settings_about_links_header">Mga opisyal na link</string>
   <string name="morphe_settings_about_links_website">Website</string>
   <string name="morphe_settings_about_links_donate">Magbigay</string>
   <string name="morphe_settings_about_links_translations">Mga Pagsasalin</string>
-  <string name="morphe_settings_about_links_credits">Kredito</string>
   <string name="morphe_settings_about_links_dev_header_up_to_date">Napapanahon</string>
-  <string name="morphe_settings_about_links_dev_header_update_available">May available na update</string>
+  <string name="morphe_settings_about_contributors">Mga Kontribyutor</string>
+  <!-- Periods the contributors are listed for, picked from a menu in the header -->
+  <string name="morphe_settings_about_contributors_all_time">Habang-buhay</string>
+  <string name="morphe_settings_about_contributors_6_months">6 na buwan</string>
+  <string name="morphe_settings_about_contributors_3_months">3 na buwan</string>
+  <!-- Spoken name of the button in the header that opens the menu of periods -->
+  <string name="morphe_settings_about_contributors_period_menu">Panahon</string>
+  <!-- Under the title of the contributors, how many are listed for the period picked. %s is the number -->
+  <string name="morphe_settings_about_contributors_count">%s na mga user</string>
+  <!-- People who donate to Morphe -->
+  <string name="morphe_settings_about_supporters">Mga Tagasuporta</string>
+  <string name="morphe_settings_about_supporters_summary">Mga Backer sa Open Collective</string>
+  <string name="morphe_settings_about_supporters_become">Maging isang tagasuporta</string>
+  <!-- Row under a list of people, leading to the rest of them. %s is how many more there are -->
+  <string name="morphe_settings_about_people_more">At %s pa</string>
+  <string name="morphe_settings_about_people_unavailable">Hindi ma-load ang listahan</string>
   <string name="morphe_settings_about_contributors_current">Kasalukuyang pagpapaunlad</string>
   <string name="morphe_settings_about_contributors_prior">Paunang pag-unlad</string>
   <string name="morphe_settings_about_links_morphe">Aktibong pag-unlad</string>
@@ -93,7 +105,6 @@ Upang isalin ang mga bagong wika o pagbutihin ang mga kasalukuyang pagsasalin, b
   <string name="morphe_settings_about_links_rv">2022 – 2025</string>
   <string name="morphe_settings_about_links_vanced">2019 – 2022</string>
   <string name="morphe_settings_about_links_licenses">Mga paalala sa lisensya</string>
-  <string name="morphe_settings_about_licenses_loading">Naglo-load…</string>
   <!-- misc.debugging.enableDebuggingPatch -->
   <string name="morphe_debug_screen_title">Debugging</string>
   <string name="morphe_debug_screen_summary">I-configure ang mga advanced na opsyon ng developer at diagnostic logs</string>
@@ -110,7 +121,6 @@ Hindi ka aabisuhan ng anumang mga hindi inaasahang pangyayari"</string>
   <string name="morphe_debug_export_logs_success">Matagumpay na na-export ang mga log ng debug</string>
   <string name="morphe_debug_export_logs_failed">Nabigong i-export ang mga log ng debug</string>
   <string name="morphe_debug_logs_search_hint">Maghanap ng mga debug log…</string>
-  <string name="morphe_debug_export_logs_clear">Alisin</string>
   <string name="morphe_debug_logs_disabled">Nakapatay ang pagtatala sa debug</string>
   <string name="morphe_debug_logs_none_found">Walang nahanap na mga log ng debug</string>
   <string name="morphe_debug_logs_copied_to_clipboard">Kinopya ang mga log ng debug</string>
@@ -127,15 +137,8 @@ Hindi ka aabisuhan ng anumang mga hindi inaasahang pangyayari"</string>
   <string name="morphe_debug_feature_flags_manager_filter_blocked">Haharang (%s)</string>
   <!-- Keep short, four of these are shown in one row. -->
   <string name="morphe_debug_feature_flags_manager_filter_forced">Pilitin (%s)</string>
-  <!-- Keep short, shown as a badge and as a button. -->
-  <string name="morphe_debug_feature_flags_manager_state_auto">Awtomatiko</string>
-  <!-- Keep short, shown as a badge and as a button. -->
-  <string name="morphe_debug_feature_flags_manager_state_blocked">Naka-off</string>
-  <!-- Keep short, shown as a badge and as a button. -->
-  <string name="morphe_debug_feature_flags_manager_state_forced">Naka-on</string>
   <string name="morphe_debug_feature_flags_manager_action_force_on">Pilitin bukas</string>
   <string name="morphe_debug_feature_flags_manager_action_force_off">Harangan</string>
-  <string name="morphe_debug_feature_flags_manager_action_remove">Alisin</string>
   <string name="morphe_debug_feature_flags_manager_toast_saved">Na-save ang mga flag ng feature</string>
   <string name="morphe_debug_feature_flags_manager_toast_reset">Na-reset ang mga flag ng feature</string>
   <string name="morphe_debug_feature_flags_manager_toast_copied">Kinopya ang mga flag sa clipboard</string>
@@ -185,7 +188,6 @@ Nawala ang pag-uugali noong mas maaga sa paghahanap, kaya maaaring kasangkot ang
   <string name="gms_core_dialog_outdated_message">"Luma na ang iyong MicroG v%1$s at maaaring magdulot ng mga problema.
 
 Mangyaring i-update ang MicroG sa pinakabagong bersyon v%2$s"</string>
-  <string name="gms_core_dialog_update_text">I-update</string>
   <string name="gms_core_dialog_ignore_text">Huwag pansinin</string>
   <string name="gms_core_dialog_conflict_message">"Ang naka-install na MicroG ay hindi inirerekomenda ng Morphe:
 
@@ -205,7 +207,6 @@ Kinakailangan ito upang gumana ang aplikasyon"</string>
 Hindi makakaapekto sa paggamit ng baterya ang pagpatay sa pag-optimize ng baterya para sa MicroG. 
 
 Pindutin ang button na magpatuloy at payagan ang mga pagbabago sa pag-optimize"</string>
-  <string name="gms_core_dialog_continue_text">Magpatuloy</string>
   <string name="morphe_gms_core_battery_optimization_dialog_title">Ipakita ang dialog ng pag-optimize ng baterya ng MicroG</string>
   <string name="morphe_gms_core_battery_optimization_dialog_user_dialog_message">"Ang hindi pag-disable nito ay itatago ang prompt ng pag-optimize ng baterya ng MicroG.
 
@@ -213,6 +214,9 @@ Kung hindi nagbago ang pag-optimize sa baterya, maaaring makaranas ka ng:
 • Maaaring biglang magsara ang app
 • Maaaring hindi gumana ang mga notification
 • Maaaring hindi gumana ang background playback"</string>
+  <!-- misc.sharesheet.openSystemShareSheetPatch -->
+  <string name="morphe_open_system_share_sheet_title">Buksan ang system share sheet</string>
+  <string name="morphe_open_system_share_sheet_summary">Binubuksan ang system share sheet sa halip na ang in-app share sheet kapag nagbabahagi ng content</string>
   <!-- misc.gms.linkHandlingPatch -->
   <string name="morphe_link_handling_title">Paghawak ng link ng app</string>
   <string name="morphe_link_handling_summary">I-configure ang mga link upang buksan sa app na ito</string>
@@ -240,9 +244,29 @@ Kung hindi nagbago ang pag-optimize sa baterya, maaaring makaranas ka ng:
   <string name="morphe_patches_update_notice_dialog_fixes">🐛 Mga bug fix</string>
   <string name="morphe_patches_update_notice_dialog_other">🚀 Iba pang mga pagbabago</string>
   <string name="morphe_patches_update_notice_dialog_more">…at %s pa</string>
-  <string name="morphe_patches_update_notice_dialog_update">I-update</string>
   <string name="morphe_patches_update_notice_dialog_dismiss">I-dismiss</string>
   <!-- misc.crashlog.crashLogPatch -->
   <string name="morphe_crash_log_saved_documents">Na-save ang crash log sa mga dokumento ng gumagamit: %s</string>
   <string name="morphe_crash_log_saved">Na-save ang crash log: %s</string>
+  <!-- Shared strings -->
+  <!-- In languages where "About" is ambiguous, translate this as "About Morphe" (i.e., About this app). -->
+  <string name="morphe_about_screen_title">Tungkol</string>
+  <string name="morphe_ads_screen_title">Patalastas</string>
+  <string name="morphe_misc_screen_title">Mga sari-sari</string>
+  <string name="morphe_navigation_bar_screen_title">Navigation bar</string>
+  <string name="morphe_post_buttons_screen_title">Mga button ng Post</string>
+  <string name="morphe_custom_branding_icon_title">Icon ng aplikasyon</string>
+  <string name="morphe_download">I-download</string>
+  <string name="morphe_hide_create_button_title">Itago ang Create button</string>
+  <string name="morphe_hide_post_comment_button_title">Itago ang Comment button</string>
+  <string name="morphe_sanitize_sharing_links_summary">Inaalis ang tracking query parameters mula sa mga nakabahaging link</string>
+  <string name="morphe_sanitize_sharing_links_title">I-sanitize ang mga nakabahaging link</string>
+  <string name="morphe_settings_add">Idagdag</string>
+  <string name="morphe_settings_clear">Alisin</string>
+  <string name="morphe_settings_close">Isara</string>
+  <string name="morphe_settings_continue">Magpatuloy</string>
+  <string name="morphe_settings_copy">Kopyahin</string>
+  <string name="morphe_settings_delete">Burahin</string>
+  <string name="morphe_settings_remove">Alisin</string>
+  <string name="morphe_settings_update">I-update</string>
 </resources>

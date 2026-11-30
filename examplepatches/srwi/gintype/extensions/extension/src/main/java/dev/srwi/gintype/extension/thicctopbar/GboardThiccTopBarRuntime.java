@@ -1160,6 +1160,7 @@ public final class GboardThiccTopBarRuntime {
                         centerIndex,
                         // onCommit: Tapping active word center pill selects the word if already in editor, or commits
                         (selectedIndex, word) -> {
+                            GboardMultiGlideRuntime.onTopBarCandidateSelected(word);
                             GboardMultiGlideRuntime.onTopBarUserInteraction();
                             if (selectActiveWordIfAlreadyInEditor(holderView, barView, word)) {
                                 return;
@@ -1172,6 +1173,7 @@ public final class GboardThiccTopBarRuntime {
                         },
                         // onActiveSwap: Flick UP/DOWN or tap Top/Bottom swaps active word WITHOUT space
                         (selectedIndex, newWord) -> {
+                            GboardMultiGlideRuntime.onTopBarCandidateSelected(newWord);
                             GboardMultiGlideRuntime.onTopBarUserInteraction();
                             if (ThiccTopBarTextHelper.isCursorAtEnd(holderView)) {
                                 hideJumpToEndArrow();
@@ -1284,6 +1286,7 @@ public final class GboardThiccTopBarRuntime {
                             words,
                             centerIdx,
                             (selectedIndex, word) -> {
+                                GboardMultiGlideRuntime.onTopBarCandidateSelected(word);
                                 GboardMultiGlideRuntime.onTopBarUserInteraction();
                                 if (selectActiveWordIfAlreadyInEditor(holderView, barView, word)) {
                                     return;
@@ -1294,6 +1297,7 @@ public final class GboardThiccTopBarRuntime {
                                 commitCandidate(holderView, new CandidateItem(word, -1, true, true, false, "CLEARED_ACTIVE", null, null), Collections.emptyList());
                             },
                             (selectedIndex, newWord) -> {
+                                GboardMultiGlideRuntime.onTopBarCandidateSelected(newWord);
                                 GboardMultiGlideRuntime.onTopBarUserInteraction();
                                 if (ThiccTopBarTextHelper.isCursorAtEnd(holderView)) {
                                     hideJumpToEndArrow();
@@ -1766,6 +1770,22 @@ public final class GboardThiccTopBarRuntime {
             int start = end;
             while (start > 0 && !ThiccTopBarTextHelper.isBoundaryChar(text, start - 1)) {
                 start--;
+            }
+            if (start == end && end >= 2) {
+                char lastChar = text.charAt(end - 1);
+                char prevChar = text.charAt(end - 2);
+                if ((lastChar == '@' || lastChar == '.') && Character.isLetterOrDigit(prevChar)) {
+                    int candidateStart = end - 1;
+                    while (candidateStart > 0 && !ThiccTopBarTextHelper.isBoundaryChar(text, candidateStart - 1)) {
+                        candidateStart--;
+                    }
+                    String prefix = text.substring(candidateStart, end);
+                    if (selectedItem.text != null
+                            && (lastChar == '@'
+                            || selectedItem.text.regionMatches(true, 0, prefix, 0, prefix.length()))) {
+                        start = candidateStart;
+                    }
+                }
             }
             String lastWord = text.substring(start, end);
 
@@ -2306,6 +2326,7 @@ public final class GboardThiccTopBarRuntime {
                         words,
                         centerIdx,
                         (selectedIndex, word) -> {
+                            GboardMultiGlideRuntime.onTopBarCandidateSelected(word);
                             GboardMultiGlideRuntime.onTopBarUserInteraction();
                             if (selectActiveWordIfAlreadyInEditor(holderView, barView, word)) {
                                 return;
@@ -2316,6 +2337,7 @@ public final class GboardThiccTopBarRuntime {
                             commitCandidate(holderView, new CandidateItem(word, -1, true, true, false, "MULTIGLIDE_ACTIVE", null, null), Collections.emptyList());
                         },
                         (selectedIndex, newWord) -> {
+                            GboardMultiGlideRuntime.onTopBarCandidateSelected(newWord);
                             GboardMultiGlideRuntime.onTopBarUserInteraction();
                             if (ThiccTopBarTextHelper.isCursorAtEnd(holderView)) {
                                 hideJumpToEndArrow();

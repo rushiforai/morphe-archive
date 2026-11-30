@@ -41,7 +41,7 @@ import java.security.spec.RSAKeyGenParameterSpec;
 import app.morphe.extension.shared.Utils;
 
 /**
- * MicroG-RE on the battery whitelist from the car itself (the README's install step 1), through the car's own ADB.
+ * MicroG-RE on the battery whitelist from the car itself (the README's Do it now step), through the car's own ADB.
  * <p>
  * Owners turn on the head unit's wireless ADB before they install Maps Car, so adbd listens on port 5555. On BYD
  * DiLink 3 the system's battery screens do not exist, and only ADB can whitelist MicroG-RE. When the port answers,

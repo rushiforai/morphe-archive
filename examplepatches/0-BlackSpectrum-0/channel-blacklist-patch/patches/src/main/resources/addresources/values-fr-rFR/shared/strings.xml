@@ -17,7 +17,6 @@ Second \"item\" text"</string>
 -->
 <resources>
   <!-- misc.settings.settingsResourcePatch -->
-  <string name="morphe_settings_submenu_title">Paramètres</string>
   <string name="morphe_settings_confirm_user_dialog_title">Voulez-vous vraiment continuer ?</string>
   <string name="morphe_settings_save">Enregistrer</string>
   <string name="morphe_settings_reset">Réinitialiser</string>
@@ -26,9 +25,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_restart_title">Redémarrage nécessaire</string>
   <string name="morphe_settings_restart_dialog_message">Redémarrez l\'application pour que cette modification prenne effet</string>
   <string name="morphe_settings_restart">Redémarrer</string>
-  <!-- String is also duplicated in Reddit import / export preference -->
   <string name="morphe_settings_import">Importer</string>
-  <string name="morphe_settings_import_copy">Copier</string>
   <string name="morphe_settings_import_reset">Réinitialisation des paramètres de Morphe aux valeurs par défaut</string>
   <string name="morphe_settings_import_success">%s paramètres importés</string>
   <string name="morphe_settings_import_failure_parse">Importation échouée : %s</string>
@@ -75,18 +72,33 @@ Pour traduire de nouvelles langues ou améliorer les traductions existantes, vis
   <string name="morphe_settings_export_file">Exporter vers un fichier</string>
   <string name="morphe_settings_export_file_success">Paramètres exportés avec succès</string>
   <string name="morphe_settings_export_file_failed">Échec de l\'exportation des paramètres</string>
-  <!-- String is also duplicated in Reddit about preference -->
-  <string name="morphe_settings_about_links_body_version_current">Vous utilisez la dernière version des Patchs Morphe &lt;i&gt;%s&lt;/i&gt;</string>
-  <string name="morphe_settings_about_links_body_version_outdated">Vous utilisez la version des Patchs Morphe &lt;i&gt;%1$s&lt;/i&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Mise à jour disponible : &lt;i&gt;%2$s&lt;/i&gt;&lt;/b&gt;&lt;br&gt;&lt;br&gt;Pour mettre à jour vos patchs, utilisez Morphe pour re-patcher cette application</string>
-  <string name="morphe_settings_about_links_dev_header">Remarque</string>
-  <string name="morphe_settings_about_links_dev_body">Cette version est une préversion et vous pourriez rencontrer des problèmes inattendus</string>
+  <!-- Names which part of Morphe the About dialog is about, under the name "Morphe". The Morphe app says "Manager" in the same place -->
+  <string name="morphe_settings_about_component">Patchs</string>
+  <string name="morphe_settings_about_version">Version</string>
+  <string name="morphe_settings_about_prerelease">Préversion</string>
+  <string name="morphe_settings_about_update_available">Mise à jour disponible : %s</string>
+  <string name="morphe_settings_about_update_hint">Pour mettre à jour vos patchs, utilisez Morphe pour re-patcher cette application</string>
   <string name="morphe_settings_about_links_header">Liens officiels</string>
   <string name="morphe_settings_about_links_website">Site Web</string>
   <string name="morphe_settings_about_links_donate">Faire un don</string>
   <string name="morphe_settings_about_links_translations">Traductions</string>
-  <string name="morphe_settings_about_links_credits">Crédits</string>
   <string name="morphe_settings_about_links_dev_header_up_to_date">À jour</string>
-  <string name="morphe_settings_about_links_dev_header_update_available">Mise à jour disponible</string>
+  <string name="morphe_settings_about_contributors">Contributeurs</string>
+  <!-- Periods the contributors are listed for, picked from a menu in the header -->
+  <string name="morphe_settings_about_contributors_all_time">Depuis toujours</string>
+  <string name="morphe_settings_about_contributors_6_months">6 mois</string>
+  <string name="morphe_settings_about_contributors_3_months">3 mois</string>
+  <!-- Spoken name of the button in the header that opens the menu of periods -->
+  <string name="morphe_settings_about_contributors_period_menu">Période</string>
+  <!-- Under the title of the contributors, how many are listed for the period picked. %s is the number -->
+  <string name="morphe_settings_about_contributors_count">%s utilisateurs</string>
+  <!-- People who donate to Morphe -->
+  <string name="morphe_settings_about_supporters">Donateurs</string>
+  <string name="morphe_settings_about_supporters_summary">Contributeurs sur Open Collective</string>
+  <string name="morphe_settings_about_supporters_become">Devenir un donateur</string>
+  <!-- Row under a list of people, leading to the rest of them. %s is how many more there are -->
+  <string name="morphe_settings_about_people_more">Et %s autres</string>
+  <string name="morphe_settings_about_people_unavailable">Impossible de charger la liste</string>
   <string name="morphe_settings_about_contributors_current">Développement en cours</string>
   <string name="morphe_settings_about_contributors_prior">Développements antérieurs</string>
   <string name="morphe_settings_about_links_morphe">Développement actif</string>
@@ -94,7 +106,6 @@ Pour traduire de nouvelles langues ou améliorer les traductions existantes, vis
   <string name="morphe_settings_about_links_rv">2022 &#8209; 2025</string>
   <string name="morphe_settings_about_links_vanced">2019 &#8209; 2022</string>
   <string name="morphe_settings_about_links_licenses">Mentions de licence</string>
-  <string name="morphe_settings_about_licenses_loading">Chargement…</string>
   <!-- misc.debugging.enableDebuggingPatch -->
   <string name="morphe_debug_screen_title">Débogage</string>
   <string name="morphe_debug_screen_summary">Configurer les options avancées de développement et les journaux de diagnostic</string>
@@ -111,7 +122,6 @@ Vous ne serez averti d'aucun événement inattendu"</string>
   <string name="morphe_debug_export_logs_success">Les journaux de débogage ont été exportés avec succès</string>
   <string name="morphe_debug_export_logs_failed">Échec de l\'exportation des journaux de débogage</string>
   <string name="morphe_debug_logs_search_hint">Rechercher des journaux de débogage</string>
-  <string name="morphe_debug_export_logs_clear">Effacer</string>
   <string name="morphe_debug_logs_disabled">La journalisation de débogage est désactivée</string>
   <string name="morphe_debug_logs_none_found">Aucun journal de débogage trouvé</string>
   <string name="morphe_debug_logs_copied_to_clipboard">Journaux de débogage copiés</string>
@@ -128,15 +138,8 @@ Vous ne serez averti d'aucun événement inattendu"</string>
   <string name="morphe_debug_feature_flags_manager_filter_blocked">Bloqué (%s)</string>
   <!-- Keep short, four of these are shown in one row. -->
   <string name="morphe_debug_feature_flags_manager_filter_forced">Forcé (%s)</string>
-  <!-- Keep short, shown as a badge and as a button. -->
-  <string name="morphe_debug_feature_flags_manager_state_auto">Auto</string>
-  <!-- Keep short, shown as a badge and as a button. -->
-  <string name="morphe_debug_feature_flags_manager_state_blocked">Désactivé</string>
-  <!-- Keep short, shown as a badge and as a button. -->
-  <string name="morphe_debug_feature_flags_manager_state_forced">Activé</string>
   <string name="morphe_debug_feature_flags_manager_action_force_on">Forcer l\'activation</string>
   <string name="morphe_debug_feature_flags_manager_action_force_off">Bloquer</string>
-  <string name="morphe_debug_feature_flags_manager_action_remove">Retirer</string>
   <string name="morphe_debug_feature_flags_manager_toast_saved">Indicateurs de fonctionnalités enregistrés</string>
   <string name="morphe_debug_feature_flags_manager_toast_reset">Indicateurs de fonctionnalités réinitialisés</string>
   <string name="morphe_debug_feature_flags_manager_toast_copied">Indicateurs de fonctionnalités copiés dans le presse-papiers</string>
@@ -186,7 +189,6 @@ Le comportement a disparu plus tôt au cours de la recherche, donc plusieurs ind
   <string name="gms_core_dialog_outdated_message">"Votre version de MicroG v%1$s est obsolète et peut entraîner des problèmes.
 
 Veuillez mettre à jour MicroG vers la dernière version v%2$s"</string>
-  <string name="gms_core_dialog_update_text">Mettre à jour</string>
   <string name="gms_core_dialog_ignore_text">Ignorer</string>
   <string name="gms_core_dialog_conflict_message">"Le MicroG installé n'est pas recommandé par Morphe :
 
@@ -206,7 +208,6 @@ Cela est nécessaire pour que l'application fonctionne correctement"</string>
 Désactiver les optimisations de batterie pour MicroG n'aura pas d'impact négatif sur l'autonomie de la batterie.
 
 Appuyez sur le bouton 'Continuer' et autorisez la modification des optimisations"</string>
-  <string name="gms_core_dialog_continue_text">Continuer</string>
   <string name="morphe_gms_core_battery_optimization_dialog_title">Afficher la boîte de dialogue d\'optimisation de la batterie pour MicroG</string>
   <string name="morphe_gms_core_battery_optimization_dialog_user_dialog_message">"Désactiver cela masquera l'invite d'optimisation de la batterie de MicroG.
 
@@ -214,6 +215,9 @@ Si les optimisations de la batterie ne sont pas modifiées, vous pourriez rencon
 • L'application peut se fermer de manière aléatoire
 • Les notifications peuvent ne pas fonctionner
 • La lecture en arrière-plan peut ne pas fonctionner"</string>
+  <!-- misc.sharesheet.openSystemShareSheetPatch -->
+  <string name="morphe_open_system_share_sheet_title">Ouverture du menu \'Partager\' du système</string>
+  <string name="morphe_open_system_share_sheet_summary">Ouvre le menu de partage du système au lieu de celui de l\'application lors du partage de contenu</string>
   <!-- misc.gms.linkHandlingPatch -->
   <string name="morphe_link_handling_title">Gestion des liens d\'application</string>
   <string name="morphe_link_handling_summary">Configurer les liens pour qu\'ils s\'ouvrent dans cette application</string>
@@ -242,9 +246,29 @@ Si vous souhaitez une expérience la plus stable possible, &lt;b&gt;désinstalle
   <string name="morphe_patches_update_notice_dialog_fixes">🐛 Corrections de bugs</string>
   <string name="morphe_patches_update_notice_dialog_other">🚀 Autres changements</string>
   <string name="morphe_patches_update_notice_dialog_more">…et %s autres</string>
-  <string name="morphe_patches_update_notice_dialog_update">Mettre à jour</string>
   <string name="morphe_patches_update_notice_dialog_dismiss">Ignorer</string>
   <!-- misc.crashlog.crashLogPatch -->
   <string name="morphe_crash_log_saved_documents">Le journal de plantage a été enregistré dans les documents de l\'utilisateur : %s</string>
   <string name="morphe_crash_log_saved">Journal de plantage enregistré : %s</string>
+  <!-- Shared strings -->
+  <!-- In languages where "About" is ambiguous, translate this as "About Morphe" (i.e., About this app). -->
+  <string name="morphe_about_screen_title">À propos</string>
+  <string name="morphe_ads_screen_title">Publicités</string>
+  <string name="morphe_misc_screen_title">Divers</string>
+  <string name="morphe_navigation_bar_screen_title">Barre de navigation</string>
+  <string name="morphe_post_buttons_screen_title">Boutons des posts</string>
+  <string name="morphe_custom_branding_icon_title">Icône de l\'application</string>
+  <string name="morphe_download">Télécharger</string>
+  <string name="morphe_hide_create_button_title">Masquer le bouton \'Créer\'</string>
+  <string name="morphe_hide_post_comment_button_title">Masquer le bouton \'Commentaires\'</string>
+  <string name="morphe_sanitize_sharing_links_summary">Supprime les paramètres de suivi des liens partagés</string>
+  <string name="morphe_sanitize_sharing_links_title">Nettoyer les liens partagés</string>
+  <string name="morphe_settings_add">Ajouter</string>
+  <string name="morphe_settings_clear">Effacée</string>
+  <string name="morphe_settings_close">Fermer</string>
+  <string name="morphe_settings_continue">Continuer</string>
+  <string name="morphe_settings_copy">Copier</string>
+  <string name="morphe_settings_delete">Supprimer</string>
+  <string name="morphe_settings_remove">Retirer</string>
+  <string name="morphe_settings_update">Mettre à jour</string>
 </resources>

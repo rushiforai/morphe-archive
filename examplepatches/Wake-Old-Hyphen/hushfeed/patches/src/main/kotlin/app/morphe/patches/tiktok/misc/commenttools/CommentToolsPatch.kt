@@ -157,7 +157,7 @@ internal fun MutableMethod.resolveCommentSuggestionGate(): CommentToolsWrite {
 }
 
 /**
- * The comment like-and-hate view's bind. The view keeps no name from build to build (`LX/1I6R;`
+ * The comment like-and-hate view's bind. The view keeps no name from build to build (`LX/0q9g;`
  * on 46.2.3, `LX/0lNa;` on 46.8.3), but the line its bind logs is the same on every build and in
  * no other method of the app.
  */
@@ -508,6 +508,13 @@ val commentToolsPatch = bytecodePatch(
             // The expand button stretches the sheet to the window's height less 8dp, and the
             // window runs under the status bar, so its top buttons went under the clock (#556).
             { CommentSheetExpandClickFingerprint.method.resolveExpandedSheetHeight() },
+            // Remember expanded comments (#558): the expand click's flag writes are kept, and
+            // the button gets tapped again when the container hands it the next video's click.
+            // After the height write, since it finds the click's lines again once that one ran.
+            {
+                CommentSheetExpandClickFingerprint.method
+                    .resolveRememberExpandedComments(mutableClassDefBy(COMMENT_PAGE_CONTAINER).methods)
+            },
         )
     }
 }

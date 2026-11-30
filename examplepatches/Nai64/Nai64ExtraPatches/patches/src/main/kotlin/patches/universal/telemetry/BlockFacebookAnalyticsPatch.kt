@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockFacebookAnalyticsPatch = bytecodePatch(
-    name = "Block Facebook Analytics",
+    name = "Block Facebook Analytics Events",
+    description = "Neutralizes analytics calls so usage events never reach the vendor.",
     default = false,
 ) {
     category("Telemetry")

@@ -59,8 +59,8 @@ private object CallServiceDestroyFingerprint : Fingerprint(
 
 @Suppress("unused")
 val callRecordingPatch = bytecodePatch(
-    name = "Call recording",
-    description = "Automatically records 1-to-1 calls and adds a per-contact recording library to the chat toolbar.",
+    name = "Ghi âm cuộc gọi",
+    description = "Tự ghi âm cuộc gọi 1–1 và mở bản ghi từ hội thoại.",
     default = true,
 ) {
     compatibleWith(Compatibility(

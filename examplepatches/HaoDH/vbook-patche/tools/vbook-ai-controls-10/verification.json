@@ -1,0 +1,21 @@
+{
+  "version": "1.3.1-ai.10",
+  "versionCode": 33,
+  "abi": "arm64-v8a",
+  "sha256": "65669576609a3d8cd1b61449ff526f4ad19ce53a99e9fd7b24b81eea41a8a4f1",
+  "bytes": 30160493,
+  "changedEntries": [
+    "classes.dex",
+    "classes3.dex"
+  ],
+  "verifiedClasses": 17095,
+  "testEngineExcluded": true,
+  "signature": "v2/v3 and zipalign verified separately; existing HaoDH certificate",
+  "runtime": "Signed final AI10 installed in place on SM-S948B. Chapter6 saved engine slot read and displayed with identical SHA256 dbf183369e3fbd4154d9f375c72de7d0529d21d5b98f299746d50ba48b881a7c, including reopen after process restart. TOC shows original chapter6 title. Repair scan found 0 proven corrupt titles in this book; positive repair/backups/readback/view refresh verified with offline fixtures.",
+  "knownLimitations": [
+    "Repair scans only opened books, only recognized original numbered headings and AI names proven to be first prose lines; unproven names stay unchanged",
+    "Stored engine snapshot is reused; re-edit is required to regenerate using a new model or prompt",
+    "Positive repair on a live phone row was not needed: tested book scan returned zero",
+    "Full paraphrase position mapping remains approximate"
+  ]
+}

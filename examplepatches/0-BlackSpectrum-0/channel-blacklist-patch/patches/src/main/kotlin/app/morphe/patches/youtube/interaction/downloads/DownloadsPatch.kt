@@ -1,7 +1,9 @@
 /*
  * Copyright 2026 Morphe.
- * https://github.com/MorpheApp/morphe-patches
+ *
+ * https://github.com/MorpheApp/morphe-patches/pull/3905
  * https://github.com/MorpheApp/morphe-patches/pull/4890
+ * https://github.com/MorpheApp/morphe-patches/pull/4909
  *
  * Original hard forked code:
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
@@ -13,19 +15,29 @@ package app.morphe.patches.youtube.interaction.downloads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.addPatchInterface
+import app.morphe.patcher.util.cloneMutable
 import app.morphe.patcher.util.cloneParameters
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.numberOfParameterRegistersLogical
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.registersUsed
+import app.morphe.patches.shared.misc.downloads.EXTENSION_FORMAT_STREAM_INTERFACE
+import app.morphe.patches.shared.misc.downloads.EXTENSION_STREAMING_DATA_INTERFACE
+import app.morphe.patches.shared.misc.downloads.OfflineSettingsConstructorFingerprint
 import app.morphe.patches.shared.misc.downloads.exportDownloadFolderPreference
+import app.morphe.patches.shared.misc.downloads.formatStreamInterfacePatch
+import app.morphe.patches.shared.misc.downloads.hookDownloadQualities
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.shared.misc.fix.proto.parseByteArrayWithRegistryMethodRef
 import app.morphe.patches.shared.misc.fix.proto.protoDefaultInstanceFingerprint
 import app.morphe.patches.shared.misc.proto.hookElement
 import app.morphe.patches.shared.misc.settings.preference.ListPreference
+import app.morphe.patches.shared.misc.settings.preference.NonInteractivePreference
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference.Sorting
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
@@ -41,15 +53,19 @@ import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
 import app.morphe.patches.youtube.misc.proto.elementProtoParserHookPatch
 import app.morphe.patches.youtube.misc.settings.PreferenceScreen
 import app.morphe.patches.youtube.misc.settings.settingsPatch
+import app.morphe.patches.youtube.misc.spoof.dimensions.spoofDeviceDimensionsPatch
 import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.morphe.util.ResourceGroup
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.copyResources
+import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -57,7 +73,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 private val downloadsResourcePatch = patch {
     dependsOn(
         legacyPlayerControlsPatch,
-        settingsPatch
+        settingsPatch,
+        // The download settings note points to its setting.
+        spoofDeviceDimensionsPatch
     )
 
     execute {
@@ -69,6 +87,11 @@ private val downloadsResourcePatch = patch {
                     ListPreference("morphe_download_mode"),
                     SwitchPreference("morphe_shorts_download_flyout_button", summary = true),
                     SwitchPreference("morphe_feed_download_flyout_button", summary = true),
+                    SwitchPreference("morphe_download_force_4k", summary = true),
+                    NonInteractivePreference(
+                        "morphe_download_quality_about",
+                        tag = "app.morphe.extension.youtube.settings.preference.DownloadQualityAboutPreference"
+                    ),
                     exportDownloadFolderPreference(),
                     SwitchPreference("morphe_external_downloader_overlay_button", summary = true),
                     TextPreference(
@@ -106,6 +129,9 @@ private const val EXTENSION_CLASS = "Lapp/morphe/extension/youtube/patches/Downl
 
 internal const val EXTENSION_IN_APP_DOWNLOADS_CLASS = "Lapp/morphe/extension/youtube/patches/InAppDownloadsPatch;"
 
+private const val EXTENSION_STREAM_SELECTOR_INTERFACE =
+    $$"Lapp/morphe/extension/youtube/patches/InAppDownloadsPatch$DownloadStreamSelector;"
+
 private const val EXTENSION_SPOOF_CLASS = "Lapp/morphe/extension/shared/spoof/SpoofVideoStreamsPatch;"
 
 private const val EXTENSION_SHORTS_DOWNLOAD_BUTTON =
@@ -133,6 +159,7 @@ val downloadsPatch = patch(
 ) {
     dependsOn(
         downloadsResourcePatch,
+        formatStreamInterfacePatch,
         authHookPatch,
         videoInformationPatch,
         legacyPlayerControlsPatch,
@@ -294,7 +321,9 @@ val downloadsPatch = patch(
                         if-eqz p0, :keep_player_response
                         invoke-interface { p0 }, $playerResponseModelType->${playerResponseGetter.name}()$playerResponseType
                         move-result-object v0
-                        invoke-static { v0 }, $EXTENSION_IN_APP_DOWNLOADS_CLASS->replaceDeclinedOfflinePlayerResponse(Ljava/lang/Object;)[B
+                        # The storyboards are the seekbar thumbnails of the saved video.
+                        const/4 v1, 0x1
+                        invoke-static { v0, v1 }, $EXTENSION_IN_APP_DOWNLOADS_CLASS->replaceDeclinedOfflinePlayerResponse(Ljava/lang/Object;Z)[B
                         move-result-object v0
                         if-eqz v0, :keep_player_response
 
@@ -319,17 +348,24 @@ val downloadsPatch = patch(
             }
             it.classDef.methods.add(helperMethod)
 
-            // Replace the player response before it is cached and returned.
-            val cachePut = it.instructionMatches.last()
-            val playerResponseModelRegister = cachePut.instruction.registersUsed[2]
+            // Replace the player response after it is fetched, before it is cached and returned.
+            it.method.apply {
+                findInstructionIndicesReversedOrThrow(
+                    offlinePlayerResponseFetchCall(playerResponseModelType)
+                ).forEach { index ->
+                    val moveResultIndex = index + 1
+                    val playerResponseModelRegister =
+                        getInstruction<OneRegisterInstruction>(moveResultIndex).registerA
 
-            it.method.addInstructions(
-                cachePut.index,
-                """
-                    invoke-static/range { v$playerResponseModelRegister .. v$playerResponseModelRegister }, $helperMethod
-                    move-result-object v$playerResponseModelRegister
-                """
-            )
+                    addInstructions(
+                        moveResultIndex + 1,
+                        """
+                            invoke-static/range { v$playerResponseModelRegister .. v$playerResponseModelRegister }, $helperMethod
+                            move-result-object v$playerResponseModelRegister
+                        """
+                    )
+                }
+            }
         }
 
         // Start saved videos played from Downloads at the position saved in Downloads.
@@ -366,8 +402,7 @@ val downloadsPatch = patch(
         // Without the offline setting category, the settings are hidden until a video is saved.
         val offlineSettingCategoryClass = OfflineSettingCategoryToStringFingerprint.classDef
         val offlineSettingCategoryType = offlineSettingCategoryClass.type
-        val offlineSettingCategoryFromProto =
-            offlineSettingCategoryFromProtoFingerprint(offlineSettingCategoryType).method
+        val offlineSettingCategoryFromProto = OfflineSettingCategoryFromProtoFingerprint.method
 
         val addOfflineSettingCategoryMethod = ImmutableMethod(
             offlineSettingCategoryType,
@@ -420,15 +455,9 @@ val downloadsPatch = patch(
 
         // Offer up to 2160p on every screen. The app offers only the qualities up to the
         // shorter side of the screen, and the server offers up to 1080p.
+        hookDownloadQualities()
         val copyImmutableListMethod = OfflineSettingsConstructorFingerprint
-            .instructionMatches.first().methodReference!!
-        OfflineSettingsConstructorFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-static { p3 }, $EXTENSION_IN_APP_DOWNLOADS_CLASS->getMaxDownloadQualityHeight(I)I
-                move-result p3
-            """
-        )
+            .instructionMatches.last().methodReference
 
         // The download quality setting lists the same qualities as the quality picker.
         OfflineSettingCategoryConstructorFingerprint.method.addInstructions(
@@ -447,19 +476,6 @@ val downloadsPatch = patch(
                 move-result-object p5
                 invoke-static { p5 }, $copyImmutableListMethod
                 move-result-object p5
-            """
-        )
-
-        // Labels of the qualities above 1080p in the download quality setting.
-        FormatTypeLabelFingerprint.method.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static { p0 }, $EXTENSION_IN_APP_DOWNLOADS_CLASS->getDownloadQualityLabel(Ljava/lang/Object;)I
-                move-result v0
-                if-eqz v0, :app_label
-                return v0
-                :app_label
-                nop
             """
         )
 
@@ -488,6 +504,66 @@ val downloadsPatch = patch(
                     iput v$valueRegister, v$commandRegister, $bitField
                 """
             )
+        }
+
+        // Log the download qualities that are dropped or not available, and optionally save 1440p
+        // and 2160p even if the device or server checks of the app rule out their streams.
+        // The audio stream of a download is matched to the container of the video stream,
+        // so the download can be exported as one file.
+        DownloadStreamSelectorFingerprint.let {
+            it.classDef.apply {
+                val originalSelectorMethod = it.method.cloneMutable(name = "patch_originalSelectStream")
+                methods.add(originalSelectorMethod)
+
+                addPatchInterface(
+                    EXTENSION_STREAM_SELECTOR_INTERFACE,
+                    "patch_selectStream",
+                    originalSelectorMethod
+                )
+                addPatchInterface(
+                    EXTENSION_STREAM_SELECTOR_INTERFACE,
+                    "patch_fetchContentLength",
+                    FetchContentLengthFingerprint.method
+                )
+            }
+
+            it.method.addInstructions(
+                0,
+                """
+                    invoke-static/range { p0 .. p6 }, $EXTENSION_IN_APP_DOWNLOADS_CLASS->selectDownloadStream(${EXTENSION_STREAM_SELECTOR_INTERFACE}III${EXTENSION_STREAMING_DATA_INTERFACE}ZLjava/lang/Object;)${EXTENSION_FORMAT_STREAM_INTERFACE}
+                    move-result-object v0
+                    check-cast v0, ${it.method.returnType}
+                    return-object v0
+                """
+            )
+        }
+        DownloadTransferStreamsFingerprint.let {
+            // The method has no free registers. Its parameters stay in the p registers.
+            it.method.cloneParameters().apply {
+                val pairIndex = it.instructionMatches[1].index + numberOfParameterRegistersLogical
+                val pairInstruction = getInstruction(pairIndex)
+                val videoStreamRegister = pairInstruction.registersUsed[1]
+                val audioStreamRegister = pairInstruction.registersUsed[2]
+                val streamType = pairInstruction.getReference<MethodReference>()!!.parameterTypes.first()
+
+                // p3 and p4 are the audio track and the video ID, which are not needed.
+                addInstructions(
+                    pairIndex,
+                    """
+                        move-object/from16 p3, v$videoStreamRegister
+                        move/from16 p4, p1
+                        invoke-static/range { p3 .. p5 }, $EXTENSION_IN_APP_DOWNLOADS_CLASS->selectDownloadVideoStream(${EXTENSION_FORMAT_STREAM_INTERFACE}I${EXTENSION_STREAMING_DATA_INTERFACE})${EXTENSION_FORMAT_STREAM_INTERFACE}
+                        move-result-object v$videoStreamRegister
+                        check-cast v$videoStreamRegister, $streamType
+
+                        move-object/from16 p3, v$audioStreamRegister
+                        move-object/from16 p4, v$videoStreamRegister
+                        invoke-static/range { p3 .. p5 }, $EXTENSION_IN_APP_DOWNLOADS_CLASS->selectDownloadAudioStream(${EXTENSION_FORMAT_STREAM_INTERFACE}${EXTENSION_FORMAT_STREAM_INTERFACE}${EXTENSION_STREAMING_DATA_INTERFACE})${EXTENSION_FORMAT_STREAM_INTERFACE}
+                        move-result-object v$audioStreamRegister
+                        check-cast v$audioStreamRegister, $streamType
+                    """
+                )
+            }
         }
 
         // Commands run by the extension have no interaction logger, which saving a video

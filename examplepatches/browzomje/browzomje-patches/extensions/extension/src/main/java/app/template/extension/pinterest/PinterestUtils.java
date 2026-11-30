@@ -1310,6 +1310,46 @@ public final class PinterestUtils {
         }
     }
 
+    public static void removeLoginHeader(Object list) {
+        if (!(list instanceof List)) return;
+        @SuppressWarnings("unchecked")
+        List<Object> entries = (List<Object>) list;
+        try {
+            Context ctx = MorpheSettingsStore.appContext();
+            if (ctx == null) return;
+            int loginId = ctx.getResources().getIdentifier(
+                    "settings_main_header_login", "string", ctx.getPackageName());
+            if (loginId == 0) return;
+            for (java.util.Iterator<Object> it = entries.iterator(); it.hasNext(); ) {
+                Object item = it.next();
+                if (item == null) continue;
+                boolean matched = false;
+                for (Class<?> cls = item.getClass(); cls != null && cls != Object.class && !matched; cls = cls.getSuperclass()) {
+                    for (java.lang.reflect.Field f : cls.getDeclaredFields()) {
+                        Class<?> type = f.getType();
+                        if (type == int.class) {
+                            f.setAccessible(true);
+                            if (f.getInt(item) == loginId) {
+                                it.remove();
+                                matched = true;
+                                break;
+                            }
+                        } else if (type == Integer.class) {
+                            f.setAccessible(true);
+                            Object val = f.get(item);
+                            if (val instanceof Integer && ((Integer) val).intValue() == loginId) {
+                                it.remove();
+                                matched = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     // ---------------------------------------------------------------- dialog conferma email
 
     /**

@@ -40,7 +40,9 @@ import java.util.Map;
  * resolver), decoded once, and analysed as BitChord web does (Beat This! on its first and last
  * 59 s, the vocal mask on its opening and end, energy, intro/outro, content end, key from BitChord's
  * native analyser). The analysis is saved (files/automix/analysis); the decoded opening and end are
- * kept as 16-bit PCM (cache/automix/pcm, the last few songs) for the mix decks.
+ * kept as 16-bit PCM (cache/automix/pcm, the last few songs) for the mix decks. A song on Apple Music
+ * whose beats sit on our copy takes its beats, bars, key and vocals from Apple instead of the two models
+ * and the key (AppleAnalysis, apple-analysis.md).
  */
 final class Analyzer {
     private static final String TAG = Automix.TAG;
@@ -91,7 +93,11 @@ final class Analyzer {
         if (id == null || id.isEmpty()) return;
         ctx = c.getApplicationContext();
         String s = status.get(id);
-        if ("ready".equals(s) && pcmReady(id)) return;
+        if ("ready".equals(s) && pcmReady(id)) {
+            // the playing or next song: its overview waveform made ahead (a no-op once it is cached)
+            Waves.prewarm(id);
+            return;
+        }
         if ("tooLong".equals(s)) return;
         if ("failed".equals(s)) {
             Long at = failedAt.get(id);
@@ -111,6 +117,19 @@ final class Analyzer {
             worker.start();
         }
         Analyzer.class.notifyAll();
+    }
+
+    /**
+     * The analysis, if done, without keeping it in memory: Best Mix reads up to 51 songs, and they
+     * would push the playing and next song's analyses out of the 12 kept.
+     */
+    static Analysis saved(Context c, String id) {
+        if (id == null) return null;
+        synchronized (Analyzer.class) {
+            Analysis a = results.get(id);
+            if (a != null) return a;
+        }
+        return load(c, id);
     }
 
     /** The analysis, if done (from memory, or the saved one). */
@@ -169,7 +188,7 @@ final class Analyzer {
     }
 
     /** An analysis given up between stages: its song is neither playing nor next, and another waits. */
-    private static final class Superseded extends RuntimeException {
+    static final class Superseded extends RuntimeException {
         Superseded() {
             super(null, null, false, false);
         }
@@ -198,7 +217,8 @@ final class Analyzer {
             }
             @SuppressWarnings("unchecked") Map<String, Object> m = (Map<String, Object>) Json.parse(new String(b, StandardCharsets.UTF_8));
             Analysis a = Analysis.fromJson(m);
-            return Analysis.VERSION.equals(a.analysisVersion) ? a : null;
+            // ours, or ours with Apple's analysis in it (apple-analysis.md rule 6)
+            return Analysis.VERSION.equals(a.analysisVersion) || AppleAnalysis.VERSION.equals(a.analysisVersion) ? a : null;
         } catch (Throwable t) {
             Log.w(TAG, "saved analysis of " + id + " unreadable", t);
             return null;
@@ -274,6 +294,7 @@ final class Analyzer {
                     synchronized (Analyzer.class) {
                         status.put(id, "ready");
                     }
+                    Waves.prewarm(id);
                     continue;
                 }
                 Analysis fresh = analyze(ctx, id, a);
@@ -289,6 +310,8 @@ final class Analyzer {
                     }
                 }
                 Log.i(TAG, "analysis of " + id + (fresh == null ? " failed" : " ready") + " in " + (SystemClock.elapsedRealtime() - t0) + " ms");
+                // its decoded opening and end were just written: the overview's waveform made from them now
+                if (fresh != null) Waves.prewarm(id);
             } catch (Superseded s) {
                 // asked for again when it plays or comes next
                 synchronized (Analyzer.class) {
@@ -603,22 +626,47 @@ final class Analyzer {
                 System.arraycopy(y[1], 0, r, nx, ny);
                 return new float[][]{l, r};
             }
+            short[] s = shorts(a, b);
+            int n = s.length / 2;
+            float[] l = new float[n], r = new float[n];
+            for (int i = 0; i < n; i++) {
+                l[i] = s[2 * i] / 32768f;
+                r[i] = s[2 * i + 1] / 32768f;
+            }
+            return new float[][]{l, r};
+        }
+
+        /** Song seconds [from, to) as interleaved 16-bit stereo (L, R, L, R...), clipped to what is stored. */
+        short[] readShorts(double from, double to) throws IOException {
+            long a = Math.max(firstFrame, (long) Math.floor(from * rate));
+            long b = Math.min(firstFrame + frames, (long) Math.ceil(to * rate));
+            return shorts(a, b);
+        }
+
+        /**
+         * Frames [a, b) as interleaved 16-bit stereo, copied in bulk: one read of the bytes, one copy
+         * into the shorts (not a ByteBuffer.getShort call per sample, which ART does not fold away).
+         */
+        private short[] shorts(long a, long b) throws IOException {
+            if (first != null) {
+                long cut = then.firstFrame;
+                short[] x = first.shorts(Math.min(a, cut), Math.min(b, cut)), y = then.shorts(Math.max(a, cut), Math.max(b, cut));
+                short[] xy = java.util.Arrays.copyOf(x, x.length + y.length);
+                System.arraycopy(y, 0, xy, x.length, y.length);
+                return xy;
+            }
             a = Math.max(firstFrame, a);
             b = Math.min(firstFrame + frames, b);
             int n = (int) Math.max(0, b - a);
-            float[] l = new float[n], r = new float[n];
-            if (n == 0) return new float[][]{l, r};
+            short[] s = new short[n * 2];
+            if (n == 0) return s;
             byte[] raw = new byte[n * 4];
             try (RandomAccessFile f = new RandomAccessFile(file, "r")) {
                 f.seek(16 + (a - firstFrame) * 4);
                 f.readFully(raw);
             }
-            ByteBuffer bb = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN);
-            for (int i = 0; i < n; i++) {
-                l[i] = bb.getShort() / 32768f;
-                r[i] = bb.getShort() / 32768f;
-            }
-            return new float[][]{l, r};
+            ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(s);
+            return s;
         }
 
         double fromSec(long a) {
@@ -690,6 +738,8 @@ final class Analyzer {
             long ms = Automix.durationMs();
             if (ms > MAX_SONG_SEC * 1000) throw new TooLong(String.format(Locale.US, "%.0f s long, not analysed", ms / 1000.0));
         }
+        // Apple's analysis looked for alongside the download (not for a saved analysis: it stays as it is)
+        java.util.concurrent.FutureTask<AppleAnalysis.Answer> apple = known == null && Automix.appleAnalysis() ? appleLookup(id) : null;
         stage(id, "downloading", 0f);
         File file = download(c, id);
         long tDl = SystemClock.elapsedRealtime() - t0;
@@ -731,16 +781,64 @@ final class Analyzer {
             return known;
         }
 
-        Analysis a = analyzeDecoded(c, id, d, head(c, id), tail(c, id), tDl, tDec);
+        Analysis a = analyzeDecoded(c, id, d, head(c, id), tail(c, id), tDl, tDec, appleSong(id, apple, t0));
         save(c, a);
         return a;
     }
 
+    /** The Apple lookup's longest wait, from the analysis' start (the download runs alongside). */
+    static final long APPLE_WAIT_MS = 15_000;
+
+    /**
+     * apple-analysis.md rule 2 on its own thread: the song's queue title and artist, the player's length
+     * when it plays. A song not playing has no length yet: a wrong cut picked then is chosen again
+     * with the decoded length (AppleAnalysis.apply).
+     */
+    private static java.util.concurrent.FutureTask<AppleAnalysis.Answer> appleLookup(String id) {
+        String[] names = Automix.names(id);
+        String title = names == null ? null : names[0], artist = names == null ? null : names[1];
+        long ms = id.equals(Automix.currentId()) ? Automix.durationMs() : 0;
+        Double dur = ms > 0 ? ms / 1000.0 : null;
+        java.util.concurrent.FutureTask<AppleAnalysis.Answer> task =
+                new java.util.concurrent.FutureTask<>(() -> AppleAnalysis.lookup(id, title, artist, dur, null));
+        Thread t = new Thread(task, "automix-apple");
+        t.setDaemon(true);
+        t.start();
+        return task;
+    }
+
+    /** The lookup's song, or null (logged: rule 7, our models then run). */
+    private static AppleAnalysis.Song appleSong(String id, java.util.concurrent.FutureTask<AppleAnalysis.Answer> task, long t0) {
+        if (task == null) return null;
+        String why;
+        try {
+            long left = Math.max(0, APPLE_WAIT_MS - (SystemClock.elapsedRealtime() - t0));
+            AppleAnalysis.Answer ans = task.get(left, java.util.concurrent.TimeUnit.MILLISECONDS);
+            if (ans.song != null) return ans.song;
+            why = ans.why;
+        } catch (java.util.concurrent.TimeoutException e) {
+            task.cancel(true);
+            why = "Apple took too long";
+        } catch (Throwable e) {
+            why = AppleAnalysis.reason(e);
+        }
+        Log.i(TAG, "analysis of " + id + ": Apple Music's analysis not used (" + why + "): our models");
+        return null;
+    }
+
+    /** Our models only (no Apple analysis). */
+    static Analysis analyzeDecoded(Context c, String id, Decoded d, Pcm headPcm, Pcm tailPcm, long tDl, long tDec) throws Exception {
+        return analyzeDecoded(c, id, d, headPcm, tailPcm, tDl, tDec, null);
+    }
+
     /**
      * The analysis of a decoded song (everything after the download and decode): the beats, the key,
-     * energy and structure, the evidence, the vocal windows from its stereo opening and end.
+     * energy and structure, the evidence, the vocal windows from its stereo opening and end. [apple]:
+     * Apple's analysis of the song (null: none), used in place of both models when its beats sit on our
+     * copy (apple-analysis.md rules 3-5).
      */
-    static Analysis analyzeDecoded(Context c, String id, Decoded d, Pcm headPcm, Pcm tailPcm, long tDl, long tDec) throws Exception {
+    static Analysis analyzeDecoded(Context c, String id, Decoded d, Pcm headPcm, Pcm tailPcm, long tDl, long tDec,
+                                   AppleAnalysis.Song apple) throws Exception {
         double dur = d.duration();
         Analysis a = new Analysis();
         a.fileKey = id;
@@ -748,61 +846,62 @@ final class Analyzer {
         BeatGrid.Samples mono = BeatGrid.of(d.mono, d.monoLength);
         a.contentEndSec = BeatGrid.contentEnd(mono, d.monoRate);
 
-        // Beat This! over the opening and the end (59 s each)
-        long tb = SystemClock.elapsedRealtime();
-        stage(id, "finding the beats", 0.22f);
-        a.headBeats = Models.beats(c, monoSpan(d, 0, BEAT_WINDOW_SEC), d.monoRate, 0);
-        stage(id, "finding the beats", 0.52f);
-        if (dur > BEAT_WINDOW_SEC) {
-            double from = dur - BEAT_WINDOW_SEC;
-            a.tailBeats = Models.beats(c, monoSpan(d, from, dur), d.monoRate, from);
-        } else {
-            a.tailBeats = a.headBeats;
-        }
-        tb = SystemClock.elapsedRealtime() - tb;
+        // the vocal windows: two over the opening, up to three over the end
+        double W = VOCAL_WINDOW_SEC;
+        java.util.List<Double> starts = new java.util.ArrayList<>();
+        for (double s : new double[]{0, W}) if (s + W <= dur) starts.add(s);
+        for (int k = 1; k <= 3; k++) if (dur - k * W >= 2 * W) starts.add(dur - k * W);
 
-        // BitChord's native analyser: the key (and the grid when Beat This! finds none)
-        long tn = SystemClock.elapsedRealtime();
-        double ar = TrackFeatures.nativeSampleRate();
-        stage(id, "finding the key", 0.82f);
-        JSONObject nat = new JSONObject(TrackFeatures.nativeAnalyze(resampleMono(d, ar), ar, dur));
-        tn = SystemClock.elapsedRealtime() - tn;
-        // the key the PC's way (analysis-cases.md "The key": Essentia's KeyExtractor on the whole song
-        // at 44.1 kHz); the native one only if that fails, with no confidence so the clash rule ignores it
-        String nativeKey = nat.optString("key", null);
-        EssentiaKey.Key found = null;
-        try {
-            float[] m44 = resampleMono(d, EssentiaKey.SR);
-            found = EssentiaKey.of(m44, m44.length);
-        } catch (Throwable t) {
-            Log.w(TAG, id + ": key failed", t);
+        // Apple's analysis in place of both models when its times sit on our copy (rules 3-5); the
+        // models otherwise, and on any failure here (rule 7)
+        boolean fromApple = false;
+        long tb = SystemClock.elapsedRealtime();
+        if (apple != null) {
+            stage(id, "checking Apple's beats", 0.22f);
+            String[] why = new String[2];
+            try {
+                float[] mono22 = d.monoRate == AppleAnalysis.ENV_RATE ? monoSpan(d, 0, dur) : resampleMono(d, AppleAnalysis.ENV_RATE);
+                java.util.List<double[]> windows = new java.util.ArrayList<>();
+                for (double s : starts) windows.add(new double[]{s, W});
+                fromApple = AppleAnalysis.apply(a, apple, mono22, mono22.length, dur, windows, why);
+            } catch (Throwable t) {
+                why[0] = AppleAnalysis.reason(t);
+            }
+            // one line either way, the check's peak and scores in it when it got that far
+            String scores = why[1] != null ? "; " + why[1] : "";
+            if (fromApple)
+                Log.i(TAG, String.format(Locale.US, "analysis of %s: from Apple Music's analysis (%s, %s, offset %d ms%s)", id,
+                        a.appleAnalysis.id, a.appleAnalysis.why, Math.round(a.appleAnalysis.offsetSec * 1000), scores));
+            else Log.i(TAG, "analysis of " + id + ": Apple Music's analysis not used (" + why[0] + scores + "): our models");
         }
-        if (found != null && BeatGrid.camelot(found.name, a)) {
-            a.keyName = found.name;
-            a.keyConfidence = Math.max(0, found.strength);
-        } else if (BeatGrid.camelot(nativeKey, a)) {
-            a.keyName = nativeKey;
-            a.keyConfidence = 0;
+
+        long tn = 0;
+        // a refused check leaves nothing of Apple's behind
+        if (!fromApple && apple != null) a = blank(id, dur, a.contentEndSec);
+        // apple-analysis.md rule 5.8: with Apple's analysis, our models still run for the fields it
+        // gives none of (no usable key, too few beats for a beat track or the end grid, no vocals), into
+        // a scratch analysis whose fields then fill only those gaps
+        boolean[] need = need(a, fromApple, dur, !starts.isEmpty());
+        boolean needKey = need[2];
+        if (fromApple && (need[0] || need[1] || needKey))
+            Log.i(TAG, id + ": Apple's analysis gives no " + (needKey ? "key " : "") + (need[0] ? "beats " : "") + (need[1] ? "vocals " : "")
+                    + "(rule 5.8): our models for those");
+        Analysis m = fromApple ? blank(id, dur, a.contentEndSec) : a;
+        // rule 5.8's fill failing on Apple's analysis keeps Apple's fields (rule 7: never fails the song)
+        String fillFailed = null;
+        if (need[0] || needKey) {
+            try {
+                long[] t = models(c, id, d, dur, m, need[0], needKey);
+                tb = t[0] - tb;
+                tn = t[1];
+            } catch (Throwable t) {
+                fillFailed = failedQuietly(t, fromApple, fillFailed);
+                m = blank(id, dur, a.contentEndSec);
+                tb = SystemClock.elapsedRealtime() - tb;
+            }
+        } else {
+            tb = SystemClock.elapsedRealtime() - tb;
         }
-        Log.i(TAG, String.format(Locale.US, "%s: key %s (strength %.2f); native analyser said %s (gap %.3f)", id,
-                a.keyName, a.keyConfidence, nativeKey, nat.optDouble("keyConfidence", 0)));
-        Analysis.LocalGrid nativeGrid = null;
-        double nb = nat.optDouble("bpm", 0), ni = nat.optDouble("beatInterval", 0), nf = nat.optDouble("firstBeat", Double.NaN);
-        if (nb > 0 && ni > 0 && !Double.isNaN(nf)) {
-            nativeGrid = new Analysis.LocalGrid();
-            nativeGrid.beatIntervalSec = BeatGrid.normalizeInterval(ni);
-            nativeGrid.bpm = 60 / nativeGrid.beatIntervalSec;
-            nativeGrid.firstDownbeatSec = nf;
-            nativeGrid.gridConfidence = Math.max(0, Math.min(1, (nat.optDouble("beatConfidence", 0) - 0.35) / 0.6));
-        }
-        Analysis.LocalGrid head = a.headBeats != null ? BeatGrid.localGrid(a.headBeats) : nativeGrid;
-        if (head != null) {
-            a.bpm = head.bpm;
-            a.beatIntervalSec = head.beatIntervalSec;
-            a.firstDownbeatSec = head.firstDownbeatSec;
-            a.gridConfidence = head.gridConfidence;
-        }
-        a.tailGrid = a.tailBeats != null ? BeatGrid.localGrid(a.tailBeats) : nativeGrid;
 
         // energy and structure (energy.ts)
         double beat = a.beatIntervalSec > 0 ? a.beatIntervalSec : a.tailGrid != null ? a.tailGrid.beatIntervalSec : 0;
@@ -822,31 +921,168 @@ final class Analyzer {
                 a.chroma != null ? "yes" : "no", a.loudnessCurve != null ? a.loudnessCurve.values.length : 0, SystemClock.elapsedRealtime() - te));
         d.mono = null;
 
-        // the vocal mask over the opening (two windows) and the end (up to three)
-        stage(id, "finding the vocals", 0.85f);
+        // the vocal mask over the opening (two windows) and the end (up to three), into the scratch
+        // analysis when Apple's made it (rule 5.8: merged below where Apple gives no vocal activity)
         long tv = SystemClock.elapsedRealtime();
-        double W = VOCAL_WINDOW_SEC;
-        // gone when the settings' Clear ran meanwhile: failed, and asked again (not saved without its vocals)
-        if (headPcm == null || tailPcm == null) throw new IOException("the decoded audio is gone");
-        java.util.List<Double> starts = new java.util.ArrayList<>();
-        for (double s : new double[]{0, W}) if (s + W <= dur) starts.add(s);
-        for (int k = 1; k <= 3; k++) if (dur - k * W >= 2 * W) starts.add(dur - k * W);
-        for (double s : starts) {
-            Pcm p = s + W <= headPcm.end() ? headPcm : tailPcm;
-            if (s < p.start() - 1e-6 || s + W > p.end() + 1e-6) continue;
-            float[][] lr = p.read(s, s + W);
-            int n = (int) Math.floor(W * p.rate);
-            if (lr[0].length > n) lr = new float[][]{Arrays.copyOf(lr[0], n), Arrays.copyOf(lr[1], n)};
-            Analysis.VocalWindow w = Models.vocals(c, lr[0], lr[1], p.rate, s);
-            if (w != null) a.vocals.add(w);
+        if (need[1]) {
+            stage(id, "finding the vocals", 0.85f);
+            // gone when the settings' Clear ran meanwhile: failed, and asked again (not saved without its vocals)
+            if (headPcm == null || tailPcm == null) throw new IOException("the decoded audio is gone");
+            try {
+                for (double s : starts) {
+                    Pcm p = s + W <= headPcm.end() ? headPcm : tailPcm;
+                    if (s < p.start() - 1e-6 || s + W > p.end() + 1e-6) continue;
+                    float[][] lr = p.read(s, s + W);
+                    int n = (int) Math.floor(W * p.rate);
+                    if (lr[0].length > n) lr = new float[][]{Arrays.copyOf(lr[0], n), Arrays.copyOf(lr[1], n)};
+                    Analysis.VocalWindow w = Models.vocals(c, lr[0], lr[1], p.rate, s);
+                    if (w != null) m.vocals.add(w);
+                }
+            } catch (Throwable t) {
+                fillFailed = failedQuietly(t, fromApple, fillFailed);
+                m.vocals.clear();
+            }
         }
         tv = SystemClock.elapsedRealtime() - tv;
+        if (fromApple) {
+            // Apple's fields stay; ours fill only what it gives none of (the key's three together)
+            AppleAnalysis.merge(m, a, dur);
+            if (fillFailed != null) Log.w(TAG, id + ": our models failed for Apple's gaps (rule 5.8), Apple's fields kept: " + fillFailed);
+        }
         Analysis.barPhase(a);
         Log.i(TAG, String.format(Locale.US, "%s: %.1f s, %d Hz | grid %.2f BPM (conf %.2f) from %.2f s, end grid %s | key %s (%.2f) | "
-                        + "intro ends %.1f, music ends %.2f | %d vocal windows | download %d ms, decode %d ms, beats %d ms, native %d ms, vocals %d ms",
+                        + "intro ends %.1f, music ends %.2f | %d vocal windows | download %d ms, decode %d ms, %s %d ms, native %d ms, vocals %d ms",
                 id, dur, d.rate, a.bpm, a.gridConfidence, a.firstDownbeatSec,
                 a.tailGrid == null ? "none" : String.format(Locale.US, "%.2f BPM (conf %.2f)", a.tailGrid.bpm, a.tailGrid.gridConfidence),
-                a.keyName, a.keyConfidence, a.introEndSec, a.contentEndSec, a.vocals.size(), tDl, tDec, tb, tn, tv));
+                a.keyName, a.keyConfidence, a.introEndSec, a.contentEndSec, a.vocals.size(), tDl, tDec,
+                fromApple ? "Apple check" : "beats", tb, tn, tv));
+        return a;
+    }
+
+    /**
+     * Our models into [m]: Beat This! over the opening and the end when [beats], the key when [key]
+     * (Essentia's on the whole song, the native analyser's if that fails). The native analyser runs
+     * for the key or for a grid where Beat This! found none. Answers {when the beats were done, the
+     * native analyser's ms}.
+     */
+    private static long[] models(Context c, String id, Decoded d, double dur, Analysis m, boolean beats, boolean key) throws Exception {
+        if (beats) {
+            // Beat This! over the opening and the end (59 s each)
+            stage(id, "finding the beats", 0.22f);
+            m.headBeats = Models.beats(c, monoSpan(d, 0, BEAT_WINDOW_SEC), d.monoRate, 0);
+            stage(id, "finding the beats", 0.52f);
+            if (dur > BEAT_WINDOW_SEC) {
+                double from = dur - BEAT_WINDOW_SEC;
+                m.tailBeats = Models.beats(c, monoSpan(d, from, dur), d.monoRate, from);
+            } else {
+                m.tailBeats = m.headBeats;
+            }
+        }
+        long beatsDone = SystemClock.elapsedRealtime();
+
+        // BitChord's native analyser: the key's fallback, and the grid when Beat This! finds none
+        long tn = 0;
+        JSONObject nat = null;
+        if (nativeRuns(key, beats, m)) {
+            tn = SystemClock.elapsedRealtime();
+            double ar = TrackFeatures.nativeSampleRate();
+            stage(id, "finding the key", 0.82f);
+            nat = new JSONObject(TrackFeatures.nativeAnalyze(resampleMono(d, ar), ar, dur));
+            tn = SystemClock.elapsedRealtime() - tn;
+        }
+        if (key) {
+            // the key the PC's way (analysis-cases.md "The key": Essentia's KeyExtractor on the whole song
+            // at 44.1 kHz); the native one only if that fails, with no confidence so the clash rule ignores it
+            String nativeKey = nat.optString("key", null);
+            EssentiaKey.Key found = null;
+            try {
+                float[] m44 = resampleMono(d, EssentiaKey.SR);
+                found = EssentiaKey.of(m44, m44.length);
+            } catch (Throwable t) {
+                Log.w(TAG, id + ": key failed", t);
+            }
+            if (found != null && BeatGrid.camelot(found.name, m)) {
+                m.keyName = found.name;
+                m.keyConfidence = Math.max(0, found.strength);
+            } else if (BeatGrid.camelot(nativeKey, m)) {
+                m.keyName = nativeKey;
+                m.keyConfidence = 0;
+            }
+            Log.i(TAG, String.format(Locale.US, "%s: key %s (strength %.2f); native analyser said %s (gap %.3f)", id,
+                    m.keyName, m.keyConfidence, nativeKey, nat.optDouble("keyConfidence", 0)));
+        }
+        // the grids, only when the beat model ran (a key-only run leaves Apple's alone)
+        Analysis.LocalGrid nativeGrid = null;
+        if (nat != null) {
+            double nb = nat.optDouble("bpm", 0), ni = nat.optDouble("beatInterval", 0), nf = nat.optDouble("firstBeat", Double.NaN);
+            if (nb > 0 && ni > 0 && !Double.isNaN(nf)) {
+                nativeGrid = new Analysis.LocalGrid();
+                nativeGrid.beatIntervalSec = BeatGrid.normalizeInterval(ni);
+                nativeGrid.bpm = 60 / nativeGrid.beatIntervalSec;
+                nativeGrid.firstDownbeatSec = nf;
+                nativeGrid.gridConfidence = Math.max(0, Math.min(1, (nat.optDouble("beatConfidence", 0) - 0.35) / 0.6));
+            }
+        }
+        grids(m, beats, nativeGrid);
+        return new long[]{beatsDone, tn};
+    }
+
+    /**
+     * apple-analysis.md rule 5.8: which of our models run, {beats, vocals, key}. All of them on our own
+     * analysis; on Apple's ([fromApple]) only those for the fields it gives none of. A song shorter than
+     * one vocal window ([vocalWindows] false) has no vocals for either to give: no vocal model then.
+     */
+    static boolean[] need(Analysis a, boolean fromApple, double dur, boolean vocalWindows) {
+        if (!fromApple) return new boolean[]{true, true, true};
+        boolean[] miss = AppleAnalysis.missing(a, dur);
+        return new boolean[]{miss[0], miss[1] && vocalWindows, a.keyName == null};
+    }
+
+    /**
+     * Rule 7 for rule 5.8's fill: our models failing on Apple's analysis ([fromApple]) are only noted,
+     * the first why kept ([failed] the one so far), and Apple's fields stay. On our own analysis, or
+     * an analysis given up (Superseded), the failure is thrown as it is.
+     */
+    static String failedQuietly(Throwable t, boolean fromApple, String failed) throws Exception {
+        if (!fromApple || t instanceof Superseded) {
+            if (t instanceof Exception) throw (Exception) t;
+            if (t instanceof Error) throw (Error) t;
+            throw new Exception(t);
+        }
+        return failed != null ? failed : reasonOf(t);
+    }
+
+    /**
+     * The native analyser runs for the key ([key]: its key is Essentia's fallback), or for a grid
+     * where Beat This! ran ([beats]) and found no beat track; not otherwise.
+     */
+    static boolean nativeRuns(boolean key, boolean beats, Analysis m) {
+        return key || (beats && (m.headBeats == null || m.tailBeats == null));
+    }
+
+    /**
+     * The grids into [m] when the beat model ran ([beats]): Beat This!'s, the native analyser's
+     * ([nativeGrid], may be null) where it found no beat track. A key-only run leaves them alone, so
+     * the native grid never fills a gap in Apple's.
+     */
+    static void grids(Analysis m, boolean beats, Analysis.LocalGrid nativeGrid) {
+        if (!beats) return;
+        Analysis.LocalGrid head = m.headBeats != null ? BeatGrid.localGrid(m.headBeats) : nativeGrid;
+        if (head != null) {
+            m.bpm = head.bpm;
+            m.beatIntervalSec = head.beatIntervalSec;
+            m.firstDownbeatSec = head.firstDownbeatSec;
+            m.gridConfidence = head.gridConfidence;
+        }
+        m.tailGrid = m.tailBeats != null ? BeatGrid.localGrid(m.tailBeats) : nativeGrid;
+    }
+
+    /** A fresh analysis with only what is known before the models. */
+    private static Analysis blank(String id, double dur, double contentEndSec) {
+        Analysis a = new Analysis();
+        a.fileKey = id;
+        a.durationSec = dur;
+        a.contentEndSec = contentEndSec;
         return a;
     }
 

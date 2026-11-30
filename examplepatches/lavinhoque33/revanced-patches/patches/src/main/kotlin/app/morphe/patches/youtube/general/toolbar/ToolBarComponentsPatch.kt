@@ -9,7 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-11-29.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -128,6 +128,8 @@ private const val NAVIGATION_CLASS_DESCRIPTOR =
     "$GENERAL_PATH/NavigationButtonsPatch;"
 private const val LAYOUT_COMPONENTS_FILTER_CLASS_DESCRIPTOR =
     "Lapp/morphe/extension/youtube/patches/components/LayoutComponentsFilter;"
+private const val TOOLBAR_ORDER_CLASS_DESCRIPTOR =
+    "$GENERAL_PATH/ToolbarButtonOrderPatch;"
 
 context(_: BytecodePatchContext)
 private fun hookToolbarMessagesButton(): Boolean {
@@ -316,6 +318,25 @@ val toolBarComponentsPatch = bytecodePatch(
         } else {
             printWarn("Hiding toolbar Messages is not supported on this YouTube version.")
         }
+
+        // region patch for toolbar button order
+
+        // Every toolbar button is a child of the ActionMenuView, so one pass over its children, before it is
+        // measured, orders the YouTube and RVX buttons together. Buttons are known by the icon they are drawn with.
+        val actionMenuViewMeasure = ActionMenuViewMeasureFingerprint.methodOrNull
+        if (actionMenuViewMeasure != null) {
+            hookToolBar("$TOOLBAR_ORDER_CLASS_DESCRIPTOR->onToolbarButton")
+            actionMenuViewMeasure.addInstruction(
+                0,
+                "invoke-static/range { p0 .. p0 }, " +
+                        "$TOOLBAR_ORDER_CLASS_DESCRIPTOR->orderToolbarButtons(Landroid/view/ViewGroup;)V"
+            )
+            settingArray += "SETTINGS: TOOLBAR_BUTTON_ORDER"
+        } else {
+            printWarn("Toolbar button order is not supported on this YouTube version.")
+        }
+
+        // endregion
 
         // region patch for hide search button
 

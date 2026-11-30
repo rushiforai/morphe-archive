@@ -38,7 +38,7 @@
 The bundle summary below is refreshed automatically by the release workflow.
 
 <!-- PATCHES_START -->
-> **[v2.14.0](https://github.com/ginDoki19/GinArena-patch/releases/tag/v2.14.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;42 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[⬇️ Download patches-2.14.0.mpp](https://github.com/ginDoki19/GinArena-patch/releases/download/v2.14.0/patches-2.14.0.mpp)**
+> **[v2.15.1](https://github.com/ginDoki19/GinArena-patch/releases/tag/v2.15.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;42 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[⬇️ Download patches-2.15.1.mpp](https://github.com/ginDoki19/GinArena-patch/releases/download/v2.15.1/patches-2.15.1.mpp)**
 <details>
 <summary>📦 1DM&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
@@ -110,9 +110,9 @@ The bundle summary below is refreshed automatically by the release workflow.
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Fix search keyboard focus](#fix-search-keyboard-focus) | Opens search on Android TV and helps keep the keyboard connected during category searches on TV and phones. Clears TV search on navigation or close. |  |
-| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
-| [Improve Android TV playback controls](#improve-android-tv-playback-controls) | On Android TV, prefers the seekbar when controls open and helps retain focus when live-source tabs auto-focus. Seeking depends on the stream. |  |
-| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
+| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open-cricfy-tv) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
+| [Improve Android TV playback controls](#improve-android-tv-playback-controls-cricfy-tv) | On Android TV, prefers the seekbar when controls open and helps retain focus when live-source tabs auto-focus. Seeking depends on the stream. |  |
+| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top-cricfy-tv) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
 | [Remove ads, proxy & restrictions](#remove-ads-proxy--restrictions) | Stops background bandwidth sharing, removes ads, and hides the player app logo on 7.5. | • Hide promo marquee ticker<br>• Bypass update & force-update screen<br>• Block promotional push notifications<br>• Bypass clone, work-profile & sniffer checks<br>• Strip unused ad native libraries |
 
 </details>
@@ -146,9 +146,9 @@ The bundle summary below is refreshed automatically by the release workflow.
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
-| [Improve Android TV playback controls](#improve-android-tv-playback-controls) | Helps the Android TV remote reveal native playback controls and focus the seekbar when available. Live streams may not be seekable. |  |
-| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
+| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open-crexify-tv) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
+| [Improve Android TV playback controls](#improve-android-tv-playback-controls-crexify-tv) | Helps the Android TV remote reveal native playback controls and focus the seekbar when available. Live streams may not be seekable. |  |
+| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top-crexify-tv) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
 | [Remove configured startup and banner ads](#remove-configured-startup-and-banner-ads) | Suppresses configured startup/banner ads, the Telegram prompt and message ticker. |  |
 
 </details>
@@ -165,10 +165,10 @@ The bundle summary below is refreshed automatically by the release workflow.
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
-| [Improve Android TV playback controls](#improve-android-tv-playback-controls) | Helps the Android TV remote reveal native playback controls and focus the seekbar when available. Live streams may not be seekable. |  |
-| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
-| [Remove ads, telemetry & restrictions](#remove-ads-telemetry--restrictions) | Removes ads, promo popups, and tracking, and keeps channels working after patching. | • Hide promo announcement bar<br>• Remove push notifications<br>• Bypass update & force-update screen<br>• Bypass root & sniffer checks<br>• Strip native & telemetry bloat |
+| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open-cricz-tv) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
+| [Improve Android TV playback controls](#improve-android-tv-playback-controls-cricz-tv) | Helps the Android TV remote reveal native playback controls and focus the seekbar when available. Live streams may not be seekable. |  |
+| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top-cricz-tv) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
+| [Remove ads, telemetry & restrictions](#remove-ads-telemetry--restrictions-cricz-tv) | Removes ads, promo popups, and tracking, and keeps channels working after patching. | • Hide promo announcement bar<br>• Remove push notifications<br>• Bypass update & force-update screen<br>• Bypass root & sniffer checks<br>• Strip native & telemetry bloat |
 
 </details>
 
@@ -184,10 +184,10 @@ The bundle summary below is refreshed automatically by the release workflow.
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
-| [Improve Android TV playback controls](#improve-android-tv-playback-controls) | On Android TV, prefers the seekbar over play/pause when controls open. Seeking depends on the stream. |  |
-| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
-| [Remove ads, telemetry & restrictions](#remove-ads-telemetry--restrictions) | Removes ads and tracking, and hides the player app logo. | • Remove push notifications<br>• Bypass update & force-update screen<br>• Bypass sniffer-app check<br>• Strip native & telemetry bloat |
+| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open-playfy-tv) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
+| [Improve Android TV playback controls](#improve-android-tv-playback-controls-playfy-tv) | On Android TV, prefers the seekbar over play/pause when controls open. Seeking depends on the stream. |  |
+| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top-playfy-tv) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
+| [Remove ads, telemetry & restrictions](#remove-ads-telemetry--restrictions-playfy-tv) | Removes ads and tracking, and hides the player app logo. | • Remove push notifications<br>• Bypass update & force-update screen<br>• Bypass sniffer-app check<br>• Strip native & telemetry bloat |
 
 </details>
 
@@ -203,9 +203,9 @@ The bundle summary below is refreshed automatically by the release workflow.
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
-| [Improve Android TV playback controls](#improve-android-tv-playback-controls) | Helps the Android TV remote reveal native playback controls and focus the seekbar when available. Live streams may not be seekable. |  |
-| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
+| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open-playz-tv) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
+| [Improve Android TV playback controls](#improve-android-tv-playback-controls-playz-tv) | Helps the Android TV remote reveal native playback controls and focus the seekbar when available. Live streams may not be seekable. |  |
+| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top-playz-tv) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
 | [Remove ads, popups & restrictions](#remove-ads-popups--restrictions) | Removes ads and promo popups, and keeps channels working after patching. |  |
 
 </details>
@@ -216,16 +216,16 @@ The bundle summary below is refreshed automatically by the release workflow.
 
 **🎯 Supported versions:**
 
-| 2.7 |
+| 2.8 |
 | :---: |
-| Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 17 |
+| Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 18 |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
-| [Improve Android TV playback controls](#improve-android-tv-playback-controls) | Helps the Android TV remote reveal native playback controls and focus the seekbar when available. Live streams may not be seekable. |  |
-| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top) | Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something. |  |
-| [Remove ads, telemetry & restrictions](#remove-ads-telemetry--restrictions) | Removes ads, tracking, and forced updates, and keeps channels working after patching. | • Remove push notifications<br>• Bypass update & force-update screen<br>• Bypass root & sniffer checks<br>• Strip native & telemetry bloat<br>• Disable WebActivity (potential ad surface) |
+| [Improve Android TV playback controls](#improve-android-tv-playback-controls-sk-tech-tv) | Helps the Android TV remote reveal native playback controls and focus the seekbar when available. Live streams may not be seekable. |  |
+| [Keep playback controls hidden](#keep-playback-controls-hidden) | Controls stay hidden when a stream opens or the player switches to fullscreen. Still reachable by remote. Experimental: works, but untested on a device. Off by default. |  |
+| [Pin favourite categories](#pin-favourite-categories) | Long-press a category to pin it above the rest; long-press a pinned one to reorder it. The order survives restarts and reloads. Experimental, and it needs the bundled playfy extension. Off by default. |  |
+| [Remove ads and telemetry](#remove-ads-and-telemetry) | Removes ads, tracking, and forced updates, and keeps channels working after patching. | • Remove push notifications<br>• Bypass update & force-update screen<br>• Bypass root & sniffer checks<br>• Strip native & telemetry bloat<br>• Disable WebActivity (potential ad surface)<br>• Show a marquee in the player<br>• Marquee wording |
 
 </details>
 
@@ -274,7 +274,7 @@ The bundle summary below is refreshed automatically by the release workflow.
 | **Daylio** | `net.daylio` | `1.72.0` (`291`) | APKM |
 | **WPS Office** | `cn.wps.moffice_eng` | `26.11.1` (`1651`) | Standalone APK (`arm64-v8a`) |
 | **AdGuard** | `com.adguard.android` | `4.16.0` (`42420015`), `4.16.1` (`42421001`) | Universal APK |
-| **APK Decompiler** | `com.apktools.app.decompile` | `4.12.0` (`4120`) | Standalone APK |
+| **APK Decompiler** | `com.apktools.app.decompile` | `4.12.0` (`4120`), `5.0.4` (`5004`) | Standalone APK |
 | **CRICFy TV** | `com.cricfytv.sports` | `7.5` (`55`) | Universal APK |
 | **CricZ TV** | `com.pro.cricztv` | `7.3` (`10`) | Universal APK |
 | **CrexiFy TV** | `com.crexify.tv` | `4.5` (`12`) | Universal APK |
@@ -292,13 +292,38 @@ The bundle summary below is refreshed automatically by the release workflow.
 <summary><b>📺 Shared TV Patches</b> — category pinning, playback controls, TV search &amp; debloat matrix</summary>
 <br>
 
+<a id="hide-playback-controls-at-stream-open-crexify-tv"></a>
+<a id="hide-playback-controls-at-stream-open-cricfy-tv"></a>
+<a id="hide-playback-controls-at-stream-open-cricz-tv"></a>
+<a id="hide-playback-controls-at-stream-open-playfy-tv"></a>
+<a id="hide-playback-controls-at-stream-open-playz-tv"></a>
+<a id="hide-playback-controls-at-stream-open-sk-tech-tv"></a>
+
+<a id="keep-playback-controls-hidden"></a>
+
 ### Hide playback controls at stream open
 
 *On by default* for **CRICFy TV, CricZ TV, CrexiFy TV, PlayZ TV, SK Tech TV, and Playfy TV**. Keeps player controls hidden when a stream opens or switches between embedded and fullscreen; controls remain available via touch or remote.
 
+<a id="improve-android-tv-playback-controls-cricfy-tv"></a>
+<a id="improve-android-tv-playback-controls-playfy-tv"></a>
+<a id="improve-android-tv-playback-controls-cricz-tv"></a>
+<a id="improve-android-tv-playback-controls-playz-tv"></a>
+<a id="improve-android-tv-playback-controls-crexify-tv"></a>
+<a id="improve-android-tv-playback-controls-sk-tech-tv"></a>
+
 ### Improve Android TV playback controls
 
 *On by default* for **CRICFy TV 7.5, CricZ TV 7.3, PlayZ TV 2.3.1, CrexiFy TV 4.5, SK Tech TV 2.7, and Playfy TV 1.7** (depends on **Hide playback controls at stream open**). Prefers the seekbar over play/pause on TV when controls open, restores player focus across transitions, and on CRICFy multi-source streams helps retain seekbar focus when source tabs auto-focus. Seeking depends on stream support; SK Tech still needs a real-device playback/remote check.
+
+<a id="pin-favourite-categories-to-the-top-crexify-tv"></a>
+<a id="pin-favourite-categories-to-the-top-cricfy-tv"></a>
+<a id="pin-favourite-categories-to-the-top-cricz-tv"></a>
+<a id="pin-favourite-categories-to-the-top-playfy-tv"></a>
+<a id="pin-favourite-categories-to-the-top-playz-tv"></a>
+<a id="pin-favourite-categories-to-the-top-sk-tech-tv"></a>
+
+<a id="pin-favourite-categories"></a>
 
 ### Pin favourite categories to the top
 
@@ -311,6 +336,12 @@ The bundle summary below is refreshed automatically by the release workflow.
 ### Fix search keyboard focus
 
 *On by default* for **CRICFy TV 7.5 (build 55)**. Opens search on Android TV, keeps the soft keyboard connected during category searches on TV/phones, and clears TV search when navigating away or closing the search bar (hiding only the keyboard preserves the query).
+
+<a id="remove-ads-telemetry--restrictions-cricz-tv"></a>
+<a id="remove-ads-telemetry--restrictions-playfy-tv"></a>
+<a id="remove-ads-telemetry--restrictions-sk-tech-tv"></a>
+
+<a id="remove-ads-and-telemetry"></a>
 
 ### Remove ads, telemetry & restrictions
 
@@ -590,19 +621,22 @@ Uses **Remove ads, telemetry & restrictions** *(on by default)* to remove pre-ro
 </details>
 
 <details>
-<summary><b>📦 APK Decompiler</b> (<code>4.12.0</code>, build <code>4120</code>) — Local VIP unlock &amp; stock APK</summary>
+<summary><b>📦 APK Decompiler</b> (<code>4.12.0</code> &amp; <code>5.0.4</code>) — Local premium unlock &amp; stock APK</summary>
 <br>
 
 #### Unlock premium
 
-*On by default.* Enables local premium tools and cleans up VIP labels/buttons (does not grant server-side features or a Play purchase).
+*On by default.* Enables local premium tools (does not grant server-side features or a Play purchase).
+
+**4.12.0:** Unlocks premium state via the single state class `O0ooOOOO00OOOOO` (fields `o00O0A00o0O00o:Z` / `O0ooOOOO00OOOOO:Z`) plus cosmetic fingerprints for HomeToolbar, SettingsCards, ApplyUi, TextUi.
+
+**5.0.4:** R8 re-obfuscation restructured premium state. The 4.12.0 state class does not exist. Premium state is instead tracked across **17 classes**, each with its own copy of premium boolean fields (`OOoooOoOo0OO:Z`, `ooOOoOO0o0o00:Z`, `Oo00o0O0OooaOO:Z`). The patch forces all of them to `true` in every constructor — complete premium unlock with no loose ends. Cosmetic fingerprints for HomeToolbar/SettingsCards/ApplyUi/TextUi are dropped (their classes/strings don't exist in 5.0.4).
 
 | Field | Value |
 |---|---|
-| Package & Version | `com.apktools.app.decompile` — **4.12.0** (build `4120`, `arm64-v8a` / `armeabi-v7a` standalone APK, Android 9.0+) |
-| Stock Download | [APKPure — APK Decompiler `4.12.0`](https://apkpure.com/decompile-app-based-on-jadx/com.apktools.app.decompile) |
-| APK SHA-256 | `f85934cf2c0ce8224b0fccb4c0d631813cfd028680d0c23ef28ea886a9d1053b` |
-| Signing Cert SHA-256 | `80c8e7990b68af1301f76057e7eabe63de4240e3ca74da46c36a9c8084c68386` |
+| Package & Versions | `com.apktools.app.decompile` — **4.12.0** (build `4120`, `arm64-v8a` / `armeabi-v7a`, Android 9.0+) · **5.0.4** (build `5004`, `arm64-v8a` / `armeabi-v7a`, Android 10+) |
+| Stock Download | [APKPure — APK Decompiler `4.12.0`](https://apkpure.com/decompile-app-based-on-jadx/com.apktools.app.decompile) · [APKPure — APK Decompiler `5.0.4`](https://apkpure.com/decompile-app-based-on-jadx/com.apktools.app.decompile) |
+| Signing Cert SHA-256 | `80c8e7990b68af1301f76057e7eabe63de4240e3ca74da46c36a9c8084c68386` (matches both versions) |
 
 </details>
 

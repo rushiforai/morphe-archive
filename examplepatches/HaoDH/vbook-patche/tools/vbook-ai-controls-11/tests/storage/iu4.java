@@ -1,0 +1,1 @@
+import java.util.*;public class iu4 {public final String a,b,d,e;public final Map<String,String> c;public final int f;public final long g,h;public iu4(String a,String b,Map<String,String> c,String d,String e,int f,long g,long h){this.a=a;this.b=b;this.c=c;this.d=d;this.e=e;this.f=f;this.g=g;this.h=h;}}

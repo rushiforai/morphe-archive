@@ -25,6 +25,7 @@ import app.morphe.patcher.util.numberOfParameterRegisters
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.shared.misc.settings.preference.BasePreference
 import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.misc.settings.preference.ListPreference
@@ -32,6 +33,7 @@ import app.morphe.patches.shared.misc.settings.preference.NonInteractivePreferen
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.shared.misc.settings.preference.TextPreference
+import app.morphe.patches.shared.misc.videoformat.hookAdaptiveFormat
 import app.morphe.patches.youtube.layout.player.buttons.addPlayerBottomButton
 import app.morphe.patches.youtube.layout.player.buttons.playerOverlayButtonsHookPatch
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
@@ -53,10 +55,11 @@ import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.shared.SeekbarOnDrawFingerprint
 import app.morphe.patches.youtube.shared.openVideoIntentPatch
 import app.morphe.patches.youtube.shared.startVideoInformerPatch
-import app.morphe.patches.youtube.video.format.hookAdaptiveFormat
 import app.morphe.patches.youtube.video.format.videoFormatPatch
 import app.morphe.patches.youtube.video.information.videoInformationPatch
+import app.morphe.util.ResourceGroup
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.copyResources
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
@@ -90,6 +93,7 @@ val miniplayerPatch = patch(
         videoFormatPatch,
         openVideoIntentPatch,
         videoInformationPatch,
+        fixProtoLibraryPatch,
     )
 
     compatibleWith(COMPATIBILITY_YOUTUBE)
@@ -125,6 +129,11 @@ val miniplayerPatch = patch(
             )
         }
 
+        if (is_21_30_or_greater) {
+            installPlaybackSessionHooks()
+            copyResources("miniplayer", ResourceGroup("drawable", "morphe_miniplayer_restore_badge.xml"))
+            preferences += SwitchPreference("morphe_miniplayer_restore_session", summary = true)
+        }
         preferences += SwitchPreference("morphe_miniplayer_disable_resuming", summary = true)
         preferences += SwitchPreference("morphe_miniplayer_hide_title")
         preferences += SwitchPreference("morphe_miniplayer_swipe_up_expand", summary = true)
@@ -142,6 +151,7 @@ val miniplayerPatch = patch(
         if (!is_21_29_or_greater) {
             preferences += NonInteractivePreference(
                 key = "morphe_miniplayer_opacity",
+                summaryKey = "morphe_opacity_summary",
                 tag = "app.morphe.extension.shared.settings.preference.SeekBarPreference"
             )
         }
@@ -403,6 +413,14 @@ val miniplayerPatch = patch(
             )
         }
 
+        // The search results page uses its own flag, so going back to it shows the miniplayer.
+        SearchMiniplayerOnCloseHandlerFingerprint.matchAll().forEach {
+            it.method.insertLiteralOverride(
+                MINIPLAYER_DISABLED_SEARCH_FEATURE_KEY,
+                "$EXTENSION_CLASS->getMiniplayerOnCloseHandler(Z)Z"
+            )
+        }
+
         // region Horizontal drag
         if (!is_21_30_or_greater) {
             MiniplayerModernConstructorFingerprint.insertMiniplayerFeatureFlagBooleanOverride(
@@ -528,11 +546,7 @@ val miniplayerPatch = patch(
             }
         }
 
-        Fingerprint(
-            definingClass = MiniplayerHorizontalDragPlaybackFingerprint.instructionMatches[2]
-                .getMethodCalled().definingClass,
-            name = "onAnimationEnd",
-        ).method.addInstructionsWithLabels(
+        MiniplayerHorizontalDragAnimationEndFingerprint.method.addInstructionsWithLabels(
             0,
             """
                 invoke-static { }, $EXTENSION_CLASS->pausePlaybackWithHorizontalDrag()Z

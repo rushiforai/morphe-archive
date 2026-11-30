@@ -1,5 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard
 
+import dev.jason.gboardpatches.patches.shared.isPatchOwned
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -186,6 +187,7 @@ private val silenceStopTimer = bytecodePatch(
 
     execute {
         val owners = classDefByStrings(RECOGNIZER_CALLBACK, StringComparisonType.EQUALS)
+            .filterNot { isPatchOwned(it.type) }
         val owner = owners.singleOrNull { owner -> owner.methods.any { "onTranscriptionUpdate" in it.strings() } }
             ?: throw PatchException("VoiceInputManager recognizer callback not found")
         val callback = mutableClassDefBy(owner.type)

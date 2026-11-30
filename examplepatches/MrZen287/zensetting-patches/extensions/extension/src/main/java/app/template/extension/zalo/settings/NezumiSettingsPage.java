@@ -5,7 +5,6 @@ import android.app.Notification;
 import android.content.Context;
 import android.content.SharedPreferences;
 import app.template.extension.zalo.ui.ChatAvatarComet;
-import android.graphics.drawable.Drawable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -21,7 +20,6 @@ import app.template.extension.zalo.appearance.CustomFont;
 import app.template.extension.zalo.buglog.BugLogExport;
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
-import app.template.extension.zalo.call.CallRecorder;
 import app.template.extension.zalo.chat.OnlineStatus;
 import app.template.extension.zalo.messages.MessagesTab;
 import app.template.extension.zalo.messages.OfficialAccounts;
@@ -72,35 +70,17 @@ public final class NezumiSettingsPage {
 
     static final int FEATURE_ZELDRIS = 1 << 18;
     static final int FEATURE_AVATAR_COMET = 1 << 19;
+    static final int FEATURE_RICH_TEXT = 1 << 20;
+    static final int FEATURE_APP_ICON = 1 << 21;
+    static final int FEATURE_LIQUID_GLASS_NAV = 1 << 22;
 
     static void attach(View root, View anchor, int feature) {
-        if (root == null || anchor == null || !(anchor.getParent() instanceof ViewGroup)) return;
-        ViewGroup parent = (ViewGroup) anchor.getParent();
-        for (int index = 0; index < parent.getChildCount(); index++) {
-            Object tag = parent.getChildAt(index).getTag();
-            if (tag instanceof EntryState) {
-                ((EntryState) tag).features |= feature;
-                return;
-            }
-        }
-        Context context = anchor.getContext();
-        boolean darkMode = ZaloUi.isDarkMode(context, anchor);
-        int titleId = context.getResources().getIdentifier("list_title", "id", context.getPackageName());
-        View title = titleId == 0 ? null : anchor.findViewById(titleId);
-        TextView nativeTitle = title instanceof TextView ? (TextView) title : null;
-        View entry = ZaloUi.row(context, "Pro Setting", ZaloUi.gearIcon(context), true, darkMode, nativeTitle, 49);
-        Drawable background = anchor.getBackground();
-        if (background != null && background.getConstantState() != null) {
-            entry.setBackground(background.getConstantState().newDrawable(context.getResources()).mutate());
-        }
-        EntryState state = new EntryState(feature);
-        entry.setTag(state);
-        entry.setOnClickListener(view -> show(context, darkMode, state));
-        parent.addView(entry, parent.indexOfChild(anchor) + 1);
-        int dividerId = context.getResources().getIdentifier("list_divider", "id", context.getPackageName());
-        View divider = dividerId == 0 ? null : anchor.findViewById(dividerId);
-        if (divider != null) divider.post(() -> divider.setVisibility(View.VISIBLE));
+        registeredFeatures |= feature;
     }
+
+    private static int registeredFeatures;
+
+    public static final String PERSONAL_SHORTCUTS_TAG = "zen_personal_shortcuts";
 
     public static void attachPersonal(View root) {
         if (!(root instanceof LinearLayout)) return;
@@ -116,8 +96,36 @@ public final class NezumiSettingsPage {
             new EntryState(FEATURE_ZELDRIS | FEATURE_TYPING | FEATURE_READ_RECEIPTS |
                 FEATURE_DELIVERY_RECEIPTS | FEATURE_RECALLED_MESSAGES | FEATURE_DISCOVERY |
                 FEATURE_ONLINE_STATUS | FEATURE_CUSTOM_FONT | FEATURE_CUSTOM_SOUNDS |
-                FEATURE_CALL_RECORDING | FEATURE_CALL_BACKGROUND | FEATURE_AVATAR_COMET | FEATURE_BUG_LOG)));
-        list.addView(row, 0, new LinearLayout.LayoutParams(-1, -2));
+                FEATURE_CALL_RECORDING | FEATURE_CALL_BACKGROUND | FEATURE_AVATAR_COMET | FEATURE_BUG_LOG | registeredFeatures)));
+        int recyclerId = context.getResources().getIdentifier("recyclerView", "id", context.getPackageName());
+        View recycler = recyclerId == 0 ? null : list.findViewById(recyclerId);
+        View menu = recycler;
+        if (recycler != null && recycler.getVisibility() == View.GONE) {
+            for (int index = 0; index < list.getChildCount(); index++) {
+                View child = list.getChildAt(index);
+                if ("com.zing.zalo.ui.maintab.me.TabMeZinstantView".equals(child.getClass().getName())) {
+                    menu = child;
+                    break;
+                }
+            }
+        }
+        if (menu == null || menu.getParent() != list ||
+                !(menu.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
+        LinearLayout.LayoutParams menuParams = (LinearLayout.LayoutParams) menu.getLayoutParams();
+        menuParams.height = 0;
+        menuParams.weight = 1;
+        menu.setLayoutParams(menuParams);
+        LinearLayout shortcuts = new LinearLayout(context);
+        shortcuts.setOrientation(LinearLayout.VERTICAL);
+        shortcuts.setTag(PERSONAL_SHORTCUTS_TAG);
+        shortcuts.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        boolean darkMode = ZaloUi.isDarkMode(context, list);
+        boolean vietnamese = ZaloEnv.isVietnamese(Patch.CORE, context);
+        View recordings = ZaloUi.row(context, vietnamese ? "Bản ghi cuộc gọi" : "Call recordings",
+            ZaloUi.zdsIcon(context, "call", darkMode), true, darkMode, null, 49);
+        recordings.setOnClickListener(view -> showRecordingSettings(context, darkMode, vietnamese));
+        shortcuts.addView(recordings, new LinearLayout.LayoutParams(-1, -2));
+        list.addView(shortcuts, list.indexOfChild(menu) + 1, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private static final class EntryState {
@@ -146,15 +154,46 @@ public final class NezumiSettingsPage {
         if ((features & FEATURE_CUSTOM_FONT) != 0) CustomFont.trackForRestart(context);
         Map<String, Object> restartSnapshot = RestartPrompt.snapshot();
         Dialog page = ZaloUi.page(context, "Pro Setting", darkMode);
+        boolean[] liquidGlassChanged = { false };
         boolean[] discoveryChanged = { false };
         page.setOnDismissListener(dialog -> {
             Runnable rebuildTabs = () -> {
                 if (discoveryChanged[0]) DiscoveryTab.recreateAfterChange(context);
+                else if (liquidGlassChanged[0]) app.template.extension.zalo.navigation.LiquidGlassNav.recreateAfterChange(context);
             };
             if (RestartPrompt.changedSince(restartSnapshot)) RestartPrompt.ask(context, darkMode, rebuildTabs);
             else rebuildTabs.run();
         });
         LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("nezumi-list");
+
+        if (NezumiLog.hasApplied(Patch.RICH_TEXT_FORMATTING) || NezumiLog.hasApplied(Patch.CUSTOM_APP_ICON)
+                || NezumiLog.hasApplied(Patch.LIQUID_GLASS_NAVIGATION_BAR)) {
+            ZaloUi.addGroup(list, context, vietnamese ? "Thử nghiệm" : "Experiments", darkMode);
+            if (NezumiLog.hasApplied(Patch.RICH_TEXT_FORMATTING)) {
+                ZaloUi.toggleRow(list, context, vietnamese ? "Thanh định dạng văn bản" : "Text formatting toolbar",
+                    "edit_text", prefs.getBoolean(NezumiPrefs.RICH_TEXT, true), darkMode,
+                    (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.RICH_TEXT, checked).apply());
+            }
+            if (NezumiLog.hasApplied(Patch.CUSTOM_APP_ICON)) {
+                list.addView(app.template.extension.zalo.appearance.AppIconPage.settingsRow(context, darkMode, vietnamese));
+            }
+            if (NezumiLog.hasApplied(Patch.LIQUID_GLASS_NAVIGATION_BAR)) {
+                ZaloUi.toggleRow(list, context, vietnamese ? "Thanh điều hướng kính lỏng" : "Liquid glass navigation bar",
+                    "magic_stick", prefs.getBoolean(NezumiPrefs.LIQUID_GLASS_NAV, true), darkMode, (button, checked) -> {
+                        if (prefs.getBoolean(NezumiPrefs.LIQUID_GLASS_NAV, true) == checked) return;
+                        prefs.edit().putBoolean(NezumiPrefs.LIQUID_GLASS_NAV, checked).apply();
+                        liquidGlassChanged[0] = true;
+                    });
+                View customize = ZaloUi.row(context, vietnamese ? "Tùy chỉnh kính lỏng" : "Customize liquid glass",
+                    ZaloUi.gearIcon(context), true, darkMode, null);
+                customize.setOnClickListener(view -> {
+                    if (prefs.getBoolean(NezumiPrefs.LIQUID_GLASS_NAV, true)) {
+                        app.template.extension.zalo.navigation.LiquidGlassDialog.show(context, darkMode, vietnamese, () -> {});
+                    }
+                });
+                list.addView(customize);
+            }
+        }
 
         if ((features & FEATURE_ZELDRIS) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Điều hướng và thông báo" : "Navigation and notifications", darkMode);
@@ -298,43 +337,6 @@ public final class NezumiSettingsPage {
                 .show());
             list.addView(color);
         }
-        if ((features & FEATURE_CALL_RECORDING) != 0) {
-            View retention = ZaloUi.row(context,
-                "Tự xóa bản ghi · " + app.template.extension.zalo.call.RecordingRetention.label(context),
-                ZaloUi.zdsIcon(context, "call", darkMode), true, darkMode, null);
-            retention.setOnClickListener(view -> {
-                android.app.Activity activity = ZaloEnv.activityOf(context);
-                if (activity != null) app.template.extension.zalo.call.RecordingRetention.choose(activity);
-            });
-            list.addView(retention);
-            ZaloUi.toggleRow(list, context,
-                vietnamese ? "Tự ghi âm cuộc gọi 1–1" : "Automatically record 1-to-1 calls", "call",
-                prefs.getBoolean(NezumiPrefs.AUTO_CALL_RECORDING, true), darkMode,
-                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.AUTO_CALL_RECORDING, checked).apply());
-            View folder = ZaloUi.row(context, vietnamese ? "Mở thư mục bản ghi" : "Open recordings folder",
-                ZaloUi.zdsIcon(context, "grid_view", darkMode), true, darkMode, null);
-            View filename = ZaloUi.row(context, vietnamese ? "Mẫu tên file" : "Filename template",
-                ZaloUi.zdsIcon(context, "edit", darkMode), true, darkMode, null);
-            filename.setOnClickListener(view -> {
-                android.widget.EditText input = new android.widget.EditText(context);
-                input.setSingleLine(true);
-                input.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(100)});
-                input.setText(prefs.getString("recording_filename_template", "{name}_{direction}_{date}"));
-                new android.app.AlertDialog.Builder(context)
-                    .setTitle(vietnamese ? "Mẫu tên file ghi âm" : "Recording filename template")
-                    .setMessage("{name} · " + (vietnamese ? "tên liên hệ" : "contact name") + "\n{direction} · in/out\n{date} · yyyyMMdd_HHmmss")
-                    .setView(input)
-                    .setNegativeButton(vietnamese ? "Hủy" : "Cancel", null)
-                    .setNeutralButton(vietnamese ? "Mặc định" : "Reset",
-                        (dialog, which) -> prefs.edit().remove("recording_filename_template").apply())
-                    .setPositiveButton(vietnamese ? "Lưu" : "Save", (dialog, which) ->
-                        prefs.edit().putString("recording_filename_template", input.getText().toString().trim()).apply())
-                    .show();
-            });
-            list.addView(filename);
-            folder.setOnClickListener(view -> CallRecorder.openFolder(context));
-            list.addView(folder);
-        }
         if ((features & FEATURE_CALL_BACKGROUND) != 0) {
             String callBackgroundLabel = vietnamese ? "Nền đen cho màn hình cuộc gọi" : "True-black call screen";
             String callBackgroundNote = vietnamese ? "Chỉ áp dụng khi dùng giao diện tối" : "Dark theme only";
@@ -347,6 +349,60 @@ public final class NezumiSettingsPage {
             addBugLogRows(list, context, darkMode, vietnamese);
         }
         ZaloUi.trimGroupDividers(list);
+        ZenSupport.addRow(list, context, darkMode);
+        page.show();
+        page.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    private static void showRecordingSettings(Context context, boolean darkMode, boolean vietnamese) {
+        Dialog page = ZaloUi.page(context, vietnamese ? "Bản ghi cuộc gọi" : "Call recordings", darkMode);
+        LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("nezumi-list");
+        SharedPreferences prefs = NezumiPrefs.of(context);
+        View library = ZaloUi.row(context, vietnamese ? "Xem tất cả bản ghi" : "View all recordings",
+            ZaloUi.zdsIcon(context, "grid_view", darkMode), true, darkMode, null);
+        library.setOnClickListener(view -> {
+            android.app.Activity activity = ZaloEnv.activityOf(context);
+            if (activity != null) app.template.extension.zalo.call.RecordingLibrary.openAll(activity);
+        });
+        list.addView(library);
+        View retention = ZaloUi.row(context,
+            "Tự xóa bản ghi · " + app.template.extension.zalo.call.RecordingRetention.label(context),
+            ZaloUi.zdsIcon(context, "call", darkMode), true, darkMode, null);
+        retention.setOnClickListener(view -> {
+            android.app.Activity activity = ZaloEnv.activityOf(context);
+            if (activity != null) app.template.extension.zalo.call.RecordingRetention.choose(activity);
+        });
+        list.addView(retention);
+        ZaloUi.toggleRow(list, context,
+            vietnamese ? "Tự ghi âm cuộc gọi 1–1" : "Automatically record 1-to-1 calls", "call",
+            prefs.getBoolean(NezumiPrefs.AUTO_CALL_RECORDING, true), darkMode,
+            (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.AUTO_CALL_RECORDING, checked).apply());
+        View folder = ZaloUi.row(context, vietnamese ? "Chuyển bản ghi vào bộ nhớ riêng" : "Move recordings to private storage",
+            ZaloUi.zdsIcon(context, "grid_view", darkMode), true, darkMode, null);
+        View filename = ZaloUi.row(context, vietnamese ? "Mẫu tên file" : "Filename template",
+            ZaloUi.zdsIcon(context, "edit", darkMode), true, darkMode, null);
+        filename.setOnClickListener(view -> {
+            android.widget.EditText input = new android.widget.EditText(context);
+            input.setSingleLine(true);
+            input.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(100)});
+            input.setText(prefs.getString("recording_filename_template", "{name}_{direction}_{date}"));
+            new android.app.AlertDialog.Builder(context)
+                .setTitle(vietnamese ? "Mẫu tên file ghi âm" : "Recording filename template")
+                .setMessage("{name} · " + (vietnamese ? "tên liên hệ" : "contact name") + "\n{direction} · in/out\n{date} · yyyyMMdd_HHmmss")
+                .setView(input)
+                .setNegativeButton(vietnamese ? "Hủy" : "Cancel", null)
+                .setNeutralButton(vietnamese ? "Mặc định" : "Reset",
+                    (dialog, which) -> prefs.edit().remove("recording_filename_template").apply())
+                .setPositiveButton(vietnamese ? "Lưu" : "Save", (dialog, which) ->
+                    prefs.edit().putString("recording_filename_template", input.getText().toString().trim()).apply())
+                .show();
+        });
+        list.addView(filename);
+        folder.setOnClickListener(view -> {
+            android.app.Activity activity = ZaloEnv.activityOf(context);
+            if (activity != null) app.template.extension.zalo.call.RecordingMigration.confirm(activity);
+        });
+        list.addView(folder);
         page.show();
         page.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
@@ -369,7 +425,7 @@ public final class NezumiSettingsPage {
                 NezumiLog.setOff(context, checked);
             });
         addRowNote(ZaloUi.rowTitle(off), offLabel, offNote);
-        String exportTitle = vietnamese ? "Xuất log" : "Export log";
+        String exportTitle = vietnamese ? "Xuất log Zen" : "Export Zen log";
         View export = ZaloUi.row(context, exportTitle, ZaloUi.zdsIcon(context, "download", darkMode), true, darkMode, null);
         TextView exportLabel = ZaloUi.rowTitle(export);
         Runnable updateSize = () -> exportLabel.setText(exportTitle + " (" + formatSize(BugLogExport.totalBytes(context)) + ")");

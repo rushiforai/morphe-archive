@@ -9,6 +9,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.menu.hideMenuPromotionsPatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -820,6 +821,74 @@ class OwnFontHookTest {
             context.mutableClassDefBy(type).methods.single().implementation!!.instructions.size)
         assertEquals("the extension keeps Android's calls", sent,
             context.mutableClassDefBy(extension).methods.single().implementation!!.instructions.mapNotNull(::layoutCall))
+    }
+
+    /**
+     * The shared obtain hook (#605) sends each obtain to the stand-in on its own registers, one
+     * instruction for one, and the font patch that carries it then sends the rest without finding an
+     * obtain of its own to send.
+     */
+    @Test
+    fun `the shared obtain hook goes first and the font patch sends the rest`() {
+        val boring = LAYOUT_CALLS.keys.single { it.contains("BoringLayout;->make") && !it.contains("TruncateAt") }
+        val body = """
+            const-string v0, "y"
+            const/4 v1, 0x0
+            const/4 v2, 0x1
+            const/4 v3, 0x0
+            const/16 v4, 0x64
+            invoke-static { v0, v1, v2, v3, v4 }, $OBTAIN_LAYOUT
+            move-result-object v5
+            invoke-virtual { v5, v1 }, $SET_INCLUDE_PAD
+            move-result-object v5
+            invoke-virtual { v5 }, $BUILD_LAYOUT
+            move-result-object v6
+            invoke-static/range { v0 .. v7 }, $boring
+            move-result-object v8
+            const/4 v8, 0x0
+            return-object v8
+        """
+        val type = "Lfixture/TextLayout;"
+        val extension = "Lapp/morphe/extension/facebook/font/Stub;"
+        val method = staticMethod(type, registers = 9, params = emptyList(), body = body)
+        val context = PatchContexts.of(
+            listOf(robotoClass(type, method), robotoClass(extension, staticMethod(extension, registers = 9, params = emptyList(), body = body))),
+        )
+        assertEquals(1, context.hookLayoutObtains())
+        val obtain = context.mutableClassDefBy(type).methods.single().implementation!!.instructions
+            .first { it.opcode == Opcode.INVOKE_STATIC }
+        assertEquals(LAYOUT_CALLS.getValue(OBTAIN_LAYOUT), reference(obtain))
+        assertEquals(listOf(0, 1, 2, 3, 4), (obtain as FiveRegisterInstruction).let {
+            listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG)
+        })
+        assertEquals("nothing else moved", method.implementation!!.instructions.size,
+            context.mutableClassDefBy(type).methods.single().implementation!!.instructions.size)
+
+        assertEquals(listOf(SET_INCLUDE_PAD, BUILD_LAYOUT, boring), context.hookTextLayouts())
+        assertEquals("the extension keeps Android's calls", listOf(OBTAIN_LAYOUT, SET_INCLUDE_PAD, BUILD_LAYOUT, boring),
+            context.mutableClassDefBy(extension).methods.single().implementation!!.instructions.mapNotNull(::layoutCall))
+    }
+
+    /** An app whose text layouts never start with Android's layout builder has moved them somewhere the hook doesn't know. */
+    @Test
+    fun `a build without a layout builder obtain stops the shared hook`() {
+        val type = "Lfixture/TextLayout;"
+        val method = staticMethod(type, registers = 1, params = emptyList(), body = """
+            const/4 v0, 0x0
+            return-object v0
+        """)
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(robotoClass(type, method))).hookLayoutObtains() }
+    }
+
+    /**
+     * Both patches that need the obtains sent carry the shared hook itself. Declared after
+     * useSystemFontPatch in that patch's file, the hook was still null when the font patch listed it,
+     * and the bundle wouldn't load.
+     */
+    @Test
+    fun `the font patch and Hide Menu promotions both carry the shared obtain hook`() {
+        assertTrue("Use the system font", textLayoutObtainPatch in useSystemFontPatch.dependencies)
+        assertTrue("Hide Menu promotions", textLayoutObtainPatch in hideMenuPromotionsPatch.dependencies)
     }
 
     /**

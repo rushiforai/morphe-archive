@@ -320,7 +320,7 @@ public class GmsCoreSupportPatch {
                 if (SharedSettings.GMS_CORE_BATTERY_OPTIMIZATION_DIALOG.get()) {
                     showBatteryOptimizationDialog(context,
                             "gms_core_dialog_not_whitelisted_using_battery_optimizations_message",
-                            "gms_core_dialog_continue_text",
+                            "morphe_settings_continue",
                             (dialog, id) -> openGmsCoreDisableBatteryOptimizationsIntent(context));
                     return;
                 }
@@ -599,8 +599,7 @@ public class GmsCoreSupportPatch {
 
         StringBuilder signature = new StringBuilder();
         for (String entry : entries) {
-            //noinspection SizeReplaceableByIsEmpty
-            if (signature.length() > 0) signature.append(';');
+            if (Utils.isNotEmpty(signature)) signature.append(';');
             signature.append(entry);
         }
         return signature.toString();
@@ -617,8 +616,7 @@ public class GmsCoreSupportPatch {
         Utils.runOnMainThreadDelayed(() -> {
             StringBuilder list = new StringBuilder();
             for (VariantPackage variant : conflicts) {
-                //noinspection SizeReplaceableByIsEmpty
-                if (list.length() > 0) list.append('\n');
+                if (Utils.isNotEmpty(list)) list.append('\n');
                 list.append(variant);
             }
 
@@ -711,7 +709,7 @@ public class GmsCoreSupportPatch {
                     str("gms_core_dialog_title"), // Title.
                     str("gms_core_dialog_outdated_message", installedVersion, latestVersion), // Message.
                     null, // No EditText.
-                    str("gms_core_dialog_update_text"), // Update button text.
+                    str("morphe_settings_update"), // Update button text.
                     () -> open(context, getGmsCoreDownload()), // Update action.
                     null, // No Cancel button.
                     str("gms_core_dialog_ignore_text"), // Ignore button text.

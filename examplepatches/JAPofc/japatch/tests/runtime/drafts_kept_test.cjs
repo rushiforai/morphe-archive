@@ -224,8 +224,12 @@ function run(options) {
     // --- 10. the module handler and the selection are wired the way the rest of the runtime is ---
     check("the store module is selected and hooked only for this feature", () => {
         if (!/if \(features\.drafts\) selectModules\(\[7510\]\);/.test(SOURCE)) throw new Error("7510 is not selected");
-        if (!/case 7510: if \(features\.drafts\) draftsStart\(exports\); return exports;/.test(SOURCE))
-            throw new Error("case 7510 does not call draftsStart");
+        if (!/case 7510: if \(features\.drafts\) draftsWatch\(exports\); return exports;/.test(SOURCE))
+            throw new Error("case 7510 does not call draftsWatch");
+        // 1.0.31 called draftsStart, which never existed: every hook on DraftStore threw and the About page showed
+        // "ReferenceError: Property 'draftsStart' doesn't exist". The name in the case has to be a real function.
+        if (!/function draftsWatch\(exports\)/.test(SOURCE))
+            throw new Error("the function case 7510 calls is not defined");
         if (!/drafts:false/.test(SOURCE) || !/drafts: false/.test(SOURCE)) throw new Error("drafts is not in both settings literals");
     });
 

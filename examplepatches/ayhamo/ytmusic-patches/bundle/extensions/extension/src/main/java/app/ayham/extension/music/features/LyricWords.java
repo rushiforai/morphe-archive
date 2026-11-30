@@ -37,4 +37,19 @@ final class LyricWords {
         if (wordChars <= 0 || shownChars <= 0) return 0;
         return Math.max(0, Math.min(shownChars, sung * shownChars / wordChars));
     }
+
+    /**
+     * The line the early highlight moved off (lyrics.md §2.4) while its words are still sung: it keeps
+     * filling on the clock (§2.3, the fill has no lead) until its last word ends, then it settles.
+     *
+     * @param lineStart the line's start, ms: a position before it (a seek back) settles the line at once
+     * @return the characters of the shown text sung so far, or -1 when the line is settled (drawn whole)
+     */
+    static float finishing(long[] start, long[] end, int[] chars, int wordChars, int shownChars, long lineStart, long posMs) {
+        if (start == null || start.length == 0 || posMs < lineStart) return -1;
+        long last = Long.MIN_VALUE;
+        for (long e : end) last = Math.max(last, e);
+        if (posMs >= last) return -1;
+        return shown(sung(start, end, chars, posMs), wordChars, shownChars);
+    }
 }

@@ -2414,6 +2414,9 @@ If your patched Facebook includes Badge and logo colors, badges will be Facebook
 If your patched Facebook includes Badge and logo colors, the logo will be Facebook's blue.	Si votre Facebook patché inclut Couleurs des badges et du logo, le logo aura le bleu de Facebook.
 # context: import preview sentence: the file sets the Badge color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, badges will be %1$s.	Si votre Facebook patché inclut Couleurs des badges et du logo, les badges seront en %1$s.
+If your patched Facebook includes Chat background, chats will keep Facebook's own background.	Si votre Facebook patché inclut Fond de discussion, les discussions garderont le fond de Facebook.
+If your patched Facebook includes Chat background, chats will show %1$s behind the messages.	Si votre Facebook patché inclut Fond de discussion, les discussions afficheront %1$s derrière les messages.
+If your patched Facebook includes Chat background, chats will fade from %1$s at the top to %2$s at the bottom.	Si votre Facebook patché inclut Fond de discussion, les discussions passeront en dégradé de %1$s en haut à %2$s en bas.
 # context: import preview sentence: the file sets the Logo color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, the logo will be %1$s.	Si votre Facebook patché inclut Couleurs des badges et du logo, le logo sera en %1$s.
 # context: title of the row that holds a color code for the selected tab's icon and the line over it in the tab bar
@@ -3329,3 +3332,14 @@ Hide Add friend on profiles	Masquer Ajouter en ami sur les profils
 Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	Retire Ajouter en ami du haut des profils des personnes à qui vous pouvez envoyer une invitation. Amis, Invitation envoyée et Répondre restent. S'applique la prochaine fois que vous ouvrez un profil.
 Hide Follow on profiles and Pages	Masquer S'abonner sur les profils et les Pages
 Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Retire le bouton S'abonner du haut des profils et des Pages, Abonné compris. Le J'aime d'une Page reste. S'applique la prochaine fois que vous ouvrez un profil.
+# context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
+Picture size on posts	Taille de la photo sur les publications
+The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	La photo de profil en haut des publications, en dp, de %1$s à %2$s. Facebook l'affiche à l'une de ses propres tailles, donc une taille entre deux passe à la plus proche. Laisse vide pour %3$s.
+Pictures on posts show at %1$s dp.	Les photos des publications s'affichent à %1$s dp.
+# context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
+Square profile pictures	Photos de profil carrées
+Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	Affiche les photos de profil des publications et des commentaires en carrés arrondis, la forme que Facebook donne à la photo d'une Page. Un changement s'applique aux publications et commentaires affichés ensuite.
+# context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
+Picture size on comments	Taille de la photo sur les commentaires
+The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	La photo de profil à côté des commentaires, en dp, de %1$s à %2$s. Facebook l'affiche à l'une de ses propres tailles, donc une taille entre deux passe à la plus proche, et les photos des réponses suivent en proportion. Laisse vide pour %3$s.
+Pictures beside comments show at %1$s dp.	Les photos à côté des commentaires s'affichent à %1$s dp.

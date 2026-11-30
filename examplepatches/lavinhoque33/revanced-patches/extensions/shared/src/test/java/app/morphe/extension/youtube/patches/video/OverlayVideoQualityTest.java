@@ -2,6 +2,8 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-11-28.
+ * Modified by lavinhoque33, 2026-11-29.
  * Written by lavinhoque33, 2026-11-20.
  */
 
@@ -23,6 +25,7 @@ import android.content.res.Configuration;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo.DetailedState;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ListView;
 
@@ -86,6 +89,7 @@ public class OverlayVideoQualityTest {
         Shadows.shadowOf(app.getPackageManager()).installPackage(info);
         Utils.setContext(app);
         VideoQualityPatch.newVideoStarted();
+        VideoQualityPatch.onVideoIntentLoaded(Map.of(), "unrelated-video");
         VideoInformation.setVideoId("first-video");
         VideoQualityPatch.setVideoQuality(qualities, nativeMenu, 1);
         Settings.DEFAULT_VIDEO_QUALITY_WIFI.save(1080);
@@ -174,7 +178,7 @@ public class OverlayVideoQualityTest {
 
     @Test
     @Config(shadows = PatchedGlassMenus.class)
-    public void onlyOverlayPickerPassesItsInnerPanelToGlassBeforeShow() {
+    public void bothQualityMenusPassTheirInnerPanelToGlassBeforeShow() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         PatchedGlassMenus.included = true;
         PatchedGlassMenus.panel = null;
@@ -192,14 +196,32 @@ public class OverlayVideoQualityTest {
         assertFalse(dialog.isShowing());
 
         PatchedGlassMenus.panel = null;
+        PatchedGlassMenus.dialog = null;
         VideoUtils.showCustomVideoQualityFlyoutMenu(activity);
-        assertNull(PatchedGlassMenus.panel);
-        ShadowDialog.getLatestDialog().dismiss();
+        Dialog timestampDialog = ShadowDialog.getLatestDialog();
+        assertSame(timestampDialog, PatchedGlassMenus.dialog);
+        assertFalse(PatchedGlassMenus.wasShowing);
+        ViewGroup timestampPanel = (ViewGroup) PatchedGlassMenus.panel;
+        assertNotNull(timestampPanel);
+        assertTrue(hasListChild(timestampPanel));
+        timestampDialog.dismiss();
 
         PatchedGlassMenus.included = false;
+        PatchedGlassMenus.panel = null;
         VideoUtils.showOverlayVideoQualityDialog(activity);
         assertNull(PatchedGlassMenus.panel);
         ShadowDialog.getLatestDialog().dismiss();
+
+        VideoUtils.showCustomVideoQualityFlyoutMenu(activity);
+        assertNull(PatchedGlassMenus.panel);
+        ShadowDialog.getLatestDialog().dismiss();
+    }
+
+    private static boolean hasListChild(ViewGroup panel) {
+        for (int index = 0; index < panel.getChildCount(); index++) {
+            if (panel.getChildAt(index) instanceof ListView) return true;
+        }
+        return false;
     }
 
     @Test
@@ -254,6 +276,108 @@ public class OverlayVideoQualityTest {
         VideoQualityPatch.newVideoStarted();
         assertFalse(VideoQualityPatch.applyOverlayQuality("first-video", qualities, nativeMenu, 2));
         assertTrue(nativeSelections.isEmpty());
+    }
+
+    @Test
+    public void firstCustomMenuPickIsTheUsersChoiceForTheCurrentVideoOnly() {
+        assertEquals(1080, VideoQualityPatch.getLastSelectedVideoQuality());
+
+        assertTrue(VideoQualityPatch.applyCustomMenuQuality("first-video", sd, nativeMenu));
+
+        assertEquals(List.of(sd), nativeSelections);
+        assertSame(sd, VideoQualityPatch.getCurrentQuality());
+        assertEquals(-1, VideoQualityPatch.getLastSelectedVideoQuality());
+        assertEquals(1080, Settings.DEFAULT_VIDEO_QUALITY_WIFI.get().intValue());
+
+        VideoQualityPatch.onVideoIntentLoaded(Map.of(), "next-video");
+        VideoInformation.setVideoId("next-video");
+        assertEquals(1080, VideoQualityPatch.getLastSelectedVideoQuality());
+    }
+
+    @Test
+    public void rememberedCustomMenuPickReplacesOnlyTheDefaultOfTheActiveNetwork() {
+        Settings.REMEMBER_VIDEO_QUALITY_LAST_SELECTED.save(true);
+
+        assertTrue(VideoQualityPatch.applyCustomMenuQuality("first-video", sd, nativeMenu));
+
+        assertEquals(List.of(sd), nativeSelections);
+        assertEquals(480, Settings.DEFAULT_VIDEO_QUALITY_WIFI.get().intValue());
+        assertEquals(720, Settings.DEFAULT_VIDEO_QUALITY_MOBILE.get().intValue());
+        assertEquals(-1, VideoQualityPatch.getLastSelectedVideoQuality());
+    }
+
+    @Test
+    public void autoDefaultKeepsAppliedCustomMenuPicksWithoutChangingTheDefault() {
+        Settings.DEFAULT_VIDEO_QUALITY_WIFI.save(AUTOMATIC_VIDEO_QUALITY_VALUE);
+        assertEquals(-1, VideoQualityPatch.getLastSelectedVideoQuality());
+
+        assertTrue(VideoQualityPatch.applyCustomMenuQuality("first-video", sd, nativeMenu));
+
+        assertEquals(List.of(sd), nativeSelections);
+        assertEquals(-1, VideoQualityPatch.getLastSelectedVideoQuality());
+        assertEquals(AUTOMATIC_VIDEO_QUALITY_VALUE, Settings.DEFAULT_VIDEO_QUALITY_WIFI.get().intValue());
+    }
+
+    @Test
+    public void customMenuOpenedForAnEarlierVideoChangesNothing() {
+        VideoInformation.setVideoId("next-video");
+
+        assertFalse(VideoQualityPatch.applyCustomMenuQuality("first-video", sd, nativeMenu));
+
+        assertTrue(nativeSelections.isEmpty());
+        assertSame(hd, VideoQualityPatch.getCurrentQuality());
+        assertEquals(1080, VideoQualityPatch.getLastSelectedVideoQuality());
+    }
+
+    @Test
+    public void customMenuPickSupersedesAnOverlayAutoChoice() {
+        assertTrue(VideoQualityPatch.applyOverlayQuality("first-video", qualities, nativeMenu, 0));
+        assertFalse(VideoQualityPatch.useAdvancedVideoQualitySetting("first-video"));
+
+        assertTrue(VideoQualityPatch.applyCustomMenuQuality("first-video", sd, nativeMenu));
+
+        assertNull(VideoQualityPatch.getOverlayQualityChoice());
+        assertTrue(VideoQualityPatch.useAdvancedVideoQualitySetting("first-video"));
+        assertEquals(-1, VideoQualityPatch.getLastSelectedVideoQuality());
+    }
+
+    @Test
+    public void everyQualityEntryPointMarksItsPickAsTheUsersChoice() {
+        List<Runnable> picks = List.of(
+                () -> VideoQualityPatch.applyCustomMenuQuality("first-video", sd, nativeMenu),
+                () -> VideoQualityPatch.applyOverlayQuality("first-video", qualities, nativeMenu, 2),
+                () -> VideoQualityPatch.userChangedQualityInNewFlyout(480),
+                () -> VideoQualityPatch.userChangedQualityInOldFlyout(2));
+
+        for (Runnable pick : picks) {
+            VideoQualityPatch.onVideoIntentLoaded(Map.of(), "another-video");
+            assertEquals(1080, VideoQualityPatch.getLastSelectedVideoQuality());
+
+            pick.run();
+
+            assertEquals(-1, VideoQualityPatch.getLastSelectedVideoQuality());
+        }
+    }
+
+    @Test
+    public void timestampMenuRowAppliesAndMarksThePick() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        int dialogsBefore = ShadowDialog.getShownDialogs().size();
+
+        VideoUtils.showCustomVideoQualityFlyoutMenu(activity);
+
+        assertEquals(dialogsBefore + 1, ShadowDialog.getShownDialogs().size());
+        Dialog dialog = ShadowDialog.getLatestDialog();
+        ListView list = findListView(dialog.getWindow().getDecorView());
+        assertNotNull(list);
+        assertEquals(2, list.getCount());
+        assertEquals(1080, VideoQualityPatch.getLastSelectedVideoQuality());
+
+        list.performItemClick(null, 1, list.getItemIdAtPosition(1));
+
+        assertEquals(List.of(sd), nativeSelections);
+        assertEquals(-1, VideoQualityPatch.getLastSelectedVideoQuality());
+        assertFalse(dialog.isShowing());
     }
 
     @Test
@@ -385,6 +509,21 @@ public class OverlayVideoQualityTest {
         assertEquals(expected, ReflectionHelpers.getField(button, "label"));
     }
 
+    private static ListView findListView(View view) {
+        if (view instanceof ListView list) {
+            return list;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int index = 0; index < group.getChildCount(); index++) {
+                ListView found = findListView(group.getChildAt(index));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
     private static final class TimestampContainer extends FrameLayout {
         private Runnable pendingClick;
 
@@ -456,7 +595,7 @@ public class OverlayVideoQualityTest {
         }
 
         @Implementation
-        protected static void onOverlayVideoQualityDialog(Dialog receiver, View mainLayout, Context context) {
+        protected static void onSlideDialog(Dialog receiver, View mainLayout, Context context) {
             dialog = receiver;
             panel = mainLayout;
             wasShowing = receiver.isShowing();

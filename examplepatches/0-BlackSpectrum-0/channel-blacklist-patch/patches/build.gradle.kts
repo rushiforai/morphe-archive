@@ -1,10 +1,16 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+plugins {
+    // Fails the build if patch code uses JDK APIs that do not exist on Android.
+    alias(libs.plugins.animalsniffer)
+}
+
 group = "app.morphe"
 
 patches {
     about {
-        name = "Spectre Patches"
+        // Pull request builds pass -PpatchesName to tell test builds apart from releases.
+        name = providers.gradleProperty("patchesName").getOrElse("Spectre Patches")
         description = "Patches for Spectre"
         source = "https://github.com/0-BlackSpectrum-0/channel-blacklist-patch.git"
         author = "0-BlackSpectrum-0"
@@ -56,6 +62,14 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.protobuf.javalite)
     testRuntimeOnly(libs.junit.jupiter.engine)
+
+    // Android API level 26 is the minimum API the patches are compiled for (see buildAndroid).
+    signature(libs.android.api.signature) { artifact { type = "signature" } }
+}
+
+animalsniffer {
+    // Only the main source set ships in the patches file.
+    sourceSets = listOf(project.sourceSets["main"])
 }
 
 // The translated strings of addresources, converted to JSON at build time by the converter of
@@ -87,7 +101,7 @@ tasks {
     test {
         useJUnitPlatform()
         dependsOn(":extensions:youtube:generateReleaseProto", ":extensions:youtube:compileReleaseJavaWithJavac")
-                // The Android-boundary tests load release bytecode in isolated class loaders.
+        // The Android-boundary tests load release bytecode in isolated class loaders.
         // Declare those actual classes as inputs so runtime changes invalidate cached results.
         inputs.dir(rootProject.file(
             "extensions/youtube/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes"
@@ -139,9 +153,14 @@ tasks {
             setArgs(listOfNotNull(apk, mode, output))
         }
     }
+
+    // The check task already runs it, but buildAndroid does not depend on check.
+    named("buildAndroid") {
+        dependsOn("animalsnifferMain")
+    }
+
     // Used by gradle-semantic-release-plugin.
     publish {
         dependsOn("generatePatchesList")
     }
 }
-

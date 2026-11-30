@@ -36,7 +36,7 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/doma
 - Runtime switch without repatching: system properties `debug.tr.<name>` (names and defaults in `Config`; for example `adb shell setprop debug.tr.threads 1`), read on every media request. `threads=1, chunk_kib=65536` reproduces the app's one-request-per-segment behaviour for A/B; classify results by the logged actual `threads`, not by intended mode.
 - Stall ground truth: `scripts/device/freeze-ab.sh` (cold start per period at a fresh position, screen recording) + `freeze-report.sh` (`docs/adr/0005-stalls-measured-from-screen-recordings.md`). Keep start positions inside the video length.
 - Network diagnosis: `scripts/device/net-monitor.sh OUTDIR CACHE_NODE_IP` samples Wi-Fi, gateway/1.1.1.1/cache-node ping, thermal state and per-range throughput every ~2 s while the phone is used normally.
-- Verify on the phone with uncached videos (a replayed video plays from disk cache and makes no requests). Compare modes interleaved, because network capacity varies minute to minute; a single before/after pair is not evidence.
+- Verify on the phone with uncached videos (a replayed video plays from disk cache and makes no requests). Network capacity varies minute to minute, so one run settles an effect bigger than that swing (seconds of startup, a stall gone); for a smaller one, say what evidence is missing.
 
 ## Gotchas
 

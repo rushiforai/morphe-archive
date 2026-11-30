@@ -1,7 +1,8 @@
 package dev.hyzor.patches.duolingo.misc.debug
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import dev.hyzor.patches.duolingo.shared.Constants.DUOLINGO
 import dev.hyzor.patches.duolingo.shared.integrity.disableLoginIntegrityPatch
@@ -15,7 +16,7 @@ import dev.hyzor.patches.util.getReference
  * reference in the `BUILD_TARGET` provider.
  */
 @Suppress("unused")
-val enableDebugModePatch = bytecodePatch(
+val enableDebugModePatch = patch(
     name = "Enable debug mode",
     description = "Enables hidden debug menu in settings.",
     default = false,

@@ -9,7 +9,7 @@ package dev.hyzor.patches.chesscom.botunlock
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
@@ -18,7 +18,7 @@ import dev.hyzor.patches.chesscom.shared.markFeaturePatched
 private const val BOT_UNLOCK = "${Constants.EXTENSION_PACKAGE}/botunlock/BotUnlock;"
 
 @Suppress("unused")
-val botUnlockPatch = bytecodePatch(
+val botUnlockPatch = patch(
     name = "Unlock all bots",
     description = "Every bot in Versus Bots can be played, including ones only Premium members may play.",
 ) {

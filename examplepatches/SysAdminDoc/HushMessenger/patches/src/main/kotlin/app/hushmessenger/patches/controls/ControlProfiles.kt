@@ -109,6 +109,7 @@ internal val PROFILE_347617503 = ControlProfile(
         "avatar_tabs" to setOf("Lcom/facebook/messaging/msys/thread/composer/configuration/xapp/BaseXappComposerConfigurationFactory;->A0Y()Lcom/google/common/collect/ImmutableList;"),
         "blocked_list_pictures" to setOf("LX/Kd9;->call()Ljava/lang/Object;"),
         "browser" to setOf("Lcom/facebook/messaging/browser/util/MessengerBrowserLauncher;->A0L(Landroid/net/Uri;Lcom/facebook/auth/usersession/FbUserSession;)Z"),
+        "bubble_keyboard" to setOf("LX/5m0;->A01(Landroid/view/View;LX/5m0;IZ)V"),
         "bubble_mode" to setOf("LX/2SU;->A01(Lcom/facebook/auth/usersession/FbUserSession;)Z"),
         "bubbles" to setOf("LX/2SU;->A00()Z"),
         "business_suggestions" to setOf("LX/7qe;->A05(LX/7qe;)Z", "LX/7rY;->A04(LX/7rY;)Z", "LX/HuU;->A05()Z"),
@@ -207,6 +208,7 @@ internal val PROFILE_347617503 = ControlProfile(
             "LX/5jY;->A02(Landroid/content/Context;LX/0YG;Lcom/facebook/auth/usersession/FbUserSession;LX/0MK;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/5nH;Lcom/facebook/mig/scheme/interfaces/MigColorScheme;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/map/HeterogeneousMap;LX/78N;Lcom/google/common/collect/ImmutableList\$Builder;Lcom/google/common/collect/ImmutableList;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIZZZZ)Ljava/lang/Object;",
             "LX/7oG;->Fou(Lcom/facebook/messaging/model/threadkey/ThreadKey;Lcom/facebook/messaging/send/trigger/NavigationTrigger;LX/7Vl;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Ljava/lang/String;Z)V",
         ),
+        "hide_call_games" to setOf("LX/BQY;->A00()Z"),
         "hide_call_lists" to setOf(
             "LX/5nH;->A00(LX/0YG;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/5nH;Lcom/facebook/mig/scheme/interfaces/MigColorScheme;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/map/HeterogeneousMap;Lcom/google/common/collect/ImmutableList;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)Lcom/google/common/collect/ImmutableList;",
             "LX/PGc;->A00(LX/PGc;)V",
@@ -275,6 +277,9 @@ internal val PROFILE_347617503 = ControlProfile(
         "message_log" to setOf("Lcom/facebook/messaging/notify/type/NewMessageNotification;-><init>(Lcom/facebook/messaging/accountswitch/model/MessengerAccountType;Lcom/facebook/messaging/model/messages/Message;Lcom/facebook/messaging/model/threads/ThreadSummary;LX/9SU;LX/5Wm;Lcom/facebook/messaging/push/flags/ServerMessageAlertFlags;Lcom/facebook/push/constants/PushProperty;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZZZZZZZ)V"),
         "message_log_button" to setOf("LX/2UT;->DDe()Ljava/util/List;"),
         "message_log_click" to setOf("LX/2UT;->ETa(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;I)V"),
+        "message_log_lookup" to setOf("LX/9Kw;->A00(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/9Kv;)Landroid/net/Uri;"),
+        "message_log_media" to setOf("LX/AWg;->A01(Lcom/facebook/messaging/model/messages/ParticipantInfo;LX/AWb;)Lcom/facebook/messaging/model/messages/Message;"),
+        "message_log_prefetch" to setOf("LX/2km;->A05(Ljava/lang/String;Ljava/lang/String;)V"),
         "moments" to setOf("LX/Htb;->A05()Z", "LX/KDD;->A05()Z"),
         "mqtt_telemetry" to setOf(
             "LX/13J;->A0N(Ljava/lang/String;)V",
@@ -363,6 +368,9 @@ internal val PROFILE_347617503 = ControlProfile(
         "search_items" to setOf("LX/PEs;-><init>(LX/NgB;Lcom/google/common/collect/ImmutableList;Lcom/google/common/collect/ImmutableMap;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Z)V"),
         "search_sections" to setOf("LX/PJ6;-><init>(Lcom/google/common/collect/ImmutableList;Ljava/lang/Integer;I)V"),
         "secure_chat" to setOf("LX/1oH;->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V"),
+        "select_all_bar" to setOf("LX/2UT;->DDe()Ljava/util/List;"),
+        "select_all_click" to setOf("LX/2UT;->ETa(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;I)V"),
+        "select_all_state" to setOf("LX/25F;->A00(Lcom/google/common/collect/ImmutableList;)V"),
         "share_story" to setOf(
             "LX/PU3;->A9m()V",
             "Lcom/facebook/messaging/sharing/broadcastflow/mutation/loader/plugins/sections/morewaystoshare/hoisted/BroadcastFlowHoistedMoreWaysToShareSectionsLoader;->A01()V",
@@ -408,6 +416,11 @@ internal val PROFILE_347617503 = ControlProfile(
         "typing" to setOf("LX/Bhb;->run()V"),
         "typing_mailbox" to setOf("LX/95s;->A0L(Ljava/lang/String;Z)LX/37V;"),
         "unread_badge" to setOf("LX/7QS;->A0D(Ljava/lang/String;Ljava/lang/String;IIIII)V"),
+        "unsend_more" to setOf(
+            "LX/KKn;->Ede(Ljava/lang/String;Z)V", "LX/KKn;->onSuccess()V",
+            "Lcom/facebook/messaging/deletemessage/ui/UnsendMessageDialogFragment;->onCreate(Landroid/os/Bundle;)V",
+            "Lcom/facebook/messaging/dialog/ConfirmActionDialogFragment;->A1o()V",
+        ),
         "unsent_clear" to setOf("Lcom/facebook/messaging/notify/client/MessagesNotificationManager;->A0D(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/NewMessageNotification;)V"),
         "unsent_indicator" to setOf(
             "LX/5n0;->DFQ(I)Ljava/lang/String;", "LX/cvc;->DFQ(I)Ljava/lang/String;",
@@ -513,6 +526,7 @@ internal val PROFILE_347617497 = ControlProfile(
         "avatar_tabs" to setOf("Lcom/facebook/messaging/msys/thread/composer/configuration/xapp/BaseXappComposerConfigurationFactory;->A0Y()Lcom/google/common/collect/ImmutableList;"),
         "blocked_list_pictures" to setOf("LX/KUC;->call()Ljava/lang/Object;"),
         "browser" to setOf("Lcom/facebook/messaging/browser/util/MessengerBrowserLauncher;->A0L(Landroid/net/Uri;Lcom/facebook/auth/usersession/FbUserSession;)Z"),
+        "bubble_keyboard" to setOf("LX/5pH;->A01(Landroid/view/View;LX/5pH;IZ)V"),
         "bubble_mode" to setOf("LX/2St;->A01(Lcom/facebook/auth/usersession/FbUserSession;)Z"),
         "bubbles" to setOf("LX/2St;->A00()Z"),
         "business_suggestions" to setOf("LX/7te;->A05(LX/7te;)Z", "LX/7uY;->A04(LX/7uY;)Z", "LX/Hwl;->A05()Z"),
@@ -611,6 +625,7 @@ internal val PROFILE_347617497 = ControlProfile(
             "LX/5mp;->A02(Landroid/content/Context;LX/0YL;Lcom/facebook/auth/usersession/FbUserSession;LX/0MQ;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/5qY;Lcom/facebook/mig/scheme/interfaces/MigColorScheme;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/map/HeterogeneousMap;LX/7BL;Lcom/google/common/collect/ImmutableList\$Builder;Lcom/google/common/collect/ImmutableList;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIZZZZ)Ljava/lang/Object;",
             "LX/7rG;->FpE(Lcom/facebook/messaging/model/threadkey/ThreadKey;Lcom/facebook/messaging/send/trigger/NavigationTrigger;LX/7Yl;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Ljava/lang/String;Z)V",
         ),
+        "hide_call_games" to setOf("LX/BTH;->A00()Z"),
         "hide_call_lists" to setOf(
             "LX/5qY;->A00(LX/0YL;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/5qY;Lcom/facebook/mig/scheme/interfaces/MigColorScheme;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;Lcom/facebook/xapp/messaging/map/HeterogeneousMap;Lcom/google/common/collect/ImmutableList;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;)Lcom/google/common/collect/ImmutableList;",
             "LX/PHj;->A00(LX/PHj;)V",
@@ -679,6 +694,9 @@ internal val PROFILE_347617497 = ControlProfile(
         "message_log" to setOf("Lcom/facebook/messaging/notify/type/NewMessageNotification;-><init>(Lcom/facebook/messaging/accountswitch/model/MessengerAccountType;Lcom/facebook/messaging/model/messages/Message;Lcom/facebook/messaging/model/threads/ThreadSummary;LX/9VS;LX/5a3;Lcom/facebook/messaging/push/flags/ServerMessageAlertFlags;Lcom/facebook/push/constants/PushProperty;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZZZZZZZ)V"),
         "message_log_button" to setOf("LX/2Us;->DDn()Ljava/util/List;"),
         "message_log_click" to setOf("LX/2Us;->ETl(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;I)V"),
+        "message_log_lookup" to setOf("LX/9Nv;->A00(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/9Nu;)Landroid/net/Uri;"),
+        "message_log_media" to setOf("LX/AZP;->A01(Lcom/facebook/messaging/model/messages/ParticipantInfo;LX/AZK;)Lcom/facebook/messaging/model/messages/Message;"),
+        "message_log_prefetch" to setOf("LX/2lB;->A05(Ljava/lang/String;Ljava/lang/String;)V"),
         "moments" to setOf("LX/Hvq;->A05()Z", "LX/K3s;->A05()Z"),
         "mqtt_telemetry" to setOf(
             "LX/15E;->A0N(Ljava/lang/String;)V",
@@ -767,6 +785,9 @@ internal val PROFILE_347617497 = ControlProfile(
         "search_items" to setOf("LX/PKt;-><init>(LX/NJY;Lcom/google/common/collect/ImmutableList;Lcom/google/common/collect/ImmutableMap;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Z)V"),
         "search_sections" to setOf("LX/PJP;-><init>(Lcom/google/common/collect/ImmutableList;Ljava/lang/Integer;I)V"),
         "secure_chat" to setOf("LX/1og;->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V"),
+        "select_all_bar" to setOf("LX/2Us;->DDn()Ljava/util/List;"),
+        "select_all_click" to setOf("LX/2Us;->ETl(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;I)V"),
+        "select_all_state" to setOf("LX/25e;->A00(Lcom/google/common/collect/ImmutableList;)V"),
         "share_story" to setOf(
             "LX/PWB;->A9n()V",
             "Lcom/facebook/messaging/sharing/broadcastflow/mutation/loader/plugins/sections/morewaystoshare/hoisted/BroadcastFlowHoistedMoreWaysToShareSectionsLoader;->A01()V",
@@ -812,6 +833,11 @@ internal val PROFILE_347617497 = ControlProfile(
         "typing" to setOf("LX/BkK;->run()V"),
         "typing_mailbox" to setOf("LX/98r;->A0L(Ljava/lang/String;Z)LX/37u;"),
         "unread_badge" to setOf("LX/7TS;->A0D(Ljava/lang/String;Ljava/lang/String;IIIII)V"),
+        "unsend_more" to setOf(
+            "LX/KAT;->Edq(Ljava/lang/String;Z)V", "LX/KAT;->onSuccess()V",
+            "Lcom/facebook/messaging/deletemessage/ui/UnsendMessageDialogFragment;->onCreate(Landroid/os/Bundle;)V",
+            "Lcom/facebook/messaging/dialog/ConfirmActionDialogFragment;->A1m()V",
+        ),
         "unsent_clear" to setOf("Lcom/facebook/messaging/notify/client/MessagesNotificationManager;->A0D(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/notify/type/NewMessageNotification;)V"),
         "unsent_indicator" to setOf(
             "LX/5qH;->DFa(I)Ljava/lang/String;", "LX/ZEq;->DFa(I)Ljava/lang/String;",

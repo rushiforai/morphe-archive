@@ -1,3 +1,70 @@
+## [1.12.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.12.0...v1.12.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* build the bundle download URL from github.com ([e09b7e2](https://github.com/hyzor/hyzor-morphe-patches/commit/e09b7e2d925b40f7b355cd0599d1374d0d530d11)), closes [#bundle](https://github.com/hyzor/hyzor-morphe-patches/issues/bundle)
+
+## [1.12.1-dev.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.12.1-dev.2...v1.12.1-dev.3) (2026-11-29)
+
+## [1.12.1-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.12.1-dev.1...v1.12.1-dev.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* build the bundle download URL from github.com ([e09b7e2](https://github.com/hyzor/hyzor-morphe-patches/commit/e09b7e2d925b40f7b355cd0599d1374d0d530d11)), closes [#bundle](https://github.com/hyzor/hyzor-morphe-patches/issues/bundle)
+
+## [1.12.1-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.12.0...v1.12.1-dev.1) (2026-11-29)
+
+## [1.12.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.11.0...v1.12.0) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **solidexplorer:** keep 3.6.5 as the target and drop the unverified product hook ([60faefe](https://github.com/hyzor/hyzor-morphe-patches/commit/60faefeac0f7b2cb35bfe74c1c407bf9c714f180))
+
+### ✨ New Features
+
+* **solidexplorer:** improve the Pro unlock condition and add a telemetry patch ([e444538](https://github.com/hyzor/hyzor-morphe-patches/commit/e4445381d2b7cf780ba83bcba5e1fbfffc1084d0))
+
+## [1.12.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.11.0...v1.12.0-dev.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **solidexplorer:** keep 3.6.5 as the target and drop the unverified product hook ([60faefe](https://github.com/hyzor/hyzor-morphe-patches/commit/60faefeac0f7b2cb35bfe74c1c407bf9c714f180))
+
+### ✨ New Features
+
+* **solidexplorer:** improve the Pro unlock condition and add a telemetry patch ([e444538](https://github.com/hyzor/hyzor-morphe-patches/commit/e4445381d2b7cf780ba83bcba5e1fbfffc1084d0))
+
+## [1.11.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.10.2...v1.11.0) (2026-11-29)
+
+### ✨ New Features
+
+* **nova:** add telemetry and internet privacy patches ([37d34ae](https://github.com/hyzor/hyzor-morphe-patches/commit/37d34aed04a116db8f2d6f447459b58c6c82aac1)), closes [#71](https://github.com/hyzor/hyzor-morphe-patches/issues/71)
+* **projectivy:** support 4.74 and add Disable tracking ([c8b23dc](https://github.com/hyzor/hyzor-morphe-patches/commit/c8b23dcb42fa6dc7a817f4f0a48787d328032a73))
+* **projectivy:** support the 4.74 APKM build as well ([ddf628c](https://github.com/hyzor/hyzor-morphe-patches/commit/ddf628c5dd3f2b7d79896acf4a8faad39b1cd352))
+
+### 🚀 Updated App Support
+
+* **nova:** support 9.0.2 ([cc28ab1](https://github.com/hyzor/hyzor-morphe-patches/commit/cc28ab162a3487f3cedb34b4ff7b41525c8c3f5a))
+
+## [1.11.0-dev.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.11.0-dev.2...v1.11.0-dev.3) (2026-11-29)
+
+### ✨ New Features
+
+* **projectivy:** support 4.74 and add Disable tracking ([c8b23dc](https://github.com/hyzor/hyzor-morphe-patches/commit/c8b23dcb42fa6dc7a817f4f0a48787d328032a73))
+* **projectivy:** support the 4.74 APKM build as well ([ddf628c](https://github.com/hyzor/hyzor-morphe-patches/commit/ddf628c5dd3f2b7d79896acf4a8faad39b1cd352))
+
+## [1.11.0-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.11.0-dev.1...v1.11.0-dev.2) (2026-11-29)
+
+### 🚀 Updated App Support
+
+* **nova:** support 9.0.2 ([cc28ab1](https://github.com/hyzor/hyzor-morphe-patches/commit/cc28ab162a3487f3cedb34b4ff7b41525c8c3f5a))
+
+## [1.11.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.10.2...v1.11.0-dev.1) (2026-11-29)
+
+### ✨ New Features
+
+* **nova:** add telemetry and internet privacy patches ([37d34ae](https://github.com/hyzor/hyzor-morphe-patches/commit/37d34aed04a116db8f2d6f447459b58c6c82aac1)), closes [#71](https://github.com/hyzor/hyzor-morphe-patches/issues/71)
+
 ## [1.10.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.10.1...v1.10.2) (2026-11-24)
 
 ### 🚀 Updated App Support

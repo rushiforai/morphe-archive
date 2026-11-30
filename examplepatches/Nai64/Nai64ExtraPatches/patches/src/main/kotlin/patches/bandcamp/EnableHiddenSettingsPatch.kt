@@ -8,7 +8,7 @@ import patches.universal.misc.foldBooleanReturns
 @Suppress("unused")
 val enableHiddenSettingsPatch = bytecodePatch(
     name = "Enable Hidden Settings",
-    description = "Bandcamp: turns on hidden feature flags - audio-cache indicators, podcast player controls and public-playlist track visibility.",
+    description = "Bandcamp: turns on hidden feature flags including audio-cache indicators, podcast player controls and public-playlist track visibility.",
     default = false,
 ) {
     category("Bandcamp")

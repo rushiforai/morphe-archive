@@ -206,6 +206,26 @@ remove_contact_row	Rimuovi contatto
 remove_contact_done	Rimosso dai tuoi contatti
 # context: remove_contact_failed, the toast when that row couldn't take the person out of your contacts
 remove_contact_failed	Impossibile rimuovere questo contatto
+# context: select_all_chats_all, the button that switch adds to that top bar. A tap picks every chat. Keep it as short as Messenger's own buttons there.
+select_all_chats_all	Seleziona tutte
+# context: select_all_chats_none, the same button once every chat is picked. A tap clears the selection. Keep it as short as Messenger's own buttons there.
+select_all_chats_none	Deseleziona tutte
+# context: unsend_more_button, the third button this switch adds to Messenger's Unsend confirm dialog, the one you get by holding a message you sent and tapping Unsend. A tap opens a list of your other messages to unsend too. Keep it as short as Messenger's own buttons there.
+unsend_more_button	Scegline altri
+# context: unsend_more_title, the heading of that list of your messages
+unsend_more_title	Annulla l'invio
+# context: unsend_more_all, the list's button that ticks every message
+unsend_more_all	Seleziona tutti
+# context: unsend_more_none, the same button once every message is ticked. A tap clears the ticks.
+unsend_more_none	Deseleziona tutti
+# context: unsend_more_go, the list's button that unsends the ticked messages. Use Messenger's own Unsend label.
+unsend_more_go	Annulla invio
+# context: unsend_more_no_text, the list's line for a message with no words, like a photo, sticker, voice clip or file
+unsend_more_no_text	Foto, sticker o file
+# context: unsend_more_done, the toast once the ticked messages are unsent. The first number is how many went, the second how many were ticked. Keep it under 28 characters.
+unsend_more_done	Annullati %1$d su %2$d
+# context: unsend_more_stopped, the toast when an unsend failed or got no answer and the rest were left alone. Same numbers, same length.
+unsend_more_stopped	Interrotto. Annullati %1$d su %2$d
 special_contacts_track	Segui questa persona
 special_contacts_untrack	Smetti di seguire
 special_contacts_tracked	Ora segui questa persona
@@ -225,6 +245,30 @@ special_contacts_offline_at	Offline: %1$s, ultima attività %2$s
 special_contacts_typing	Sta scrivendo: %s
 special_contacts_since	La segui da: %s
 special_contacts_renamed	%1$s: nome cambiato in %2$s
+scheduled_messages_row	Programma un messaggio
+scheduled_messages_to	A %1$s. HushMessenger lo invia da questo telefono all'ora che scegli, quindi tieni il telefono acceso.
+scheduled_messages_hint	Messaggio
+scheduled_messages_day	Giorno: %1$s
+scheduled_messages_time	Ora: %1$s
+scheduled_messages_close	Annulla
+scheduled_messages_schedule	Programma
+scheduled_messages_saved	Programmato per %1$s
+scheduled_messages_no_text	Prima scrivi un messaggio
+scheduled_messages_too_soon	Scegli un'ora almeno tra un minuto
+scheduled_messages_full	Possono aspettare fino a 50 messaggi
+scheduled_messages_failed	Impossibile programmarlo. Riprova.
+scheduled_messages_cancel_failed	Impossibile cambiarlo. Riprova.
+scheduled_messages_canceled	Messaggio programmato annullato
+scheduled_messages_removed	Tolto dall'elenco
+scheduled_messages_none	I messaggi che programmi compaiono qui. Tieni premuta una chat e tocca Programma un messaggio.
+scheduled_messages_at	Invio: %1$s
+scheduled_messages_missed	Non inviato. Era previsto per %1$s.
+scheduled_messages_cancel	Annulla
+scheduled_messages_remove	Rimuovi
+scheduled_messages_exact	Consenti orario esatto
+scheduled_messages_exact_help	Android può inviarli con qualche minuto di ritardo finché non consenti Sveglie e promemoria per Messenger.
+scheduled_messages_exact_missing	Consentilo nelle impostazioni app di Android
+scheduled_messages_unsupported	Questa versione di Messenger non può ancora inviarli. La tua scelta è salvata.
 message_actions_sent	Messaggi che hai inviato
 message_actions_got	Messaggi che hai ricevuto
 message_actions_empty_sent	Tieni premuto un messaggio che hai inviato e le sue azioni compaiono qui.
@@ -296,6 +340,8 @@ see_through_tab_bar_picked	%1$s si vedrà dopo il riavvio di Messenger
 see_through_tab_bar_help	Smerigliata lascia intravedere meno chat e La più trasparente di più.
 story_row_size_picked	La fila delle storie è ora al %1$s
 story_row_size_help	%1$s è il più vicino alla dimensione di Messenger e %2$s il più piccolo.
+thin_story_rings_picked	Anelli delle storie al %1$s
+thin_story_rings_help	%1$s è il più vicino all'anello di Messenger e %2$s il più sottile.
 hidden_words_words	Parole da nascondere
 hidden_words_hint	Fino a %1$d caratteri, separati da virgole
 hidden_words_help	Deve corrispondere la parola intera, quindi "ok" non nasconde "okay". Maiuscole e minuscole non contano.
@@ -327,6 +373,15 @@ home_header_font_help	Solo le parole dell'intestazione usano questo font. Il res
 home_header_font_saved	Font salvato.
 home_header_font_removed	Font rimosso.
 home_header_font_remove_failed	Impossibile rimuovere il font.
+home_header_center	Centra
+home_header_center_help	Mette l'intestazione al centro in cima all'elenco delle chat invece che all'inizio.
+home_header_color	Colore
+home_header_color_own	I suoi colori
+home_header_color_white	Bianco
+home_header_color_code	Codice colore
+home_header_color_use	Usa questo colore
+home_header_color_help	Colora il logo di Messenger o le tue parole al posto dei loro colori. Un'immagine tiene i suoi. Scrivi un codice di sei cifre come #E1306C per qualsiasi altro colore.
+home_header_color_saved	Colore dell'intestazione salvato.
 emoji_font	Il tuo font per le emoji
 emoji_font_none	Le emoji usano il set del telefono. Scegli un font di emoji .ttf fino a %1$d MB per usarne uno tuo.
 emoji_font_using	Le emoji usano %1$s.
@@ -902,6 +957,8 @@ hidden_chats.title	Nascondi le chat scelte
 hidden_chats.description	Aggiunge Nascondi dall'elenco delle chat al menu che compare quando tieni premuta una chat. Una chat nascosta resta fuori dall'elenco quando arrivano nuovi messaggi, e la ricerca la trova ancora. Il nascondere resta su questo telefono, e puoi mostrare di nuovo le chat nelle impostazioni di HushMessenger. Non ferma le notifiche, quindi per quello silenzia la chat in Messenger.
 special_contacts.title	Contatti speciali
 special_contacts.description	Aggiunge Segui questa persona al menu che compare quando tieni premuta una chat con una persona. HushMessenger tiene poi una cronologia di quando si connette, si disconnette, ti scrive e cambia nome, da quello che Messenger ti mostra già. La cronologia resta su questo telefono, e puoi leggerla nelle impostazioni di HushMessenger.
+scheduled_messages.title	Messaggi programmati
+scheduled_messages.description	Aggiunge Programma un messaggio al menu che compare tenendo premuta una chat. Scrivi il messaggio e scegli giorno e ora, e HushMessenger lo invia da questo telefono in quel momento, con la risposta dalle notifiche di Messenger stesso, quindi funziona anche nelle chat crittografate. Il telefono deve essere acceso, e puoi vedere o annullare quelli in attesa nelle impostazioni di HushMessenger.
 chat_menu_items.title	Nascondi voci del menu della chat
 chat_menu_items.description	Nasconde le voci che scegli dal menu che compare quando tieni premuta una chat nell'elenco. Tieni premuta una chat qualsiasi una volta e le voci di quel menu compaiono sotto questo interruttore, pronte da scegliere.
 profile_menu_items.title	Nascondi voci del menu del profilo
@@ -912,6 +969,9 @@ remove_contact.description	Rimette Rimuovi contatto nel menu che compare quando 
 # context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
 hide_customize.title	Nascondi Personalizza
 hide_customize.description	Toglie il pulsante Personalizza dalla pagina dei dettagli che apri toccando il nome di una chat, nelle chat di gruppo e in quelle con una sola persona.
+# context: select_all_chats, the Chat menu switch that adds a Select all button to the top bar Messenger shows while you pick chats with Select chats, next to its Delete, Archive and Hide buttons. Use Messenger's own labels for those.
+select_all_chats.title	Seleziona tutte le chat
+select_all_chats.description	Aggiunge un pulsante Seleziona tutte accanto a Elimina, Archivia e Nascondi quando scegli le chat con Seleziona chat. Sceglie tutte le chat che l'elenco ha caricato e, quando sono già tutte scelte, diventa Deseleziona tutte.
 facebook.title	Nascondi le scorciatoie di Facebook
 facebook.description	Nasconde i pulsanti di Facebook, le scorciatoie al profilo e alla condivisione, e le sezioni Altro da Meta e Abbonamenti nella scheda Menu. Comodo se usi solo Messenger.
 meta_ai.title	Nascondi Meta AI
@@ -983,6 +1043,9 @@ disappearing_swipe.title	Ignora lo scorrimento sugli effimeri
 disappearing_swipe.description	Scorrere in su in fondo a una chat non attiva più i messaggi effimeri. Lo scorrimento funziona come al solito, e puoi ancora attivarli nelle impostazioni della chat.
 message_actions.title	Personalizza le azioni dei messaggi
 message_actions.description	Scegli l'ordine delle azioni che ottieni tenendo premuto un messaggio, e nascondi quelle che non usi, separatamente per i messaggi che hai inviato e quelli che hai ricevuto. Le prime compaiono nella riga sotto il messaggio e le altre sotto Altro. Tieni premuto un messaggio una volta e le sue azioni compaiono qui sotto.
+# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend and Select all labels.
+unsend_more.title	Annulla l'invio di più messaggi
+unsend_more.description	Aggiunge un pulsante Scegline altri alla finestra Annulla invio che ottieni tenendo premuto un messaggio che hai inviato. Elenca i tuoi messaggi che la chat ha caricato, con Seleziona tutti, e annulla l'invio di quelli che scegli uno dopo l'altro, come fa Annulla invio per uno. Prima scorri verso l'alto nella chat per arrivare a quelli più vecchi.
 auto_reply.title	Risposta automatica
 auto_reply.description	Risponde a un messaggio con una risposta che scrivi qui sotto quando contiene parole che scegli, o a qualsiasi messaggio se lasci vuote le parole. Le risposte partono tramite la risposta dalla notifica di Messenger, anche nelle chat crittografate, una volta ogni cinque minuti per chat, a meno che tu scelga un'altra attesa qui sotto. Solo chat individuali, a meno che tu consenta i gruppi. Una chat con i messaggi effimeri attivi non riceve da Messenger la risposta dalla notifica, quindi non riceve risposta.
 text_style.title	Testo in grassetto e corsivo
@@ -1011,6 +1074,9 @@ hide_call_buttons.title	Nascondi i pulsanti di chiamata
 hide_call_buttons.description	Toglie i pulsanti di chiamata vocale e video dalla barra in alto di una chat, dalle chat con aziende e dalla schermata Nuovo messaggio, così non ne tocchi uno per sbaglio. Le chiamate suonano comunque, e puoi ancora unirti a una in corso.
 call_confirm.title	Chiedi prima di chiamare
 call_confirm.description	Toccare un pulsante di chiamata vocale o video chiede prima conferma, così un tocco per sbaglio non fa squillare nessuno. Vale per la barra in alto di una chat, il menu sull'immagine di qualcuno, le chat con aziende e la schermata Nuovo messaggio. Chiama la avvia, Annulla no. Le chiamate in arrivo non cambiano.
+# context: hide_call_games, the Calls switch that takes Messenger's in-call games out of video calls (the call menu and the things you can share in a call)
+hide_call_games.title	Nascondi i giochi nelle chiamate
+hide_call_games.description	Toglie i giochi dalle videochiamate, così nessuno ne avvia uno per sbaglio. Spariscono dal menu della chiamata e dall'elenco delle cose che puoi condividere in una chiamata. La modifica vale dalla prossima chiamata.
 original_photo.title	Invia le foto in qualità originale
 original_photo.description	Con HD attivo, invia le foto JPEG a grandezza piena, non una copia più piccola. La posizione viene comunque rimossa. Le foto oltre i 20 MB vengono comunque ridotte.
 original_video.title	Invia i video senza ricodificarli
@@ -1100,11 +1166,13 @@ material_you.description	Colora la modalità scura di Messenger con i colori del
 avatar_shape.title	Immagini del profilo quadrate
 avatar_shape.description	Mostra le immagini del profilo delle persone come quadrati invece che cerchi. Attiva Arrotonda gli angoli qui sotto per quadrati arrotondati. Riavvia Messenger per vedere la modifica.
 thin_story_rings.title	Anelli delle storie sottili
-thin_story_rings.description	Disegna l'anello colorato intorno a un'immagine del profilo con una storia a metà della larghezza solita, così occupa meno spazio.
+thin_story_rings.description	Disegna più sottile l'anello colorato intorno a un'immagine del profilo con una storia, con la larghezza che scegli qui sotto, così occupa meno spazio.
 story_row_size.title	Fila delle storie più piccola
 story_row_size.description	Disegna più piccola la fila di storie e note sopra le chat, della dimensione che scegli qui sotto, così ne entra di più sullo schermo. Un tocco apre ancora la storia o la nota sotto il dito.
 home_header.title	La tua intestazione della home
-home_header.description	Mette parole o un'immagine tue in cima all'elenco delle chat al posto del logo di Messenger. Scrivi le parole o scegli l'immagine qui sotto. Senza nessuna delle due, resta il logo. Riavvia Messenger per vedere una modifica.
+home_header.description	Mette parole o un'immagine tue in cima all'elenco delle chat al posto del logo di Messenger. Scrivi le parole o scegli l'immagine qui sotto. Senza nessuna delle due, resta il logo. Centra e Colore, qui sotto, funzionano anche sul logo. Riavvia Messenger per vedere una modifica.
+hide_new_message.title	Nascondi il pulsante del nuovo messaggio
+hide_new_message.description	Toglie il pulsante del nuovo messaggio dalla parte alta dell'elenco delle chat. Puoi comunque iniziare una chat cercando qualcuno.
 custom_font.title	Usa il tuo font
 custom_font.description	Mostra il testo di Messenger nel font del telefono invece di quello di Meta, o in un file di font .ttf o .otf che scegli qui sotto, che puoi anche ingrandire o rimpicciolire e spostare in su o in giù. Le emoji non cambiano. Riavvia Messenger per vedere una modifica.
 menu_blur.title	Sfoca dietro i menu

@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockWebEngagePatch = bytecodePatch(
-    name = "Block WebEngage",
+    name = "Block WebEngage Analytics",
+    description = "Neutralizes analytics calls so usage events never reach the vendor.",
     default = false,
 ) {
     category("Telemetry")

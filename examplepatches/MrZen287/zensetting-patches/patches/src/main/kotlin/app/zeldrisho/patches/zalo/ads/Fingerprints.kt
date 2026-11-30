@@ -9,9 +9,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
 /*
- * Zalo 26.08.01 ad gates (versionCode 260801903, APKMirror arm64-v8a).
  *
- * All smali quotes live in analysis/zalo/26.08.01/notes/candidate-evidence.md.
  * Obfuscated holders (Lvx/s2, Ljt classes) are matched only under the pinned
  * COMPATIBILITY_ZALO version; re-verify per update.
  */
@@ -118,7 +116,7 @@ internal object GoogleAdsNetworkGate261002 : Fingerprint(
 
 /**
  * Story-ads config reads (`social@story@story_ads@enable` via `Lvj0/m.f`).
- * Two call sites on 26.08.01 (StoryDetailsView + kz0/u); the patch zeroes the
+ * Two call sites (StoryDetailsView + kz0/u); the patch zeroes the
  * config result register after MOVE_RESULT in every matched method.
  */
 internal object StoryAdsConfig : Fingerprint(
@@ -197,7 +195,7 @@ internal object AdtimaLatRead261002 : Fingerprint(
 
 /**
  * Community-ads config reads (`community.community_ads.enable` via `Lvj0/m.f`).
- * Two call sites on 26.08.01 (jt/m.c + jt/e.Q); patched the same way as story.
+ * Two call sites (jt/m.c + jt/e.Q); patched the same way as story.
  */
 internal object CommunityAdsConfig : Fingerprint(
     filters = listOf(

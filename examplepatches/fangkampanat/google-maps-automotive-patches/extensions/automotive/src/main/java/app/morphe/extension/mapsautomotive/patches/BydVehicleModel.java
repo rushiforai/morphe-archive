@@ -3,7 +3,11 @@ package app.morphe.extension.mapsautomotive.patches;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
+import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.util.ArrayDeque;
+import java.util.Locale;
 
 /** One vehicle-model state: atomic settings, bounded SDK learning and immutable published physics.
  * No SOC/Wh estimation, route request, Google forecast or UI percentage calculation lives here.
@@ -25,6 +29,15 @@ final class BydVehicleModel {
     // Same-car/model empirical anchor: Google5758Wh /68.737km before the measured8.8kWh trip.
     // Scaling its road-load curve is an experimental normalization, NOT an exact server inverse.
     private static final double REFERENCE_CONSUMPTION = 5758.0 * 100.0 / 68737.0;
+    /**
+     * Automatic: through Maps Car's OEM slot Maps prices this curve at 1.42× the reference's (a
+     * long drive on the Dolphin: 48% for 132 km, 17.7 kWh/100 km, planned with 12.5 sent), so the learned value scales
+     * against 8.377 × 1.42. Only the rolling term A follows it; the drag C keeps the reference's value, so an average
+     * learned in town and with the A/C on does not multiply the air drag at motorway speed too (issue #21, a Sealion 7
+     * at 125 km/h: Maps planned 2.0× the battery used). Fixed and Manual keep the curve as before.
+     */
+    static final double OEM_SLOT_RATIO = 1.42;
+    private static final double AUTO_REFERENCE_CONSUMPTION = REFERENCE_CONSUMPTION * OEM_SLOT_RATIO;
     private static final float AUTO_A = 160f, AUTO_B = 0f, AUTO_C = 0.35f;
     private static final double MIN_CONSUMPTION = 6.0, MAX_CONSUMPTION = 40.0;
     private static final long MAX_GAP_MS = 30000, MIN_WINDOW_MS = 300000, MAX_WINDOW_MS = 7200000;
@@ -51,6 +64,12 @@ final class BydVehicleModel {
     private static String learning = "Waiting for trip data";
     private static Point anchor, previous;
     private static double speedMetres, speedCoveredMs;
+    // GPS speed over the window, data only (the speed's shape for a later model; DiLink 5 has no car speed): seconds
+    // covered, the integral of km/h and of (km/h)². Never used to accept or reject a window.
+    private static double gpsSeconds, gpsKmhSeconds, gpsSquareSeconds;
+    /** The last finished windows, newest last, for the problem report. */
+    private static final ArrayDeque<JSONObject> recentWindows = new ArrayDeque<>();
+    static final int RECENT_WINDOWS = 20;
     private static long regenWh;
     // One car-average seed per process: a rounding boundary cannot republish the model every poll.
     private static boolean seedChecked;
@@ -67,7 +86,10 @@ final class BydVehicleModel {
 
     private BydVehicleModel() { }
 
-    /** Automatic learns the consumption target, Fixed uses the entered one; both scale the same curve. */
+    /**
+     * Automatic learns the consumption target and scales the rolling term with it ({@link #OEM_SLOT_RATIO}); Fixed uses the
+     * entered one and scales the whole curve as before; Manual sends the entered curve.
+     */
     static final int AUTO = 0, FIXED = 1, MANUAL = 2;
 
     static final class Settings {
@@ -90,17 +112,65 @@ final class BydVehicleModel {
         Model(long revision, Settings settings, double learned, String source) {
             this.revision = revision; mode = settings.mode; nominalWh = settings.nominalWh;
             consumption = mode == FIXED ? settings.fixedConsumption : learned; this.source = source;
-            boolean scaled = mode != MANUAL;
-            scale = scaled ? consumption / REFERENCE_CONSUMPTION : 1.0;
+            boolean scaled = mode != MANUAL, auto = mode == AUTO;
+            scale = !scaled ? 1.0 : consumption / (auto ? AUTO_REFERENCE_CONSUMPTION : REFERENCE_CONSUMPTION);
             a = scaled ? (float) (AUTO_A * scale) : settings.a;
-            b = scaled ? (float) (AUTO_B * scale) : settings.b;
-            c = scaled ? (float) (AUTO_C * scale) : settings.c;
+            b = !scaled ? settings.b : auto ? AUTO_B : (float) (AUTO_B * scale);
+            c = !scaled ? settings.c : auto ? AUTO_C : (float) (AUTO_C * scale);
         }
         String describe() {
             return "model_revision=" + revision + ";model_mode=" + modeName(mode)
                     + ";target_kwh_100km=" + consumption + ";scale=" + scale
                     + ";road_a=" + a + ";road_b=" + b + ";road_c=" + c
+                    + ";scaled=" + (mode == AUTO ? "rolling_oem" : mode == FIXED ? "all" : "none")
                     + ";model_source=" + source + ";normalization=empirical_not_exact_server_inverse";
+        }
+    }
+
+    /**
+     * The road load the fallback calibration's factor multiplies (BydBatteryPatch): an Automatic model's
+     * curve and the consumption it came from. Its {@link #identity} is the calibration's, so a saved calibration keeps
+     * its curve while the learner moves on.
+     */
+    static final class Curve {
+        final double consumption;
+        final float a, b, c;
+
+        private Curve(double consumption, float a, float b, float c) {
+            this.consumption = consumption; this.a = a; this.b = b; this.c = c;
+        }
+
+        static Curve of(Model model) {
+            return new Curve(model.consumption, model.a, model.b, model.c);
+        }
+
+        /** "fallback1;q=…;a=…;b=…;c=…" (kWh/100 km, N, N/(m/s), N/(m/s)²). */
+        String identity() {
+            return String.format(Locale.ROOT, "fallback1;q=%.4f;a=%.4f;b=%.4f;c=%.4f", consumption, a, b, c);
+        }
+
+        /** From {@link #identity}; null when it is not one or a value is out of the learner's bounds. */
+        static Curve parse(String identity) {
+            if (identity == null || !identity.startsWith("fallback1;")) return null;
+            double q = Double.NaN, a = Double.NaN, b = Double.NaN, c = Double.NaN;
+            try {
+                for (String part : identity.substring("fallback1;".length()).split(";")) {
+                    int at = part.indexOf('=');
+                    if (at <= 0) return null;
+                    double value = Double.parseDouble(part.substring(at + 1));
+                    switch (part.substring(0, at)) {
+                        case "q": q = value; break;
+                        case "a": a = value; break;
+                        case "b": b = value; break;
+                        case "c": c = value; break;
+                        default: return null;
+                    }
+                }
+            } catch (RuntimeException error) {
+                return null;
+            }
+            if (!consumptionValid(q) || !(a > 0 && a <= 1000) || !(b >= 0 && b <= 20) || !(c > 0 && c <= 2)) return null;
+            return new Curve(q, (float) a, (float) b, (float) c);
         }
     }
 
@@ -152,6 +222,7 @@ final class BydVehicleModel {
             configured = defaults; learnedConsumption = INITIAL_CONSUMPTION; acceptedWindows = 0; revision = 1;
             ReportLog.w(TAG, "state unavailable; measured-trip baseline retained", error);
         }
+        loadRecentWindows();
         active = new Model(++revision, configured, learnedConsumption, source);
         ReportLog.i(TAG, "activated;" + active.describe());
     }
@@ -251,6 +322,12 @@ final class BydVehicleModel {
             speedMetres += (previous.speed + point.speed) / 2.0 / 3.6 * dt / 1000.0;
             speedCoveredMs += dt;
         }
+        if (finite(previous.gps) && finite(point.gps)) {
+            double seconds = dt / 1000.0;
+            gpsSeconds += seconds;
+            gpsKmhSeconds += (previous.gps + point.gps) / 2.0 * seconds;
+            gpsSquareSeconds += (previous.gps * previous.gps + point.gps * point.gps) / 2.0 * seconds;
+        }
         previous = point;
         long duration = point.at - anchor.at, metres = (long) (point.mileage - anchor.mileage) * 100;
         long wh = (long) anchor.wh - point.wh;
@@ -265,10 +342,12 @@ final class BydVehicleModel {
         boolean accepted = consumptionValid(measured) && speedConsistent && sdkCorroborates;
         double previousAccepted = lastWindowAccepted ? lastWindowConsumption : Double.NaN;
         lastWindowConsumption = measured; lastWindowMetres = metres; lastWindowAccepted = accepted;
+        String speeds = speedText(metres, duration);
+        rememberWindow(point.wall, metres, duration, measured, accepted);
         if (!accepted) {
             ReportLog.i(TAG, "learning_window_rejected;metres=" + metres + ";wh=" + wh + ";regen_wh=" + regenWh
                     + ";measured_kwh_100km=" + measured + ";speed_check=" + speedConsistent
-                    + ";sdk_corroborates=" + sdkCorroborates);
+                    + ";sdk_corroborates=" + sdkCorroborates + speeds);
             learning = "Kept current value, waiting for more data"; persist(); startWindow(point); return;
         }
         double before = learnedConsumption;
@@ -286,7 +365,7 @@ final class BydVehicleModel {
         ReportLog.i(TAG, "learning_window_accepted;windows=" + acceptedWindows + ";metres=" + metres
                 + ";wh=" + wh + ";regen_wh=" + regenWh + ";measured_kwh_100km=" + measured + ";before=" + before
                 + ";gain=" + gain + ";step=" + step + ";pending_target=" + learnedConsumption + ";speed_coverage=" + (speedCoveredMs / duration)
-                + ";speed_metres=" + speedMetres + ";speed_shape_calibrated=false;"
+                + ";speed_metres=" + speedMetres + speeds + ";speed_shape_calibrated=false;"
                 + (pending == null ? "effective_unchanged" : pending.describe()));
         startWindow(point);
     }
@@ -359,9 +438,63 @@ final class BydVehicleModel {
 
     private static void startWindow(Point point) {
         anchor = previous = point; speedMetres = speedCoveredMs = 0; regenWh = 0;
+        gpsSeconds = gpsKmhSeconds = gpsSquareSeconds = 0;
     }
     private static void resetWindow() {
         anchor = previous = null; speedMetres = speedCoveredMs = 0; regenWh = 0;
+        gpsSeconds = gpsKmhSeconds = gpsSquareSeconds = 0;
+    }
+
+    /** The window's mean speed (odometer over time) and its GPS speed: share of the time covered, mean and RMS. */
+    private static String speedText(long metres, long durationMs) {
+        double covered = durationMs > 0 ? gpsSeconds * 1000.0 / durationMs : 0;
+        return String.format(Locale.ROOT, ";mean_kmh=%.1f;gps_coverage=%.2f;gps_mean_kmh=%s;gps_rms_kmh=%s",
+                durationMs > 0 ? metres * 3600.0 / durationMs : 0, covered,
+                gpsSeconds > 0 ? String.format(Locale.ROOT, "%.1f", gpsKmhSeconds / gpsSeconds) : "none",
+                gpsSeconds > 0 ? String.format(Locale.ROOT, "%.1f", Math.sqrt(gpsSquareSeconds / gpsSeconds)) : "none");
+    }
+
+    /** Keeps the finished window, accepted or not, for the report (the last 20, saved with the model's preferences). */
+    private static void rememberWindow(long endWall, long metres, long durationMs, double measured, boolean accepted) {
+        try {
+            JSONObject window = new JSONObject()
+                    .put("end", endWall)
+                    .put("km", Math.round(metres / 100.0) / 10.0)
+                    .put("minutes", Math.round(durationMs / 6000.0) / 10.0)
+                    .put("kwh_100km", Math.round(measured * 100) / 100.0)
+                    .put("accepted", accepted)
+                    .put("regen_wh", regenWh)
+                    .put("mean_kmh", durationMs > 0 ? Math.round(metres * 36000.0 / durationMs) / 10.0 : 0)
+                    .put("gps_coverage", durationMs > 0 ? Math.round(gpsSeconds * 100000.0 / durationMs) / 100.0 : 0)
+                    .put("gps_mean_kmh", gpsSeconds > 0 ? (Object) (Math.round(gpsKmhSeconds / gpsSeconds * 10) / 10.0) : JSONObject.NULL)
+                    .put("gps_rms_kmh", gpsSeconds > 0
+                            ? (Object) (Math.round(Math.sqrt(gpsSquareSeconds / gpsSeconds) * 10) / 10.0) : JSONObject.NULL);
+            recentWindows.addLast(window);
+            while (recentWindows.size() > RECENT_WINDOWS) recentWindows.removeFirst();
+            if (preferences != null) preferences.edit().putString("recent_windows", new JSONArray(recentWindows).toString()).apply();
+        } catch (Throwable error) {
+            ReportLog.w(TAG, "window not kept for the report", error);
+        }
+    }
+
+    private static void loadRecentWindows() {
+        recentWindows.clear();
+        try {
+            String saved = preferences != null ? preferences.getString("recent_windows", null) : null;
+            if (saved == null) return;
+            JSONArray windows = new JSONArray(saved);
+            for (int i = Math.max(0, windows.length() - RECENT_WINDOWS); i < windows.length(); i++) {
+                recentWindows.addLast(windows.getJSONObject(i));
+            }
+        } catch (Throwable error) {
+            recentWindows.clear();
+            ReportLog.w(TAG, "stored windows unavailable", error);
+        }
+    }
+
+    /** The last finished windows, oldest first, as stored. */
+    static synchronized JSONArray recentWindows() {
+        return new JSONArray(recentWindows);
     }
     private static boolean moving(double kmh) { return finite(kmh) && kmh > MOVING_KMH; }
     private static boolean finite(double number) { return !Double.isNaN(number) && !Double.isInfinite(number); }
@@ -409,12 +542,12 @@ final class BydVehicleModel {
     }
 
     private static final class Point {
-        final long at;
+        final long at, wall;
         final int wh, mileage;
-        final double soc, speed;
+        final double soc, speed, gps;
         Point(BydEnergyReader.Sample sample, int wh) {
-            at = sample.elapsed; this.wh = wh; mileage = sample.mileage;
-            soc = sample.soc; speed = sample.speedKmh;
+            at = sample.elapsed; wall = sample.wall; this.wh = wh; mileage = sample.mileage;
+            soc = sample.soc; speed = sample.speedKmh; gps = sample.gpsKmh;
         }
     }
 }

@@ -1,0 +1,104 @@
+[
+  {
+    "old": "Lbui;->F1(ILjava/lang/String;Ljava/lang/String;ZLhd0;ZLuw3;)Ljava/lang/Object;",
+    "new": "Liri;->L1(ILjava/lang/String;Ljava/lang/String;ZLid0;ZLbx3;)Ljava/lang/Object;",
+    "edits": 7,
+    "stockShapeSimilarity": 0.9863325740318907
+  },
+  {
+    "old": "Lbui;->H1(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLuw3;)Ljava/lang/Object;",
+    "new": "Liri;->N1(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLbx3;)Ljava/lang/Object;",
+    "edits": 1,
+    "stockShapeSimilarity": 0.9967213114754099
+  },
+  {
+    "old": "Lbui;->N0(ILvp7;Luw3;)Ljava/lang/Object;",
+    "new": "Liri;->T0(ILgr7;Lbx3;)Ljava/lang/Object;",
+    "edits": 2,
+    "stockShapeSimilarity": 0.9733333333333334
+  },
+  {
+    "old": "Lbui;->h1(Lpji;Luw3;)Ljava/lang/Object;",
+    "new": "Liri;->n1(Lugi;Lbx3;)Ljava/lang/Object;",
+    "edits": 1,
+    "stockShapeSimilarity": 0.9969418960244648
+  },
+  {
+    "old": "Lbui;->i1(II)V",
+    "new": "Liri;->o1(II)V",
+    "edits": 2,
+    "stockShapeSimilarity": 0.96
+  },
+  {
+    "old": "Lbui;->j1(IF)V",
+    "new": "Liri;->p1(IF)V",
+    "edits": 2,
+    "stockShapeSimilarity": 0.96
+  },
+  {
+    "old": "Lbui;->x0(IZZZLuw3;)Ljava/lang/Object;",
+    "new": "Liri;->D0(IZZZLbx3;)Ljava/lang/Object;",
+    "edits": 2,
+    "stockShapeSimilarity": 0.986322188449848
+  },
+  {
+    "old": "Len2;->n(ZZZZLjwb;Lxp7;Lvp7;Lvp7;Lvp7;Lvp7;Lvp7;Lvp7;Lvp7;Lvp7;Lvp7;Lho3;I)V",
+    "new": "Lpc2;->o(ZZZZLpyb;Lir7;Lgr7;Lgr7;Lgr7;Lgr7;Lgr7;Lgr7;Lgr7;Lgr7;Lgr7;Lpo3;I)V",
+    "edits": 3,
+    "stockShapeSimilarity": 0.9439809296781884
+  },
+  {
+    "old": "Leti;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+    "new": "Llqi;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+    "edits": 2,
+    "stockShapeSimilarity": 0.9631284916201117
+  },
+  {
+    "old": "Lmf4;->a(Ljava/lang/String;[Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "new": "Lsf4;->a(Ljava/lang/String;[Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "edits": 1,
+    "stockShapeSimilarity": 0.9864253393665159
+  },
+  {
+    "old": "Lnh4;->z0(Lzo4;)V",
+    "new": "Lth4;->z0(Lfp4;)V",
+    "edits": 1,
+    "stockShapeSimilarity": 0.8205128205128205
+  },
+  {
+    "old": "Lpyf;->a(Ljava/lang/String;[Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "new": "Lb1g;->a(Ljava/lang/String;[Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "edits": 3,
+    "stockShapeSimilarity": 0.9521276595744681
+  },
+  {
+    "old": "Lrkj;->g(Ljava/lang/String;)Z",
+    "new": "Laij;->g(Ljava/lang/String;)Z",
+    "edits": 1,
+    "stockShapeSimilarity": 0.9597701149425287
+  },
+  {
+    "old": "Lt77;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+    "new": "Ly87;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+    "edits": 2,
+    "stockShapeSimilarity": 1.0
+  },
+  {
+    "old": "Lv7i;->emit(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "new": "Lb5i;->emit(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "edits": 4,
+    "stockShapeSimilarity": 0.9494123658661217
+  },
+  {
+    "old": "Lagj;->A(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "new": "Ljdj;->C(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "edits": 1,
+    "stockShapeSimilarity": 0.8791208791208791
+  },
+  {
+    "old": "Lbui;->d()V",
+    "new": "Liri;->d()V",
+    "edits": 1,
+    "stockShapeSimilarity": 0.9876543209876543
+  }
+]

@@ -11,6 +11,7 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 import android.util.SparseArray;
+import android.util.SparseBooleanArray;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -209,6 +210,7 @@ public final class GboardTypingEffectsRuntime {
         private final TypingEffectsEngine engine;
         private final TypingEffectsOverlayDrawable drawable;
         private final SparseArray<CachedKeyHit> pointerKeyCache = new SparseArray<>();
+        private final SparseBooleanArray pointerStartedOnNonLetter = new SparseBooleanArray();
         private final Rect tempOutlineRect = new Rect();
         private final RectF tempVisualRect = new RectF();
         private final Outline tempOutline = new Outline();
@@ -286,6 +288,7 @@ public final class GboardTypingEffectsRuntime {
                     // Android guarantees no pointers are active before ACTION_DOWN; flush any orphaned pointers.
                     engine.onCancel(nowMs);
                     pointerKeyCache.clear();
+                    pointerStartedOnNonLetter.clear();
                     // fall through
                 case MotionEvent.ACTION_POINTER_DOWN: {
                     int idx = event.getActionIndex();
@@ -294,6 +297,11 @@ public final class GboardTypingEffectsRuntime {
                     float y = event.getY(idx);
                     engine.onPointerDown(pointerId, x, y, nowMs);
                     notifyTouchedKey(view, pointerId, x, y, nowMs);
+                    if (isNonLetterStartKey(view, pointerId, x, y)) {
+                        pointerStartedOnNonLetter.put(pointerId, true);
+                    } else {
+                        pointerStartedOnNonLetter.delete(pointerId);
+                    }
                     break;
                 }
                 case MotionEvent.ACTION_MOVE: {
@@ -311,7 +319,9 @@ public final class GboardTypingEffectsRuntime {
                         float x = event.getX(p);
                         float y = event.getY(p);
                         engine.onPointerMove(pointerId, x, y, nowMs);
-                        notifyTouchedKey(view, pointerId, x, y, nowMs);
+                        if (!pointerStartedOnNonLetter.get(pointerId)) {
+                            notifyTouchedKey(view, pointerId, x, y, nowMs);
+                        }
                     }
                     break;
                 }
@@ -320,11 +330,13 @@ public final class GboardTypingEffectsRuntime {
                     int idx = event.getActionIndex();
                     int pointerId = event.getPointerId(idx);
                     pointerKeyCache.remove(pointerId);
+                    pointerStartedOnNonLetter.delete(pointerId);
                     engine.onPointerUp(pointerId, event.getX(idx), event.getY(idx), nowMs);
                     break;
                 }
                 case MotionEvent.ACTION_CANCEL: {
                     pointerKeyCache.clear();
+                    pointerStartedOnNonLetter.clear();
                     engine.onCancel(nowMs);
                     break;
                 }
@@ -336,6 +348,19 @@ public final class GboardTypingEffectsRuntime {
                 drawable.invalidateSelf();
                 scheduleNextFrame(view);
             }
+        }
+
+        private boolean isNonLetterStartKey(View root, int pointerId, float x, float y) {
+            if (isHeaderView) {
+                return false;
+            }
+            CachedKeyHit hit = pointerKeyCache.get(pointerId);
+            if (hit != null && root.getWidth() > 0
+                    && (hit.right - hit.left) >= root.getWidth() * 0.25f) {
+                return true;
+            }
+            return dev.srwi.gintype.extension.multiglide.GboardMultiGlideRuntime
+                    .isPointOnNonLetterKey(x, y);
         }
 
         private void notifyTouchedKey(View root, int pointerId, float x, float y, long nowMs) {

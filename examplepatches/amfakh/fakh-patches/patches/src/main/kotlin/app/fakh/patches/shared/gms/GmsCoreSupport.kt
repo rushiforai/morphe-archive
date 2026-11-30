@@ -62,7 +62,8 @@ private fun gmsCoreSupportResourcePatch(spoof: (String) -> Pair<String, String>)
 
         document("AndroidManifest.xml").use { document ->
             val root = document.documentElement
-            val (packageName, signature) = spoof(root.getAttribute("package"))
+            val manifestPackage = root.getAttribute("package")
+            val (packageName, signature) = spoof(manifestPackage)
             val application = document.getElementsByTagName("application").item(0) as Element
             fun Element.add(tag: String, vararg attributes: Pair<String, String>) {
                 appendChild(document.createElement(tag).also { child ->
@@ -83,6 +84,12 @@ private fun gmsCoreSupportResourcePatch(spoof: (String) -> Pair<String, String>)
                 "meta-data",
                 "android:name" to "app.revanced.MICROG_PACKAGE_NAME",
                 "android:value" to "$GMS_CORE_VENDOR.android.gms",
+            )
+            application.add(
+                "provider",
+                "android:name" to "app.fakh.extension.shared.GmsCoreInitProvider",
+                "android:authorities" to "$manifestPackage.fakh.gmscore.init",
+                "android:exported" to "false",
             )
             // Android 11+ hides packages the app doesn't declare.
             val queries = document.getElementsByTagName("queries").item(0) as? Element
@@ -285,6 +292,7 @@ private object GmsCoreStrings {
     val ACTIONS = setOf(
         "com.google.android.c2dm.intent.RECEIVE",
         "com.google.android.c2dm.intent.REGISTER",
+        "com.google.android.c2dm.intent.REGISTRATION",
         "com.google.android.c2dm.intent.UNREGISTER",
         "com.google.android.contextmanager.service.ContextManagerService.START",
         "com.google.android.gcm.intent.SEND",

@@ -39,6 +39,7 @@ import java.util.Locale;
 import app.morphe.extension.mapsautomotive.patches.BydBatteryPatch;
 import app.morphe.extension.mapsautomotive.patches.CarAdb;
 import app.morphe.extension.mapsautomotive.patches.M3;
+import app.morphe.extension.mapsautomotive.patches.MicroGReminders;
 import app.morphe.extension.mapsautomotive.patches.UiDensityPatch;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
@@ -113,30 +114,44 @@ public class GmsCoreSupportPatch {
         return UiDensityPatch.isThai(context) ? thai : english;
     }
 
-    /** MicroG-RE's package on the battery whitelist, the command of the README's install step 1. */
+    /** MicroG-RE's package on the battery whitelist: the command Do it now runs, shown when the car's ADB is closed. */
     private static final String WHITELIST_COMMAND = "adb shell dumpsys deviceidle whitelist +" + GMS_CORE_PACKAGE_NAME;
 
+    // [offerDontShow]: "Don't show again" too, on the battery whitelist reminder where the command cannot be run
+    // from Maps (a BYD without the car's ADB, other cars); never on "not running", which means no account or location.
     private static void showBatteryOptimizationDialog(Activity context,
                                                       String dialogMessage,
                                                       String positiveButtonText,
-                                                      DialogInterface.OnClickListener onPositiveClickListener) {
+                                                      DialogInterface.OnClickListener onPositiveClickListener,
+                                                      boolean offerDontShow) {
         showDialog(context, text(context, "ต้องตั้งค่า MicroG-RE", "MicroG-RE needs a setting"), dialogMessage,
-                positiveButtonText, onPositiveClickListener, null);
+                positiveButtonText, onPositiveClickListener, null, offerDontShow);
+    }
+
+    private static String dontShowAgainText(Context context) {
+        return text(context, "ไม่ต้องเตือนอีก", "Don't show again");
+    }
+
+    // Turns the battery whitelist reminder off; Settings > MicroG-RE reminder turns it on again.
+    private static void dontShowAgain(Context context) {
+        MicroGReminders.setWhitelistReminder(context, false, "the dialog");
     }
 
     // The BYD battery dialog. With the car's own ADB answering: "Do it now" runs the command there (CarAdb), "Later"
-    // closes; without it: the command and OK, as before.
-    private static void showBydBatteryDialog(Activity context, String message, boolean carAdb) {
+    // closes; the command shows only if Do it now fails. Without it: the command, OK and "Don't show again" (for
+    // cars whose ADB cannot be reached).
+    private static void showBydBatteryDialog(Activity context, String reason, boolean carAdb) {
         if (context.isFinishing() || context.isDestroyed()) return;
         if (!carAdb) {
-            showBatteryOptimizationDialog(context, message, text(context, "ตกลง", "OK"), (dialog, id) -> { });
+            String message = reason + text(context,
+                    " บน BYD DiLink ตั้งจากหน้าจอไม่ได้ ให้สั่งครั้งเดียวผ่าน ADB:",
+                    " BYD DiLink has no screen for this. Run once over ADB:") + "\n" + WHITELIST_COMMAND;
+            showBatteryOptimizationDialog(context, message, text(context, "ตกลง", "OK"), (dialog, id) -> { }, true);
             return;
         }
-        String withButton = message + "\n\n" + text(context,
-                "หรือกด ทำให้เลย เมื่อ Android ถามเรื่องการแก้ไขข้อบกพร่องผ่าน USB ให้ติ๊ก อนุญาตเสมอ แล้วกด อนุญาต"
-                        + " Maps จะสั่งคำสั่งนี้ผ่าน ADB ของรถเอง",
-                "Or tap Do it now. When Android asks \"Allow USB debugging?\", tick \"Always allow\" and tap Allow."
-                        + " Maps then runs this command through the car's own ADB.");
+        String withButton = reason + "\n\n" + text(context,
+                "กด ทำให้เลย เมื่อ Android ถามเรื่องการแก้ไขข้อบกพร่องผ่าน USB ให้ติ๊ก อนุญาตเสมอ แล้วกด อนุญาต",
+                "Tap Do it now. When Android asks \"Allow USB debugging?\", tick \"Always allow\" and tap Allow.");
         Utils.runOnMainThreadDelayed(() -> {
             // Maps Car's Material 3 dialog: Later beside Do it now.
             Dialog dialog = new M3.Builder(context)
@@ -152,23 +167,26 @@ public class GmsCoreSupportPatch {
     }
 
     // [onShown]: run when the dialog is on screen (possibly again after the app comes back), or null.
+    // [offerDontShow]: a "Don't show again" button too (the battery whitelist reminder).
     private static void showDialog(Activity context,
                                    String title,
                                    String dialogMessage,
                                    String positiveButtonText,
                                    DialogInterface.OnClickListener onPositiveClickListener,
-                                   @Nullable Runnable onShown) {
+                                   @Nullable Runnable onShown,
+                                   boolean offerDontShow) {
         // Use a delay to allow the activity to finish initializing.
         // Otherwise, if device is in dark mode the dialog is shown with wrong color scheme.
         Utils.runOnMainThreadDelayed(() -> {
             // Maps Car's Material 3 dialog. The listener gets no dialog and 0, as with the library's dialog.
             // Cancelable, so Back skips the action, in case the battery change can never be satisfied.
-            Dialog dialog = new M3.Builder(context)
+            M3.Builder builder = new M3.Builder(context)
                     .setTitle(title)
                     .setMessage(dialogMessage)
                     .setPositiveButton(positiveButtonText, (shown, which) -> onPositiveClickListener.onClick(null, 0))
-                    .setCancelable(true)
-                    .create();
+                    .setCancelable(true);
+            if (offerDontShow) builder.setNegativeButton(dontShowAgainText(context), (shown, which) -> dontShowAgain(context));
+            Dialog dialog = builder.create();
 
             // Show the dialog
             Utils.showDialog(context, dialog, true, onShown == null ? null : shown -> onShown.run());
@@ -225,33 +243,29 @@ public class GmsCoreSupportPatch {
             } else if (batteryOptimizationsEnabled(context)) {
                 Logger.printInfo(() -> "GmsCore is not whitelisted from battery optimizations");
 
-                if (SharedSettings.GMS_CORE_BATTERY_OPTIMIZATION_DIALOG.get()) {
-                    boolean byd = BydBatteryPatch.isByd();
-                    String message = (byd
-                            ? text(context,
-                            "MicroG-RE ยังไม่อยู่ใน whitelist แบต ตำแหน่งอาจหยุดอัปเดตและ Send to car อาจไม่ทำงาน"
-                                    + " บน BYD DiLink ตั้งจากหน้าจอไม่ได้ ให้สั่งครั้งเดียวผ่าน ADB (ขั้นตอนติดตั้งข้อ 1):",
+                boolean reminder = MicroGReminders.whitelistReminder(context);
+                if (!reminder) Logger.printInfo(() -> "MicroG-RE whitelist reminder off (Don't show again)");
+                if (SharedSettings.GMS_CORE_BATTERY_OPTIMIZATION_DIALOG.get() && reminder) {
+                    String reason = text(context,
+                            "MicroG-RE ยังไม่อยู่ใน whitelist แบต ตำแหน่งอาจหยุดอัปเดตและ Send to car อาจไม่ทำงาน",
                             "MicroG-RE is not on the battery whitelist, so location can stop updating and Send to car may"
-                                    + " not work. BYD DiLink has no screen for this. Run once over ADB (Install step 1):")
-                            : text(context,
-                            "MicroG-RE ยังไม่อยู่ใน whitelist แบต ตำแหน่งอาจหยุดอัปเดตและ Send to car อาจไม่ทำงาน"
-                                    + " กด เปิดหน้าตั้งค่า แล้วอนุญาต หรือสั่งครั้งเดียวผ่าน ADB (ขั้นตอนติดตั้งข้อ 1):",
-                            "MicroG-RE is not on the battery whitelist, so location can stop updating and Send to car may"
-                                    + " not work. Tap Open settings and allow it, or run once over ADB (Install step 1):"))
-                            + "\n" + WHITELIST_COMMAND;
+                                    + " not work.");
                     // On a BYD the system's dialog opens but does not whitelist MicroG-RE (DiLink 3): only the ADB
                     // command does. When the car's own ADB answers (owners turn on its wireless ADB to install), the
-                    // dialog offers to run it there; otherwise the button only closes. Other cars get the system's
-                    // dialog and the command.
-                    if (byd) {
+                    // dialog offers to run it there; otherwise it shows the command and the button only closes. Other
+                    // cars get the system's dialog and the command.
+                    if (BydBatteryPatch.isByd()) {
                         Utils.runOnBackgroundThread(() -> {
                             boolean carAdb = CarAdb.portOpen();
                             Logger.printInfo(() -> "Car's ADB on port 5555: " + (carAdb ? "answers" : "closed"));
-                            Utils.runOnMainThread(() -> showBydBatteryDialog(context, message, carAdb));
+                            Utils.runOnMainThread(() -> showBydBatteryDialog(context, reason, carAdb));
                         });
                     } else {
+                        String message = reason + text(context,
+                                " กด เปิดหน้าตั้งค่า แล้วอนุญาต หรือสั่งครั้งเดียวผ่าน ADB:",
+                                " Tap Open settings and allow it, or run once over ADB:") + "\n" + WHITELIST_COMMAND;
                         showBatteryOptimizationDialog(context, message, text(context, "เปิดหน้าตั้งค่า", "Open settings"),
-                                (dialog, id) -> openGmsCoreDisableBatteryOptimizationsIntent(context));
+                                (dialog, id) -> openGmsCoreDisableBatteryOptimizationsIntent(context), true);
                     }
                     return;
                 }
@@ -272,11 +286,11 @@ public class GmsCoreSupportPatch {
                                         + " location. Open MicroG-RE once, and turn MicroG-RE off in BYD Disable Autostart.");
                         // A head unit seldom has a browser for the guide's page: on a BYD the button only closes.
                         if (BydBatteryPatch.isByd()) {
-                            showBatteryOptimizationDialog(context, message, text(context, "ตกลง", "OK"), (dialog, id) -> { });
+                            showBatteryOptimizationDialog(context, message, text(context, "ตกลง", "OK"), (dialog, id) -> { }, false);
                         } else {
                             checkIfDontKillMyAppSupportsManufacturer();
                             showBatteryOptimizationDialog(context, message, text(context, "เปิดคู่มือ", "Open the guide"),
-                                    (dialog, id) -> openDontKillMyApp(context));
+                                    (dialog, id) -> openDontKillMyApp(context), false);
                         }
                     }
                 }
@@ -341,7 +355,7 @@ public class GmsCoreSupportPatch {
             // Marked as warned once the dialog is on screen: a start that ends before it shows warns again next time.
             showDialog(context, text(context, "MicroG ไม่ใช่ MicroG-RE", "This MicroG is not MicroG-RE"), message,
                     text(context, "ตกลง", "OK"), (dialog, id) -> { },
-                    () -> checks.edit().putString(PROVIDER_WARNED, build).apply());
+                    () -> checks.edit().putString(PROVIDER_WARNED, build).apply(), false);
             return true;
         } catch (Exception ex) {
             Logger.printException(() -> "provider check failure", ex);

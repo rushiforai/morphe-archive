@@ -1,0 +1,256 @@
+package dev.abotmaker.ramblerenhancements;
+
+import android.content.Context;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
+import android.os.Build;
+import android.util.Log;
+import android.view.View;
+
+import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Hosts the Hex waveform on devices where Gboard draws no Rambler light bar at all.
+ *
+ * <p>Gboard's {@code AbstractRamblerUiController} guards every light-bar call with
+ * {@code Build.VERSION.SDK_INT >= 33} because its bar is an AGSL {@code RuntimeShader}. On
+ * Android 10-12 the bar is never created, so the regular draw hook never runs and the waveform
+ * is missing even though dictation works. The patch calls into this class from the same
+ * controller methods (session start, speech level, processing, done, close); on API 33+ every
+ * entry point returns immediately so stock Gboard and the regular hook are untouched.</p>
+ */
+public final class RamblerLegacyWaveformRuntime {
+    private static final String TAG = "RamblerWaveform";
+    static final int FIRST_NATIVE_LIGHT_BAR_SDK = 33;
+
+    private static final Object LOCK = new Object();
+    private static final WeakHashMap<View, Installed> INSTALLED = new WeakHashMap<View, Installed>();
+    private static final Map<Class<?>, Field> VIEW_FIELDS = new ConcurrentHashMap<Class<?>, Field>();
+
+    private static volatile int sdkOverrideForTesting = 0;
+    private static volatile boolean sessionStopped = false;
+    private static volatile boolean loggedInstall = false;
+
+    private RamblerLegacyWaveformRuntime() {
+    }
+
+    static void setSdkOverrideForTesting(int sdk) {
+        sdkOverrideForTesting = sdk;
+    }
+
+    static void clearForTesting() {
+        sdkOverrideForTesting = 0;
+        sessionStopped = false;
+        loggedInstall = false;
+        synchronized (LOCK) {
+            INSTALLED.clear();
+        }
+        VIEW_FIELDS.clear();
+    }
+
+    static boolean usesLegacyPath() {
+        int sdk = sdkOverrideForTesting > 0 ? sdkOverrideForTesting : Build.VERSION.SDK_INT;
+        return sdk < FIRST_NATIVE_LIGHT_BAR_SDK;
+    }
+
+    /** Rambler UI session is starting (controller is about to show the listening UI). */
+    public static void onSessionStart() {
+        if (!usesLegacyPath()) {
+            return;
+        }
+        sessionStopped = false;
+    }
+
+    /** Patch entry: controller speech-level method. */
+    public static void onListeningLevel(Object controller, int level) {
+        if (!usesLegacyPath()) {
+            return;
+        }
+        onListeningLevel(hostView(controller), level);
+    }
+
+    /** Patch entry: controller processing method. */
+    public static void onProcessing(Object controller) {
+        if (!usesLegacyPath()) {
+            return;
+        }
+        onProcessing(hostView(controller));
+    }
+
+    /** Patch entry: controller done/close methods. */
+    public static void onStop(Object controller) {
+        if (!usesLegacyPath()) {
+            return;
+        }
+        onStop(hostView(controller));
+    }
+
+    /** Reads the controller's light-bar host View (resolved at patch time into dynamic config). */
+    static View hostView(Object controller) {
+        if (controller == null) {
+            return null;
+        }
+        try {
+            Class<?> cls = controller.getClass();
+            Field field = VIEW_FIELDS.get(cls);
+            if (field == null) {
+                String name = RamblerDynamicConfig.LEGACY_CONTROLLER_VIEW_FIELD;
+                for (Class<?> c = cls; c != null && field == null; c = c.getSuperclass()) {
+                    try {
+                        Field candidate = c.getDeclaredField(name);
+                        if (View.class.isAssignableFrom(candidate.getType())) {
+                            candidate.setAccessible(true);
+                            field = candidate;
+                        }
+                    } catch (NoSuchFieldException ignored) {
+                        // Keep walking up to AbstractRamblerUiController.
+                    }
+                }
+                if (field == null) {
+                    return null;
+                }
+                VIEW_FIELDS.put(cls, field);
+            }
+            return (View) field.get(controller);
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed to read Rambler light-bar host view", throwable);
+            return null;
+        }
+    }
+
+    /** Speech level 0..100 while listening; installs the light bar on first use. */
+    public static void onListeningLevel(View view, int level) {
+        try {
+            if (!usesLegacyPath() || view == null || sessionStopped) {
+                return;
+            }
+            RamblerLegacyWaveformDrawable drawable = ensureInstalled(view);
+            if (drawable == null) {
+                return;
+            }
+            drawable.setProcessing(false);
+            RamblerWaveformRuntime.onSpeechLevel(level, drawable, view);
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed in legacy waveform onListeningLevel", throwable);
+        }
+    }
+
+    /** Speech ended and Rambler is transcribing. */
+    public static void onProcessing(View view) {
+        try {
+            if (!usesLegacyPath() || view == null || sessionStopped) {
+                return;
+            }
+            RamblerLegacyWaveformDrawable drawable = ensureInstalled(view);
+            if (drawable != null) {
+                drawable.setProcessing(true);
+            }
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed in legacy waveform onProcessing", throwable);
+        }
+    }
+
+    /** Session finished or the Rambler UI is closing: restore the view's own background. */
+    public static void onStop(View view) {
+        try {
+            if (!usesLegacyPath()) {
+                return;
+            }
+            sessionStopped = true;
+            if (view != null) {
+                uninstall(view);
+            }
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed in legacy waveform onStop", throwable);
+        }
+    }
+
+    private static RamblerLegacyWaveformDrawable ensureInstalled(View view) {
+        Context context = view.getContext();
+        if (context != null) {
+            RamblerWaveformRuntime.seedApplicationContext(context);
+        }
+        RamblerWaveformSettings.SettingsSnapshot settings =
+                RamblerWaveformRuntime.resolveSettingsForLegacy(context);
+        if (settings == null) {
+            uninstall(view);
+            return null;
+        }
+        // "Gboard Default" included: stock Gboard has no light bar below API 33, so the runtime
+        // draws a stand-in rather than leaving the strip empty.
+        synchronized (LOCK) {
+            Installed current = INSTALLED.get(view);
+            Drawable background = view.getBackground();
+            if (current != null && background == current.background) {
+                if (!current.drawable.isActive()) {
+                    current.drawable.start();
+                }
+                return current.drawable;
+            }
+            RamblerLegacyWaveformDrawable drawable = current != null
+                    ? current.drawable
+                    : new RamblerLegacyWaveformDrawable();
+            Drawable installed = drawable;
+            if (background != null) {
+                LayerDrawable layers = new LayerDrawable(new Drawable[] {background, drawable});
+                // Stack mode: the bar layer spans the full view, not inset by the old padding.
+                layers.setPaddingMode(LayerDrawable.PADDING_MODE_STACK);
+                installed = layers;
+            }
+            view.setBackground(installed);
+            INSTALLED.put(view, new Installed(drawable, installed, background));
+            RamblerWaveformRuntime.onAttach(view, drawable);
+            drawable.start();
+            if (!loggedInstall) {
+                loggedInstall = true;
+                Log.i(TAG, "Android API " + Build.VERSION.SDK_INT
+                        + ": Gboard has no Rambler light bar below API "
+                        + FIRST_NATIVE_LIGHT_BAR_SDK + "; Rambler Enhancements is hosting it");
+            }
+            return drawable;
+        }
+    }
+
+    private static void uninstall(View view) {
+        synchronized (LOCK) {
+            Installed current = INSTALLED.remove(view);
+            if (current == null) {
+                return;
+            }
+            current.drawable.stop();
+            if (view.getBackground() == current.background) {
+                view.setBackground(current.previous);
+            }
+        }
+    }
+
+    static Drawable installedDrawableForTesting(View view) {
+        synchronized (LOCK) {
+            Installed current = INSTALLED.get(view);
+            return current == null ? null : current.drawable;
+        }
+    }
+
+    private static void logWarningSafely(String message, Throwable throwable) {
+        try {
+            Log.w(TAG, message, throwable);
+        } catch (Throwable ignored) {
+            // Hooks must never throw into Gboard.
+        }
+    }
+
+    private static final class Installed {
+        final RamblerLegacyWaveformDrawable drawable;
+        final Drawable background;
+        final Drawable previous;
+
+        Installed(RamblerLegacyWaveformDrawable drawable, Drawable background, Drawable previous) {
+            this.drawable = drawable;
+            this.background = background;
+            this.previous = previous;
+        }
+    }
+}

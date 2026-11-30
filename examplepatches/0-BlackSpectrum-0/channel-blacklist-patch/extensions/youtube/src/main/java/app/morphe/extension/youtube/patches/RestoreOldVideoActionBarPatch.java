@@ -14,10 +14,12 @@ import androidx.annotation.Nullable;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.MessageLite;
 
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
@@ -41,10 +43,12 @@ import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.Subscribe
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.SubscriptionConfig;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ToggleButtonViewModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ToggleButtonViewModelHolder;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarData;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarItem;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarItemContent;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarLikeCount;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarLikeDislike;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarOverflow;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarSize;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarViewModel;
@@ -109,6 +113,11 @@ public class RestoreOldVideoActionBarPatch {
             || LAYOUT == VideoActionBarLayout.CLASSIC_TWO_ROWS;
 
     private static final String VIDEO_ACTION_BAR_TEMPLATE = "compactify_video_action_bar.eml";
+    /**
+     * Template of the action bar of the large screens, such as tablets, whose layout is not changed.
+     * The name is also part of the name of {@link #VIDEO_ACTION_BAR_TEMPLATE}.
+     */
+    private static final String LARGE_SCREEN_VIDEO_ACTION_BAR_TEMPLATE = "video_action_bar.eml";
 
     /**
      * Template of the title of the watch page, with the channel name, the views and the date below it.
@@ -131,9 +140,26 @@ public class RestoreOldVideoActionBarPatch {
      * Channel name beside the avatar, and the subscribe button at the end of the row, as on tablets.
      */
     private static final int TWO_ROWS_CHANNEL_BAR_STYLE = 2;
-    private static final FeedCardLayoutPatch.VideoTemplate CHANNEL_BAR_TEMPLATE =
-            new FeedCardLayoutPatch.VideoTemplate("compact_channel_bar.eml", 391108665, 6, 5);
+    /**
+     * Some app versions, such as 20.26, cache only the variant of the channel bar that the action bar uses.
+     */
+    private static final FeedCardLayoutPatch.VideoTemplate CHANNEL_BAR_TEMPLATE = new FeedCardLayoutPatch.VideoTemplate(
+            "compact_channel_bar.eml", "compact_channel_bar.eml-js", 391108665, 6, 5);
     private static final int CHANNEL_BAR_ENVIRONMENT_FIELD = 4;
+    /**
+     * Folder of the templates that the app ships in the APK. A file is named as the uri of
+     * its template, with an underscore instead of the bar before the hash.
+     */
+    private static final String BUNDLED_TEMPLATES_FOLDER = "mainapp_filegroup/_srs_resources_eml_bundle";
+    private static final Pattern BUNDLED_CHANNEL_BAR_PATTERN =
+            Pattern.compile("compact_channel_bar\\.eml(-[a-z]+)?_[0-9a-f]+");
+    /**
+     * The uri of the channel bar that the app ships in the APK, or null if it was not looked up yet
+     * or the app has none.
+     */
+    @Nullable
+    private static volatile String bundledChannelBarUri;
+    private static volatile boolean bundledChannelBarSearched;
     private static final String SHARE_BUTTON_ID = "id.video.share.button";
     /**
      * Key of the icon of a toggled button, after its target id.
@@ -273,16 +299,47 @@ public class RestoreOldVideoActionBarPatch {
      * chooses the style, so the action bar of the chosen layout is built from the element it sends.
      */
     public static byte[] setVideoActionBarLayout(byte[] bytes) {
-        if (LAYOUT == VideoActionBarLayout.DEFAULT
-                || !FeedVideoCardsPatch.getElementText(bytes).contains(VIDEO_ACTION_BAR_TEMPLATE)) {
+        final String elementText = FeedVideoCardsPatch.getElementText(bytes);
+        if (!elementText.contains(LARGE_SCREEN_VIDEO_ACTION_BAR_TEMPLATE)) {
             return bytes;
         }
 
         try {
             Element element = Element.parseFrom(bytes);
             ComponentType componentType = element.getType().getComponentType();
+            if (!elementText.contains(VIDEO_ACTION_BAR_TEMPLATE)) {
+                // The action bar of the large screens keeps its layout, but the buttons that the server sends
+                // without an icon name, such as the like and dislike buttons, get the icon of the button.
+                VideoActionBarModel actionBarModel = componentType.getModel().getVideoActionBarModel();
+                VideoActionBarData data = actionBarModel.getVideoActionBarData();
+                VideoActionBarViewModel actionBar = VideoActionBarViewModel.newBuilder()
+                        .addAllActions(data.getActionsList())
+                        .build();
+                VideoActionBarViewModel newActionBar = withButtonIcons(actionBar);
+                return newActionBar == actionBar
+                        ? bytes
+                        : element.toBuilder()
+                        .setType(element.getType().toBuilder()
+                                .setComponentType(componentType.toBuilder()
+                                        .setModel(componentType.getModel().toBuilder()
+                                                .setVideoActionBarModel(actionBarModel.toBuilder()
+                                                        .setVideoActionBarData(data.toBuilder()
+                                                                .clearActions()
+                                                                .addAllActions(newActionBar.getActionsList()))))))
+                        .build().toByteArray();
+            }
+
             LockupModel lockupModel = componentType.getModel().getLockupModel();
             VideoActionBarViewModel actionBar = lockupModel.getViewModel().getVideoActionBarViewModel();
+            if (LAYOUT == VideoActionBarLayout.DEFAULT) {
+                // The layout of the server is kept, but the buttons that the server sends without an icon,
+                // such as the Save item of the More menu, get the icon of the button.
+                VideoActionBarViewModel newActionBar = withButtonIcons(actionBar);
+                return newActionBar == actionBar
+                        ? bytes
+                        : withActionBar(element, componentType, lockupModel, newActionBar).toByteArray();
+            }
+
             final boolean minimal = LAYOUT == VideoActionBarLayout.MINIMAL;
             if (actionBar.getLayoutStyle() != (minimal ? LAYOUT_STYLE_CLASSIC : LAYOUT_STYLE_MINIMAL)) {
                 // The server sends the chosen layout, or a layout that is not changed.
@@ -512,6 +569,19 @@ public class RestoreOldVideoActionBarPatch {
                 VideoActionBarViewModel actionBar = lockupModel.getViewModel().getVideoActionBarViewModel();
                 // The response has no element of the channel bar, so its uri is taken from the template cache.
                 String channelBarUri = CHANNEL_BAR_TEMPLATE.getUri();
+                if (channelBarUri != null) {
+                    if (!channelBarUri.equals(Settings.VIDEO_ACTION_BAR_CHANNEL_BAR_TEMPLATE.get())) {
+                        Settings.VIDEO_ACTION_BAR_CHANNEL_BAR_TEMPLATE.save(channelBarUri);
+                    }
+                } else if (!Settings.VIDEO_ACTION_BAR_CHANNEL_BAR_TEMPLATE.get().isEmpty()) {
+                    // The template cache can be without the channel bar when the app starts, such as on 20.26.
+                    // The app then downloads the template of the uri that was found before.
+                    channelBarUri = Settings.VIDEO_ACTION_BAR_CHANNEL_BAR_TEMPLATE.get();
+                } else {
+                    // The template cache may have never had the channel bar, such as on 20.26,
+                    // so the version the app ships in the APK is used, which it can always show.
+                    channelBarUri = getBundledChannelBarUri();
+                }
                 if (channelBarUri == null || actionBar.getActionsCount() == 0
                         || !actionBar.getActions(0).getContent().hasSubscribeButton()) {
                     newRenderer.addTertiaryContents(row);
@@ -582,6 +652,31 @@ public class RestoreOldVideoActionBarPatch {
         }
 
         return null;
+    }
+
+    /**
+     * @return The uri of the channel bar that the app ships in the APK, or null if the app has none.
+     */
+    @Nullable
+    private static String getBundledChannelBarUri() throws IOException {
+        if (bundledChannelBarSearched) {
+            return bundledChannelBarUri;
+        }
+
+        String[] names = Utils.getContext().getAssets().list(BUNDLED_TEMPLATES_FOLDER);
+        if (names != null) {
+            for (String name : names) {
+                if (BUNDLED_CHANNEL_BAR_PATTERN.matcher(name).matches()) {
+                    final int hashStart = name.lastIndexOf('_');
+                    String uri = name.substring(0, hashStart) + '|' + name.substring(hashStart + 1);
+                    Logger.printDebug(() -> "Bundled channel bar template: " + uri);
+                    bundledChannelBarUri = uri;
+                    break;
+                }
+            }
+        }
+        bundledChannelBarSearched = true;
+        return bundledChannelBarUri;
     }
 
     private static Element withActionBar(Element element, ComponentType componentType,
@@ -950,15 +1045,6 @@ public class RestoreOldVideoActionBarPatch {
                 configInfo.patch_setColdHashData(coldHashData);
             }
         }
-    }
-
-    /**
-     * Injection point.
-     */
-    public static String getVideoActionBarAppVersionOverride(String original) {
-        return FIX_VIDEO_ACTION_BAR
-                ? "20.13.41"
-                : original;
     }
 
     /**

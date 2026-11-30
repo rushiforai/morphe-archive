@@ -1,27 +1,33 @@
-// AI issue triage using the OpenRouter API. See the "AI issue triage" section of the README.
+// AI issue triage using Claude Code with a Claude subscription. See the header of .github/workflows/issue_triage.yml.
 //
+// - New issues get a short thank-you comment and a type label (bug, enhancement or question).
+// - Bug reports without error logs get the "needs logs" label and a comment that asks for the logs.
+//   The label is removed when the author adds logs to the issue or in a comment.
 // - New issues get a title that matches the body.
 // - Issues without enough information to act on are closed, with a comment that asks for the details.
 // - An edit or comment of the author after that gets the issue checked again, which can reopen it.
 //   This happens at most MAX_RECHECKS times.
+// - Issues of maintainers only get a type label, decided without AI.
+// - If Claude is not set up or fails, the type is decided from the labels of the issue form and the title prefix.
+//   The issue is then thanked and labeled, but never renamed or closed.
 //
 // The issue text is written by anyone, so the AI reply is treated as untrusted.
-// Every field is validated, and comments are built only from the fixed text in this file.
+// Claude runs without any tools, every field of its reply is validated,
+// and comments are built only from the fixed text in this file.
+
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
 // Tried in order, until one returns a usable reply.
-// The repository variable OPENROUTER_MODEL replaces this list. Separate multiple models with commas.
-const DEFAULT_MODELS = [
-  'nvidia/nemotron-3.5-super-vl:free',
-  'google/gemma-4-26b-a4b-it:free',
-  'google/gemma-4-31b-it:free',
-];
+// The repository variable CLAUDE_MODEL replaces this list. Separate multiple models with commas.
+const DEFAULT_MODELS = ['haiku'];
 
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const SETUP_URL = 'https://github.com/MorpheApp/morphe-patches-template#-ai-issue-triage';
+const SETUP_URL = 'https://github.com/Nezumi-2711/morphe-patches/blob/dev/.github/workflows/issue_triage.yml';
 
-const REQUEST_TIMEOUT_MS = 90 * 1000;
+const REQUEST_TIMEOUT_MS = 120 * 1000;
 const RETRY_DELAY_MS = 20 * 1000;
-const MAX_REPLY_TOKENS = 4000;
 
 const MAX_BODY_CHARS = 12000;
 const MAX_COMMENT_CHARS = 3000;
@@ -38,10 +44,24 @@ const MAX_RECHECKS = 2;
 const closedMarker = (rechecks) => `<!-- issue-triage:closed rechecks=${rechecks} -->`;
 const CLOSED_MARKER_PATTERN = /^<!-- issue-triage:closed rechecks=(\d+) -->/;
 
+// A hidden marker starts the thank-you comment, so an issue is only thanked once.
+const THANKS_MARKER = '<!-- issue-triage:thanks -->';
+
 const TITLE_PREFIXES = { bug: 'bug', feature: 'feat', question: 'question' };
 
 // bug: Summary, feat(App name): Summary, question: Summary
 const TITLE_PATTERN = /^(?:bug|feat|question)(\([^()\n]{1,40}\))?: (\S.{2,110})$/;
+
+const LABELS = {
+  bug: { name: 'bug', color: 'd73a4a', description: "Something isn't working" },
+  feature: { name: 'enhancement', color: 'a2eeef', description: 'New feature or request' },
+  question: { name: 'question', color: 'd876e3', description: 'Further information is requested' },
+};
+const NEEDS_LOGS_LABEL = { name: 'needs logs', color: 'fbca04', description: 'Waiting for the author to add error logs' };
+const TYPE_LABEL_NAMES = Object.values(LABELS).map((label) => label.name);
+
+// Labels of older issue forms, used to find the type without AI.
+const LEGACY_TYPE_LABELS = { 'bug report': 'bug', 'feature request': 'feature' };
 
 const MISSING_INFO_TEXT = {
   description: 'A clear description of the problem: what you expected to happen, and what happened instead',
@@ -53,6 +73,19 @@ const MISSING_INFO_TEXT = {
 };
 
 const DEFAULT_MISSING_INFO = ['description', 'steps_to_reproduce'];
+
+const THANKS_TEXT = {
+  bug: "Thanks for reporting this! We'll look into it as soon as possible.",
+  feature: "Thanks for the suggestion! We'll review it as soon as possible.",
+  question: "Thanks for reaching out! We'll get back to you as soon as possible.",
+  unknown: "Thanks for opening this issue! We'll look into it as soon as possible.",
+};
+
+const NEEDS_LOGS_TEXT = [
+  'If you can, please also add the error logs. They help a lot to find the cause of the bug.',
+  'Capture them with `logcat | grep AndroidRuntime` (for example in `adb shell`) right after the problem happens,',
+  'then edit the issue and paste them in the **Error logs** field, or reply here.',
+].join(' ');
 
 const SYSTEM_PROMPT = `You triage GitHub issues of a repository that publishes patches for Android apps.
 Users report bugs, request features and ask questions.
@@ -114,15 +147,11 @@ function parseForm(body) {
 }
 
 /**
- * Whether the text has information that helps to reproduce a problem and that must never be closed
- * on the word of the AI: an attachment, an image or video, a stack trace, or filled in error logs.
- * The AI does not look at attachments, so this check is made here.
+ * Whether the text has error logs: a stack trace, or filled in error logs.
+ * Screenshots and recordings do not count as logs.
  */
-function hasEvidence(text) {
+function hasLogs(text) {
   if (!text) return false;
-
-  const attachment = /!\[[^\]]*\]\(|<img\b|<video\b|github\.com\/user-attachments\/|user-images\.githubusercontent\.com\//i;
-  if (attachment.test(text)) return true;
 
   const stackTrace = /FATAL EXCEPTION|\bAndroidRuntime\s*(?:\(\s*\d+\))?:|^\s*at [\w$.]+\.[\w$<>]+\([^)\n]*\)|\b(?:java|javax|kotlin|android|androidx|dalvik)\.[\w.$]*(?:Exception|Error)\b/m;
   if (stackTrace.test(text)) return true;
@@ -132,25 +161,33 @@ function hasEvidence(text) {
   return logs.length >= 200 || logs.split('\n').length >= 4;
 }
 
+/**
+ * Whether the text has information that helps to reproduce a problem and that must never be closed
+ * on the word of the AI: an attachment, an image or video, or error logs.
+ * The AI does not look at attachments, so this check is made here.
+ */
+function hasEvidence(text) {
+  if (!text) return false;
+  const attachment = /!\[[^\]]*\]\(|<img\b|<video\b|github\.com\/user-attachments\/|user-images\.githubusercontent\.com\//i;
+  return attachment.test(text) || hasLogs(text);
+}
+
 function truncate(text, maxChars) {
   const value = text || '';
   return value.length > maxChars ? `${value.slice(0, maxChars)}\n[truncated]` : value;
 }
 
 /**
- * The messages sent to the AI. authorComments is only used when an issue is checked again.
+ * The JSON with the issue that is sent to the AI. authorComments is only used when an issue is checked again.
  */
-function buildMessages({ title, body, authorComments = [] }) {
+function buildIssueInput({ title, body, authorComments = [] }) {
   const issue = { title: truncate(title, 300), body: truncate(body, MAX_BODY_CHARS) };
   if (authorComments.length > 0) {
     issue.comments_by_author = authorComments
       .slice(-MAX_COMMENTS)
       .map((comment) => truncate(comment, MAX_COMMENT_CHARS));
   }
-  return [
-    { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: JSON.stringify(issue) },
-  ];
+  return JSON.stringify(issue);
 }
 
 /**
@@ -195,37 +232,99 @@ function validateTitle(title, type) {
   return `${TITLE_PREFIXES[type]}${match[1] || ''}: ${match[2]}`;
 }
 
-async function requestDecision({ model, messages, apiKey, fetchImpl }) {
-  const response = await fetchImpl(OPENROUTER_URL, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature: 0,
-      max_tokens: MAX_REPLY_TOKENS,
-      response_format: { type: 'json_object' },
-    }),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+/**
+ * Runs the Claude Code CLI in print mode, and returns its standard output.
+ * Only the variables it needs are passed on, so it never sees the GitHub token of the workflow.
+ */
+function runClaudeCli({ args, input, token, timeoutMs = REQUEST_TIMEOUT_MS }) {
+  return new Promise((resolve, reject) => {
+    // An empty folder, so no project settings or instructions are read.
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-triage-'));
+    const child = spawn('claude', args, {
+      cwd,
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        CLAUDE_CODE_OAUTH_TOKEN: token,
+        DISABLE_AUTOUPDATER: '1',
+        CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+      },
+      stdio: ['pipe', 'pipe', 'pipe'],
+      timeout: timeoutMs,
+    });
+
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (data) => (stdout += data));
+    child.stderr.on('data', (data) => (stderr += data));
+    child.on('error', (error) => {
+      if (error.code === 'ENOENT') error.fatal = true;
+      reject(error);
+    });
+    child.on('close', (code, signal) => {
+      fs.rmSync(cwd, { recursive: true, force: true });
+      if (code === 0) return resolve(stdout);
+      // Print mode with JSON output also reports errors on standard output.
+      const error = new Error(`claude exited with ${signal || code}: ${(stderr || stdout).slice(0, 500)}`);
+      error.output = stdout;
+      reject(error);
+    });
+
+    child.stdin.end(input);
   });
+}
 
-  const text = await response.text();
-  if (!response.ok) {
-    const error = new Error(`HTTP ${response.status}: ${text.slice(0, 500)}`);
-    error.status = response.status;
-    throw error;
-  }
-
-  const data = JSON.parse(text);
-  // OpenRouter can report an error of the provider with a 200 status.
-  if (data.error) throw new Error(`Provider error: ${JSON.stringify(data.error).slice(0, 500)}`);
-  return parseDecision(data.choices?.[0]?.message?.content);
+function claudeArgs(model) {
+  return [
+    '--print',
+    '--model', model,
+    '--output-format', 'json',
+    '--system-prompt', SYSTEM_PROMPT,
+    // No tools, MCP servers, skills or settings: the reply is only text.
+    '--tools', '',
+    '--strict-mcp-config',
+    '--setting-sources', '',
+    '--disable-slash-commands',
+    '--no-session-persistence',
+    '--max-turns', '1',
+  ];
 }
 
 /**
- * Asks the models in order. The first model is tried twice, as free models often fail for a short time.
+ * Reads the decision from the JSON output of the Claude Code CLI.
  */
-async function askModels({ models, messages, apiKey, core, fetchImpl = fetch, retryDelayMs = RETRY_DELAY_MS }) {
+function parseClaudeOutput(output) {
+  let data;
+  try {
+    data = JSON.parse(output);
+  } catch {
+    throw new Error(`The output of claude is not JSON: ${String(output).slice(0, 500)}`);
+  }
+  if (data.is_error || data.subtype !== 'success') {
+    const error = new Error(`claude reported an error: ${String(data.result ?? data.subtype).slice(0, 500)}`);
+    // A bad or expired token fails with every model.
+    if (/auth|oauth|token|401|403|login/i.test(String(data.result))) error.fatal = true;
+    throw error;
+  }
+  return parseDecision(data.result);
+}
+
+async function requestDecision({ model, input, token, runClaude }) {
+  let output;
+  try {
+    output = await runClaude({ args: claudeArgs(model), input, token });
+  } catch (error) {
+    // A failed run can still have the JSON output with the reason.
+    if (!error.output) throw error;
+    output = error.output;
+  }
+  return parseClaudeOutput(output);
+}
+
+/**
+ * Asks the models in order. The first model is tried twice, as a request often fails only for a short time.
+ */
+async function askModels({ models, input, token, core, runClaude = runClaudeCli, retryDelayMs = RETRY_DELAY_MS }) {
   const attempts = [models[0], ...models];
   const failures = [];
 
@@ -234,13 +333,13 @@ async function askModels({ models, messages, apiKey, core, fetchImpl = fetch, re
     if (i === 1) await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
 
     try {
-      const decision = await requestDecision({ model, messages, apiKey, fetchImpl });
+      const decision = await requestDecision({ model, input, token, runClaude });
       return { decision, model };
     } catch (error) {
       core.warning(`${model} failed: ${error.message}`);
       failures.push(`${model}: ${error.message}`);
-      // A bad key or account fails with every model.
-      if (error.status === 401 || error.status === 402) break;
+      // A missing CLI or a bad token fails with every model.
+      if (error.fatal) break;
     }
   }
 
@@ -250,6 +349,26 @@ async function askModels({ models, messages, apiKey, core, fetchImpl = fetch, re
 function parseModels(value) {
   const models = (value || '').split(',').map((model) => model.trim()).filter(Boolean);
   return models.length > 0 ? models : DEFAULT_MODELS;
+}
+
+/**
+ * The type of an issue without AI: from its labels, which the issue forms set, or else from the title prefix.
+ * Returns null if neither tells the type.
+ */
+function ruleType(issue) {
+  const names = (issue.labels || []).map((label) => (typeof label === 'string' ? label : label.name).toLowerCase());
+  for (const [type, label] of Object.entries(LABELS)) {
+    if (names.includes(label.name)) return type;
+  }
+  for (const [name, type] of Object.entries(LEGACY_TYPE_LABELS)) {
+    if (names.includes(name)) return type;
+  }
+
+  const prefix = /^\s*(bug|feat|feature|question)\b/i.exec(issue.title || '')?.[1]?.toLowerCase();
+  if (prefix === 'bug') return 'bug';
+  if (prefix === 'feat' || prefix === 'feature') return 'feature';
+  if (prefix === 'question') return 'question';
+  return null;
 }
 
 function closeComment(missing) {
@@ -262,6 +381,10 @@ function closeComment(missing) {
     '',
     'Edit the issue or reply here, and it will be checked again and reopened if there is enough information.',
   ].join('\n');
+}
+
+function thanksComment(type, needsLogs) {
+  return [THANKS_MARKER, THANKS_TEXT[type] || THANKS_TEXT.unknown, ...(needsLogs ? ['', NEEDS_LOGS_TEXT] : [])].join('\n');
 }
 
 const LAST_RECHECK_COMMENT =
@@ -277,6 +400,10 @@ async function writeSummary(core, heading, lines) {
     .addHeading(escapeHtml(heading), 3)
     .addList(lines.map(escapeHtml))
     .write();
+}
+
+function labelNames(issue) {
+  return (issue.labels || []).map((label) => (typeof label === 'string' ? label : label.name));
 }
 
 /**
@@ -305,8 +432,22 @@ async function isMaintainer({ github, core, owner, repo, issue }) {
   }
 }
 
+async function listComments({ github, owner, repo, issue }) {
+  return github.paginate(github.rest.issues.listComments, {
+    owner,
+    repo,
+    issue_number: issue.number,
+    per_page: 100,
+  });
+}
+
 /**
- * Decides what the event asks for: "triage" a new issue, "recheck" a closed one, or null for nothing.
+ * Decides what the event asks for:
+ * - "triage" a new issue
+ * - "recheck" a closed one
+ * - "label" a new issue of a maintainer, without AI
+ * - "logs" to check whether the author added the logs that an open issue waits for, without AI
+ * - null for nothing
  * Also returns the bot comment that holds the re-check state.
  */
 async function findTask({ github, context, core, owner, repo, issue, includeMaintainers }) {
@@ -318,15 +459,15 @@ async function findTask({ github, context, core, owner, repo, issue, includeMain
 
   if (issue.pull_request) return skip('is a pull request');
 
+  const isNewIssue = context.eventName === 'issues' && context.payload.action === 'opened';
+
   // A manual run is a request of a maintainer, so it also triages issues that are skipped otherwise.
   if (!manual) {
     if (issue.user?.type === 'Bot') return skip('was opened by a bot');
     if (!includeMaintainers && (await isMaintainer({ github, core, owner, repo, issue }))) {
-      return skip('was opened by a maintainer');
+      return isNewIssue ? { task: 'label' } : skip('was opened by a maintainer');
     }
   }
-
-  const isNewIssue = context.eventName === 'issues' && context.payload.action === 'opened';
 
   if (!manual && !isNewIssue) {
     if (context.payload.sender.login !== issue.user.login) return skip('was not changed by its author');
@@ -336,19 +477,18 @@ async function findTask({ github, context, core, owner, repo, issue, includeMain
     }
   }
 
-  const comments = await github.paginate(github.rest.issues.listComments, {
-    owner,
-    repo,
-    issue_number: issue.number,
-    per_page: 100,
-  });
+  const comments = await listComments({ github, owner, repo, issue });
   const botComments = comments.filter((comment) => comment.user?.login === BOT_LOGIN);
   const closedComment = botComments.find((comment) => CLOSED_MARKER_PATTERN.test(comment.body));
+  const thanked = botComments.some((comment) => (comment.body || '').startsWith(THANKS_MARKER));
 
   if (issue.state === 'open') {
-    if (!manual && !isNewIssue) return skip('is open');
+    if (!manual && !isNewIssue) {
+      if (labelNames(issue).includes(NEEDS_LOGS_LABEL.name)) return { task: 'logs', comments };
+      return skip('is open');
+    }
     // An issue is only closed once. A maintainer may have reopened it.
-    return { task: 'triage', closedBefore: Boolean(closedComment), comments };
+    return { task: 'triage', closedBefore: Boolean(closedComment), thanked, comments };
   }
 
   const rechecks = Number(CLOSED_MARKER_PATTERN.exec(closedComment?.body || '')?.[1] ?? MAX_RECHECKS);
@@ -365,10 +505,27 @@ async function findTask({ github, context, core, owner, repo, issue, includeMain
   const lastClose = events.filter((event) => event.event === 'closed').pop();
   if (lastClose?.actor?.login !== BOT_LOGIN) return skip('was not last closed by the triage');
 
-  return { task: 'recheck', closedComment, rechecks, comments };
+  return { task: 'recheck', closedComment, rechecks, thanked, comments };
 }
 
-async function run({ github, context, core, fetchImpl, retryDelayMs }) {
+/**
+ * Creates the label if the repo does not have it yet, with its color and description.
+ */
+async function ensureLabel({ github, owner, repo, label }) {
+  try {
+    await github.rest.issues.getLabel({ owner, repo, name: label.name });
+  } catch (error) {
+    if (error.status !== 404) throw error;
+    try {
+      await github.rest.issues.createLabel({ owner, repo, ...label });
+    } catch (createError) {
+      // Created at the same time by another run.
+      if (createError.status !== 422) throw createError;
+    }
+  }
+}
+
+async function run({ github, context, core, runClaude, retryDelayMs }) {
   const { owner, repo } = context.repo;
   const issueNumber = Number(context.payload.issue?.number ?? context.payload.inputs?.issue_number);
   if (!Number.isInteger(issueNumber) || issueNumber <= 0) throw new Error('No valid issue number');
@@ -377,7 +534,7 @@ async function run({ github, context, core, fetchImpl, retryDelayMs }) {
   const includeMaintainers = process.env.INCLUDE_MAINTAINERS === 'true';
 
   const { data: issue } = await github.rest.issues.get({ owner, repo, issue_number: issueNumber });
-  const { task, closedBefore, closedComment, rechecks, comments } = await findTask({
+  const { task, closedBefore, closedComment, rechecks, thanked, comments } = await findTask({
     github,
     context,
     core,
@@ -388,80 +545,154 @@ async function run({ github, context, core, fetchImpl, retryDelayMs }) {
   });
   if (!task) return;
 
-  const apiKey = (process.env.OPENROUTER_API_KEY || '').trim();
-  if (!apiKey) {
-    const message =
-      'AI issue triage is not set up: the repository secret OPENROUTER_API_KEY is missing. ' +
-      'Either add an OpenRouter API key, or turn off this GitHub Action ' +
-      `(Actions tab > Issue triage > "..." menu > Disable workflow). Setup guide: ${SETUP_URL}`;
-    core.warning(message, { title: 'AI issue triage is not set up' });
-    await writeSummary(core, 'AI issue triage is not set up', [message]);
-    return;
-  }
+  const authorComments = (comments || [])
+    .filter((comment) => comment.user?.id === issue.user.id)
+    .map((comment) => comment.body || '');
+  const authorHasLogs = hasLogs(issue.body) || authorComments.some(hasLogs);
 
-  const authorComments =
-    task === 'recheck'
-      ? comments.filter((comment) => comment.user?.id === issue.user.id).map((comment) => comment.body || '')
-      : [];
-
-  const { decision, model } = await askModels({
-    models: parseModels(process.env.OPENROUTER_MODEL),
-    messages: buildMessages({ title: issue.title, body: issue.body, authorComments }),
-    apiKey,
-    core,
-    fetchImpl,
-    retryDelayMs,
-  });
-
-  const evidence = hasEvidence(issue.body) || authorComments.some(hasEvidence);
-  const close = decision.close && !evidence;
   const update = (changes) => github.rest.issues.update({ owner, repo, issue_number: issueNumber, ...changes });
   const comment = (body) => github.rest.issues.createComment({ owner, repo, issue_number: issueNumber, body });
-  const actions = [];
-
-  const title = validateTitle(decision.title, decision.type);
-  if (decision.title && !title) core.warning(`Ignoring an invalid title: ${JSON.stringify(decision.title)}`);
-  if (title && title !== issue.title) {
-    actions.push({ description: `Rename to: ${title}`, run: () => update({ title }) });
-  }
-
-  if (task === 'recheck') {
-    const used = rechecks + 1;
-    // Count the re-check first, so a failure of a later step cannot give an extra one.
-    actions.unshift({
-      description: `Use re-check ${used} of ${MAX_RECHECKS}`,
-      run: () =>
-        github.rest.issues.updateComment({
-          owner,
-          repo,
-          comment_id: closedComment.id,
-          body: closedComment.body.replace(CLOSED_MARKER_PATTERN, closedMarker(used)),
-        }),
-    });
-    if (!close) {
-      actions.push({ description: 'Reopen', run: () => update({ state: 'open' }) });
-    } else if (used >= MAX_RECHECKS) {
-      actions.push({ description: 'Keep closed and comment', run: () => comment(LAST_RECHECK_COMMENT) });
+  const addLabels = async (labels) => {
+    for (const label of labels) await ensureLabel({ github, owner, repo, label });
+    await github.rest.issues.addLabels({ owner, repo, issue_number: issueNumber, labels: labels.map((l) => l.name) });
+  };
+  const removeLabel = async (name) => {
+    try {
+      await github.rest.issues.removeLabel({ owner, repo, issue_number: issueNumber, name });
+    } catch (error) {
+      if (error.status !== 404) throw error;
     }
-  } else if (close && issue.state === 'open' && !closedBefore) {
-    // Comment first, so the issue is never closed without an explanation.
-    actions.push({
-      description: `Close and ask for: ${(decision.missingInfo.length > 0 ? decision.missingInfo : DEFAULT_MISSING_INFO).join(', ')}`,
-      run: async () => {
-        await comment(closeComment(decision.missingInfo));
-        await update({ state: 'closed', state_reason: 'not_planned' });
-      },
-    });
+  };
+
+  const currentLabels = labelNames(issue);
+  const actions = [];
+  const lines = [];
+
+  // Sets the type label, and removes the labels of the other types.
+  const labelType = (type) => {
+    if (!type) return;
+    const label = LABELS[type];
+    if (!currentLabels.includes(label.name)) {
+      actions.push({ description: `Add label: ${label.name}`, run: () => addLabels([label]) });
+    }
+    for (const name of currentLabels.filter((n) => TYPE_LABEL_NAMES.includes(n) && n !== label.name)) {
+      actions.push({ description: `Remove label: ${name}`, run: () => removeLabel(name) });
+    }
+  };
+
+  // Thanks the author once, and asks for logs if a bug report has none.
+  const welcome = (type) => {
+    const needsLogs = type === 'bug' && !authorHasLogs;
+    if (needsLogs && !currentLabels.includes(NEEDS_LOGS_LABEL.name)) {
+      actions.push({ description: `Add label: ${NEEDS_LOGS_LABEL.name}`, run: () => addLabels([NEEDS_LOGS_LABEL]) });
+    }
+    if (!needsLogs && currentLabels.includes(NEEDS_LOGS_LABEL.name)) {
+      actions.push({ description: `Remove label: ${NEEDS_LOGS_LABEL.name}`, run: () => removeLabel(NEEDS_LOGS_LABEL.name) });
+    }
+    if (!thanked) {
+      actions.push({
+        description: `Thank the author${needsLogs ? ' and ask for logs' : ''}`,
+        run: () => comment(thanksComment(type, needsLogs)),
+      });
+    }
+  };
+
+  if (task === 'logs') {
+    lines.push(`Logs added: ${authorHasLogs ? 'yes' : 'no'}`);
+    if (authorHasLogs) {
+      actions.push({ description: `Remove label: ${NEEDS_LOGS_LABEL.name}`, run: () => removeLabel(NEEDS_LOGS_LABEL.name) });
+    }
+  } else if (task === 'label') {
+    const type = ruleType(issue);
+    lines.push('Issue of a maintainer: label only, without AI', `Type: ${type || '(unknown)'}`);
+    labelType(type);
+  } else {
+    const token = (process.env.CLAUDE_CODE_OAUTH_TOKEN || '').trim();
+    let decision = null;
+
+    if (!token) {
+      const message =
+        'AI issue triage is not set up: the repository secret CLAUDE_CODE_OAUTH_TOKEN is missing. ' +
+        'Issues are only thanked and labeled. Run `claude setup-token` and add the token as a repository secret, ' +
+        `or turn off this GitHub Action (Actions tab > Issue triage > "..." menu > Disable workflow). Setup: ${SETUP_URL}`;
+      core.warning(message, { title: 'AI issue triage is not set up' });
+      lines.push('AI: not set up');
+    } else {
+      try {
+        const result = await askModels({
+          models: parseModels(process.env.CLAUDE_MODEL),
+          input: buildIssueInput({ title: issue.title, body: issue.body, authorComments: task === 'recheck' ? authorComments : [] }),
+          token,
+          core,
+          runClaude,
+          retryDelayMs,
+        });
+        decision = result.decision;
+        lines.push(`Model: ${result.model}`, `Reason: ${decision.reason || '(none)'}`);
+      } catch (error) {
+        core.warning(error.message, { title: 'AI issue triage failed' });
+        lines.push('AI: failed, see the warnings');
+      }
+    }
+
+    if (task === 'recheck' && !decision) {
+      // Without the AI, it is not known whether there is enough information now. The re-check is not used.
+      lines.push('Re-check skipped: a maintainer can run this workflow manually for the issue');
+    } else if (!decision) {
+      const type = ruleType(issue);
+      lines.push(`Type (without AI): ${type || '(unknown)'}`);
+      labelType(type);
+      welcome(type);
+    } else {
+      const evidence = hasEvidence(issue.body) || authorComments.some(hasEvidence);
+      const close = decision.close && !evidence;
+      lines.push(`Type: ${decision.type}`);
+      if (decision.close && evidence) lines.push('Kept open: the issue has logs or an attachment');
+
+      const title = validateTitle(decision.title, decision.type);
+      if (decision.title && !title) core.warning(`Ignoring an invalid title: ${JSON.stringify(decision.title)}`);
+      if (title && title !== issue.title) {
+        actions.push({ description: `Rename to: ${title}`, run: () => update({ title }) });
+      }
+      labelType(decision.type);
+
+      if (task === 'recheck') {
+        const used = rechecks + 1;
+        // Count the re-check first, so a failure of a later step cannot give an extra one.
+        actions.unshift({
+          description: `Use re-check ${used} of ${MAX_RECHECKS}`,
+          run: () =>
+            github.rest.issues.updateComment({
+              owner,
+              repo,
+              comment_id: closedComment.id,
+              body: closedComment.body.replace(CLOSED_MARKER_PATTERN, closedMarker(used)),
+            }),
+        });
+        if (!close) {
+          actions.push({ description: 'Reopen', run: () => update({ state: 'open' }) });
+          welcome(decision.type);
+        } else if (used >= MAX_RECHECKS) {
+          actions.push({ description: 'Keep closed and comment', run: () => comment(LAST_RECHECK_COMMENT) });
+        }
+      } else if (close && issue.state === 'open' && !closedBefore) {
+        // Comment first, so the issue is never closed without an explanation.
+        actions.push({
+          description: `Close and ask for: ${(decision.missingInfo.length > 0 ? decision.missingInfo : DEFAULT_MISSING_INFO).join(', ')}`,
+          run: async () => {
+            await comment(closeComment(decision.missingInfo));
+            await update({ state: 'closed', state_reason: 'not_planned' });
+          },
+        });
+      } else {
+        welcome(decision.type);
+      }
+    }
   }
 
-  const lines = [
-    `Model: ${model}`,
-    `Type: ${decision.type}`,
-    `Reason: ${decision.reason || '(none)'}`,
-    ...(decision.close && evidence ? ['Kept open: the issue has logs or an attachment'] : []),
-    ...(actions.length > 0 ? actions.map((action) => action.description) : ['No changes']),
-  ];
-  const heading = `${task === 'recheck' ? 'Re-check' : 'Triage'} of #${issueNumber}${dryRun ? ' (dry run)' : ''}`;
+  lines.push(...(actions.length > 0 ? actions.map((action) => action.description) : ['No changes']));
+  const names = { triage: 'Triage', recheck: 'Re-check', label: 'Labels', logs: 'Logs check' };
+  const heading = `${names[task]} of #${issueNumber}${dryRun ? ' (dry run)' : ''}`;
   core.info(`${heading}\n${lines.join('\n')}`);
   await writeSummary(core, heading, lines);
 
@@ -473,11 +704,19 @@ module.exports = run;
 Object.assign(module.exports, {
   DEFAULT_MODELS,
   MAX_RECHECKS,
+  NEEDS_LOGS_LABEL,
+  THANKS_MARKER,
   closedMarker,
   askModels,
-  buildMessages,
+  buildIssueInput,
+  claudeArgs,
   hasEvidence,
+  hasLogs,
+  parseClaudeOutput,
   parseDecision,
   parseModels,
+  ruleType,
+  runClaudeCli,
+  thanksComment,
   validateTitle,
 });

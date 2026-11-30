@@ -217,21 +217,25 @@ function ceModelById(id) {
     return null;
 }
 
-// Remember the model the reader actually used so the A–B batch action (which gets no model argument) can follow it.
+// Remember the reader model for compatibility with older hosts.
 function ceRememberModel(id) {
     try { localDatabase.upsert('', 'ce_runtime', 'active_model', id); } catch (e) {}
 }
 
-// Model for flows without an explicit pick (the A–B batch action): an explicit override, else the reader's last-used
-// model, else vBook's stored selection, else Gemini Flash-Lite. vBook passes the reader's model only to translate(), not
-// to the action script, so A–B must not silently fall back to DeepSeek when the user picked another source.
+// Native model selection wins; older hosts retain their saved-model fallback.
+function ceNativeQueueControls() {
+    var version = ceConfig('__native_ai_controls_version', '');
+    return /^[0-9]+$/.test(version) && Number(version) >= 3;
+}
+
 function ceDefaultModel() {
-    var override = ceConfig('batch_model', '').trim();
-    if (override && ceModelById(override)) return override;
+    var nativeModel = ceConfig('__native_translate_model', '').trim();
+    if (ceModelById(nativeModel)) return nativeModel;
+    var configured = ceConfig('translate_model', '').trim();
+    if (ceModelById(configured)) return configured;
     var active;
     try { active = localDatabase.get('', 'ce_runtime', 'active_model'); } catch (e) { active = null; }
-    if (active && ceModelById(String(active))) return String(active);
-    return ceConfig('translate_model', 'gemini-flash-lite');
+    return active && ceModelById(String(active)) ? String(active) : 'gemini-flash-lite';
 }
 
 function ceSettings(model, style) {
@@ -466,17 +470,33 @@ function ceAcquire(options, text) {
     return token;
 }
 
+function ceChapterHeading(text) {
+    var line = String(text || '').split('\n')[0].trim();
+    return /^(?:chương|chapter|hồi|quyển)\s+(?:\d+|[IVXLCDM]+)(?:\s|[:.：–—-]|$)/i.test(line) ? line : '';
+}
+function ceKeepHeading(source, edited) {
+    var heading = ceChapterHeading(source);
+    if (!heading) return edited;
+    var text = String(edited || '').trim();
+    if (ceChapterHeading(text)) text = text.slice(text.indexOf('\n') < 0 ? text.length : text.indexOf('\n') + 1).trim();
+    return heading + (text ? '\n\n' + text : '');
+}
+
 function ceEdit(value, options, force) {
     var text = cePlainText(value);
     if (!text) return '';
     var cached = ceCached(text, options);
-    if (!force && cached !== null) return cached;
+    if (!force && cached !== null) return ceKeepHeading(text, cached);
     var token = ceAcquire(options, text);
     try {
         cached = ceCached(text, options);
-        if (!force && cached !== null) return cached;
+        if (!force && cached !== null) return ceKeepHeading(text, cached);
         console.log('Editor 1.6.0: nguồn ' + options.providerCtx.label + ' [' + (options.providerCtx.remote || '—') + ']; gửi nguyên chương ' + text.length + ' ký tự trong 1 lượt.');
-        var result = ceChapterRequest(text, options);
+        var heading = ceChapterHeading(text);
+        var body = heading ? text.slice(text.indexOf("\n") < 0 ? text.length : text.indexOf("\n") + 1).trim() : text;
+        if (!body) return text;
+        var result = ceChapterRequest(body, options);
+        result.text = ceKeepHeading(text, result.text);
         if (options.bookId) {
             var saved = localDatabase.upsert(options.bookId, CE_TABLE, ceKey(text, options.signature),
                 JSON.stringify({source:text,signature:options.signature,text:result.text}));
@@ -500,12 +520,6 @@ function ceChapters() {
     return result;
 }
 
-function ceRange(chapters) {
-    var a = ceConfig('chapter_from', '1'), b = ceConfig('chapter_to', '1');
-    if (!/^[1-9]\d*$/.test(a) || !/^[1-9]\d*$/.test(b) || Number(a) > Number(b) || Number(b) > chapters.length)
-        throw new Error('Khoảng chương không hợp lệ. Nhập số thứ tự mục lục từ 1 đến ' + chapters.length + ', A không lớn hơn B.');
-    return {from:Number(a), to:Number(b)};
-}
 
 function ceTitle(item) {
     var title = item && item.title;
@@ -564,4 +578,34 @@ function ceNextRange(chapters) {
     for(var i=0;i<chapters.length;i++)if(position!==null && position!==undefined && Number(chapters[i].position)===Number(position)){index=i;break;}
     if(index<0)throw new Error('Chưa xác định được chương đang đọc. Mở một chương rồi thử lại.');
     return {from:index+1,to:Math.min(chapters.length,index+1+Number(count))};
+}
+
+
+// Native menu commands never store provider error bodies, keys or chapter text in diagnostics.
+function ceNativeMenuSupported() { return /^[0-9]+$/.test(ceConfig('__native_ai_controls_version','')) && Number(ceConfig('__native_ai_controls_version','')) >= 7; }
+function ceRecordError(error) {
+    var message=String(error && error.message || error).toLowerCase(), category='Không hoàn tất biên tập; xem nhật ký chương.';
+    if (/401|403|api key|khóa api/.test(message)) category='Kiểm tra khóa API và quyền của nguồn đang chọn.';
+    else if (/429|quota|hạn mức|giới hạn/.test(message)) category='Đã chạm hạn mức AI; kiểm tra nguồn hoặc giới hạn cục bộ.';
+    else if (/timeout|timed out|thời gian|kết nối/.test(message)) category='Không kết nối được hoặc quá thời gian chờ.';
+    else if (/json|bị cắt|quá ngắn|rỗng/.test(message)) category='AI trả kết quả không hợp lệ hoặc chưa đầy đủ.';
+    try { var book=ceBook(); if(book && book.id)localDatabase.upsert(String(book.id),'ce_runtime','last_error',JSON.stringify({at:new Date().getTime(),category:category})); } catch(ignored) {}
+}
+function ceLastErrorSummary() {
+    try { var book=ceBook(),raw=book && book.id && localDatabase.get(String(book.id),'ce_runtime','last_error'),row=raw && JSON.parse(raw);
+        if(row && typeof row.category==='string')return 'Lỗi gần nhất: '+row.category;
+    } catch(ignored) {}
+    return 'Lỗi gần nhất: chưa ghi nhận từ bản cập nhật này.';
+}
+
+function ceNativeUsage() {
+    var book=ceBook(),groups=[{name:'Hôm nay trên máy',id:null,today:true}];
+    if(book && book.id)groups.push({name:'Truyện này (đã ghi nhận)',id:String(book.id),today:false});
+    var lines=[ceLastErrorSummary()];
+    for(var i=0;i<groups.length;i++) {var totals=ceUsageTotals(groups[i].id,groups[i].today),requests=0,tokens=0,missing=0;
+        for(var key in totals){requests+=totals[key].requests;tokens+=totals[key].tokens;missing+=totals[key].missing;}
+        lines.push(groups[i].name+': '+requests+' lượt; '+tokens+' token đã báo; '+missing+' lượt thiếu usage.');
+    }
+    lines.push('Hạn mức ngày: '+ceConfig('daily_request_limit','0')+' lượt / '+ceConfig('daily_token_limit','0')+' token (0 = không giới hạn). Không phải hóa đơn.');
+    return lines.join('\n');
 }

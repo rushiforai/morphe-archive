@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockBidMachinePatch = bytecodePatch(
-    name = "Block BidMachine",
+    name = "Block BidMachine Ads",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Telemetry")

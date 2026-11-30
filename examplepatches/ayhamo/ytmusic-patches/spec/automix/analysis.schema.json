@@ -8,6 +8,12 @@
   "properties": {
     "analysisVersion": { "type": "string", "description": "Which producer and build made it: each app writes its own (extension 'bc8.v1', phone 'ayham.2'). An analysis with another app's or another build's value is redone, never mixed." },
     "fileKey": { "type": "string", "description": "The YouTube video id." },
+    "appleAnalysis": {
+      "type": "object",
+      "required": ["id", "offsetSec", "why"],
+      "properties": { "id": { "type": "string" }, "offsetSec": { "type": "number" }, "why": { "type": "string" } },
+      "description": "Present when the grids, beat tracks, key and vocal mask came from Apple Music's analysis instead of the app's models (apple-analysis.md rule 5.7): the Apple song id, the offset (YouTube time = Apple time + offsetSec) and the step of rule 4 that found it."
+    },
     "musicVideo": { "type": "boolean", "description": "Analysed from a music video's audio. Loop mixes are refused for it: its bars rarely match the song's." },
     "durationSec": { "type": "number", "exclusiveMinimum": 0 },
     "bassCurve": {

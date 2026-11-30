@@ -53,6 +53,27 @@ public class MessageLogButtonTest {
         assertEquals(Arrays.asList(OURS, COMPOSE), placed(COMPOSE));
     }
 
+    /** #266: Hide the new message button takes Messenger's pencil out of the bar's list, padding and other buttons kept. */
+    @Test public void hidingTheNewMessageButtonTakesOnlyItOut() {
+        List<Object> buttons = new ArrayList<>(Arrays.asList(FACEBOOK, COMPOSE, null));
+        assertTrue(MessageLogButton.strip(buttons, IDS));
+        assertEquals(Arrays.asList(FACEBOOK, null), buttons);
+        assertFalse("nothing to take out", MessageLogButton.strip(buttons, IDS));
+        assertEquals(Arrays.asList(FACEBOOK, null), buttons);
+        // With the pencil gone the clock takes the padding's place, the way it does when Messenger leaves the pencil off.
+        MessageLogButton.place(buttons, OURS, IDS);
+        assertEquals(Arrays.asList(FACEBOOK, OURS, null), buttons);
+
+        // Off, or paused, the call leaves the list as Messenger built it.
+        List<Object> stock = new ArrayList<>(Arrays.asList(FACEBOOK, COMPOSE));
+        MessageLogButton.hideNewMessage(stock);
+        assertEquals(Arrays.asList(FACEBOOK, COMPOSE), stock);
+        Settings.preferences.edit().putBoolean(MessageLogButton.HIDE_NEW_MESSAGE, true).putBoolean("paused", true).commit();
+        MessageLogButton.add(stock, RuntimeEnvironment.getApplication(), new Object());
+        assertEquals(Arrays.asList(FACEBOOK, COMPOSE), stock);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
     @Test public void itShowsOnlyWhileTheLogAndItsButtonAreBothOn() {
         assertFalse(MessageLogButton.shown());
         Settings.preferences.edit().putBoolean(MessageLog.KEY, true).commit();
@@ -83,6 +104,8 @@ public class MessageLogButtonTest {
         assertNotNull(started);
         assertEquals(HostScreens.intentFor(inbox, HostScreens.SETTINGS).getComponent(), started.getComponent());
         assertTrue(started.getBooleanExtra(MessageLogSheet.OPEN_EXTRA, false));
+        assertTrue("settings left open behind Messenger would come forward without the log",
+            (started.getFlags() & Intent.FLAG_ACTIVITY_CLEAR_TASK) != 0);
     }
 
     private static ArrayList<Object> menu(SettingsTest.FolderRow settings) {

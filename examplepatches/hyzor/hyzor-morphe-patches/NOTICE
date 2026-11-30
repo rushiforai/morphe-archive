@@ -43,22 +43,30 @@ The Duolingo patches (patches/src/main/kotlin/dev/hyzor/patches/duolingo) are de
 from hoo-dles/morphe-patches (https://github.com/hoo-dles/morphe-patches), GPLv3, with
 additional Duolingo 6.104.3 support.
 
-The Nova Launcher patch (patches/src/main/kotlin/dev/hyzor/patches/nova) is derived from
+The Nova Launcher patches (patches/src/main/kotlin/dev/hyzor/patches/nova) are derived from
 rushiranpise/morphe-patches (https://github.com/rushiranpise/morphe-patches) and
 hoo-dles/morphe-patches (https://github.com/hoo-dles/morphe-patches), both GPLv3, with
-additional Nova Launcher 8.9.7 support.
+additional Nova Launcher 9.0.1 support. The privacy patches ("Disable telemetry" and
+"Remove internet & tracking permissions") are ported from springfurst/morphe-patches
+(https://github.com/springfurst/morphe-patches), GPLv3, re-resolved for 9.0.1; that bundle's
+own Enable Prime patch was in turn ported from this repository.
 
 The FolderSync patch (patches/src/main/kotlin/dev/hyzor/patches/foldersync) is derived from
 arandomhooman/hoomans-morphe-patches (https://github.com/arandomhooman/hoomans-morphe-patches),
 GPLv3, with additional FolderSync 4.14.0 support.
 
-The Projectivy Launcher patch (patches/src/main/kotlin/dev/hyzor/patches/projectivy) is derived
-from Entree3k/Morning-Entree-Patches (https://github.com/Entree3k/Morning-Entree-Patches), GPLv3,
-with additional Projectivy Launcher 4.73 support.
+The Projectivy Launcher patches (patches/src/main/kotlin/dev/hyzor/patches/projectivy) are
+derived from two upstream works: "Unlock Premium" from Entree3k/Morning-Entree-Patches
+(https://github.com/Entree3k/Morning-Entree-Patches), GPLv3; and "Disable tracking" from
+hxreborn/revanced-patches (https://gitlab.com/hxreborn/revanced-patches), GPL-3.0-only, via
+nl-morphe-patches (https://gitlab.com/johninnld/nl-morphe-patches). Both are re-resolved for
+Projectivy Launcher 4.74, with additional port work in this repository.
 
 The Solid Explorer patch (patches/src/main/kotlin/dev/hyzor/patches/solidexplorer) is derived
 from hoo-dles/morphe-patches (https://github.com/hoo-dles/morphe-patches), GPLv3, with
-additional Solid Explorer 3.6.5 support.
+additional Solid Explorer 3.6.5 support. The `isPro()` license condition, the à-la-carte
+product hook and the "Disable telemetry" patch are adapted from BholeyKaBhakt/android-patches-xtra
+(https://github.com/BholeyKaBhakt/android-patches-xtra), GPLv3.
 
 The nzb360 patch (patches/src/main/kotlin/dev/hyzor/patches/nzb360) is derived from
 rushiranpise/morphe-patches (https://github.com/rushiranpise/morphe-patches), GPLv3, with

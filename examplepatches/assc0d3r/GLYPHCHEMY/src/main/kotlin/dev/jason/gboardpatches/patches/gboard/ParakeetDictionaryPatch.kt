@@ -1,5 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard
 
+import dev.jason.gboardpatches.patches.shared.isPatchOwned
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -99,6 +100,8 @@ private fun resolveCorrectionListWords(site: CorrectionListImport): CorrectionLi
     val helperRef = helper.reference()
     val loaders = mutableListOf<List<Instruction>>()
     context.classDefForEach { owner ->
+        // Our own helpers are merged in beside Gboard's and would count as extra loaders.
+        if (isPatchOwned(owner.type)) return@classDefForEach
         owner.methods.forEach { method ->
             val instructions = method.implementation?.instructions?.toList() ?: return@forEach
             val calls = instructions.any {

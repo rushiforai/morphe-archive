@@ -1,5 +1,7 @@
 package app.bin0culars.extension.reddit;
 
+import android.content.res.Resources;
+import app.bin0culars.extension.reddit.settings.BinocularsMods;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.Map;
@@ -147,7 +149,9 @@ final class GlassTopTabs {
                 }
                 weightModifier = weight;
             }
-            float gap = (GlassSearch.CIRCLE_EXTRA_DP / 2f) + CAPSULE_GAP_DP;
+            int widthPercent = BinocularsMods.getInt("glass_top_tabs_width");
+            float extraDp = widthPercent >= 100 ? 0f : tabsAreaDp() * (100 - widthPercent) / 200f;
+            float gap = (GlassSearch.CIRCLE_EXTRA_DP / 2f) + CAPSULE_GAP_DP + extraDp;
             Object outerPadded = GlassNavPatch.padding(weight, gap, 0f, gap, 0f, 0);
             Object withCapsule = GlassBlur.drawWithContent(outerPadded, TABS_DRAW);
             Object wrapped = GlassNavPatch.padding(
@@ -210,10 +214,20 @@ final class GlassTopTabs {
         if (rectHeight <= 0f) {
             return;
         }
+        rectHeight *= BinocularsMods.getInt("glass_top_tabs_height") / 100f;
         GlassTabPill.recordTabsBounds(height, rectHeight);
         float top = (height - rectHeight) / 2f;
         float radius = rectHeight / 2f;
         GlassSearch.drawGlassCapsule(scope, 0f, top, width, rectHeight, radius);
+    }
+
+    private static float tabsAreaDp() {
+        float density = GlassNavPatch.getDensity();
+        float screenDp = Resources.getSystem().getDisplayMetrics().widthPixels / density;
+        float circleDp = GlassSearch.getCircleDiameterPx() > 0f
+                ? GlassSearch.getCircleDiameterPx() / density
+                : 48f;
+        return Math.max(0f, screenDp - 2f * (circleDp + CAPSULE_GAP_DP + GlassSearch.CIRCLE_EXTRA_DP));
     }
 
     private static Object newWeight(Object slot, float weight, boolean fill) {

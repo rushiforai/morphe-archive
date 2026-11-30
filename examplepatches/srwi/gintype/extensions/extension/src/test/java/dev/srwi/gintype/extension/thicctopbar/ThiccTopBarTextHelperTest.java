@@ -1418,4 +1418,37 @@ public final class ThiccTopBarTextHelperTest {
             return false;
         }
     }
+
+    @Test
+    public void emailAndDottedTokenResolution() {
+        ThiccTopBarTextHelper.TokenParts emailParts = ThiccTopBarTextHelper.parseTokenParts("montana.thegame@gmail.com");
+        Assert.assertEquals("", emailParts.prefix);
+        Assert.assertEquals("montana.thegame@gmail.com", emailParts.word);
+        Assert.assertEquals("", emailParts.suffix);
+
+        Assert.assertEquals("montana.thega",
+                ThiccTopBarTextHelper.getActiveWord("montana.thega", Collections.emptyList()));
+        Assert.assertEquals("montana.thegame@gm",
+                ThiccTopBarTextHelper.getActiveWord("montana.thegame@gm", Collections.emptyList()));
+
+        GboardThiccTopBarRuntime.CandidateItem emailCand = new GboardThiccTopBarRuntime.CandidateItem(
+                "montana.thegame@gmail.com", 0, false, false, false, "RECOMMENDATION", null, null);
+        GboardThiccTopBarRuntime.CandidateItem domainCand = new GboardThiccTopBarRuntime.CandidateItem(
+                "gmail.com", 1, false, false, false, "RECOMMENDATION", null, null);
+        List<GboardThiccTopBarRuntime.CandidateItem> emailItems = Arrays.asList(emailCand, domainCand);
+
+        Assert.assertEquals("montana.",
+                ThiccTopBarTextHelper.getActiveWord("montana.", emailItems));
+        Assert.assertEquals("montana.thegame@",
+                ThiccTopBarTextHelper.getActiveWord("montana.thegame@", emailItems));
+
+        // Trailing sentence dot with predictions or punctuation-only candidates must still return null
+        GboardThiccTopBarRuntime.CandidateItem punctCand = new GboardThiccTopBarRuntime.CandidateItem(
+                ".", 0, false, false, false, "RECOMMENDATION", null, null);
+        Assert.assertNull(ThiccTopBarTextHelper.getActiveWord("Hallo.", Collections.singletonList(punctCand)));
+
+        GboardThiccTopBarRuntime.CandidateItem predCand = new GboardThiccTopBarRuntime.CandidateItem(
+                "Das", 0, false, false, true, "PREDICTION", null, null);
+        Assert.assertNull(ThiccTopBarTextHelper.getActiveWord("Hallo.", Collections.singletonList(predCand)));
+    }
 }

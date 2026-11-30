@@ -10,13 +10,18 @@ import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Matrix;
 import android.graphics.PixelFormat;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.view.View;
 import java.io.File;
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -26,7 +31,8 @@ import java.util.WeakHashMap;
  * its slot the way it scales the wordmark. So the words or picture keep the wordmark's own height, and inside it take
  * the height and place of its letters. Words take the wordmark's colors as drawn, its gradient and its dark mode tint
  * included. A picture keeps its own colors and takes the place of the words when both are
- * there. Off, Pause, safe mode, blank words with no picture and every failure keep the wordmark.
+ * there. Off, Pause, safe mode, blank words with no picture and every failure keep the wordmark. #266 adds Center it and
+ * a color of your own, which work on the wordmark too.
  *
  * <p>Messenger's wordmark is a picture fetched after the header asks for it (586's {@code AppRedrawableDrawable}), so it
  * draws nothing when it's handed over and its look can't be read yet. The mark then waits on it, see {@link Mark}.
@@ -47,6 +53,12 @@ public final class HomeHeader {
     static final int FALLBACK_HEIGHT_DP = 24;
     /** The widest the header gets, as a share of the screen's width. Wider words get smaller. */
     static final float MAX_WIDTH_SHARE = 0.55f;
+    /** #266: centers the header across the screen, the wordmark included. A switch under this one. */
+    static final String CENTER = "home_header_center";
+    /** #266: the color picked for the wordmark or the words, as an int. Missing keeps their own colors. */
+    static final String COLOR = "home_header_color";
+    /** The widest a centered header gets, narrower so it clears the buttons at the end of the bar. */
+    static final float CENTERED_WIDTH_SHARE = 0.45f;
     /** Messenger's blue, for words when the wordmark has no color to take. */
     static final int MESSENGER_BLUE = 0xff0866ff;
     /** Where Messenger's letters sit in its wordmark, as shares of its height, for a mark made before it has loaded. */
@@ -54,8 +66,11 @@ public final class HomeHeader {
     /** The most times a mark reads a wordmark that's still loading, so one that never loads can't keep it redrawing. */
     static final int MAX_SAMPLES = 16;
 
-    /** The mark made for each wordmark, kept while its settings stay the same, so a render hands back the same drawable. */
-    private static final Map<Drawable, Drawable> marks = new WeakHashMap<>();
+    /**
+     * The mark made for each wordmark, kept while its settings stay the same, so a render hands back the same drawable.
+     * Held weakly: a mark holds its wordmark, and a value that holds its key would keep both for good.
+     */
+    private static final Map<Drawable, WeakReference<Drawable>> marks = new WeakHashMap<>();
     private static final Map<Drawable, String> signatures = new WeakHashMap<>();
     /** The picture read last, with the file's time and size when it was read. */
     private static Bitmap picture;
@@ -76,11 +91,12 @@ public final class HomeHeader {
             String signature = signature(context);
             if (signature == null) return wordmark;
             synchronized (marks) {
-                Drawable mark = marks.get(wordmark);
+                WeakReference<Drawable> made = marks.get(wordmark);
+                Drawable mark = made == null ? null : made.get();
                 if (mark == null || !signature.equals(signatures.get(wordmark))) {
                     mark = make(wordmark, context, signature);
                     if (mark == null) return wordmark;
-                    marks.put(wordmark, mark);
+                    marks.put(wordmark, new WeakReference<>(mark));
                     signatures.put(wordmark, signature);
                 }
                 Settings.activeAt.put(KEY, System.currentTimeMillis());
@@ -94,17 +110,39 @@ public final class HomeHeader {
 
     /**
      * What the header shows, as one line for the restart row and the mark cache: the picture's time and size, else the
-     * cleaned words and the picked font file's time and size. Null when there's neither, which keeps the wordmark.
+     * cleaned words and the picked font file's time and size, each followed by Center it and the color. With neither,
+     * Messenger's wordmark centered or colored, and null when it's left as it is.
      */
     static String signature(Context context) {
+        String center = centered() ? "\ncenter" : "";
+        Integer color = color();
+        String styled = center + (color == null ? "" : "\ncolor\n" + ThemeFile.hex(color));
         File copy = context == null ? null : file(context);
-        if (copy != null && copy.isFile()) return "picture\n" + copy.lastModified() + "\n" + copy.length();
+        // A picture keeps its own colors, so only Center it changes how it shows.
+        if (copy != null && copy.isFile()) return "picture\n" + copy.lastModified() + "\n" + copy.length() + center;
         SharedPreferences prefs = Settings.preferences;
         String words = clean(prefs == null ? null : prefs.getString(TEXT, ""));
-        if (words.isEmpty()) return null;
+        if (words.isEmpty()) return styled.isEmpty() ? null : "wordmark" + styled;
         // The words never hold a line break, so the font's part can't run into them.
         File face = picked(context);
-        return "text\n" + words + (face == null ? "" : "\nfont\n" + face.lastModified() + "\n" + face.length());
+        return "text\n" + words + (face == null ? "" : "\nfont\n" + face.lastModified() + "\n" + face.length()) + styled;
+    }
+
+    /** Whether Center it is on. */
+    static boolean centered() {
+        SharedPreferences prefs = Settings.preferences;
+        return prefs != null && prefs.getBoolean(CENTER, false);
+    }
+
+    /** The picked color, opaque, or null for the wordmark's or the words' own. */
+    static Integer color() {
+        SharedPreferences prefs = Settings.preferences;
+        if (prefs == null || !prefs.contains(COLOR)) return null;
+        try {
+            return prefs.getInt(COLOR, 0) | 0xff000000;
+        } catch (ClassCastException wrong) {
+            return null;
+        }
     }
 
     /** What a restart would show, for the restart row: nothing while the switch is off, paused or in safe mode. */
@@ -155,21 +193,29 @@ public final class HomeHeader {
     }
 
     private static Drawable make(Drawable wordmark, Context context, String signature) {
+        boolean centered = centered();
+        Integer color = color();
+        if (signature.startsWith("wordmark")) return new WordmarkMark(wordmark, color, centered);
         int height = wordmark.getIntrinsicHeight();
         if (height <= 0) height = Math.round(FALLBACK_HEIGHT_DP * Resources.getSystem().getDisplayMetrics().density);
-        int maxWidth = Math.round(Resources.getSystem().getDisplayMetrics().widthPixels * MAX_WIDTH_SHARE);
+        int maxWidth = Math.round(Resources.getSystem().getDisplayMetrics().widthPixels * (centered ? CENTERED_WIDTH_SHARE : MAX_WIDTH_SHARE));
         Look look = look(wordmark);
+        Mark mark;
         if (signature.startsWith("picture\n")) {
             Bitmap shown = load(file(context));
-            // A copy that won't decode leaves the words, if there are any.
-            if (shown != null) return new PictureMark(shown, height, maxWidth, look, wordmark);
             SharedPreferences prefs = Settings.preferences;
             String words = clean(prefs == null ? null : prefs.getString(TEXT, ""));
-            return words.isEmpty() ? null : new TextMark(words, height, maxWidth, look, wordmark, typeface(context));
+            // A copy that won't decode leaves the words, if there are any, else the wordmark as styled.
+            if (shown != null) mark = new PictureMark(shown, height, maxWidth, look, wordmark);
+            else if (!words.isEmpty()) mark = new TextMark(words, height, maxWidth, look, wordmark, typeface(context), color);
+            else return centered || color != null ? new WordmarkMark(wordmark, color, centered) : null;
+        } else {
+            String words = signature.substring(5);
+            int end = words.indexOf('\n');
+            mark = new TextMark(end < 0 ? words : words.substring(0, end), height, maxWidth, look, wordmark, typeface(context), color);
         }
-        String words = signature.substring(5);
-        int end = words.indexOf('\n');
-        return new TextMark(end < 0 ? words : words.substring(0, end), height, maxWidth, look, wordmark, typeface(context));
+        mark.centered = centered;
+        return mark;
     }
 
     /** The saved picture, read again only when the file changed. Null when it's gone or won't decode. Holds marks' lock. */
@@ -291,12 +337,19 @@ public final class HomeHeader {
         final float top, bottom;
         /** The space before the letters, in the wordmark's own pixels. */
         final float start;
+        /** Where the letters end, in the wordmark's own pixels, or -1 when it isn't known. */
+        final float end;
 
         Look(int[] colors, float top, float bottom, float start) {
+            this(colors, top, bottom, start, -1f);
+        }
+
+        Look(int[] colors, float top, float bottom, float start, float end) {
             this.colors = colors;
             this.top = top;
             this.bottom = bottom;
             this.start = start;
+            this.end = end;
         }
     }
 
@@ -324,7 +377,7 @@ public final class HomeHeader {
             int[] pixels = new int[w * h];
             sample.getPixels(pixels, 0, w, 0, 0, w, h);
             long[][] sums = new long[3][4];
-            int top = h, bottom = -1, start = w;
+            int top = h, bottom = -1, start = w, end = -1;
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
                     int pixel = pixels[y * w + x];
@@ -337,6 +390,7 @@ public final class HomeHeader {
                     top = Math.min(top, y);
                     bottom = y;
                     start = Math.min(start, x);
+                    end = Math.max(end, x);
                 }
             }
             long[] all = new long[4];
@@ -345,7 +399,7 @@ public final class HomeHeader {
             int whole = average(all, all);
             int left = average(sums[0], all), middle = average(sums[1], all), right = average(sums[2], all);
             int[] colors = apart(left, right) || apart(left, middle) || apart(middle, right) ? new int[] {left, middle, right} : new int[] {whole};
-            return new Look(colors, top / (float) h, (bottom + 1) / (float) h, start * width / (float) w);
+            return new Look(colors, top / (float) h, (bottom + 1) / (float) h, start * width / (float) w, (end + 1) * width / (float) w);
         } finally {
             if (drawn == wordmark) wordmark.setBounds(kept);
             sample.recycle();
@@ -399,6 +453,35 @@ public final class HomeHeader {
     }
 
     /**
+     * #266: how far to move what's drawn from [left] to [right], in the canvas's units, so its middle sits in the middle of
+     * the screen. The header lays the wordmark out at the start of the bar and draws it in the view it's mounted on, so
+     * that view's place in the window and the canvas's own transform give where the drawing lands. Zero when the
+     * drawable isn't on a view that's laid out yet.
+     */
+    static float centerShift(Drawable drawn, Canvas canvas, float left, float right) {
+        View host = host(drawn);
+        if (host == null || right <= left) return 0f;
+        int across = host.getRootView().getWidth();
+        if (across <= 0) return 0f;
+        int[] at = new int[2];
+        host.getLocationInWindow(at);
+        float[] ends = {left, 0f, right, 0f};
+        @SuppressWarnings("deprecation") Matrix transform = canvas.getMatrix();
+        transform.mapPoints(ends);
+        float scale = (ends[2] - ends[0]) / (right - left);
+        if (!(scale > 0f)) return 0f;
+        float middle = at[0] + (ends[0] + ends[2]) / 2f;
+        return (across / 2f - middle) / scale;
+    }
+
+    /** The view [drawn] is drawn on, through any drawables wrapped around it, or null. */
+    static View host(Drawable drawn) {
+        Drawable.Callback callback = drawn.getCallback();
+        for (int depth = 0; depth < 8 && callback instanceof Drawable; depth++) callback = ((Drawable) callback).getCallback();
+        return callback instanceof View ? (View) callback : null;
+    }
+
+    /**
      * What the header shows in the wordmark's place, in a slot as tall as the wordmark. One made while the wordmark is
      * still loading waits on it as its callback: it draws with a guessed look, reads the wordmark again each time it
      * says it changed, and takes its letters' height and place once they're there. It keeps the width it was made
@@ -407,6 +490,11 @@ public final class HomeHeader {
     abstract static class Mark extends Drawable implements Drawable.Callback {
         final int height;
         int width;
+        /** #266: drawn in the middle of the screen rather than at the start of the bar. */
+        boolean centered;
+        /** Where what's shown starts and ends in the slot, before the header scales it. {@link #lay} sets both. */
+        float shownStart, shownEnd;
+        private final RectF whole = new RectF();
         /** The wordmark while its look is still unknown, null once it's read. */
         private volatile Drawable waiting;
         private volatile boolean stale = true;
@@ -434,7 +522,16 @@ public final class HomeHeader {
                 samples++;
                 settle(wordmark);
             }
+            if (!centered) {
+                drawMark(canvas);
+                return;
+            }
+            fitted(getBounds(), width, height, whole);
+            float scale = whole.height() / height;
+            int saved = canvas.save();
+            canvas.translate(centerShift(this, canvas, whole.left + shownStart * scale, whole.left + shownEnd * scale), 0f);
             drawMark(canvas);
+            canvas.restoreToCount(saved);
         }
 
         private void settle(Drawable wordmark) {
@@ -517,6 +614,8 @@ public final class HomeHeader {
             }
             float middle = (look.top + look.bottom) / 2f * height;
             shown.set(start, middle - high / 2f, start + wide, middle + high / 2f);
+            shownStart = start;
+            shownEnd = start + wide;
             return Math.max(1, Math.round(start + wide));
         }
 
@@ -551,22 +650,30 @@ public final class HomeHeader {
         final String text;
         /** The words' color or gradient, null while it isn't known, when they draw nothing. */
         int[] colors;
+        /** The color picked for them, or null for the wordmark's. */
+        final Integer color;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         private final RectF slot = new RectF();
         private float x, y;
         private int alpha = 255;
 
         TextMark(String text, int height, int maxWidth, Look look) {
-            this(text, height, maxWidth, look, null, null);
+            this(text, height, maxWidth, look, null, null, null);
+        }
+
+        TextMark(String text, int height, int maxWidth, Look look, Drawable wordmark, Typeface face) {
+            this(text, height, maxWidth, look, wordmark, face, null);
         }
 
         /**
          * With no look yet, the words wait for [wordmark] to load, drawn meanwhile with its {@link #provisional} look.
-         * A picked font file's [face] draws as it comes, with no bold added; null is bold sans.
+         * A picked font file's [face] draws as it comes, with no bold added; null is bold sans. A picked [color] (#266)
+         * stands in for the wordmark's, its dark mode tint included.
          */
-        TextMark(String text, int height, int maxWidth, Look look, Drawable wordmark, Typeface face) {
+        TextMark(String text, int height, int maxWidth, Look look, Drawable wordmark, Typeface face, Integer color) {
             super(height, look == null ? wordmark : null);
             this.text = text;
+            this.color = color;
             paint.setTypeface(face != null ? face : Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
             width = lay(look != null ? look : wordmark != null ? provisional(wordmark) : Look.DEFAULT, maxWidth);
         }
@@ -575,7 +682,7 @@ public final class HomeHeader {
         Typeface typeface() { return paint.getTypeface(); }
 
         @Override int lay(Look look, int maxWidth) {
-            colors = look.colors;
+            colors = color != null ? new int[] {color} : look.colors;
             float start = look.start;
             float band = Math.max(1f, (look.bottom - look.top) * height);
             paint.setShader(null);
@@ -594,6 +701,8 @@ public final class HomeHeader {
             }
             Rect fitted = reach();
             int needed = Math.max(1, Math.round(start + ink.width()));
+            shownStart = start;
+            shownEnd = start + ink.width();
             x = start - ink.left;
             y = (look.top + look.bottom) / 2f * height - (fitted.top + fitted.bottom) / 2f;
             // The gradient runs the words' width, start to end, in the slot's own pixels.
@@ -630,11 +739,118 @@ public final class HomeHeader {
 
         @Override public int getAlpha() { return alpha; }
 
+        /** Messenger's dark mode tint is meant for its own colors, so a picked color leaves it out. */
         @Override public void setColorFilter(ColorFilter filter) {
+            if (color != null) return;
             paint.setColorFilter(filter);
             invalidateSelf();
         }
 
         @Override public ColorFilter getColorFilter() { return paint.getColorFilter(); }
+    }
+
+    /**
+     * #266: Messenger's own wordmark, centered across the screen, in the picked color, or both, for when there are no
+     * words or picture. It draws the wordmark itself, and a color goes over the wordmark's shape, gradient and all, so
+     * the letters come out in that one color. Messenger's dark mode tint still reaches the wordmark without one.
+     */
+    static final class WordmarkMark extends Drawable implements Drawable.Callback {
+        final Drawable wordmark;
+        final Integer color;
+        final boolean centered;
+        /** Paints the drawn wordmark the picked color, null without one. */
+        private final Paint tint;
+        /** The letters' start and end in the wordmark, read once it has loaded; null until then. */
+        private volatile Look letters;
+        private volatile boolean stale = true;
+        private boolean sampling;
+        private int samples;
+
+        WordmarkMark(Drawable wordmark, Integer color, boolean centered) {
+            this.wordmark = wordmark;
+            this.color = color;
+            this.centered = centered;
+            if (color == null) {
+                tint = null;
+            } else {
+                tint = new Paint();
+                tint.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+            }
+            wordmark.setCallback(this);
+        }
+
+        @Override protected void onBoundsChange(Rect bounds) {
+            wordmark.setBounds(bounds);
+        }
+
+        @Override public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            int saved = canvas.save();
+            if (centered) {
+                float left = bounds.left, right = bounds.right;
+                Look found = letters();
+                int across = wordmark.getIntrinsicWidth();
+                if (found != null && found.end > found.start && across > 0) {
+                    float scale = bounds.width() / (float) across;
+                    left = bounds.left + found.start * scale;
+                    right = bounds.left + found.end * scale;
+                }
+                canvas.translate(centerShift(this, canvas, left, right), 0f);
+            }
+            if (tint != null) canvas.saveLayer(new RectF(bounds), tint);
+            wordmark.draw(canvas);
+            canvas.restoreToCount(saved);
+        }
+
+        /** Where the letters sit, read again each time the wordmark says it changed, a few times at most. */
+        private Look letters() {
+            Look known = letters;
+            if (known != null || !stale || samples >= MAX_SAMPLES) return known;
+            stale = false;
+            samples++;
+            sampling = true;
+            try {
+                known = look(wordmark);
+            } finally {
+                sampling = false;
+            }
+            // A wordmark with no size or nothing drawn yet says nothing about its letters, so it's read again later.
+            if (known == null || known.end <= known.start) return null;
+            letters = known;
+            return known;
+        }
+
+        @Override public void invalidateDrawable(Drawable who) {
+            if (sampling) return;
+            stale = true;
+            invalidateSelf();
+        }
+
+        @Override public void scheduleDrawable(Drawable who, Runnable what, long when) {
+            scheduleSelf(what, when);
+        }
+
+        @Override public void unscheduleDrawable(Drawable who, Runnable what) {
+            unscheduleSelf(what);
+        }
+
+        @Override public boolean setVisible(boolean visible, boolean restart) {
+            wordmark.setVisible(visible, restart);
+            return super.setVisible(visible, restart);
+        }
+
+        @Override public int getIntrinsicWidth() { return wordmark.getIntrinsicWidth(); }
+
+        @Override public int getIntrinsicHeight() { return wordmark.getIntrinsicHeight(); }
+
+        @Override public void setAlpha(int alpha) { wordmark.setAlpha(alpha); }
+
+        @Override public int getAlpha() { return wordmark.getAlpha(); }
+
+        @Override public void setColorFilter(ColorFilter filter) { wordmark.setColorFilter(filter); }
+
+        @Override public ColorFilter getColorFilter() { return wordmark.getColorFilter(); }
+
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 }

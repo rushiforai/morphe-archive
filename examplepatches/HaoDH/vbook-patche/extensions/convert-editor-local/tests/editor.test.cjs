@@ -50,20 +50,13 @@ test('edits the whole chapter via the local endpoint with JSON mode off by defau
   assert.equal(h.calls[0].options.timeout,600000);
 });
 
-test('the reader and the A–B batch both use the local server (one source only)',()=>{
-  const h=host({chapter_from:'1',chapter_to:'1'});h.respond=input=>input;
-  h.run('translate.js','Mở đọc.','vi','qaa','chapterContent');
-  assert.match(h.calls[0].url,/192\.168\.1\.10:1234/);
-  assert.equal(h.run('batch.js').code,0);
-  assert.match(h.calls[h.calls.length-1].url,/192\.168\.1\.10:1234/);
-});
 
 test('no cloud fallback: a local server error fails the edit without a second call',()=>{
   const h=host();h.status=500;
   assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,1);
   assert.equal(h.calls.length,3);  // 3 retries on the same local server, then give up
   assert.ok(h.calls.every(c=>/192\.168\.1\.10/.test(c.url)));
-  assert.equal(h.rows.size,0);
+  assert.equal([...h.rows.keys()].filter(k=>k.includes("|edited_chapters|")).length,0);
 });
 
 test('a bare IP:port endpoint gets /v1 added automatically',()=>{
@@ -83,7 +76,7 @@ test('a 200 error body (wrong endpoint) surfaces the server message, no save',()
   const r=h.run('translate.js','Nội dung.','vi','qaa','chapterContent');
   assert.equal(r.code,1);
   assert.match(String(r.data),/Unexpected endpoint/);
-  assert.equal(h.rows.size,0);
+  assert.equal([...h.rows.keys()].filter(k=>k.includes("|edited_chapters|")).length,0);
 });
 
 test('a 200 body with no choices surfaces the raw response',()=>{
@@ -180,3 +173,35 @@ test('old native capability null and unknown command preserve compatibility',()=
 test('local cache write failure releases native lease without any cloud fallback',()=>{
  const h=host();let released=0;h.bridge=([cmd])=>cmd==='HaoDH_AI_capabilities'?true:cmd==='HaoDH_AI_lock'?token:(released++,true);h.rows.set=()=>{throw Error('disk full');};assert.equal(h.run('translate.js','Test.','vi','qaa','chapterContent').code,1);assert.equal(released,1);assert.ok(h.calls.every(c=>c.url.startsWith('http://192.168.1.10:1234/')));
 });
+
+test('native range flow replaces A–B while Local settings stay saved',()=>{
+ const h=host({chapter_from:'2',chapter_to:'3',local_api_key:'dummy',system_prompt:'Saved prompt'}),before={...h.settings};
+ const cfg=h.run('config.js').data;assert.ok(cfg.local_base_url);assert.ok(cfg.local_model);assert.ok(cfg.ce_advanced);
+ assert.equal(cfg.chapter_from,undefined);assert.equal(cfg.chapter_to,undefined);assert.equal(h.run('action.js').data.edit_range,undefined);
+ assert.equal(cfg.system_prompt,undefined);assert.deepEqual(h.settings,before);
+ h.settings.ce_advanced='true';assert.ok(h.run('config.js').data.system_prompt);assert.ok(h.run('config.js').data.ce_shared_memory);
+ assert.equal(h.settings.system_prompt,'Saved prompt');assert.equal(h.settings.local_api_key,'dummy');
+});
+test('advanced visibility preserves Local cache and the one-provider identity',()=>{
+ const h=host();h.respond=x=>x;h.run('translate.js','Một chương.','vi','qaa','chapterContent');
+ h.settings.ce_advanced='true';h.run('config.js');h.settings.ce_advanced='false';h.run('config.js');
+ assert.equal(h.run('translate.js','Một chương.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,1);
+ assert.ok(h.calls.every(c=>/192\.168\.1\.10/.test(c.url)));assert.equal(h.run('model.js').data.length,1);
+});
+
+test('AI7 Local commands never invoke cloud and force edit reuses native model/style',()=>{
+ const h=host({__native_ai_controls_version:'7'});h.respond=x=>x;
+ assert.equal(h.run('translate.js','AI7','vi','qaa','haodhAiInfo').data,'HaoDH-AI7:1');
+ assert.match(h.run('translate.js','AI7','vi','qaa','haodhUsage').data,/chưa ghi thống kê token/);assert.equal(h.calls.length,0);
+ assert.equal(h.run('translate.js','Chương local.','vi','qaa','haodhReedit','local','wuxia').code,0);assert.equal(h.calls.length,1);
+ assert.ok(!/deepseek|googleapis|openrouter/.test(h.calls[0].url));
+});
+
+ test('original chapter heading is excluded from AI and retained on save and cache hits',()=>{
+ const h=host();h.reply='Văn đã biên tập.';
+ const input='Chương 6: Luyện đan (2)\n\nTu vi từ nguyên anh trung kỳ.';
+ const first=h.run('translate.js',input,'vi','qaa','chapterContent');
+ assert.equal(first.code,0);assert.equal(first.data,'Chương 6: Luyện đan (2)\n\nVăn đã biên tập.');
+ assert.equal(h.calls[0].body.messages[1].content,'Tu vi từ nguyên anh trung kỳ.');
+ assert.equal(h.run('translate.js',input,'vi','qaa','chapterContent').data,first.data);assert.equal(h.calls.length,1);
+ });

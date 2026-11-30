@@ -57,6 +57,7 @@ public final class SBrowserXPrefs {
     private static final String KEY_SP_GLASS_OPACITY = "start_page_glass_opacity";
     private static final String KEY_SP_HIDE_FABS = "start_page_hide_fabs";
     private static final String KEY_AMOLED_V141_RESET_DONE = "amoled_v141_reset_done";
+    public static final String KEY_CUSTOM_SEARCH_ENGINES = "custom_search_engines_json";
     public static final String KEY_AMOLED_BLACK = "amoled_black_enabled";
     public static final String KEY_FORCE_ADAPTIVE_DARK = "force_adaptive_dark_enabled";
     public static final String KEY_DARK_BRIGHT_IMAGES = "dark_bright_images_enabled";
@@ -801,5 +802,13 @@ public final class SBrowserXPrefs {
             editor.putBoolean("viewed_" + feat, true);
         }
         editor.apply();
+    }
+
+    public static String getCustomSearchEnginesJson(Context context) {
+        return prefs(context).getString(KEY_CUSTOM_SEARCH_ENGINES, "[]");
+    }
+
+    public static void setCustomSearchEnginesJson(Context context, String json) {
+        prefs(context).edit().putString(KEY_CUSTOM_SEARCH_ENGINES, json != null ? json : "[]").apply();
     }
 }

@@ -198,13 +198,13 @@ val appProfilePatch = bytecodePatch(
  * `GboardManualIncognitoPolicy.stockRequested`. The predicate this patch wraps has to be Gboard's,
  * so our own code is never a candidate.
  */
-private val PATCH_OWNED_PACKAGES = listOf(
+internal val PATCH_OWNED_PACKAGES = listOf(
     "Ldev/jason/gboardpatches/",
     "Ldev/custom/gboardpatches/",
     "Ldev/srwi/gintype/",
 )
 
-private fun isPatchOwned(type: String): Boolean =
+internal fun isPatchOwned(type: String): Boolean =
     PATCH_OWNED_PACKAGES.any(type::startsWith)
 
 /**

@@ -387,6 +387,7 @@ public final class HideKeywordContentPatch {
      * Injection point. Filters a feed page, of the data source saved by {@link #setFeedSource(Object)}.
      */
     public static List<?> filterFeedElements(List<?> list) {
+        StatusBar.start();
         Object source = FEED_SOURCE.get();
         FEED_SOURCE.remove();
         return filterFeedElements(list, source);
@@ -532,6 +533,91 @@ public final class HideKeywordContentPatch {
             return getBoolean(KEEP_BARS) ? 1f : fraction;
         } catch (Exception ex) {
             return fraction;
+        }
+    }
+
+    public static void showToast(android.widget.Toast toast) {
+        try {
+            if (getBoolean(HIDE_TOASTS)) return;
+        } catch (Exception ignored) {
+        }
+        toast.show();
+    }
+
+    public static boolean haptic(android.view.View view, int type) {
+        if (noHaptics()) return false;
+        return view.performHapticFeedback(type);
+    }
+
+    public static boolean haptic(android.view.View view, int type, int flags) {
+        if (noHaptics()) return false;
+        return view.performHapticFeedback(type, flags);
+    }
+
+    public static void vibrate(android.os.Vibrator vibrator, long ms) {
+        if (!noHaptics()) vibrator.vibrate(ms);
+    }
+
+    public static void vibrate(android.os.Vibrator vibrator, android.os.VibrationEffect effect) {
+        if (!noHaptics()) vibrator.vibrate(effect);
+    }
+
+    public static void vibrate(android.os.Vibrator vibrator, long[] pattern, int repeat) {
+        if (!noHaptics()) vibrator.vibrate(pattern, repeat);
+    }
+
+    private static boolean noHaptics() {
+        try {
+            return getBoolean(NO_HAPTICS);
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    public static boolean hideModRecruitment() {
+        try {
+            return getBoolean(HIDE_MOD_RECRUITMENT);
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    public static boolean hideNotificationPrompts() {
+        try {
+            boolean hide = getBoolean(HIDE_NOTIFICATION_PROMPTS);
+            if (hide) Log.i(TAG, "notification prompt skipped");
+            return hide;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    public static boolean skipContentWarning() {
+        try {
+            boolean skip = !noNsfw() && (getBoolean(NO_NSFW_BLUR) || Profiles.morpheSwitch("morphe_remove_nsfw_dialog"));
+            if (skip) Log.i(TAG, "content warning skipped");
+            return skip;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    public static boolean skipContentWarning(android.content.DialogInterface.OnClickListener proceed) {
+        if (proceed == null || !skipContentWarning()) return false;
+        try {
+            proceed.onClick(new android.content.DialogInterface() {
+                @Override
+                public void cancel() {
+                }
+
+                @Override
+                public void dismiss() {
+                }
+            }, android.content.DialogInterface.BUTTON_POSITIVE);
+            return true;
+        } catch (Exception ex) {
+            Log.e(TAG, "Could not skip the content warning", ex);
+            return false;
         }
     }
 

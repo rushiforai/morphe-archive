@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
- * Written by lavinhoque33, 2026-11-25.
+ * Written by lavinhoque33, 2026-11-25. Modified by lavinhoque33, 2026-11-28.
  */
 package app.morphe.extension.youtube.patches.components;
 
@@ -29,7 +29,10 @@ import app.morphe.extension.shared.patches.components.Filter.FilterContentType;
 import app.morphe.extension.shared.patches.components.LazyBufferFilter.Buffer;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.CollectionPrimaryThumbnail;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.CollectionThumbnailViewModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ComponentType;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ContentImage;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.Element;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ElementModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ElementType;
@@ -37,6 +40,7 @@ import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupInl
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupViewModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupViewModelHolder;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ThumbnailViewModel;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar.NavigationButton;
 
@@ -101,6 +105,50 @@ public class ShortsShelfFilterTest {
         assertFalse(filterCard(CARD_ROOT, () -> Arrays.copyOf(shortCard, shortCard.length - 1)));
     }
 
+    // The cards below are synthetic: the bytes of the card reported in issue 95 were never captured.
+    @Test
+    public void hidesCardWithAShortsThumbnailWhateverItsContentType() {
+        for (String marker : new String[] {"/oardefault.jpg", "/frame0.jpg", "/oar1.jpg", "/oar2.jpg", "/oar3.jpg"}) {
+            ContentImage image = thumbnail("https://i.ytimg.com/vi/AbCdEfGhIjK" + marker + "?sqp=abc");
+            assertTrue(marker, filterCard(CARD_ROOT, () -> lockup(1, image)));
+            assertTrue(marker, filterCard(CARD_ROOT, () -> lockup(0, image)));
+            assertTrue(marker, filterCard(CARD_ROOT, () -> lockup(3, image)));
+        }
+    }
+
+    @Test
+    public void keepsCardsWithOrdinaryThumbnailsOrOnlyMarkersOutsideTheThumbnail() {
+        for (String name : new String[] {"hqdefault", "mqdefault", "maxresdefault", "hq720"}) {
+            ContentImage image = thumbnail("https://i.ytimg.com/vi/AbCdEfGhIjK/" + name + ".jpg?sqp=abc");
+            assertFalse(name, filterCard(CARD_ROOT, () -> lockup(1, image)));
+        }
+        assertFalse(filterCard(CARD_ROOT, () -> lockup(1, ContentImage.getDefaultInstance())));
+
+        // A marker in another field of the card is not its thumbnail.
+        ByteString marker = ByteString.copyFromUtf8("https://i.ytimg.com/vi/AbCdEfGhIjK/oardefault.jpg");
+        assertFalse(filterCard(CARD_ROOT, () -> lockup(1, marker)));
+
+        // Playlists and mixes use a collection of thumbnails instead of the thumbnail of a video.
+        ThumbnailViewModel collectionThumbnail = ThumbnailViewModel.newBuilder().setImage(marker).build();
+        ContentImage collection = ContentImage.newBuilder().setCollectionThumbnailViewModel(
+                CollectionThumbnailViewModel.newBuilder().setPrimaryThumbnail(
+                        CollectionPrimaryThumbnail.newBuilder().setThumbnailViewModel(collectionThumbnail))).build();
+        assertFalse(filterCard(CARD_ROOT, () -> lockup(2, collection)));
+    }
+
+    @Test
+    public void thumbnailCardsAreStillOnlyHiddenAtTheirOuterCardAndSurface() {
+        ContentImage image = thumbnail("https://i.ytimg.com/vi/AbCdEfGhIjK/oardefault.jpg");
+        assertFalse(filterCard("horizontal_shelf.eml|0abc|CellType|" + CARD_ROOT, UNEXPECTED_BUFFER));
+        assertFalse(filterCard(CARD_ROOT + CARD_ROOT, UNEXPECTED_BUFFER));
+
+        Settings.HIDE_SHORTS_SHELF_HOME_RELATED_VIDEOS.save(false);
+        assertFalse(filterCard(CARD_ROOT, UNEXPECTED_BUFFER));
+
+        Settings.HIDE_SHORTS_SHELF_HOME_RELATED_VIDEOS.save(true);
+        assertTrue(filterCard(CARD_ROOT, () -> lockup(1, image)));
+    }
+
     @Test
     public void respectsHomeAndMasterTogglesBeforeReadingBytes() {
         Settings.HIDE_SHORTS_SHELF_HOME_RELATED_VIDEOS.save(false);
@@ -117,6 +165,37 @@ public class ShortsShelfFilterTest {
                 cardGroup, FilterContentType.PATH, 0));
     }
 
+    @Test
+    public void hidesShortsShelfCellsOnHomeOnlyWhileTheMasterSwitchIsOn() throws Exception {
+        // A fresh install has the master switch off and the Home switch on. The 21.45.90 emulator run kept its
+        // Home Shorts shelf (shorts_video_cell) with exactly those values.
+        String cell = "shorts_video_cell.eml-fe|854bb92f65b732b6";
+        StringFilterGroup shelfCells = identifierGroup("shorts_video_cell");
+        assertTrue(filterIdentifier(shelfCells, cell));
+
+        Settings.HIDE_SHORTS_SHELF.save(false);
+        assertFalse(filterIdentifier(shelfCells, cell));
+
+        Settings.HIDE_SHORTS_SHELF.save(true);
+        Settings.HIDE_SHORTS_SHELF_HOME_RELATED_VIDEOS.save(false);
+        assertFalse(filterIdentifier(shelfCells, cell));
+    }
+
+    private StringFilterGroup identifierGroup(String identifier) throws ReflectiveOperationException {
+        Field identifiers = Filter.class.getDeclaredField("identifierCallbacks");
+        identifiers.setAccessible(true);
+        return ((List<?>) identifiers.get(filter)).stream()
+                .map(StringFilterGroup.class::cast)
+                .filter(group -> Arrays.asList(group.filters).contains(identifier))
+                .findFirst().orElseThrow();
+    }
+
+    private boolean filterIdentifier(StringFilterGroup group, String identifier) {
+        var match = group.check(identifier);
+        return match.isFiltered() && filter.isFilteredLazy(null, identifier, "", identifier + "|CellType|",
+                UNEXPECTED_BUFFER, group, FilterContentType.IDENTIFIER, match.getMatchedIndex());
+    }
+
     private boolean filterCard(String path, Buffer buffer) {
         var match = cardGroup.check(path);
         return match.isFiltered() && filter.isFilteredLazy(null, CARD_ID, "", path, buffer,
@@ -124,8 +203,20 @@ public class ShortsShelfFilterTest {
     }
 
     private static byte[] lockup(int contentType, ByteString inlinePlayback) {
-        var viewModel = LockupViewModel.newBuilder().setContentType(contentType)
-                .setInlinePlayback(LockupInlinePlayback.newBuilder().setInlinePlayback(inlinePlayback));
+        return element(LockupViewModel.newBuilder().setContentType(contentType)
+                .setInlinePlayback(LockupInlinePlayback.newBuilder().setInlinePlayback(inlinePlayback)));
+    }
+
+    private static byte[] lockup(int contentType, ContentImage image) {
+        return element(LockupViewModel.newBuilder().setContentType(contentType).setContentImage(image));
+    }
+
+    private static ContentImage thumbnail(String url) {
+        return ContentImage.newBuilder().setThumbnailViewModel(
+                ThumbnailViewModel.newBuilder().setImage(ByteString.copyFromUtf8(url))).build();
+    }
+
+    private static byte[] element(LockupViewModel.Builder viewModel) {
         var model = LockupModel.newBuilder().setViewModel(
                 LockupViewModelHolder.newBuilder().setLockupViewModel(viewModel));
         var component = ComponentType.newBuilder().setModel(ElementModel.newBuilder().setLockupModel(model));

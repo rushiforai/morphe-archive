@@ -17,7 +17,6 @@ Second \"item\" text"</string>
 -->
 <resources>
   <!-- misc.settings.settingsResourcePatch -->
-  <string name="morphe_settings_submenu_title">Подешавања</string>
   <string name="morphe_settings_confirm_user_dialog_title">Желите ли заиста да наставите?</string>
   <string name="morphe_settings_save">Сачувај</string>
   <string name="morphe_settings_reset">Ресетуј</string>
@@ -26,9 +25,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_restart_title">Потребно је рестартовање</string>
   <string name="morphe_settings_restart_dialog_message">Рестартујте апликацију да би ова промена ступила на снагу</string>
   <string name="morphe_settings_restart">Рестартуј</string>
-  <!-- String is also duplicated in Reddit import / export preference -->
   <string name="morphe_settings_import">Увоз</string>
-  <string name="morphe_settings_import_copy">Копирај</string>
   <string name="morphe_settings_import_reset">Подешавања Morphe-а су враћена на подразумеване вредности</string>
   <string name="morphe_settings_import_success">Увезено %s подешавања</string>
   <string name="morphe_settings_import_failure_parse">Неуспешан увоз: %s</string>
@@ -74,18 +71,33 @@ Second \"item\" text"</string>
   <string name="morphe_settings_export_file">Извоз у фајл</string>
   <string name="morphe_settings_export_file_success">Успешно извезени подешавања</string>
   <string name="morphe_settings_export_file_failed">Подешавања су успешно извезена</string>
-  <!-- String is also duplicated in Reddit about preference -->
-  <string name="morphe_settings_about_links_body_version_current">Користите последњу верзију Morphe печева &lt;i&gt;%s&lt;/i&gt;</string>
-  <string name="morphe_settings_about_links_body_version_outdated">Користите Morphe печеве верзије &lt;i&gt;%1$s&lt;/i&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Доступно је ажурирање: &lt;i&gt;%2$s&lt;/i&gt;&lt;/b&gt;&lt;br&gt;&lt;br&gt;Да бисте ажурирали печеве, користите Morphe да бисте поново закрпили ову апликацију</string>
-  <string name="morphe_settings_about_links_dev_header">Напомена</string>
-  <string name="morphe_settings_about_links_dev_body">Ова верзија је предиздање и можда ћете имати неочекиване проблеме</string>
+  <!-- Names which part of Morphe the About dialog is about, under the name "Morphe". The Morphe app says "Manager" in the same place -->
+  <string name="morphe_settings_about_component">Закрпе</string>
+  <string name="morphe_settings_about_version">Верзија</string>
+  <string name="morphe_settings_about_prerelease">Пре-релизација</string>
+  <string name="morphe_settings_about_update_available">Доступно ажурирање: %s</string>
+  <string name="morphe_settings_about_update_hint">Да бисте ажурирали своје закрпе, користите Morphe да поново закрпите ову апликацију</string>
   <string name="morphe_settings_about_links_header">Званични линкови</string>
   <string name="morphe_settings_about_links_website">Веб сајт</string>
   <string name="morphe_settings_about_links_donate">Донација</string>
   <string name="morphe_settings_about_links_translations">Преводи</string>
-  <string name="morphe_settings_about_links_credits">Заслуге</string>
   <string name="morphe_settings_about_links_dev_header_up_to_date">Актуализовано</string>
-  <string name="morphe_settings_about_links_dev_header_update_available">Доступна је нова верзија</string>
+  <string name="morphe_settings_about_contributors">Доприносећи</string>
+  <!-- Periods the contributors are listed for, picked from a menu in the header -->
+  <string name="morphe_settings_about_contributors_all_time">Све време</string>
+  <string name="morphe_settings_about_contributors_6_months">6 месеци</string>
+  <string name="morphe_settings_about_contributors_3_months">3 месеца</string>
+  <!-- Spoken name of the button in the header that opens the menu of periods -->
+  <string name="morphe_settings_about_contributors_period_menu">Временски период</string>
+  <!-- Under the title of the contributors, how many are listed for the period picked. %s is the number -->
+  <string name="morphe_settings_about_contributors_count">%s корисника</string>
+  <!-- People who donate to Morphe -->
+  <string name="morphe_settings_about_supporters">Подржњачи</string>
+  <string name="morphe_settings_about_supporters_summary">Подржњачи на Open Collective</string>
+  <string name="morphe_settings_about_supporters_become">Постаните подржњач</string>
+  <!-- Row under a list of people, leading to the rest of them. %s is how many more there are -->
+  <string name="morphe_settings_about_people_more">И још %s</string>
+  <string name="morphe_settings_about_people_unavailable">Листа није могла да се учита</string>
   <string name="morphe_settings_about_contributors_current">Тренутни развој</string>
   <string name="morphe_settings_about_contributors_prior">Ранија развојна фаза</string>
   <string name="morphe_settings_about_links_morphe">Активна развојна фаза</string>
@@ -93,7 +105,6 @@ Second \"item\" text"</string>
   <string name="morphe_settings_about_links_rv">2022 – 2025</string>
   <string name="morphe_settings_about_links_vanced">2019 – 2022</string>
   <string name="morphe_settings_about_links_licenses">Обавештења о лиценцама</string>
-  <string name="morphe_settings_about_licenses_loading">Учитавање…</string>
   <!-- misc.debugging.enableDebuggingPatch -->
   <string name="morphe_debug_screen_title">Отклањање грешака</string>
   <string name="morphe_debug_screen_summary">Конфигуришите напредне опције за програмере и дневнике дијагностике</string>
@@ -110,7 +121,6 @@ Second \"item\" text"</string>
   <string name="morphe_debug_export_logs_success">Логови отклањања грешака су успешно извезени</string>
   <string name="morphe_debug_export_logs_failed">Неуспешан извоз логова отклањања грешака</string>
   <string name="morphe_debug_logs_search_hint">Претражи евиденције грешака…</string>
-  <string name="morphe_debug_export_logs_clear">Очисти</string>
   <string name="morphe_debug_logs_disabled">Евидентирање отклањања грешака је онемогућено</string>
   <string name="morphe_debug_logs_none_found">Нису пронађени логови отклањања грешака</string>
   <string name="morphe_debug_logs_copied_to_clipboard">Логови отклањања грешака су копирани</string>
@@ -127,15 +137,8 @@ Second \"item\" text"</string>
   <string name="morphe_debug_feature_flags_manager_filter_blocked">Блокирано (%s)</string>
   <!-- Keep short, four of these are shown in one row. -->
   <string name="morphe_debug_feature_flags_manager_filter_forced">Принудно (%s)</string>
-  <!-- Keep short, shown as a badge and as a button. -->
-  <string name="morphe_debug_feature_flags_manager_state_auto">Аутоматски</string>
-  <!-- Keep short, shown as a badge and as a button. -->
-  <string name="morphe_debug_feature_flags_manager_state_blocked">Искључено</string>
-  <!-- Keep short, shown as a badge and as a button. -->
-  <string name="morphe_debug_feature_flags_manager_state_forced">Укључено</string>
   <string name="morphe_debug_feature_flags_manager_action_force_on">Принудно укључи</string>
   <string name="morphe_debug_feature_flags_manager_action_force_off">Блокирај</string>
-  <string name="morphe_debug_feature_flags_manager_action_remove">Уклони</string>
   <string name="morphe_debug_feature_flags_manager_toast_saved">Ознаке функција сачуване</string>
   <string name="morphe_debug_feature_flags_manager_toast_reset">Ознаке функција ресетовале</string>
   <string name="morphe_debug_feature_flags_manager_toast_copied">Ознаке функција копиране у привремену меморију</string>
@@ -185,7 +188,6 @@ Second \"item\" text"</string>
   <string name="gms_core_dialog_outdated_message">"Ваша верзија MicroG v%1$s је застарела и може изазвати проблеме.
 
 Молимо вас да ажурирајте MicroG на најновију верзију v%2$s"</string>
-  <string name="gms_core_dialog_update_text">Ажурирајте</string>
   <string name="gms_core_dialog_ignore_text">Игнориши</string>
   <string name="gms_core_dialog_conflict_message">"Инсталирани MicroG није препоручен од стране Morphe-а:
 
@@ -205,7 +207,6 @@ Second \"item\" text"</string>
 Онемогућавање оптимизације батерије за МикроГ неће негативно утицати на потрошњу батерије.
 
 Тапните дугме настави и дозволите промене оптимизације"</string>
-  <string name="gms_core_dialog_continue_text">Настави</string>
   <string name="morphe_gms_core_battery_optimization_dialog_title">Прикажи дијалог за оптимизацију батерије за MicroG</string>
   <string name="morphe_gms_core_battery_optimization_dialog_user_dialog_message">"Онемогућавање ове опције спречиће појаву промпта за оптимизацију батерије MicroG.
 
@@ -213,6 +214,9 @@ Second \"item\" text"</string>
 • Сталног затварања апликације
 • Неисправног рада нотификација
 • Неисправног рада музичког плејера у позадини"</string>
+  <!-- misc.sharesheet.openSystemShareSheetPatch -->
+  <string name="morphe_open_system_share_sheet_title">Отвори системски панел за дељење</string>
+  <string name="morphe_open_system_share_sheet_summary">Отвора системни прозор за делење уместо оног унутар апликације при делењу садржаја</string>
   <!-- misc.gms.linkHandlingPatch -->
   <string name="morphe_link_handling_title">Руковање линковима апликације</string>
   <string name="morphe_link_handling_summary">Конфигуриши линкове да се отворе у овој апликацији</string>
@@ -241,9 +245,29 @@ Second \"item\" text"</string>
   <string name="morphe_patches_update_notice_dialog_fixes">🐛 Исправке грешака</string>
   <string name="morphe_patches_update_notice_dialog_other">🚀 Остале измене</string>
   <string name="morphe_patches_update_notice_dialog_more">…и још %s</string>
-  <string name="morphe_patches_update_notice_dialog_update">Ажурирај</string>
   <string name="morphe_patches_update_notice_dialog_dismiss">Одбаци</string>
   <!-- misc.crashlog.crashLogPatch -->
   <string name="morphe_crash_log_saved_documents">Дневник пада сачуван у корисничке документе: %s</string>
   <string name="morphe_crash_log_saved">Дневник пада сачуван: %s</string>
+  <!-- Shared strings -->
+  <!-- In languages where "About" is ambiguous, translate this as "About Morphe" (i.e., About this app). -->
+  <string name="morphe_about_screen_title">O programu</string>
+  <string name="morphe_ads_screen_title">Огласи</string>
+  <string name="morphe_misc_screen_title">Разно</string>
+  <string name="morphe_navigation_bar_screen_title">Трака за навигацију</string>
+  <string name="morphe_post_buttons_screen_title">Дугмад објаве</string>
+  <string name="morphe_custom_branding_icon_title">Иконица апликације</string>
+  <string name="morphe_download">Преузми</string>
+  <string name="morphe_hide_create_button_title">Сакриј дугме „Креирај“</string>
+  <string name="morphe_hide_post_comment_button_title">Сакриј дугме „Коментар”</string>
+  <string name="morphe_sanitize_sharing_links_summary">Уклања параметре упита за праћење из дељених линкова</string>
+  <string name="morphe_sanitize_sharing_links_title">Очисти дељене линкове</string>
+  <string name="morphe_settings_add">Додај</string>
+  <string name="morphe_settings_clear">Очисти</string>
+  <string name="morphe_settings_close">Затвори</string>
+  <string name="morphe_settings_continue">Настави</string>
+  <string name="morphe_settings_copy">Kopiraj</string>
+  <string name="morphe_settings_delete">Избриши</string>
+  <string name="morphe_settings_remove">Уклони</string>
+  <string name="morphe_settings_update">Ажурирај</string>
 </resources>

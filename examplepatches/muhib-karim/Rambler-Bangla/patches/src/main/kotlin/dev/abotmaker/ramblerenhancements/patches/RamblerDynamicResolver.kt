@@ -62,6 +62,14 @@ internal data class WaveformTargets(
     val shaderCollapsingField: String,
     val shaderExitFadeField: String,
     val shaderGlobalAlphaField: String,
+    // Android 10-12 host: Gboard's controller skips its RuntimeShader light bar below API 33.
+    val legacyControllerType: String,
+    val legacyViewField: String,
+    val legacyStartMethod: MutableMethod,
+    val legacyLevelMethod: MutableMethod,
+    val legacyProcessingMethod: MutableMethod,
+    val legacyDoneMethod: MutableMethod,
+    val legacyCloseMethod: MutableMethod,
 )
 
 internal data class MuseStatsTargets(
@@ -900,6 +908,56 @@ internal object RamblerDynamicResolver {
                 it.parameterTypes.map { p -> p.toString() } == listOf(VIEW_TYPE, drawableClass.type)
         }
 
+        // 4. Android 10-12 host. AbstractRamblerUiController gates every light-bar call on
+        //    SDK_INT >= 33 (RuntimeShader), so below API 33 Gboard never creates the bar and the
+        //    draw hook above never runs. Resolve the controller's lifecycle methods so the
+        //    extension can host the Hex bar itself on those devices.
+        val controllerClass = context.mutableClassDefBy(resolvedAttachOwner)
+        fun Method.invokes(owner: String, name: String): Boolean = hasInstruction { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.definingClass == owner && ref.name == name
+        }
+        fun Method.invokesReturning(type: String): Boolean = hasInstruction { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.returnType == type
+        }
+        fun Method.isInstance(): Boolean = (accessFlags and AccessFlags.STATIC.value) == 0
+        fun Method.params(): List<String> = parameterTypes.map { it.toString() }
+
+        val legacyLevel = controllerClass.methods.filter {
+            it.isInstance() && it.returnType == "V" && it.params() == listOf("I") &&
+                it.invokes(resolvedSpeechOwner, speechLevelName!!)
+        }.singleOrNull() ?: throw PatchException(
+            "Could not locate Rambler controller speech-level method (I)V on $resolvedAttachOwner",
+        )
+        val legacyNoArg = controllerClass.methods.filter {
+            it.isInstance() && it.returnType == "V" && it.params().isEmpty() &&
+                it.invokes(resolvedAttachOwner, attachName!!)
+        }
+        val legacyProcessing = legacyNoArg.singleOrNull { it.containsString("in_noiseRatio") }
+            ?: throw PatchException("Could not locate Rambler controller processing method on $resolvedAttachOwner")
+        val legacyStart = legacyNoArg.singleOrNull {
+            !it.containsString("in_noiseRatio") && it.invokesReturning(drawableClass.type)
+        } ?: throw PatchException("Could not locate Rambler controller session-start method on $resolvedAttachOwner")
+        val legacyDone = legacyNoArg.singleOrNull {
+            !it.containsString("in_noiseRatio") && !it.invokesReturning(drawableClass.type)
+        } ?: throw PatchException("Could not locate Rambler controller done method on $resolvedAttachOwner")
+        val legacyClose = controllerClass.methods.filter {
+            it.isInstance() && it.returnType == "V" && it.params() == listOf("Z") &&
+                it.invokes(VIEW_TYPE, "setBackground")
+        }.singleOrNull() ?: throw PatchException(
+            "Could not locate Rambler controller close method (Z)V on $resolvedAttachOwner",
+        )
+        val legacyViewField = legacyLevel.implementation?.instructions
+            ?.mapNotNull { insn ->
+                if (insn.opcode != Opcode.IGET_OBJECT) return@mapNotNull null
+                val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                if (ref?.definingClass == resolvedAttachOwner && ref.type == VIEW_TYPE) ref.name else null
+            }
+            ?.distinct()
+            ?.singleOrNull()
+            ?: throw PatchException("Could not resolve the light-bar host View field on $resolvedAttachOwner")
+
         return WaveformTargets(
             shaderType = shaderDef.type,
             drawableClass = drawableClass,
@@ -912,6 +970,13 @@ internal object RamblerDynamicResolver {
             shaderCollapsingField = resolvedCollapsing,
             shaderExitFadeField = resolvedExitFade,
             shaderGlobalAlphaField = resolvedGlobalAlpha,
+            legacyControllerType = resolvedAttachOwner,
+            legacyViewField = legacyViewField,
+            legacyStartMethod = legacyStart,
+            legacyLevelMethod = legacyLevel,
+            legacyProcessingMethod = legacyProcessing,
+            legacyDoneMethod = legacyDone,
+            legacyCloseMethod = legacyClose,
         )
     }
 

@@ -103,6 +103,17 @@ outgoing song again).
    **PC:** `crossfade.js` `onPlayPauseDuringHold`: the player bar's and the mini player's
    play/pause button, Space and K, captured before YouTube sees them, whenever a mix is live. A
    pause from elsewhere (a media key) is still caught by the checks in `driveLive`.
+6. **A song is never mixed into itself.** When the song the queue plays next is the playing song
+   (repeat all over a one-song queue, or the same song twice in a row), no mix is planned: the song
+   plays to its end and starts again as the player starts it. From BitChord v1.10.1 f838cd4a
+   (PBK-04). **PC:** `crossfade.js`, the mix's eligibility (`st.next === st.id`), 2026-11-28.
+7. **One command per press at the hand-over.** A Next or Previous (a button, a key, a media key)
+   pressed after the mix pressed its own Next and before the player names the new song acts on the
+   new song, as if it had already been named, and never presses Next or Previous again: Next ends the
+   mix and the new song goes on from where the mix had brought it; Previous ends the mix and the new
+   song plays from its start. A second Next there had skipped the new song too. From BitChord
+   v1.10.1 b826aa5a/498b8447 (PBK-R2, a command at the handoff boundary). **PC:** `crossfade.js`
+   `skipDuringMix` (`L.askedAt`), 2026-11-28.
 
 ## Playback speed [all]
 

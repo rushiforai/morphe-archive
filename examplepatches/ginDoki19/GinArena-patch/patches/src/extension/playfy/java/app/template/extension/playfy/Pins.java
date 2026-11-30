@@ -2,6 +2,8 @@ package app.template.extension.playfy;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
@@ -269,7 +271,16 @@ public final class Pins {
         phoneColumns = PHONE_COLUMNS;
         tvColumns = TV_COLUMNS;
         if (which == PROFILE_SKTECH) {
-            app = new App("mc.b", "a", "a", "f", "u", "v");
+            // SK Tech TV 2.8: same model (mc.b, name in `a`, logo in `b`) and the same holder
+            // fields (gc.b keeps the card in `u` and the title in `v`), but the adapter was
+            // merged into one multi-view-type class, g4.m, and its list lives in `g`.
+            //
+            // `g` is the authoritative list: the fragment only stores its parse in lc.f.w0 and
+            // hands that to the constructor, which copies it into `g`. 2.7 named the adapter's own
+            // `f` here because `f` WAS the list on gc.c; on 2.8 `f` holds the click listener, so a
+            // straight rename would have written a List into an Object field the bind then
+            // casts - a crash on the first reorder, not a silent mis-sort.
+            app = new App("mc.b", "a", "a", "g", "u", "v");
         } else if (which == PROFILE_PLAYZ) {
             // qc.b: `a` is the JSON "name" with the "psp_" prefix stripped, `b` is the logo URL.
             //
@@ -485,6 +496,9 @@ public final class Pins {
         } catch (Throwable ignored) { }
     }
     private static volatile SharedPreferences prefs;
+    /** The RecyclerView the current adapter draws into; only used to get a UI-thread handler. */
+    private static final java.lang.ref.WeakReference<Object> LAST_RECYCLER =
+            new java.lang.ref.WeakReference<Object>(null);
 
     private Pins() {}
 
@@ -531,7 +545,13 @@ public final class Pins {
                 String[] parts = s.split(SEP);
                 if (parts.length > MAX_IDS) return;      // not something we wrote: leave the set empty
                 for (int i = 0; i < parts.length; i++) {
-                    String id = parts[i] == null ? null : parts[i].trim();
+                    // NOT trimmed. The identity here is the category LABEL, and a provider label
+                    // can legitimately end in a space ("ZEE FIVE "). Trimming it on load made the
+                    // saved pin miss its own row every cold start; foldRenamedPins then re-folded
+                    // the same two pins on every launch forever, because the repaired id was saved
+                    // and trimmed straight back off. Only a carriage return or line feed is
+                    // stripped, so a file written with a line break between ids still parses.
+                    String id = parts[i] == null ? null : stripNewline(parts[i]);
                     // "null"/"" are never real category ids: they are what an unresolved
                     // reflection lookup used to produce. Drop them instead of honouring them.
                     if (id != null && id.length() > 0 && !"null".equals(id)) fresh.add(id);
@@ -550,6 +570,81 @@ public final class Pins {
                 if (!clean.toString().equals(s)) save();
             }
         } catch (Throwable ignored) { }
+    }
+
+    /**
+     * Is this row pinned? Tolerant of a label that differs from the saved pin only in whitespace.
+     *
+     * Providers rewrite labels freely - "ZEE FIVE" and "ZEE FIVE " arrive from the same channel on
+     * different days - and for these apps the label IS the identity, so an exact comparison makes a
+     * pin disappear for a reason the user cannot see. Two ids are the same pin when they are equal,
+     * or when their whitespace-collapsed forms are equal and the leading/trailing trim left
+     * something behind to compare. Digits are never stripped, so "Star 1" and "Star 2" stay apart.
+     */
+    private static boolean isPinnedId(String id, Set<String> pins) {
+        if (id == null || pins == null || pins.isEmpty()) return false;
+        if (pins.contains(id)) return true;
+        String k = squash(id);
+        if (k.length() == 0) return false;
+        for (String p : pins) {
+            if (p == null) continue;
+            if (squash(p).equals(k)) {
+                // Two categories can be spelled alike once whitespace is collapsed. If they are, the
+                // saved pin cannot be attributed to either without guessing, so neither is marked.
+                return !ambiguous(id, pins);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Is there more than one saved pin that this row could be?
+     *
+     * Only asked when an exact match failed, so an ordinary pin never pays for it. Two saved ids
+     * that collapse to one key mean the user pinned both spellings of the same label; marking either
+     * row would show two pins for one press.
+     */
+    private static boolean ambiguous(String id, Set<String> pins) {
+        String k = squash(id);
+        int hits = 0;
+        for (String p : pins) {
+            if (p != null && squash(p).equals(k)) hits++;
+        }
+        return hits > 1;
+    }
+
+    /**
+     * The form two spellings of one label agree on: lowercased, whitespace collapsed, nothing else
+     * touched.
+     *
+     * This used to keep letters and digits only, and that was a bug with teeth. "JTV+" and "JTV" are
+     * two different categories; dropping the plus made them the same string, so pinning one pinned
+     * both and both wore the marker. Punctuation is part of a channel name, so a whitespace-only
+     * difference is all this may forgive.
+     */
+    private static String squash(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder(s.length());
+        boolean space = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.isWhitespace(c)) {
+                space = b.length() > 0;
+                continue;
+            }
+            if (space) { b.append(' '); space = false; }     // runs collapse; leading/trailing drop
+            b.append(Character.toLowerCase(c));
+        }
+        return b.toString();
+    }
+
+    /** Carriage return / line feed only: see load() for why spaces are kept. */
+    private static String stripNewline(String s) {
+        if (s == null) return null;
+        int a = 0, b = s.length();
+        while (a < b && (s.charAt(a) == '\n' || s.charAt(a) == '\r')) a++;
+        while (b > a && (s.charAt(b - 1) == '\n' || s.charAt(b - 1) == '\r')) b--;
+        return s.substring(a, b);
     }
 
     private static synchronized void save() {
@@ -595,6 +690,7 @@ public final class Pins {
             // reported, so a run of the log after this build never shows a ghost that a fold could
             // have healed - see foldRenamedPins() for why it is safe to do here and nowhere else.
             foldRenamedPins(list);
+            healPinSpelling(list);
 
             if (current().isEmpty()) {
                 trace("onSubmit: nothing pinned -> stock order, " + list.size() + " items");
@@ -648,6 +744,37 @@ public final class Pins {
                     + ", base=" + baseSize(adapter) + ", first=" + titleOf(sorted.get(0)));
         } catch (Throwable t) {
             trace("prime threw: " + t);
+        }
+    }
+
+    /**
+     * Hook 2e: a call site that REPLACES the adapter's list with a fresh copy.
+     *
+     * This is what a reload is. SK Tech 2.8 never calls submitList: the Categories fragment and its
+     * view-model both build a new ArrayList and assign it straight to the adapter's field, then ask
+     * the adapter to redraw:
+     *
+     *     lc.f.U(String)   the search box, and the path a provider refresh lands in
+     *     lc.f.W(JSONArray)  the first parse
+     *     lc.e.d(k,String) the view-model handing a new payload over
+     *
+     * All three look identical - `iget w0` -> `new ArrayList(w0)` -> `iput adapter.g` -> redraw - and
+     * only the third was hooked, which is why a pin survived a restart but vanished on reload: the
+     * reload re-assigned a list that had never been sorted, and the adapter drew exactly what it was
+     * given.
+     *
+     * Passed the adapter being written to (taken from the same instruction, so it cannot be the
+     * wrong object) and the list about to be stored. Returns the list to store instead: the pinned
+     * order when anything is pinned, and the caller's own list object untouched when not, so an
+     * unmodified screen keeps the app's exact array.
+     */
+    public static ArrayList onSubmitForWrite(Object adapter, List list) {
+        try {
+            List sorted = onSubmit(adapter, list);
+            if (!(sorted instanceof ArrayList)) return new ArrayList(sorted);
+            return (ArrayList) sorted;
+        } catch (Throwable t) {
+            return list instanceof ArrayList ? (ArrayList) list : new ArrayList(list);
         }
     }
 
@@ -882,6 +1009,68 @@ public final class Pins {
     }
 
     /**
+     * Save a pin under the row's exact label when the two differ only in whitespace.
+     *
+     * This is what stops the fold from repeating forever. On SK Tech the saved id is the label, and
+     * a provider label can end in a space; `load()` used to trim that off, so the pin missed its row
+     * on every cold start, `foldRenamedPins` "repaired" it on the first submit, and the repaired id
+     * was trimmed away again on the next launch. The user sees pins that only appear after a
+     * reload, on every single launch, forever.
+     *
+     * load() no longer trims, so new files are already exact; this heals the ones written by the
+     * builds that did, in place and without touching pin order.
+     */
+    private static void healPinSpelling(List list) {
+        try {
+            if (list == null || list.isEmpty()) return;
+            Set<String> pins = current();
+            if (pins.isEmpty()) return;
+            List<String> order = new ArrayList<String>(pins);
+            boolean changed = false;
+            for (int i = 0; i < order.size(); i++) {
+                String pin = order.get(i);
+                if (pin == null || listContains(pin, list)) continue;   // exact match: nothing to do
+                String exact = null;
+                int hits = 0;
+                for (int j = 0; j < list.size(); j++) {
+                    String rowId = idOf(list.get(j));
+                    if (rowId == null || rowId.equals(pin)) continue;
+                    if (squash(rowId).equals(squash(pin))) { exact = rowId; hits++; }
+                }
+                if (hits == 1 && exact != null && !sharedKey(pin, list, exact)) {
+                    order.set(i, exact);
+                    changed = true;
+                    trace("heal: pin '" + pin + "' saved as the row spells it: '" + exact + "'");
+                } else if (hits > 1) {
+                    trace("heal: '" + pin + "' matches " + hits + " rows, left alone");
+                }
+            }
+            if (changed) {
+                pinned = new LinkedHashSet<String>(order);
+                save();
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    /**
+     * Would rewriting [pin] to [exact] merge it with a different saved pin?
+     *
+     * Pins are identities, and an identity that appears twice is not addressable. "JTV" and "JTV+"
+     * collapse to the same key, so healing either one onto the other's spelling would turn two
+     * pins into two identical ones - and then nothing can be unpinned cleanly.
+     */
+    private static boolean sharedKey(String pin, List list, String exact) {
+        try {
+            String key = squash(exact);
+            for (String p : current()) {
+                if (p == null || p.equals(pin)) continue;
+                if (squash(p).equals(key)) return true;
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
+    /**
      * How many pinned ids match no row in this list.
      *
      * Issue #52 stage 9, SK Tech. The reporter pinned what looked like six categories while the app
@@ -901,7 +1090,7 @@ public final class Pins {
         try {
             int miss = 0;
             for (String id : current()) {
-                if (!listContains(id, list)) {
+                if (!listContains(id, list) && !isPinnedId(id, current())) {
                     miss++;
                     trace("  orphan pin: '" + id + "' is pinned but no row carries it");
                 }
@@ -1077,7 +1266,7 @@ public final class Pins {
             if (raw == null) return false;
             String id = String.valueOf(raw);
             if (id.length() == 0 || "null".equals(id)) return false;
-            return current().contains(id);
+            return isPinnedId(id, current());
         } catch (Throwable t) {
             return false;
         }
@@ -1183,7 +1372,100 @@ public final class Pins {
     }
 
     /**
-     * Hook 4: gd.c.d(...) after the app's own setText, so our prefix survives.
+     * Hook 0d: last word on a cold open.
+     *
+     * Pinning works from the first draw on every app but this one: on SK Tech a cold open can come
+     * up showing only the pinned cards that happen to fit the first row, and a reload then puts the
+     * rest in place. Whatever ends up drawing that first screen, the order the adapter holds at the
+     * end of it is the order the user sees - so rather than guess at which submit beat which, this
+     * waits for the screen to finish laying out and then checks its own work.
+     *
+     * Runs once per adapter, posted (never inline), and only touches the list when the pinned cards
+     * are not already on top: no redraw, no scroll, nothing when there is nothing pinned. If the
+     * app's layout cannot be reached this does nothing at all, which is why it is safe to hang on
+     * the constructor of an adapter built on any thread.
+     */
+    public static void settle(final Object adapter) {
+        try {
+            if (adapter == null || current().isEmpty()) return;
+            final Object root = adapterRoot(adapter);
+            Runnable check = new Runnable() {
+                public void run() {
+                    try {
+                        if (!pinsOnTop(adapter)) {
+                            boolean wrote = resortInPlace(adapter);
+                            String drew = wrote ? notifyRedraw(adapter) : "nothing written";
+                            trace("settle: cold open was not in pin order -> wrote=" + wrote
+                                    + ", redraw=" + drew);
+                        } else {
+                            trace("settle: cold open already in pin order");
+                        }
+                        // The rows are drawn by whoever bound them; make sure the marker matches the
+                        // book that was just applied, on the off chance a bind ran before it.
+                        restampRows();
+                    } catch (Throwable ignored) { }
+                }
+            };
+            if (root instanceof View) {
+                ((View) root).post(check);
+            } else {
+                new Handler(Looper.getMainLooper()).post(check);
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    /**
+     * A view whose handler can post to the UI thread.
+     *
+     * On a cold open this is called from the adapter's constructor, before anything is attached:
+     * SK Tech's adapter is handed the ACTIVITY's context there, so there is no view to post to yet
+     * and the first version logged "no view attached" and gave up. The constructor also runs on the
+     * UI thread, which is the part that matters - `new Handler(Looper.getMainLooper())` posts with
+     * no view at all, and only degrades to a view when this ever needs calling off that thread.
+     */
+    private static Object adapterRoot(Object adapter) {
+        try {
+            Object ctx = field(adapter, "e");
+            if (ctx instanceof View) return ctx;
+            Object rv = LAST_RECYCLER.get();
+            if (rv != null) return rv;
+            return ctx;                       // a Context: enough to post with, see settle()
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    /** True when every pinned item the adapter holds sits ahead of every unpinned one. */
+    private static boolean pinsOnTop(Object adapter) {
+        try {
+            List list = adapterList(adapter);
+            if (list == null || list.isEmpty()) return true;
+            Set<String> pin = current();
+            boolean seenUnpinned = false;
+            for (int i = 0; i < list.size(); i++) {
+                String id = idOf(list.get(i));
+                boolean pinned = id != null && pin.contains(id);
+                if (!pinned) seenUnpinned = true;
+                else if (seenUnpinned) return false;      // a pinned row sits behind an unpinned one
+            }
+            return true;
+        } catch (Throwable ignored) { }
+        return true;
+    }
+
+    /** Sort the adapter's own list and store it back, using the same path a reload takes. */
+    private static boolean resortInPlace(Object adapter) {
+        try {
+            List list = adapterList(adapter);
+            if (list == null) return false;
+            rememberBaseOrder(adapter, list);
+            List sorted = sortedCopy(list, adapter);
+            if (sorted == null || sorted == list) return false;
+            return writeListField(adapter, app.adapterList, sorted);
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
+    /** Hook 4: gd.c.d(...) after the app's own setText, so our prefix survives.
      * Re-stamping the whole text (rather than prefixing) keeps this idempotent on recycled rows.
      */
     public static void decorate(View titleView) {
@@ -1193,7 +1475,7 @@ public final class Pins {
             synchronized (ROW_LOCK) { row = rows.get(titleView); }
             if (row == null) return;
             if (!(titleView instanceof TextView)) return;
-            boolean isPinned = current().contains(row.id);
+            boolean isPinned = isPinnedId(row.id, current());
             boolean isArranging = row.id.equals(arrangingId);
 
             // The label to decorate: whatever the app drew, never the identity field.
@@ -1470,7 +1752,7 @@ public final class Pins {
                          final boolean byFinger) {
         if (ctx == null) return;
         init(ctx);
-        final boolean isPinned = current().contains(id);
+        final boolean isPinned = isPinnedId(id, current());
 
         if (!isPinned) {
             new AlertDialog.Builder(ctx)
@@ -1693,7 +1975,7 @@ public final class Pins {
     static void beginArrange(Context ctx, String id) {
         try {
             if (id == null || id.length() == 0 || "null".equals(id)) return;
-            if (!current().contains(id)) return;
+            if (!isPinnedId(id, current())) return;
             // TV only. The menu does not offer it on a phone, so this is the second lock on the
             // same door: without a remote there is no OK key to finish with, and a mode with no
             // exit is worse than no mode.
@@ -2104,7 +2386,7 @@ public final class Pins {
     private static synchronized void applyPin(Context ctx, String id, boolean wantPinned) {
         try {
             if (id == null || id.length() == 0 || "null".equals(id)) return;
-            if (current().contains(id) == wantPinned) return;        // already there: nothing to do
+            if (isPinnedId(id, current()) == wantPinned) return;     // already there: nothing to do
             if (!wantPinned && id.equals(arrangingId)) {             // the card being moved is leaving
                 arrangingId = null;
                 arrangingView = null;

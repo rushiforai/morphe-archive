@@ -15,7 +15,7 @@ private const val ORIGINAL_SIGNATURE_HASH = 0x14ddad3d
 
 @Suppress("unused")
 val ezvizSignatureCheckPatch = bytecodePatch(
-    name = "Bypass Signature Check",
+    name = "Bypass signature check",
     description = "Skips the repack signature hash check in LoadingActivity that closes the app before it " +
         "can start.",
     default = true

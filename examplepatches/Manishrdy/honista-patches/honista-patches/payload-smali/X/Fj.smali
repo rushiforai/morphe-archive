@@ -24,7 +24,7 @@
 
     .line 2
     .line 3
-    const/4 p0, -0x1
+    const/4 p0, 0x0
 
     .line 4
     return p0
@@ -77,7 +77,7 @@
 
     .line 2
     .line 3
-    const/4 p0, -0x1
+    const/4 p0, 0x0
 
     .line 4
     return p0
@@ -130,7 +130,7 @@
 
     .line 2
     .line 3
-    const/4 p0, -0x1
+    const/4 p0, 0x0
 
     .line 4
     return p0
@@ -183,7 +183,7 @@
 
     .line 2
     .line 3
-    const/4 p0, -0x1
+    const/4 p0, 0x0
 
     .line 4
     return p0
@@ -236,7 +236,7 @@
 
     .line 2
     .line 3
-    const/4 p0, -0x1
+    const/4 p0, 0x0
 
     .line 4
     return p0
@@ -289,7 +289,7 @@
 
     .line 2
     .line 3
-    const/4 p0, -0x1
+    const/4 p0, 0x0
 
     .line 4
     return p0

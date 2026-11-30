@@ -33,6 +33,12 @@ public final class RamblerWaveformSettings {
     public static final String LISTENING_HEX_DOT_SCOPE = "hex_dot_scope";
     public static final String LISTENING_HEX_ANDROID_WAVE = "hex_android_wave";
     public static final String LISTENING_STOCK = "stock";
+    /**
+     * Gboard's other stock look: the same bar, but tinted with Google's "GLIF" four-colour gradient
+     * from Gboard's own light-bar shader ({@code in_gradient_alpha} animated to 1). Offered as its
+     * own entry because Gboard switches between the two at runtime.
+     */
+    public static final String LISTENING_STOCK_GRADIENT = "stock_gradient";
     public static final String DEFAULT_LISTENING_STYLE = LISTENING_HEX_DOT_SCOPE;
 
     // Processing styles (shown after you stop speaking, while Rambler transcribes)
@@ -143,6 +149,15 @@ public final class RamblerWaveformSettings {
 
         public boolean isStock() {
             return LISTENING_STOCK.equals(listeningStyle);
+        }
+
+        public boolean isStockGradient() {
+            return LISTENING_STOCK_GRADIENT.equals(listeningStyle);
+        }
+
+        /** True for either of Gboard's own bar looks (solid or gradient). */
+        public boolean isGboardDefault() {
+            return isStock() || isStockGradient();
         }
 
         public boolean isAndroidWaveListening() {
@@ -482,7 +497,8 @@ public final class RamblerWaveformSettings {
         String trimmed = value.trim().toLowerCase(Locale.ROOT);
         if (LISTENING_HEX_DOT_SCOPE.equals(trimmed)
                 || LISTENING_HEX_ANDROID_WAVE.equals(trimmed)
-                || LISTENING_STOCK.equals(trimmed)) {
+                || LISTENING_STOCK.equals(trimmed)
+                || LISTENING_STOCK_GRADIENT.equals(trimmed)) {
             return trimmed;
         }
         return DEFAULT_LISTENING_STYLE;

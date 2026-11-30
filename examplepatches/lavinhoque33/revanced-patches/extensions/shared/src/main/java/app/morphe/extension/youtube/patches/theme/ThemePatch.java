@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-29
  * Modified by lavinhoque33, 2026-11-20
  *
  * ------------------------------------------------------------------------
@@ -271,7 +272,7 @@ public final class ThemePatch {
 
     private static void applySplashScreenTheme(Activity activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        if (CustomBrandingPatch.isSystemSplashEnabled(activity)) {
+        if (CustomBrandingPatch.persistsSplashTheme(activity)) {
             CustomBrandingPatch.updateSystemSplashTheme(activity);
             return;
         }
@@ -286,7 +287,7 @@ public final class ThemePatch {
                     ? Settings.DARK_THEME.get()
                     : Settings.LIGHT_THEME.get();
             final boolean hideSplashIcon = Settings.DISABLE_SYSTEM_SPLASH.get()
-                    || (!"original".equals(Settings.CUSTOM_BRANDING_ICON.get())
+                    || (CustomBrandingPatch.isCustomSplashSelected(activity)
                             && !isSplashAnimationDisabled());
             final String splashIconSuffix = hideSplashIcon
                     ? SPLASH_THEME_NO_ICON_SUFFIX
@@ -882,6 +883,6 @@ public final class ThemePatch {
      */
     private static boolean shouldDisableHostSplashAnimation() {
         return isSplashAnimationDisabled()
-                || !"original".equals(Settings.CUSTOM_BRANDING_ICON.get());
+                || CustomBrandingPatch.isCustomSplashSelected(Utils.getContext());
     }
 }

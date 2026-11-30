@@ -1,8 +1,12 @@
 # Comunio patches
 
-Target: `de.herrenabend_sport_verein.comuniodroid`, version **1.12.86** (tested against the code of APKPure XAPK version code **456**).
+Target: `de.herrenabend_sport_verein.comuniodroid`, version **1.12.86** (APKPure XAPK, version code **456**).
 
-The implementation is version-specific. **Release 1.1.0 was reported by the owner as working on a device.** The two patches below are new and have only been statically checked against the 1.12.86 APK; they still need a patch-run and device test.
+The fingerprints are specific to Comunio 1.12.86. The default-enabled patches were
+tested on Android, including the changes released in v1.3.0, with no issues
+observed in the tested flows. This does not verify all screens or network
+requests. The optional `Hide Top Announcements` and `Collapse Bottom Ad Slot`
+patches have not been separately validated on a device.
 
 | Patch | Default | Behavior |
 | --- | --- | --- |
@@ -15,7 +19,7 @@ The implementation is version-specific. **Release 1.1.0 was reported by the owne
 
 These patches **do not** unlock Plus/Pro features, bypass payments, or change account entitlements. Other advertisement providers or UI paths may remain.
 
-## Device acceptance checklist
+## Regression checklist
 
 - Patch an **unmodified** Comunio 1.12.86 XAPK, not an already patched APK.
 - Install the patched app after backing up local app data. Re-signing can require uninstalling the original app.
@@ -24,7 +28,7 @@ These patches **do not** unlock Plus/Pro features, bypass payments, or change ac
 - Verify that fullscreen ads are not downloaded in the observed `ActivityComunio.E` code path; other network traffic, including SDK initialization, is unaffected.
 - If a blank footer remains, optionally enable *Collapse Bottom Ad Slot* and verify bottom navigation, screen height, orientation and insets.
 - Verify the ad-free upsell is absent. Enable *Hide Top Announcements* only if the remaining Plus promotion is shown in the generic announcement strip, accepting that other notices will also be hidden.
-- Check that no purchasing entitlements were modified and report any crash or residual ads before claiming full coverage.
+- Check that purchasing entitlements remain unchanged. Record crashes or remaining ads with the affected screen and relevant logs.
 
 Do not commit proprietary APK/XAPK input files, decompiled app assets, or private signing keys.
 
@@ -35,4 +39,4 @@ Do not commit proprietary APK/XAPK input files, decompiled app assets, or privat
 - Hide additional Plus purchase **promotions** only after identifying the exact view; do not alter Plus feature access.
 - Preserve generic server announcements; `Hide Top Announcements` remains opt-in.
 
-Only ship these after inspecting the target version and validating the affected user flows.
+Future changes require target-version analysis and regression testing before release.

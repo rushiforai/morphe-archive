@@ -27,6 +27,8 @@ public final class MessageLogButton {
     static final String ID = "HushMessageLog";
     /** The id Messenger gives its new message button, which this one goes in front of. The patch checks the build uses it. */
     static final String COMPOSER = "ComposerButton";
+    /** #266: its own patch, on the same bar call. */
+    static final String HIDE_NEW_MESSAGE = "hide_new_message";
 
     private MessageLogButton() { }
 
@@ -80,6 +82,7 @@ public final class MessageLogButton {
      * the new message button, or in front of the padding the bar leaves at the end when that button is off.
      */
     public static void add(List<Object> buttons, Context context, Object session) {
+        hideNewMessage(buttons);
         try {
             if (buttons == null || context == null || !shown()) return;
             Object button = button(context, session, label(context));
@@ -87,6 +90,29 @@ public final class MessageLogButton {
         } catch (Throwable error) {
             Settings.hookFailed(MessageLog.KEY, "Can't add the message log button", error);
         }
+    }
+
+    /** #266: Hide the new message button takes Messenger's pencil out of the same list. Search still starts a chat. */
+    static void hideNewMessage(List<Object> buttons) {
+        try {
+            if (buttons == null || !Settings.wouldUse(HIDE_NEW_MESSAGE)) return;
+            if (strip(buttons, MessageLogButton::buttonId)) Settings.enabled(HIDE_NEW_MESSAGE);
+        } catch (Throwable error) {
+            Settings.hookFailed(HIDE_NEW_MESSAGE, "Can't hide the new message button", error);
+        }
+    }
+
+    /** Takes out every button ids names the new message button, and says whether there was one. */
+    static boolean strip(List<Object> buttons, Function<Object, String> ids) {
+        boolean found = false;
+        for (int i = buttons.size() - 1; i >= 0; i--) {
+            Object held = buttons.get(i);
+            if (held != null && COMPOSER.equals(ids.apply(held))) {
+                buttons.remove(i);
+                found = true;
+            }
+        }
+        return found;
     }
 
     /** Puts the button in front of the one ids names the new message button, else in front of the first padding. */
@@ -120,7 +146,7 @@ public final class MessageLogButton {
     /** The same, narrowed to one chat's messages when [thread] names one. */
     static void open(Context context, String thread) {
         try {
-            Intent intent = HostScreens.intentFor(context, HostScreens.SETTINGS).putExtra(MessageLogSheet.OPEN_EXTRA, true);
+            Intent intent = HostScreens.sheetIntentFor(context).putExtra(MessageLogSheet.OPEN_EXTRA, true);
             if (thread != null && !thread.isEmpty()) intent.putExtra(MessageLogSheet.THREAD_EXTRA, thread);
             context.startActivity(intent);
         } catch (Throwable error) {

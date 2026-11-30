@@ -75,6 +75,7 @@ class GboardCompatibilitySourceTest {
     private companion object {
         val TARGET_VERSIONS = listOf(
             "18.5.4.993608717-release-arm64-v8a",
+            "18.6.3.1002251336-release-arm64-v8a",
             "18.8.1.1022711984-beta-arm64-v8a",
         )
         const val GBOARD_PACKAGE = "com.google.android.inputmethod.latin"

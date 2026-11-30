@@ -813,6 +813,215 @@
         },
         "rejected": []
       }
+    },
+    {
+      "name": "(ours, credit versions) a bracketed '<credited artists> Version' is the release's credit, not another take; sped-up, slowed, tutorial and remix rows stay out (YouTube 3Eb2LTRoHVQ against Apple 2026-11-28)",
+      "target": {
+        "title": "Mi Chico (Official - Jason Derulo x Melody)",
+        "artist": "DJ Goja",
+        "durationSec": 125.4
+      },
+      "candidates": [
+        {
+          "id": "credit-version",
+          "title": "Mi Chico (Jason Derulo x Melody Version)",
+          "artist": "DJ Goja, Jason Derulo & Melody",
+          "durationSec": 125.357,
+          "album": "Mi Chico (Jason Derulo x Melody Version) - Single"
+        },
+        {
+          "id": "sped-up",
+          "title": "Mi Chico (Jason Derulo x Melody Version Sped Up)",
+          "artist": "DJ Goja, Jason Derulo & Melody",
+          "durationSec": 112.32,
+          "album": null
+        },
+        {
+          "id": "slowed",
+          "title": "Mi Chico (Jason Derulo x Melody Version Slowed Down)",
+          "artist": "DJ Goja, Jason Derulo & Melody",
+          "durationSec": 147.789,
+          "album": null
+        },
+        {
+          "id": "tutorial",
+          "title": "Mi Chico (Jason Derulo x Melody Dance Tutorial Version)",
+          "artist": "DJ Goja, Jason Derulo & Melody",
+          "durationSec": 175.5,
+          "album": null
+        },
+        {
+          "id": "remix",
+          "title": "Mi Chico (Josh Fawaz Remix)",
+          "artist": "DJ Goja, Jason Derulo & Melody",
+          "durationSec": 133.25,
+          "album": null
+        }
+      ],
+      "expect": {
+        "pick": "credit-version",
+        "ranked": [
+          "credit-version"
+        ],
+        "scores": {
+          "credit-version": 150
+        },
+        "rejected": [
+          "sped-up",
+          "slowed",
+          "tutorial",
+          "remix"
+        ]
+      }
+    },
+    {
+      "name": "(ours, credit versions) the credit's names compare without accents: 'Melody' in the title is 'Mélody' of the credit (audit 2026-11-28)",
+      "target": {
+        "title": "Mi Chico (Official - Jason Derulo x Melody)",
+        "artist": "DJ Goja",
+        "durationSec": 125.4
+      },
+      "candidates": [
+        {
+          "id": "accented-credit",
+          "title": "Mi Chico (Jason Derulo x Melody Version)",
+          "artist": "DJ Goja, Jason Derulo & Mélody",
+          "durationSec": 125.357,
+          "album": null
+        }
+      ],
+      "expect": {
+        "pick": "accented-credit",
+        "ranked": [
+          "accented-credit"
+        ],
+        "scores": {
+          "accented-credit": 150
+        },
+        "rejected": []
+      }
+    },
+    {
+      "name": "(ours, credit versions) a version word is never a credit: '(Karaoke Kings Version)' by an artist credit with Karaoke Kings is still a karaoke take (audit 2026-11-28)",
+      "target": {
+        "title": "Dreams",
+        "artist": "Stevie Lane",
+        "durationSec": 210
+      },
+      "candidates": [
+        {
+          "id": "karaoke-credit",
+          "title": "Dreams (Karaoke Kings Version)",
+          "artist": "Stevie Lane, Karaoke Kings",
+          "durationSec": 210.5,
+          "album": null
+        },
+        {
+          "id": "original",
+          "title": "Dreams",
+          "artist": "Stevie Lane",
+          "durationSec": 209.8,
+          "album": null
+        }
+      ],
+      "expect": {
+        "pick": "original",
+        "ranked": [
+          "original"
+        ],
+        "scores": {
+          "original": 165
+        },
+        "rejected": [
+          "karaoke-credit"
+        ]
+      }
+    },
+    {
+      "name": "(ours, credit versions) a sibling release: the version's names must be on the YouTube side too, so '(Suzy Version)' is YouTube's '(Official - Suzy)' and '(Baekhyun Version)' is another release (the user's word 2026-11-28)",
+      "target": {
+        "title": "Dream On Me (Official - Suzy)",
+        "artist": "Lumen",
+        "durationSec": 201
+      },
+      "candidates": [
+        {
+          "id": "suzy",
+          "title": "Dream On Me (Suzy Version)",
+          "artist": "Lumen, Suzy",
+          "durationSec": 201.2,
+          "album": null
+        },
+        {
+          "id": "baekhyun",
+          "title": "Dream On Me (Baekhyun Version)",
+          "artist": "Lumen, Baekhyun",
+          "durationSec": 201.0,
+          "album": null
+        }
+      ],
+      "expect": {
+        "pick": "suzy",
+        "ranked": [
+          "suzy"
+        ],
+        "scores": {
+          "suzy": 150
+        },
+        "rejected": [
+          "baekhyun"
+        ]
+      }
+    },
+    {
+      "name": "(ours, credit versions) a YouTube side that names no one takes no credit version: '(Suzy Version)' against plain 'Dream On Me' is another take (the user's word 2026-11-28)",
+      "target": {
+        "title": "Dream On Me",
+        "artist": "Lumen",
+        "durationSec": 201
+      },
+      "candidates": [
+        {
+          "id": "suzy",
+          "title": "Dream On Me (Suzy Version)",
+          "artist": "Lumen, Suzy",
+          "durationSec": 201.2,
+          "album": null
+        }
+      ],
+      "expect": {
+        "pick": null,
+        "ranked": [],
+        "scores": {},
+        "rejected": [
+          "suzy"
+        ]
+      }
+    },
+    {
+      "name": "(ours, credit versions) Taylor's Version is a re-recording, not a credit: still kept apart",
+      "target": {
+        "title": "Love Story",
+        "artist": "Taylor Swift",
+        "durationSec": 235
+      },
+      "candidates": [
+        {
+          "id": "taylors-version",
+          "title": "Love Story (Taylor's Version)",
+          "artist": "Taylor Swift",
+          "durationSec": 235,
+          "album": null
+        }
+      ],
+      "expect": {
+        "pick": null,
+        "ranked": [],
+        "scores": {},
+        "rejected": [
+          "taylors-version"
+        ]
+      }
     }
   ],
   "queries": [

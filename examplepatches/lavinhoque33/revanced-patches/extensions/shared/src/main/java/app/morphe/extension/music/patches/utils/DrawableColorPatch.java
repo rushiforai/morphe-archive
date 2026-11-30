@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-26.
  *
  * ------------------------------------------------------------------------
@@ -175,7 +176,7 @@ public class DrawableColorPatch {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             return;
         }
-        if (CustomBrandingPatch.isSystemSplashEnabled(activity)) {
+        if (CustomBrandingPatch.persistsSplashTheme(activity)) {
             CustomBrandingPatch.updateSystemSplashTheme(activity);
         } else {
             applySelectedSplashScreenTheme(activity);
@@ -190,7 +191,7 @@ public class DrawableColorPatch {
 
         try {
             boolean useCustomSplashAnimation =
-                    !"original".equals(Settings.CUSTOM_BRANDING_ICON.get())
+                    CustomBrandingPatch.isCustomSplashSelected(activity)
                             && !Settings.DISABLE_CAIRO_SPLASH_ANIMATION.get();
             String splashIconSuffix = useCustomSplashAnimation
                     ? SPLASH_THEME_NO_ICON_SUFFIX

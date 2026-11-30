@@ -80,6 +80,8 @@ final class SendToCarStatus {
         boolean microgInstalled;
         /** Null: unreadable. */
         Boolean microgExempt;
+        /** A BYD: after a restart Maps' MicroG-RE dialog offers Do it now (GmsCoreSupportPatch). */
+        boolean byd;
         /** -1: unreadable. */
         long tokens = -1, tokenAgeS = -1;
         /** Null: unreadable. */
@@ -113,6 +115,7 @@ final class SendToCarStatus {
         snapshot.switchedOn = SafeMode.on(context, SafeMode.SEND_TO_CAR);
         snapshot.switchPlaceThai = ReportPatch.reportPlace(context, true);
         snapshot.switchPlaceEnglish = ReportPatch.reportPlace(context, false);
+        snapshot.byd = BydBatteryPatch.isByd();
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(MICROG, 0);
             snapshot.microgInstalled = true;
@@ -298,6 +301,9 @@ final class SendToCarStatus {
                 unknown.add(thai ? "อ่าน whitelist แบตของ MicroG-RE ไม่ได้" : "MicroG-RE's battery whitelist unreadable");
             } else if (s.microgExempt) {
                 passed.add(thai ? "whitelist แบต" : "battery whitelist");
+            } else if (s.byd) {
+                fixes.add(thai ? "MicroG-RE ยังไม่อยู่ใน whitelist แบต กดเริ่มใหม่ แล้วกด ทำให้เลย เมื่อ Maps ถามเรื่อง MicroG-RE"
+                        : "MicroG-RE is not on the battery whitelist. Tap Restart, then tap Do it now when Maps asks about MicroG-RE.");
             } else {
                 fixes.add((thai ? "MicroG-RE ยังไม่อยู่ใน whitelist แบต สั่งครั้งเดียวผ่าน ADB:"
                         : "MicroG-RE is not on the battery whitelist. Run once over ADB:") + "\n  " + WHITELIST_COMMAND);

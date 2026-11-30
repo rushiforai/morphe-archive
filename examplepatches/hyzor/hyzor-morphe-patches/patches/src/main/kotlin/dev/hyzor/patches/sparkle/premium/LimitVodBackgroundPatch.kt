@@ -1,7 +1,8 @@
 package dev.hyzor.patches.sparkle.premium
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.sparkle.shared.Constants.SPARKLE
 import org.w3c.dom.Element
 
@@ -20,7 +21,7 @@ import org.w3c.dom.Element
  * licence gates are open, so this ships as an internal dependency of `Enable Plus` rather
  * than a separate user-facing patch.
  */
-internal val limitVodBackgroundPatch = resourcePatch(
+internal val limitVodBackgroundPatch = patch(
     description = "Caps the VOD background artwork so 4K screens do not allocate an 8K bitmap.",
 ) {
     compatibleWith(SPARKLE)

@@ -1,6 +1,6 @@
 package dev.hyzor.patches.sleep.premium
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.sleep.shared.Constants.SLEEP
 import dev.hyzor.patches.util.returnEarly
 
@@ -15,7 +15,7 @@ import dev.hyzor.patches.util.returnEarly
  * storage for an account that never paid. Keep it opt-in for that reason.
  */
 @Suppress("unused")
-val enableCloudPremiumPatch = bytecodePatch(
+val enableCloudPremiumPatch = patch(
     name = "Enable Cloud Premium",
     description = "Reports the Sleep Cloud subscription as active. Client side only; the backend may still refuse.",
     default = false,

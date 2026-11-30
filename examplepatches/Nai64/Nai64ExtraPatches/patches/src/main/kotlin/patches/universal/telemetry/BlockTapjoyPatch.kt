@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockTapjoyPatch = bytecodePatch(
-    name = "Block Tapjoy",
+    name = "Block Tapjoy Ads",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Telemetry")

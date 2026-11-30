@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-29
  * Modified by lavinhoque33, 2026-11-25
  *
  * ------------------------------------------------------------------------
@@ -86,6 +87,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -99,6 +101,7 @@ import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.settings.preference.IconListPreference;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
+import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceType;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
@@ -111,6 +114,10 @@ import app.morphe.extension.youtube.patches.theme.ThemePatch;
  * app-name/icon combination. Android keeps the alias labels and icons in the manifest, while the
  * system-splash theme is persisted with the platform API because activity aliases cannot override
  * their target activity's theme. The application resources themselves remain untouched.</p>
+ *
+ * <p>The splash artwork follows the launcher icon unless the splash setting names another pack or the
+ * app's own splash, see {@link CustomBrandingSplashSelection}. The companion alias also serves the
+ * app's own splash with a pack icon, because it starts the main activity directly.</p>
  */
 @SuppressWarnings({"deprecation", "unused"})
 public final class CustomBrandingPatch {
@@ -125,6 +132,9 @@ public final class CustomBrandingPatch {
     private static final String HEADER_RESOURCE_PREFIX = "morphe_custom_branding_header_";
     private static final String SPLASH_RESOURCE_PREFIX = "morphe_custom_branding_splash_";
     private static final String SPLASH_FALLBACK_RESOURCE_PREFIX = "morphe_custom_branding_splash_fallback_";
+    private static final String SPLASH_ICON_VALUES_RESOURCE = "morphe_custom_branding_splash_icon_entry_values";
+    private static final String SPLASHLESS_LAUNCHER_RESOURCE = "morphe_custom_branding_uses_splashless_launcher";
+    private static final String SPLASHLESS_LAUNCHER_STYLE = "morphe_custom_branding_splashless_launcher";
     private static final String SYSTEM_SPLASH_STYLE_PREFIX =
             "morphe_custom_branding_system_splash_";
     private static final String BRANDING_STATE = "morphe_branding_state";
@@ -270,13 +280,23 @@ public final class CustomBrandingPatch {
             if (!label.isEmpty()) context.getApplicationInfo().nonLocalizedLabel = label;
             IconListPreference.setOriginalLauncherIconName(getString(context, ORIGINAL_LAUNCHER_RESOURCE, ""));
 
+            // The launcher is switched first: it must never depend on the starting-window theme below.
             boolean useSystemSplash = isSystemSplashEnabled(context);
-            applySystemSplashTheme(activity, useSystemSplash, starting, false);
+            String splashKey = getSplashIconKey(context);
+            boolean launchDirectly = CustomBrandingSplashSelection.launchesMainActivityDirectly(
+                    selectedIcon, splashKey, useSystemSplash, usesSplashlessLauncher(context));
             String aliasKeyPrefix = getString(context, ALIAS_KEY_PREFIX_RESOURCE, "");
             String aliasIconKey = aliasKeyPrefix.isEmpty() ? selectedIcon : aliasKeyPrefix + selectedIcon;
-            LauncherAliasReconciler.reconcile(context, aliasIconKey, selectedNameIndex, useSystemSplash);
-        } catch (Exception ignored) {
+            String loggedIcon = selectedIcon;
+            Logger.printDebug(() -> "Applying branding, launcher icon " + loggedIcon + ", splash " + splashKey
+                    + ", system splash " + useSystemSplash + ", main activity launch " + launchDirectly
+                    + ", app start " + starting + ", activity " + (activity != null));
+            LauncherAliasReconciler.reconcile(context, aliasIconKey, selectedNameIndex, launchDirectly);
+
+            applySystemSplashTheme(activity, useSystemSplash, starting, false);
+        } catch (Exception exception) {
             // Branding resources can be missing on a root-mounted installation.
+            Logger.printDebug(() -> "Could not apply custom branding", exception);
         }
     }
 
@@ -309,7 +329,10 @@ public final class CustomBrandingPatch {
             SharedPreferences state = activity.getSharedPreferences(BRANDING_STATE, Context.MODE_PRIVATE);
             String appliedStamp = state.getString(SYSTEM_SPLASH_STAMP, null);
             boolean hasLegacyTheme = Setting.preferences.preferences.contains(LEGACY_SYSTEM_SPLASH_THEME_KEY);
-            if (!enabled) {
+            String themeName = getPersistedSplashThemeName(activity, enabled);
+            Logger.printDebug(() -> "Starting-window theme " + themeName + ", system splash " + enabled
+                    + ", forced reset " + forceReset + ", applied stamp " + (appliedStamp != null));
+            if (themeName == null) {
                 if (forceReset || appliedStamp != null || hasLegacyTheme) {
                     if (usesMusicLightSplash(activity)) {
                         DrawableColorPatch.applySelectedSplashScreenTheme(activity);
@@ -322,22 +345,27 @@ public final class CustomBrandingPatch {
                 return;
             }
 
-            String themeName = getSystemSplashThemeName(activity, SharedYouTubeSettings.CUSTOM_BRANDING_ICON.get());
             int themeId = ResourceUtils.getIdentifier(themeName, ResourceType.STYLE, activity);
-            if (themeId == 0) return;
+            if (themeId == 0) {
+                Logger.printDebug(() -> "Starting-window theme " + themeName + " is missing from the resources");
+                return;
+            }
 
             // A patch/reinstall can replace the APK without changing its version or even its path
             // (for example with a bind mount). A previously applied style name is not proof that
             // Android rendered this installation's starting window with that style.
             String source = splashSourceIdentity(activity.getApplicationInfo().sourceDir);
             String stamp = (source == null ? "" : source) + '\n' + themeName;
-            if (starting) systemSplashThemePreparedBeforeLaunch = source != null && stamp.equals(appliedStamp);
+            if (starting && enabled) {
+                systemSplashThemePreparedBeforeLaunch = source != null && stamp.equals(appliedStamp);
+            }
 
             SplashScreenBridge.setTheme(activity, themeId);
             if (!stamp.equals(appliedStamp)) state.edit().putString(SYSTEM_SPLASH_STAMP, stamp).commit();
             if (hasLegacyTheme) Setting.preferences.removeKey(LEGACY_SYSTEM_SPLASH_THEME_KEY);
-        } catch (Exception ignored) {
+        } catch (Exception exception) {
             // Leave the host splash theme unchanged when generated resources are unavailable.
+            Logger.printDebug(() -> "Could not persist the starting-window theme", exception);
         }
     }
 
@@ -376,8 +404,8 @@ public final class CustomBrandingPatch {
      * a safe fallback.</p>
      */
     @NonNull
-    private static String getSystemSplashThemeName(Context context, String selectedIcon) {
-        String baseThemeName = SYSTEM_SPLASH_STYLE_PREFIX + selectedIcon;
+    private static String getSystemSplashThemeName(Context context, String splashKey) {
+        String baseThemeName = SYSTEM_SPLASH_STYLE_PREFIX + splashKey;
 
         boolean hasYouTubeThemes = ResourceUtils.getIdentifier(
                 YOUTUBE_LIGHT_SPLASH_THEME_PREFIX + ThemePatch.DEFAULT_LIGHT_THEME,
@@ -431,6 +459,117 @@ public final class CustomBrandingPatch {
         }
 
         return baseThemeName;
+    }
+
+    /**
+     * Returns the starting-window theme to persist for the next launch, or null when the host's
+     * own theme applies.
+     */
+    @Nullable
+    private static String getPersistedSplashThemeName(Activity activity, boolean systemSplash) {
+        if (systemSplash) return getSystemSplashThemeName(activity, getSplashIconKey(activity));
+
+        String stockSplashTheme = getStockSplashThemeName(activity);
+        if (stockSplashTheme != null) return stockSplashTheme;
+
+        return getNoIconSplashThemeName(activity);
+    }
+
+    /**
+     * Returns whether this class persists the platform's starting-window theme, so the Theme patches
+     * must not replace it with their own.
+     */
+    public static boolean persistsSplashTheme(Context context) {
+        return isSystemSplashEnabled(context) || getStockSplashThemeName(context) != null;
+    }
+
+    /**
+     * Returns the theme that keeps the app's own icon in Android 12's starting window when a custom
+     * launcher icon is combined with the app's own splash, otherwise null. Without it the system
+     * shows the icon of the launched alias.
+     */
+    @Nullable
+    private static String getStockSplashThemeName(Context context) {
+        try {
+            if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null;
+
+            String launcherKey = SharedYouTubeSettings.CUSTOM_BRANDING_ICON.get();
+            if (launcherKey.isEmpty() || CustomBrandingSplashSelection.isStock(launcherKey)) return null;
+
+            String splashKey = getSplashIconKey(context);
+            String baseThemeName = SYSTEM_SPLASH_STYLE_PREFIX + CustomBrandingSplashSelection.STOCK;
+            boolean styleExists = ResourceUtils.getIdentifier(baseThemeName, ResourceType.STYLE, context) != 0;
+            if (!CustomBrandingSplashSelection.isStock(splashKey) || !styleExists) return null;
+
+            return getSystemSplashThemeName(context, splashKey);
+        } catch (Exception exception) {
+            Logger.printDebug(() -> "Could not resolve the stock starting-window theme", exception);
+            return null;
+        }
+    }
+
+    /**
+     * Returns an icon-free starting-window theme for the stock launcher, which starts the main
+     * activity directly, while a custom splash overlay replaces the app's own splash.
+     *
+     * <p>Theme presets persist their own icon-free window with a concrete background color, so
+     * this stays out of their way.</p>
+     */
+    @Nullable
+    private static String getNoIconSplashThemeName(Activity activity) {
+        String splashKey = getSplashIconKey(activity);
+        boolean overlayShown = !isSplashAnimationDisabled()
+                && !isMusicSplashAnimationDisabled()
+                && getSplashResourceIdentifier(activity, splashKey) != 0;
+        if (!CustomBrandingSplashSelection.hidesStockStartingWindowIcon(
+                SharedYouTubeSettings.CUSTOM_BRANDING_ICON.get(), splashKey, overlayShown)
+                || hasThemePresetSplashStyles(activity)) {
+            return null;
+        }
+
+        boolean styleExists = ResourceUtils.getIdentifier(
+                SPLASHLESS_LAUNCHER_STYLE, ResourceType.STYLE, activity) != 0;
+        return styleExists ? SPLASHLESS_LAUNCHER_STYLE : null;
+    }
+
+    private static boolean hasThemePresetSplashStyles(Context context) {
+        return ResourceUtils.getIdentifier(
+                YOUTUBE_LIGHT_SPLASH_THEME_PREFIX + ThemePatch.DEFAULT_LIGHT_THEME,
+                ResourceType.STYLE,
+                context) != 0
+                || ResourceUtils.getIdentifier(
+                MUSIC_SPLASH_THEME_PREFIX + DrawableColorPatch.DEFAULT_DARK_THEME,
+                ResourceType.STYLE,
+                context) != 0;
+    }
+
+    /**
+     * Resolves the splash artwork that is shown, independently of the launcher icon.
+     *
+     * @return {@link CustomBrandingSplashSelection#STOCK} for the app's own splash, otherwise the
+     * key of the pack whose splash artwork is used.
+     */
+    @NonNull
+    public static String getSplashIconKey(@Nullable Context context) {
+        Context resourceContext = context != null ? context : Utils.getContext();
+        String[] selectableValues = resourceContext == null
+                ? new String[0]
+                : getStringArray(resourceContext, SPLASH_ICON_VALUES_RESOURCE);
+
+        return CustomBrandingSplashSelection.resolveSplashKey(
+                SharedYouTubeSettings.CUSTOM_BRANDING_SPLASH_ICON.get(),
+                SharedYouTubeSettings.CUSTOM_BRANDING_ICON.get(),
+                selectableValues);
+    }
+
+    /** Returns whether custom artwork replaces the app's own splash screen and animation. */
+    public static boolean isCustomSplashSelected(@Nullable Context context) {
+        return !CustomBrandingSplashSelection.isStock(getSplashIconKey(context));
+    }
+
+    /** Returns whether pack launcher aliases forward through a transparent activity (YouTube only). */
+    private static boolean usesSplashlessLauncher(Context context) {
+        return !getString(context, SPLASHLESS_LAUNCHER_RESOURCE, "").isEmpty();
     }
 
     /**
@@ -510,7 +649,7 @@ public final class CustomBrandingPatch {
                     HEADER_RESOURCE_PREFIX + selectedIcon + "_" + headerResource + "_" + theme,
                     ResourceType.DRAWABLE,
                     context);
-            return identifier == 0 ? original : context.getResources().getDrawable(identifier);
+            return identifier == 0 ? original : context.getDrawable(identifier);
         } catch (Exception ignored) {
             return original;
         }
@@ -755,7 +894,7 @@ public final class CustomBrandingPatch {
             if (identifier == 0) return null;
 
             try {
-                delegate = context.getResources().getDrawable(identifier);
+                delegate = context.getDrawable(identifier);
                 delegate.setBounds(getBounds());
                 delegate.setState(getState());
                 delegate.setLevel(getLevel());
@@ -866,10 +1005,10 @@ public final class CustomBrandingPatch {
         }
 
         try {
-            String selectedIcon = SharedYouTubeSettings.CUSTOM_BRANDING_ICON.get();
-            if ("original".equals(selectedIcon)) return;
+            String splashKey = getSplashIconKey(activity);
+            if (CustomBrandingSplashSelection.isStock(splashKey)) return;
 
-            if (getSplashResourceIdentifier(activity, selectedIcon) == 0) return;
+            if (getSplashResourceIdentifier(activity, splashKey) == 0) return;
 
             // The persisted platform theme supplies this same drawable before application code
             // starts. On the first launch after upgrading from the broken implementation, retain
@@ -878,11 +1017,11 @@ public final class CustomBrandingPatch {
             if (isSystemSplashEnabled(activity) && systemSplashThemePreparedBeforeLaunch) return;
 
             Runnable showOverlay = () -> {
-                int identifier = getSplashResourceIdentifier(activity, selectedIcon);
+                int identifier = getSplashResourceIdentifier(activity, splashKey);
                 if (identifier == 0) return;
 
-                Drawable drawable = activity.getResources().getDrawable(identifier);
-                showSplashOverlay(activity, drawable, selectedIcon, useYouTubeSplashStyle);
+                Drawable drawable = activity.getDrawable(identifier);
+                showSplashOverlay(activity, drawable, splashKey, useYouTubeSplashStyle);
             };
 
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -953,12 +1092,12 @@ public final class CustomBrandingPatch {
                 return false;
             }
 
-            String selectedIcon = SharedYouTubeSettings.CUSTOM_BRANDING_ICON.get();
-            return !selectedIcon.isEmpty()
-                    && !"original".equals(selectedIcon)
-                    && getSplashResourceIdentifier(context, selectedIcon) != 0
+            String splashKey = getSplashIconKey(context);
+            return !splashKey.isEmpty()
+                    && !CustomBrandingSplashSelection.isStock(splashKey)
+                    && getSplashResourceIdentifier(context, splashKey) != 0
                     && ResourceUtils.getIdentifier(
-                            SYSTEM_SPLASH_STYLE_PREFIX + selectedIcon,
+                            SYSTEM_SPLASH_STYLE_PREFIX + splashKey,
                             ResourceType.STYLE,
                             context) != 0;
         } catch (Exception ignored) {
@@ -992,7 +1131,7 @@ public final class CustomBrandingPatch {
     private static void showSplashOverlay(
             Activity activity,
             Drawable drawable,
-            String selectedIcon,
+            String splashKey,
             boolean useYouTubeSplashStyle) {
         try {
             ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
@@ -1058,7 +1197,7 @@ public final class CustomBrandingPatch {
                 animatedVector.start();
                 overlay.postDelayed(removeOverlay, 5000L);
             } else {
-                long duration = selectedIcon.startsWith("revancify") ? 1500L : 1000L;
+                long duration = splashKey.startsWith("revancify") ? 1500L : 1000L;
                 if (drawable instanceof Animatable) {
                     ((Animatable) drawable).start();
                 } else {

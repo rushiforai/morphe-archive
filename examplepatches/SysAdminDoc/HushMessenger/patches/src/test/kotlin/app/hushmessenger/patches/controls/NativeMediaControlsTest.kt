@@ -588,6 +588,37 @@ class NativeMediaControlsTest {
         assertEquals(before, listOf(original, viewer).map { it.implementation!!.instructions.toList() })
     }
 
+    @Test fun theProtectedViewerWindowHelperOffersSaveBeforeSkippingItsLock() {
+        // 588's MediaViewFragment (encrypted view-once) locks its window through this (Window)V helper, never through
+        // the viewer hooks, so the switch has to hand the window to Settings before it skips the lock (#254).
+        val helper = fixtureMethod("LX/4nW;->A00(Landroid/view/Window;)V",
+            "const/16 v0, 0x2000\ninvoke-virtual {p1, v0}, Landroid/view/Window;->addFlags(I)V\nreturn-void", registers = 4)
+        val other = fixtureMethod("LX/N2h;->run()V", "return-void")
+        val stock = helper.implementation!!.instructions.toList()
+        injectControl("allow_screenshot", mapOf("allow_screenshot" to listOf(helper, other)))
+        val after = helper.implementation!!.instructions.toList()
+        assertEquals(stock.size + 4, after.size)
+        assertEquals(Opcode.INVOKE_STATIC, after[0].opcode)
+        assertEquals("$SETTINGS->protectedViewerWindow(Landroid/view/Window;)Z", (after[0] as ReferenceInstruction).reference.toString())
+        assertEquals(3, (after[0] as FiveRegisterInstruction).registerC)
+        assertEquals(Opcode.MOVE_RESULT, after[1].opcode)
+        assertEquals(0, (after[1] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.IF_EQZ, after[2].opcode)
+        assertEquals(4, (after[2] as com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction).target.location.index)
+        assertEquals(Opcode.RETURN_VOID, after[3].opcode)
+        assertStockKept(stock, after.drop(4), "helper")
+        assertEquals("$SETTINGS->allowScreenshot()Z", (other.implementation!!.instructions.first() as ReferenceInstruction).reference.toString())
+    }
+
+    @Test fun onlyAnInstanceWindowHelperTakesTheSaveOffer() {
+        val static = fixtureMethod("LX/4nW;->A01(Landroid/view/Window;)V", "return-void", registers = 3,
+            flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
+        val twoParams = fixtureMethod("LX/4nW;->A02(Landroid/view/Window;I)V", "return-void", registers = 4)
+        injectControl("allow_screenshot", mapOf("allow_screenshot" to listOf(static, twoParams)))
+        for (method in listOf(static, twoParams)) assertEquals("$SETTINGS->allowScreenshot()Z",
+            (method.implementation!!.instructions.first() as ReferenceInstruction).reference.toString(), method.hookId())
+    }
+
     @Test fun onlyTheProvenAiLabelsCanBypassTheOriginalCellRender() {
         for (profile in controlProfiles.values.toSet()) {
             activeProfile = profile

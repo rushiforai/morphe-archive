@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="16" viewBox="0 0 840 16" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="rail" x1="0" y1="0" x2="840" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B" stop-opacity="0.2" />
+      <stop offset="15%" stop-color="#1E293B" stop-opacity="0.9" />
+      <stop offset="85%" stop-color="#1E293B" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#1E293B" stop-opacity="0.2" />
+    </linearGradient>
+
+    <linearGradient id="beam" x1="0" y1="0" x2="220" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2D5BA8" stop-opacity="0" />
+      <stop offset="45%" stop-color="#2D5BA8" stop-opacity="0.85" />
+      <stop offset="75%" stop-color="#4DA9A9" stop-opacity="1" />
+      <stop offset="92%" stop-color="#A5F3FC" stop-opacity="1" />
+      <stop offset="100%" stop-color="#A5F3FC" stop-opacity="0" />
+      <animateTransform
+        attributeName="gradientTransform"
+        type="translate"
+        from="-220 0"
+        to="840 0"
+        dur="3.2s"
+        repeatCount="indefinite"
+      />
+    </linearGradient>
+
+    <filter id="glow" x="-10%" y="-200%" width="120%" height="500%">
+      <feGaussianBlur stdDeviation="1.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Base rail -->
+  <rect x="0" y="7.5" width="840" height="1" rx="0.5" fill="url(#rail)" />
+
+  <!-- Traveling neon beam -->
+  <rect x="0" y="7.25" width="840" height="1.5" rx="0.75" fill="url(#beam)" filter="url(#glow)" />
+
+  <!-- Center node -->
+  <g transform="translate(420, 8)">
+    <rect x="-4" y="-4" width="8" height="8" rx="1.5" transform="rotate(45)" fill="#0B1120" stroke="#4DA9A9" stroke-width="1.2">
+      <animate attributeName="stroke" values="#2D5BA8;#4DA9A9;#A5F3FC;#4DA9A9;#2D5BA8" dur="3.2s" repeatCount="indefinite" />
+    </rect>
+    <circle cx="0" cy="0" r="1.5" fill="#A5F3FC">
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="3.2s" repeatCount="indefinite" />
+    </circle>
+  </g>
+</svg>

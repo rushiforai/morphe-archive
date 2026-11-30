@@ -1,5 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard
 
+import dev.jason.gboardpatches.patches.shared.isPatchOwned
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -129,7 +130,9 @@ private class ResultBuilder(
 
 context(context: BytecodePatchContext)
 private fun classesWith(string: String): List<ClassDef> =
-    context.classDefByStrings(string, StringComparisonType.EQUALS)
+    // A string anchor is shared by every class that mentions it, and the carrier merge can put the
+    // same Gboard log text in our own helpers; those must not make a single-match lookup ambiguous.
+    context.classDefByStrings(string, StringComparisonType.EQUALS).filterNot { isPatchOwned(it.type) }
 
 context(context: BytecodePatchContext)
 private fun methodWith(string: String, filter: (ClassDef) -> Boolean = { true }): Pair<ClassDef, Method> {

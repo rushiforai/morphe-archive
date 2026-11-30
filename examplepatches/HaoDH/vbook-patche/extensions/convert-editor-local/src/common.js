@@ -190,7 +190,7 @@ function ceStylePrompt(style) {
 function ceSettings(model, style) {
     var book = ceBook();
     var id = book && book.id ? String(book.id) : '';
-    // Only one source in the local build, so reader and A–B batch always use it.
+    // The local build always uses its single local provider.
     model = 'local';
     style = style || ceConfig('translate_style', 'natural');
     if (!Object.prototype.hasOwnProperty.call(CE_STYLES, style) && !localDatabase.get('', CE_PROMPT_TABLE, style)) style = 'natural';
@@ -413,17 +413,33 @@ function ceAcquire(options, text) {
     return token;
 }
 
-function ceEdit(value, options) {
+function ceChapterHeading(text) {
+    var line = String(text || '').split('\n')[0].trim();
+    return /^(?:chương|chapter|hồi|quyển)\s+(?:\d+|[IVXLCDM]+)(?:\s|[:.：–—-]|$)/i.test(line) ? line : '';
+}
+function ceKeepHeading(source, edited) {
+    var heading = ceChapterHeading(source);
+    if (!heading) return edited;
+    var text = String(edited || '').trim();
+    if (ceChapterHeading(text)) text = text.slice(text.indexOf('\n') < 0 ? text.length : text.indexOf('\n') + 1).trim();
+    return heading + (text ? '\n\n' + text : '');
+}
+
+function ceEdit(value, options, force) {
     var text = cePlainText(value);
     if (!text) return '';
     var cached = ceCached(text, options);
-    if (cached !== null) return cached;
+    if (!force && cached !== null) return ceKeepHeading(text, cached);
     var token = ceAcquire(options, text);
     try {
         cached = ceCached(text, options);
-        if (cached !== null) return cached;
+        if (!force && cached !== null) return ceKeepHeading(text, cached);
         console.log('Local Editor 1.0.2: server ' + options.providerCtx.label + ' [' + (options.providerCtx.remote || '—') + ']; gửi nguyên chương ' + text.length + ' ký tự trong 1 lượt.');
-        var result = ceChapterRequest(text, options);
+        var heading = ceChapterHeading(text);
+        var body = heading ? text.slice(text.indexOf("\n") < 0 ? text.length : text.indexOf("\n") + 1).trim() : text;
+        if (!body) return text;
+        var result = ceChapterRequest(body, options);
+        result.text = ceKeepHeading(text, result.text);
         if (options.bookId) {
             var saved = localDatabase.upsert(options.bookId, CE_TABLE, ceKey(text, options.signature),
                 JSON.stringify({source:text,signature:options.signature,text:result.text}));
@@ -436,26 +452,22 @@ function ceEdit(value, options) {
     }
 }
 
-function ceChapters() {
-    var toc = localBook.getTableOfContent() || [], seen = {}, result = [];
-    for (var i = 0; i < toc.length; i++) {
-        var item = toc[i], position = Number(item.position);
-        if (String(item.id || '').indexOf('_section_') >= 0 || !isFinite(position) || position < 0 || seen[position]) continue;
-        seen[position] = true; result.push(item);
-    }
-    result.sort(function(a,b){return Number(a.position)-Number(b.position);});
-    return result;
+
+// Native menu commands never store provider error bodies, keys or chapter text in diagnostics.
+function ceNativeMenuSupported() { return /^[0-9]+$/.test(ceConfig('__native_ai_controls_version','')) && Number(ceConfig('__native_ai_controls_version','')) >= 7; }
+function ceRecordError(error) {
+    var message=String(error && error.message || error).toLowerCase(), category='Không hoàn tất biên tập; xem nhật ký chương.';
+    if (/401|403|api key|khóa api/.test(message)) category='Kiểm tra khóa API và quyền của nguồn đang chọn.';
+    else if (/429|quota|hạn mức|giới hạn/.test(message)) category='Đã chạm hạn mức AI; kiểm tra nguồn hoặc giới hạn cục bộ.';
+    else if (/timeout|timed out|thời gian|kết nối/.test(message)) category='Không kết nối được hoặc quá thời gian chờ.';
+    else if (/json|bị cắt|quá ngắn|rỗng/.test(message)) category='AI trả kết quả không hợp lệ hoặc chưa đầy đủ.';
+    try { var book=ceBook(); if(book && book.id)localDatabase.upsert(String(book.id),'ce_runtime','last_error',JSON.stringify({at:new Date().getTime(),category:category})); } catch(ignored) {}
+}
+function ceLastErrorSummary() {
+    try { var book=ceBook(),raw=book && book.id && localDatabase.get(String(book.id),'ce_runtime','last_error'),row=raw && JSON.parse(raw);
+        if(row && typeof row.category==='string')return 'Lỗi gần nhất: '+row.category;
+    } catch(ignored) {}
+    return 'Lỗi gần nhất: chưa ghi nhận từ bản cập nhật này.';
 }
 
-function ceRange(chapters) {
-    var a = ceConfig('chapter_from', '1'), b = ceConfig('chapter_to', '1');
-    if (!/^[1-9]\d*$/.test(a) || !/^[1-9]\d*$/.test(b) || Number(a) > Number(b) || Number(b) > chapters.length)
-        throw new Error('Khoảng chương không hợp lệ. Nhập số thứ tự mục lục từ 1 đến ' + chapters.length + ', A không lớn hơn B.');
-    return {from:Number(a), to:Number(b)};
-}
-
-function ceTitle(item) {
-    var title = item && item.title;
-    if (typeof title === 'string') return title;
-    return title && (title.raw || title['']) ? String(title.raw || title['']) : '(không có tên)';
-}
+function ceNativeUsage() { return ceLastErrorSummary()+'\nLocal AI chưa ghi thống kê token. Không gọi dịch vụ cloud; xem thống kê của server local nếu có.'; }

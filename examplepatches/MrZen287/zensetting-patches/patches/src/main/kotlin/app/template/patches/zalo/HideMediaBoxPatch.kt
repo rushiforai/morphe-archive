@@ -28,8 +28,8 @@ private object MediaBoxListFingerprint : Fingerprint(
 
 @Suppress("unused")
 val hideMediaBoxPatch = bytecodePatch(
-    name = "Hide Media Box in Messages",
-    description = "Hide the Media Box row in Messages when enabled in Nezumi Settings.",
+    name = "Ẩn Media Box",
+    description = "Ẩn Media Box trong tab Tin nhắn.",
     default = true,
 ) {
     compatibleWith(Compatibility(

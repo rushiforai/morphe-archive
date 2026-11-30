@@ -68,6 +68,11 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.HIDE_TRAY_LIVE, L10n.t("Hide lives in the Stories tray"),
                     L10n.t("Takes accounts that are live right now out of the row of stories at the top of Home. "
                             + "Pull down on Home to refresh after changing it.")));
+            stories.add(toggle(context, Settings.HIDE_WATCHED_STORIES, L10n.t("Hide stories you've watched"),
+                    L10n.t("Takes an account out of the row of stories at the top of Home once you've watched all its "
+                            + "stories, so the row and the stories it opens show only what's new. With View stories "
+                            + "anonymously on, turn on Gray out stories you've watched too. Pull down on Home to "
+                            + "refresh after changing it.")));
             stories.add(toggle(context, Settings.STOP_LOADING_STORIES, L10n.t("Stop loading stories and highlights"),
                     L10n.t("Nothing in the row of stories at the top of Home loads, your own story included, and "
                             + "highlights on profiles stay empty too. Saves data. A story ring on a profile or in a chat "
@@ -254,6 +259,9 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.STORY_CONTROLS_OFF_STORY, L10n.t("Move story controls off the story"),
                     L10n.t("Where a story leaves black space above and below it, the name and progress bar move up "
                             + "into it and the reply box moves down to the bottom.")));
+            stories.add(toggle(context, Settings.STORY_PROGRESS_ABOVE_NAME, L10n.t("Progress bar above the name"),
+                    L10n.t("When the name and progress bar move up, the progress bar stays on top with the name "
+                            + "under it.")));
         }
         if (build.contains(PatchFamily.STORY_TIME)) {
             stories.add(toggle(context, Settings.SHOW_STORY_TIME, L10n.t("Show a story's exact time"),

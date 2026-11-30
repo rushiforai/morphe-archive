@@ -80,26 +80,44 @@ TARGETS = {
         ("Lcom/nytimes/games/designsystem/theme/ExtendedColorsKt;", "<clinit>"):
             ("V", True, "AMOLED Black", "static light/dark palette; dark greys rewritten to #000000"),
     },
-    # Nova Launcher 9.0.1 (versionName "90100 (9.0.1)"):
+    # Nova Launcher 9.0.2 (versionName "90200 (9.0.2)"):
     #   rw.e1.b()                    the static "is Prime or Prime APK" gate; the patch
     #                                replaces its body with return true
     #   p00.i2.a(SharedPreferences)  derives Prime (p00.i2.h) from the persisted "1" value;
     #                                the patch overwrites the getInt() result with 0x200
-    #   lx.v0.v(Context)             subscription-on-record check, which also gates the
+    #   lx.w0.v(Context)             subscription-on-record check, which also gates the
     #                                licence revocation path; the patch returns true. 9.0.1
-    #                                split 8.9.7's xx.b0.w() in two: v() is the subscription
-    #                                check, w() additionally requires the Plus tier.
+    #                                split 8.9.7's xx.b0.w() in two - v() is the subscription
+    #                                check, w() additionally requires the Plus tier - and
+    #                                9.0.2 kept that split, renaming lx.v0 to lx.w0.
+    #   q0.t.i(Context)              the analytics-consent predicate; Disable telemetry
+    #                                forces it to false, which stops the Firebase
+    #                                Analytics/Crashlytics re-enable, Amplitude's enable
+    #                                flag, the opt-out applier and the Session Replay path.
+    #   ix.b.b(Context, Z, Lix/a;)   the Amplitude initialiser; forced to return early.
+    #   x00.b.a(...)Object           the Novalytics raw-data upload (a Kotlin suspend
+    #                                function); returns Boolean.TRUE so the worker deletes
+    #                                the local batch instead of retrying.
+    #   xw.c.a()Lxw/m;               the ad-mediation config fetch; returns null.
     # The class and method names are obfuscated and change with every release. They are pinned
     # here only as a fast exact-name pre-check; the fingerprints themselves match instruction
-    # shapes (field access, literal sequence, string + opcode). Re-resolve all three when
-    # bumping the supported version.
+    # shapes (field access, literal sequence, string + opcode) or a unique string literal, so
+    # re-resolve these anchors when bumping the supported version.
     "Nova Launcher": {
         ("Lrw/e1;", "b"):
             ("Z", True, "Enable Prime", "static isPrime gate"),
         ("Lp00/i2;", "a"):
             ("V", True, "Enable Prime", "prime state initialiser"),
-        ("Llx/v0;", "v"):
+        ("Llx/w0;", "v"):
             ("Z", True, "Enable Prime", "subscription-on-record check"),
+        ("Lq0/t;", "i"):
+            ("Z", True, "Disable telemetry", "analytics consent gate, forced false"),
+        ("Lix/b;", "b"):
+            ("V", True, "Disable telemetry", "Amplitude initialiser, early return"),
+        ("Lx00/b;", "a"):
+            ("Ljava/lang/Object;", True, "Disable telemetry", "Novalytics raw upload, returns TRUE"),
+        ("Lxw/c;", "a"):
+            ("Lxw/m;", True, "Disable telemetry", "ad-mediation config fetch, returns null"),
     },
     # Duolingo 6.104.5:
     #   Most Duolingo fingerprints are structural (toString literals, field-usage shapes,
@@ -132,14 +150,15 @@ TARGETS = {
         ("Ldk/tacit/foldersync/services/AppPreferenceManager;", "getPremiumVersionPurchased"):
             ("Z", True, "Unlock Premium", "the \"premium_version\" preference"),
     },
-    # Projectivy Launcher 4.73:
+    # Projectivy Launcher 4.74:
     #   PTApplication.<init>   seeds the Boolean StateFlow with Boolean.TRUE ("locked");
     #                          the patch swaps that one constant for FALSE
     #   PTApplication.d(Z)     the only later writer (billing + startup re-check); the patch
     #                          makes it return immediately. The name is obfuscated and moves
     #                          with the release, so it is pinned here only as a fast exact-name
     #                          pre-check; the real fingerprint matches the (Z)V shape plus the
-    #                          cj3.l / PTApplication.x / ze4.h accesses.
+    #                          PTApplication.x flow field and eight-day constant (the obfuscated
+    #                          helper names differ between the APK and the APKM).
     "Projectivy Launcher": {
         ("Lcom/spocky/projengmenu/PTApplication;", "<init>"):
             ("V", True, "Unlock Premium", "premium StateFlow seed (Boolean.TRUE)"),
@@ -149,17 +168,22 @@ TARGETS = {
     # Solid Explorer 3.6.5:
     #   LicenseDetails.<init>(LicenseState, String, Long, Long, String)V
     #                          the immutable licence record and the one place the state is
-    #                          written; the patch rewrites it to PREMIUM_PRO while
-    #                          adsEnabled() reports the free tier. The state field is named
-    #                          `a` (R8), so the patch reads the name from that iput instead of
-    #                          hard-coding it.
-    #   LicenseDetails.adsEnabled()Z
-    #                          the free-tier anchor the hook branches on.
+    #                          written; the patch rewrites it to PREMIUM_PRO when isPro() is
+    #                          false. The state field is named `a` (R8), so the patch reads the
+    #                          name from that iput instead of hard-coding it.
+    #   LicenseDetails.isPro()Z
+    #                          {SUBSCRIBER, PREMIUM_PRO}; the hook's condition and the same
+    #                          predicate FeatureGate uses. Not obfuscated in 3.6.5.
+    #   SEApp.setAnalyticsEnabled(Z)V
+    #                          public static; writes analyticsEnabled and starts/stops the
+    #                          tracker and crash service. The telemetry hook overwrites p0.
     "Solid Explorer": {
         ("Lpl/solidexplorer/licensing/LicenseDetails;", "<init>"):
             ("V", True, "Enable Pro", "licence record; state field rewritten"),
-        ("Lpl/solidexplorer/licensing/LicenseDetails;", "adsEnabled"):
-            ("Z", True, "Enable Pro", "free-tier check used as the hook's condition"),
+        ("Lpl/solidexplorer/licensing/LicenseDetails;", "isPro"):
+            ("Z", True, "Enable Pro", "hook condition (subscriber/trial/unresolved states)"),
+        ("Lpl/solidexplorer/SEApp;", "setAnalyticsEnabled"):
+            ("V", True, "Disable telemetry", "analytics/Crashlytics switch forced off"),
     },
     # nzb360 25.3:
     #   NZB360LicenseHelper    the singleton that owns both licence states: the All Access
@@ -246,7 +270,11 @@ REQUIRED_PARAMS = {
     "Nova Launcher": {
         ("Lrw/e1;", "b"): [[]],
         ("Lp00/i2;", "a"): [["Landroid/content/SharedPreferences;"]],
-        ("Llx/v0;", "v"): [["Landroid/content/Context;"]],
+        ("Llx/w0;", "v"): [["Landroid/content/Context;"]],
+        ("Lq0/t;", "i"): [["Landroid/content/Context;"]],
+        ("Lix/b;", "b"): [["Landroid/content/Context;", "Z", "L"]],
+        ("Lx00/b;", "a"): [["J", "J", "[B", "L"]],
+        ("Lxw/c;", "a"): [[]],
     },
     "Duolingo": {
         ("Lcom/duolingo/data/signuplogin/LoginRequest$EmailLoginRequest;", "<init>"): [
@@ -285,7 +313,8 @@ REQUIRED_PARAMS = {
                 "Ljava/lang/String;",
             ],
         ],
-        ("Lpl/solidexplorer/licensing/LicenseDetails;", "adsEnabled"): [[]],
+        ("Lpl/solidexplorer/licensing/LicenseDetails;", "isPro"): [[]],
+        ("Lpl/solidexplorer/SEApp;", "setAnalyticsEnabled"): [["Z"]],
     },
     "nzb360": {
         ("Lcom/kevinforeman/nzb360/helpers/NZB360LicenseHelper;", "isAASubscriptionActive"): [[]],
@@ -349,9 +378,32 @@ REQUIRED_PARAMS = {
 # only anchor is a string literal: an obfuscated class or method name would not survive an update,
 # so the name tables above cannot check them.
 STRINGS = {
+    # Projectivy Launcher 4.74: the tracking fingerprints anchor only on these literals (the
+    # obfuscated class and method names move with every build), so the string table is the
+    # fast pre-check for them.
+    "Projectivy Launcher": {
+        "item_category":
+            "Disable tracking: analytics event helper (PTUtils.e)",
+        "Firebase Performance is Enabled":
+            "Disable tracking: Firebase Performance enable setter",
+        "com.google.android.gms.ads.identifier.service.START":
+            "Disable tracking: advertising-ID service bind",
+        "https://firebaseinstallations.googleapis.com/v1/":
+            "Disable tracking: Installations URL builder",
+        "firebase-settings.crashlytics.com":
+            "Disable tracking: Crashlytics settings URL builder",
+    },
     "Trakt": {
         "mobile_https_auth_callback_enabled_2":
             "Fix sign-in: Remote Config key read by the auth coroutine",
+    },
+    "Nova Launcher": {
+        "695bd40ef9ffbd57cae4c31d645e4a3d":
+            "Disable telemetry: Amplitude API key, the initialiser's only anchor",
+        "https://api.novalauncher.com/stats/rawDataLog/%016x/%d":
+            "Disable telemetry: Novalytics raw-data upload anchor",
+        "https://api.novalauncher.com/mediationconfig.json":
+            "Disable telemetry: ad-mediation config fetch anchor",
     },
 }
 

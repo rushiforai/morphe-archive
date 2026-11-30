@@ -5,6 +5,8 @@ import android.view.MenuItem;
 import android.view.View;
 
 import app.morphe.extension.shared.utils.ResourceUtils;
+import app.morphe.extension.youtube.patches.general.ToolbarButton;
+import app.morphe.extension.youtube.patches.general.ToolbarButtonOrderPatch;
 import app.morphe.extension.youtube.settings.Settings;
 
 @SuppressWarnings("unused")
@@ -30,7 +32,13 @@ public class CastButtonPatch {
     }
 
     public static void hideToolbarCastButton(MenuItem menuItem) {
+        registerToolbarCastButton(menuItem);
         if (!showToolbarCastButton()) setToolbarCastHidden(menuItem);
+    }
+
+    /** The Cast button is a child of the toolbar like the other buttons, so the toolbar order needs to know it. */
+    private static void registerToolbarCastButton(MenuItem menuItem) {
+        ToolbarButtonOrderPatch.register(menuItem.getActionView(), ToolbarButton.CAST);
     }
 
     private static void setToolbarCastHidden(MenuItem menuItem) {
@@ -43,6 +51,8 @@ public class CastButtonPatch {
             setToolbarCastHidden(menuItem);
             return;
         }
+
+        registerToolbarCastButton(menuItem);
 
         View view = menuItem.getActionView();
         if (view instanceof ToolbarCastView toolbarCastView) {

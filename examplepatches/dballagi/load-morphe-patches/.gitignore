@@ -1,0 +1,54 @@
+# Only project sources, configuration, documentation and release indexes belong at the root.
+/*
+!/.gitignore
+!/.github/
+!/src/
+!/build-patches.ps1
+!/bundle.json
+!/evie-native-libraries.json
+!/README.md
+!/LICENSE
+!/NOTICE
+!/patches-bundle.json
+!/patches-bundle.png
+!/patches-list.json
+
+# Original apps, compiled output and local tooling never belong in source control.
+build/
+apks/
+/tools/
+.gradle/
+.kotlin/
+node_modules/
+*.apk
+*.apkm
+*.apks
+*.xapk
+*.idsig
+*.class
+*.jar
+*.aar
+*.dex
+*.mpp
+
+# Signing material, local credentials and exported PowerShell secrets.
+*.keystore
+*.jks
+*.clixml
+*.key
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+
+# Editor state and temporary files.
+.idea/
+.vscode/
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db

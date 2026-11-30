@@ -16,6 +16,8 @@ import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRou
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
 
@@ -143,6 +145,28 @@ val gboardSpacebarLogoPatch = resourcePatch(
         gboardPatchesSettingsPatch,
         gboardSpacebarLogoFeatureMarkerPatch,
         gboardSpacebarLogoSoftKeyPatch,
+    )
+}
+
+/**
+ * Adaptive circular backgrounds behind the top toolbar icons, and an optional fixed chip behind
+ * the menu grid button.
+ *
+ * Both toggles live in Gboard Patches settings and are read on the next keyboard open.
+ */
+@Suppress("unused")
+val gboardToolbarRoundChipsPatch = resourcePatch(
+    name = "Toolbar Round Chips",
+    description = "Draw adaptive circular backgrounds behind the top toolbar icons and keep a fixed " +
+        "chip behind the menu grid button. Both toggles live in Gboard Patches settings.",
+    default = true,
+) {
+    compatibleWith(gboard)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardToolbarRoundChipsFeatureMarkerPatch,
+        gboardToolbarRoundChipsSoftKeyPatch,
     )
 }
 

@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockFlurryPatch = bytecodePatch(
-    name = "Block Flurry",
+    name = "Block Flurry Analytics",
+    description = "Neutralizes analytics calls so usage events never reach the vendor.",
     default = false,
 ) {
     category("Telemetry")

@@ -6,7 +6,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
@@ -75,7 +77,7 @@ private fun MutableMethod.beforeEveryReturn(smali: String) {
 }
 
 @Suppress("unused")
-val arcadePatch = bytecodePatch(
+val arcadePatch = patch(
     name = "Arcade animations",
     description = "Adds the chess.com website's Arcade piece animations to the classic board " +
         "(live games and the Puzzle Rush, Puzzle Battle, Learning and Review puzzle modes): light " +

@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockAmplitudeIdentityPatch = bytecodePatch(
-    name = "Block Amplitude identity",
+    name = "Block Amplitude Identity Tracking",
+    description = "Neutralizes user profile calls so identities are not stitched together.",
     default = false,
 ) {
     category("Telemetry")

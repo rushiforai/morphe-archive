@@ -1,0 +1,10 @@
+{
+  "version": "1.4.1",
+  "sha256": "10fd171021abbaae8f3299fbe378eeac99493d9aacd23df5b1e8fc264142ec16",
+  "replacedMethods": 17,
+  "verifiedStockClasses": 25209,
+  "verifiedStockMethods": 116444,
+  "identicalHelperClasses": 41,
+  "resourcesPreserved": true,
+  "phoneTested": false
+}

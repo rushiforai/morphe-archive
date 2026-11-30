@@ -204,8 +204,8 @@ private fun Method.invokes(predicate: (MethodReference) -> Boolean) =
 
 @Suppress("unused")
 val driveBackupMicroGPatch = bytecodePatch(
-    name = "Drive backup via microG",
-    description = "Enable Google Drive photo backup and use microG for Drive accounts and authentication.",
+    name = "Sao lưu Drive qua microG",
+    description = "Hỗ trợ đăng nhập và sao lưu Google Drive khi dùng microG.",
     default = true,
 ) {
     compatibleWith(driveCompatibility)

@@ -6,7 +6,8 @@ import patches.universal.telemetry.blockSdkMethods
 
 @Suppress("unused")
 val blockBidmachineViaUnityPatch = bytecodePatch(
-    name = "Block BidMachine via Unity",
+    name = "Block BidMachine Ads Integration",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Unity")

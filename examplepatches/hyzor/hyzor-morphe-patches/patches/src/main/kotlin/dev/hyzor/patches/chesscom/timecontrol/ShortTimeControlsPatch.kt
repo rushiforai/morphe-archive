@@ -7,7 +7,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
@@ -27,7 +29,7 @@ private const val TIME_CONTROLS = "${Constants.EXTENSION_PACKAGE}/timecontrol/Ti
 private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
 
 @Suppress("unused")
-val shortTimeControlsPatch = bytecodePatch(
+val shortTimeControlsPatch = patch(
     name = "Time controls under a minute",
     description = "The custom time slider goes below one minute: 10, 15, 20, 30 and 45 seconds, " +
         "with or without increment, the way the website allows. Labels read \"30 sec\" and \"0:30+1\".",

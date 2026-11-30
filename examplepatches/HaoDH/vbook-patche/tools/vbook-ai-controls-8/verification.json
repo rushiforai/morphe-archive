@@ -1,0 +1,20 @@
+{
+  "version": "1.3.1-ai.8",
+  "versionCode": 33,
+  "abi": "arm64-v8a",
+  "sha256": "79758882d48e75a36d213a362811863e977b46d5ab43d7142db76d4e7f3e6093",
+  "bytes": 30156397,
+  "changedEntries": [
+    "classes.dex",
+    "classes3.dex"
+  ],
+  "verifiedClasses": 17085,
+  "testEngineExcluded": true,
+  "signature": "v2/v3 and zipalign verified separately; existing HaoDH certificate",
+  "runtime": "No phone/device tests requested or performed. Offline Java fixtures, extension mocks and source contracts only.",
+  "knownLimitations": [
+    "Cold-render timing and Compose/theme behavior need real-device validation",
+    "Full paraphrase may still use approximate position mapping",
+    "Daily API limits remain local best-effort, not billing caps"
+  ]
+}

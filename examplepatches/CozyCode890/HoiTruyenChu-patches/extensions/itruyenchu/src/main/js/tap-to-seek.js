@@ -228,13 +228,13 @@
 
     // Tapping a word (setting word.tap): "line" the line is read from its start; "word" from the
     // tapped word.
-    // A tap counts only when the finger stayed at least tap.minPress ms (default 150): a brush of the
-    // finger (scrolling, picking up the phone) is shorter and ignored.
+    // A tap counts only when the finger stayed at least tap.minPress ms (default 50, at most 100): a
+    // brush of the finger (scrolling, picking up the phone) is shorter and ignored.
     var pressStart = { i: -1, t: 0 };
     function onLinePressIn(index) { pressStart = { i: index, t: Date.now() }; }
     function onLineShortPress(index, e) {
       if (!S('tap.enabled', true)) return;
-      var min = Number(S('tap.minPress', 150)) || 0;
+      var min = Math.min(Number(S('tap.minPress', 50)) || 0, 100);
       var held = pressStart.i === index ? Date.now() - pressStart.t : -1;
       if (min > 0 && held >= 0 && held < min) { log('tap on line ' + index + ' ignored (' + held + ' ms < ' + min + ' ms)'); return; }
       onLineTap(index, wordPos(index, e));

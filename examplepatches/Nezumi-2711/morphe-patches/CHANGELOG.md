@@ -1,3 +1,36 @@
+## [1.9.0-dev.6](https://github.com/Nezumi-2711/morphe-patches/compare/v1.9.0-dev.5...v1.9.0-dev.6) (2026-11-30)
+
+### ✨ New Features
+
+* **zalo:** add Hide Zalo Video ads patch ([bd6110f](https://github.com/Nezumi-2711/morphe-patches/commit/bd6110f04f51e6b7526439b02891d89fb94a559b))
+* **zalo:** rename the Nezumi's Settings entry ([abf00fc](https://github.com/Nezumi-2711/morphe-patches/commit/abf00fc403eff164878da280e54e1dc0b17aa7c8))
+
+### 🔧 Improvements
+
+* **zalo:** show settings restore rows only when customized ([8adc656](https://github.com/Nezumi-2711/morphe-patches/commit/8adc656c95082932cb8c0ce173c4a2b2a97d4d60))
+
+## [1.9.0-dev.5](https://github.com/Nezumi-2711/morphe-patches/compare/v1.9.0-dev.4...v1.9.0-dev.5) (2026-11-29)
+
+### ✨ New Features
+
+* **zalo:** add patch info row to Nezumi's Settings ([5c6d4f3](https://github.com/Nezumi-2711/morphe-patches/commit/5c6d4f367e87a18b45b6001dc952c8e2837b091e))
+
+### 🐛 Bug Fixes
+
+* **zalo:** cap Liquid glass dialog height so its bottom is not cut off ([ea0aabd](https://github.com/Nezumi-2711/morphe-patches/commit/ea0aabdf5c78f142f1c5d05d3883dd9c0cb9858f))
+
+## [1.9.0-dev.4](https://github.com/Nezumi-2711/morphe-patches/compare/v1.9.0-dev.3...v1.9.0-dev.4) (2026-11-29)
+
+### ✨ New Features
+
+* **zalo:** notify about new patch versions from Nezumi's Settings ([803d88d](https://github.com/Nezumi-2711/morphe-patches/commit/803d88dbee34c6a9b1dfb849242608a676becec5))
+
+## [1.9.0-dev.3](https://github.com/Nezumi-2711/morphe-patches/compare/v1.9.0-dev.2...v1.9.0-dev.3) (2026-11-29)
+
+### ✨ New Features
+
+* **zalo:** add Liquid glass navigation bar patch ([af52017](https://github.com/Nezumi-2711/morphe-patches/commit/af52017f91b3f5ff66d1e26b3ad94a32d2cdb71e))
+
 ## [1.9.0-dev.2](https://github.com/Nezumi-2711/morphe-patches/compare/v1.9.0-dev.1...v1.9.0-dev.2) (2026-11-29)
 
 ### ✨ New Features

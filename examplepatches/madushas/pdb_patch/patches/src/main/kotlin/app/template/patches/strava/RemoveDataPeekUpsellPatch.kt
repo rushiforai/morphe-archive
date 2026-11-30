@@ -331,7 +331,12 @@ private const val UPSELL_ACTIVITY_GATE = """
 @Suppress("unused")
 val removeDataPeekUpsellPatch = bytecodePatch(
     name = "Remove upsells & promos",
-    description = "Removes Strava's subscription upsells and promos: server-driven modular upsells (matched by an upsell-shape predicate so new server types stay covered), subscription bottom-sheet upsells, and the dedicated upsell screens (Year in Sport 2026, Best Efforts Data Peek, Device Connect). Runtime toggles in Extra Settings; the Settings Subscriptions section is stripped.",
+    description = "Hides subscription banners, upgrade pop-ups, promo cards and feed " +
+        "clutter. Covers Strava's server-driven modular promos (matched by shape so " +
+        "new server types stay covered), the subscription bottom-sheet upsells and the " +
+        "dedicated upsell screens (Year in Sport 2026, Best Efforts Data Peek, Device " +
+        "Connect). Runtime toggles in Extra Settings; the Settings Subscriptions " +
+        "section is stripped.",
     default = true,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)

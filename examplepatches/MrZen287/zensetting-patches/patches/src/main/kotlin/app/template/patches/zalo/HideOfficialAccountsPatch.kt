@@ -27,8 +27,8 @@ private object MessagesListFingerprint : Fingerprint(
 
 @Suppress("unused")
 val hideOfficialAccountsPatch = bytecodePatch(
-    name = "Hide OA accounts in Messages",
-    description = "Hide OA accounts in Messages and/or mute their notifications. Both options are configurable in Nezumi Settings.",
+    name = "Ẩn tài khoản OA",
+    description = "Tùy chỉnh hiển thị hội thoại OA trong tab Tin nhắn.",
     default = true,
 ) {
     compatibleWith(Compatibility(

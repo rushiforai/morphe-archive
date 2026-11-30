@@ -6,7 +6,8 @@ import patches.universal.telemetry.blockSdkMethods
 
 @Suppress("unused")
 val blockMintegralViaUnityPatch = bytecodePatch(
-    name = "Block Mintegral via Unity",
+    name = "Block Mintegral Ads Integration",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Unity")

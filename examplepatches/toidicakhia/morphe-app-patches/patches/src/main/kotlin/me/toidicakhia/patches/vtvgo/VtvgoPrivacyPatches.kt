@@ -75,7 +75,7 @@ internal val vtvgoAnalyticsManifestPatch = resourcePatch {
 
 @Suppress("unused")
 val vtvgoRemoveAdIdPermissionsPatch = resourcePatch(
-    name = "Remove Ad ID Permissions",
+    name = "Remove ad ID permissions",
     description = "Removes the advertising ID, Privacy Sandbox ad-services and Play install-referrer " +
         "permissions. Device identification used for device management is left untouched.",
     default = true
@@ -91,7 +91,7 @@ val vtvgoRemoveAdIdPermissionsPatch = resourcePatch(
 
 @Suppress("unused")
 val vtvgoRemoveCalendarPermissionsPatch = resourcePatch(
-    name = "Remove Calendar Permissions",
+    name = "Remove calendar permissions",
     description = "Removes calendar read/write permissions. Programme reminders will no longer work.",
     default = false
 ) {
@@ -106,7 +106,7 @@ val vtvgoRemoveCalendarPermissionsPatch = resourcePatch(
 
 @Suppress("unused")
 val vtvgoTrustUserCertificatesPatch = resourcePatch(
-    name = "Trust User Certificates",
+    name = "Trust user certificates",
     description = "Adds user-installed CA certificates to the network security config so native traffic " +
         "can be inspected with a debugging proxy. Flutter's Dart HTTP stack keeps its own trust store.",
     default = false

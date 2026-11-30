@@ -206,6 +206,26 @@ remove_contact_row	移除聯絡人
 remove_contact_done	已從你的聯絡人中移除
 # context: remove_contact_failed, the toast when that row couldn't take the person out of your contacts
 remove_contact_failed	無法移除這位聯絡人
+# context: select_all_chats_all, the button that switch adds to that top bar. A tap picks every chat. Keep it as short as Messenger's own buttons there.
+select_all_chats_all	全選
+# context: select_all_chats_none, the same button once every chat is picked. A tap clears the selection. Keep it as short as Messenger's own buttons there.
+select_all_chats_none	取消全選
+# context: unsend_more_button, the third button this switch adds to Messenger's Unsend confirm dialog, the one you get by holding a message you sent and tapping Unsend. A tap opens a list of your other messages to unsend too. Keep it as short as Messenger's own buttons there.
+unsend_more_button	選擇更多
+# context: unsend_more_title, the heading of that list of your messages
+unsend_more_title	收回訊息
+# context: unsend_more_all, the list's button that ticks every message
+unsend_more_all	全選
+# context: unsend_more_none, the same button once every message is ticked. A tap clears the ticks.
+unsend_more_none	取消全選
+# context: unsend_more_go, the list's button that unsends the ticked messages. Use Messenger's own Unsend label.
+unsend_more_go	收回
+# context: unsend_more_no_text, the list's line for a message with no words, like a photo, sticker, voice clip or file
+unsend_more_no_text	相片、貼圖或檔案
+# context: unsend_more_done, the toast once the ticked messages are unsent. The first number is how many went, the second how many were ticked. Keep it under 28 characters.
+unsend_more_done	已收回 %1$d/%2$d 則
+# context: unsend_more_stopped, the toast when an unsend failed or got no answer and the rest were left alone. Same numbers, same length.
+unsend_more_stopped	已停止。已收回 %1$d/%2$d 則
 special_contacts_track	追蹤這個人
 special_contacts_untrack	停止追蹤
 special_contacts_tracked	已開始追蹤這個人
@@ -225,6 +245,30 @@ special_contacts_offline_at	%1$s 離線，最後活動時間 %2$s
 special_contacts_typing	%s 正在輸入
 special_contacts_since	自 %s 開始追蹤
 special_contacts_renamed	%1$s 將名稱改為 %2$s
+scheduled_messages_row	排定訊息
+scheduled_messages_to	傳給 %1$s。HushMessenger 會在你選的時間從這支手機傳送，所以請讓手機保持開機。
+scheduled_messages_hint	訊息
+scheduled_messages_day	日期：%1$s
+scheduled_messages_time	時間：%1$s
+scheduled_messages_close	取消
+scheduled_messages_schedule	排定
+scheduled_messages_saved	已排定於 %1$s 傳送
+scheduled_messages_no_text	請先輸入訊息
+scheduled_messages_too_soon	請選擇至少一分鐘後的時間
+scheduled_messages_full	最多可有 50 則訊息等待傳送
+scheduled_messages_failed	無法排定，請再試一次。
+scheduled_messages_cancel_failed	無法變更，請再試一次。
+scheduled_messages_canceled	已取消排定的訊息
+scheduled_messages_removed	已從清單移除
+scheduled_messages_none	你排定的訊息會顯示在這裡。長按聊天室，然後點選「排定訊息」。
+scheduled_messages_at	傳送時間：%1$s
+scheduled_messages_missed	未傳送。原定時間是 %1$s。
+scheduled_messages_cancel	取消
+scheduled_messages_remove	移除
+scheduled_messages_exact	允許準時傳送
+scheduled_messages_exact_help	在你為 Messenger 允許「鬧鐘與提醒」之前，Android 可能會晚幾分鐘才傳送。
+scheduled_messages_exact_missing	請在 Android 的應用程式設定中允許
+scheduled_messages_unsupported	這個 Messenger 版本還無法傳送。你的選擇已儲存。
 message_actions_sent	你傳送的訊息
 message_actions_got	你收到的訊息
 message_actions_empty_sent	按住一則你傳送的訊息，它的動作就會顯示在這裡。
@@ -296,6 +340,8 @@ see_through_tab_bar_picked	Messenger 重新啟動後會顯示%1$s
 see_through_tab_bar_help	霧面透出的聊天內容最少，最透明則最多。
 story_row_size_picked	限時動態列現在以 %1$s 顯示
 story_row_size_help	%1$s 最接近 Messenger 原本的大小，%2$s 最小。
+thin_story_rings_picked	限時動態外框現在以 %1$s 顯示
+thin_story_rings_help	%1$s 最接近 Messenger 原本的外框，%2$s 最細。
 hidden_words_words	要隱藏的字詞
 hidden_words_hint	最多 %1$d 個字元，以逗號分隔
 hidden_words_help	必須整個字詞相符，所以「ok」不會隱藏「okay」。大小寫不影響。
@@ -327,6 +373,15 @@ home_header_font_help	只有標題的文字會使用這個字型，Messenger 的
 home_header_font_saved	字型已儲存。
 home_header_font_removed	字型已移除。
 home_header_font_remove_failed	無法移除字型。
+home_header_center	置中
+home_header_center_help	把標題放在聊天清單頂端的正中間，而不是靠在開頭。
+home_header_color	顏色
+home_header_color_own	原本的顏色
+home_header_color_white	白色
+home_header_color_code	色碼
+home_header_color_use	使用這個顏色
+home_header_color_help	以這個顏色取代 Messenger 字標或你的文字原本的顏色。圖片會保留自己的顏色。輸入像 #E1306C 這樣的六位數色碼，即可使用其他顏色。
+home_header_color_saved	已儲存標題顏色。
 emoji_font	你自己的表情符號字型
 emoji_font_none	表情符號目前使用手機內建的樣式。選擇不超過 %1$d MB 的 .ttf 表情符號字型，即可使用你自己的。
 emoji_font_using	表情符號使用 %1$s。
@@ -902,6 +957,8 @@ hidden_chats.title	隱藏選定的聊天室
 hidden_chats.description	在長按聊天室所顯示的選單中加入「從聊天清單隱藏」。隱藏的聊天室在收到新訊息時不會回到聊天清單，搜尋仍然找得到。隱藏只保存在這支手機上，你可以在 HushMessenger 設定中取消隱藏。這不會停止通知，如需停止請在 Messenger 中將聊天室設為靜音。
 special_contacts.title	特別聯絡人
 special_contacts.description	在長按與單一對象的聊天室所顯示的選單中加入「追蹤這個人」。HushMessenger 會根據 Messenger 原本就顯示給你的資訊，記錄對方何時上線、離線、正在對你輸入及更改名稱。紀錄只保存在這支手機上，你可以在 HushMessenger 設定中查看。
+scheduled_messages.title	排定的訊息
+scheduled_messages.description	在長按聊天室所顯示的選單中加入「排定訊息」。寫好訊息並選擇日期和時間，HushMessenger 就會在那時透過 Messenger 本身的通知回覆功能從這支手機傳送，因此加密聊天室也能使用。手機必須保持開機，你可以在 HushMessenger 設定中查看或取消等待中的訊息。
 chat_menu_items.title	隱藏聊天室選單項目
 chat_menu_items.description	從長按聊天清單中的聊天室所顯示的選單裡，隱藏你選擇的項目。先按住任一聊天室一次，該選單的項目就會顯示在這個開關下方供你選擇。
 profile_menu_items.title	隱藏個人檔案選單項目
@@ -912,6 +969,9 @@ remove_contact.description	對不是你朋友的人，在「聯絡人」分頁�
 # context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
 hide_customize.title	隱藏「自訂」
 hide_customize.description	從點按聊天室名稱後開啟的詳細資料頁面移除「自訂」按鈕，群組聊天室和一對一聊天室都適用。
+# context: select_all_chats, the Chat menu switch that adds a Select all button to the top bar Messenger shows while you pick chats with Select chats, next to its Delete, Archive and Hide buttons. Use Messenger's own labels for those.
+select_all_chats.title	全選聊天室
+select_all_chats.description	用「選取聊天室」挑選聊天室時，在「刪除」、「封存」和「隱藏」旁加上「全選」按鈕。它會選取清單已載入的每個聊天室，全部選好後會變成「取消全選」。
 facebook.title	隱藏 Facebook 捷徑
 facebook.description	隱藏 Facebook 按鈕、個人檔案與分享捷徑，以及「選單」分頁中的「Meta 旗下其他產品」與「訂閱」區塊。適合只使用 Messenger 的使用者。
 meta_ai.title	隱藏 Meta AI
@@ -983,6 +1043,9 @@ disappearing_swipe.title	停用向上滑動開啟限時訊息
 disappearing_swipe.description	在聊天室底部向上滑動時，不再啟用限時訊息。捲動功能不受影響，你仍可在聊天室設定中設定限時訊息。
 message_actions.title	自訂訊息動作
 message_actions.description	選擇按住訊息時出現的動作順序，並隱藏你用不到的動作，傳送與收到的訊息分開設定。前幾個會顯示在訊息下方那一列，其餘的在「更多」裡。按住一則訊息一次，它的動作就會顯示在下方。
+# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend and Select all labels.
+unsend_more.title	收回多則訊息
+unsend_more.description	在你按住自己傳送的訊息時出現的「收回」對話框中加上「選擇更多」按鈕。它會列出聊天室已載入的你的訊息，並提供「全選」，然後依序收回你選的訊息，就像「收回」對單則訊息的做法。要找較舊的訊息，請先在聊天室中往上捲動。
 auto_reply.title	自動回覆
 auto_reply.description	訊息包含你指定的關鍵字時，傳送下方設定的回覆；若關鍵字留空，則回覆所有訊息。回覆透過 Messenger 本身的通知回覆功能傳送，加密聊天室也適用，每個聊天室每五分鐘回覆一次，除非你在下方選擇其他間隔。預設僅回覆一對一聊天室，除非你允許群組。啟用限時訊息的聊天室無法使用 Messenger 的通知回覆，因此不會自動回覆。
 text_style.title	粗體與斜體文字
@@ -1011,6 +1074,9 @@ hide_call_buttons.title	隱藏通話按鈕
 hide_call_buttons.description	移除聊天室頂端列、商家聊天室和「新訊息」畫面的語音與視訊通話按鈕，避免誤觸。來電仍會響鈴，也仍可加入進行中的通話。
 call_confirm.title	通話前先詢問
 call_confirm.description	點按語音或視訊通話按鈕時會先詢問，避免誤觸打給別人。適用於聊天室頂端列、對方大頭貼的選單、商家聊天室和「新訊息」畫面。點「通話」才會開始，點「取消」則不會。來電不受影響。
+# context: hide_call_games, the Calls switch that takes Messenger's in-call games out of video calls (the call menu and the things you can share in a call)
+hide_call_games.title	隱藏通話中的遊戲
+hide_call_games.description	移除視訊通話中的遊戲，避免有人不小心開始玩。遊戲會從通話選單和通話中可分享的項目清單中消失。變更從下一次通話開始生效。
 original_photo.title	以原始畫質傳送相片
 original_photo.description	啟用 HD 時，以完整尺寸傳送 JPEG 相片，不再縮小。仍會移除位置資訊。超過 20 MB 的相片仍會縮小。
 original_video.title	傳送影片時不重新編碼
@@ -1100,11 +1166,13 @@ material_you.description	在 Android 12 以上版本中，依桌布配色為 Mes
 avatar_shape.title	方形大頭貼照
 avatar_shape.description	以方形取代圓形顯示用戶的大頭貼照。開啟下方的「圓角」可改為圓角方形。重新啟動 Messenger 後生效。
 thin_story_rings.title	細限時動態外框
-thin_story_rings.description	將有限時動態的大頭貼周圍的彩色外框以平常一半的粗細繪製，讓它占用更少空間。
+thin_story_rings.description	將有限時動態的大頭貼周圍的彩色外框畫得更細，粗細依你在下方選的，讓它占用更少空間。
 story_row_size.title	縮小限時動態列
 story_row_size.description	依你在下方選擇的大小，將聊天清單上方的限時動態與便利貼列縮小繪製，讓畫面上能顯示更多。輕觸仍會開啟手指下方的限時動態或便利貼。
 home_header.title	自訂首頁標題
-home_header.description	以你自己的文字或圖片取代聊天清單頂端的 Messenger 字標。在下方輸入文字或選擇圖片。兩者都沒有時，會保留原本的字標。重新啟動 Messenger 後即可看到變更。
+home_header.description	以你自己的文字或圖片取代聊天清單頂端的 Messenger 字標。在下方輸入文字或選擇圖片。兩者都沒有時，會保留原本的字標。下方的置中和顏色也適用於字標。重新啟動 Messenger 後即可看到變更。
+hide_new_message.title	隱藏新訊息按鈕
+hide_new_message.description	從聊天清單頂端移除新訊息按鈕。你仍可以搜尋對方來開始聊天。
 custom_font.title	使用自訂字型
 custom_font.description	以手機字型取代 Meta 字型來顯示 Messenger 文字，也可使用下方選取的 .ttf 或 .otf 字型檔案，並調整大小或上下位置。表情符號不受影響。重新啟動 Messenger 後即可看到變更。
 menu_blur.title	選單背景模糊

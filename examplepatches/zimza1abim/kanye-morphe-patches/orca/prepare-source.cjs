@@ -57,25 +57,19 @@ function prepareSource(sourceArg) {
   // Terminal: a separate WebView whose page is an HTML string. The selected face is
   // inlined, leads every terminal family stack, and joins the startup font probe so
   // xterm measures its cells with the face already loaded.
+  // 0.0.72 rewrote the style tag as a multi-line replace with a data attribute, so the
+  // Morphe face joins the bundled face inside fontCss instead of a second style tag.
   const terminalHtml = 'mobile/src/terminal/document/native-terminal-html.ts'
   edit(terminalHtml, 'morpheTerminalFontCss',
     "import { terminalBundledFontCss } from '../fonts/terminal-bundled-font-css'",
     "import { terminalBundledFontCss } from '../fonts/terminal-bundled-font-css'\n" +
     "import { morpheTerminalFontCss } from '../../settings/morphe-font-terminal'")
   edit(terminalHtml, '__morpheOrcaFont',
-    '    `window.__orcaTerminalShown = ${JSON.stringify(start.shown)};\\n`\n' +
-    '  const fontCss = terminalBundledFontCss(start.fontStyle.font)\n' +
-    '  const shell = fontCss\n' +
-    "    ? TERMINAL_HTML_DOCUMENT_SHELL.replace('</head>', () => `<style>${fontCss}</style>\\n</head>`)\n" +
-    '    : TERMINAL_HTML_DOCUMENT_SHELL\n',
-    '    `window.__orcaTerminalShown = ${JSON.stringify(start.shown)};\\n` +\n' +
-    '    (morpheTerminalFontCss() ? \'window.__morpheOrcaFont = true;\\n\' : \'\')\n' +
-    '  const fontCss = terminalBundledFontCss(start.fontStyle.font)\n' +
-    '  const morpheCss = morpheTerminalFontCss()\n' +
-    '  const inlineCss = (fontCss ?? \'\') + morpheCss\n' +
-    '  const shell = inlineCss\n' +
-    "    ? TERMINAL_HTML_DOCUMENT_SHELL.replace('</head>', () => `<style>${inlineCss}</style>\\n</head>`)\n" +
-    '    : TERMINAL_HTML_DOCUMENT_SHELL\n')
+    '  const startValues =',
+    "  const startValues = (morpheTerminalFontCss() ? 'window.__morpheOrcaFont = true;' : '') +")
+  edit(terminalHtml, "(terminalBundledFontCss(start.fontStyle.font) ?? '')",
+    'const fontCss = terminalBundledFontCss(start.fontStyle.font)',
+    "const fontCss = (terminalBundledFontCss(start.fontStyle.font) ?? '') + morpheTerminalFontCss()")
   const terminalStyle = 'mobile/src/terminal/preferences/terminal-font-style.ts'
   edit(terminalStyle, 'morpheTerminalLead',
     '/** CSS font-family for a font id; every stack ends in the system mono stack for missing glyphs. */\n' +

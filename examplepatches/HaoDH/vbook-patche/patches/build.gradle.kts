@@ -1,10 +1,16 @@
 group = "app.haodh.vbook"
 
+// Morphe targets JVM 11; keep Java sources aligned when the build runs on JDK 21.
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
 patches {
     // TODO: Update this section with your project details.
     about {
         name = "HaoDH vBook Patches"
-        description = "Authorized local vBook 1.2.5 test patches"
+        description = "vBook local patches and native reader AI"
         source = "https://github.com/HaoDH/vbook-patche"
         author = "HaoDH"
         contact = "na"

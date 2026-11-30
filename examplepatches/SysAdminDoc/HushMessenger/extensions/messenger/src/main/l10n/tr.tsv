@@ -206,6 +206,26 @@ remove_contact_row	Kişiyi kaldır
 remove_contact_done	Kişilerinden kaldırıldı
 # context: remove_contact_failed, the toast when that row couldn't take the person out of your contacts
 remove_contact_failed	Bu kişi kaldırılamadı
+# context: select_all_chats_all, the button that switch adds to that top bar. A tap picks every chat. Keep it as short as Messenger's own buttons there.
+select_all_chats_all	Tümünü seç
+# context: select_all_chats_none, the same button once every chat is picked. A tap clears the selection. Keep it as short as Messenger's own buttons there.
+select_all_chats_none	Seçimi kaldır
+# context: unsend_more_button, the third button this switch adds to Messenger's Unsend confirm dialog, the one you get by holding a message you sent and tapping Unsend. A tap opens a list of your other messages to unsend too. Keep it as short as Messenger's own buttons there.
+unsend_more_button	Daha fazla seç
+# context: unsend_more_title, the heading of that list of your messages
+unsend_more_title	Gönderimi geri al
+# context: unsend_more_all, the list's button that ticks every message
+unsend_more_all	Tümünü seç
+# context: unsend_more_none, the same button once every message is ticked. A tap clears the ticks.
+unsend_more_none	Seçimi kaldır
+# context: unsend_more_go, the list's button that unsends the ticked messages. Use Messenger's own Unsend label.
+unsend_more_go	Gönderimi geri al
+# context: unsend_more_no_text, the list's line for a message with no words, like a photo, sticker, voice clip or file
+unsend_more_no_text	Fotoğraf, çıkartma veya dosya
+# context: unsend_more_done, the toast once the ticked messages are unsent. The first number is how many went, the second how many were ticked. Keep it under 28 characters.
+unsend_more_done	%1$d/%2$d geri alındı
+# context: unsend_more_stopped, the toast when an unsend failed or got no answer and the rest were left alone. Same numbers, same length.
+unsend_more_stopped	Durduruldu. %1$d/%2$d geri alındı
 special_contacts_track	Bu kişiyi takip et
 special_contacts_untrack	Takibi bırak
 special_contacts_tracked	Bu kişi artık takipte
@@ -225,6 +245,30 @@ special_contacts_offline_at	Çevrimdışı: %1$s, son etkin %2$s
 special_contacts_typing	Yazıyor: %s
 special_contacts_since	Takip başlangıcı: %s
 special_contacts_renamed	Adını %2$s olarak değiştirdi: %1$s
+scheduled_messages_row	Mesaj planla
+scheduled_messages_to	Alıcı: %1$s. HushMessenger mesajı seçtiğin saatte bu telefondan gönderir, bu yüzden telefonu açık tut.
+scheduled_messages_hint	Mesaj
+scheduled_messages_day	Gün: %1$s
+scheduled_messages_time	Saat: %1$s
+scheduled_messages_close	İptal
+scheduled_messages_schedule	Planla
+scheduled_messages_saved	%1$s için planlandı
+scheduled_messages_no_text	Önce bir mesaj yaz
+scheduled_messages_too_soon	En az bir dakika sonrası için bir saat seç
+scheduled_messages_full	En fazla 50 mesaj bekleyebilir
+scheduled_messages_failed	Planlanamadı. Tekrar dene.
+scheduled_messages_cancel_failed	Bu değiştirilemedi. Tekrar dene.
+scheduled_messages_canceled	Planlanan mesaj iptal edildi
+scheduled_messages_removed	Listeden kaldırıldı
+scheduled_messages_none	Planladığın mesajlar burada görünür. Bir sohbete basılı tut ve Mesaj planla'ya dokun.
+scheduled_messages_at	Gönderim: %1$s
+scheduled_messages_missed	Gönderilmedi. Zamanı %1$s idi.
+scheduled_messages_cancel	İptal et
+scheduled_messages_remove	Kaldır
+scheduled_messages_exact	Tam zamanlamaya izin ver
+scheduled_messages_exact_help	Messenger için Alarmlar ve hatırlatıcılar izni verilene kadar Android bunları birkaç dakika geç gönderebilir.
+scheduled_messages_exact_missing	Android uygulama ayarlarından izin ver
+scheduled_messages_unsupported	Bu Messenger sürümü bunları henüz gönderemiyor. Seçimin kaydedildi.
 message_actions_sent	Gönderdiğin mesajlar
 message_actions_got	Aldığın mesajlar
 message_actions_empty_sent	Gönderdiğin bir mesaja basılı tuttuğunda işlemleri burada görünür.
@@ -296,6 +340,8 @@ see_through_tab_bar_picked	%1$s, Messenger yeniden başlayınca görünür
 see_through_tab_bar_help	Buzlu sohbetlerinden en azını, En saydam en çoğunu gösterir.
 story_row_size_picked	Hikaye satırı artık %1$s
 story_row_size_help	%1$s Messenger'ın kendi boyutuna en yakın olanı, %2$s en küçüğü.
+thin_story_rings_picked	Hikaye halkaları %1$s kalınlıkta
+thin_story_rings_help	%1$s Messenger'ın kendi halkasına en yakın olanı, %2$s en incesi.
 hidden_words_words	Gizlenecek kelimeler
 hidden_words_hint	En fazla %1$d karakter, virgülle ayrılmış
 hidden_words_help	Kelimenin tamamı eşleşmeli, bu yüzden "ok" kelimesi "okay" kelimesini gizlemez. Büyük küçük harf önemli değil.
@@ -327,6 +373,15 @@ home_header_font_help	Bu yazı tipini yalnızca başlıktaki yazı kullanır. Me
 home_header_font_saved	Yazı tipi kaydedildi.
 home_header_font_removed	Yazı tipi kaldırıldı.
 home_header_font_remove_failed	Yazı tipi kaldırılamadı.
+home_header_center	Ortala
+home_header_center_help	Başlığı sohbet listesinin üstünde baş tarafa değil ortaya koyar.
+home_header_color	Renk
+home_header_color_own	Kendi renkleri
+home_header_color_white	Beyaz
+home_header_color_code	Renk kodu
+home_header_color_use	Bu rengi kullan
+home_header_color_help	Messenger'ın yazı logosunu veya kendi yazını kendi renkleri yerine bu renge boyar. Resim kendi renklerini korur. Başka bir renk için #E1306C gibi altı haneli bir kod yaz.
+home_header_color_saved	Başlık rengi kaydedildi.
 emoji_font	Kendi emoji yazı tipin
 emoji_font_none	Emojiler telefonun kendi setini kullanır. Kendi emojilerini kullanmak için en fazla %1$d MB boyutunda bir .ttf emoji yazı tipi seç.
 emoji_font_using	Emojiler %1$s ile görünür.
@@ -902,6 +957,8 @@ hidden_chats.title	Seçilen sohbetleri gizle
 hidden_chats.description	Bir sohbete basılı tuttuğunda açılan menüye Sohbet listesinden gizle seçeneğini ekler. Gizlenen bir sohbet yeni mesaj gelse de sohbet listende görünmez ve arama onu yine bulur. Gizleme bu telefonda kalır ve gizlemeyi HushMessenger ayarlarından kaldırabilirsin. Bildirimleri durdurmaz, bunun için sohbeti Messenger'da sessize al.
 special_contacts.title	Özel kişiler
 special_contacts.description	Tek kişiyle olan bir sohbete basılı tuttuğunda açılan menüye Bu kişiyi takip et seçeneğini ekler. HushMessenger, Messenger'ın sana zaten gösterdiklerinden bu kişinin ne zaman çevrimiçi olduğunu, çevrimdışı olduğunu, sana yazdığını ve adını değiştirdiğini kaydeder. Geçmiş bu telefonda kalır ve onu HushMessenger ayarlarından okuyabilirsin.
+scheduled_messages.title	Planlanmış mesajlar
+scheduled_messages.description	Bir sohbete basılı tuttuğunda açılan menüye Mesaj planla'yı ekler. Mesajı yaz, bir gün ve saat seç, HushMessenger da o zaman mesajı bu telefondan Messenger'ın kendi bildirimden yanıtla özelliğiyle gönderir, böylece şifreli sohbetlerde de çalışır. Telefonun açık olması gerekir, bekleyenleri HushMessenger ayarlarında görebilir veya iptal edebilirsin.
 chat_menu_items.title	Sohbet menüsü öğelerini gizle
 chat_menu_items.description	Sohbet listende bir sohbete basılı tuttuğunda açılan menüden seçtiğin öğeleri gizler. Herhangi bir sohbete bir kez basılı tut, o menünün öğeleri seçmen için bu anahtarın altında görünür.
 profile_menu_items.title	Profil menüsü öğelerini gizle
@@ -912,6 +969,9 @@ remove_contact.description	Arkadaşın olmayan kişiler için, Kişiler sekmesin
 # context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
 hide_customize.title	Özelleştir düğmesini gizle
 hide_customize.description	Bir sohbetin adına dokununca açılan ayrıntılar sayfasından Özelleştir düğmesini kaldırır. Grup sohbetlerinde ve tek kişilik sohbetlerde geçerlidir.
+# context: select_all_chats, the Chat menu switch that adds a Select all button to the top bar Messenger shows while you pick chats with Select chats, next to its Delete, Archive and Hide buttons. Use Messenger's own labels for those.
+select_all_chats.title	Tüm sohbetleri seç
+select_all_chats.description	Sohbetleri seç ile sohbet seçerken Sil, Arşivle ve Gizle düğmelerinin yanına bir Tümünü seç düğmesi ekler. Listenin yüklediği tüm sohbetleri seçer, hepsi seçiliyken Seçimi kaldır olur.
 facebook.title	Facebook kısayollarını gizle
 facebook.description	Facebook düğmelerini, profil ve paylaşım kısayollarını ve Menü sekmesindeki Meta'dan diğerleri ile Abonelikler bölümlerini gizler. Yalnızca Messenger kullanıyorsan işine yarar.
 meta_ai.title	Meta AI'ı gizle
@@ -983,6 +1043,9 @@ disappearing_swipe.title	Kaybolan mesajlarda kaydırmayı yok say
 disappearing_swipe.description	Bir sohbetin altında yukarı kaydırmak artık kaybolan mesajları açmaz. Kaydırma her zamanki gibi çalışır ve onları yine sohbetin ayarlarından açabilirsin.
 message_actions.title	Mesaj işlemlerini özelleştir
 message_actions.description	Bir mesaja basılı tuttuğunda çıkan işlemlerin sırasını seç ve kullanmadıklarını gizle, gönderdiğin ve aldığın mesajlar için ayrı ayrı. İlk birkaçı mesajın altındaki satırda, kalanı Diğer altında görünür. Bir mesaja bir kez basılı tut, işlemleri aşağıda görünür.
+# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend and Select all labels.
+unsend_more.title	Birkaç mesajın gönderimini geri al
+unsend_more.description	Gönderdiğin bir mesaja basılı tutunca açılan Gönderimi geri al penceresine Daha fazla seç düğmesi ekler. Sohbetin yüklediği mesajlarını Tümünü seç ile listeler ve seçtiklerinin gönderimini, Gönderimi geri al'ın tek mesaj için yaptığı gibi birbiri ardına geri alır. Daha eski mesajlara ulaşmak için önce sohbette yukarı kaydır.
 auto_reply.title	Otomatik yanıt
 auto_reply.description	Seçtiğin kelimeleri içeren bir mesajı, kelimeleri boş bırakırsan da her mesajı aşağıda yazdığın bir yanıtla cevaplar. Yanıtlar Messenger'ın kendi bildirim yanıtıyla gider, şifreli sohbetlerde de çalışır ve başka bir bekleme süresi seçmedikçe her sohbete beş dakikada bir gönderilir. Gruplara izin vermezsen yalnızca birebir sohbetlerde çalışır. Kaybolan mesajları açık olan bir sohbete Messenger bildirim yanıtı sunmaz, bu yüzden o sohbet yanıtlanmaz.
 text_style.title	Kalın ve italik metin
@@ -1011,6 +1074,9 @@ hide_call_buttons.title	Arama düğmelerini gizle
 hide_call_buttons.description	Sesli ve görüntülü arama düğmelerini sohbetin üst çubuğundan, işletme sohbetlerinden ve Yeni mesaj ekranından kaldırır, böylece yanlışlıkla birine dokunamazsın. Aramalar yine çalar ve devam eden bir aramaya yine katılabilirsin.
 call_confirm.title	Aramadan önce sor
 call_confirm.description	Sesli veya görüntülü arama düğmesine dokunduğunda önce sorulur, böylece yanlış bir dokunuş kimseyi aramaz. Bu, sohbetin üst çubuğunu, birinin fotoğrafındaki menüyü, işletme sohbetlerini ve Yeni mesaj ekranını kapsar. Ara aramayı başlatır, İptal başlatmaz. Gelen aramalar etkilenmez.
+# context: hide_call_games, the Calls switch that takes Messenger's in-call games out of video calls (the call menu and the things you can share in a call)
+hide_call_games.title	Aramalarda oyunları gizle
+hide_call_games.description	Görüntülü aramalardaki oyunları kaldırır, böylece kimse yanlışlıkla oyun başlatmaz. Oyunlar aramanın menüsünden ve aramada paylaşabileceğin şeylerin listesinden kalkar. Değişiklik bir sonraki aramandan itibaren geçerli olur.
 original_photo.title	Fotoğrafları orijinal kalitede gönder
 original_photo.description	HD açıkken JPEG fotoğrafları küçültülmüş bir kopya yerine tam boyutlarında gönderir. Konum bilgisi yine kaldırılır. 20 MB'tan büyük fotoğraflar yine küçültülür.
 original_video.title	Videoları yeniden kodlamadan gönder
@@ -1100,11 +1166,13 @@ material_you.description	Messenger'ın karanlık modunu Android 12 ve sonrasınd
 avatar_shape.title	Kare profil resimleri
 avatar_shape.description	Kişilerin profil resimlerini daire yerine kare olarak gösterir. Yuvarlatılmış kareler için aşağıdaki 'Köşeleri yuvarlat' seçeneğini aç. Değişikliği görmek için Messenger'ı yeniden başlat.
 thin_story_rings.title	İnce hikaye halkaları
-thin_story_rings.description	Hikayesi olan bir profil resminin etrafındaki renkli halkayı normal kalınlığının yarısında çizer, böylece daha az yer kaplar.
+thin_story_rings.description	Hikayesi olan bir profil resminin etrafındaki renkli halkayı aşağıda seçtiğin kalınlıkta daha ince çizer, böylece daha az yer kaplar.
 story_row_size.title	Daha küçük hikaye satırı
 story_row_size.description	Sohbetlerinin üstündeki hikaye ve not satırını aşağıda seçtiğin boyutta daha küçük çizer, böylece ekrana daha fazlası sığar. Dokunmak yine parmağının altındaki hikayeyi veya notu açar.
 home_header.title	Kendi ana sayfa başlığın
-home_header.description	Sohbet listesinin üstüne, Messenger'ın yazı logosu yerine kendi yazını veya resmini koyar. Yazıyı yaz veya resmi aşağıdan seç. İkisi de yoksa yazı logosu kalır. Değişikliği görmek için Messenger'ı yeniden başlat.
+home_header.description	Sohbet listesinin üstüne, Messenger'ın yazı logosu yerine kendi yazını veya resmini koyar. Yazıyı yaz veya resmi aşağıdan seç. İkisi de yoksa yazı logosu kalır. Aşağıdaki Ortala ve Renk yazı logosunda da çalışır. Değişikliği görmek için Messenger'ı yeniden başlat.
+hide_new_message.title	Yeni mesaj düğmesini gizle
+hide_new_message.description	Yeni mesaj düğmesini sohbet listesinin üstünden kaldırır. Birini arayarak yine sohbet başlatabilirsin.
 custom_font.title	Kendi yazı tipini kullan
 custom_font.description	Messenger'ın metnini Meta'nın yazı tipi yerine telefonunun yazı tipiyle ya da aşağıdan seçtiğin bir .ttf veya .otf yazı tipi dosyasıyla gösterir. Bu yazı tipini büyütüp küçültebilir, yukarı veya aşağı taşıyabilirsin. Emojiler değişmez. Değişikliği görmek için Messenger'ı yeniden başlat.
 menu_blur.title	Menülerin arkasını bulanıklaştır

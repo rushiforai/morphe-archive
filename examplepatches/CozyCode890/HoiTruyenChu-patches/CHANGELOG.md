@@ -1,3 +1,9 @@
+## [2.2.5](https://github.com/CozyCode890/HoiTruyenChu-patches/compare/v2.2.4...v2.2.5) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* account tab sync keeps book titles, hyphen-split words read as words, tap hold up to 0.1 s ([e857153](https://github.com/CozyCode890/HoiTruyenChu-patches/commit/e85715362185a8f4f660f32b1e18bf43fd35cf06))
+
 ## [2.2.4](https://github.com/CozyCode890/HoiTruyenChu-patches/compare/v2.2.3...v2.2.4) (2026-11-28)
 
 ### 🐛 Bug Fixes

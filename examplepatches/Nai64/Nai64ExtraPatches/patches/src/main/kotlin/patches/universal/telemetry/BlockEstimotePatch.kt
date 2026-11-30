@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockEstimotePatch = bytecodePatch(
-    name = "Block Estimote",
+    name = "Block Estimote Beacon Tracking",
+    description = "Neutralizes location tracking calls so movement and beacons are not reported.",
     default = false,
 ) {
     category("Telemetry")

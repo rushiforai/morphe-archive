@@ -57,6 +57,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean gmsCoreSupport() {
+        return false;
+    }
+
     public static boolean removeAdId() {
         return false;
     }
@@ -576,6 +580,10 @@ public final class SettingsStatus {
     }
 
     public static boolean commentGifFullScreen() {
+        return false;
+    }
+
+    public static boolean commentPhotoZoom() {
         return false;
     }
 

@@ -11,8 +11,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
@@ -32,7 +33,7 @@ private val LICHESS_SCREENS = listOf(
 )
 
 /** The Lichess login and analysis pages. */
-private val lichessScreensResourcePatch = resourcePatch(
+private val lichessScreensResourcePatch = patch(
     description = "Adds the Lichess login and analysis pages, for Lichess reviews.",
 ) {
     execute {
@@ -58,7 +59,7 @@ private val lichessScreensResourcePatch = resourcePatch(
 }
 
 @Suppress("unused")
-val gameReviewPatch = bytecodePatch(
+val gameReviewPatch = patch(
     name = "Unlimited Game Review",
     description = "Game Review asks who reviews the game: chess.com, Lichess's servers (online, with your " +
         "Lichess account) or, with the Stockfish analysis patch, Stockfish on your phone (offline, no daily " +

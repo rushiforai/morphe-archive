@@ -17,6 +17,16 @@ public class SteadyLayoutTest {
         assertEquals(2100, SteadyLayout.hold(min, 2100)); // Customize opened: it grows
     }
 
+    /** A mix finished and the next pair came while open: what was held goes, as on a fresh open. */
+    @Test
+    public void anotherPairLaysTheSheetOutAgain() {
+        org.junit.Assert.assertTrue(SteadyLayout.newPair("a>b", "b>c"));
+        org.junit.Assert.assertFalse(SteadyLayout.newPair("a>b", "a>b"));
+        // the first pair of an open, or a moment with no pair ("Nothing queued"): nothing to drop
+        org.junit.Assert.assertFalse(SteadyLayout.newPair(null, "a>b"));
+        org.junit.Assert.assertFalse(SteadyLayout.newPair("a>b", null));
+    }
+
     @Test
     public void theFirstChipIsAsWideAsItsWidestName() {
         // by characters here; the editor measures with the chip's own paint

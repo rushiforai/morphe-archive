@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.bytecodePatch
 
 @Suppress("unused")
 val unlockWarpPlusPatch = bytecodePatch(
-    name = "Spoof WARP+ Unlimited UI",
+    name = "Spoof WARP+ unlimited UI",
     description = "Forces WarpPlusState to UNLIMITED on every AccountData instance by intercepting the primary constructor before the account type field is written.",
     default = true
 ) {

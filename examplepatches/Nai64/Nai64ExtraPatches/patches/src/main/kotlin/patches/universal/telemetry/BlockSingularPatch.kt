@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockSingularPatch = bytecodePatch(
-    name = "Block Singular",
+    name = "Block Singular Attribution",
+    description = "Neutralizes attribution calls so installs and opens are never credited.",
     default = false,
 ) {
     category("Telemetry")

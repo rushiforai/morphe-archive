@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockGameAnalyticsPatch = bytecodePatch(
-    name = "Block GameAnalytics",
+    name = "Block GameAnalytics Events",
+    description = "Neutralizes analytics calls so usage events never reach the vendor.",
     default = false,
 ) {
     category("Telemetry")

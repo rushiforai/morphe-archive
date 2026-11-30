@@ -96,6 +96,29 @@ public class ViewOnceSaveTest {
         assertSame("a second viewer lock doesn't stack a second button", pill, viewerOpens());
     }
 
+    /**
+     * #254: the encrypted view-once viewer locks its window through Messenger's own (Window) helper, which Hush skips
+     * while screenshots are allowed. Skipping it has to offer the button too, or that viewer never gets one.
+     */
+    @Test public void theProtectedViewerHelperOffersTheButtonOnlyWhileScreenshotsAreAllowed() {
+        Window window = activity.getWindow();
+        on(false, true);
+        assertFalse("Allow screenshots off keeps Messenger's lock", Settings.protectedViewerWindow(window));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertNull(pill(window));
+
+        on(true, false);
+        assertTrue("Allow screenshots on skips the lock", Settings.protectedViewerWindow(window));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertNull("no Save switch, no button", pill(window));
+
+        on(true, true);
+        assertTrue(Settings.protectedViewerWindow(window));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertNotNull("both switches on puts the button up", pill(window));
+        assertEquals("the helper never locks the window itself", 0, window.getAttributes().flags & SECURE);
+    }
+
     /** A switch left out of SUB_SWITCHES is written to no backup and comes back off on the next phone. */
     @Test public void theSaveSwitchIsBackedUpUnderAllowScreenshots() {
         assertEquals("allow_screenshot", Settings.SUB_SWITCHES.get(ViewOnceSave.KEY));

@@ -116,6 +116,7 @@ public final class SBrowserXTranslateSettingsActivity extends Activity {
 
         scroll.addView(root);
         setContentView(scroll);
+        dev.vortexnode.sbrowserx.extension.SBrowserXHooks.applySettingsSystemBars(this, bgColor, night);
         refresh();
     }
 
@@ -389,15 +390,16 @@ public final class SBrowserXTranslateSettingsActivity extends Activity {
 
     private void showEnginePicker() {
         String[] labels = new String[] {
-                "Google Translate (Chrome NMT)",
+                "Gemini 3.5 Flash-Lite (AI ★)",
                 "Bing Translator (Web NMT)",
                 "Yandex Translate (Web NMT)",
-                "DeepL API (Free / Pro)",
-                "Gemini 3.5 Flash-Lite (AI ★)"
+                "Google Translate (Chrome NMT)",
+                "DeepL API (Free / Pro)"
         };
-        String[] values = new String[] {"google", "bing", "yandex", "deepl", "gemini"};
+        String[] values = new String[] {"gemini", "bing", "yandex", "google", "deepl"};
         String cur = SBrowserXPrefs.getTranslateEngine(this);
-        int sel = 0;
+        if ("microsoft".equalsIgnoreCase(cur)) cur = "bing";
+        int sel = 3;
         for (int i = 0; i < values.length; i++) {
             if (values[i].equalsIgnoreCase(cur)) sel = i;
         }

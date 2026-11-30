@@ -61,6 +61,7 @@
         <meta-data android:name="hush.feature.xhe_audio" android:value="true" />
         <meta-data android:name="hush.feature.disappearing_swipe" android:value="true" />
         <meta-data android:name="hush.feature.message_actions" android:value="true" />
+        <meta-data android:name="hush.feature.unsend_more" android:value="true" />
         <meta-data android:name="hush.feature.media_caption" android:value="true" />
         <meta-data android:name="hush.feature.recent_media" android:value="true" />
         <meta-data android:name="hush.feature.save_voice" android:value="true" />
@@ -84,6 +85,7 @@
         <meta-data android:name="hush.feature.call_captions" android:value="true" />
         <meta-data android:name="hush.feature.hide_call_buttons" android:value="true" />
         <meta-data android:name="hush.feature.call_confirm" android:value="true" />
+        <meta-data android:name="hush.feature.hide_call_games" android:value="true" />
         <meta-data android:name="hush.feature.external_browser" android:value="true" />
         <meta-data android:name="hush.feature.bubbles" android:value="true" />
         <meta-data android:name="hush.feature.allow_screenshot" android:value="true" />
@@ -96,11 +98,13 @@
         <meta-data android:name="hush.feature.mqtt_telemetry" android:value="true" />
         <meta-data android:name="hush.feature.pinned_chats" android:value="true" />
         <meta-data android:name="hush.feature.hidden_chats" android:value="true" />
+        <meta-data android:name="hush.feature.scheduled_messages" android:value="true" />
         <meta-data android:name="hush.feature.special_contacts" android:value="true" />
         <meta-data android:name="hush.feature.chat_menu_items" android:value="true" />
         <meta-data android:name="hush.feature.profile_menu_items" android:value="true" />
         <meta-data android:name="hush.feature.remove_contact" android:value="true" />
         <meta-data android:name="hush.feature.hide_customize" android:value="true" />
+        <meta-data android:name="hush.feature.select_all_chats" android:value="true" />
         <meta-data android:name="hush.feature.nearby_scans" android:value="true" />
         <meta-data android:name="hush.feature.phone_id_sync" android:value="true" />
         <meta-data android:name="hush.feature.passkey_login" android:value="true" />
@@ -124,6 +128,7 @@
         <meta-data android:name="hush.feature.avatar_shape" android:value="true" />
         <meta-data android:name="hush.feature.thin_story_rings" android:value="true" />
         <meta-data android:name="hush.feature.home_header" android:value="true" />
+        <meta-data android:name="hush.feature.hide_new_message" android:value="true" />
         <meta-data android:name="hush.feature.custom_font" android:value="true" />
         <meta-data android:name="hush.feature.menu_blur" android:value="true" />
         <meta-data android:name="hush.feature.invisible_buttons" android:value="true" />
@@ -137,6 +142,12 @@
         <activity android:name="app.hushmessenger.extension.InstantPickActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
         <activity android:name="app.hushmessenger.extension.LocalSearchActivity" android:exported="false" android:excludeFromRecents="true" android:process=":hushsearch" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustResize" />
         <activity android:name="app.hushmessenger.extension.RestartActivity" android:exported="false" android:excludeFromRecents="true" android:noHistory="true" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <receiver android:name="app.hushmessenger.extension.ScheduledSendReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <activity android:name="app.hushmessenger.extension.TextStyleActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity-alias android:name="app.hushmessenger.extension.BoldText" android:targetActivity="app.hushmessenger.extension.TextStyleActivity" android:label="Bold" android:exported="false" android:enabled="false">
             <intent-filter>

@@ -35,6 +35,22 @@ public final class GboardKineticaSettingsFeature implements GboardPatchesSetting
     private final String title;
     private final String summary;
     private final String headerSummary;
+    private final String sectionAdaptive;
+    private final String adaptiveTitle;
+    private final String adaptiveSummary;
+    private final String adaptiveSummaryLearning;
+    private final String adaptiveSummaryMonitoring;
+    private final String adaptiveSummaryAdapted;
+    private final String adaptiveManagedSummary;
+    private final String adaptiveAdjustedSummary;
+    private final String adaptiveDisableTitle;
+    private final String adaptiveDisableKeep;
+    private final String adaptiveDisableRestore;
+    private final String adaptiveResetTitle;
+    private final String adaptiveResetSummary;
+    private final String adaptiveResetConfirmTitle;
+    private final String adaptiveResetConfirmMessage;
+    private final String adaptiveResetDone;
     private final String sectionParameters;
     private final String beamWidthTitle;
     private final String beamWidthSummary;
@@ -57,6 +73,33 @@ public final class GboardKineticaSettingsFeature implements GboardPatchesSetting
         title = text(context, R.string.gboard_patches_kinetica_title);
         summary = text(context, R.string.gboard_patches_kinetica_summary);
         headerSummary = text(context, R.string.gboard_patches_kinetica_header_summary);
+        sectionAdaptive = text(context, R.string.gboard_patches_kinetica_section_adaptive);
+        adaptiveTitle = text(context, R.string.gboard_patches_kinetica_adaptive_title);
+        adaptiveSummary = text(context, R.string.gboard_patches_kinetica_adaptive_summary);
+        adaptiveSummaryLearning =
+                text(context, R.string.gboard_patches_kinetica_adaptive_summary_learning);
+        adaptiveSummaryMonitoring =
+                text(context, R.string.gboard_patches_kinetica_adaptive_summary_monitoring);
+        adaptiveSummaryAdapted =
+                text(context, R.string.gboard_patches_kinetica_adaptive_summary_adapted);
+        adaptiveManagedSummary =
+                text(context, R.string.gboard_patches_kinetica_adaptive_managed_summary);
+        adaptiveAdjustedSummary =
+                text(context, R.string.gboard_patches_kinetica_adaptive_adjusted_summary);
+        adaptiveDisableTitle =
+                text(context, R.string.gboard_patches_kinetica_adaptive_disable_title);
+        adaptiveDisableKeep =
+                text(context, R.string.gboard_patches_kinetica_adaptive_disable_keep);
+        adaptiveDisableRestore =
+                text(context, R.string.gboard_patches_kinetica_adaptive_disable_restore);
+        adaptiveResetTitle = text(context, R.string.gboard_patches_kinetica_adaptive_reset_title);
+        adaptiveResetSummary =
+                text(context, R.string.gboard_patches_kinetica_adaptive_reset_summary);
+        adaptiveResetConfirmTitle =
+                text(context, R.string.gboard_patches_kinetica_adaptive_reset_confirm_title);
+        adaptiveResetConfirmMessage =
+                text(context, R.string.gboard_patches_kinetica_adaptive_reset_confirm_message);
+        adaptiveResetDone = text(context, R.string.gboard_patches_kinetica_adaptive_reset_done);
         sectionParameters = text(context, R.string.gboard_patches_kinetica_section_parameters);
         beamWidthTitle = text(context, R.string.gboard_patches_multiglide_beam_width_title);
         beamWidthSummary = text(context, R.string.gboard_patches_multiglide_beam_width_summary);
@@ -106,10 +149,94 @@ public final class GboardKineticaSettingsFeature implements GboardPatchesSetting
             GboardMultiGlideSettings.syncDecoderConstants(preferences);
 
             boolean multiGlideEnabled = GboardMultiGlideSettings.readEnabled(preferences);
+            boolean adaptiveEnabled = GboardMultiGlideSettings.readAdaptiveTuningEnabled(preferences);
             int beamWidth = GboardMultiGlideSettings.readBeamWidth(preferences);
-            float freqWeightFloor = GboardMultiGlideSettings.readFreqWeightFloor(preferences);
-            float geoExponent = GboardMultiGlideSettings.readGeoExponent(preferences);
+            float manualFloor = GboardMultiGlideSettings.readFreqWeightFloor(preferences);
+            float manualGeo = GboardMultiGlideSettings.readGeoExponent(preferences);
+            float adaptiveFloor = GboardMultiGlideSettings.readAdaptiveFreqWeightFloor(preferences);
+            float adaptiveGeo = GboardMultiGlideSettings.readAdaptiveGeoExponent(preferences);
             float beamFreqWeight = GboardMultiGlideSettings.readBeamFreqWeight(preferences);
+            boolean manualAdaptiveSlidersEnabled = multiGlideEnabled && !adaptiveEnabled;
+            boolean floorChanged = Math.abs(adaptiveFloor - manualFloor) >= FLOAT_MATCH_EPS;
+            boolean geoChanged = Math.abs(adaptiveGeo - manualGeo) >= FLOAT_MATCH_EPS;
+            boolean hasAdaptiveChanges = floorChanged || geoChanged;
+
+            String adaptiveSwitchSummary = adaptiveSummary;
+            if (adaptiveEnabled) {
+                MultiGlideAdaptiveTuner.Stats stats =
+                        MultiGlideAdaptiveTuner.getInstance().getStats(preferences);
+                if (hasAdaptiveChanges) {
+                    adaptiveSwitchSummary = adaptiveSummaryAdapted;
+                } else if (stats.correctionCount < MultiGlideAdaptiveTuner.MIN_CORRECTIONS_TO_TUNE) {
+                    adaptiveSwitchSummary = adaptiveSummaryLearning;
+                } else {
+                    adaptiveSwitchSummary = adaptiveSummaryMonitoring;
+                }
+            }
+
+            List<GboardPatchesSettingsContract.Row> adaptiveRows = new ArrayList<>(2);
+            adaptiveRows.add(new GboardPatchesSettingsContract.SwitchRow(
+                    adaptiveTitle,
+                    adaptiveSwitchSummary,
+                    multiGlideEnabled,
+                    adaptiveEnabled,
+                    checked -> {
+                        if (checked) {
+                            if (!GboardMultiGlideSettings.enableAdaptiveTuning(preferences)) {
+                                throw new IllegalStateException("Failed to enable adaptive tuning");
+                            }
+                            GboardPatchesSettingsContract.refresh(host);
+                            return;
+                        }
+                        if (!GboardMultiGlideSettings.hasAdaptiveChanges(preferences)) {
+                            if (!GboardMultiGlideSettings.disableAdaptiveTuning(preferences, false)) {
+                                throw new IllegalStateException("Failed to disable adaptive tuning");
+                            }
+                            GboardPatchesSettingsContract.refresh(host);
+                            return;
+                        }
+                        // Revert switch visually until the user picks Keep or Restore in the dialog.
+                        GboardPatchesSettingsContract.refresh(host);
+                        String keepLabel = String.format(
+                                Locale.US,
+                                adaptiveDisableKeep,
+                                String.format(Locale.US, "%.2f", adaptiveGeo),
+                                String.format(Locale.US, "%.2f", adaptiveFloor));
+                        String restoreLabel = String.format(
+                                Locale.US,
+                                adaptiveDisableRestore,
+                                String.format(Locale.US, "%.2f", manualGeo),
+                                String.format(Locale.US, "%.2f", manualFloor));
+                        GboardPatchesSettingsContract.showSingleChoiceDialog(
+                                host,
+                                adaptiveDisableTitle,
+                                new String[] {keepLabel, restoreLabel},
+                                new String[] {"keep", "restore"},
+                                "keep",
+                                choice -> {
+                                    boolean keepLearned = "keep".equals(choice);
+                                    if (!GboardMultiGlideSettings.disableAdaptiveTuning(
+                                            preferences, keepLearned)) {
+                                        throw new IllegalStateException(
+                                                "Failed to disable adaptive tuning");
+                                    }
+                                    GboardPatchesSettingsContract.refresh(host);
+                                });
+                    }));
+            if (adaptiveEnabled) {
+                adaptiveRows.add(new GboardPatchesSettingsContract.DangerRow(
+                        adaptiveResetTitle,
+                        adaptiveResetSummary,
+                        multiGlideEnabled,
+                        () -> {
+                            MultiGlideAdaptiveTuner.getInstance()
+                                    .resetLearnedParametersAndHistory(preferences);
+                            GboardPatchesSettingsContract.refresh(host);
+                            GboardPatchesSettingsContract.showMessage(host, adaptiveResetDone);
+                        },
+                        adaptiveResetConfirmTitle,
+                        adaptiveResetConfirmMessage));
+            }
 
             List<GboardPatchesSettingsContract.Row> parameterRows = new ArrayList<>(4);
             parameterRows.add(new GboardPatchesSettingsContract.SelectorRow(
@@ -128,11 +255,22 @@ public final class GboardKineticaSettingsFeature implements GboardPatchesSetting
                             beamWidth,
                             v -> syncAfterSave(preferences,
                                     GboardMultiGlideSettings.writeBeamWidth(preferences, v)))));
+            String floorSummary = !adaptiveEnabled
+                    ? freqWeightFloorSummary
+                    : freqWeightFloorSummary + "\n\n" + (floorChanged
+                            ? String.format(
+                                    Locale.US,
+                                    adaptiveAdjustedSummary,
+                                    String.format(Locale.US, "%.2f", manualFloor))
+                            : adaptiveManagedSummary);
+            String floorBadge = (adaptiveEnabled && floorChanged)
+                    ? formatDeltaLabel(manualFloor, adaptiveFloor)
+                    : formatFloatLabel(manualFloor, GboardMultiGlideSettings.DEFAULT_FREQ_WEIGHT_FLOOR);
             parameterRows.add(new GboardPatchesSettingsContract.SelectorRow(
                     freqWeightFloorTitle,
-                    freqWeightFloorSummary,
-                    formatFloatLabel(freqWeightFloor, GboardMultiGlideSettings.DEFAULT_FREQ_WEIGHT_FLOOR),
-                    multiGlideEnabled,
+                    floorSummary,
+                    floorBadge,
+                    manualAdaptiveSlidersEnabled,
                     () -> showFloatSliderDialog(
                             host,
                             freqWeightFloorTitle,
@@ -141,14 +279,25 @@ public final class GboardKineticaSettingsFeature implements GboardPatchesSetting
                             GboardMultiGlideSettings.MAX_FREQ_WEIGHT_FLOOR,
                             FREQ_WEIGHT_FLOOR_STEP,
                             GboardMultiGlideSettings.DEFAULT_FREQ_WEIGHT_FLOOR,
-                            freqWeightFloor,
+                            manualFloor,
                             v -> syncAfterSave(preferences,
                                     GboardMultiGlideSettings.writeFreqWeightFloor(preferences, v)))));
+            String geoSummary = !adaptiveEnabled
+                    ? geoExponentSummary
+                    : geoExponentSummary + "\n\n" + (geoChanged
+                            ? String.format(
+                                    Locale.US,
+                                    adaptiveAdjustedSummary,
+                                    String.format(Locale.US, "%.2f", manualGeo))
+                            : adaptiveManagedSummary);
+            String geoBadge = (adaptiveEnabled && geoChanged)
+                    ? formatDeltaLabel(manualGeo, adaptiveGeo)
+                    : formatFloatLabel(manualGeo, GboardMultiGlideSettings.DEFAULT_GEO_EXPONENT);
             parameterRows.add(new GboardPatchesSettingsContract.SelectorRow(
                     geoExponentTitle,
-                    geoExponentSummary,
-                    formatFloatLabel(geoExponent, GboardMultiGlideSettings.DEFAULT_GEO_EXPONENT),
-                    multiGlideEnabled,
+                    geoSummary,
+                    geoBadge,
+                    manualAdaptiveSlidersEnabled,
                     () -> showFloatSliderDialog(
                             host,
                             geoExponentTitle,
@@ -157,7 +306,7 @@ public final class GboardKineticaSettingsFeature implements GboardPatchesSetting
                             GboardMultiGlideSettings.MAX_GEO_EXPONENT,
                             GEO_EXPONENT_STEP,
                             GboardMultiGlideSettings.DEFAULT_GEO_EXPONENT,
-                            geoExponent,
+                            manualGeo,
                             v -> syncAfterSave(preferences,
                                     GboardMultiGlideSettings.writeGeoExponent(preferences, v)))));
             parameterRows.add(new GboardPatchesSettingsContract.SelectorRow(
@@ -198,13 +347,17 @@ public final class GboardKineticaSettingsFeature implements GboardPatchesSetting
                     Collections.emptyList(),
                     Arrays.asList(
                             new GboardPatchesSettingsContract.Section(
+                                    sectionAdaptive, adaptiveRows),
+                            new GboardPatchesSettingsContract.Section(
                                     sectionParameters, parameterRows),
                             new GboardPatchesSettingsContract.Section(
                                     null,
                                     null,
                                     GboardPatchesSettingsContract.SectionStyle.ADVANCED,
                                     resetRows)),
-                    GboardPatchesSettingsContract.RefreshPolicy.none(),
+                    adaptiveEnabled
+                            ? GboardPatchesSettingsContract.RefreshPolicy.fullScreen(2000L)
+                            : GboardPatchesSettingsContract.RefreshPolicy.none(),
                     GboardPatchesSettingsContract.PanelStyle.FLAT);
         } catch (Throwable throwable) {
             try {
@@ -293,6 +446,11 @@ public final class GboardKineticaSettingsFeature implements GboardPatchesSetting
                         throw new IllegalStateException("Failed to persist " + dialogTitle);
                     }
                 });
+    }
+
+    private static String formatDeltaLabel(float baseline, float adapted) {
+        float delta = adapted - baseline;
+        return String.format(Locale.US, "%.2f (%+.2f)", adapted, delta);
     }
 
     private String formatBeamWidthLabel(int beamWidth) {

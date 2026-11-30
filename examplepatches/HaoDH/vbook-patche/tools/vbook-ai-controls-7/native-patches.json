@@ -1,0 +1,87 @@
+[
+  {
+    "path": "smali/bui.smali",
+    "baseSha256": "c084f132304f74bbe5beffc2713d99f2e3a7db6b78b4e8fbc27ac09aba0861a7",
+    "edits": [
+      {
+        "start": 9719,
+        "end": 9719,
+        "old": [],
+        "new": [
+          "    move/from16 v0, p1\n",
+          "    invoke-static {v2, v1, v0}, Lhaodh/NativeAiForeground;->begin(Ljava/lang/Object;Ljava/lang/Object;I)V\n"
+        ]
+      },
+      {
+        "start": 10135,
+        "end": 10136,
+        "old": [
+          "    invoke-interface {v0, v10, v15, v11, v2}, Lcji;->p0(ILjava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;\n"
+        ],
+        "new": [
+          "    invoke-static {v0, v10, v15, v11, v2}, Lhaodh/NativeAiForeground;->lookup(Ljava/lang/Object;ILjava/lang/String;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;\n"
+        ]
+      },
+      {
+        "start": 10553,
+        "end": 10553,
+        "old": [],
+        "new": [
+          "    invoke-static {v6, v5}, Lhaodh/NativeAiForeground;->stage(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;\n",
+          "    move-result-object v5\n",
+          "    check-cast v5, Lkgj;\n"
+        ]
+      },
+      {
+        "start": 10833,
+        "end": 10833,
+        "old": [],
+        "new": [
+          "    invoke-static {v5}, Lhaodh/NativeAiForeground;->commit(Ljava/lang/Object;)V\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali_classes3/pyf.smali",
+    "baseSha256": "6bdec03aace9471050e05074976d231cf0e2e475db0ef8396cd33c0d12687157",
+    "edits": [
+      {
+        "start": 223,
+        "end": 224,
+        "old": [
+          "    const-string p1, \"6\"\n"
+        ],
+        "new": [
+          "    const-string p1, \"7\"\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali_classes3/t77.smali",
+    "baseSha256": "d7864474ec3950667f81bf3a38431f747a7bbd464f14def398698e9ae1392b34",
+    "edits": [
+      {
+        "start": 991,
+        "end": 992,
+        "old": [
+          "    invoke-static {v5, p1}, Lpta;->a0(Ljava/lang/Object;Ljava/util/Map;)Ljava/util/Map;\n"
+        ],
+        "new": [
+          "    invoke-static {v5, p1}, Lhaodh/NativeAiStorage;->remove(Ljava/lang/String;Ljava/util/Map;)Ljava/util/Map;\n"
+        ]
+      },
+      {
+        "start": 1355,
+        "end": 1356,
+        "old": [
+          "    invoke-static {v5, p1}, Lpta;->a0(Ljava/lang/Object;Ljava/util/Map;)Ljava/util/Map;\n"
+        ],
+        "new": [
+          "    invoke-static {v5, p1}, Lhaodh/NativeAiStorage;->remove(Ljava/lang/String;Ljava/util/Map;)Ljava/util/Map;\n"
+        ]
+      }
+    ]
+  }
+]

@@ -10,6 +10,7 @@
  * - COOLak (https://github.com/COOLak)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-21.
  *
  * ------------------------------------------------------------------------
@@ -196,6 +197,7 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
                 // avoids stale in-memory values when the same key appears in multiple Preferences.
                 Setting.privateSyncValueFromPreferences(setting);
                 if (setting == SharedYouTubeSettings.CUSTOM_BRANDING_ICON
+                        || setting == SharedYouTubeSettings.CUSTOM_BRANDING_SPLASH_ICON
                         || setting == SharedYouTubeSettings.CUSTOM_BRANDING_USE_AS_SYSTEM_SPLASH
                         || "morphe_dark_theme".equals(setting.key)
                         || "morphe_light_theme".equals(setting.key)) {

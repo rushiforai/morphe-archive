@@ -1,0 +1,20 @@
+{
+  "version": "1.3.2-ai.11",
+  "versionCode": 34,
+  "abi": "arm64-v8a",
+  "sha256": "1f89f18b5aaa690b09588b7dcee087d08c7eb7ee165ed80c984cdaca236268c2",
+  "bytes": 28899884,
+  "changedEntries": [
+    "classes.dex",
+    "classes3.dex"
+  ],
+  "verifiedClasses": 16722,
+  "testEngineExcluded": true,
+  "signature": "v2/v3 and zipalign verified separately; existing HaoDH certificate",
+  "runtime": "Final device validation deferred at user request. Host fixtures, 90 extension mocks, 24 reflection ABI contracts and 8620 native references checked; no unresolved member references. Intermediate 1.3.2 build read the existing translated chapter with exact saved/rendered SHA match; final cover-state field fix is checked against stock ABI, not claimed device-tested.",
+  "knownLimitations": [
+    "Other books/devices and provider failures need broader runtime coverage",
+    "Full paraphrase may still use approximate position mapping",
+    "Daily API limits remain local best-effort, not billing caps"
+  ]
+}

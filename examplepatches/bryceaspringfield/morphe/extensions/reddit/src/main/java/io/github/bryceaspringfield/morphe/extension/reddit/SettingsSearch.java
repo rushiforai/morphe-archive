@@ -3,6 +3,7 @@ package io.github.bryceaspringfield.morphe.extension.reddit;
 import static io.github.bryceaspringfield.morphe.extension.reddit.FilterSettings.TAG;
 import static io.github.bryceaspringfield.morphe.extension.reddit.Strings.t;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
@@ -15,6 +16,8 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -34,7 +37,7 @@ import java.util.Locale;
 
 /**
  * Search over every row of Settings > Morphe, Morphe's own and this bundle's, as Morphe's YouTube settings have: the
- * Search settings row opens a box, each row whose title, summary, or page holds every word typed is listed with its
+ * search button in the toolbar opens a box, each row whose title, summary, or page holds every word typed is listed with its
  * page, and a tap opens that page with the row scrolled to and marked.
  */
 @SuppressWarnings("deprecation")
@@ -67,6 +70,84 @@ final class SettingsSearch {
 
     static void fragment(PreferenceFragment shown) {
         fragment = new WeakReference<>(shown);
+    }
+
+    private static final int MENU_ID = 0x5EA4C;
+
+    static void toolbarButton(PreferenceFragment shown, PreferenceScreen root, Runnable fallback) {
+        Activity activity = shown.getActivity();
+        View decor = activity == null || activity.getWindow() == null ? null : activity.getWindow().getDecorView();
+        if (decor == null) {
+            fallback.run();
+            return;
+        }
+        tryToolbar(shown, activity, decor, root, fallback, 0);
+    }
+
+    private static void tryToolbar(PreferenceFragment shown, Activity activity, View decor, PreferenceScreen root,
+                                   Runnable fallback, int tries) {
+        decor.postDelayed(() -> {
+            Menu menu = null;
+            View page = shown.getView();
+            View toolbar = findToolbar(page != null ? page.getRootView() : decor);
+            try {
+                if (toolbar != null) menu = (Menu) toolbar.getClass().getMethod("getMenu").invoke(toolbar);
+            } catch (Exception ex) {
+                Log.w(TAG, "settings search: the toolbar has no menu", ex);
+            }
+            if (menu == null) {
+                if (tries < 5) tryToolbar(shown, activity, decor, root, fallback, tries + 1);
+                else fallback.run();
+                return;
+            }
+            if (menu.findItem(MENU_ID) != null) menu.removeItem(MENU_ID);
+            MenuItem item = menu.add(Menu.NONE, MENU_ID, Menu.NONE, t("Search settings"));
+            Drawable icon = searchIcon(activity);
+            if (icon != null) item.setIcon(icon);
+            item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+            item.setOnMenuItemClickListener(clicked -> {
+                show(activity, root, null);
+                return true;
+            });
+            Log.i(TAG, "settings search: toolbar button added to " + toolbar.getClass().getName());
+        }, tries == 0 ? 0 : 200);
+    }
+
+    private static boolean isToolbar(View view) {
+        for (Class<?> type = view.getClass(); type != null && type != View.class; type = type.getSuperclass()) {
+            if (type.getName().endsWith(".Toolbar")) return true;
+        }
+        return false;
+    }
+
+    private static View findToolbar(View view) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        if (isToolbar(view)) return view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View found = findToolbar(group.getChildAt(i));
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static Drawable searchIcon(Context context) {
+        Drawable icon = null;
+        for (String name : new String[]{"icon_search", "icon_search_outline", "ic_search"}) {
+            int id = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
+            if (id == 0) continue;
+            try {
+                icon = context.getDrawable(id);
+            } catch (Exception ignored) {
+            }
+            if (icon != null) break;
+        }
+        if (icon == null) icon = context.getDrawable(android.R.drawable.ic_menu_search);
+        if (icon == null) return null;
+        icon = icon.mutate();
+        icon.setTint(themeColor("getAppForegroundColor", 0xFFFFFFFF));
+        return icon;
     }
 
     /** Lowercase, without accents, so "diseno" finds "Diseño". */

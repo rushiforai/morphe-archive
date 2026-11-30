@@ -2,6 +2,7 @@ package app.template.patches.sktech
 
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.stringOption
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -18,6 +19,33 @@ internal val removePushNotificationsOption = booleanOption(
     title = "Remove push notifications",
     description = "Disables PushService and Firebase Cloud Messaging, skips Android 13+ notification " +
         "permission prompts, and removes notification permissions and receivers.",
+)
+
+/**
+ * Marquee text shown in the player's message strip.
+ *
+ * The app draws this from the remote `message` key, mirrored into `mc.a.e` and
+ * `ProApplication.G`. Stock the app fills it with its own promo; with this option on it is replaced
+ * by [marqueeTextOption] instead of being blanked. One line, no newline escape needed - the
+ * strip is a single TextView and scrolls whatever it is given.
+ */
+// NOTE on the option keys: the desktop infers a string option's widget from the key and title, and
+// "banner" is one of its IMAGE keywords - a key named `marqueeBannerText` is offered as a file
+// picker, not a text box. Neither key nor title below may contain image, wallpaper, banner, logo,
+// folder, mipmap, drawable, icon, path, file, png or jpg.
+internal val marqueeOption = booleanOption(
+    key = "marqueeOn",
+    default = false,
+    title = "Show a marquee in the player",
+    description = "Puts your own text in the player's scrolling message strip where the app's own " +
+        "promo would be. Nothing is shown when this is off.",
+)
+
+internal val marqueeTextOption = stringOption(
+    key = "marqueeText",
+    default = "Patched with Morphe",
+    title = "Marquee wording",
+    description = "The text for the marquee above. Ignored unless that option is on.",
 )
 
 internal val bypassUpdateGateOption = booleanOption(

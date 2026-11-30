@@ -1,23 +1,15 @@
 package app.template.extension.zalo.call;
 
-import android.content.ContentResolver;
-import android.content.ContentValues;
 import android.content.Context;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Environment;
-import android.os.ParcelFileDescriptor;
-import android.provider.MediaStore;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.text.SimpleDateFormat;
@@ -28,7 +20,7 @@ import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.shared.ZaloEnv;
 
-/** Turns the recorder's temporary WAV into an m4a in Music/ZaloRecordings (WAV copy on failure). */
+/** Turns the recorder's temporary WAV into an m4a in private storage (WAV copy on failure). */
 final class RecordingSaver {
     private RecordingSaver() { }
 
@@ -70,7 +62,7 @@ final class RecordingSaver {
             wav.delete();
             return;
         }
-        String base = RecordingLibrary.prefix(peerId) + fileBase(context, peerName, outgoing, when);
+        String base = RecordingLibrary.prefix(peerId) + (outgoing ? "@out@" : "@in@") + fileBase(context, peerName, outgoing, when);
         if (info != null) {
             try {
                 String name = base + ".m4a";
@@ -161,94 +153,47 @@ final class RecordingSaver {
 
     // ---- Output targets ----
 
-    private static final class Target {
-        Uri uri;          // MediaStore row (API 29+)
-        File file;        // direct file (older Android)
-        ParcelFileDescriptor descriptor;
+    static synchronized void publish(File temp, File dir, String name, long time) throws IOException {
+        File target = new File(dir, name);
+        if (target.exists()) {
+            int dot = name.lastIndexOf('.');
+            target = new File(dir, name.substring(0, dot) + "-" + java.util.UUID.randomUUID()
+                + name.substring(dot));
+        }
+        if (!temp.renameTo(target)) throw new IOException("Cannot finish private recording");
+        target.setLastModified(time);
     }
 
-    private static Target open(Context context, String name, String mime) throws IOException {
-        Target target = new Target();
-        if (Build.VERSION.SDK_INT >= 29) {
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.Audio.Media.DISPLAY_NAME, name);
-            values.put(MediaStore.Audio.Media.MIME_TYPE, mime);
-            values.put(MediaStore.Audio.Media.RELATIVE_PATH, RELATIVE_PATH);
-            values.put(MediaStore.Audio.Media.IS_PENDING, 1);
-            target.uri = context.getContentResolver().insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
-            if (target.uri == null) throw new IOException("MediaStore insert failed");
-            target.descriptor = context.getContentResolver().openFileDescriptor(target.uri, "rw");
-            if (target.descriptor == null) throw new IOException("cannot open " + target.uri);
-        } else {
-            File dir = new File(context.getExternalFilesDir(Environment.DIRECTORY_MUSIC), FOLDER);
-            if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cannot create " + dir);
-            target.file = new File(dir, name);
-        }
-        return target;
+    static File privateDirectory(Context context) {
+        return new File(context.getNoBackupFilesDir(), "ZenRecordings");
     }
 
-    private static void finish(Context context, Target target) {
-        closeQuietly(target);
-        if (target.uri != null) {
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.Audio.Media.IS_PENDING, 0);
-            context.getContentResolver().update(target.uri, values, null, null);
+    static File temporaryFile(Context context) throws IOException {
+        File dir = privateDirectory(context);
+        if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
+            throw new IOException("Cannot create private recording folder");
         }
-    }
-
-    private static void discard(Context context, Target target) {
-        closeQuietly(target);
-        try {
-            if (target.uri != null) context.getContentResolver().delete(target.uri, null, null);
-            if (target.file != null) //noinspection ResultOfMethodCallIgnored
-                target.file.delete();
-        } catch (RuntimeException failure) {
-            NezumiLog.swallowed(Patch.CALL_RECORDING, TAG, "discarding the unfinished recording failed", failure);
-        }
-    }
-
-    private static void closeQuietly(Target target) {
-        try {
-            if (target.descriptor != null) target.descriptor.close();
-        } catch (IOException failure) {
-            NezumiLog.swallowed(Patch.CALL_RECORDING, TAG, "closing the recording file failed", failure);
-        }
-        target.descriptor = null;
+        return File.createTempFile("recording-", ".pending", dir);
     }
 
     private static void saveWavCopy(Context context, File wav, String name) throws IOException {
-        Target target = open(context, name, "audio/x-wav");
+        File temp = temporaryFile(context);
         try {
-            ContentResolver resolver = context.getContentResolver();
-            try (InputStream in = new FileInputStream(wav);
-                 OutputStream out = target.uri != null ? resolver.openOutputStream(target.uri, "w")
-                     : new java.io.FileOutputStream(target.file)) {
-                byte[] buffer = new byte[64 * 1024];
-                for (int read; (read = in.read(buffer)) > 0; ) out.write(buffer, 0, read);
-            }
-            finish(context, target);
-        } catch (IOException | RuntimeException failure) {
-            discard(context, target);
-            throw failure;
+            java.nio.file.Files.copy(wav.toPath(), temp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            publish(temp, temp.getParentFile(), name, System.currentTimeMillis());
+        } finally {
+            java.nio.file.Files.deleteIfExists(temp.toPath());
         }
     }
 
-    // ---- PCM16 -> AAC/m4a ----
-
     private static void saveEncoded(Context context, File wav, Wav info, String name) throws Exception {
-        Target target = open(context, name, "audio/mp4");
+        File temp = temporaryFile(context);
         try {
-            if (target.descriptor != null) {
-                encode(wav, info, new MediaMuxer(target.descriptor.getFileDescriptor(),
-                    MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4));
-            } else {
-                encode(wav, info, new MediaMuxer(target.file.getAbsolutePath(),
-                    MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4));
-            }
-            finish(context, target);
-        } catch (Exception | Error failure) {
-            discard(context, target);
-            throw failure;
+            encode(wav, info, new MediaMuxer(temp.getAbsolutePath(),
+                MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4));
+            publish(temp, temp.getParentFile(), name, System.currentTimeMillis());
+        } finally {
+            java.nio.file.Files.deleteIfExists(temp.toPath());
         }
     }
 

@@ -45,6 +45,7 @@ kotlin {
                     "app/morphe/patches/music/misc/gms/Constants.kt",
                     "app/morphe/patches/youtube/layout/fullscreen/**",
                     "app/morphe/patches/youtube/shared/Constants.kt",
+                    "app/morphe/patches/instagram/layout/savedtab/**",
                     "app/morphe/patches/all/misc/version/**",
                     "app/morphe/util/**"
                 )

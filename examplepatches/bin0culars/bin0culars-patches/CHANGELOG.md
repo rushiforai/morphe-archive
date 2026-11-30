@@ -1,3 +1,158 @@
+## [1.18.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0...v1.18.0) (2026-11-30)
+
+### ✨ New Features
+
+* **reddit:** navigation bar editor and profile button in top bar ([#110](https://github.com/bin0culars/bin0culars-patches/issues/110)) ([0a2e87d](https://github.com/bin0culars/bin0culars-patches/commit/0a2e87ded8ddda8248df392d985aaa6c911bc4a1))
+
+## [1.18.0-dev.1](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0...v1.18.0-dev.1) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** navigation bar editor and profile button in top bar ([#110](https://github.com/bin0culars/bin0culars-patches/issues/110)) ([0a2e87d](https://github.com/bin0culars/bin0culars-patches/commit/0a2e87ded8ddda8248df392d985aaa6c911bc4a1))
+
+## [1.17.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.16.0...v1.17.0) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** add navigation bar templates ([#100](https://github.com/bin0culars/bin0culars-patches/issues/100)) ([b21ce43](https://github.com/bin0culars/bin0culars-patches/commit/b21ce438c05cae2a77816391725e5692dc4f0135))
+* **reddit:** Disable trackers ([#103](https://github.com/bin0culars/bin0culars-patches/issues/103)) ([bae6e32](https://github.com/bin0culars/bin0culars-patches/commit/bae6e3269da66e83203f2cd2146800a65becb55b))
+* **reddit:** double-tap a post to upvote ([#97](https://github.com/bin0culars/bin0culars-patches/issues/97)) ([3845338](https://github.com/bin0culars/bin0culars-patches/commit/384533802d89aba77908df6f0b58c09896bac4f9))
+* **reddit:** emoji replies on comment long-press ([#95](https://github.com/bin0culars/bin0culars-patches/issues/95)) ([64cf2b8](https://github.com/bin0culars/bin0culars-patches/commit/64cf2b8fcde749c8a681e3f2d139447b809820c4))
+* **reddit:** height and width sliders for the glass top tabs ([#101](https://github.com/bin0culars/bin0culars-patches/issues/101)) ([5e4a6bf](https://github.com/bin0culars/bin0culars-patches/commit/5e4a6bfe4182259de742b0106323567f04570eaf))
+* **reddit:** Hide suspension banner ([#104](https://github.com/bin0culars/bin0culars-patches/issues/104)) ([863a767](https://github.com/bin0culars/bin0culars-patches/commit/863a7677f16c598c1d55b7df39052f02278db25b))
+* **reddit:** high-contrast navigation buttons ([#93](https://github.com/bin0culars/bin0culars-patches/issues/93)) ([3fd1f03](https://github.com/bin0culars/bin0culars-patches/commit/3fd1f033f812a28e0269980a40af95c9721e4d1d))
+* **reddit:** older screens follow Wallpaper colors ([#106](https://github.com/bin0culars/bin0culars-patches/issues/106)) ([f1b1434](https://github.com/bin0culars/bin0culars-patches/commit/f1b14348b92aed52f9ac387adbbd8cc533ac8efb))
+* **reddit:** Quote button in the full-screen reply editor ([#96](https://github.com/bin0culars/bin0culars-patches/issues/96)) ([37b7a29](https://github.com/bin0culars/bin0culars-patches/commit/37b7a293a069b16397ec4197565e44ee664a86c9))
+* **reddit:** Reddit logo follows Wallpaper colors ([#105](https://github.com/bin0culars/bin0culars-patches/issues/105)) ([abb9ba0](https://github.com/bin0culars/bin0culars-patches/commit/abb9ba058b8b2f490f6445d1f529c9259b82dd94))
+* **reddit:** rename and regroup the navigation bar settings ([#107](https://github.com/bin0culars/bin0culars-patches/issues/107)) ([c228cc4](https://github.com/bin0culars/bin0culars-patches/commit/c228cc4c0d6405a767fda21cc459bfe86e4e9a7a))
+* **reddit:** Repost button downloads ([#108](https://github.com/bin0culars/bin0culars-patches/issues/108)) ([b07a22a](https://github.com/bin0culars/bin0culars-patches/commit/b07a22a7f845ecb715727a42e43f2dddc01b43ce))
+* **reddit:** settings in category pages with search ([#102](https://github.com/bin0culars/bin0culars-patches/issues/102)) ([5464c83](https://github.com/bin0culars/bin0culars-patches/commit/5464c83f63cf9670c1c95ca553728a406df8a3c6))
+* **reddit:** Wallpaper colors (Material You) ([#99](https://github.com/bin0culars/bin0culars-patches/issues/99)) ([e80b211](https://github.com/bin0culars/bin0culars-patches/commit/e80b211ca8f0883134c3b194e8fc09d2c455d097))
+
+### 🐛 Bug Fixes
+
+* **reddit:** Account switcher private mode no longer breaks patching on 2026.48.0 ([#89](https://github.com/bin0culars/bin0culars-patches/issues/89)) ([53f2b76](https://github.com/bin0culars/bin0culars-patches/commit/53f2b76f415422d9499d2231747a22a199b620cc))
+* **reddit:** keep the glass bar pill and buttons centred at any height ([#94](https://github.com/bin0culars/bin0culars-patches/issues/94)) ([0ac5121](https://github.com/bin0culars/bin0culars-patches/commit/0ac51216e053da08f4ae76394b359cb53ec959c3))
+* **reddit:** keep the glass bar pill centred and the tap highlight inside the glass ([#98](https://github.com/bin0culars/bin0culars-patches/issues/98)) ([2cb9305](https://github.com/bin0culars/bin0culars-patches/commit/2cb93053e9589b886829e2727deca47e02519dca))
+* **reddit:** Search button is no longer drawn over bottom sheets ([#92](https://github.com/bin0culars/bin0culars-patches/issues/92)) ([884297d](https://github.com/bin0culars/bin0culars-patches/commit/884297dc04ce313f4c240c82c8f1e1583ace997c))
+* **reddit:** support Reddit 2026.48.0 ([#85](https://github.com/bin0culars/bin0culars-patches/issues/85)) ([ec4484b](https://github.com/bin0culars/bin0culars-patches/commit/ec4484bb5eeb075db487b6497305b7d74bae8682))
+
+## [1.17.0-dev.14](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.13...v1.17.0-dev.14) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** Repost button downloads ([#108](https://github.com/bin0culars/bin0culars-patches/issues/108)) ([b07a22a](https://github.com/bin0culars/bin0culars-patches/commit/b07a22a7f845ecb715727a42e43f2dddc01b43ce))
+
+## [1.17.0-dev.13](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.12...v1.17.0-dev.13) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** rename and regroup the navigation bar settings ([#107](https://github.com/bin0culars/bin0culars-patches/issues/107)) ([c228cc4](https://github.com/bin0culars/bin0culars-patches/commit/c228cc4c0d6405a767fda21cc459bfe86e4e9a7a))
+
+## [1.17.0-dev.12](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.11...v1.17.0-dev.12) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** older screens follow Wallpaper colors ([#106](https://github.com/bin0culars/bin0culars-patches/issues/106)) ([f1b1434](https://github.com/bin0culars/bin0culars-patches/commit/f1b14348b92aed52f9ac387adbbd8cc533ac8efb))
+
+## [1.17.0-dev.11](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.10...v1.17.0-dev.11) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** Reddit logo follows Wallpaper colors ([#105](https://github.com/bin0culars/bin0culars-patches/issues/105)) ([abb9ba0](https://github.com/bin0culars/bin0culars-patches/commit/abb9ba058b8b2f490f6445d1f529c9259b82dd94))
+
+## [1.17.0-dev.10](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.9...v1.17.0-dev.10) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** Disable trackers ([#103](https://github.com/bin0culars/bin0culars-patches/issues/103)) ([bae6e32](https://github.com/bin0culars/bin0culars-patches/commit/bae6e3269da66e83203f2cd2146800a65becb55b))
+* **reddit:** Hide suspension banner ([#104](https://github.com/bin0culars/bin0culars-patches/issues/104)) ([863a767](https://github.com/bin0culars/bin0culars-patches/commit/863a7677f16c598c1d55b7df39052f02278db25b))
+* **reddit:** settings in category pages with search ([#102](https://github.com/bin0culars/bin0culars-patches/issues/102)) ([5464c83](https://github.com/bin0culars/bin0culars-patches/commit/5464c83f63cf9670c1c95ca553728a406df8a3c6))
+
+## [1.17.0-dev.9](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.8...v1.17.0-dev.9) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** height and width sliders for the glass top tabs ([#101](https://github.com/bin0culars/bin0culars-patches/issues/101)) ([5e4a6bf](https://github.com/bin0culars/bin0culars-patches/commit/5e4a6bfe4182259de742b0106323567f04570eaf))
+
+## [1.17.0-dev.8](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.7...v1.17.0-dev.8) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** Wallpaper colors (Material You) ([#99](https://github.com/bin0culars/bin0culars-patches/issues/99)) ([e80b211](https://github.com/bin0culars/bin0culars-patches/commit/e80b211ca8f0883134c3b194e8fc09d2c455d097))
+
+## [1.17.0-dev.7](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.6...v1.17.0-dev.7) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** add navigation bar templates ([#100](https://github.com/bin0culars/bin0culars-patches/issues/100)) ([b21ce43](https://github.com/bin0culars/bin0culars-patches/commit/b21ce438c05cae2a77816391725e5692dc4f0135))
+
+## [1.17.0-dev.6](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.5...v1.17.0-dev.6) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **reddit:** keep the glass bar pill centred and the tap highlight inside the glass ([#98](https://github.com/bin0culars/bin0culars-patches/issues/98)) ([2cb9305](https://github.com/bin0culars/bin0culars-patches/commit/2cb93053e9589b886829e2727deca47e02519dca))
+
+## [1.17.0-dev.6](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.5...v1.17.0-dev.6) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **reddit:** keep the glass bar pill centred and the tap highlight inside the glass ([#98](https://github.com/bin0culars/bin0culars-patches/issues/98)) ([2cb9305](https://github.com/bin0culars/bin0culars-patches/commit/2cb93053e9589b886829e2727deca47e02519dca))
+
+## [1.17.0-dev.5](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.4...v1.17.0-dev.5) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** emoji replies on comment long-press ([#95](https://github.com/bin0culars/bin0culars-patches/issues/95)) ([64cf2b8](https://github.com/bin0culars/bin0culars-patches/commit/64cf2b8fcde749c8a681e3f2d139447b809820c4))
+
+## [1.17.0-dev.4](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.3...v1.17.0-dev.4) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** double-tap a post to upvote ([#97](https://github.com/bin0culars/bin0culars-patches/issues/97)) ([3845338](https://github.com/bin0culars/bin0culars-patches/commit/384533802d89aba77908df6f0b58c09896bac4f9))
+
+## [1.17.0-dev.3](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.2...v1.17.0-dev.3) (2026-11-29)
+
+### ✨ New Features
+
+* **reddit:** Quote button in the full-screen reply editor ([#96](https://github.com/bin0culars/bin0culars-patches/issues/96)) ([37b7a29](https://github.com/bin0culars/bin0culars-patches/commit/37b7a293a069b16397ec4197565e44ee664a86c9))
+
+## [1.17.0-dev.2](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0-dev.1...v1.17.0-dev.2) (2026-11-27)
+
+### 🐛 Bug Fixes
+
+* **reddit:** keep the glass bar pill and buttons centred at any height ([#94](https://github.com/bin0culars/bin0culars-patches/issues/94)) ([0ac5121](https://github.com/bin0culars/bin0culars-patches/commit/0ac51216e053da08f4ae76394b359cb53ec959c3))
+
+## [1.17.0-dev.1](https://github.com/bin0culars/bin0culars-patches/compare/v1.16.1-dev.3...v1.17.0-dev.1) (2026-11-27)
+
+### ✨ New Features
+
+* **reddit:** high-contrast navigation buttons ([#93](https://github.com/bin0culars/bin0culars-patches/issues/93)) ([3fd1f03](https://github.com/bin0culars/bin0culars-patches/commit/3fd1f033f812a28e0269980a40af95c9721e4d1d))
+
+## [1.16.1-dev.3](https://github.com/bin0culars/bin0culars-patches/compare/v1.16.1-dev.2...v1.16.1-dev.3) (2026-11-27)
+
+### 🐛 Bug Fixes
+
+* **reddit:** Search button is no longer drawn over bottom sheets ([#92](https://github.com/bin0culars/bin0culars-patches/issues/92)) ([884297d](https://github.com/bin0culars/bin0culars-patches/commit/884297dc04ce313f4c240c82c8f1e1583ace997c))
+
+## [1.16.1-dev.2](https://github.com/bin0culars/bin0culars-patches/compare/v1.16.1-dev.1...v1.16.1-dev.2) (2026-11-27)
+
+### 🐛 Bug Fixes
+
+* **reddit:** Account switcher private mode no longer breaks patching on 2026.48.0 ([#89](https://github.com/bin0culars/bin0culars-patches/issues/89)) ([53f2b76](https://github.com/bin0culars/bin0culars-patches/commit/53f2b76f415422d9499d2231747a22a199b620cc))
+
+## [1.16.1-dev.2](https://github.com/bin0culars/bin0culars-patches/compare/v1.16.1-dev.1...v1.16.1-dev.2) (2026-11-26)
+
+### 🐛 Bug Fixes
+
+* **reddit:** Account switcher private mode no longer breaks patching on 2026.48.0 ([#89](https://github.com/bin0culars/bin0culars-patches/issues/89)) ([53f2b76](https://github.com/bin0culars/bin0culars-patches/commit/53f2b76f415422d9499d2231747a22a199b620cc))
+
+## [1.16.1-dev.1](https://github.com/bin0culars/bin0culars-patches/compare/v1.16.0...v1.16.1-dev.1) (2026-11-26)
+
+### 🐛 Bug Fixes
+
+* **reddit:** support Reddit 2026.48.0 ([#85](https://github.com/bin0culars/bin0culars-patches/issues/85)) ([ec4484b](https://github.com/bin0culars/bin0culars-patches/commit/ec4484bb5eeb075db487b6497305b7d74bae8682))
+
 ## [1.16.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.15.0...v1.16.0) (2026-11-25)
 
 ### ✨ New Features

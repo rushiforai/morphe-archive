@@ -40,12 +40,12 @@ public enum SegmentCategory {
      */
     HIGHLIGHT("poi_highlight", sf("morphe_sb_segments_highlight"), sf("morphe_sb_segments_highlight_summary"), sf("morphe_sb_skip_button_highlight"), sf("morphe_sb_skipped_highlight")),
     INTRO("intro", sf("morphe_sb_segments_intro"), sf("morphe_sb_segments_intro_summary"),
-            sf("morphe_sb_skip_button_intro_beginning"), sf("morphe_sb_skip_button_intro_middle"), sf("morphe_sb_skip_button_intro_end"),
-            sf("morphe_sb_skipped_intro_beginning"), sf("morphe_sb_skipped_intro_middle"), sf("morphe_sb_skipped_intro_end")),
+            sf("morphe_sb_skip_button_intro_beginning"), sf("morphe_sb_skip_button_intro_middle"), sf("morphe_sb_skip_button_intro_middle"),
+            sf("morphe_sb_skipped_intro_beginning"), sf("morphe_sb_skipped_intro_middle"), sf("morphe_sb_skipped_intro_middle")),
     OUTRO("outro", sf("morphe_sb_segments_outro"), sf("morphe_sb_segments_outro_summary"), sf("morphe_sb_skip_button_outro"), sf("morphe_sb_skipped_outro")),
     PREVIEW("preview", sf("morphe_sb_segments_preview"), sf("morphe_sb_segments_preview_summary"),
-            sf("morphe_sb_skip_button_preview_beginning"), sf("morphe_sb_skip_button_preview_middle"), sf("morphe_sb_skip_button_preview_end"),
-            sf("morphe_sb_skipped_preview_beginning"), sf("morphe_sb_skipped_preview_middle"), sf("morphe_sb_skipped_preview_end")),
+            sf("morphe_sb_skip_button_preview_beginning"), sf("morphe_sb_skip_button_preview_beginning"), sf("morphe_sb_skip_button_preview_end"),
+            sf("morphe_sb_skipped_preview_beginning"), sf("morphe_sb_skipped_preview_beginning"), sf("morphe_sb_skipped_preview_end")),
     HOOK("hook", sf("morphe_sb_segments_hook"), sf("morphe_sb_segments_hook_summary"), sf("morphe_sb_skip_button_hook"), sf("morphe_sb_skipped_hook")),
     FILLER("filler", sf("morphe_sb_segments_filler"), sf("morphe_sb_segments_filler_summary"), sf("morphe_sb_skip_button_filler"), sf("morphe_sb_skipped_filler")),
     MUSIC_OFFTOPIC("music_offtopic", sf("morphe_sb_segments_nomusic"), sf("morphe_sb_segments_nomusic_summary"), sf("morphe_sb_skip_button_nomusic"), sf("morphe_sb_skipped_nomusic")),
@@ -360,22 +360,15 @@ public enum SegmentCategory {
     }
 
     /**
-     * Creates a {@link SpannableString} that starts with a colored dot followed by the provided text.
+     * Returns the category title with a colored dot.
      */
-    private static SpannableString getCategoryColorDotSpan(String text, @ColorInt int color) {
-        SpannableString dotSpan = new SpannableString(COLOR_DOT_STRING + text);
+    public SpannableString getTitleWithColorDot() {
+        SpannableString dotSpan = new SpannableString(COLOR_DOT_STRING + " " + title);
         dotSpan.setSpan(new ForegroundColorSpan(color), 0, 1,
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
         dotSpan.setSpan(new RelativeSizeSpan(1.5f), 0, 1,
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
         return dotSpan;
-    }
-
-    /**
-     * Returns the category title with a colored dot.
-     */
-    public SpannableString getTitleWithColorDot() {
-        return getCategoryColorDotSpan(" " + title, color);
     }
 
     /**

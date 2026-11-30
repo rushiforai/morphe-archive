@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-29
  * Modified by lavinhoque33, 2026-11-25
  *
  * ------------------------------------------------------------------------
@@ -290,7 +291,9 @@ val customBrandingPatch = resourcePatch(
         description = "Icon used by Android and selected by default in the app. " +
             "Choose Custom to use the Custom icon folder, or enter a resource folder path. " +
             "Mounted (root) installs require patching again to change the launcher icon. " +
-            "Turn off unused icon packs below; the selected startup icon is always kept.",
+            "Turn off unused icon packs below; the selected startup icon is always kept. " +
+            "The splash screen icon can be chosen separately in the app's settings, " +
+            "among the stock splash and the icon packs kept here.",
         required = true,
     )
     val customIconOption = folderOption(

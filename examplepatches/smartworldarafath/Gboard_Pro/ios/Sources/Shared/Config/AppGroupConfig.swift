@@ -57,6 +57,15 @@ public enum PreferenceKeys {
     public static let betaNewFeaturesSlider = "beta_new_features_slider_enabled"
     public static let lastNotifiedVersion = "last_notified_release_version"
     public static let lastNotifiedBetaTag = "last_notified_beta_tag"
+
+    // Gemini Rambler & Cross-Process Sync
+    public static let pendingRamblerText = "pending_rambler_dictation_text_v1"
+    public static let pendingRamblerTimestamp = "pending_rambler_dictation_ts_v1"
+    public static let sharedUpdatedAt = "shared_prefs_updated_at_v1"
+}
+
+public extension AppGroupConfig {
+    static let darwinNotifyName = "com.smartworldarafath.gboardpro.prefsChanged"
 }
 
 public enum UIStyleMode: String, CaseIterable, Identifiable, Codable {

@@ -599,6 +599,11 @@ public final class ColorScheme {
         return (uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    /** Whether Maps shows its night colors now, as given to Maps last; null before Maps' first night update. */
+    static Boolean givenNight() {
+        return givenNight;
+    }
+
     /**
      * Whether Maps shows its night colors now: the value given to Maps last, else [context]'s night flag (before Maps'
      * first night update). Our dialogs use it, so they match the map behind them (BYD keeps the system in night mode).

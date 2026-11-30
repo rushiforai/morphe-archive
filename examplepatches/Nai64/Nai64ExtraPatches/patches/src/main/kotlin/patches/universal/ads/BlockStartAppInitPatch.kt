@@ -6,6 +6,7 @@ import java.util.logging.Logger
 @Suppress("unused")
 val blockStartAppInitPatch = bytecodePatch(
     name = "Block StartApp Init",
+    description = "Neutralizes this SDK's entry points so its calls do nothing.",
     default = false,
 ) {
     category("Disable")

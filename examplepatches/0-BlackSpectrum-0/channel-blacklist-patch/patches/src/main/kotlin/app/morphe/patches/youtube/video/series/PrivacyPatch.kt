@@ -9,13 +9,10 @@ package app.morphe.patches.youtube.video.series
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.classDefByOrNull
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patcher.util.addPatchInterface
 import app.morphe.util.findFieldFromToString
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val PRIVACY = "${SERIES_TRACKER_EXTENSION_PREFIX}RecordingPrivacy;"
 private const val SOURCE = $$"$${SERIES_TRACKER_EXTENSION_PREFIX}RecordingPrivacy$Source;"
@@ -57,8 +54,17 @@ internal fun resolveNativeAccountContract(): NativeAccountContract {
     return NativeAccountContract(contract, idGetter.signature(), incognitoGetter.signature())
 }
 
-internal fun wirePrivacy(): NativeAccountContract {
-    val account = resolveNativeAccountContract()
+internal fun wirePrivacy(): NativeAccountContract = resolveNativeAccountContract().also { account ->
+    hookCurrentAccountProvider(account, SOURCE, "patch_seriesTrackerIdentity", IDENTITY, "$PRIVACY->attach")
+}
+
+internal fun hookCurrentAccountProvider(
+    account: NativeAccountContract,
+    source: String,
+    getter: String,
+    identity: String,
+    attach: String,
+) {
     val contract = account.type
     // There are two current-account providers. Either one can be the active provider.
     val providers = CurrentAccountProviderFingerprint.matchAll()
@@ -68,20 +74,9 @@ internal fun wirePrivacy(): NativeAccountContract {
         val currentMatch = CurrentAccountGetterFingerprint(contract).match(provider)
         val current = currentMatch.originalMethod
         val mutable = currentMatch.classDef
-        mutable.interfaces.add(SOURCE)
-        val bridge = ImmutableMethod(
-            provider.type,
-            "patch_seriesTrackerIdentity",
-            null,
-            IDENTITY,
-            AccessFlags.PUBLIC.value,
-            null,
-            null,
-            MutableMethodImplementation(5),
-        ).toMutable()
-
-        bridge.addInstructions(
-            0,
+        mutable.addPatchInterface(
+            source,
+            getter,
             """
                 invoke-virtual {p0}, $current
                 move-result-object v0
@@ -90,21 +85,19 @@ internal fun wirePrivacy(): NativeAccountContract {
                 move-result-object v1
                 invoke-interface {v0}, $contract->${account.incognito}
                 move-result v2
-                new-instance v3, $IDENTITY
-                invoke-direct {v3, v1, v2}, $IDENTITY-><init>(Ljava/lang/String;Z)V
+                new-instance v3, $identity
+                invoke-direct {v3, v1, v2}, $identity-><init>(Ljava/lang/String;Z)V
                 return-object v3
                 :unknown
                 const/4 v0, 0x0
                 return-object v0
             """
         )
-        mutable.methods.add(bridge)
         // Capture only when YouTube actually uses the current-account getter. Constructor order
         // does not establish which provider is active. attach() never calls back into the provider.
         currentMatch.method.addInstructions(
             0,
-            "invoke-static/range {p0 .. p0}, $PRIVACY->attach($SOURCE)V",
+            "invoke-static/range {p0 .. p0}, $attach($source)V",
         )
     }
-    return account
 }

@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 @Suppress("unused")
 val vtvgoDisableAnalyticsPatch = bytecodePatch(
-    name = "Disable Analytics / Telemetry",
+    name = "Disable analytics / telemetry",
     description = "Disables Firebase Analytics, Crashlytics and Performance, stops Sentry uploads and " +
         "turns off Facebook app events. The firebase_data_collection_default_enabled flag also " +
         "prevents the SDKs from re-enabling collection.",

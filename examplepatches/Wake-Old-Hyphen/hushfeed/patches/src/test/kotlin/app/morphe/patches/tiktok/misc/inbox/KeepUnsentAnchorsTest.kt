@@ -74,6 +74,85 @@ class KeepUnsentAnchorsTest {
     }
 
     @Test
+    fun `the ext update and the refresh save an unsend can come through are each found once`() {
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val extUpdates = ArrayList<Pair<ClassDef, Method>>()
+            val refreshSaves = ArrayList<Pair<ClassDef, Method>>()
+            for (entry in container.dexEntryNames) {
+                for (classDef in container.getEntry(entry)!!.dexFile.classes) {
+                    for (method in classDef.methods) {
+                        val parameters = method.parameterTypes.map { it.toString() }
+                        if (parameters.size == 4 && parameters[3] == "Lcom/bytedance/im/core/proto/MessageBody;" &&
+                            MessageExtUpdateFingerprint.takes(method, classDef)
+                        ) extUpdates.add(classDef to method)
+                        if (method.name == "onSuccess" && RefreshedMessageSaveFingerprint.takes(method, classDef)) {
+                            refreshSaves.add(classDef to method)
+                        }
+                    }
+                }
+            }
+            assertEquals("$version: ext update methods matched", 1, extUpdates.size)
+            assertEquals("$version: refresh saves matched", 1, refreshSaves.size)
+
+            // The ext update is handed the stored message second: the type the keep step reads its ext and sender from.
+            val (_, extUpdate) = extUpdates.single()
+            val message = extUpdate.parameterTypes[1].toString()
+            val messageClass = container.dexEntryNames.firstNotNullOfOrNull { entry ->
+                container.getEntry(entry)!!.dexFile.classes.firstOrNull { it.type == message }
+            } ?: error("$version: the stored message type $message is not in the APK")
+            for (getter in listOf("getExt", "getSender", "getMsgId", "getMsgType", "isRecalled")) {
+                assertTrue("$version: $message has no $getter", messageClass.methods.any { it.name == getter && it.parameterTypes.isEmpty() })
+            }
+
+            // The refresh save holds the stored message in a field of that same type, which the keep step hands back.
+            val (callback, _) = refreshSaves.single()
+            assertTrue("$version: ${callback.type} holds no $message", callback.fields.any { it.type == message })
+        }
+    }
+
+    @Test
+    fun `the converter a message that arrives unsent is built in is found once on each build`() {
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val converters = ArrayList<Method>()
+            for (entry in container.dexEntryNames) {
+                for (classDef in container.getEntry(entry)!!.dexFile.classes) {
+                    for (method in classDef.methods) {
+                        val parameters = method.parameterTypes.map { it.toString() }
+                        if (parameters.size == 6 && parameters[3] == "Lcom/bytedance/im/core/proto/MessageBody;" &&
+                            ServerMessageConvertFingerprint.takes(method, classDef)
+                        ) converters.add(method)
+                    }
+                }
+            }
+            assertEquals("$version: message converters matched", 1, converters.size)
+
+            // The patch calls in with the third and fourth parameters as a range, and out with the returned local.
+            val converter = converters.single()
+            val returns = converter.implementation!!.instructions.filter { it.opcode == Opcode.RETURN_OBJECT }
+            assertEquals("$version: returns in the converter", 1, returns.size)
+            val register = (returns.single() as OneRegisterInstruction).registerA
+            val locals = converter.implementation!!.registerCount - converter.parameterTypes.size
+            assertTrue("$version: the converter returns from v$register, not a low local", register <= 15 && register < locals)
+
+            // The keep step reads the message it returns, and writes its extensions back through setExt.
+            val message = converter.parameterTypes[2].toString()
+            val messageClass = container.dexEntryNames.firstNotNullOfOrNull { entry ->
+                container.getEntry(entry)!!.dexFile.classes.firstOrNull { it.type == message }
+            } ?: error("$version: the message type $message is not in the APK")
+            for (getter in listOf("getExt", "getContent", "getSender", "getMsgId", "getMsgType", "isRecalled")) {
+                assertTrue("$version: $message has no $getter", messageClass.methods.any { it.name == getter && it.parameterTypes.isEmpty() })
+            }
+            assertTrue("$version: $message has no setExt(Map)", messageClass.methods.any {
+                it.name == "setExt" && it.parameterTypes.map { type -> type.toString() } == listOf("Ljava/util/Map;")
+            })
+        }
+    }
+
+    @Test
     fun `the message content getter is found once and returns from a local`() {
         Fixtures.forEachDeclared { apk ->
             val version = Fixtures.versionOf(apk)

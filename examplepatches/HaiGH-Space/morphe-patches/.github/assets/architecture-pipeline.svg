@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="196" viewBox="0 0 840 196" fill="none" role="img" aria-label="Morphe Patches Build and Execution Pipeline">
+  <style>
+    @keyframes flowRight {
+      0% { stroke-dashoffset: 48; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .flow { stroke-dasharray: 6 18; animation: flowRight 1.8s linear infinite; }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+
+  <defs>
+    <linearGradient id="pipeBg" x1="0" y1="0" x2="840" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1120" />
+      <stop offset="100%" stop-color="#10192E" />
+    </linearGradient>
+    <linearGradient id="nodeFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#182542" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#111A2E" stop-opacity="0.98" />
+    </linearGradient>
+    <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2D5BA8" />
+      <stop offset="100%" stop-color="#4DA9A9" />
+    </linearGradient>
+  </defs>
+
+  <rect x="1" y="1" width="838" height="194" rx="14" fill="url(#pipeBg)" stroke="#233454" stroke-width="1.2" />
+
+  <!-- Header -->
+  <text x="24" y="28" fill="#64748B" font-size="10.5" font-weight="600" letter-spacing="1.1" class="mono">PIPELINE // BYTECODE TO SIGNED BUNDLE</text>
+  <text x="816" y="28" text-anchor="end" fill="#6EC6C6" font-size="10.5" font-weight="600" class="mono">D8 · AnimalSniffer API 26</text>
+
+  <!-- Connectors -->
+  <path d="M 164 76 H 206" stroke="#233454" stroke-width="1.8" />
+  <path d="M 164 76 H 206" stroke="#4A7FD4" stroke-width="1.8" class="flow" />
+
+  <path d="M 164 144 H 184 V 94 H 206" stroke="#233454" stroke-width="1.8" />
+  <path d="M 164 144 H 184 V 94 H 206" stroke="#4DA9A9" stroke-width="1.8" class="flow" />
+
+  <path d="M 342 86 H 386" stroke="#233454" stroke-width="1.8" />
+  <path d="M 342 86 H 386" stroke="#5A8FCD" stroke-width="1.8" class="flow" />
+
+  <path d="M 522 86 H 566" stroke="#233454" stroke-width="1.8" />
+  <path d="M 522 86 H 566" stroke="#4DA9A9" stroke-width="1.8" class="flow" />
+
+  <path d="M 692 86 H 714" stroke="#233454" stroke-width="1.8" />
+  <path d="M 692 86 H 714" stroke="#6EC6C6" stroke-width="1.8" class="flow" />
+
+  <!-- Node 1a: Fingerprints -->
+  <rect x="24" y="50" width="140" height="52" rx="10" fill="url(#nodeFill)" stroke="#2D5BA8" stroke-width="1.2" />
+  <text x="94" y="73" text-anchor="middle" fill="#F1F5F9" font-size="12.5" font-weight="700" class="sans">Fingerprints</text>
+  <text x="94" y="91" text-anchor="middle" fill="#7DA8E8" font-size="10.5" class="mono">DEX Matchers</text>
+
+  <!-- Node 1b: Extensions -->
+  <rect x="24" y="118" width="140" height="52" rx="10" fill="url(#nodeFill)" stroke="#4DA9A9" stroke-width="1.2" />
+  <text x="94" y="141" text-anchor="middle" fill="#F1F5F9" font-size="12.5" font-weight="700" class="sans">Extensions</text>
+  <text x="94" y="159" text-anchor="middle" fill="#6EC6C6" font-size="10.5" class="mono">Injected DEX</text>
+
+  <!-- Node 2: Patches -->
+  <rect x="206" y="58" width="136" height="56" rx="10" fill="url(#nodeFill)" stroke="#3B6EC2" stroke-width="1.2" />
+  <text x="274" y="82" text-anchor="middle" fill="#F1F5F9" font-size="12.5" font-weight="700" class="sans">Patches</text>
+  <text x="274" y="100" text-anchor="middle" fill="#93B8EF" font-size="10.5" class="mono">Bytecode Hooks</text>
+
+  <!-- Node 3: Gradle -->
+  <rect x="386" y="58" width="136" height="56" rx="10" fill="url(#nodeFill)" stroke="#3D879F" stroke-width="1.2" />
+  <text x="454" y="82" text-anchor="middle" fill="#F1F5F9" font-size="12.5" font-weight="700" class="sans">Gradle Build</text>
+  <text x="454" y="100" text-anchor="middle" fill="#89C7D8" font-size="10.5" class="mono">buildAndroid</text>
+
+  <!-- Node 4: Signed .mpp -->
+  <rect x="566" y="58" width="126" height="56" rx="10" fill="url(#nodeFill)" stroke="#4DA9A9" stroke-width="1.2" />
+  <text x="629" y="82" text-anchor="middle" fill="#F1F5F9" font-size="12.5" font-weight="700" class="sans">Signed .mpp</text>
+  <text x="629" y="100" text-anchor="middle" fill="#6EC6C6" font-size="10.5" class="mono">Release Bundle</text>
+
+  <!-- Node 5: Morphe -->
+  <rect x="714" y="58" width="102" height="56" rx="10" fill="url(#nodeFill)" stroke="url(#brandGrad)" stroke-width="1.5" />
+  <text x="765" y="82" text-anchor="middle" fill="#F1F5F9" font-size="12.5" font-weight="700" class="sans">Morphe</text>
+  <text x="765" y="100" text-anchor="middle" fill="#6EC6C6" font-size="10.5" class="mono">Manager / PC</text>
+
+  <!-- Bottom Strip -->
+  <rect x="206" y="136" width="610" height="34" rx="8" fill="#0E1629" stroke="#233454" stroke-width="1" />
+  <text x="511" y="157" text-anchor="middle" fill="#94A3B8" font-size="11" class="mono">
+    com.nth.patches.&lt;appName&gt;  ·  fingerprints/  ·  patches/  ·  shared/  →  patches-*.mpp
+  </text>
+</svg>

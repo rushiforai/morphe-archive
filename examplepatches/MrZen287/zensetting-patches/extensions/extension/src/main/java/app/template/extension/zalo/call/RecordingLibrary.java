@@ -29,6 +29,8 @@ import java.util.UUID;
 
 public final class RecordingLibrary {
     private static final String TAG = "zensetting_recordings";
+    private static final java.util.concurrent.ExecutorService IO =
+        java.util.concurrent.Executors.newSingleThreadExecutor();
     private RecordingLibrary() {}
 
     static String prefix(String peerId) {
@@ -80,9 +82,17 @@ public final class RecordingLibrary {
         final String title;
         final long added;
         final long duration;
+        final String direction;
         Recording(Uri uri, String title, long added, long duration) {
             this.uri = uri;
-            this.title = title;
+            boolean incoming = title.startsWith("@in@");
+            boolean outgoing = title.startsWith("@out@");
+            this.title = incoming || outgoing ? title.substring(incoming ? 4 : 5) : title;
+            java.util.regex.Matcher legacy = java.util.regex.Pattern
+                .compile("_(in|out)_\\d{8}_\\d{6}(?: \\(\\d+\\))?\\.(?:m4a|wav)$", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(title.replaceFirst("-legacy-\\d+(?=\\.)", ""));
+            direction = incoming ? "IN" : outgoing ? "OUT" :
+                legacy.find() ? legacy.group(1).toUpperCase(java.util.Locale.ROOT) : "";
             this.added = added;
             this.duration = duration;
         }
@@ -99,27 +109,66 @@ public final class RecordingLibrary {
                 String name = cursor.getString(1);
                 if (name != null && name.startsWith(key)) {
                     rows.add(new Recording(ContentUris.withAppendedId(collection, cursor.getLong(0)),
-                        name.substring(key.length()), cursor.getLong(2), cursor.getLong(3)));
+                        displayName(name, key), cursor.getLong(2), cursor.getLong(3)));
                 }
             }
         }
+        java.io.File[] privateFiles = RecordingSaver.privateDirectory(context).listFiles(
+            (dir, name) -> name.startsWith(key) && (name.endsWith(".m4a") || name.endsWith(".wav")));
+        if (privateFiles != null) for (java.io.File file : privateFiles) {
+            long duration = -1;
+            android.media.MediaMetadataRetriever info = new android.media.MediaMetadataRetriever();
+            try {
+                info.setDataSource(file.getAbsolutePath());
+                duration = Long.parseLong(info.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+            } catch (RuntimeException ignored) {
+                // The inline player can still report failures for unreadable recordings.
+            } finally {
+                try { info.release(); } catch (Exception ignored) { }
+            }
+            rows.add(new Recording(Uri.fromFile(file), displayName(file.getName(), key),
+                file.lastModified() / 1000, duration));
+        }
+        rows.sort(java.util.Comparator.comparingLong((Recording row) -> row.added).reversed());
         return rows;
     }
 
     private static String durationText(long millis) {
         if (millis <= 0) return "—";
         long seconds = millis / 1000;
-        return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+        return String.format(java.util.Locale.ROOT, "%d phút %02d giây", seconds / 60, seconds % 60);
     }
 
     private static int dp(Context context, int size) {
         return Math.round(size * context.getResources().getDisplayMetrics().density);
     }
 
+    private static String displayName(String name, String key) {
+        return key.isEmpty() ? name.replaceFirst("^ZC-[0-9a-fA-F-]{36}-", "") : name.substring(key.length());
+    }
+
+    public static void openAll(Activity activity) {
+        if (Build.VERSION.SDK_INT >= 29 && !activity.isFinishing()) open(activity, "");
+    }
+
     private static void open(Activity activity, String key) {
         RecordingRetention.check(activity);
+        IO.execute(() -> {
+            try {
+                List<Recording> rows = query(activity, key);
+                activity.runOnUiThread(() -> {
+                    if (!activity.isFinishing() && !activity.isDestroyed()) show(activity, key, rows);
+                });
+            } catch (RuntimeException failure) {
+                NezumiLog.w(Patch.CALL_RECORDING, TAG, "Cannot read recordings", failure);
+                activity.runOnUiThread(() -> Toast.makeText(activity, "Không đọc được bản ghi",
+                    Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
+
+    private static void show(Activity activity, String key, List<Recording> rows) {
         try {
-            List<Recording> rows = query(activity, key);
             boolean dark = (activity.getResources().getConfiguration().uiMode & 0x30) == 0x20;
             int text = dark ? 0xFFE8EFFA : 0xFF14243C;
             int muted = dark ? 0xFFAABAD1 : 0xFF526782;
@@ -222,15 +271,41 @@ public final class RecordingLibrary {
                 dateView.setText(date);
                 dateView.setTextColor(text);
                 dateView.setTextSize(14);
-                details.addView(dateView);
+                boolean incoming = "IN".equals(row.direction);
+                boolean knownDirection = !row.direction.isEmpty();
+                int directionColor = incoming ? (dark ? 0xFFFF8791 : 0xFFB91F39)
+                    : knownDirection ? (dark ? 0xFF91C9FF : 0xFF155BC4) : muted;
+                LinearLayout dateLine = new LinearLayout(activity);
+                dateLine.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                dateLine.addView(dateView);
+                if (knownDirection) {
+                    TextView badge = new TextView(activity);
+                    badge.setText(row.direction);
+                    badge.setContentDescription(incoming ? "Cuộc gọi đến" : "Cuộc gọi đi");
+                    badge.setTextColor(directionColor);
+                    badge.setTextSize(11);
+                    badge.setTypeface(null, android.graphics.Typeface.BOLD);
+                    badge.setPadding(dp(activity, 5), dp(activity, 2), dp(activity, 5), dp(activity, 2));
+                    android.graphics.drawable.GradientDrawable badgeBackground =
+                        new android.graphics.drawable.GradientDrawable();
+                    badgeBackground.setCornerRadius(dp(activity, 5));
+                    badgeBackground.setColor(incoming ? (dark ? 0xFF49272F : 0xFFFCE3E8)
+                        : (dark ? 0xFF223C5A : 0xFFE0EDFF));
+                    badge.setBackground(badgeBackground);
+                    LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(-2, -2);
+                    badgeParams.setMarginStart(dp(activity, 6));
+                    dateLine.addView(badge, badgeParams);
+                }
+                details.addView(dateLine);
                 TextView duration = new TextView(activity);
                 duration.setText(durationText(row.duration));
-                duration.setTextColor(red);
+                duration.setTextColor(directionColor);
+                duration.setTypeface(null, android.graphics.Typeface.BOLD);
                 duration.setTextSize(13);
                 LinearLayout subline = new LinearLayout(activity);
                 subline.setGravity(android.view.Gravity.CENTER_VERTICAL);
                 subline.addView(duration);
-                Wave wave = new Wave(activity, dark);
+                Wave wave = new Wave(activity, directionColor);
                 wave.setVisibility(View.INVISIBLE);
                 android.widget.FrameLayout scrubber = new android.widget.FrameLayout(activity);
                 scrubber.addView(wave, new android.widget.FrameLayout.LayoutParams(-1, dp(activity, 16),
@@ -244,7 +319,7 @@ public final class RecordingLibrary {
                 android.graphics.drawable.GradientDrawable thumb = new android.graphics.drawable.GradientDrawable();
                 thumb.setShape(android.graphics.drawable.GradientDrawable.OVAL);
                 thumb.setSize(thumbSize, thumbSize);
-                thumb.setColor(dark ? 0xFF91C9FF : 0xFF0068DF);
+                thumb.setColor(directionColor);
                 seek.setThumb(thumb);
                 seek.setThumbOffset(thumbSize / 2);
                 seek.setPaddingRelative(thumbSize / 2, 0, thumbSize / 2, 0);
@@ -380,7 +455,8 @@ public final class RecordingLibrary {
             date = label;
             try {
                 player = new MediaPlayer();
-                player.setDataSource(activity, recording.uri);
+                if ("file".equals(recording.uri.getScheme())) player.setDataSource(recording.uri.getPath());
+                else player.setDataSource(activity, recording.uri);
                 player.setOnPreparedListener(ready -> {
                     if (ready != player) return;
                     prepared = true;
@@ -497,9 +573,9 @@ public final class RecordingLibrary {
         private final android.graphics.Path path = new android.graphics.Path();
         private final float[] peaks = new float[16];
 
-        Wave(Context context, boolean dark) {
+        Wave(Context context, int color) {
             super(context);
-            paint.setColor(dark ? 0xFF91C9FF : 0xFF0068DF);
+            paint.setColor(color);
             paint.setStyle(android.graphics.Paint.Style.STROKE);
             paint.setStrokeWidth(dp(context, 2));
             paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
@@ -547,6 +623,10 @@ public final class RecordingLibrary {
                 int failed = 0;
                 for (Recording row : rows) {
                     try {
+                        if ("file".equals(row.uri.getScheme())) {
+                            if (!new java.io.File(row.uri.getPath()).delete()) failed++;
+                            continue;
+                        }
                         if (activity.getContentResolver().delete(row.uri,
                                 "relative_path = ? AND _display_name LIKE ?",
                                 new String[] {RecordingSaver.RELATIVE_PATH + "/", key + "%"}) != 1) failed++;

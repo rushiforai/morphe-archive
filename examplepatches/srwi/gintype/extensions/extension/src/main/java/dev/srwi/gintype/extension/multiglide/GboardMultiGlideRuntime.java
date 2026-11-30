@@ -324,6 +324,99 @@ public final class GboardMultiGlideRuntime {
         }
     }
 
+    private static final Object ADAPTIVE_FEEDBACK_LOCK = new Object();
+    private static List<WordCandidate> lastDecodedCandidates = null;
+    private static List<WordCandidate> pendingAdaptiveCommitCandidates = null;
+
+    static void recordAdaptiveDecodedCandidates(List<WordCandidate> candidates) {
+        synchronized (ADAPTIVE_FEEDBACK_LOCK) {
+            if (candidates != null && candidates.size() >= 2
+                    && candidates.get(0).scoringFeatures != null) {
+                lastDecodedCandidates = new ArrayList<>(candidates);
+            } else {
+                lastDecodedCandidates = null;
+            }
+        }
+    }
+
+    static void onAdaptiveWordCommitted(Context context, String committedWord) {
+        if (committedWord == null || committedWord.isEmpty()) return;
+        List<WordCandidate> toAccept = null;
+        synchronized (ADAPTIVE_FEEDBACK_LOCK) {
+            toAccept = pendingAdaptiveCommitCandidates;
+            pendingAdaptiveCommitCandidates = null;
+            if (lastDecodedCandidates != null && lastDecodedCandidates.size() >= 2
+                    && committedWord.equalsIgnoreCase(lastDecodedCandidates.get(0).word)) {
+                pendingAdaptiveCommitCandidates = lastDecodedCandidates;
+            }
+            lastDecodedCandidates = null;
+        }
+        if (toAccept != null && toAccept.size() >= 2
+                && GboardMultiGlideSettings.isAdaptiveTuningEnabled(context)) {
+            MultiGlideInputToken.ScoringFeatures winner = toAccept.get(0).scoringFeatures;
+            MultiGlideInputToken.ScoringFeatures runnerUp = toAccept.get(1).scoringFeatures;
+            if (winner != null && runnerUp != null) {
+                MultiGlideAdaptiveTuner.getInstance().recordAccepted(
+                        GboardMultiGlideSettings.preferencesForRuntime(context), winner, runnerUp);
+            }
+        }
+    }
+
+    static void cancelPendingAdaptiveCommit() {
+        synchronized (ADAPTIVE_FEEDBACK_LOCK) {
+            pendingAdaptiveCommitCandidates = null;
+            lastDecodedCandidates = null;
+        }
+    }
+
+    /**
+     * Records a top-bar alternative selection for the most recent MultiGlide word so adaptive
+     * tuning can learn from user corrections.
+     */
+    public static void onTopBarCandidateSelected(String chosenWord) {
+        if (chosenWord == null || chosenWord.isEmpty()) return;
+        try {
+            List<WordCandidate> active = null;
+            synchronized (ADAPTIVE_FEEDBACK_LOCK) {
+                if (pendingAdaptiveCommitCandidates != null) {
+                    active = pendingAdaptiveCommitCandidates;
+                } else if (lastDecodedCandidates != null) {
+                    active = lastDecodedCandidates;
+                }
+                pendingAdaptiveCommitCandidates = null;
+                lastDecodedCandidates = null;
+            }
+            if (active == null || active.size() < 2) return;
+            Context ctx = cachedContext;
+            if (ctx == null || !GboardMultiGlideSettings.isAdaptiveTuningEnabled(ctx)) return;
+
+            WordCandidate winner = active.get(0);
+            if (winner.scoringFeatures == null || chosenWord.equalsIgnoreCase(winner.word)) {
+                return;
+            }
+            WordCandidate chosen = null;
+            for (int i = 1; i < active.size(); i++) {
+                WordCandidate c = active.get(i);
+                if (c != null && c.word != null && chosenWord.equalsIgnoreCase(c.word)) {
+                    chosen = c;
+                    break;
+                }
+            }
+            if (chosen == null || chosen.scoringFeatures == null) return;
+
+            MultiGlideAdaptiveTuner.TuneOutcome outcome = MultiGlideAdaptiveTuner.getInstance()
+                    .recordCorrectionAndTune(
+                            GboardMultiGlideSettings.preferencesForRuntime(ctx),
+                            chosen.scoringFeatures,
+                            winner.scoringFeatures);
+            if (outcome.updated && Log.isLoggable(TAG, Log.DEBUG)) {
+                Log.i(TAG, "Adaptive tuning adjusted: geoExponent="
+                        + outcome.geoExponent + " freqWeightFloor=" + outcome.freqWeightFloor);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     /**
      * Cancels any pending MultiGlide autospace timer and clears the active word buffer when the
      * user interacts directly with the Thicc Top Bar (selecting, swapping, or navigating words).
@@ -382,6 +475,24 @@ public final class GboardMultiGlideRuntime {
             if (handler == null) return false;
             HandlerSession session = SESSIONS.get(handler);
             return session != null && !session.core.activePointers.isEmpty();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Returns true when MultiGlide has valid keyboard geometry and {@code (x, y)} lies outside the
+     * letter area (e.g., Spacebar, Period, Enter, Backspace, Shift).
+     */
+    public static boolean isPointOnNonLetterKey(float x, float y) {
+        try {
+            Object handler = getLastGestureHandler();
+            if (handler == null) return false;
+            HandlerSession session = SESSIONS.get(handler);
+            if (session == null || !session.geometryReady || !session.geometry.isValid()) {
+                return false;
+            }
+            return !session.geometry.isOnLetterArea(x, y);
         } catch (Throwable ignored) {
             return false;
         }
@@ -485,7 +596,9 @@ public final class GboardMultiGlideRuntime {
                     if (!session.core.lastDownOnLetterArea && session.geometry.isOnLetterArea(x, y)) {
                         session.core.mergeCapsModeOnPointerDown(readKeyboardCapsMode(handler));
                     }
-                    markNativeLetterStarted(handler);
+                    if (session.core.resolveLetterStarted(multiGlideEnabledCached, false)) {
+                        markNativeLetterStarted(handler);
+                    }
                     ensureSoftKeyMapPopulated(handler, session, event);
                     maybeActivateTakeover(handler, session, multiGlideThreshold, false);
                     break;
@@ -526,7 +639,7 @@ public final class GboardMultiGlideRuntime {
                         sanitizeTrailIndices(handler);
                     }
 
-                    if (session.core.sawMultiTouch || !session.core.completedTokens.isEmpty()) {
+                    if (session.core.resolveLetterStarted(multiGlideEnabledCached, false)) {
                         markNativeLetterStarted(handler);
                     }
 
@@ -549,7 +662,7 @@ public final class GboardMultiGlideRuntime {
                         ensureSoftKeyMapPopulated(handler, session, event);
                     }
 
-                    if (session.core.sawMultiTouch || !session.core.completedTokens.isEmpty()) {
+                    if (session.core.resolveLetterStarted(multiGlideEnabledCached, false)) {
                         markNativeLetterStarted(handler);
                     }
 
@@ -716,6 +829,7 @@ public final class GboardMultiGlideRuntime {
                             editor,
                             decoder,
                             callbacks)) {
+                        cancelPendingAdaptiveCommit();
                         dispatchCancelToBasicHandler(basicHandler, event);
                         return true;
                     }
@@ -1878,6 +1992,7 @@ public final class GboardMultiGlideRuntime {
                         restingDropped,
                         candidates);
                 if (word != null) {
+                    recordAdaptiveDecodedCandidates(candidates);
                     GboardThiccTopBarRuntime.recordMultiGlideDecodedWord(word, alternatives);
                     if (context != null && !GboardThiccTopBarSettings.readEnabled(context)) {
                         GboardThiccTopBarRuntime.updateNativeTopBarLiveGuess(word);
@@ -1892,6 +2007,7 @@ public final class GboardMultiGlideRuntime {
                     String prevWord,
                     List<String> alternatives
             ) {
+                onAdaptiveWordCommitted(context, word);
                 List<LanguagePack> packs = GboardMultiGlideDictionaryManager.getLoadedIfReady(
                         langs, session.geometry.hasDedicatedUmlauts());
                 String commitLang = MultiGlideMultilingualDecoder.resolveCommitLanguage(

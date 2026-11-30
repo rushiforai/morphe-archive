@@ -459,10 +459,12 @@ public final class GboardMultiGlideDictionaryManager {
         loadUserDictionaryIntoTrie(context, dicts.trie, key, hasDedicatedUmlauts);
         applyRecordedCommits(dicts.trie, key, hasDedicatedUmlauts);
         long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
-        Log.i(TAG, "Loaded Gboard LM for '" + key + "' from " + lmFile.getName()
-                + " in " + elapsedMs + " ms (words=" + dicts.cleanWordCount
-                + ", compounds=" + dicts.compoundWordCount
-                + ", bigrams=" + dicts.bigramCount + ")");
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Log.i(TAG, "Loaded Gboard LM for '" + key + "' from " + lmFile.getName()
+                    + " in " + elapsedMs + " ms (words=" + dicts.cleanWordCount
+                    + ", compounds=" + dicts.compoundWordCount
+                    + ", bigrams=" + dicts.bigramCount + ")");
+        }
         return new LanguagePack(
                 key,
                 dicts.trie,

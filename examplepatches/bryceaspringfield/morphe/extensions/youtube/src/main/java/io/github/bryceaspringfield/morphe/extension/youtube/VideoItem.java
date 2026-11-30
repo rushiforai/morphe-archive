@@ -14,6 +14,7 @@ final class VideoItem {
     static final Pattern PAST_STREAM = Pattern.compile("(?:^|[\\s•·])(?:streamed|emitido|transmitido|se emitió|se transmitió)"
             + "\\s+(?:\\d|hace|live|en directo|en vivo|el\\s)");
     private static final Pattern LIVE_ICON = Pattern.compile("yt_(?:outline|fill)_[a-z_]*?live_(?:black|white)_\\d+");
+    static final Pattern LIVE_TEXT = Pattern.compile("(?<![\\w.,])\\d[\\d.,]*\\s*(?:[KkMm]|mil|M)?\\s+(?:watching|viendo|espectadores)(?=\\s*(?:now|ahora)?\\s*(?:$|[^\\p{L}\\s]))");
     private static final Pattern FEEDBACK_TOKEN = Pattern.compile("AB9zfp[A-Za-z0-9_-]{60,}");
     private static final Pattern DURATION = Pattern.compile("(?<![\\d:])(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})(?![\\d:])");
     private static final String[] GO_TO_CHANNEL = {"Go to channel ", "Ir al canal ", "Aller sur la chaîne ",
@@ -111,7 +112,8 @@ final class VideoItem {
         }
         String p = path.toString();
         boolean shorts = p.startsWith("shorts") || p.startsWith("inline_shorts") || p.contains("shorts_lockup");
-        boolean live = LIVE_ICON.matcher(text).find() || text.contains("BADGE_STYLE_TYPE_LIVE_NOW");
+        boolean live = LIVE_ICON.matcher(text).find() || text.contains("BADGE_STYLE_TYPE_LIVE_NOW")
+                || LIVE_TEXT.matcher(text).find();
         boolean playlist = text.contains("list=PL") || text.contains("VLPL") || text.contains("list=OLAK5uy")
                 || text.contains("VLOLAK5uy") || Metadata.isCourse(text) || Metadata.isPlaylistLabel(text) || PLAYLIST_ID.matcher(text).find();
         boolean mix = !playlist && ((text.contains("youtube.com/playlist?list=RD") && !text.contains("youtube.com/watch?v="))

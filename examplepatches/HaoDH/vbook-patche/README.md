@@ -1,17 +1,22 @@
 # HaoDH vBook Patches
 
-**APK ARM64 mới:** [vBook1.3.1 AI Controls4](https://github.com/HaoDH/vbook-patche/releases/tag/vbook-1.3.1-ai.4) — giữ vị trí đọc sau biên tập, giữ bản gốc khi API lỗi và bỏ phản hồi điều hướng cũ. [Chi tiết và giới hạn](docs/apk-builds/vbook-1.3.1-ai-controls-4.md).
+**APK ARM64 mới:** [vBook 1.3.2 AI Controls11](https://github.com/HaoDH/vbook-patche/releases/tag/vbook-1.3.2-ai.11) — cài đè cùng khóa ký; giữ các chức năng AI10. [Chi tiết](docs/apk-builds/vbook-1.3.2-ai-controls-11.md).
 
 Custom Morphe patches for the authorized local vBook 1.2.5, 1.2.6, 1.2.7 and 1.2.9 test builds (`com.vbook.android`, original version codes 27, 28, 29 and 31).
 
 **Android device behavior has not yet been verified end to end through Morphe. Use only published release artifacts whose build completed successfully.**
 
+**Morphe mới:** v1.5.0 hỗ trợ riêng APK gốc vBook1.3.2 ARM64/code34; giữ bản vá1.3.1 và các bản cũ.
+
 ## Included patches
 
+- **Native reader AI (vBook 1.3.2)**: AI11 for the stock ARM64 APK, versionCode34.
+
+- **Native reader AI**: AI7 chapter actions, queue/reader improvements and native saved translations; only stock 1.3.1 ARM64 APK.
 - **Local Premium state**: sets device-side Premium state for guest and signed-in flows.
 - **Local installer test**: disables scheduling the startup Play installer gate in the local test build; retains null-context and isolated-process handling.
 
-These patches do not grant server-side entitlements or forge Play Integrity tokens. Only vBook 1.2.5, 1.2.6, 1.2.7 and 1.2.9 are declared compatible. Obfuscated class names are version-specific; structural checks fail if the expected instructions are absent or ambiguous.
+These patches do not grant server-side entitlements or forge Play Integrity tokens. The two legacy patches remain limited to vBook 1.2.5, 1.2.6, 1.2.7 and 1.2.9. The native AI patch targets only 1.3.1 ARM64 APK (33). Obfuscated class names are version-specific; structural checks fail if the expected instructions are absent or ambiguous.
 
 ## Build
 
@@ -30,7 +35,7 @@ The release workflow and generated metadata are inherited from the official Morp
 ## Apply after a verified release exists
 
 1. Add `https://github.com/HaoDH/vbook-patche` as a patch source in Morphe Manager.
-2. Select the original, unmodified vBook 1.2.5, 1.2.6, 1.2.7 or 1.2.9 XAPK; do not use the prepatched test XAPK.
+2. For Native reader AI, select stock vBook 1.3.1 ARM64 APK (33). The legacy patches still require their declared 1.2.x XAPK. Do not use a prepatched input.
 3. Select the required patches, build and install.
 
 Morphe may sign with a different key from the previously supplied test XAPK. Import the existing signing key through supported Morphe settings if available, or back up your data before uninstalling the prior app. Never publish the app signing key, its password, or the original APK/XAPK in this repository.
@@ -42,9 +47,9 @@ No APKs, user data, account tokens or signing keys are included. This is an inde
 ## Available patches
 
 <!-- PATCHES_START -->
-> **[v1.3.2](https://github.com/HaoDH/vbook-patche/releases/tag/v1.3.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v1.5.0](https://github.com/HaoDH/vbook-patche/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
 <details open>
-<summary>📦 vBook&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<summary>📦 vBook&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
 
 **Package name:** `com.vbook.android`
@@ -58,6 +63,8 @@ No APKs, user data, account tokens or signing keys are included. This is an inde
 |----------|----------------|-----------|
 | [Local Premium state](#local-premium-state) | Enable device-side Premium state for the authorized vBook 1.2.5, 1.2.6, 1.2.7 and 1.2.9 test builds. Server entitlements are unchanged. |  |
 | [Local installer test](#local-installer-test) | Skip the Play installer gate in an authorized local test build. Does not change server integrity checks. |  |
+| [Native reader AI](#native-reader-ai) | Reader AI actions and user-configured providers. Stock vBook 1.3.1 (33), ARM64 only. |  |
+| [Native reader AI (vBook 1.3.2)](#native-reader-ai-vbook-1-3-2) | Reader AI actions and user-configured providers. Stock vBook 1.3.2 (34), ARM64 only. |  |
 
 </details>
 

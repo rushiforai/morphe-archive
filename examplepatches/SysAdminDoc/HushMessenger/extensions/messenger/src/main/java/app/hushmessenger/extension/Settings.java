@@ -1,6 +1,7 @@
 package app.hushmessenger.extension;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -78,6 +79,8 @@ public final class Settings {
             if (installed.contains(MessageLog.KEY)) MessageLog.scheduleExpiry();
             // Only when the installed list was read for sure, so a failed read can't cost a log the control still has.
             else if (listed && !preview) MessageLog.dropLeftovers(appContext);
+            // The alarm for a scheduled message, again after Messenger was force stopped, which takes it away.
+            if (installed.contains(ScheduledMessages.KEY)) ScheduledMessages.armLater(appContext);
         }
     }
 
@@ -577,6 +580,7 @@ public final class Settings {
         owners.put(MessageLogButton.KEY, MessageLog.KEY);
         owners.put(MessageLogButton.MENU_KEY, MessageLog.KEY);
         owners.put(MessageLogButton.CHAT_KEY, MessageLog.KEY);
+        owners.put(HomeHeader.CENTER, HomeHeader.KEY);
         owners.put(StoryEye.KEY, StoryEye.OWNER);
         owners.put(CallCaptions.SPEAK, CallCaptions.KEY);
         owners.put(CallCaptions.DUCK, CallCaptions.KEY);
@@ -1409,7 +1413,7 @@ public final class Settings {
         // ring's own, so its width goes back once the ring is drawn.
         float width = paint.getStrokeWidth();
         boolean thin = ring && width > 0 && paint.getStyle() == Paint.Style.STROKE && enabled(THIN_STORY_RINGS);
-        if (thin) paint.setStrokeWidth(width * THIN_RING);
+        if (thin) paint.setStrokeWidth(width * thinRing());
         try {
             if (shape == AVATAR_CIRCLE) {
                 canvas.drawArc(oval, start, sweep, center, paint);
@@ -1422,9 +1426,23 @@ public final class Settings {
         }
     }
 
-    /** Thin story rings (#215): the colored ring around a picture with a story, drawn at this share of Messenger's width. */
+    /** Thin story rings (#215): the colored ring around a picture with a story, drawn at a share of Messenger's width. */
     static final String THIN_STORY_RINGS = "thin_story_rings";
-    static final float THIN_RING = 0.5f;
+    /** The share picked under the switch, in percent, one of [THIN_RING_LEVELS], the widest first. */
+    static final String THIN_RING_LEVEL = "thin_story_rings_level";
+    static final String[] THIN_RING_LEVELS = {"75", "60", "50"};
+    /** Half, what the switch drew before there was a choice, so nothing saved keeps the ring it had. */
+    static final String THIN_RING_STANDARD = "50";
+
+    static String thinRingPicked() {
+        String saved = preferences == null ? null : preferences.getString(THIN_RING_LEVEL, null);
+        for (String level : THIN_RING_LEVELS) if (level.equals(saved)) return level;
+        return THIN_RING_STANDARD;
+    }
+
+    static float thinRing() {
+        return Integer.parseInt(thinRingPicked()) / 100f;
+    }
 
     /**
      * The square (or rounded square) outline of an arc's box, clockwise from its top middle the way angles run from 270,
@@ -1497,20 +1515,91 @@ public final class Settings {
      */
     private static final ThreadLocal<MessageLogAttachment.Found> INCOMING_MEDIA = new ThreadLocal<>();
     private static final ThreadLocal<String> INCOMING_LINK = new ThreadLocal<>();
+    /** What the incoming message's attachments carry, in words, when none of it can be kept. */
+    private static final ThreadLocal<String> INCOMING_SHAPE = new ThreadLocal<>();
+    /** The times on an incoming message with nothing to keep, which pair it with Messenger's later lookup (#239). */
+    private static final ThreadLocal<long[]> INCOMING_TIMES = new ThreadLocal<>();
 
     public static void incomingMessageMedia(Object message) {
         // Only the log keeps attachments and links. With the hook on for hidden words alone, nothing here is read.
         if (!wouldUse(MessageLog.KEY)) {
             INCOMING_MEDIA.remove();
             INCOMING_LINK.remove();
+            INCOMING_SHAPE.remove();
+            INCOMING_TIMES.remove();
             return;
         }
         MessageLogAttachment.Found found = MessageLogAttachment.found(message);
         if (found == null) INCOMING_MEDIA.remove();
         else INCOMING_MEDIA.set(found);
+        // Said only if the message turns out to have no words, the way a photo or video comes (#239).
+        if (found == null && (MessageLogAttachment.kept(MessageLogAttachment.PHOTO)
+                || MessageLogAttachment.kept(MessageLogAttachment.VIDEO))) {
+            INCOMING_SHAPE.set(MessageLogAttachment.shapeOf(message));
+            INCOMING_TIMES.set(MessageLogAttachment.timesOf(message));
+        } else {
+            INCOMING_SHAPE.remove();
+            INCOMING_TIMES.remove();
+        }
         String link = MessageLogLink.shared(message);
         if (link == null) INCOMING_LINK.remove();
         else INCOMING_LINK.set(link);
+    }
+
+    /**
+     * The encrypted chat translator's attachment, right before Messenger asks whether it's a picture, then that answer,
+     * then the picture it built. Together they give a video or voice clip the log keeps the in-app address Messenger
+     * builds only for a picture (#239). Off, Pause and safe mode answer as Messenger did and hand the picture back.
+     */
+    public static void encryptedMediaAttachment(Object attachment) {
+        try {
+            MessageLogAttachment.noteEncrypted(attachment);
+        } catch (Throwable unreadable) {
+            hookFailedPrivately(MessageLog.KEY, "Can't read an encrypted chat's attachment", unreadable);
+        }
+    }
+
+    public static int encryptedMediaAddress(int answer) {
+        try {
+            return MessageLogAttachment.answerEncrypted(answer);
+        } catch (Throwable unreadable) {
+            hookFailedPrivately(MessageLog.KEY, "Can't answer for an encrypted chat's attachment", unreadable);
+            return answer;
+        }
+    }
+
+    public static Object encryptedMediaImage(Object image) {
+        try {
+            return MessageLogAttachment.pictureEncrypted(image);
+        } catch (Throwable unreadable) {
+            hookFailedPrivately(MessageLog.KEY, "Can't read an encrypted chat's picture", unreadable);
+            return image;
+        }
+    }
+
+    /**
+     * The row Messenger's unread attachment fetcher just looked up for an encrypted chat's notification, and the in-app
+     * address it built from it (#239). Most accounts get those notifications through the open sync, whose message has no
+     * attachment on it, so this is where the log learns where that message's photo or video is.
+     */
+    public static void encryptedMediaLookedUp(Object row, Object address) {
+        try {
+            if (wouldUse(MessageLog.KEY)) MessageLogAttachment.lookedUp(row, address);
+        } catch (Throwable unreadable) {
+            hookFailedPrivately(MessageLog.KEY, "Can't read an encrypted chat's looked-up media", unreadable);
+        }
+    }
+
+    /**
+     * The lookup task Messenger's media prefetcher just queued for an encrypted chat's new attachment (#70). Its queue
+     * holds the task until Messenger is next in use, so the log runs it now too, while the attachment is still there.
+     */
+    public static void encryptedMediaPrefetchQueued(Object task) {
+        try {
+            if (wouldUse(MessageLog.KEY)) MessageLogAttachment.prefetchQueued(task);
+        } catch (Throwable unreadable) {
+            hookFailedPrivately(MessageLog.KEY, "Can't look an encrypted chat's new media up", unreadable);
+        }
     }
 
     static MessageLogAttachment.Found takeIncomingMessageMedia() {
@@ -1533,6 +1622,17 @@ public final class Settings {
         String id = takeIncomingMessageId();
         MessageLogAttachment.Found media = takeIncomingMessageMedia();
         String link = takeIncomingMessageLink();
+        String shape = INCOMING_SHAPE.get();
+        INCOMING_SHAPE.remove();
+        long[] times = INCOMING_TIMES.get();
+        INCOMING_TIMES.remove();
+        // Noted before the record, whose wait for a lookup reads them.
+        if (media == null) MessageLogAttachment.noteTimes(id, times);
+        if (media == null && shape != null && (text == null || !MessageLogAttachment.NO_ATTACHMENT.equals(shape))) {
+            android.util.Log.i("HushMessenger", "message_log: a message " + (text == null ? "with no words" : "with words")
+                + " came with nothing the log can keep (" + shape + "; its id is "
+                + MessageLogAttachment.wordShape(id) + ")");
+        }
         HiddenWords.received(text, id);
         if (wouldUse(MessageLog.KEY)) MessageLog.record(text, thread, id, media, link);
     }
@@ -1796,6 +1896,8 @@ public final class Settings {
             return context == null || LocalSearchActivity.present(context);
         }
         if ("hide_menu_row".equals(key)) return menuRowCanHide();
+        // A Messenger whose notification reply the patch couldn't find has nothing to send with.
+        if (ScheduledMessages.KEY.equals(key)) return ScheduledMessages.ready();
         if (HIDE_ICON_SHORTCUTS.equals(key) || HIDE_LOGO_PRESS.equals(key)) return anotherWayIn(key);
         // Android 9 lets no app add to the shared Recordings or Music folders without the storage permission.
         if (VoiceMessages.KEY.equals(key) || SaveVoiceMenu.KEY.equals(key) || CallRecording.KEY.equals(key)) return Build.VERSION.SDK_INT >= 29;
@@ -1829,6 +1931,15 @@ public final class Settings {
     public static void setScreenshotFlags(Window window, int flags, int mask) {
         window.setFlags(allowScreenshot() ? flags & ~WindowManager.LayoutParams.FLAG_SECURE : flags, mask);
         ViewOnceSave.offer(window);
+    }
+    /**
+     * Messenger's own helper that locks a protected viewer's window, the encrypted view-once viewer's included (#254).
+     * True skips the lock. The viewer never reaches the flag setters above, so the Save button is offered here.
+     */
+    public static boolean protectedViewerWindow(Window window) {
+        if (!allowScreenshot()) return false;
+        ViewOnceSave.offer(window);
+        return true;
     }
     /** How long after you send something the open chat may mark itself read, which shows Seen as stock Messenger does. */
     static final long REPLY_READ_MS = 5_000;
@@ -3092,6 +3203,19 @@ public final class Settings {
 
     /** Replaced to return true when the two methods above were filled in. */
     public static boolean autoReplyPictures() {
+        return false;
+    }
+
+    /**
+     * Replaced by the Scheduled messages patch (#275) with the notification reply service's own reply: sends [text] to the
+     * chat [reply] names in its thread key extra and returns Messenger's send future. Null means nothing was sent.
+     */
+    public static Object scheduledSendText(Context context, Intent reply, String text) {
+        return null;
+    }
+
+    /** Replaced to return true when the method above was filled in. */
+    public static boolean scheduledSends() {
         return false;
     }
 

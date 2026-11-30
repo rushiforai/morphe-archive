@@ -1,6 +1,6 @@
 """Daily check that the animated art's Apple scrape still works, the same way the app does it
 (features/AppleCanvas.java), and that the scrape code it follows hasn't changed upstream
-(BitChord's AppleMusicCanvas.kt; the extension's copy is plain upstream now and not watched).
+(upstream BitChord's AppleMusicCanvas.kt; the extension's copy is plain upstream now and not watched).
 Exits 1 with a report when something is wrong; the GitHub Action then opens an
 issue. Standard library only.
 
@@ -25,7 +25,8 @@ PROBE_ALBUM = "Midnights"
 MOTION_KEYS = ["motionDetailSquare", "motionSquareVideo1x1", "motionDetailRaw", "motionDetailTall", "motionTallVideo3x4"]
 UPSTREAM = Path(__file__).with_name("upstream.json")
 UPSTREAM_FILES = [
-    ("ayhamo/BitChord", "app/src/main/java/com/music/bitchord/data/canvas/AppleMusicCanvas.kt"),
+    # the real upstream, not our fork (ayhamo/BitChord): every fork merge touching the file tripped the watch
+    ("kushagrasinghx/BitChord", "app/src/main/java/com/music/bitchord/data/canvas/AppleMusicCanvas.kt"),
 ]
 # vivimusic-automix's src/apple-canvas.js is plain upstream code since 2026-11-18 (the fork's token
 # handling moved into src/plus/bg-plus.js with its other features); ours follows BitChord's file above.

@@ -1424,4 +1424,300 @@ final class Chats {
                 return List.of(site);
         return List.of();
     }
+
+    // select_all_state, select_all_bar and select_all_click: Select all chats. Mirrors SelectAllChats.kt.
+    static final String SELECT_ALL_CONFIG = "Lcom/facebook/messaging/threadlist/multiselect/broadcast/MultiSelectBroadcastReceiver$BulkActionsConfig;";
+    static final String SELECT_ALL_SET = "Lcom/google/common/collect/ImmutableSet;";
+    static final String SELECT_ALL_SUMMARY = "Lcom/facebook/messaging/model/threads/ThreadSummary;";
+    static final String SELECT_ALL_KEY = "Lcom/facebook/messaging/model/threadkey/ThreadKey;";
+    static final String SELECT_ALL_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;";
+    static final String SELECT_ALL_CONTEXT = "Landroid/content/Context;";
+    static final String SELECT_ALL_STRING = "Ljava/lang/String;";
+    static final String SELECT_ALL_ARCHIVE = "BulkArchiveThreadsButton";
+
+    static String selectAllString(Instruction i) {
+        return i instanceof ReferenceInstruction r && r.getReference() instanceof StringReference s ? s.getString() : null;
+    }
+
+    static FieldReference selectAllField(Instruction i) {
+        return i instanceof ReferenceInstruction r && r.getReference() instanceof FieldReference f ? f : null;
+    }
+
+    static MethodReference selectAllCall(Instruction i) {
+        return i instanceof ReferenceInstruction r && r.getReference() instanceof MethodReference m ? m : null;
+    }
+
+    static List<String> selectAllParams(MethodReference m) {
+        return m.getParameterTypes().stream().map(Object::toString).toList();
+    }
+
+    static String selectAllId(MethodReference m) {
+        return m.getDefiningClass() + "->" + m.getName() + "(" + String.join("", selectAllParams(m)) + ")" + m.getReturnType();
+    }
+
+    static String selectAllId(FieldReference f) {
+        return f.getDefiningClass() + "->" + f.getName() + ":" + f.getType();
+    }
+
+    static boolean selectAllWrites(Instruction i, int register) {
+        return i.getOpcode().setsRegister() && i instanceof OneRegisterInstruction o &&
+            (o.getRegisterA() == register || (i.getOpcode().setsWideRegister() && o.getRegisterA() + 1 == register));
+    }
+
+    /** The broadcast's state field and its key call, as SelectAllChats.kt's selectAllStateSite reads them, or null. */
+    record SelectAllState(String state, String stateType, String mode, String key) {}
+
+    static SelectAllState selectAllState(Method m) {
+        if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || !"V".equals(m.getReturnType()) || m.getImplementation() == null) return null;
+        if (!m.getParameterTypes().stream().map(Object::toString).toList().equals(List.of(IMMUTABLE_LIST))) return null;
+        var code = instructions(m);
+        var strings = new HashSet<String>();
+        for (var i : code) { var s = selectAllString(i); if (s != null) strings.add(s); }
+        if (!strings.contains("INBOX_MULTI_SELECT_THREAD_SELECTED") || !strings.contains("multi_select_bulk_actions_config")) return null;
+        int owner = parameterRegister(m, 0), threads = parameterRegister(m, 1);
+        if (owner == 0 || owner > 15 || threads > 15) return null;
+        var reads = new ArrayList<Integer>();
+        for (int i = 0; i + 1 < code.size(); i++) {
+            var field = selectAllField(code.get(i));
+            var flag = code.get(i + 1);
+            if (code.get(i).getOpcode() != Opcode.IGET_OBJECT || field == null || !field.getDefiningClass().equals(m.getDefiningClass()) ||
+                !field.getType().startsWith("L") || ((TwoRegisterInstruction) code.get(i)).getRegisterB() != owner) continue;
+            var flagField = selectAllField(flag);
+            if (flag.getOpcode() != Opcode.IGET_BOOLEAN || flagField == null || !flagField.getDefiningClass().equals(field.getType()) ||
+                ((TwoRegisterInstruction) flag).getRegisterB() != ((TwoRegisterInstruction) code.get(i)).getRegisterA()) continue;
+            reads.add(i);
+        }
+        if (reads.size() != 1) return null;
+        int read = reads.get(0);
+        var state = selectAllField(code.get(read));
+        var mode = selectAllField(code.get(read + 1));
+        var picks = new ArrayList<Integer>();
+        for (int i = 0; i < code.size(); i++) {
+            var call = selectAllCall(code.get(i));
+            if (code.get(i).getOpcode() == Opcode.INVOKE_VIRTUAL && call != null && call.getDefiningClass().equals(state.getType()) &&
+                call.getParameterTypes().isEmpty() && SELECT_ALL_SET.equals(call.getReturnType())) picks.add(i);
+        }
+        if (picks.size() != 1) return null;
+        int picked = picks.get(0), at = picked + 2;
+        if (at + 2 > code.size() - 1 || code.get(picked + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT) return null;
+        int set = ((OneRegisterInstruction) code.get(picked + 1)).getRegisterA();
+        if (code.get(at).getOpcode() != Opcode.CONST_4) return null;
+        int scratch = ((OneRegisterInstruction) code.get(at)).getRegisterA();
+        if (scratch == 0 || scratch > 15 || scratch == owner || scratch == threads || scratch == set) return null;
+        var next = code.get(at + 1);
+        if (next.getOpcode() != Opcode.INVOKE_VIRTUAL && next.getOpcode() != Opcode.INVOKE_INTERFACE) return null;
+        if (bubbleArgs(next).contains(0) || code.get(at + 2).getOpcode() != Opcode.MOVE_RESULT ||
+            ((OneRegisterInstruction) code.get(at + 2)).getRegisterA() != 0) return null;
+        if (mediaTargets(m).contains(at)) return null;
+        for (int i = 0; i < at; i++) if (selectAllWrites(code.get(i), owner) || selectAllWrites(code.get(i), threads)) return null;
+        var keys = new LinkedHashSet<String>();
+        for (var i : code) {
+            var call = selectAllCall(i);
+            if (i.getOpcode() == Opcode.INVOKE_STATIC && call != null && selectAllParams(call).equals(List.of(SELECT_ALL_SUMMARY)) &&
+                SELECT_ALL_KEY.equals(call.getReturnType())) keys.add(selectAllId(call));
+        }
+        if (keys.size() != 1) return null;
+        return new SelectAllState(selectAllId(state), state.getType(), mode.getName(), keys.iterator().next());
+    }
+
+    /** The bar's button list as SelectAllChats.kt's selectAllBarSite reads it: the Archive button's recipe, or null. */
+    record SelectAllBar(String labelSetter, String model, String iconType) {}
+
+    static SelectAllBar selectAllBar(Method m) {
+        if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || !"Ljava/util/List;".equals(m.getReturnType()) ||
+            !m.getParameterTypes().isEmpty() || m.getImplementation() == null) return null;
+        var code = instructions(m);
+        int owner = parameterRegister(m, 0);
+        if (owner > 15) return null;
+        var returns = new ArrayList<Integer>();
+        for (int i = 0; i < code.size(); i++) if (code.get(i).getOpcode() == Opcode.RETURN_OBJECT) returns.add(i);
+        if (returns.size() != 1) return null;
+        int at = returns.get(0), list = ((OneRegisterInstruction) code.get(at)).getRegisterA();
+        var made = new ArrayList<Instruction>();
+        for (var i : code) if (i.getOpcode() == Opcode.NEW_INSTANCE && "Ljava/util/ArrayList;".equals(typeOf(i))) made.add(i);
+        if (made.size() != 1 || ((OneRegisterInstruction) made.get(0)).getRegisterA() != list) return null;
+        if (mediaTargets(m).contains(at)) return null;
+        int address = 0;
+        for (int i = 0; i < at; i++) address += code.get(i).getCodeUnits();
+        for (var block : m.getImplementation().getTryBlocks())
+            if (address >= block.getStartCodeAddress() && address < block.getStartCodeAddress() + block.getCodeUnitCount()) return null;
+        var names = new ArrayList<Integer>();
+        for (int i = 0; i < code.size(); i++)
+            if (code.get(i).getOpcode() == Opcode.CONST_STRING && SELECT_ALL_ARCHIVE.equals(selectAllString(code.get(i)))) names.add(i);
+        if (names.size() != 1) return null;
+        int k = names.get(0);
+        if (k < 8 || k + 1 > code.size() - 1) return null;
+        int name = ((OneRegisterInstruction) code.get(k)).getRegisterA();
+        var adder = selectAllCall(code.get(k + 1));
+        if (code.get(k + 1).getOpcode() != Opcode.INVOKE_STATIC || adder == null || !"V".equals(adder.getReturnType())) return null;
+        var adderParams = selectAllParams(adder);
+        if (adderParams.size() != 3 || !SELECT_ALL_STRING.equals(adderParams.get(1)) || !"Ljava/util/AbstractCollection;".equals(adderParams.get(2))) return null;
+        String model = adderParams.get(0);
+        var adderArgs = bubbleArgs(code.get(k + 1));
+        if (adderArgs.size() != 3 || adderArgs.get(1) != name || adderArgs.get(2) != list) return null;
+        int button = adderArgs.get(0);
+        var icon = selectAllCall(code.get(k - 1));
+        if (code.get(k - 1).getOpcode() != Opcode.INVOKE_STATIC || icon == null || !"V".equals(icon.getReturnType())) return null;
+        var iconParams = selectAllParams(icon);
+        if (iconParams.size() != 4 || !SELECT_ALL_CONTEXT.equals(iconParams.get(0)) || !SELECT_ALL_SESSION.equals(iconParams.get(1)) ||
+            !model.equals(iconParams.get(3))) return null;
+        String iconType = iconParams.get(2);
+        var iconArgs = bubbleArgs(code.get(k - 1));
+        if (iconArgs.size() != 4 || iconArgs.get(3) != button) return null;
+        int context = iconArgs.get(0), session = iconArgs.get(1);
+        var iconRead = code.get(k - 2);
+        var iconField = selectAllField(iconRead);
+        if (iconRead.getOpcode() != Opcode.SGET_OBJECT || iconField == null || !iconType.equals(iconField.getType()) ||
+            ((OneRegisterInstruction) iconRead).getRegisterA() != iconArgs.get(2)) return null;
+        var label = selectAllCall(code.get(k - 3));
+        if (code.get(k - 3).getOpcode() != Opcode.INVOKE_STATIC || label == null ||
+            !selectAllParams(label).equals(List.of(SELECT_ALL_CONTEXT, model, "I")) || !"V".equals(label.getReturnType())) return null;
+        var labelArgs = bubbleArgs(code.get(k - 3));
+        if (labelArgs.size() != 3 || labelArgs.get(0) != context || labelArgs.get(1) != button) return null;
+        var id = code.get(k - 4);
+        if (!(id instanceof NarrowLiteralInstruction) || ((OneRegisterInstruction) id).getRegisterA() != labelArgs.get(2)) return null;
+        if (code.get(k - 5).getOpcode() != Opcode.MOVE_RESULT_OBJECT || ((OneRegisterInstruction) code.get(k - 5)).getRegisterA() != button) return null;
+        var factory = selectAllCall(code.get(k - 6));
+        if (code.get(k - 6).getOpcode() != Opcode.INVOKE_STATIC || factory == null || !factory.getDefiningClass().equals(m.getDefiningClass()) ||
+            !model.equals(factory.getReturnType()) || !bubbleArgs(code.get(k - 6)).equals(List.of(context, session))) return null;
+        var sessionField = selectAllField(code.get(k - 7));
+        if (code.get(k - 7).getOpcode() != Opcode.IGET_OBJECT || sessionField == null || !sessionField.getDefiningClass().equals(m.getDefiningClass()) ||
+            !SELECT_ALL_SESSION.equals(sessionField.getType()) || ((TwoRegisterInstruction) code.get(k - 7)).getRegisterA() != session ||
+            ((TwoRegisterInstruction) code.get(k - 7)).getRegisterB() != owner) return null;
+        var contextField = selectAllField(code.get(k - 8));
+        if (code.get(k - 8).getOpcode() != Opcode.IGET_OBJECT || contextField == null || !contextField.getDefiningClass().equals(m.getDefiningClass()) ||
+            !SELECT_ALL_CONTEXT.equals(contextField.getType()) || ((TwoRegisterInstruction) code.get(k - 8)).getRegisterA() != context ||
+            ((TwoRegisterInstruction) code.get(k - 8)).getRegisterB() != owner) return null;
+        int free = 0;
+        for (int r = 0; r < owner; r++) if (r != list) free++;
+        if (free < 5) return null;
+        return new SelectAllBar(selectAllId(label), model, iconType);
+    }
+
+    /** The bar's tap handler, as SelectAllChats.kt's selectAllClickSite reads it. */
+    static boolean selectAllClick(Method m) {
+        if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || !"V".equals(m.getReturnType()) || m.getImplementation() == null) return false;
+        if (!m.getParameterTypes().stream().map(Object::toString).toList()
+            .equals(List.of("Landroid/view/View;", SELECT_ALL_STRING, SELECT_ALL_STRING, "I"))) return false;
+        var code = instructions(m);
+        int id = parameterRegister(m, 2);
+        if (parameterRegister(m, 0) < 1 || mediaTargets(m).contains(0)) return false;
+        boolean archive = false, equals = false, copied = false;
+        for (var i : code) {
+            if (SELECT_ALL_ARCHIVE.equals(selectAllString(i))) archive = true;
+            var call = selectAllCall(i);
+            if (i.getOpcode() == Opcode.INVOKE_VIRTUAL && call != null && "Ljava/lang/String;->equals(Ljava/lang/Object;)Z".equals(selectAllId(call))) equals = true;
+            var op = i.getOpcode();
+            if ((op == Opcode.MOVE_OBJECT || op == Opcode.MOVE_OBJECT_FROM16 || op == Opcode.MOVE_OBJECT_16) &&
+                ((TwoRegisterInstruction) i).getRegisterB() == id) copied = true;
+        }
+        return archive && equals && copied;
+    }
+
+    /** Whether the state has exactly one (ThreadKey) add that reads its picked field, adds, then redraws, as selectAllPick. */
+    static boolean selectAllPick(ClassDef state) {
+        var found = new LinkedHashSet<String>();
+        for (var m : state.getMethods()) {
+            if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || !"V".equals(m.getReturnType()) || m.getImplementation() == null) continue;
+            if (!m.getParameterTypes().stream().map(Object::toString).toList().equals(List.of(SELECT_ALL_KEY))) continue;
+            var code = instructions(m);
+            int self = parameterRegister(m, 0), key = parameterRegister(m, 1);
+            for (int i = 0; i + 2 < code.size(); i++) {
+                var read = selectAllField(code.get(i));
+                var add = selectAllCall(code.get(i + 1));
+                var redraw = selectAllCall(code.get(i + 2));
+                if (code.get(i).getOpcode() != Opcode.IGET_OBJECT || read == null || !read.getDefiningClass().equals(state.getType()) ||
+                    ((TwoRegisterInstruction) code.get(i)).getRegisterB() != self) continue;
+                int held = ((TwoRegisterInstruction) code.get(i)).getRegisterA();
+                if (code.get(i + 1).getOpcode() != Opcode.INVOKE_VIRTUAL || add == null || !"add".equals(add.getName()) ||
+                    !add.getDefiningClass().equals(read.getType()) || !selectAllParams(add).equals(List.of("Ljava/lang/Object;")) ||
+                    !"Z".equals(add.getReturnType()) || !bubbleArgs(code.get(i + 1)).equals(List.of(held, key))) continue;
+                if (code.get(i + 2).getOpcode() != Opcode.INVOKE_STATIC || redraw == null || !redraw.getDefiningClass().equals(state.getType()) ||
+                    !selectAllParams(redraw).equals(List.of(state.getType())) || !"V".equals(redraw.getReturnType()) ||
+                    !bubbleArgs(code.get(i + 2)).equals(List.of(self))) continue;
+                found.add(read.getName() + "," + redraw.getName());
+                break;
+            }
+        }
+        return found.size() == 1;
+    }
+
+    /** Whether the key call's first instruction reads a ThreadKey off its ThreadSummary parameter. */
+    static boolean selectAllKeyField(Map<String, ClassDef> byType, String call) {
+        var cls = byType.get(call.substring(0, call.indexOf("->")));
+        if (cls == null) return false;
+        for (var m : cls.getMethods()) {
+            if (!hookId(m).equals(call)) continue;
+            if (!AccessFlags.STATIC.isSet(m.getAccessFlags())) return false;
+            var code = instructions(m);
+            if (code.isEmpty()) return false;
+            var field = selectAllField(code.get(0));
+            return code.get(0).getOpcode() == Opcode.IGET_OBJECT && field != null && SELECT_ALL_SUMMARY.equals(field.getDefiningClass()) &&
+                SELECT_ALL_KEY.equals(field.getType()) && ((TwoRegisterInstruction) code.get(0)).getRegisterB() == parameterRegister(m, 0);
+        }
+        return false;
+    }
+
+    /** Whether the label setter writes exactly one String field of the button off its second parameter. */
+    static boolean selectAllLabelField(Map<String, ClassDef> byType, SelectAllBar bar) {
+        var cls = byType.get(bar.labelSetter().substring(0, bar.labelSetter().indexOf("->")));
+        if (cls == null) return false;
+        for (var m : cls.getMethods()) {
+            if (!hookId(m).equals(bar.labelSetter())) continue;
+            if (!AccessFlags.STATIC.isSet(m.getAccessFlags())) return false;
+            int button = parameterRegister(m, 1);
+            var written = new LinkedHashSet<String>();
+            for (var i : instructions(m)) {
+                var field = selectAllField(i);
+                if (i.getOpcode() == Opcode.IPUT_OBJECT && field != null && field.getDefiningClass().equals(bar.model()) &&
+                    SELECT_ALL_STRING.equals(field.getType()) && ((TwoRegisterInstruction) i).getRegisterB() == button) written.add(selectAllId(field));
+            }
+            return written.size() == 1;
+        }
+        return false;
+    }
+
+    /** select_all_state, select_all_bar and select_all_click: the methods the control hooks. Mirrors findSelectAllChats. */
+    static Map<String, List<Method>> selectAllChats(List<ClassDef> classes) {
+        var none = new LinkedHashMap<String, List<Method>>();
+        none.put("select_all_state", List.of());
+        none.put("select_all_bar", List.of());
+        none.put("select_all_click", List.of());
+        var states = new LinkedHashMap<Method, SelectAllState>();
+        for (var cls : classes) for (var m : cls.getMethods()) {
+            var site = selectAllState(m);
+            if (site != null) states.put(m, site);
+        }
+        if (states.size() != 1) return none;
+        var state = states.entrySet().iterator().next();
+        var byType = new HashMap<String, ClassDef>();
+        for (var cls : classes) byType.put(cls.getType(), cls);
+        var stateClass = byType.get(state.getValue().stateType());
+        if (stateClass == null || !selectAllPick(stateClass) || !selectAllKeyField(byType, state.getValue().key())) return none;
+        var bars = new LinkedHashMap<Method, SelectAllBar>();
+        for (var cls : classes) {
+            int configs = 0;
+            for (Field f : cls.getFields()) if (!AccessFlags.STATIC.isSet(f.getAccessFlags()) && SELECT_ALL_CONFIG.equals(f.getType())) configs++;
+            if (configs != 1) continue;
+            for (var m : cls.getMethods()) {
+                var site = selectAllBar(m);
+                if (site != null) bars.put(m, site);
+            }
+        }
+        if (bars.size() != 1) return none;
+        var bar = bars.entrySet().iterator().next();
+        var toolbar = byType.get(bar.getKey().getDefiningClass());
+        var clicks = new ArrayList<Method>();
+        for (var m : toolbar.getMethods()) if (selectAllClick(m)) clicks.add(m);
+        if (clicks.size() != 1 || !selectAllLabelField(byType, bar.getValue())) return none;
+        var icons = byType.get(bar.getValue().iconType());
+        if (icons == null) return none;
+        var constants = enumConstantFields(icons);
+        if (!constants.containsKey("CHECKMARK_CIRCLE_OUTLINE") || !constants.containsKey("CHECKMARK_CIRCLE")) return none;
+        var found = new LinkedHashMap<String, List<Method>>();
+        found.put("select_all_state", List.of(state.getKey()));
+        found.put("select_all_bar", List.of(bar.getKey()));
+        found.put("select_all_click", List.of(clicks.get(0)));
+        return found;
+    }
 }

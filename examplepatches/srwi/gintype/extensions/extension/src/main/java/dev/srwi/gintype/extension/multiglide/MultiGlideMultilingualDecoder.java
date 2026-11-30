@@ -91,7 +91,10 @@ final class MultiGlideMultilingualDecoder {
                                 c.totalScore * boost,
                                 c.spatialScore,
                                 c.frequencyScore,
-                                c.bigramScore);
+                                c.bigramScore,
+                                c.scoringFeatures != null
+                                        ? c.scoringFeatures.withKeepMultiplier(boost)
+                                        : null);
                 String dedupeKey = c.word.toLowerCase(Locale.ROOT);
                 WordCandidate existing = mergedByLower.get(dedupeKey);
                 if (existing == null || adjusted.totalScore > existing.totalScore) {

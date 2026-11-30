@@ -24,7 +24,8 @@ val autoSyncReadingHistoryPatch = patch(
     description = "Automatically syncs your reading history on app start, after logging in, and when " +
             "returning after more than 5 minutes, merging other devices' progress with book titles " +
             "and saving free chapters 1–50 to your account. Also lets the \"Đồng bộ\" button work with an " +
-            "empty bookshelf and keeps deleted history books from returning.",
+            "empty bookshelf, keeps book titles when using the \"Đồng Bộ Truyện\" button of the account tab, " +
+            "and keeps deleted history books from returning.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ITRUYENCHU)
@@ -63,7 +64,8 @@ val autoSyncReadingHistoryPatch = patch(
         // 4. Free chapters (1-50) are downloaded without the token: record them on the server.
         callOnCreateClientBuilder(EXTENSION_AUTO_SYNC)
 
-        // 5. JS script: sync right after logging in, and let the bookshelf button sync an empty bookshelf.
+        // 5. JS script: sync right after logging in, let the bookshelf button sync an empty bookshelf, and
+        //    the account tab's "Đồng Bộ Truyện" button merge instead of replacing the history.
         callAfterMainBundle(EXTENSION_SYNC_SCRIPT)
     }
 }

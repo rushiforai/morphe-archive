@@ -299,8 +299,9 @@ public final class SettingsActivity extends Activity {
         toggle(m, "Chạm dòng để nghe từ đó", "Áp dụng khi đọc truyện kiểu cuộn dọc", true);
         boolean on = HtcSettings.bool(m);
         choice(HtcSettings.TAP_MIN_PRESS, "Thời gian giữ khi chạm", on,
-                new Object[]{0, 100, 150, 250, 400},
-                new String[]{"Không cần (chạm là nhận)", "0.1 giây", "0.15 giây (tránh chạm nhầm)", "0.25 giây", "0.4 giây"});
+                new Object[]{0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100},
+                new String[]{"Không cần (chạm là nhận)", "0.01 giây", "0.02 giây", "0.03 giây", "0.04 giây",
+                        "0.05 giây (tránh chạm nhầm)", "0.06 giây", "0.07 giây", "0.08 giây", "0.09 giây", "0.1 giây"});
         toggle(HtcSettings.TAP_RETURN_BUTTON, "Nút \"Về dòng đang đọc\"",
                 "Hiện khi bạn cuộn trang lúc đang nghe", on);
         choice(HtcSettings.TAP_AUTO_RETURN, "Tự về dòng đang đọc", on,

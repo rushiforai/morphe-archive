@@ -248,6 +248,11 @@ public final class DriverSide {
         return seat == UNSET ? null : cardsOf(seat);
     }
 
+    /** For the speed and battery on the map, which goes to the other side: {@link #cards}. */
+    static String cardsSide() {
+        return cards();
+    }
+
     /** The side of Maps' cards in this process, from the seat Maps got; null before Maps asked. */
     private static String cards() {
         int seat = givenSeat;

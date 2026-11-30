@@ -22,6 +22,8 @@ JAVA="/c/Program Files/Eclipse Adoptium/jdk-25.0.4.101-hotspot/bin/java"
 - `StructuralFingerprint.java <apk> '<class;>' <method> '<params>' <return>` — prints the SHA-256 a
   patch compares a stock body against, using the algorithm in `GboardStructuralFingerprint.kt`.
 - `ProposeRetarget.java` — suggests replacement targets for a drifted binding.
+- `ShapeSearch.java <apk> <query> [args]` — finds declarations by member shape or by the
+  instructions in their bodies: `subclasses`, `returns`, `holds`, `calls`, `literal`, `shape`.
 
 Each exits 0 when something matched, 1 when nothing did, 2 on a usage or read error, so an empty
 result is distinguishable from a failed run.
@@ -96,3 +98,58 @@ Re-running these three commands against another build is the whole re-check: `St
 holder, `MethodDump` names the field the literal is stored to, and `FieldRefs` shows what reads it.
 If the consumer count or the consumer shape changes, the recorded row is stale even when the strings
 match.
+
+## Finding a target by instruction shape
+
+`ProposeRetarget` only proposes same-name candidates, which is no help once the member is
+renamed as well as moved. What identifies it then is what it is made of and what it does, and
+`ShapeSearch` is the tool for that. The AI Writing Tools port is a worked example: 18.6.3's
+`Lgzz;->a(Lhai;)Lmcv;` does not exist under any name on 18.8.1.
+
+Enum constant names survive obfuscation as strings, so they identify the enums and the fields
+they are stored into:
+
+```bash
+"$JAVA" -cp "libs/morphe-cli.jar" tools/bindings/ShapeSearch.java "<the 18.8 APK>" \
+    literal INTENT_AUTO_FIX
+```
+
+```
+literal Lbatv;-><clinit>()V  "INTENT_AUTO_FIX"
+  stores at 18: Lbatv;->c:Lbatv;
+```
+
+The same query for `COMMAND_AMBIGUITY_TYPE_UNAMBIGUOUS` gives `Logs;->e:Logs;`. The gate is
+then the method that takes the route and returns that enum, and the register count separates
+the two gates 18.6.3 also had:
+
+```bash
+"$JAVA" -cp "libs/morphe-cli.jar" tools/bindings/ShapeSearch.java "<the 18.8 APK>" \
+    shape --return 'Logs;' --params 'Loig;' --regs 6
+```
+
+```
+shape Lohu;->a(Loig;)Logs; registers=6 access=0x11
+```
+
+`--contains` decides between candidates that match on shape alone. The route stopped exposing
+its intent as a field and reads it through a getter, which is the difference the port has to
+carry:
+
+```bash
+"$JAVA" -cp "libs/morphe-cli.jar" tools/bindings/ShapeSearch.java "<the 18.8 APK>" \
+    shape --return 'Logs;' --contains 'Loig;->f()'
+```
+
+```
+shape Lohu;->b(Loig;)Logs; registers=7 access=0x12
+shape Lohu;->a(Loig;)Logs; registers=6 access=0x11
+```
+
+Two more queries carry the rest of a port. `subclasses` finds the concrete half of a class
+that is now abstract - `subclasses 'Laadm;'` answers `Laaej;` - and `calls` prints a call
+site's neighbouring instructions, which is how the access point factory was identified: every
+caller of `Laadr;->m()` sets the label with `Laadm;->q(String)` immediately afterwards.
+
+Every derivation in [`audits/`](audits/README.md) that says "matched by shape" should be
+reproducible with these queries and the APK the row names.

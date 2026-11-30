@@ -2,6 +2,95 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [32.6.7] - 2026-11-30
+
+**Suggestion strip stays Gboard's own; Shift casings are appended after it.**
+
+Verified across every reachable route that Gboard's rendered candidate list cannot be intercepted in
+Gboard 18.5.4 — no `List` field on `AbstractRamblerUiController` or any helper it holds, the
+`requestCandidates(IZ)V` hook is `void`, and the `pkr.c(List, owu, Z)` publisher is an interface
+whose `PrimeKeyboard` implementation is a 28-byte stub with zero callers. Re-casing Gboard's own
+predictions is therefore not achievable from the patch layer.
+
+- Shift now **appends** the casings of the word under the cursor after Gboard's suggestions instead
+  of replacing the strip, and stops suppressing Gboard's render.
+- The step back to lowercase no longer forces a strip recompute — that asked Gboard for predictions
+  mid-word, where it has none, and blanked the whole strip on the third tap.
+
+## [32.6.6] - 2026-11-30
+
+**Fix: tapping Shift left a single suggestion on the strip.**
+
+v32.6.5 tried to re-case the predictions Gboard was already showing. Verified against the real
+Gboard classes, that is impossible: `AbstractRamblerUiController` and every helper it owns
+(`psy`, `fkl`, `fkw`, `qcl`, the InputBundle wrapper `pbw`, the candidate holder `oxg`) expose
+**no `List` field**, so the rendered candidate list is unreachable from the runtime. The re-case
+therefore always fell through to the old path, which appended one word — collapsing the strip to a
+single cycling entry.
+
+- The strip now offers **every casing of the word under the cursor at once** (`hello · Hello ·
+  HELLO`), with the active step first. The strip stays populated and tapping a variant applies it.
+- Gboard's own predictions still cannot be re-cased — that would need an exit hook on
+  `requestCandidates` in the patch layer, which Gboard overwrites on its next render.
+
+## [32.6.5] - 2026-11-30
+
+**SwiftKey-style Shift now re-cases the whole suggestion strip, and Gboard Default gains its
+gradient look.**
+
+- **Whole-strip recasing:** tapping Shift now re-cases every prediction currently shown, the way
+  SwiftKey does, instead of appending a single re-cased word. Third tap restores Gboard's originals.
+  If Gboard's candidate list cannot be reached safely the old single-word path is used unchanged.
+- **Gboard Default (Gradient):** a second stock look. Gboard's own light-bar shader blends between a
+  solid colour and its four-colour "GLIF" gradient (`in_gradient_alpha`), and Gboard switches between
+  them while it listens. Both looks are now selectable; on Android 13+ the stock bar still draws
+  itself, so the gradient is inherited from Gboard.
+- Note: no additional listening animations exist in the Pixelboard or GboardWu/Gboard-patches
+  projects — verified by reading all three repos. Only these stock looks plus the two Hex
+  animations exist.
+
+## [32.6.4] - 2026-11-30
+
+**Fix: "Gboard Default" showed an empty strip on Android 10-12.**
+
+Gboard's own light bar is an AGSL `RuntimeShader`, which only exists on Android 13+. Below that,
+selecting *Gboard Default* had nothing to draw, so the strip stayed blank on phones like the S10+.
+The legacy host now draws a stock-style bar for that option: a centred rounded band with feathered
+ends that widens with the voice, matching the stock look closely enough that the option behaves the
+same on every supported Android version.
+
+- Android 13+ is untouched: Gboard still draws its own bar and the runtime stays out of the way.
+- Regression tests: `gboardDefaultDrawsAStockStyleBarOnLegacyDevices`,
+  `gboardDefaultLeavesAndroid13Alone`.
+
+## [32.6.3] - 2026-11-30
+
+**Fix: SwiftKey-style Shift casing never appeared on the suggestion strip.**
+
+The strip pipeline was gated by `RamblerAtMentionStripRuntime.isStripFeatureActive`, which only
+returned true when **@-mention suggestions** or **text shortcuts** were enabled. Both default to
+off, so with SwiftKey Mode and Shift-casing switched on, every strip hook bailed out early and the
+re-cased word never reached the suggestion strip. Shift casing now counts as strip activity.
+
+- Every Shift tap advances the cycle: `lower → Title → UPPER → lower`. The previous rule only
+  reached `UPPER` when the second tap landed within 300 ms, so a normal-paced second tap silently
+  reset to lowercase instead of cycling. Gboard's own double-tap Caps Lock still works — those
+  events pass straight through, and a fast double tap lands on `UPPER` either way.
+- Regression tests: `stripPipelineIsActiveWhileShiftCaseIsEngaged` and the rewritten
+  `shiftTapCyclesStripCaseLikeSwiftKey`.
+
+## [32.6.2] - 2026-11-29
+
+**Fix: no waveform at all on Android 10–12 (e.g. Galaxy S10+ on Android 12).**
+
+Root cause, read straight from the patched APK on the affected S10+: Gboard's `AbstractRamblerUiController` wraps every light-bar call in `Build.VERSION.SDK_INT >= 33`, because its bar is an AGSL `RuntimeShader` (an Android 13 API). Below Android 13 Gboard never creates the bar, so the Hex draw hook never ran — dictation worked, and the bar stayed empty. It was never a setting, theme, or device-model problem; it hits every phone on Android 10, 11 or 12.
+
+- New `RamblerLegacyWaveformRuntime` + `RamblerLegacyWaveformDrawable`: on API < 33 the patch hooks the controller's session-start, speech-level, processing, done and close methods and hosts the Hex bar itself (the Hex renderers only need a plain `Canvas`). The view's own background is kept underneath and restored when the session ends.
+- On Android 13+ every new entry point returns immediately, so the existing path (and stock Gboard) is unchanged.
+- "Gboard Default" still means stock: on Android 10–12 that is no bar, as in stock Gboard.
+- Hooks use `/range` invokes, so they are valid for any register count; resolution fails closed if the controller shape changes.
+- New regression tests in `RamblerLegacyWaveformRuntimeTest`.
+
 ## [32.6.1] - 2026-11-29
 
 **Fix: light bar went completely blank while Rambler+ listened (S10+).**

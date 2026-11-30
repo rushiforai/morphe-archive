@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.bytecodePatch
 
 @Suppress("unused")
 val disableSslPinningPatch = bytecodePatch(
-    name = "Disable SSL Pinning",
+    name = "Disable SSL pinning",
     description = "Bypasses OkHttp certificate pinning on Cloudflare API calls to allow TLS traffic inspection.",
     default = false
 ) {

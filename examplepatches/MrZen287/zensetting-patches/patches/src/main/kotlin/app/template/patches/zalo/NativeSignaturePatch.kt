@@ -68,8 +68,8 @@ private fun findSignerFailureOffset(bytes: ByteArray): Int {
 
 @Suppress("unused")
 val nativeSignaturePatch = rawResourcePatch(
-    name = "Native signature fix",
-    description = "Allow Zalo 26.11.01 ARM64 to start after patching and re-signing. ARMv7 is not supported.",
+    name = "Tương thích chữ ký APK",
+    description = "Bản vá phụ thuộc cho APK Zalo được ký lại bằng Morphe.",
     default = true,
 ) {
     compatibleWith(Compatibility(

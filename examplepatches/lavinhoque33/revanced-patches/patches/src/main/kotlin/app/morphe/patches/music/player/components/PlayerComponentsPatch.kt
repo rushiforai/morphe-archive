@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-11-28.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -1800,6 +1801,13 @@ val playerComponentsPatch = bytecodePatch(
         }
 
         // endregion
+
+        // The guard is not a setting and must not take the player patch down: skip it with a warning instead.
+        try {
+            installWarmStartQueueGuard()
+        } catch (exception: Exception) {
+            printWarn("Warm start queue guard is not applied: ${exception.message}")
+        }
 
         updatePatchStatus(PLAYER_COMPONENTS)
 

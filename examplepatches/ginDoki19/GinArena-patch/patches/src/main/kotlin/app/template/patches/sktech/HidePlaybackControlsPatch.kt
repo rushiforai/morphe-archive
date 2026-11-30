@@ -2,6 +2,7 @@ package app.template.patches.sktech
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -19,19 +20,32 @@ private val startupControllerPolicy = resourcePatch() {
     compatibleWith(COMPATIBILITY_SK_TECH_TV)
     execute {
         check(packageMetadata.packageName == "com.live.sktechtv" &&
-              packageMetadata.versionName == "2.7" && packageMetadata.versionCode == "17") {
+              packageMetadata.versionName == "2.8" && packageMetadata.versionCode == "18") {
             "Unsupported app/version for playback controls patch."
         }
-        val androidNs = "http://schemas.android.com/apk/res/android"
         val appNs = "http://schemas.android.com/apk/res-auto"
-        document("res/layout/activity_player.xml").use { doc ->
-            val nodes = doc.getElementsByTagName("androidx.media3.ui.PlayerView")
-            val views = (0 until nodes.length).map { nodes.item(it) as Element }.filter {
-                it.getAttributeNS(androidNs, "id") == "@id/player_view"
-            }
-            check(views.size == 1) { "Expected one main PlayerView; found ${views.size}." }
-            val view = views.single()
-            check(view.getAttributeNS(appNs, "controller_layout_id") == "@layout/player_controller" &&
+        // 2.8 renamed every resource FILE (AndResGuard): `res/layout/activity_player.xml` no longer
+        // exists and the player layout is `res/zQ.xml`, a name that changes with every build. The
+        // resource KEYS are intact, so the ids come from the patcher's own table and the layout is
+        // located by the view it must contain, not by its file name or its `@id/...` spelling.
+        val playerViewRefs = resRefs(
+            Res.id(this, ResourceType.ID, "player_view"), "id", "player_view",
+        )
+        val controllerLayoutRefs = resRefs(
+            Res.id(this, ResourceType.LAYOUT, "player_controller"), "layout", "player_controller",
+        )
+        val found = Res.findLayout(
+            this,
+            Res.layoutCandidates(this),
+            "androidx.media3.ui.PlayerView",
+            playerViewRefs,
+        ) { matchesRef(it.getAttributeNS(appNs, "controller_layout_id"), controllerLayoutRefs) }
+            ?: throw IllegalStateException(
+            "Could not locate the activity_player layout; refusing to patch.",
+        )
+        found.first.use {
+            val view = found.second
+            check(matchesRef(view.getAttributeNS(appNs, "controller_layout_id"), controllerLayoutRefs) &&
                   view.getAttributeNS(appNs, "auto_show") == "true") {
                 "Unexpected main-player controller layout or auto_show; refusing to patch."
             }
@@ -50,15 +64,16 @@ private object MainPlayerHide : Fingerprint(
 
 @Suppress("unused")
 val hidePlaybackControlsPatch = bytecodePatch(
-    name = "Hide playback controls at stream open",
-    description = "Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available.",
-    default = true,
+    name = "Keep playback controls hidden",
+    description = "Controls stay hidden when a stream opens or the player switches to fullscreen. " +
+        "Still reachable by remote. Experimental: works, but untested on a device. Off by default.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_SK_TECH_TV)
     dependsOn(startupControllerPolicy)
     execute {
-        check(packageMetadata.packageName == "com.live.sktechtv" && packageMetadata.versionName == "2.7" &&
-              packageMetadata.versionCode == "17") { "Unsupported app/version for fullscreen controls patch." }
+        check(packageMetadata.packageName == "com.live.sktechtv" && packageMetadata.versionName == "2.8" &&
+              packageMetadata.versionCode == "18") { "Unsupported app/version for fullscreen controls patch." }
         val hide = MainPlayerHide.method.instructions.toList()
         val hideCall = (hide.getOrNull(2) as? ReferenceInstruction)?.reference as? MethodReference
         check(hide.size == 4 && hide[0].opcode == Opcode.IGET_OBJECT && hide[1].opcode == Opcode.IF_EQZ &&
@@ -67,7 +82,14 @@ val hidePlaybackControlsPatch = bytecodePatch(
               hide[3].opcode == Opcode.RETURN_VOID) { "Unexpected PlayerView hide implementation; refusing to patch." }
         val toggle = FullscreenToggle.method
         val insns = toggle.instructions.toList()
-        check(toggle.implementation?.registerCount == 5 && insns.size == 72) { "Unexpected fullscreen toggle." }
+        // 2.8 added one `invoke-static` per branch (`sc.b.A` / `sc.b.p`, the TV/phone orientation
+        // bookkeeping), which is why this method is 74 instructions now and was 72 in 2.7. The
+        // structure below is what the patch actually depends on, so it is checked explicitly
+        // instead of by counting instructions: a `== 72` guard would reject 2.8 for a change that
+        // does not affect the edit at all.
+        check(toggle.implementation?.registerCount == 5 && insns.size in 60..90) {
+            "Unexpected fullscreen toggle."
+        }
         val viewLoads = insns.filter { instruction ->
             val ref = (instruction as? ReferenceInstruction)?.reference as? FieldReference
             instruction.opcode == Opcode.IGET_OBJECT && ref?.definingClass == "Lcom/live/sktechtv/activities/PlayerActivity;" &&

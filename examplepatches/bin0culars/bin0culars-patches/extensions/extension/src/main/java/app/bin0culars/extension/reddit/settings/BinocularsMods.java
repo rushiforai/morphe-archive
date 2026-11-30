@@ -1,5 +1,8 @@
 package app.bin0culars.extension.reddit.settings;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -8,17 +11,28 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Looper;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -26,25 +40,38 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
+import app.bin0culars.extension.reddit.GlassTemplates;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 public final class BinocularsMods {
 
+    public interface CustomRow {
+        String getSummary(Context context);
+
+        void open(Context context, Runnable onChanged);
+    }
+
+    private static final String TAG = "bin0culars";
     private static final String PREFS_NAME = "bin0culars_mods";
     private static final String[] SECTION_ORDER = {
-        "feed", "posts", "media", "navigation", "links", "privacy", "misc"
+        "feed", "posts", "media", "navigation", "appearance", "links", "privacy", "misc"
     };
 
     private static Context appContext;
     private static SharedPreferences cachedPrefs;
     private static List<SettingEntry> registryEntries;
+    private static final Map<String, CustomRow> customRowInstances = new HashMap<>();
 
     private static final class SettingEntry {
         final String key;
         final String sectionId;
         final String parentKey;
+        final String groupId;
         final boolean isSwitch;
         final boolean defaultBoolean;
         final String defaultChoice;
@@ -55,11 +82,13 @@ public final class BinocularsMods {
         final int sliderStep;
         final String sliderUnit;
         final int defaultInt;
+        final String customRowClass;
 
         SettingEntry(
                 String key,
                 String sectionId,
                 String parentKey,
+                String groupId,
                 boolean isSwitch,
                 boolean defaultBoolean,
                 String defaultChoice,
@@ -69,10 +98,12 @@ public final class BinocularsMods {
                 int sliderMax,
                 int sliderStep,
                 String sliderUnit,
-                int defaultInt) {
+                int defaultInt,
+                String customRowClass) {
             this.key = key;
             this.sectionId = sectionId;
             this.parentKey = parentKey != null && !parentKey.isEmpty() ? parentKey : null;
+            this.groupId = groupId != null && !groupId.isEmpty() ? groupId : null;
             this.isSwitch = isSwitch;
             this.defaultBoolean = defaultBoolean;
             this.defaultChoice = defaultChoice;
@@ -83,12 +114,14 @@ public final class BinocularsMods {
             this.sliderStep = sliderStep;
             this.sliderUnit = sliderUnit;
             this.defaultInt = defaultInt;
+            this.customRowClass = customRowClass;
         }
     }
 
     private static final class RowViewHolder {
         final SettingEntry entry;
         final View rowView;
+        final TextView summaryView;
         final Switch switchView;
         final TextView choiceLabelView;
         final SeekBar seekBar;
@@ -96,11 +129,13 @@ public final class BinocularsMods {
         RowViewHolder(
                 SettingEntry entry,
                 View rowView,
+                TextView summaryView,
                 Switch switchView,
                 TextView choiceLabelView,
                 SeekBar seekBar) {
             this.entry = entry;
             this.rowView = rowView;
+            this.summaryView = summaryView;
             this.switchView = switchView;
             this.choiceLabelView = choiceLabelView;
             this.seekBar = seekBar;
@@ -134,9 +169,11 @@ public final class BinocularsMods {
             String key = parts[0];
             String sectionId = parts[1];
             String parentKey = parts[2].isEmpty() ? null : parts[2];
+            String groupId = parts.length > 6 && !parts[6].isEmpty() ? parts[6] : null;
             String type = parts[3];
             boolean isSlider = "N".equalsIgnoreCase(type);
             boolean isSwitch = "S".equalsIgnoreCase(type);
+            boolean isCustomRow = "A".equalsIgnoreCase(type);
             boolean defaultBoolean = false;
             String defaultChoice = null;
             int defaultInt = 0;
@@ -144,6 +181,7 @@ public final class BinocularsMods {
             int sliderMax = 0;
             int sliderStep = 0;
             String sliderUnit = "";
+            String customRowClass = null;
             List<String> choiceValues = new ArrayList<>();
 
             if (isSlider) {
@@ -162,6 +200,11 @@ public final class BinocularsMods {
                 }
             } else if (isSwitch) {
                 defaultBoolean = "1".equals(parts[4]);
+            } else if (isCustomRow) {
+                if (parts[5].isEmpty()) {
+                    continue;
+                }
+                customRowClass = parts[5];
             } else {
                 defaultChoice = parts[4];
                 if (!parts[5].isEmpty()) {
@@ -178,6 +221,7 @@ public final class BinocularsMods {
                             key,
                             sectionId,
                             parentKey,
+                            groupId,
                             isSwitch,
                             defaultBoolean,
                             defaultChoice,
@@ -187,7 +231,8 @@ public final class BinocularsMods {
                             sliderMax,
                             sliderStep,
                             sliderUnit,
-                            defaultInt));
+                            defaultInt,
+                            customRowClass));
         }
         registryEntries = Collections.unmodifiableList(entries);
         return registryEntries;
@@ -272,7 +317,7 @@ public final class BinocularsMods {
     public static String getChoice(String key) {
         try {
             SettingEntry entry = findEntry(key);
-            if (entry == null || entry.isSwitch || entry.isSlider) {
+            if (entry == null || entry.isSwitch || entry.isSlider || entry.customRowClass != null) {
                 return "";
             }
             String def = entry.defaultChoice != null ? entry.defaultChoice : "";
@@ -304,6 +349,43 @@ public final class BinocularsMods {
             SharedPreferences prefs = getPrefs();
             if (prefs != null) {
                 prefs.edit().putFloat(key, value).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static String getStoredString(String key, String def) {
+        try {
+            SharedPreferences prefs = getPrefs();
+            if (prefs == null) {
+                return def;
+            }
+            String val = prefs.getString(key, def);
+            return val != null ? val : def;
+        } catch (Throwable ignored) {
+            return def;
+        }
+    }
+
+    public static void putStoredString(String key, String value) {
+        try {
+            SharedPreferences prefs = getPrefs();
+            if (prefs != null) {
+                if (value == null) {
+                    prefs.edit().remove(key).apply();
+                } else {
+                    prefs.edit().putString(key, value).apply();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void setEnabled(String key, boolean value) {
+        try {
+            SharedPreferences prefs = getPrefs();
+            if (prefs != null) {
+                prefs.edit().putBoolean(key, value).apply();
             }
         } catch (Throwable ignored) {
         }
@@ -390,464 +472,1200 @@ public final class BinocularsMods {
         }
     }
 
+    private static void applyGlassTemplate(
+            Context context,
+            SharedPreferences prefs,
+            String template,
+            List<RowViewHolder> holders) {
+        boolean reset = GlassTemplates.isReset(template);
+        Map<String, Object> values = reset ? null : GlassTemplates.values(template);
+        if (!reset && (values == null || values.isEmpty())) {
+            return;
+        }
+        if (prefs != null) {
+            SharedPreferences.Editor editor = prefs.edit();
+            for (String key : GlassTemplates.CONTROLLED_KEYS) {
+                if (findEntry(key) == null) {
+                    continue;
+                }
+                if (reset) {
+                    editor.remove(key);
+                } else {
+                    Object val = values.get(key);
+                    if (val instanceof Boolean) {
+                        editor.putBoolean(key, (Boolean) val);
+                    } else if (val instanceof String) {
+                        editor.putString(key, (String) val);
+                    } else if (val instanceof Integer) {
+                        editor.putInt(key, (Integer) val);
+                    }
+                }
+            }
+            editor.apply();
+        }
+        for (RowViewHolder h : holders) {
+            SettingEntry e = h.entry;
+            if (!GlassTemplates.isControlled(e.key)) {
+                continue;
+            }
+            if (e.isSwitch && h.switchView != null) {
+                boolean checked = prefs != null
+                        ? prefs.getBoolean(e.key, e.defaultBoolean)
+                        : e.defaultBoolean;
+                h.switchView.setChecked(checked);
+            } else if (e.isSlider && h.seekBar != null) {
+                int val = getInt(e.key);
+                int progress = e.sliderStep > 0
+                        ? (val - e.sliderMin) / e.sliderStep
+                        : 0;
+                h.seekBar.setProgress(progress);
+            } else if (h.choiceLabelView != null) {
+                String def = e.defaultChoice != null ? e.defaultChoice : "";
+                String val = prefs != null ? prefs.getString(e.key, def) : def;
+                if (val == null) {
+                    val = def;
+                }
+                String label = getString(context, "bin0culars_" + e.key + "_choice_" + val);
+                h.choiceLabelView.setText(!label.isEmpty() ? label : val);
+            }
+        }
+        updateSubSwitches(holders);
+    }
+
+    private static final class DialogState {
+        Activity activity;
+        Dialog dialog;
+        Context context;
+        SharedPreferences prefs;
+        int textColorPrimary;
+        int textColorSecondary;
+        int colorAccent;
+        int colorBackground;
+        boolean changed;
+        boolean searching;
+        String currentSectionId;
+        View restartBanner;
+        TextView titleView;
+        ImageButton searchButton;
+        LinearLayout searchContainer;
+        EditText searchInput;
+        ImageButton clearButton;
+        ScrollView scrollView;
+        LinearLayout contentLayout;
+        final List<RowViewHolder> viewHolders = new ArrayList<>();
+    }
+
+    private static void switchTemplateToCustom(
+            Context context,
+            SharedPreferences prefs,
+            List<RowViewHolder> holders) {
+        RowViewHolder templateHolder = null;
+        for (RowViewHolder h : holders) {
+            if (GlassTemplates.KEY.equals(h.entry.key)) {
+                templateHolder = h;
+                break;
+            }
+        }
+        SettingEntry templateEntry = templateHolder != null
+                ? templateHolder.entry
+                : findEntry(GlassTemplates.KEY);
+        if (templateEntry == null) {
+            return;
+        }
+        String def = templateEntry.defaultChoice != null
+                ? templateEntry.defaultChoice
+                : GlassTemplates.CUSTOM;
+        String current = prefs != null ? prefs.getString(GlassTemplates.KEY, def) : def;
+        if (GlassTemplates.CUSTOM.equals(current)) {
+            return;
+        }
+        if (prefs != null) {
+            prefs.edit().putString(GlassTemplates.KEY, GlassTemplates.CUSTOM).apply();
+        }
+        if (templateHolder != null && templateHolder.choiceLabelView != null) {
+            String label = getString(
+                    context,
+                    "bin0culars_" + GlassTemplates.KEY + "_choice_" + GlassTemplates.CUSTOM);
+            templateHolder.choiceLabelView.setText(!label.isEmpty() ? label : GlassTemplates.CUSTOM);
+        }
+    }
+
     private static void showSettings(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
-        boolean[] changed = {false};
+        DialogState state = new DialogState();
+        state.activity = activity;
         Dialog dialog = new Dialog(activity, android.R.style.Theme_DeviceDefault_DayNight) {
             @Override
             public void onBackPressed() {
-                if (changed[0]) {
-                    Context dialogContext = getContext();
-                    new AlertDialog.Builder(dialogContext)
-                            .setTitle(getString(dialogContext, "bin0culars_restart_title"))
-                            .setMessage(getString(dialogContext, "bin0culars_restart_message"))
-                            .setPositiveButton(getString(dialogContext, "bin0culars_restart"), (d, w) -> restartApp(activity))
-                            .setNegativeButton(getString(dialogContext, "bin0culars_later"), (d, w) -> dismiss())
-                            .show();
-                } else {
-                    super.onBackPressed();
-                }
+                handleBackPressed(state);
             }
         };
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
-        Context dialogContext = dialog.getContext();
-        int textColorPrimary = resolveColor(dialogContext, android.R.attr.textColorPrimary);
-        int textColorSecondary = resolveColor(dialogContext, android.R.attr.textColorSecondary);
-        int colorAccent = resolveColor(dialogContext, android.R.attr.colorAccent);
-        int colorBackground = resolveColor(dialogContext, android.R.attr.colorBackground);
-        if (colorBackground == 0) {
-            colorBackground = resolveColor(dialogContext, android.R.attr.windowBackground);
+        state.dialog = dialog;
+        state.context = dialog.getContext();
+        state.prefs = getPrefs();
+        state.textColorPrimary = resolveColor(state.context, android.R.attr.textColorPrimary);
+        state.textColorSecondary = resolveColor(state.context, android.R.attr.textColorSecondary);
+        state.colorAccent = resolveColor(state.context, android.R.attr.colorAccent);
+        state.colorBackground = resolveColor(state.context, android.R.attr.colorBackground);
+        if (state.colorBackground == 0) {
+            state.colorBackground = resolveColor(state.context, android.R.attr.windowBackground);
         }
 
-        LinearLayout rootLayout = new LinearLayout(dialogContext);
+        LinearLayout rootLayout = new LinearLayout(state.context);
         rootLayout.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
         ));
         rootLayout.setOrientation(LinearLayout.VERTICAL);
-        if (colorBackground != 0) {
-            rootLayout.setBackgroundColor(colorBackground);
+        if (state.colorBackground != 0) {
+            rootLayout.setBackgroundColor(state.colorBackground);
         }
         rootLayout.setFitsSystemWindows(true);
 
-        LinearLayout topBar = new LinearLayout(dialogContext);
-        topBar.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(dialogContext, 56)
-        ));
-        topBar.setOrientation(LinearLayout.HORIZONTAL);
-        topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(dp(dialogContext, 4), 0, dp(dialogContext, 16), 0);
+        rootLayout.addView(buildTopBar(state));
+        state.restartBanner = buildRestartBanner(state);
+        rootLayout.addView(state.restartBanner);
 
-        ImageButton backButton = new ImageButton(dialogContext);
-        backButton.setLayoutParams(new LinearLayout.LayoutParams(
-                dp(dialogContext, 48),
-                dp(dialogContext, 48)
-        ));
-        backButton.setContentDescription(getString(dialogContext, "bin0culars_back"));
-        backButton.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        backButton.setPadding(0, 0, 0, 0);
-
-        TypedValue homeUpValue = new TypedValue();
-        int backResId = 0;
-        if (dialogContext.getTheme().resolveAttribute(android.R.attr.homeAsUpIndicator, homeUpValue, true)) {
-            backResId = homeUpValue.resourceId;
-        }
-        if (backResId == 0) {
-            backResId = dialogContext.getResources().getIdentifier("ic_arrow_back", "drawable", "android");
-        }
-        if (backResId == 0) {
-            backResId = dialogContext.getResources().getIdentifier("action_bar_up_indicator", "drawable", "android");
-        }
-        if (backResId != 0) {
-            backButton.setImageResource(backResId);
-        }
-        if (textColorPrimary != 0) {
-            backButton.setColorFilter(textColorPrimary);
-        }
-
-        TypedValue selectableBorderless = new TypedValue();
-        if (dialogContext.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, selectableBorderless, true)) {
-            backButton.setBackgroundResource(selectableBorderless.resourceId);
-        } else {
-            backButton.setBackground(null);
-        }
-        backButton.setOnClickListener(v -> dialog.onBackPressed());
-        topBar.addView(backButton);
-
-        TextView titleView = new TextView(dialogContext);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        titleParams.setMarginStart(dp(dialogContext, 8));
-        titleParams.leftMargin = dp(dialogContext, 8);
-        titleView.setLayoutParams(titleParams);
-        titleView.setText(getString(dialogContext, "bin0culars_mods_title"));
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
-        if (textColorPrimary != 0) {
-            titleView.setTextColor(textColorPrimary);
-        }
-        topBar.addView(titleView);
-
-        rootLayout.addView(topBar);
-
-        ScrollView scrollView = new ScrollView(dialogContext);
+        ScrollView scrollView = new ScrollView(state.context);
         scrollView.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 0,
                 1f
         ));
+        state.scrollView = scrollView;
 
-        LinearLayout contentLayout = new LinearLayout(dialogContext);
+        LinearLayout contentLayout = new LinearLayout(state.context);
         contentLayout.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
         contentLayout.setOrientation(LinearLayout.VERTICAL);
-        contentLayout.setPadding(0, 0, 0, dp(dialogContext, 16));
-
-        LinearLayout restartBanner = new LinearLayout(dialogContext);
-        LinearLayout.LayoutParams bannerParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        bannerParams.setMargins(dp(dialogContext, 16), dp(dialogContext, 8), dp(dialogContext, 16), 0);
-        bannerParams.setMarginStart(dp(dialogContext, 16));
-        bannerParams.setMarginEnd(dp(dialogContext, 16));
-        restartBanner.setLayoutParams(bannerParams);
-        restartBanner.setOrientation(LinearLayout.HORIZONTAL);
-        restartBanner.setGravity(Gravity.CENTER_VERTICAL);
-        restartBanner.setPadding(dp(dialogContext, 12), dp(dialogContext, 8), dp(dialogContext, 12), dp(dialogContext, 8));
-
-        GradientDrawable bannerBg = new GradientDrawable();
-        bannerBg.setShape(GradientDrawable.RECTANGLE);
-        bannerBg.setCornerRadius(dp(dialogContext, 8));
-        int tintColor = textColorPrimary != 0
-                ? Color.argb(20, Color.red(textColorPrimary), Color.green(textColorPrimary), Color.blue(textColorPrimary))
-                : 0x14888888;
-        bannerBg.setColor(tintColor);
-        restartBanner.setBackground(bannerBg);
-        restartBanner.setVisibility(View.GONE);
-
-        TextView hintText = new TextView(dialogContext);
-        hintText.setLayoutParams(new LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f
-        ));
-        hintText.setText(getString(dialogContext, "bin0culars_restart_hint"));
-        hintText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        if (textColorSecondary != 0) {
-            hintText.setTextColor(textColorSecondary);
-        }
-        restartBanner.addView(hintText);
-
-        Button restartButton = new Button(dialogContext, null, android.R.attr.borderlessButtonStyle);
-        restartButton.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-        restartButton.setText(getString(dialogContext, "bin0culars_restart"));
-        restartButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        restartButton.setMinimumHeight(0);
-        restartButton.setMinimumWidth(0);
-        restartButton.setPadding(dp(dialogContext, 12), dp(dialogContext, 4), dp(dialogContext, 12), dp(dialogContext, 4));
-        if (colorAccent != 0) {
-            restartButton.setTextColor(colorAccent);
-        }
-        restartButton.setOnClickListener(v -> restartApp(activity));
-        restartBanner.addView(restartButton);
-
-        contentLayout.addView(restartBanner);
-
-        SharedPreferences prefs = getPrefs();
-        List<SettingEntry> entries = getEntries();
-        List<RowViewHolder> viewHolders = new ArrayList<>();
-
-        List<String> sections = new ArrayList<>();
-        for (String secId : SECTION_ORDER) {
-            for (SettingEntry entry : entries) {
-                if (secId.equals(entry.sectionId) && !sections.contains(secId)) {
-                    sections.add(secId);
-                    break;
-                }
-            }
-        }
-        for (SettingEntry entry : entries) {
-            if (!sections.contains(entry.sectionId)) {
-                sections.add(entry.sectionId);
-            }
-        }
-
-        for (String sectionId : sections) {
-            List<SettingEntry> sectionEntries = new ArrayList<>();
-            for (SettingEntry entry : entries) {
-                if (sectionId.equals(entry.sectionId)) {
-                    String title = getString(dialogContext, "bin0culars_" + entry.key + "_title");
-                    if (!title.isEmpty()) {
-                        sectionEntries.add(entry);
-                    }
-                }
-            }
-            if (sectionEntries.isEmpty()) {
-                continue;
-            }
-
-            TextView sectionHeader = new TextView(dialogContext);
-            LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            );
-            sectionHeader.setLayoutParams(headerParams);
-            sectionHeader.setPadding(dp(dialogContext, 16), dp(dialogContext, 16), dp(dialogContext, 16), dp(dialogContext, 4));
-            sectionHeader.setPaddingRelative(dp(dialogContext, 16), dp(dialogContext, 16), dp(dialogContext, 16), dp(dialogContext, 4));
-            String sectionTitle = getString(dialogContext, "bin0culars_section_" + sectionId);
-            sectionHeader.setText(!sectionTitle.isEmpty() ? sectionTitle : sectionId);
-            sectionHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            sectionHeader.setTypeface(Typeface.DEFAULT_BOLD);
-            if (colorAccent != 0) {
-                sectionHeader.setTextColor(colorAccent);
-            }
-            contentLayout.addView(sectionHeader);
-
-            for (SettingEntry entry : sectionEntries) {
-                String title = getString(dialogContext, "bin0culars_" + entry.key + "_title");
-
-                LinearLayout row = new LinearLayout(dialogContext);
-                row.setLayoutParams(new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                ));
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setMinimumHeight(dp(dialogContext, 56));
-                int startPadding = entry.parentKey != null ? dp(dialogContext, 32) : dp(dialogContext, 16);
-                row.setPadding(startPadding, dp(dialogContext, 12), dp(dialogContext, 16), dp(dialogContext, 12));
-                row.setPaddingRelative(startPadding, dp(dialogContext, 12), dp(dialogContext, 16), dp(dialogContext, 12));
-                if (!entry.isSlider) {
-                    row.setClickable(true);
-                    row.setFocusable(true);
-
-                    TypedValue selectableBg = new TypedValue();
-                    if (dialogContext.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, selectableBg, true)) {
-                        row.setBackgroundResource(selectableBg.resourceId);
-                    }
-                }
-
-                LinearLayout textContainer = new LinearLayout(dialogContext);
-                LinearLayout.LayoutParams textContainerParams = new LinearLayout.LayoutParams(
-                        0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        1f
-                );
-                textContainerParams.setMarginEnd(dp(dialogContext, 16));
-                textContainerParams.rightMargin = dp(dialogContext, 16);
-                textContainer.setLayoutParams(textContainerParams);
-                textContainer.setOrientation(LinearLayout.VERTICAL);
-
-                TextView rowTitle = new TextView(dialogContext);
-                rowTitle.setLayoutParams(new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                ));
-                rowTitle.setText(title);
-                rowTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-                if (textColorPrimary != 0) {
-                    rowTitle.setTextColor(textColorPrimary);
-                }
-                textContainer.addView(rowTitle);
-
-                String summary = getString(dialogContext, "bin0culars_" + entry.key + "_summary");
-                if (!summary.isEmpty()) {
-                    TextView rowSummary = new TextView(dialogContext);
-                    LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                    );
-                    summaryParams.topMargin = dp(dialogContext, 2);
-                    rowSummary.setLayoutParams(summaryParams);
-                    rowSummary.setText(summary);
-                    rowSummary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                    if (textColorSecondary != 0) {
-                        rowSummary.setTextColor(textColorSecondary);
-                    }
-                    textContainer.addView(rowSummary);
-                }
-                row.addView(textContainer);
-
-                if (entry.isSwitch) {
-                    Switch switchView = new Switch(dialogContext);
-                    switchView.setLayoutParams(new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                    ));
-                    switchView.setFocusable(false);
-                    switchView.setClickable(false);
-                    boolean currentChecked = prefs != null
-                            ? prefs.getBoolean(entry.key, entry.defaultBoolean)
-                            : entry.defaultBoolean;
-                    switchView.setChecked(currentChecked);
-                    row.addView(switchView);
-
-                    RowViewHolder holder = new RowViewHolder(entry, row, switchView, null, null);
-                    viewHolders.add(holder);
-
-                    row.setOnClickListener(v -> {
-                        if (!row.isEnabled()) {
-                            return;
-                        }
-                        boolean newState = !switchView.isChecked();
-                        switchView.setChecked(newState);
-                        if (prefs != null) {
-                            prefs.edit().putBoolean(entry.key, newState).apply();
-                        }
-                        updateSubSwitches(viewHolders);
-                        changed[0] = true;
-                        restartBanner.setVisibility(View.VISIBLE);
-                    });
-                } else if (entry.isSlider) {
-                    SeekBar seekBar = new SeekBar(dialogContext);
-                    LinearLayout.LayoutParams seekBarParams = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                    );
-                    seekBarParams.topMargin = dp(dialogContext, 8);
-                    seekBar.setLayoutParams(seekBarParams);
-                    int maxProgress = entry.sliderStep > 0
-                            ? (entry.sliderMax - entry.sliderMin) / entry.sliderStep
-                            : 0;
-                    seekBar.setMax(maxProgress);
-                    int currentValue = getInt(entry.key);
-                    int progress = entry.sliderStep > 0
-                            ? (currentValue - entry.sliderMin) / entry.sliderStep
-                            : 0;
-                    seekBar.setProgress(progress);
-                    textContainer.addView(seekBar);
-
-                    TextView valueLabel = new TextView(dialogContext);
-                    valueLabel.setLayoutParams(new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                    ));
-                    valueLabel.setMaxWidth((int) (dialogContext.getResources().getDisplayMetrics().widthPixels * 0.4f));
-                    valueLabel.setMaxLines(2);
-                    valueLabel.setEllipsize(TextUtils.TruncateAt.END);
-                    valueLabel.setGravity(Gravity.END);
-                    valueLabel.setPaddingRelative(dp(dialogContext, 12), 0, 0, 0);
-                    valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                    if (colorAccent != 0) {
-                        valueLabel.setTextColor(colorAccent);
-                    }
-                    valueLabel.setText(currentValue + entry.sliderUnit);
-                    row.addView(valueLabel);
-
-                    seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                        @Override
-                        public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
-                            int val = entry.sliderMin + p * entry.sliderStep;
-                            valueLabel.setText(val + entry.sliderUnit);
-                        }
-
-                        @Override
-                        public void onStartTrackingTouch(SeekBar sb) {
-                        }
-
-                        @Override
-                        public void onStopTrackingTouch(SeekBar sb) {
-                            int val = entry.sliderMin + sb.getProgress() * entry.sliderStep;
-                            if (prefs != null) {
-                                prefs.edit().putInt(entry.key, val).apply();
-                            }
-                            changed[0] = true;
-                            restartBanner.setVisibility(View.VISIBLE);
-                        }
-                    });
-
-                    RowViewHolder holder = new RowViewHolder(entry, row, null, null, seekBar);
-                    viewHolders.add(holder);
-                } else {
-                    TextView choiceLabelView = new TextView(dialogContext);
-                    choiceLabelView.setLayoutParams(new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                    ));
-                    choiceLabelView.setMaxWidth((int) (dialogContext.getResources().getDisplayMetrics().widthPixels * 0.4f));
-                    choiceLabelView.setMaxLines(2);
-                    choiceLabelView.setEllipsize(TextUtils.TruncateAt.END);
-                    choiceLabelView.setGravity(Gravity.END);
-                    choiceLabelView.setPaddingRelative(dp(dialogContext, 12), 0, 0, 0);
-                    choiceLabelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                    if (colorAccent != 0) {
-                        choiceLabelView.setTextColor(colorAccent);
-                    }
-
-                    String initialVal = prefs != null
-                            ? prefs.getString(entry.key, entry.defaultChoice != null ? entry.defaultChoice : "")
-                            : (entry.defaultChoice != null ? entry.defaultChoice : "");
-                    String initialLabel = getString(dialogContext, "bin0culars_" + entry.key + "_choice_" + initialVal);
-                    choiceLabelView.setText(!initialLabel.isEmpty() ? initialLabel : initialVal);
-                    row.addView(choiceLabelView);
-
-                    RowViewHolder holder = new RowViewHolder(entry, row, null, choiceLabelView, null);
-                    viewHolders.add(holder);
-
-                    row.setOnClickListener(v -> {
-                        if (!row.isEnabled()) {
-                            return;
-                        }
-                        List<String> values = entry.choiceValues;
-                        CharSequence[] items = new CharSequence[values.size()];
-                        for (int i = 0; i < values.size(); i++) {
-                            String val = values.get(i);
-                            String cl = getString(dialogContext, "bin0culars_" + entry.key + "_choice_" + val);
-                            items[i] = !cl.isEmpty() ? cl : val;
-                        }
-                        String currentVal = prefs != null
-                                ? prefs.getString(entry.key, entry.defaultChoice != null ? entry.defaultChoice : "")
-                                : (entry.defaultChoice != null ? entry.defaultChoice : "");
-                        int checkedItem = values.indexOf(currentVal);
-
-                        new AlertDialog.Builder(dialogContext)
-                                .setTitle(title)
-                                .setSingleChoiceItems(items, checkedItem, (d, which) -> {
-                                    if (which >= 0 && which < values.size()) {
-                                        String selectedVal = values.get(which);
-                                        if (prefs != null) {
-                                            prefs.edit().putString(entry.key, selectedVal).apply();
-                                        }
-                                        choiceLabelView.setText(items[which]);
-                                        changed[0] = true;
-                                        restartBanner.setVisibility(View.VISIBLE);
-                                    }
-                                    d.dismiss();
-                                })
-                                .show();
-                    });
-                }
-
-                contentLayout.addView(row);
-            }
-        }
-
-        updateSubSwitches(viewHolders);
+        contentLayout.setPadding(0, 0, 0, dp(state.context, 16));
+        state.contentLayout = contentLayout;
 
         scrollView.addView(contentLayout);
         rootLayout.addView(scrollView);
+
+        showRoot(state);
 
         dialog.setContentView(rootLayout);
         Window window = dialog.getWindow();
         if (window != null) {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         dialog.show();
         if (window != null) {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         }
+    }
+
+    private static void handleBackPressed(DialogState state) {
+        if (state.searching) {
+            if (isKeyboardVisible(state.searchInput)) {
+                hideKeyboard(state);
+            } else {
+                closeSearch(state);
+            }
+            return;
+        }
+        if (state.currentSectionId != null) {
+            showRoot(state);
+            return;
+        }
+        if (state.changed) {
+            new AlertDialog.Builder(state.context)
+                    .setTitle(getString(state.context, "bin0culars_restart_title"))
+                    .setMessage(getString(state.context, "bin0culars_restart_message"))
+                    .setPositiveButton(getString(state.context, "bin0culars_restart"), (d, w) -> restartApp(state.activity))
+                    .setNegativeButton(getString(state.context, "bin0culars_later"), (d, w) -> state.dialog.dismiss())
+                    .show();
+        } else {
+            state.dialog.dismiss();
+        }
+    }
+
+    private static View buildTopBar(DialogState state) {
+        Context context = state.context;
+        LinearLayout topBar = new LinearLayout(context);
+        topBar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(context, 56)
+        ));
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setPaddingRelative(dp(context, 4), 0, dp(context, 4), 0);
+
+        int iconPad = dp(context, 12);
+
+        ImageButton backButton = new ImageButton(context);
+        backButton.setLayoutParams(new LinearLayout.LayoutParams(
+                dp(context, 48),
+                dp(context, 48)
+        ));
+        backButton.setContentDescription(getString(context, "bin0culars_back"));
+        backButton.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        backButton.setPadding(iconPad, iconPad, iconPad, iconPad);
+
+        int backResId = appDrawable(context, "icon_arrow_back");
+        if (backResId == 0) {
+            TypedValue homeUpValue = new TypedValue();
+            if (context.getTheme().resolveAttribute(android.R.attr.homeAsUpIndicator, homeUpValue, true)) {
+                backResId = homeUpValue.resourceId;
+            }
+        }
+        if (backResId == 0) {
+            backResId = context.getResources().getIdentifier("ic_arrow_back", "drawable", "android");
+        }
+        if (backResId == 0) {
+            backResId = context.getResources().getIdentifier("action_bar_up_indicator", "drawable", "android");
+        }
+        if (backResId != 0) {
+            backButton.setImageResource(backResId);
+        }
+        if (state.textColorPrimary != 0) {
+            backButton.setColorFilter(state.textColorPrimary);
+        }
+        applySelectableBackground(context, backButton, android.R.attr.selectableItemBackgroundBorderless);
+        backButton.setOnClickListener(v -> state.dialog.onBackPressed());
+        topBar.addView(backButton);
+
+        TextView titleView = new TextView(context);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+        );
+        titleParams.setMarginStart(dp(context, 8));
+        titleView.setLayoutParams(titleParams);
+        titleView.setText(getString(context, "bin0culars_mods_title"));
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        if (state.textColorPrimary != 0) {
+            titleView.setTextColor(state.textColorPrimary);
+        }
+        state.titleView = titleView;
+        topBar.addView(titleView);
+
+        LinearLayout searchContainer = new LinearLayout(context);
+        LinearLayout.LayoutParams searchContainerParams = new LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                1f
+        );
+        searchContainerParams.setMarginStart(dp(context, 8));
+        searchContainer.setLayoutParams(searchContainerParams);
+        searchContainer.setOrientation(LinearLayout.HORIZONTAL);
+        searchContainer.setGravity(Gravity.CENTER_VERTICAL);
+        searchContainer.setVisibility(View.GONE);
+        state.searchContainer = searchContainer;
+
+        EditText searchInput = new EditText(context);
+        searchInput.setLayoutParams(new LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+        ));
+        searchInput.setBackground(null);
+        searchInput.setPadding(0, 0, 0, 0);
+        searchInput.setHint(getString(context, "bin0culars_search_hint"));
+        searchInput.setSingleLine(true);
+        searchInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        if (state.textColorPrimary != 0) {
+            searchInput.setTextColor(state.textColorPrimary);
+        }
+        if (state.textColorSecondary != 0) {
+            searchInput.setHintTextColor(state.textColorSecondary);
+        }
+        state.searchInput = searchInput;
+        searchContainer.addView(searchInput);
+
+        ImageButton clearButton = new ImageButton(context);
+        clearButton.setLayoutParams(new LinearLayout.LayoutParams(
+                dp(context, 48),
+                dp(context, 48)
+        ));
+        clearButton.setContentDescription(getString(context, "bin0culars_clear"));
+        clearButton.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        clearButton.setPadding(iconPad, iconPad, iconPad, iconPad);
+        int clearResId = appDrawable(context, "icon_close");
+        clearButton.setImageResource(clearResId != 0 ? clearResId : android.R.drawable.ic_menu_close_clear_cancel);
+        int clearTint = state.textColorSecondary != 0 ? state.textColorSecondary : state.textColorPrimary;
+        if (clearTint != 0) {
+            clearButton.setColorFilter(clearTint);
+        }
+        applySelectableBackground(context, clearButton, android.R.attr.selectableItemBackgroundBorderless);
+        clearButton.setVisibility(View.GONE);
+        clearButton.setOnClickListener(v -> searchInput.setText(""));
+        state.clearButton = clearButton;
+        searchContainer.addView(clearButton);
+
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                clearButton.setVisibility(s.length() > 0 ? View.VISIBLE : View.GONE);
+                if (state.searching) {
+                    renderSearchResults(state, s.toString());
+                }
+            }
+        });
+        searchInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                hideKeyboard(state);
+                return true;
+            }
+            return false;
+        });
+
+        topBar.addView(searchContainer);
+
+        ImageButton searchButton = new ImageButton(context);
+        searchButton.setLayoutParams(new LinearLayout.LayoutParams(
+                dp(context, 48),
+                dp(context, 48)
+        ));
+        searchButton.setContentDescription(getString(context, "bin0culars_search"));
+        searchButton.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        searchButton.setPadding(iconPad, iconPad, iconPad, iconPad);
+        int searchResId = appDrawable(context, "icon_search");
+        searchButton.setImageResource(searchResId != 0 ? searchResId : android.R.drawable.ic_menu_search);
+        if (state.textColorPrimary != 0) {
+            searchButton.setColorFilter(state.textColorPrimary);
+        }
+        applySelectableBackground(context, searchButton, android.R.attr.selectableItemBackgroundBorderless);
+        searchButton.setOnClickListener(v -> openSearch(state));
+        state.searchButton = searchButton;
+        topBar.addView(searchButton);
+
+        return topBar;
+    }
+
+    private static View buildRestartBanner(DialogState state) {
+        Context context = state.context;
+        LinearLayout restartBanner = new LinearLayout(context);
+        LinearLayout.LayoutParams bannerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        bannerParams.setMargins(dp(context, 16), dp(context, 8), dp(context, 16), dp(context, 4));
+        bannerParams.setMarginStart(dp(context, 16));
+        bannerParams.setMarginEnd(dp(context, 16));
+        restartBanner.setLayoutParams(bannerParams);
+        restartBanner.setOrientation(LinearLayout.HORIZONTAL);
+        restartBanner.setGravity(Gravity.CENTER_VERTICAL);
+        restartBanner.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8));
+
+        GradientDrawable bannerBg = new GradientDrawable();
+        bannerBg.setShape(GradientDrawable.RECTANGLE);
+        bannerBg.setCornerRadius(dp(context, 8));
+        int tintColor = state.textColorPrimary != 0
+                ? Color.argb(20, Color.red(state.textColorPrimary), Color.green(state.textColorPrimary), Color.blue(state.textColorPrimary))
+                : 0x14888888;
+        bannerBg.setColor(tintColor);
+        restartBanner.setBackground(bannerBg);
+        restartBanner.setVisibility(View.GONE);
+
+        TextView hintText = new TextView(context);
+        hintText.setLayoutParams(new LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+        ));
+        hintText.setText(getString(context, "bin0culars_restart_hint"));
+        hintText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        if (state.textColorSecondary != 0) {
+            hintText.setTextColor(state.textColorSecondary);
+        }
+        restartBanner.addView(hintText);
+
+        Button restartButton = new Button(context, null, android.R.attr.borderlessButtonStyle);
+        restartButton.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        restartButton.setText(getString(context, "bin0culars_restart"));
+        restartButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        restartButton.setMinimumHeight(0);
+        restartButton.setMinimumWidth(0);
+        restartButton.setPadding(dp(context, 12), dp(context, 4), dp(context, 12), dp(context, 4));
+        if (state.colorAccent != 0) {
+            restartButton.setTextColor(state.colorAccent);
+        }
+        restartButton.setOnClickListener(v -> restartApp(state.activity));
+        restartBanner.addView(restartButton);
+
+        return restartBanner;
+    }
+
+    private static void showRoot(DialogState state) {
+        state.searching = false;
+        state.currentSectionId = null;
+        state.searchContainer.setVisibility(View.GONE);
+        state.titleView.setVisibility(View.VISIBLE);
+        state.searchButton.setVisibility(View.VISIBLE);
+        state.titleView.setText(getString(state.context, "bin0culars_mods_title"));
+
+        state.viewHolders.clear();
+        state.contentLayout.removeAllViews();
+        for (String sectionId : getOrderedSections(state.context, getEntries())) {
+            state.contentLayout.addView(buildSectionRow(state, sectionId));
+        }
+        state.scrollView.scrollTo(0, 0);
+    }
+
+    private static View buildSectionRow(DialogState state, String sectionId) {
+        Context context = state.context;
+        LinearLayout row = new LinearLayout(context);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(context, 56));
+        row.setPaddingRelative(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
+        row.setClickable(true);
+        row.setFocusable(true);
+        applySelectableBackground(context, row, android.R.attr.selectableItemBackground);
+
+        LinearLayout textContainer = new LinearLayout(context);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+        );
+        textParams.setMarginEnd(dp(context, 16));
+        textContainer.setLayoutParams(textParams);
+        textContainer.setOrientation(LinearLayout.VERTICAL);
+
+        TextView titleView = new TextView(context);
+        titleView.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        String sectionTitle = getString(context, "bin0culars_section_" + sectionId);
+        titleView.setText(!sectionTitle.isEmpty() ? sectionTitle : sectionId);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        if (state.textColorPrimary != 0) {
+            titleView.setTextColor(state.textColorPrimary);
+        }
+        textContainer.addView(titleView);
+
+        String summary = getString(context, "bin0culars_section_" + sectionId + "_summary");
+        if (!summary.isEmpty()) {
+            TextView summaryView = new TextView(context);
+            LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            summaryParams.topMargin = dp(context, 2);
+            summaryView.setLayoutParams(summaryParams);
+            summaryView.setText(summary);
+            summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            if (state.textColorSecondary != 0) {
+                summaryView.setTextColor(state.textColorSecondary);
+            }
+            textContainer.addView(summaryView);
+        }
+
+        row.addView(textContainer);
+        row.addView(buildChevronView(state));
+        row.setOnClickListener(v -> showSection(state, sectionId, null));
+        return row;
+    }
+
+    private static View buildChevronView(DialogState state) {
+        Context context = state.context;
+        int chevronId = appDrawable(context, "icon_chevron_right");
+        if (chevronId == 0) {
+            chevronId = context.getResources().getIdentifier("ic_chevron_right", "drawable", "android");
+        }
+        if (chevronId != 0) {
+            ImageView chevron = new ImageView(context);
+            chevron.setLayoutParams(new LinearLayout.LayoutParams(
+                    dp(context, 20),
+                    dp(context, 20)
+            ));
+            chevron.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            chevron.setImageResource(chevronId);
+            if (state.textColorSecondary != 0) {
+                chevron.setColorFilter(state.textColorSecondary);
+            }
+            return chevron;
+        }
+        TextView chevronText = new TextView(context);
+        chevronText.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        chevronText.setText("\u203A");
+        chevronText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        if (state.textColorSecondary != 0) {
+            chevronText.setTextColor(state.textColorSecondary);
+        }
+        return chevronText;
+    }
+
+    private static void showSection(DialogState state, String sectionId, String scrollToKey) {
+        state.searching = false;
+        state.currentSectionId = sectionId;
+        state.searchContainer.setVisibility(View.GONE);
+        state.titleView.setVisibility(View.VISIBLE);
+        state.searchButton.setVisibility(View.VISIBLE);
+
+        String sectionTitle = getString(state.context, "bin0culars_section_" + sectionId);
+        state.titleView.setText(!sectionTitle.isEmpty() ? sectionTitle : sectionId);
+
+        state.viewHolders.clear();
+        state.contentLayout.removeAllViews();
+
+        View targetRow = null;
+        String lastGroupId = null;
+        for (SettingEntry entry : getEntries()) {
+            if (!sectionId.equals(entry.sectionId)) {
+                continue;
+            }
+            if (getString(state.context, "bin0culars_" + entry.key + "_title").isEmpty()) {
+                continue;
+            }
+            if (entry.groupId != null && !entry.groupId.equals(lastGroupId)) {
+                String groupTitle = getString(state.context, "bin0culars_group_" + entry.groupId);
+                if (!groupTitle.isEmpty()) {
+                    boolean isFirst = state.contentLayout.getChildCount() == 0;
+                    state.contentLayout.addView(buildGroupHeading(state, groupTitle, isFirst));
+                }
+            }
+            lastGroupId = entry.groupId;
+            View row = buildSettingRow(state, entry, false);
+            state.contentLayout.addView(row);
+            if (scrollToKey != null && scrollToKey.equals(entry.key)) {
+                targetRow = row;
+            }
+        }
+        updateSubSwitches(state.viewHolders);
+
+        if (targetRow != null) {
+            View scrollTarget = targetRow;
+            state.scrollView.post(() -> {
+                state.scrollView.smoothScrollTo(0, scrollTarget.getTop());
+                highlightRow(state, scrollTarget);
+            });
+        } else {
+            state.scrollView.scrollTo(0, 0);
+        }
+    }
+
+    private static View buildGroupHeading(DialogState state, String title, boolean isFirst) {
+        Context context = state.context;
+        TextView heading = new TextView(context);
+        heading.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        heading.setText(title);
+        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        if (state.colorAccent != 0) {
+            heading.setTextColor(state.colorAccent);
+        }
+        int startEndPad = dp(context, 16);
+        heading.setPaddingRelative(startEndPad, dp(context, isFirst ? 8 : 20), startEndPad, dp(context, 4));
+        return heading;
+    }
+
+    private static void openSearch(DialogState state) {
+        state.searching = true;
+        state.titleView.setVisibility(View.GONE);
+        state.searchButton.setVisibility(View.GONE);
+        state.searchContainer.setVisibility(View.VISIBLE);
+        state.clearButton.setVisibility(View.GONE);
+        state.searchInput.setText("");
+        renderSearchResults(state, "");
+
+        state.searchInput.requestFocus();
+        state.searchInput.post(() -> {
+            InputMethodManager imm =
+                    (InputMethodManager) state.context.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(state.searchInput, InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
+    }
+
+    private static void closeSearch(DialogState state) {
+        // Clear searching before resetting input so TextWatcher skips a redundant rebuild.
+        state.searching = false;
+        hideKeyboard(state);
+        state.searchInput.setText("");
+        if (state.currentSectionId != null) {
+            showSection(state, state.currentSectionId, null);
+        } else {
+            showRoot(state);
+        }
+    }
+
+    private static void openFromSearch(DialogState state, SettingEntry entry) {
+        state.searching = false;
+        hideKeyboard(state);
+        state.searchInput.setText("");
+        showSection(state, entry.sectionId, entry.key);
+    }
+
+    private static void renderSearchResults(DialogState state, String query) {
+        state.viewHolders.clear();
+        state.contentLayout.removeAllViews();
+
+        String trimmed = query != null ? query.trim() : "";
+        if (trimmed.isEmpty()) {
+            addCenteredMessage(state, "bin0culars_search_empty");
+            return;
+        }
+        List<SettingEntry> matches = filterEntries(state.context, trimmed);
+        if (matches.isEmpty()) {
+            addCenteredMessage(state, "bin0culars_search_no_results");
+            return;
+        }
+        for (SettingEntry entry : matches) {
+            state.contentLayout.addView(buildSettingRow(state, entry, true));
+        }
+        updateSubSwitches(state.viewHolders);
+        state.scrollView.scrollTo(0, 0);
+    }
+
+    private static void addCenteredMessage(DialogState state, String stringName) {
+        Context context = state.context;
+        TextView msg = new TextView(context);
+        msg.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        msg.setGravity(Gravity.CENTER);
+        msg.setPadding(dp(context, 24), dp(context, 48), dp(context, 24), dp(context, 24));
+        msg.setText(getString(context, stringName));
+        msg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        if (state.textColorSecondary != 0) {
+            msg.setTextColor(state.textColorSecondary);
+        }
+        state.contentLayout.addView(msg);
+    }
+
+    private static List<SettingEntry> filterEntries(Context context, String query) {
+        String lowerQuery = query.toLowerCase(Locale.ROOT);
+        List<SettingEntry> entries = getEntries();
+        List<SettingEntry> results = new ArrayList<>();
+        for (String sectionId : getOrderedSections(context, entries)) {
+            for (SettingEntry entry : entries) {
+                if (sectionId.equals(entry.sectionId) && matchesQuery(context, entry, lowerQuery)) {
+                    results.add(entry);
+                }
+            }
+        }
+        return results;
+    }
+
+    private static boolean matchesQuery(Context context, SettingEntry entry, String lowerQuery) {
+        String title = getString(context, "bin0culars_" + entry.key + "_title");
+        if (title.isEmpty()) {
+            return false;
+        }
+        if (title.toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+            return true;
+        }
+        String summary = getString(context, "bin0culars_" + entry.key + "_summary");
+        if (!summary.isEmpty() && summary.toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+            return true;
+        }
+        if (entry.customRowClass != null) {
+            String customSummary = getCustomRowSummary(context, entry);
+            if (!customSummary.isEmpty() && customSummary.toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+                return true;
+            }
+        }
+        for (String choiceVal : entry.choiceValues) {
+            String label = getString(context, "bin0culars_" + entry.key + "_choice_" + choiceVal);
+            String effective = !label.isEmpty() ? label : choiceVal;
+            if (effective.toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static View buildSettingRow(DialogState state, SettingEntry entry, boolean showBreadcrumb) {
+        Context context = state.context;
+        String title = getString(context, "bin0culars_" + entry.key + "_title");
+
+        LinearLayout row = new LinearLayout(context);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(context, 56));
+        int startPadding = !showBreadcrumb && entry.parentKey != null ? dp(context, 32) : dp(context, 16);
+        row.setPaddingRelative(startPadding, dp(context, 12), dp(context, 16), dp(context, 12));
+        if (!entry.isSlider) {
+            row.setClickable(true);
+            row.setFocusable(true);
+            applySelectableBackground(context, row, android.R.attr.selectableItemBackground);
+        }
+
+        LinearLayout textContainer = new LinearLayout(context);
+        LinearLayout.LayoutParams textContainerParams = new LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+        );
+        textContainerParams.setMarginEnd(dp(context, 16));
+        textContainer.setLayoutParams(textContainerParams);
+        textContainer.setOrientation(LinearLayout.VERTICAL);
+
+        if (showBreadcrumb) {
+            TextView breadcrumb = new TextView(context);
+            LinearLayout.LayoutParams bcParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            bcParams.bottomMargin = dp(context, 2);
+            breadcrumb.setLayoutParams(bcParams);
+            String sectionTitle = getString(context, "bin0culars_section_" + entry.sectionId);
+            String breadcrumbText = !sectionTitle.isEmpty() ? sectionTitle : entry.sectionId;
+            if (entry.groupId != null) {
+                String groupTitle = getString(context, "bin0culars_group_" + entry.groupId);
+                if (!groupTitle.isEmpty()) {
+                    breadcrumbText = breadcrumbText + " \u203A " + groupTitle;
+                }
+            }
+            breadcrumb.setText(breadcrumbText);
+            breadcrumb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            if (state.colorAccent != 0) {
+                breadcrumb.setTextColor(state.colorAccent);
+            }
+            textContainer.addView(breadcrumb);
+        }
+
+        TextView rowTitle = new TextView(context);
+        rowTitle.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        rowTitle.setText(title);
+        rowTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        if (state.textColorPrimary != 0) {
+            rowTitle.setTextColor(state.textColorPrimary);
+        }
+        textContainer.addView(rowTitle);
+
+        String summary = entry.customRowClass != null
+                ? getCustomRowSummary(context, entry)
+                : getString(context, "bin0culars_" + entry.key + "_summary");
+        TextView rowSummary = null;
+        if (!summary.isEmpty() || entry.customRowClass != null) {
+            rowSummary = new TextView(context);
+            LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            summaryParams.topMargin = dp(context, 2);
+            rowSummary.setLayoutParams(summaryParams);
+            rowSummary.setText(summary);
+            rowSummary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            if (state.textColorSecondary != 0) {
+                rowSummary.setTextColor(state.textColorSecondary);
+            }
+            if (summary.isEmpty()) {
+                rowSummary.setVisibility(View.GONE);
+            }
+            textContainer.addView(rowSummary);
+        }
+        row.addView(textContainer);
+
+        if (entry.isSwitch) {
+            attachSwitchControl(state, entry, row);
+        } else if (entry.isSlider) {
+            attachSliderControl(state, entry, row, textContainer);
+        } else if (entry.customRowClass != null) {
+            attachCustomRowControl(state, entry, row, rowSummary);
+        } else {
+            attachChoiceControl(state, entry, row, title);
+        }
+
+        if (showBreadcrumb) {
+            View.OnLongClickListener longClick = v -> {
+                openFromSearch(state, entry);
+                return true;
+            };
+            row.setOnLongClickListener(longClick);
+            textContainer.setLongClickable(true);
+            textContainer.setOnLongClickListener(longClick);
+        }
+        return row;
+    }
+
+    private static CustomRow getCustomRow(SettingEntry entry) {
+        if (entry.customRowClass == null) {
+            return null;
+        }
+        synchronized (customRowInstances) {
+            CustomRow cached = customRowInstances.get(entry.key);
+            if (cached != null) {
+                return cached;
+            }
+            try {
+                Object instance = Class.forName(entry.customRowClass)
+                        .getDeclaredConstructor()
+                        .newInstance();
+                if (instance instanceof CustomRow) {
+                    CustomRow row = (CustomRow) instance;
+                    customRowInstances.put(entry.key, row);
+                    return row;
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "Failed to instantiate custom row " + entry.customRowClass, t);
+            }
+            return null;
+        }
+    }
+
+    private static String getCustomRowSummary(Context context, SettingEntry entry) {
+        CustomRow customRow = getCustomRow(entry);
+        if (customRow != null) {
+            try {
+                String summary = customRow.getSummary(context);
+                if (summary != null && !summary.isEmpty()) {
+                    return summary;
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "CustomRow.getSummary failure for " + entry.key, t);
+            }
+        }
+        return getString(context, "bin0culars_" + entry.key + "_summary");
+    }
+
+    private static void attachCustomRowControl(
+            DialogState state,
+            SettingEntry entry,
+            LinearLayout row,
+            TextView summaryView) {
+        row.addView(buildChevronView(state));
+        state.viewHolders.add(new RowViewHolder(entry, row, summaryView, null, null, null));
+
+        row.setOnClickListener(v -> {
+            if (!row.isEnabled()) {
+                return;
+            }
+            CustomRow customRow = getCustomRow(entry);
+            if (customRow != null) {
+                try {
+                    customRow.open(state.context, () -> markChanged(state));
+                } catch (Throwable t) {
+                    Log.e(TAG, "CustomRow.open failure for " + entry.key, t);
+                }
+            }
+        });
+    }
+
+    private static void attachSwitchControl(DialogState state, SettingEntry entry, LinearLayout row) {
+        Context context = state.context;
+        Switch switchView = new Switch(context);
+        switchView.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        switchView.setFocusable(false);
+        switchView.setClickable(false);
+        boolean currentChecked = state.prefs != null
+                ? state.prefs.getBoolean(entry.key, entry.defaultBoolean)
+                : entry.defaultBoolean;
+        switchView.setChecked(currentChecked);
+        row.addView(switchView);
+
+        state.viewHolders.add(new RowViewHolder(entry, row, null, switchView, null, null));
+
+        row.setOnClickListener(v -> {
+            if (!row.isEnabled()) {
+                return;
+            }
+            boolean newState = !switchView.isChecked();
+            switchView.setChecked(newState);
+            if (state.prefs != null) {
+                state.prefs.edit().putBoolean(entry.key, newState).apply();
+            }
+            updateSubSwitches(state.viewHolders);
+            if (GlassTemplates.isControlled(entry.key)) {
+                switchTemplateToCustom(context, state.prefs, state.viewHolders);
+            }
+            markChanged(state);
+        });
+    }
+
+    private static void attachSliderControl(
+            DialogState state,
+            SettingEntry entry,
+            LinearLayout row,
+            LinearLayout textContainer) {
+        Context context = state.context;
+        SeekBar seekBar = new SeekBar(context);
+        LinearLayout.LayoutParams seekBarParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        seekBarParams.topMargin = dp(context, 8);
+        seekBar.setLayoutParams(seekBarParams);
+        int maxProgress = entry.sliderStep > 0
+                ? (entry.sliderMax - entry.sliderMin) / entry.sliderStep
+                : 0;
+        seekBar.setMax(maxProgress);
+        int currentValue = getInt(entry.key);
+        int progress = entry.sliderStep > 0
+                ? (currentValue - entry.sliderMin) / entry.sliderStep
+                : 0;
+        seekBar.setProgress(progress);
+        textContainer.addView(seekBar);
+
+        TextView valueLabel = new TextView(context);
+        valueLabel.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        valueLabel.setMaxWidth((int) (context.getResources().getDisplayMetrics().widthPixels * 0.4f));
+        valueLabel.setMaxLines(2);
+        valueLabel.setEllipsize(TextUtils.TruncateAt.END);
+        valueLabel.setGravity(Gravity.END);
+        valueLabel.setPaddingRelative(dp(context, 12), 0, 0, 0);
+        valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        if (state.colorAccent != 0) {
+            valueLabel.setTextColor(state.colorAccent);
+        }
+        valueLabel.setText(currentValue + entry.sliderUnit);
+        row.addView(valueLabel);
+
+        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                int val = entry.sliderMin + p * entry.sliderStep;
+                valueLabel.setText(val + entry.sliderUnit);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar sb) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar sb) {
+                int val = entry.sliderMin + sb.getProgress() * entry.sliderStep;
+                if (state.prefs != null) {
+                    state.prefs.edit().putInt(entry.key, val).apply();
+                }
+                if (GlassTemplates.isControlled(entry.key)) {
+                    switchTemplateToCustom(context, state.prefs, state.viewHolders);
+                }
+                markChanged(state);
+            }
+        });
+
+        state.viewHolders.add(new RowViewHolder(entry, row, null, null, null, seekBar));
+    }
+
+    private static void attachChoiceControl(
+            DialogState state,
+            SettingEntry entry,
+            LinearLayout row,
+            String title) {
+        Context context = state.context;
+        TextView choiceLabelView = new TextView(context);
+        choiceLabelView.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        choiceLabelView.setMaxWidth((int) (context.getResources().getDisplayMetrics().widthPixels * 0.4f));
+        choiceLabelView.setMaxLines(2);
+        choiceLabelView.setEllipsize(TextUtils.TruncateAt.END);
+        choiceLabelView.setGravity(Gravity.END);
+        choiceLabelView.setPaddingRelative(dp(context, 12), 0, 0, 0);
+        choiceLabelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        if (state.colorAccent != 0) {
+            choiceLabelView.setTextColor(state.colorAccent);
+        }
+
+        String def = entry.defaultChoice != null ? entry.defaultChoice : "";
+        String initialVal = state.prefs != null ? state.prefs.getString(entry.key, def) : def;
+        String initialLabel = getString(context, "bin0culars_" + entry.key + "_choice_" + initialVal);
+        choiceLabelView.setText(!initialLabel.isEmpty() ? initialLabel : initialVal);
+        row.addView(choiceLabelView);
+
+        state.viewHolders.add(new RowViewHolder(entry, row, null, null, choiceLabelView, null));
+
+        row.setOnClickListener(v -> {
+            if (!row.isEnabled()) {
+                return;
+            }
+            List<String> values = entry.choiceValues;
+            CharSequence[] items = new CharSequence[values.size()];
+            for (int i = 0; i < values.size(); i++) {
+                String val = values.get(i);
+                String cl = getString(context, "bin0culars_" + entry.key + "_choice_" + val);
+                items[i] = !cl.isEmpty() ? cl : val;
+            }
+            String currentVal = state.prefs != null ? state.prefs.getString(entry.key, def) : def;
+            int checkedItem = values.indexOf(currentVal);
+
+            new AlertDialog.Builder(context)
+                    .setTitle(title)
+                    .setSingleChoiceItems(items, checkedItem, (d, which) -> {
+                        if (which >= 0 && which < values.size()) {
+                            String selectedVal = values.get(which);
+                            if (state.prefs != null) {
+                                state.prefs.edit().putString(entry.key, selectedVal).apply();
+                            }
+                            choiceLabelView.setText(items[which]);
+                            if (GlassTemplates.KEY.equals(entry.key)) {
+                                if (!GlassTemplates.CUSTOM.equals(selectedVal)) {
+                                    applyGlassTemplate(context, state.prefs, selectedVal, state.viewHolders);
+                                }
+                            } else if (GlassTemplates.isControlled(entry.key)) {
+                                switchTemplateToCustom(context, state.prefs, state.viewHolders);
+                            }
+                            markChanged(state);
+                        }
+                        d.dismiss();
+                    })
+                    .show();
+        });
+    }
+
+    private static List<String> getOrderedSections(Context context, List<SettingEntry> entries) {
+        List<String> candidates = new ArrayList<>();
+        for (String secId : SECTION_ORDER) {
+            if (!candidates.contains(secId)) {
+                candidates.add(secId);
+            }
+        }
+        for (SettingEntry entry : entries) {
+            if (!candidates.contains(entry.sectionId)) {
+                candidates.add(entry.sectionId);
+            }
+        }
+        List<String> nonEmpty = new ArrayList<>();
+        for (String sectionId : candidates) {
+            for (SettingEntry entry : entries) {
+                if (sectionId.equals(entry.sectionId)
+                        && !getString(context, "bin0culars_" + entry.key + "_title").isEmpty()) {
+                    nonEmpty.add(sectionId);
+                    break;
+                }
+            }
+        }
+        return nonEmpty;
+    }
+
+    private static void markChanged(DialogState state) {
+        state.changed = true;
+        state.restartBanner.setVisibility(View.VISIBLE);
+        refreshVisibleRows(state);
+    }
+
+    private static void refreshVisibleRows(DialogState state) {
+        for (RowViewHolder h : state.viewHolders) {
+            SettingEntry e = h.entry;
+            if (e.isSwitch && h.switchView != null) {
+                boolean checked = state.prefs != null
+                        ? state.prefs.getBoolean(e.key, e.defaultBoolean)
+                        : e.defaultBoolean;
+                if (h.switchView.isChecked() != checked) {
+                    h.switchView.setChecked(checked);
+                }
+            } else if (e.customRowClass != null && h.summaryView != null) {
+                String summary = getCustomRowSummary(state.context, e);
+                h.summaryView.setText(summary);
+                h.summaryView.setVisibility(summary.isEmpty() ? View.GONE : View.VISIBLE);
+            }
+        }
+        updateSubSwitches(state.viewHolders);
+    }
+
+    private static void highlightRow(DialogState state, View row) {
+        Drawable originalBg = row.getBackground();
+        int accent = state.colorAccent != 0 ? state.colorAccent : state.textColorPrimary;
+        if (accent == 0) {
+            accent = 0xFF888888;
+        }
+        int r = Color.red(accent);
+        int g = Color.green(accent);
+        int b = Color.blue(accent);
+        ValueAnimator animator = ValueAnimator.ofInt(64, 0);
+        animator.setDuration(600);
+        animator.addUpdateListener(anim ->
+                row.setBackgroundColor(Color.argb((int) anim.getAnimatedValue(), r, g, b)));
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                row.setBackground(originalBg);
+            }
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                row.setBackground(originalBg);
+            }
+        });
+        animator.start();
+    }
+
+    private static boolean isKeyboardVisible(View view) {
+        if (view == null) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsets insets = view.getRootWindowInsets();
+            if (insets != null) {
+                return insets.isVisible(WindowInsets.Type.ime());
+            }
+        }
+        Rect rect = new Rect();
+        View root = view.getRootView();
+        root.getWindowVisibleDisplayFrame(rect);
+        int screenHeight = root.getHeight();
+        return screenHeight > 0 && (screenHeight - rect.bottom) > screenHeight * 0.15f;
+    }
+
+    private static void hideKeyboard(DialogState state) {
+        if (state.searchInput == null) {
+            return;
+        }
+        InputMethodManager imm =
+                (InputMethodManager) state.context.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(state.searchInput.getWindowToken(), 0);
+        }
+        state.searchInput.clearFocus();
+    }
+
+    private static void applySelectableBackground(Context context, View view, int attr) {
+        TypedValue typedValue = new TypedValue();
+        if (context.getTheme().resolveAttribute(attr, typedValue, true)) {
+            view.setBackgroundResource(typedValue.resourceId);
+        } else {
+            view.setBackground(null);
+        }
+    }
+
+    private static int appDrawable(Context context, String name) {
+        return context.getResources().getIdentifier(name, "drawable", context.getPackageName());
     }
 
     private static String getString(Context context, String name) {

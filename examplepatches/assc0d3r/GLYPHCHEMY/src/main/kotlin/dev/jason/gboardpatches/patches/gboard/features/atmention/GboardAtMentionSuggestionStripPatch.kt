@@ -1,5 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.features.atmention
 
+import dev.jason.gboardpatches.patches.shared.isPatchOwned
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -100,7 +101,12 @@ private fun BytecodePatchContext.resolveAtMentionTargets(): AtMentionTargets {
     var inputViewFieldName: String? = null
     var inputBundleType: String? = null
 
-    classDefForEach { classDef -> classByType[classDef.type] = classDef }
+    classDefForEach { classDef ->
+        // The carrier merge leaves our own helpers in the dex. They are never a Gboard candidate,
+        // and both lookups below fail closed when a shape matches twice, so keep them out of the walk.
+        if (isPatchOwned(classDef.type)) return@classDefForEach
+        classByType[classDef.type] = classDef
+    }
 
     for (classDef in classByType.values) {
         val inputViewField = classDef.instanceFields.firstOrNull { it.type == INPUT_VIEW_TYPE }

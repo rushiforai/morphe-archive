@@ -120,6 +120,31 @@ public final class SBrowserXChromeTranslateBanner {
                 textCol.addView(sub);
                 pill.addView(textCol);
 
+                // Unobtrusive AI Summary mini-button (shown only when Gemini API key is configured)
+                String geminiKey = SBrowserXPrefs.getTranslateApiKey(activity);
+                if (geminiKey != null && !geminiKey.trim().isEmpty()) {
+                    TextView aiBtn = new TextView(activity);
+                    aiBtn.setText("\u2726");
+                    aiBtn.setContentDescription(ru ? "Сводка ИИ" : "AI Summary");
+                    aiBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                    aiBtn.setTextColor(night ? 0xFFB388FF : 0xFF7C4DFF);
+                    aiBtn.setGravity(Gravity.CENTER);
+                    GradientDrawable abg = new GradientDrawable();
+                    abg.setShape(GradientDrawable.OVAL);
+                    abg.setColor(night ? 0x337C4DFF : 0x1A7C4DFF);
+                    aiBtn.setBackground(abg);
+                    LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(activity, 32), dp(activity, 32));
+                    alp.leftMargin = dp(activity, 4);
+                    alp.rightMargin = dp(activity, 2);
+                    aiBtn.setLayoutParams(alp);
+                    aiBtn.setOnClickListener(v -> {
+                        cancelPendingDismiss();
+                        dismiss(activity);
+                        SBrowserXHooks.handleBrowsingAssistForActivity(activity);
+                    });
+                    pill.addView(aiBtn);
+                }
+
                 // Gear button (Chrome-style dropdown menu)
                 TextView gear = new TextView(activity);
                 gear.setText("\u2699");
@@ -456,13 +481,13 @@ public final class SBrowserXChromeTranslateBanner {
                 ? android.R.style.Theme_DeviceDefault_Dialog_Alert
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
         String[] labels = new String[] {
-                "Google Translate (Chrome NMT)",
+                "Gemini 3.5 Flash-Lite (AI ★)",
                 "Bing Translator (Web NMT)",
                 "Yandex Translate (Web NMT)",
-                "DeepL API (Free / Pro)",
-                "Gemini 3.5 Flash-Lite (AI ★)"
+                "Google Translate (Chrome NMT)",
+                "DeepL API (Free / Pro)"
         };
-        String[] values = new String[] {"google", "bing", "yandex", "deepl", "gemini"};
+        String[] values = new String[] {"gemini", "bing", "yandex", "google", "deepl"};
         String cur = SBrowserXPrefs.getTranslateEngine(activity);
         if ("microsoft".equalsIgnoreCase(cur)) cur = "bing";
         int sel = 0;
@@ -476,7 +501,7 @@ public final class SBrowserXChromeTranslateBanner {
                     SBrowserXDomTranslator.translateTab(activity, sourceLang, targetLang, true);
                     dialog.dismiss();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton("ru".equalsIgnoreCase(SBrowserXStrings.getAppLang(activity)) ? "Отмена" : ("uk".equalsIgnoreCase(SBrowserXStrings.getAppLang(activity)) ? "Скасувати" : activity.getString(android.R.string.cancel)), null)
                 .show();
     }
 
@@ -500,7 +525,7 @@ public final class SBrowserXChromeTranslateBanner {
                     SBrowserXDomTranslator.translateTab(activity, sourceLang, newLang, true);
                     dialog.dismiss();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton("ru".equalsIgnoreCase(SBrowserXStrings.getAppLang(activity)) ? "Отмена" : ("uk".equalsIgnoreCase(SBrowserXStrings.getAppLang(activity)) ? "Скасувати" : activity.getString(android.R.string.cancel)), null)
                 .show();
     }
 

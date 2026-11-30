@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="216" viewBox="0 0 840 216" fill="none" role="img" aria-label="HaiGH-Space morphe-patches">
+  <style>
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .pulse { animation: pulseDot 2.6s ease-in-out infinite; transform-origin: center; }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+
+  <defs>
+    <linearGradient id="heroBg" x1="0" y1="0" x2="840" y2="216" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1120" />
+      <stop offset="55%" stop-color="#0F182C" />
+      <stop offset="100%" stop-color="#0C1726" />
+    </linearGradient>
+    <linearGradient id="heroBorder" x1="0" y1="0" x2="840" y2="216" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2D5BA8" stop-opacity="0.7" />
+      <stop offset="50%" stop-color="#233454" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#4DA9A9" stop-opacity="0.7" />
+    </linearGradient>
+    <radialGradient id="auraLeft" cx="0.16" cy="0.18" r="0.58">
+      <stop offset="0%" stop-color="#2D5BA8" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#2D5BA8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="auraRight" cx="0.86" cy="0.82" r="0.55">
+      <stop offset="0%" stop-color="#4DA9A9" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#4DA9A9" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="180" y1="80" x2="660" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC" />
+      <stop offset="60%" stop-color="#E2E8F0" />
+      <stop offset="100%" stop-color="#6EC6C6" />
+    </linearGradient>
+    <linearGradient id="accentBar" x1="0" y1="0" x2="840" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2D5BA8" stop-opacity="0" />
+      <stop offset="30%" stop-color="#2D5BA8" stop-opacity="0.9" />
+      <stop offset="70%" stop-color="#4DA9A9" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#4DA9A9" stop-opacity="0" />
+    </linearGradient>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="0.9" fill="#4DA9A9" fill-opacity="0.14" />
+    </pattern>
+    <clipPath id="cardClip">
+      <rect x="1" y="1" width="838" height="214" rx="16" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <rect x="1" y="1" width="838" height="214" rx="16" fill="url(#heroBg)" />
+    <rect x="1" y="1" width="838" height="214" fill="url(#dotGrid)" />
+    <rect x="1" y="1" width="838" height="214" fill="url(#auraLeft)" />
+    <rect x="1" y="1" width="838" height="214" fill="url(#auraRight)" />
+    <rect x="0" y="1" width="840" height="2" fill="url(#accentBar)" />
+  </g>
+
+  <rect x="1" y="1" width="838" height="214" rx="16" stroke="url(#heroBorder)" stroke-width="1.2" />
+
+  <!-- Top Pills -->
+  <g>
+    <rect x="24" y="20" width="206" height="26" rx="13" fill="#131E36" stroke="#233454" stroke-width="1" />
+    <circle cx="40" cy="33" r="3.5" fill="#4DA9A9" class="pulse" />
+    <text x="52" y="36.5" fill="#CBD5E1" font-size="10.5" font-weight="600" letter-spacing="0.9" class="mono">COMPATIBLE WITH MORPHE</text>
+
+    <rect x="658" y="20" width="158" height="26" rx="13" fill="#131E36" stroke="#233454" stroke-width="1" />
+    <text x="737" y="36.5" text-anchor="middle" fill="#6EC6C6" font-size="10.5" font-weight="600" letter-spacing="0.9" class="mono">APP-FIRST ARCH</text>
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="420" y="102" text-anchor="middle" fill="url(#titleGrad)" font-size="36" font-weight="800" letter-spacing="-0.6" class="sans">
+    HaiGH-Space / morphe-patches
+  </text>
+  <text x="420" y="132" text-anchor="middle" fill="#94A3B8" font-size="13.5" font-weight="500" letter-spacing="0.4" class="sans">
+    Custom Android bytecode patches · Clean architecture · Automated releases
+  </text>
+
+  <!-- Footer Metadata Strip -->
+  <g>
+    <line x1="24" y1="164" x2="816" y2="164" stroke="#233454" stroke-width="1" />
+    <text x="160" y="191" text-anchor="middle" fill="#64748B" font-size="11" class="mono">
+      TARGET <tspan fill="#E2E8F0" font-weight="600">Android API 26+</tspan>
+    </text>
+    <circle cx="290" cy="187" r="1.5" fill="#233454" />
+    <text x="420" y="191" text-anchor="middle" fill="#64748B" font-size="11" class="mono">
+      BUNDLE <tspan fill="#6EC6C6" font-weight="600">Signed .mpp</tspan>
+    </text>
+    <circle cx="550" cy="187" r="1.5" fill="#233454" />
+    <text x="680" y="191" text-anchor="middle" fill="#64748B" font-size="11" class="mono">
+      PIPELINE <tspan fill="#7DA8E8" font-weight="600">semantic-release</tspan>
+    </text>
+  </g>
+</svg>

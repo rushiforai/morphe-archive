@@ -11,7 +11,7 @@ val legacyExternalStoragePatch = resourcePatch(
     name = "Legacy External Storage",
     description =
         "Sets android:requestLegacyExternalStorage so the app keeps using the classic " +
-            "shared-storage model instead of scoped storage (Android 10; ignored on 11+)",
+            "shared-storage model instead of scoped storage (Android 10, ignored on 11+)",
     default = false,
 ) {
     category("Manifest")

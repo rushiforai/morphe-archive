@@ -23,6 +23,7 @@ public final class FamilyNames {
     public static final String BUILD_EXPIRED_POPUP = "Remove build expired popup";
     public static final String RESTORE_TRUST = "Restore trust on re-signed builds";
     public static final String WITHOUT_PLAY_SERVICES = "Run without Play services";
+    public static final String GMS_CORE_SUPPORT = "GmsCore support";
     public static final String REMOVE_AD_ID = "Remove the advertising ID";
     public static final String REEL_WATCH_HISTORY = "Don't send reel watch history";
     public static final String FEED_VIEW_HISTORY = "Don't send feed view history";
@@ -139,6 +140,7 @@ public final class FamilyNames {
     public static final String COMMENT_PHOTO_BACK = "Back closes the comment photo";
     public static final String COMMENT_TAP_REPLY = "Don't reply on comment tap";
     public static final String COMMENT_GIF_FULL_SCREEN = "Open comment GIFs full screen";
+    public static final String COMMENT_PHOTO_ZOOM = "Zoom comment photos";
     public static final String COMMENT_TRANSLATE = "Translate comments automatically";
     public static final String COMMENT_GIFS = "Hide GIFs in comments";
     public static final String COMMENT_SEARCH = "Search comments";

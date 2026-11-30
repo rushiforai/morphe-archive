@@ -1,9 +1,10 @@
 package dev.hyzor.patches.projectivy.install
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
-import dev.hyzor.patches.projectivy.shared.Constants.PROJECTIVY
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.projectivy.shared.Constants.PROJECTIVY_APK
+import dev.hyzor.patches.projectivy.shared.Constants.PROJECTIVY_APKM
 import org.w3c.dom.Element
 
 private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
@@ -23,11 +24,11 @@ private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/androi
  * Projectivy patch, since the failure is in the repackaged file itself rather than in a
  * feature. This is an internal helper and does not appear in the patch list.
  */
-internal val extractNativeLibsPatch = resourcePatch(
+internal val extractNativeLibsPatch = patch(
     description = "Sets android:extractNativeLibs=true so the patched APK installs on " +
         "16 KB page-size devices.",
 ) {
-    compatibleWith(PROJECTIVY, PROJECTIVY_APK)
+    compatibleWith(PROJECTIVY_APK, PROJECTIVY_APKM)
 
     execute {
         document("AndroidManifest.xml").use { document ->

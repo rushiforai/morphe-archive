@@ -159,7 +159,11 @@ rest of the analysis uses.
    - The key is the note names A, Bb, B, C, C#, D, Eb, E, F, F#, G, Ab at index s, with "major"
      or "minor".
      - `keyName` = "<note> <major|minor>".
-     - `keyConfidence` = that r.
+     - `keyConfidence` = that r: a correlation, 0 to 1 in practice (analysis.schema.json; Essentia's
+       `strength`). Not Essentia's `firstToSecondRelativeStrength`, (r₁ − r₂) / r₁, which runs about
+       0 to 0.05 and would fail every floor here (the 0.5 of best-mix.md rule 3 and editor.md §14
+       rule 8, the trust of versions.md "Keys"). Real PC analyses: 0.74 to 0.93 (the five spec pairs),
+       0.77 to 0.93 on the benchmark (10th to 90th percentile).
      - `camelot` from the name (major B: C 8, G 9, D 10, A 11, E 12, B 1, F# 2, C# 3, Ab 4, Eb 5,
        Bb 6, F 7; minor A: A 8, E 9, B 10, F# 11, C# 12, Ab 1, Eb 2, Bb 3, F 4, C 5, G 6, D 7).
 

@@ -1,3 +1,9 @@
+## [2.10.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.9.0...v2.10.0) (2026-11-29)
+
+### ✨ New Features
+
+* Sync upstream v2.5.0-dev.5 (YouTube 21.47.483) ([9cb6c4f](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/9cb6c4fb33d48d241b57e0c10c6cac3b21f25183))
+
 ## [2.9.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.8.0...v2.9.0) (2026-11-16)
 
 ### ✨ New Features

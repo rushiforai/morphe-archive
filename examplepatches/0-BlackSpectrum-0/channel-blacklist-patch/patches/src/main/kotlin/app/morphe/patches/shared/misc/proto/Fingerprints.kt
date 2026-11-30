@@ -57,3 +57,36 @@ internal fun resourceBytesFingerprint(elementProtoParser: MethodReference) = Fin
         opcode(Opcode.ARRAY_LENGTH)
     )
 )
+
+/**
+ * Checks if an element is rendered with RenderNext, from the bytes of the element.
+ */
+internal object RenderNextEnablementCheckFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Z",
+    filters = listOf(
+        string("Failed to read Element proto passed in to RenderNextEnablementCheck: ")
+    )
+)
+
+/**
+ * Converts an element. The bytes of the element are parsed for the RenderNext check,
+ * and the converted element parses them again.
+ */
+internal fun elementConverterFingerprint(renderNextEnablementCheck: MethodReference) = Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "L",
+    parameters = listOf("L"),
+    filters = listOf(
+        methodCall(returnType = "[B"),
+        methodCall(reference = renderNextEnablementCheck)
+    )
+)
+
+/**
+ * Reads the payload of an entity sent by the server. Its field number is the type of the entity.
+ */
+internal object EntityMutationPayloadFingerprint : Fingerprint(
+    returnType = "[B",
+    strings = listOf("There can be only one field in EntityMutationPayload")
+)

@@ -1,0 +1,42 @@
+[
+  {
+    "path": "smali/bui.smali",
+    "baseSha256": "70a87625f886b30755a37c8530b4fcbbcd3f72eeeffa1e8b3cddd563af87cda9",
+    "edits": [
+      {
+        "start": 10137,
+        "end": 10138,
+        "old": [
+          "    invoke-static {v0, v10, v15, v11, v2}, Lhaodh/NativeAiForeground;->lookup(Ljava/lang/Object;ILjava/lang/String;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;\n"
+        ],
+        "new": [
+          "    invoke-interface {v0, v10, v15, v11, v2}, Lcji;->p0(ILjava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;\n"
+        ]
+      },
+      {
+        "start": 10145,
+        "end": 10145,
+        "old": [],
+        "new": [
+          "    invoke-static {v2, v0}, Lhaodh/NativeAiForeground;->loaded(Ljava/lang/Object;Ljava/lang/Object;)V\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali_classes3/pyf.smali",
+    "baseSha256": "f2ca834f555706d1d862a219cbd5ea899571df573c14071f221e5174f303161b",
+    "edits": [
+      {
+        "start": 223,
+        "end": 224,
+        "old": [
+          "    const-string p1, \"7\"\n"
+        ],
+        "new": [
+          "    const-string p1, \"8\"\n"
+        ]
+      }
+    ]
+  }
+]

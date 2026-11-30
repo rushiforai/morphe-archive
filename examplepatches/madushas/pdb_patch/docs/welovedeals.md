@@ -222,7 +222,7 @@ frida -H 127.0.0.1 Gadget -l tools/welovedeals/wld-probe.js     # host CLI (frid
 # optional: python3 tools/welovedeals/gen_cid_map.py <blutter-out> /tmp/cid.json  -> paste into CIDMAP
 ```
 Persistent artifacts this time: blutter output and the extracted libs live under
-`/home/madusha/dev/work/phase2/welovedeals/` (the /tmp wipes lost two earlier runs).
+`<local workdir>/phase2/welovedeals/` (the /tmp wipes lost two earlier runs).
 
 ---
 

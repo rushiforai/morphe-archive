@@ -367,6 +367,13 @@ public class SettingsStatus {
         offlineWatchedDeleteEnabled = true;
     }
 
+    /** Custom offline videos limit found the offline gear trims on this build and hooked them (#563). */
+    public static boolean offlineBestQualityEnabled = false;
+
+    public static void enableOfflineBestQuality() {
+        offlineBestQualityEnabled = true;
+    }
+
     public static void enableSimSpoof() {
         simSpoofEnabled = true;
     }
@@ -395,6 +402,13 @@ public class SettingsStatus {
 
     public static void enableBottomTabLabels() {
         bottomTabLabelsEnabled = true;
+    }
+
+    /** Feed tab navigation found the Inbox badge's count show and the bubble's slots on this build (#558). */
+    public static boolean badgeKindsEnabled = false;
+
+    public static void enableBadgeKinds() {
+        badgeKindsEnabled = true;
     }
 
     public static boolean bottomTabIconsEnabled = false;
@@ -1014,6 +1028,13 @@ public class SettingsStatus {
 
     public static void enableProfileMenuCells() {
         profileMenuCellsEnabled = true;
+    }
+
+    /** Hide profile shortcuts hooked the Get Coins web page and the pay SDK's recharge page (#565). */
+    public static boolean coinPurchasePagesEnabled = false;
+
+    public static void enableCoinPurchasePages() {
+        coinPurchasePagesEnabled = true;
     }
 
     /** Hide profile shortcuts found the profile pager's tab list and TikTok's tab names, and hooked them. */

@@ -311,6 +311,7 @@
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/download/StoryDownloads.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/download/ProfileAvatarSaver.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/share/ShareSaveCover.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/share/ShareSaveSound.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/download/QualitySelector.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/share/ShareSaveEpisodes.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/download/EpisodePicker.java",
@@ -370,6 +371,12 @@
     "default": false,
     "type": "bool",
     "row": "Save cover button in the share sheet"
+   },
+   {
+    "key": "save_sound_button",
+    "default": false,
+    "type": "bool",
+    "row": "Save sound button in the share sheet"
    },
    {
     "key": "save_episodes_button",
@@ -502,6 +509,103 @@
      {
       "set": {
        "save_cover_button": "false"
+      }
+     }
+    ],
+    "auto": true
+   },
+   {
+    "id": "save-sound-button",
+    "what": "With Save sound button on, the share sheet lists a 'Save sound' action; with it off it does not.",
+    "steps": [
+     {
+      "set": {
+       "save_sound_button": "false"
+      }
+     },
+     {
+      "open": "feed"
+     },
+     {
+      "wait": 2500
+     },
+     {
+      "probe": "videoinfo",
+      "expect": "photo=false.*ad=false",
+      "retrySwipe": 8,
+      "precondition": true
+     },
+     {
+      "probe": "finddesc",
+      "extras": {
+       "desc": "Share",
+       "match": "contains",
+       "click": "true"
+      },
+      "expect": "ok finddesc found"
+     },
+     {
+      "wait": 1800
+     },
+     {
+      "probe": "findtext",
+      "extras": {
+       "text": "Save sound"
+      },
+      "expect": "ok findtext none"
+     },
+     {
+      "back": true
+     },
+     {
+      "set": {
+       "save_sound_button": "true"
+      }
+     },
+     {
+      "open": "feed"
+     },
+     {
+      "wait": 2500
+     },
+     {
+      "probe": "videoinfo",
+      "expect": "photo=false.*ad=false",
+      "retrySwipe": 8,
+      "precondition": true
+     },
+     {
+      "probe": "finddesc",
+      "extras": {
+       "desc": "Share",
+       "match": "contains",
+       "click": "true"
+      },
+      "expect": "ok finddesc found"
+     },
+     {
+      "wait": 1800
+     },
+     {
+      "probe": "hookdetails",
+      "extras": {
+       "family": "sound saves"
+      },
+      "expect": "share sheet button"
+     },
+     {
+      "probe": "findtext",
+      "extras": {
+       "text": "Save sound"
+      },
+      "expect": "ok findtext found"
+     },
+     {
+      "back": true
+     },
+     {
+      "set": {
+       "save_sound_button": "false"
       }
      }
     ],
@@ -3509,7 +3613,9 @@
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/offline/CustomOfflineVideosLimitPatch.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/offline/OfflineVideoExpiry.java",
    "patches/src/main/kotlin/app/morphe/patches/tiktok/interaction/offlinevideos/OfflineWatchedDelete.kt",
-   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/offline/OfflineWatchedDelete.java"
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/offline/OfflineWatchedDelete.java",
+   "patches/src/main/kotlin/app/morphe/patches/tiktok/interaction/offlinevideos/OfflineVideoQuality.kt",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/offline/OfflineVideoQuality.java"
   ],
   "settings": [
    {
@@ -3539,6 +3645,12 @@
     "type": "bool",
     "row": "Delete watched offline videos",
     "restart": true
+   },
+   {
+    "key": "offline_best_quality",
+    "default": false,
+    "type": "bool",
+    "row": "Best quality for Offline videos"
    }
   ],
   "surface": "app-start",
@@ -3624,6 +3736,10 @@
      {
       "probe": "report",
       "expect": "registered_switches:[^\\n]*\\bofflineWatchedDelete\\b"
+     },
+     {
+      "probe": "report",
+      "expect": "registered_switches:[^\\n]*\\bofflineBestQuality\\b"
      }
     ],
     "auto": true
@@ -5032,7 +5148,7 @@
   "checks": [
    {
     "id": "record-and-report",
-    "what": "A recording starts, TikTok's gate reads during a few feed swipes are captured, and the report names the 48.0.2 target with at least one gate.",
+    "what": "A recording starts, TikTok's gate reads during a few feed swipes are captured, and the report names the 48.0.4 target with at least one gate.",
     "steps": [
      {
       "open": "feed"
@@ -6881,7 +6997,8 @@
   "kind": "static",
   "source": [
    "patches/src/main/kotlin/app/morphe/patches/tiktok/misc/update/PlayStoreUpdatePatch.kt",
-   "patches/src/main/kotlin/app/morphe/patches/tiktok/misc/diagnostics/BuildDetailsPatch.kt"
+   "patches/src/main/kotlin/app/morphe/patches/tiktok/misc/diagnostics/BuildDetailsPatch.kt",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/misc/StockVersionCode.java"
   ],
   "settings": [],
   "surface": "apk",
@@ -6920,6 +7037,20 @@
       "probe": "feed",
       "expect": "isOnFeed=true",
       "waitMs": 1500
+     }
+    ],
+    "auto": true
+   },
+   {
+    "id": "stock-version-code-in-process",
+    "what": "TikTok's own reads of its package get the store build's version code back, so Shop and the security SDK never see the raised one (#506).",
+    "steps": [
+     {
+      "restart": true
+     },
+     {
+      "log": "Stock version code: TikTok read its own version code as [1-9]\\d+",
+      "within": 15000
      }
     ],
     "auto": true
@@ -8604,6 +8735,12 @@
     "row": "Hide Balance in the profile menu"
    },
    {
+    "key": "hide_coin_purchases",
+    "default": false,
+    "type": "bool",
+    "row": "Hide coin purchases"
+   },
+   {
     "key": "hide_profile_menu_minis_icons",
     "default": false,
     "type": "bool",
@@ -10058,7 +10195,7 @@
      {
       "probe": "playerspeed",
       "extras": {
-       "holder": "X.05Ej",
+       "holder": "X.05FA",
        "getter": "LJIJI",
        "gap": "1200"
       },
@@ -10121,7 +10258,7 @@
      {
       "probe": "playerspeed",
       "extras": {
-       "holder": "X.05Ej",
+       "holder": "X.05FA",
        "getter": "LJIJI",
        "gap": "1200"
       },
@@ -10443,7 +10580,7 @@
      {
       "probe": "playerspeed",
       "extras": {
-       "holder": "X.05Ej",
+       "holder": "X.05FA",
        "getter": "LJIJI",
        "gap": "1500"
       },
@@ -11652,7 +11789,7 @@
      {
       "probe": "playerspeed",
       "extras": {
-       "holder": "X.05Ej",
+       "holder": "X.05FA",
        "getter": "LJIJI",
        "gap": "1500"
       },
@@ -11805,6 +11942,12 @@
     "default": false,
     "type": "bool",
     "row": "Hold TikTok's save button to download"
+   },
+   {
+    "key": "hold_save_with",
+    "default": "same",
+    "type": "string",
+    "row": "Hold saves with"
    }
   ],
   "surface": "feed",
@@ -12658,7 +12801,7 @@
      {
       "probe": "playerspeed",
       "extras": {
-       "holder": "X.05Ej",
+       "holder": "X.05FA",
        "getter": "LJIJI",
        "gap": "1500"
       },
@@ -13017,7 +13160,7 @@
      {
       "probe": "playerspeed",
       "extras": {
-       "holder": "X.05Ej",
+       "holder": "X.05FA",
        "getter": "LJIJI",
        "gap": "1000"
       },
@@ -13046,7 +13189,7 @@
      {
       "probe": "playerspeed",
       "extras": {
-       "holder": "X.05Ej",
+       "holder": "X.05FA",
        "getter": "LJIJI",
        "gap": "1000"
       },
@@ -13990,7 +14133,7 @@
     "auto": true
    }
   ],
-  "notes": "The strip empties the effect and VE SDK plugin libraries for both ABIs; 48.0.2's split bundle carries both libraries for arm64-v8a only, so there the strip empties those two. The face model (#285: face effects and Retouch lost the face), libEffectCreatorJni (#285: All effects closed TikTok) and the camera feature dex (libdex_*.so) stay on purpose. On the S22 2026-11-08 with the plugins empty, the camera, Retouch, a face effect, All effects, effect search, the Create tab and the editor all worked and TikTok never tried to load either plugin. The camera walk is not scripted: it uses the camera, and a crash dialog on the audit phone costs a restart."
+  "notes": "The strip empties the effect and VE SDK plugin libraries for both ABIs; 48.0.4's split bundle carries both libraries for arm64-v8a only, so there the strip empties those two. The face model (#285: face effects and Retouch lost the face), libEffectCreatorJni (#285: All effects closed TikTok) and the camera feature dex (libdex_*.so) stay on purpose. On the S22 2026-11-08 with the plugins empty, the camera, Retouch, a face effect, All effects, effect search, the Create tab and the editor all worked and TikTok never tried to load either plugin. The camera walk is not scripted: it uses the camera, and a crash dialog on the audit phone costs a restart."
  },
  {
   "name": "Remove unused language packs",
@@ -14370,7 +14513,7 @@
      {
       "probe": "playerspeed",
       "extras": {
-       "holder": "X.05Ej",
+       "holder": "X.05FA",
        "getter": "LJIJI",
        "gap": "300"
       },
@@ -14450,6 +14593,13 @@
     "default": "T-Mobile",
     "type": "string",
     "row": "Operator name"
+   },
+   {
+    "key": "simspoof_keep_network",
+    "default": false,
+    "type": "bool",
+    "row": "Use the preset for TikTok's servers",
+    "restart": true
    }
   ],
   "surface": "app-start",
@@ -15741,7 +15891,7 @@
      {
       "probe": "countformat",
       "extras": {
-       "class": "X.0FIk",
+       "class": "X.0FJ8",
        "method": "LIZIZ",
        "count": "123456"
       },
@@ -15750,7 +15900,7 @@
      {
       "probe": "countformat",
       "extras": {
-       "class": "X.0Iff",
+       "class": "X.0Ig0",
        "method": "LIZ",
        "count": "123456"
       },
@@ -15764,7 +15914,7 @@
      {
       "probe": "countformat",
       "extras": {
-       "class": "X.0FIk",
+       "class": "X.0FJ8",
        "method": "LIZIZ",
        "count": "123456"
       },
@@ -15773,7 +15923,7 @@
      {
       "probe": "countformat",
       "extras": {
-       "class": "X.0Iff",
+       "class": "X.0Ig0",
        "method": "LIZ",
        "count": "123456"
       },
@@ -18442,7 +18592,7 @@
     "auto": true
    }
   ],
-  "notes": "Issue #476, inxomnyaa's pull request. TikTok's Text size page (Settings and privacy > Accessibility, DynamicFontSizeFragment) keeps a mode from 0 to 3 under dynamic_font_mode, and X.03Wq's LIZ()F and LIZJ()F turn it into the factor its density rewrites scale the whole interface by, 1.0 for mode 0. With the switch on the slider (X.1PIn) gets three positions below mode 0, smaller_text_size_level keeps the one confirmed (factors 0.93, 0.87 and 0.8) and TikTok still stores mode 0. The switch has a row; the level has none, the slider writes it. Check on a phone: switch on, restart, open Text size, confirm the leftmost stop, restart, and everything is smaller than at TikTok's smallest; switch off and restart, and TikTok's smallest is back."
+  "notes": "Issue #476, inxomnyaa's pull request. TikTok's Text size page (Settings and privacy > Accessibility, DynamicFontSizeFragment) keeps a mode from 0 to 3 under dynamic_font_mode, and X.03Wx's LIZ()F and LIZJ()F turn it into the factor its density rewrites scale the whole interface by, 1.0 for mode 0. With the switch on the slider (X.1LpF) gets three positions below mode 0, smaller_text_size_level keeps the one confirmed (factors 0.93, 0.87 and 0.8) and TikTok still stores mode 0. The switch has a row; the level has none, the slider writes it. Check on a phone: switch on, restart, open Text size, confirm the leftmost stop, restart, and everything is smaller than at TikTok's smallest; switch off and restart, and TikTok's smallest is back."
  },
  {
   "name": "UI scale",
@@ -18481,6 +18631,6 @@
     "auto": true
    }
   ],
-  "notes": "Issue #477, inxomnyaa's pull request. TikTok's two density rewrites in X.03Wq, LIZLLL(Context) at startup (from TuxInitTask) and LJFF(Activity) for each activity, read the text size factor from LIZ()F and divide the screen width by it. UiScale multiplies that factor by ui_scale_percent / 100 right after the read, so 80 makes the whole interface a fifth smaller; 100 changes nothing. It composes with Smaller text sizes, which answers the factor itself. Check on a phone: set UI size to 80, restart, and the feed's buttons and text are smaller; set 100 and restart, and they're back."
+  "notes": "Issue #477, inxomnyaa's pull request. TikTok's two density rewrites in X.03Wx, LIZLLL(Context) at startup (from TuxInitTask) and LJFF(Activity) for each activity, read the text size factor from LIZ()F and divide the screen width by it. UiScale multiplies that factor by ui_scale_percent / 100 right after the read, so 80 makes the whole interface a fifth smaller; 100 changes nothing. It composes with Smaller text sizes, which answers the factor itself. Check on a phone: set UI size to 80, restart, and the feed's buttons and text are smaller; set 100 and restart, and they're back."
  }
 ]

@@ -93,7 +93,7 @@ findings appear.
 
 ## Device verification (2026-11-20, physical Android 15)
 
-Device `LZ0A56LKDD8007166` (Z2473) running `/tmp/build/skillshare_patched.apk`, signed in
+Device `<redacted-serial>` (Z2473) running `/tmp/build/skillshare_patched.apk`, signed in
 profile "Madusha Sandaruwan". The question the section above left open — *is full-course
 playback obtainable?* — is now answered: **no, it is a server-side gate.**
 

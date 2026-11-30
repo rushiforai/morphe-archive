@@ -23,12 +23,24 @@ public final class KineticaDtwDecoder {
         public final float score;
         public final float dTotal;
         public final boolean isProperNoun;
+        public final MultiGlideInputToken.ScoringFeatures scoringFeatures;
 
         public Candidate(String word, float score, float dTotal, boolean isProperNoun) {
+            this(word, score, dTotal, isProperNoun, null);
+        }
+
+        public Candidate(
+                String word,
+                float score,
+                float dTotal,
+                boolean isProperNoun,
+                MultiGlideInputToken.ScoringFeatures scoringFeatures
+        ) {
             this.word = word;
             this.score = score;
             this.dTotal = dTotal;
             this.isProperNoun = isProperNoun;
+            this.scoringFeatures = scoringFeatures;
         }
 
         @Override
@@ -117,7 +129,8 @@ public final class KineticaDtwDecoder {
         List<MultiGlideInputToken.WordCandidate> out = new ArrayList<>(list.size());
         for (int i = 0; i < list.size(); i++) {
             Candidate c = list.get(i);
-            out.add(new MultiGlideInputToken.WordCandidate(c.word, c.score, c.dTotal, 1.0f, 1.0f));
+            out.add(new MultiGlideInputToken.WordCandidate(
+                    c.word, c.score, c.dTotal, 1.0f, 1.0f, c.scoringFeatures));
         }
         return out;
     }
@@ -1316,13 +1329,20 @@ public final class KineticaDtwDecoder {
             if (forms != null && !forms.isEmpty()) {
                 for (int i = 0; i < forms.size(); i++) {
                     MultiGlideTrie.WordForm f = forms.get(i);
+                    float freqNorm = Math.min(255, f.frequency) / 255.0f;
                     float fv = KineticaConstants.FREQ_WEIGHT_FLOOR +
-                            (1.0f - KineticaConstants.FREQ_WEIGHT_FLOOR) * (Math.min(255, f.frequency) / 255.0f);
-                    heap.offer(new Candidate(f.displayWord, fv * geo * bmApplied * finalKeep, dTotal, f.isProperNoun));
+                            (1.0f - KineticaConstants.FREQ_WEIGHT_FLOOR) * freqNorm;
+                    MultiGlideInputToken.ScoringFeatures sf = new MultiGlideInputToken.ScoringFeatures(
+                            dTotal, geoFit, freqNorm, bm, finalKeep, saturation);
+                    heap.offer(new Candidate(
+                            f.displayWord, fv * geo * bmApplied * finalKeep, dTotal, f.isProperNoun, sf));
                 }
                 emitted++;
             } else if (word != null) {
-                heap.offer(new Candidate(word, maxFw * geo * bmApplied * finalKeep, dTotal, false));
+                float freqNorm = Math.min(255, trie.getFrequency(node)) / 255.0f;
+                MultiGlideInputToken.ScoringFeatures sf = new MultiGlideInputToken.ScoringFeatures(
+                        dTotal, geoFit, freqNorm, bm, finalKeep, saturation);
+                heap.offer(new Candidate(word, maxFw * geo * bmApplied * finalKeep, dTotal, false, sf));
                 emitted++;
             }
         }

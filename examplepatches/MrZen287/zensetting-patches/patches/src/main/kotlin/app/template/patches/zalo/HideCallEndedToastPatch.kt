@@ -20,8 +20,8 @@ private object OtherHangupToast : Fingerprint(
 
 @Suppress("unused")
 val hideCallEndedToastPatch = bytecodePatch(
-    name = "Hide other caller hangup toast",
-    description = "Hides the small toast shown when the other caller hangs up.",
+    name = "Ẩn thông báo kết thúc cuộc gọi",
+    description = "Ẩn thông báo nhỏ khi bên kia kết thúc cuộc gọi.",
     default = true,
 ) {
     compatibleWith(Compatibility(

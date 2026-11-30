@@ -22,6 +22,9 @@ const body = SOURCE.slice(start, end);
 function makeContext() {
     const context = {
         console,
+        // The one setting that holds a table rather than a switch or a text, so setSetting needs its name and its
+        // cleaner in scope; both are cut out of bootstrap.js below, not copied here.
+        LOCAL_NICKS_KEY: "localServerNicks", localServerNicks: {},
         settings: {
             chatExport: true, chatExportFormat: "json", textReplace: true, textReplaceRules: "",
             showMeYourName: true, showMeYourNameOrder: "nickname,display,username", showMeYourNameExtra: "username",
@@ -44,6 +47,10 @@ function makeContext() {
     vm.createContext(context);
     // The real mapping, taken from bootstrap.js: a sub-option must resolve to the feature that owns it, or
     // setSetting refuses it (that is what made the export format and the name order unmovable).
+    // localNickClean, the real one, from the same file: the table branch of setSetting calls it.
+    const cleanStart = SOURCE.indexOf("    function localNickClean(raw) {");
+    const cleanEnd = SOURCE.indexOf("\n    }", cleanStart) + "\n    }".length;
+    vm.runInContext(SOURCE.slice(cleanStart, cleanEnd) + "\nthis.localNickClean = localNickClean;", context);
     vm.runInContext(body + "\nthis.setSetting = setSetting;", context);
     const featureStart = SOURCE.indexOf("const featureFor = key => {");
     const featureEnd = SOURCE.indexOf("\n    };", featureStart) + "\n    };".length;

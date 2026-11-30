@@ -9,6 +9,7 @@
  * - COOLak (https://github.com/COOLak)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-29
  * Modified by lavinhoque33, 2026-11-25
  *
  * ------------------------------------------------------------------------
@@ -99,6 +100,10 @@ private const val SYSTEM_SPLASH_THEME_SEPARATOR = "__"
 private const val THEME_SPLASH_STYLE_PREFIX = "morphe_theme_splash_"
 private const val THEME_SPLASH_NO_ICON_SUFFIX = "_no_icon"
 
+/** Splash picker contract with the runtime extension, see CustomBrandingSplashSelection. */
+private const val SPLASH_ICON_SETTING_KEY = "morphe_custom_branding_splash_icon"
+private const val SPLASH_SAME_AS_APP_ICON = "same"
+
 /** Stable icon resource roles shared with the runtime extension. */
 private enum class IconResource(private val role: String) {
     ADAPTIVE_BACKGROUND("adaptive_background"),
@@ -123,7 +128,8 @@ private enum class BrandingResource(key: String) {
     DEFAULT_NAME_INDEX("default_name_index"),
     MAIN_ACTIVITY("main_activity"),
     ORIGINAL_LAUNCHER("original_launcher"),
-    ALIAS_KEY_PREFIX("alias_key_prefix");
+    ALIAS_KEY_PREFIX("alias_key_prefix"),
+    USES_SPLASHLESS_LAUNCHER("uses_splashless_launcher");
 
     val resourceName = "$CUSTOM_BRANDING_RESOURCE_PREFIX$key"
 }
@@ -358,12 +364,13 @@ internal fun ResourcePatchContext.applyCustomBranding(
         }
     }
     val splashFallbacks = copyDynamicBrandingResources(config, keptPresets)
+    val splashIcons = splashArtworkIcons(runtimeIcons, splashFallbacks.keys)
 
     var hasRvxSettingsPreference = false
 
     val originalName = findOriginalAppName(config)
     removeStringsElements(config.applicationNameKeys)
-    addBrandingResources(config, originalName, customName, defaultIcon, pickerIcons, aliasKeyPrefix)
+    addBrandingResources(config, originalName, customName, defaultIcon, pickerIcons, splashIcons, aliasKeyPrefix)
     val aliasNameLabels = config.namePresetLabels + (customName ?: CUSTOM_ICON_LABEL)
 
     config.settingsPreferencePaths.forEach { path ->
@@ -509,7 +516,7 @@ internal fun ResourcePatchContext.applyCustomBranding(
             }
         }
     }
-    addLauncherSplashStyles(launcherTheme!!, systemSplashIconKeys, splashFallbacks)
+    addLauncherSplashStyles(launcherTheme!!, systemSplashIconKeys, splashFallbacks, config.originalLauncherIconName)
 
     return hasRvxSettingsPreference
 }
@@ -1304,11 +1311,15 @@ private fun ResourcePatchContext.copyAnimatedVectorSplash(
  * the runtime extension persists the stable generated system-splash style before the next launch.
  * The original theme remains the parent to preserve all app- and version-specific window
  * attributes.
+ *
+ * The app's own splash gets a style too. Android 12 shows the launched alias' icon by default, so a
+ * custom launcher icon combined with the stock splash needs the stock launcher icon named explicitly.
  */
 private fun ResourcePatchContext.addLauncherSplashStyles(
     parent: String,
     systemSplashIconKeys: List<String>,
     splashFallbacks: Map<String, String>,
+    stockLauncherIcon: String,
 ) {
     val styleName = BrandingResource.SPLASHLESS_LAUNCHER_STYLE.resourceName
     ensureValuesFile("values", "styles.xml")
@@ -1359,7 +1370,7 @@ private fun ResourcePatchContext.addLauncherSplashStyles(
     }
 
     document("res/values/styles.xml").use { document ->
-        systemSplashIconKeys.forEach { iconKey ->
+        (systemSplashIconKeys + ORIGINAL_ICON_KEY).forEach { iconKey ->
             addStyle(document.documentElement, systemSplashStyleName(iconKey), parent)
         }
     }
@@ -1396,6 +1407,14 @@ private fun ResourcePatchContext.addLauncherSplashStyles(
                 })
             }
         }
+    }
+
+    document("res/values-v31/styles.xml").use { document ->
+        val style = addStyle(document.documentElement, systemSplashStyleName(ORIGINAL_ICON_KEY), parent)
+        style.appendChild(document.createElement("item").also {
+            it.setAttribute("name", "android:windowSplashScreenAnimatedIcon")
+            it.textContent = "@mipmap/$stockLauncherIcon"
+        })
     }
 }
 
@@ -1492,6 +1511,17 @@ private fun ResourcePatchContext.hasSplashResource(iconKey: String): Boolean =
     get("res").walkTopDown().any { file ->
         file.isFile && file.nameWithoutExtension == IconResource.SPLASH.named(iconKey)
     }
+
+/**
+ * Packs the splash picker offers: those with splash artwork of their own. Packs that use the official
+ * splash ([officialSplashKeys]) have none, the stock choice already covers that artwork.
+ */
+private fun ResourcePatchContext.splashArtworkIcons(
+    icons: List<BrandingIcon>,
+    officialSplashKeys: Set<String>,
+): List<BrandingIcon> = icons.filter { icon ->
+    icon.key != ORIGINAL_ICON_KEY && icon.key !in officialSplashKeys && hasSplashResource(icon.key)
+}
 
 /** Copies an optional dedicated settings icon, otherwise uses that preset's launcher at runtime. */
 private fun ResourcePatchContext.copyRvxSettingsIcons(
@@ -1697,6 +1727,7 @@ private fun ResourcePatchContext.addBrandingResources(
     customName: String?,
     defaultIcon: String,
     iconEntries: List<BrandingIcon>,
+    splashIconEntries: List<BrandingIcon>,
     aliasKeyPrefix: String,
 ) {
     val nameLabels = config.namePresetLabels + listOfNotNull(customName?.let { CUSTOM_ICON_LABEL })
@@ -1736,6 +1767,9 @@ private fun ResourcePatchContext.addBrandingResources(
         if (aliasKeyPrefix.isNotEmpty()) {
             addString(resources, BrandingResource.ALIAS_KEY_PREFIX.resourceName, aliasKeyPrefix)
         }
+        if (config.useSplashlessLauncherActivity) {
+            addString(resources, BrandingResource.USES_SPLASHLESS_LAUNCHER.resourceName, "true")
+        }
 
         config.applicationNameKeys.forEach { key ->
             addString(resources, key, originalName)
@@ -1764,6 +1798,19 @@ private fun ResourcePatchContext.addBrandingResources(
             resources,
             "morphe_custom_branding_icon_entry_values",
             iconEntries.map { it.key },
+        )
+        // The splash picker follows the launcher picker: the artwork of every kept pack that has its own
+        // splash, after the choices that follow the launcher icon or keep the app's own splash.
+        addStringArray(
+            resources,
+            "${SPLASH_ICON_SETTING_KEY}_entries",
+            listOf("@string/${SPLASH_ICON_SETTING_KEY}_entry_same", "@string/${SPLASH_ICON_SETTING_KEY}_entry_stock") +
+                splashIconEntries.map { it.label },
+        )
+        addStringArray(
+            resources,
+            "${SPLASH_ICON_SETTING_KEY}_entry_values",
+            listOf(SPLASH_SAME_AS_APP_ICON, ORIGINAL_ICON_KEY) + splashIconEntries.map { it.key },
         )
     }
 }

@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockAdjustPatch = bytecodePatch(
-    name = "Block Adjust",
+    name = "Block Adjust Attribution",
+    description = "Neutralizes attribution calls so installs and opens are never credited.",
     default = false,
 ) {
     category("Telemetry")

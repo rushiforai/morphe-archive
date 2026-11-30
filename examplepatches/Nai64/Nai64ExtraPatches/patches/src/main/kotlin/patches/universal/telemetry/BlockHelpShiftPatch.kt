@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockHelpShiftPatch = bytecodePatch(
-    name = "Block HelpShift",
+    name = "Block HelpShift Support SDK",
+    description = "Neutralizes this SDK's calls so its tracking and delivery never run.",
     default = false,
 ) {
     category("Telemetry")

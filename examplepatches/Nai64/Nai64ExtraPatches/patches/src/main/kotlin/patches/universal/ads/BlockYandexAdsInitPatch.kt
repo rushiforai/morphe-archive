@@ -6,6 +6,7 @@ import java.util.logging.Logger
 @Suppress("unused")
 val blockYandexAdsInitPatch = bytecodePatch(
     name = "Block Yandex Ads Init",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Disable")

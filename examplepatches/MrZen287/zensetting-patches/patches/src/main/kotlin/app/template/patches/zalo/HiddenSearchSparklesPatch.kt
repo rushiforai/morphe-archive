@@ -15,8 +15,8 @@ private const val CLEAR_COLOR = "Landroid/widget/ImageView;->clearColorFilter()V
 
 @Suppress("unused")
 val hiddenSearchSparklesPatch = bytecodePatch(
-    name = "Sparkling hidden-message search icon",
-    description = "Shows a bold white search icon with three white sparkles on the native hidden-message alert.",
+    name = "Biểu tượng tìm kiếm lấp lánh",
+    description = "Đổi hiệu ứng kính lúp khi có tin nhắn ẩn.",
     default = true,
 ) {
     compatibleWith(Compatibility(

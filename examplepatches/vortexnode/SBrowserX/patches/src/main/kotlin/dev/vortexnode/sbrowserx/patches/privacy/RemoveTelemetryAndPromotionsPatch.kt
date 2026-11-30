@@ -169,6 +169,70 @@ val removeTelemetryAndPromotionsPatch = bytecodePatch(
             """.trimIndent(),
         )
 
+        // 10b. Inject Brave, Ecosia, Kagi, Perplexity, Mojeek, MetaGer, Wikipedia & user custom search engines
+        val addSearchEnginesMethod = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/settings/utils/SettingsUtils;",
+            methodName = "getAddSearchEngineList",
+            parameterTypes = emptyList(),
+            returnType = "[Ljava/lang/String;",
+        )
+        val addSeInsns = addSearchEnginesMethod.implementation?.instructions?.toList()
+            ?: error("Missing instructions in getAddSearchEngineList")
+        addSeInsns.mapIndexedNotNull { idx, insn ->
+            if (insn.opcode == com.android.tools.smali.dexlib2.Opcode.RETURN_OBJECT) {
+                idx to (insn as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+            } else null
+        }.reversed().forEach { (retIdx, reg) ->
+            addSearchEnginesMethod.addInstructions(
+                retIdx,
+                """
+                    invoke-static {v$reg}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->augmentSearchEngineList([Ljava/lang/String;)[Ljava/lang/String;
+                    move-result-object v$reg
+                """.trimIndent(),
+            )
+        }
+
+        // 10b2. Allow Perplexity AI search engine regardless of Samsung regional policy flag
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/settings/utils/SettingsUtils;",
+            methodName = "shouldRemoveAISearchEngineAtList",
+            parameterTypes = listOf("Ljava/lang/String;"),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+
+        // 10c. Add "+ Add" button directly in native EditSearchEngineFragment toolbar
+        val editSeMenu = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/settings/edit_search_engine/EditSearchEngineFragment;",
+            methodName = "onCreateOptionsMenu",
+            parameterTypes = listOf("Landroid/view/Menu;", "Landroid/view/MenuInflater;"),
+            returnType = "V",
+        )
+        val editSeMenuInsns = editSeMenu.implementation?.instructions?.toList()
+            ?: error("Missing instructions in EditSearchEngineFragment.onCreateOptionsMenu")
+        val editSeRet = editSeMenuInsns.indexOfLast { it.opcode == com.android.tools.smali.dexlib2.Opcode.RETURN_VOID }
+        editSeMenu.addInstructions(
+            editSeRet,
+            "invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onEditSearchEngineMenuCreated(Ljava/lang/Object;Landroid/view/Menu;)V",
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/settings/edit_search_engine/EditSearchEngineFragment;",
+            methodName = "onOptionsItemSelected",
+            parameterTypes = listOf("Landroid/view/MenuItem;"),
+            returnType = "Z",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onEditSearchEngineMenuItemSelected(Ljava/lang/Object;Landroid/view/MenuItem;)Z
+                move-result v0
+                if-eqz v0, :sbrowserx_edit_se_stock
+                const/4 v0, 0x1
+                return v0
+                :sbrowserx_edit_se_stock
+                nop
+            """.trimIndent(),
+        )
+
         // 11. Disable Samsung Internet activation ping (terms.internet.apps.samsung.com/activated)
         findMethodOrThrow(
             classType = "Lcom/sec/android/app/sbrowser/common/tnc/SIActivatedLoggingTask;",

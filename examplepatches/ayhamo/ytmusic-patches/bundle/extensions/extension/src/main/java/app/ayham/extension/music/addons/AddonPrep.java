@@ -89,7 +89,7 @@ public final class AddonPrep {
         /**
          * The boost over 0 dB (offset-map.md, Level: at most +6 dB, lowered until the true peak stays
          * at or under -1 dBTP; the fit's gainDb is that). The player's volume stops at 1, so our
-         * player applies it with Android's LoudnessEnhancer and the decks in their samples: 0 for a
+         * player applies it as a gain and a limiter (PlayerBoost) and the decks in their samples: 0 for a
          * cut, or for our own decode, which has it baked in.
          */
         public double boostDb() {

@@ -58,6 +58,10 @@ private val resolveProviderReference = ImmutableMethodReference(
     BYD_BATTERY_CLASS, "resolveProvider",
     listOf("Landroid/content/pm/PackageManager;", STRING, "I"), "Landroid/content/pm/ProviderInfo;",
 )
+private val forecastLookupReference = ImmutableMethodReference(
+    BYD_BATTERY_CLASS, "forecastLookup",
+    listOf("Landroid/content/pm/PackageManager;", STRING, "I"), "Landroid/content/pm/ProviderInfo;",
+)
 private val bydLogger = Logger.getLogger("app.morphe.patches.mapsautomotive.BydBatteryPatch")
 
 private val bydBatteryMethods = mapOf(
@@ -71,6 +75,7 @@ private val bydBatteryMethods = mapOf(
     "openEnergyModel" to (listOf(URI) to INPUT_STREAM),
     "forecastListener" to (listOf("Z") to "Z"),
     "forecastIntercept" to (emptyList<String>() to "Z"),
+    "forecastLookup" to (forecastLookupReference.parameterTypes.map { it.toString() } to forecastLookupReference.returnType),
     "captureForecast" to (listOf("[B") to "V"),
 )
 
@@ -408,8 +413,9 @@ private fun BytecodePatchContext.readOwnEnergyModel() {
 // content://google_maps_energy/forecast with CAR_ENERGY. Its factory creates the sender and the guidance listener only
 // when its boolean parameter is true (a BEV outside the system user), so DiLink builds no forecast. When BYD battery is on:
 // the factory creates them, and the sender hands each forecast's bytes to the extension and returns before anything is
-// written (BYD's DiCarServer declares google_maps_energy; nothing may reach the car). Both hooks or neither: every anchor
-// is checked before either method changes.
+// written (BYD's DiCarServer declares google_maps_energy; nothing may reach the car). Without that provider (DiLink 5)
+// the sender's lookup gets a stand-in from the extension, so Maps builds forecasts there too. All three hooks or none:
+// every anchor is checked before any method changes.
 private fun BytecodePatchContext.captureEnergyForecast() {
     val dumps = mapsMethods { it.hasString(FORECAST_SENDER_DUMP) }
     val dump = dumps.singleOrNull()
@@ -479,6 +485,31 @@ private fun BytecodePatchContext.captureEnergyForecast() {
         throw PatchException("Unexpected registers in $send: ${sendImplementation.registerCount}")
     }
 
+    // The sender's constructor sets its "provider found" flag from one lookup of google_maps_energy (system apps only),
+    // and both forecast builders skip while it is false: on DiLink 5 Maps builds no forecast. The lookup goes through
+    // the extension (forecastLookup: Maps' answer, or with BYD battery on a placeholder; the sender only checks null).
+    val constructors = sender.methods.filter { it.name == "<init>" && it.implementation != null }
+    val constructor = constructors.singleOrNull()
+        ?: throw PatchException("Expected one constructor in ${sender.type}, found ${constructors.size}")
+    val constructorCode = constructor.implementation!!.instructions.toList()
+    val lookups = constructorCode.indices.filter {
+        constructorCode[it].opcode == Opcode.INVOKE_VIRTUAL && memberKey(constructorCode[it]) == RESOLVE_PROVIDER
+    }
+    val lookup = lookups.singleOrNull()
+        ?: throw PatchException("Expected one provider lookup in $constructor, found ${lookups.size}")
+    val lookupCall = constructorCode[lookup] as FiveRegisterInstruction
+    val named = constructorCode.subList(0, lookup).lastOrNull { it.overwrites(lookupCall.registerD) }
+    if (lookupCall.registerCount != 3 || named?.opcode != Opcode.CONST_STRING || named.stringValue() != OEM_ENERGY_AUTHORITY) {
+        throw PatchException("The provider lookup in $constructor is not for $OEM_ENERGY_AUTHORITY")
+    }
+    val lookupResult = constructorCode.getOrNull(lookup + 1)
+    val lookupCheck = constructorCode.getOrNull(lookup + 2)
+    if (lookupResult?.opcode != Opcode.MOVE_RESULT_OBJECT || lookupCheck?.opcode !in setOf(Opcode.IF_NEZ, Opcode.IF_EQZ) ||
+        (lookupCheck as OneRegisterInstruction).registerA != (lookupResult as OneRegisterInstruction).registerA
+    ) {
+        throw PatchException("The provider lookup in $constructor is not followed by a null check of its result")
+    }
+
     mutableMethodOf(factory).addInstructions(
         0,
         """
@@ -500,9 +531,16 @@ private fun BytecodePatchContext.captureEnergyForecast() {
         """.trimIndent(),
         ExternalLabel("morphe_forecast_send", mutableSend.implementation!!.instructions[0]),
     )
+    mutableMethodOf(constructor).replaceInstruction(
+        lookup,
+        BuilderInstruction35c(
+            Opcode.INVOKE_STATIC, lookupCall.registerCount, lookupCall.registerC, lookupCall.registerD,
+            lookupCall.registerE, lookupCall.registerF, lookupCall.registerG, forecastLookupReference,
+        ),
+    )
     bydLogger.info(
         "Energy forecast: factory $factory (switch v$switchRegister), sender $send (forecast v$forecastRegister, " +
-            "serializer ${serializer.definingClass}->${serializer.name})",
+            "serializer ${serializer.definingClass}->${serializer.name}), provider lookup at $lookup in $constructor",
     )
 }
 

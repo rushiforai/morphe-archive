@@ -6,41 +6,62 @@ import app.template.patches.shared.addInstructionsAfterSuperInit
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.checkCast
 import app.morphe.patcher.string
 import app.template.patches.shared.Constants.COMPATIBILITY_SK_TECH_TV
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
- * SK Tech TV 2.7 - pin categories to the top of the Category section, at runtime, from the app.
+ * SK Tech TV 2.8 - pin categories to the top of the Category section, at runtime, from the app.
  *
  * The issue #52 feature, ported from Playfy TV. The behaviour is identical; only the anchors
  * differ, and each anchor below was read off THIS app's disassembly rather than copied from
  * Playfy. SK Tech is a different fork with different obfuscated names, and the Playfy row-move
  * defect came from assuming a structure instead of reading one.
  *
- * Anchors, verified against SK Tech TV 2.7 (versionCode 17),
- * sha256 5095235d7a77e588d570780cea99a25dd807c9cb3ee814e450af82a49423cdcd:
+ * Anchors, verified against SK Tech TV 2.8 (versionCode 18),
+ * sha256 a7999aab90edf0cda3d2175d7f4bf5eff989eed2ac1a198ef6ecf48c4110f742:
  *
- *   1. ProApplication.onCreate()V       -> init(Context) + configure(...)
- *   2. lc.f.V(JSONArray)V               -> onSubmit(adapter, list) before the adapter list write
- *   3. gc.c.d(Lo4/z0;I)V                -> bindRow(holder, item) after the model read
- *   4. gc.c.d(Lo4/z0;I)V                -> decorate(title) after the title setText
+ *   1. ProApplication.onCreate()V            -> init(Context) + useProfile + primeAdapter
+ *   2. g4.m.<init>(Context, Llc/e, ArrayList) -> seeAdapter(this) after the super constructor
+ *   3. lc.f.W(JSONArray)V                    -> onSubmitListTyped before the list is stored
+ *   3b. every iput of g4.m->g (lc.f.U x2, lc.f.W, lc.e.d) -> onSubmitForWrite, so a reload sorts too
+ *   3c. g4.m.<init>                          -> settle, which re-checks the order after layout
+ *   4. g4.m.e(Lo4/z0;I)V                     -> bindRow + decorate in the category branch
  *
  * How this app differs from Playfy, and why this is not a copy:
  *
  *   - The model is Lmc/b. Field `a` is the display name AND the only stable identity (there is no
- *     numeric id); `c` is the stream URL. The extension is told so by configure().
- *   - The adapter Lgc/c is a plain RecyclerView adapter with its list in public field `f`, and
- *     there is no submitList(List) anywhere in this dex. The extension therefore writes `f` and
- *     calls notifyDataSetChanged. PortHunt covers that path.
+ *     numeric id); `b` is the logo URL. The extension is told so by the profile.
+ *   - 2.8 merged the category adapter into ONE multi-view-type adapter, `g4.m`: view type 1 is the
+ *     category grid (holder `gc.b`, model `Lmc/b`), view type 2 is a list of `Lmc/e`. The list it
+ *     draws is `g` - not the fragment's `Llc/f;->w0`, which is only the hand-off copy - and there
+ *     is no submitList(List) anywhere in this dex, so the extension writes `g` and calls
+ *     notifyDataSetChanged.
+ *   - 2.7's adapter (`gc.c`, list in `f`, bind `d`) no longer exists. Keeping those anchors would
+ *     have failed the build loudly; guessing a replacement would have silently decorated the
+ *     wrong list. Both were re-read off 2.8 instead.
  *   - The grid is 3 or 6 wide, decided by lc.f's own TV-or-not test. Nothing here hard-codes
  *     either number: the extension measures the laid-out grid and only falls back to a rule.
  */
 private const val PINS = "app/template/extension/playfy/Pins"
+
+/** The merged multi-view-type category adapter and the list field it draws from (2.8: g4.m / g). */
+private const val SKTECH_ADAPTER = "g4/m"
+private const val SKTECH_ADAPTER_LIST = "g"
+
+/** One `iput-object` that replaces the adapter's list: where it is, and how to reopen it. */
+private class WriteSite(
+    val owner: String,
+    val name: String,
+    val params: List<CharSequence>,
+    val index: Int,
+)
 
 /**
  * Refuse to apply this patch to an APK that already carries it.
@@ -85,7 +106,7 @@ private object SkTechAppCreateFingerprint : Fingerprint(
  */
 private object SkTechCategoriesPayloadFingerprint : Fingerprint(
     definingClass = "Llc/f;",
-    name = "V",
+    name = "W",
     returnType = "V",
     parameters = listOf("Lorg/json/JSONArray;"),
     filters = listOf(
@@ -95,18 +116,27 @@ private object SkTechCategoriesPayloadFingerprint : Fingerprint(
 )
 
 /**
- * `gc.c.d(Lo4/z0;I)V` - the category row bind.
+ * `g4.m.e(Lo4/z0;I)V` - the category row bind.
  *
- * Pinned to the defining class on purpose: `d(...)` with these parameters exists on many adapter
- * classes in this dex, and a fingerprint without it could land on a different adapter and quietly
- * decorate the wrong list.
+ * 2.8 merged the category adapter into a single multi-view-type adapter (`g4.m`), so the class
+ * that used to be `gc.c` no longer exists. `e` is `onBindViewHolder`, and the filter below makes
+ * the match unique: the category branch is the only one that reads the model's title
+ * (`Lmc/b;->a`) right after the `check-cast` of the holder to `Lgc/b`.
+ *
+ * Pinned to the defining class on purpose: `e(...)` with these parameters exists on every
+ * RecyclerView adapter in this dex, and a fingerprint without it could land on a different
+ * adapter and quietly decorate the wrong list.
  */
 private object SkTechCategoryBindFingerprint : Fingerprint(
-    definingClass = "Lgc/c;",
-    name = "d",
+    definingClass = "Lg4/m;",
+    name = "e",
     returnType = "V",
     parameters = listOf("Lo4/z0;", "I"),
-    filters = listOf(opcode(Opcode.CHECK_CAST)),
+    // `Lgc/b` is cast exactly once in the whole of `g4.m`, in this method, immediately before the
+    // category model read - so this single filter pins both the method AND the branch.
+    filters = listOf(
+        checkCast("Lgc/b;"),
+    ),
 )
 
 /**
@@ -117,21 +147,18 @@ private object SkTechCategoryBindFingerprint : Fingerprint(
  * dex shares with this defining class.
  */
 private object SkTechCategoryAdapterInitFingerprint : Fingerprint(
-    definingClass = "Lgc/c;",
+    definingClass = "Lg4/m;",
     name = "<init>",
     returnType = "V",
-    parameters = listOf("Landroid/content/Context;", "Llc/e;", "Ljava/util/ArrayList;", "Z"),
+    parameters = listOf("Landroid/content/Context;", "Llc/e;", "Ljava/util/ArrayList;"),
 )
 
 @Suppress("unused")
 val pinCategoriesPatch = bytecodePatch(
-    name = "Pin favourite categories to the top",
-    description = "Long-press a category to pin it to the top of the Category list. " +
-        "Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move " +
-        "several in one go, Move to top, Move left and Move right one place, and Move up and Move " +
-        "down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one " +
-        "place at a time. The order you choose is the order you get, and it survives a restart. " +
-        "Nothing moves until you pin something.",
+    name = "Pin favourite categories",
+    description = "Long-press a category to pin it above the rest; long-press a pinned one to " +
+        "reorder it. The order survives restarts and reloads. Experimental, and it needs the " +
+        "bundled playfy extension. Off by default.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_SK_TECH_TV)
@@ -140,8 +167,8 @@ val pinCategoriesPatch = bytecodePatch(
     execute {
         check(
             packageMetadata.packageName == "com.live.sktechtv" &&
-                packageMetadata.versionName == "2.7" &&
-                packageMetadata.versionCode == "17"
+                packageMetadata.versionName == "2.8" &&
+                packageMetadata.versionCode == "18"
         ) { "Unsupported SK Tech TV build for the category pinning patch." }
 
         // ---- 0. refuse a second application -----------------------------------------------
@@ -197,18 +224,32 @@ val pinCategoriesPatch = bytecodePatch(
             lastReturn,
             "invoke-static {p0}, L$PINS;->primeAdapter(Ljava/lang/Object;)V",
         )
+        // Prime sorts the list the adapter is built with, but a cold open on 2.8 can still come up
+        // with only the pinned cards that fit the first row until a reload fixes it. Whatever draws
+        // that first screen, the order the adapter holds when it settles is the order displayed, so
+        // this checks that order once the view has laid out and re-sorts if it is wrong. Posted,
+        // one shot, and a no-op when nothing is pinned.
+        adapterInit.addInstructions(
+            lastReturn,
+            "invoke-static {p0}, L$PINS;->settle(Ljava/lang/Object;)V",
+        )
 
         // ---- 3. sort a copy on its way into the adapter ------------------------------------
         //
-        // The app never calls submitList: it writes `Lgc/c;->f` and calls notifyDataSetChanged.
-        // The sorted list must be the one that reaches that field, so the hook sits immediately
-        // before the write, takes the list in the register the write is about to store, and leaves
-        // the sorted result in that same register. No other register is read or written.
+        // The app never calls submitList: the Categories fragment parses the payload into a local
+        // ArrayList and then writes it into its own field `Llc/f;->w0`, which it later hands to the
+        // adapter's constructor (`g4.m` copies it into `g`, the list it actually draws from). The
+        // sorted list must be the one that reaches that field, so the hook sits immediately before
+        // the write, takes the list in the register the write is about to store, and leaves the
+        // sorted result in that same register. No other register is read or written.
+        //
+        // 2.7 wrote `Lgc/c;->f` on the adapter instead; 2.8 moved the write one class earlier
+        // because the adapter is now built with the list already inside it.
         val payload = SkTechCategoriesPayloadFingerprint.method
         val insns = payload.instructions.toList()
         val writeIdx = insns.indexOfFirst { i ->
             val f = (i as? ReferenceInstruction)?.fieldRef()
-            f != null && f.definingClass == "Lgc/c;" && f.name == "f" &&
+            f != null && f.definingClass == "Llc/f;" && f.name == "w0" &&
                 f.type == "Ljava/util/ArrayList;"
         }
         check(writeIdx > 0) {
@@ -240,6 +281,82 @@ val pinCategoriesPatch = bytecodePatch(
                 move-result-object $listReg
             """.trimIndent(),
         )
+
+        // ---- 3b. every OTHER place that replaces the adapter's list -------------------------
+        //
+        // Step 3 above covers the first parse, and that alone is not enough: the screen rebuilds
+        // its list on a reload without ever passing through that method. `lc.f.U(String)` is the
+        // search box and the path a provider refresh lands in, and `lc.e.d(k,String)` is the
+        // view-model handing over a new payload; both do exactly what step 3's site does - build a
+        // fresh ArrayList and assign it straight to the adapter's field. With only step 3 hooked,
+        // a reload put every pinned category back where the provider had it, which is the bug this
+        // block fixes. A pin survived an app restart because a cold open DOES go through W(); it
+        // only vanished on reload, which skips it.
+        //
+        // Rather than name two more methods and wait for the next version to add a third, this
+        // walks every class in the dex and hooks each assignment to the adapter's list field. What
+        // is found is checked: if the set of methods stops looking like what was audited on 2.8,
+        // the patch refuses instead of silently hooking less.
+        val adapterType = "L$SKTECH_ADAPTER;"
+        val writes = mutableListOf<WriteSite>()
+        classDefForEach { classDef ->
+            for (method in classDef.methods) {
+                val insns = runCatching { method.instructions.toList() }.getOrNull() ?: continue
+                insns.forEachIndexed { index, insn ->
+                    val field = (insn as? ReferenceInstruction)?.fieldRef() ?: return@forEachIndexed
+                    if (insn.opcode == Opcode.IPUT_OBJECT &&
+                        field.definingClass == adapterType &&
+                        field.name == SKTECH_ADAPTER_LIST &&
+                        field.type == "Ljava/lang/Object;"
+                    ) {
+                        writes += WriteSite(classDef.type, method.name, method.parameterTypes, index)
+                    }
+                }
+            }
+        }
+        check(writes.isNotEmpty()) {
+            "Found no writes to $adapterType->$SKTECH_ADAPTER_LIST; refusing to patch a screen " +
+                "whose reload path cannot be found."
+        }
+        // Audited on 2.8: lc.f.U (twice), lc.f.W, lc.e.d - and g4.m.<init>, which is excluded rather
+        // than hooked: the adapter assigns its own list while it is still being built, which is
+        // exactly what primeAdapter() sorts once the constructor finishes. A different set means
+        // this build moves its list around in ways the audit did not see.
+        val audited = setOf("Llc/f;->U", "Llc/f;->W", "Llc/e;->d", "L$SKTECH_ADAPTER;-><init>")
+        val hookable = writes.filterNot { it.name == "<init>" }
+        val found = writes.map { "${it.owner}->${it.name}" }.distinct()
+        check(found.all { it in audited }) {
+            "The adapter list is written from ${found.filter { it !in audited }}, which this patch " +
+                "has not been audited against (2.8 writes it from ${audited.sorted()}). Refusing to " +
+                "patch rather than sort some of the reload paths and not others."
+        }
+        // One pass per method, deepest index first so an insertion cannot move a site still to do.
+        hookable.groupBy { Triple(it.owner, it.name, it.params) }.forEach { (key, sites) ->
+            val (owner, name, params) = key
+            val mutable = mutableClassDefBy(owner).methods.firstOrNull {
+                it.name == name && it.parameterTypes.toList() == params
+            } ?: error("Could not reopen $owner->$name; refusing to patch a guess.")
+            for (site in sites.sortedByDescending { it.index }) {
+                val store = mutable.instructions.toList()[site.index] as? TwoRegisterInstruction
+                    ?: error(
+                        "The adapter list write in $owner->$name is not a plain two-register store; " +
+                            "refusing to patch a guess.",
+                    )
+                val valueReg = store.registerA
+                val adapterReg = store.registerB
+                check(valueReg <= 15 && adapterReg <= 15) {
+                    "The adapter list write in $owner->$name uses registers v$valueReg/v$adapterReg; " +
+                        "this hook keeps to the low range on purpose."
+                }
+                mutable.addInstructions(
+                    site.index,
+                    """
+                        invoke-static {v$adapterReg, v$valueReg}, L$PINS;->onSubmitForWrite(Ljava/lang/Object;Ljava/util/List;)Ljava/util/ArrayList;
+                        move-result-object v$valueReg
+                    """.trimIndent(),
+                )
+            }
+        }
 
         // ---- 4 + 5. the category row -------------------------------------------------------
         val bind = SkTechCategoryBindFingerprint.method

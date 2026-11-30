@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockFullStoryPatch = bytecodePatch(
-    name = "Block FullStory",
+    name = "Block FullStory Session Replay",
+    description = "Stops session recording calls so taps and screen content are never captured.",
     default = false,
 ) {
     category("Telemetry")

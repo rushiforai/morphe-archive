@@ -96,13 +96,17 @@ public final class PostMenuItems {
     static final String QUALITY = "BEST_GUESS_POST";
 
     /**
-     * Remix this reel. A reel open to remixes makes the row without an id, wearing this icon (588
-     * LX/0aiJ;->A00, and LX/0bJ8;->AJN for a reel remixed from another), and one that isn't makes
+     * Remix this reel. A reel open to remixes makes the row with a null id, wearing this icon (588
+     * LX/0aiJ.2, an LX/0Zsh), and 0Zsh answers a null id with {@link #OTHER_ROW}, the id Request
+     * community note has too, so only the icon tells them apart. One that isn't open to remixes makes
      * it with {@link #REMIX_ROW}. Both are the one kind (#475).
      */
+    static final String OTHER_ROW = "fds_control_type_other";
     static final String REMIX_ICON = "ARROWS_SQUARE_ADD";
     static final String REMIX_ROW = "fds_control_remix_video";
     static final String REMIX = "REMIX";
+    /** What 0.25.0 wrote down for {@link #REMIX_ROW}, read as {@link #REMIX} now (#475). */
+    private static final String OLD_REMIX = "REMIX_VIDEO";
 
     /** What a few reel kinds still start with when their id had a wrapping the list doesn't take off. */
     private static final String[] KIND_WRAPS = {"FB_CONTROL_TYPE_", "FB_CONTROL_"};
@@ -253,7 +257,7 @@ public final class PostMenuItems {
                 Object row = rows.get(i);
                 Object meta = reelMeta(row, modelClass);
                 String id = meta == null ? null : idOf(meta, idMethod);
-                String icon = NO_ID.equals(id) ? reelIcon(meta) : null;
+                String icon = iconTells(id) ? reelIcon(meta) : null;
                 String kind = reelKind(id, icon);
                 if (section != null) {
                     if (section.length() > 0) section.append(", ");
@@ -410,6 +414,7 @@ public final class PostMenuItems {
             if (QUALITY_ICON.equals(icon)) return QUALITY;
             return REMIX_ICON.equals(icon) ? REMIX : null;
         }
+        if (OTHER_ROW.equals(id) && REMIX_ICON.equals(icon)) return REMIX;
         switch (id) {
             case "fds_control_type_preference_signal_positive": return "SEE_MORE";
             case "fds_control_type_preference_signal_negative": return "SEE_LESS";
@@ -436,7 +441,12 @@ public final class PostMenuItems {
         Object meta = reelMeta(row, model);
         if (meta == null) return null;
         String id = idOf(meta, idMethod);
-        return reelKind(id, NO_ID.equals(id) ? reelIcon(meta) : null);
+        return reelKind(id, iconTells(id) ? reelIcon(meta) : null);
+    }
+
+    /** Whether a reel row with [id] needs its icon read for its kind: no id, or the one Remix shares. */
+    static boolean iconTells(@Nullable String id) {
+        return NO_ID.equals(id) || OTHER_ROW.equals(id);
     }
 
     /**
@@ -850,7 +860,8 @@ public final class PostMenuItems {
      */
     public static String clean(@Nullable String saved) {
         StringBuilder list = new StringBuilder();
-        for (String kind : parse(saved)) {
+        // As written, so a settings file from an older build still reads as clean.
+        for (String kind : parse(saved, false)) {
             int length = list.length() == 0 ? kind.length() : list.length() + 1 + kind.length();
             if (length > MAX_HIDDEN_CHARS) break;
             if (list.length() > 0) list.append(',');
@@ -950,13 +961,20 @@ public final class PostMenuItems {
         reelIdName = null;
     }
 
-    /** The kinds in a saved list, in order, each once. Anything that isn't a kind is dropped. */
+    /**
+     * The kinds in a saved list, in order, each once, a kind an older build wrote down read as this
+     * one names it. Anything that isn't a kind is dropped.
+     */
     static Set<String> parse(@Nullable String saved) {
+        return parse(saved, true);
+    }
+
+    private static Set<String> parse(@Nullable String saved, boolean renamed) {
         Set<String> kinds = new LinkedHashSet<>();
         if (saved == null) return kinds;
         for (String part : saved.split(",")) {
             String kind = part.trim();
-            if (KIND.matcher(kind).matches()) kinds.add(kind);
+            if (KIND.matcher(kind).matches()) kinds.add(renamed && OLD_REMIX.equals(kind) ? REMIX : kind);
         }
         return kinds;
     }

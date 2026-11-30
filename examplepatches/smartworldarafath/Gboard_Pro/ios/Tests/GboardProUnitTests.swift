@@ -67,4 +67,26 @@ final class GboardProUnitTests: XCTestCase {
         let swiped = GboardSuggestionEngine.matchGlideWord(swipedKeys: ["k", "e", "y", "b", "o", "a", "r", "d"])
         XCTAssertEqual(swiped, "keyboard")
     }
+
+    func testGeminiRamblerCleansFillersAndAppliesToneDirectives() {
+        let spoken = "um hi i think uh we should meet tomorrow make it sound friendly"
+        let cleaned = GeminiRamblerEngine.processVoiceTranscript(spoken)
+        XCTAssertFalse(cleaned.lowercased().contains(" um "))
+        XCTAssertFalse(cleaned.lowercased().contains(" uh "))
+        XCTAssertTrue(cleaned.contains("I think"))
+        XCTAssertTrue(cleaned.contains("😊"))
+
+        let concise = GeminiRamblerEngine.transform("I just wanted to say that basically we are ready", style: .concise)
+        XCTAssertFalse(concise.lowercased().contains("basically"))
+    }
+
+    func testPendingRamblerTextSaveAndConsume() {
+        let suiteName = "test.rambler.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let store = GboardSettingsStore(defaults: defaults, useKeychainBridge: false)
+        store.savePendingRamblerText("Hello from Gemini Rambler")
+        XCTAssertEqual(store.consumePendingRamblerText(), "Hello from Gemini Rambler")
+        XCTAssertNil(store.consumePendingRamblerText())
+        defaults.removePersistentDomain(forName: suiteName)
+    }
 }

@@ -23,9 +23,10 @@ import org.w3c.dom.Element
 @Suppress("unused")
 val stravaAmoledThemePatch = resourcePatch(
     name = "AMOLED dark theme",
-    description = "Makes Strava dark mode true-black for OLED screens: the dark " +
-        "surface colors (#141413 / #21211f / #43423f) are remapped to a black " +
-        "ladder. Light mode is untouched.",
+    description = "Replaces standard dark mode with pure black backgrounds on OLED/AMOLED " +
+        "screens — saves battery and looks cleaner at night. The dark surface colors " +
+        "(#141413 / #21211f / #43423f) are remapped to a black ladder; light mode is " +
+        "untouched.",
     default = true,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)
@@ -71,9 +72,9 @@ val stravaAmoledThemePatch = resourcePatch(
 @Suppress("unused")
 val stravaBrandingPatch = resourcePatch(
     name = "Custom app name",
-    description = "Renames the launcher label (Settings > Apps, home screen) to " +
-        "the value of the stravaAppName option. Leave the option empty to keep " +
-        "the original name.",
+    description = "Renames the Strava app on your home screen (Settings > Apps) to the " +
+        "value of the stravaAppName option. Leave the option empty to keep the " +
+        "original name.",
     default = false,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)

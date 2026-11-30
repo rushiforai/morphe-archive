@@ -10,19 +10,24 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Looper;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.shadows.ShadowSystemClock;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -52,6 +57,7 @@ public class TabStartTest {
     @After
     public void tearDown() {
         TabStart.forgetForTests();
+        SearchHeaderButton.selectForTests = null;
         Settings.START_TAB.resetToDefault();
         Settings.TAB_ORDER.resetToDefault();
         Settings.TAB_BAR_SEEN.resetToDefault();
@@ -151,6 +157,98 @@ public class TabStartTest {
         TabStart.activityCreated(launcher(), new Bundle());
         ReelsTab.tabs(BAR);
         assertSame("a start that restores its state", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+    }
+
+    /**
+     * #929: Android can end Instagram's process in the background and keep its task, which some
+     * phones do all the time. The icon then brings the launcher's activity back with its saved state
+     * as the first activity of a new process, and Instagram puts its Reels back over any answer to
+     * the first ask. Always Home counts that as a start and switches the tab host to Home once the
+     * activity has resumed, also when the ask comes after the resume. A rotation recreates it with
+     * saved state in the same process and stays on Reels, a link's restore stays, and the other
+     * choices leave a restore alone.
+     */
+    @Test
+    public void alwaysHomeSwitchesARestoreInANewProcessToHome() {
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        List<Object> switched = new ArrayList<>();
+        SearchHeaderButton.selectForTests = (activity, tab) -> {
+            switched.add(tab);
+            return 1;
+        };
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        TabStart.activityCreated(launcher(), new Bundle());
+        assertSame("the restore's own ask", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+        ReelsTab.tabs(BAR);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("nothing switches before it resumes", switched.isEmpty());
+        TabStart.noteResumed();
+        TabStart.activityResumed(activity);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Home once it resumed", Arrays.asList(Tab.FEED), switched);
+        TabStart.activityResumed(activity);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("a second resume", 1, switched.size());
+        ShadowSystemClock.advanceBy(Duration.ofMillis(TabStart.STARTUP_MS + 1));
+        assertSame("a tap on Reels", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+
+        TabStart.activityDestroyed();
+        TabStart.activityCreated(launcher(), new Bundle());
+        ReelsTab.tabs(BAR);
+        assertSame("a rotation on Reels", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+        TabStart.activityResumed(activity);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("a rotation switches nothing", 1, switched.size());
+
+        TabStart.forgetForTests();
+        TabStart.activityCreated(launcher(), new Bundle());
+        TabStart.noteResumed();
+        TabStart.activityResumed(activity);
+        ReelsTab.tabs(BAR);
+        assertSame("asked after it resumed", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Home after a late ask", Arrays.asList(Tab.FEED, Tab.FEED), switched);
+
+        TabStart.forgetForTests();
+        TabStart.activityCreated(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/reel/abc/")),
+                new Bundle());
+        ReelsTab.tabs(BAR);
+        assertSame("a reel link's restore", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+        TabStart.activityResumed(activity);
+
+        TabStart.forgetForTests();
+        Settings.START_TAB.save(StartTab.SEARCH);
+        TabStart.activityCreated(launcher(), new Bundle());
+        ReelsTab.tabs(BAR);
+        assertSame("Search leaves a restore", Tab.FEED, ReelsTab.tab(Tab.FEED));
+        TabStart.activityResumed(activity);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("only Always Home switches", 2, switched.size());
+
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains("Start tab applied after a restore 2"));
+        assertTrue(report, report.contains("Restored in a new process 3"));
+        assertTrue(report, report.contains("Started another way 2"));
+        assertFalse(report, report.contains("Start tab applied 1"));
+    }
+
+    /**
+     * A restore whose activity isn't the one holding the tabs finds no tab host, and says so.
+     */
+    @Test
+    public void alwaysHomeAfterARestoreWithNoTabHostSaysSo() {
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        SearchHeaderButton.selectForTests = (activity, tab) -> 0;
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        TabStart.activityCreated(launcher(), new Bundle());
+        ReelsTab.tabs(BAR);
+        assertSame(Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+        TabStart.noteResumed();
+        TabStart.activityResumed(activity);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains("Start tab after a restore found no tab host 1"));
     }
 
     /**
@@ -297,11 +395,6 @@ public class TabStartTest {
         Settings.START_TAB.save(StartTab.ALWAYS_HOME);
         Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/reel/abc/"));
         assertSame("a reel opened by a link", Tab.CLIPS, coldStart(link, BAR, Tab.CLIPS));
-
-        TabStart.forgetForTests();
-        TabStart.noteStart(launcher(), new Bundle());
-        ReelsTab.tabs(BAR);
-        assertSame("a restored activity", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
 
         TabStart.forgetForTests();
         PauseForTests.pause(HushgramPause.Reason.SWITCH);

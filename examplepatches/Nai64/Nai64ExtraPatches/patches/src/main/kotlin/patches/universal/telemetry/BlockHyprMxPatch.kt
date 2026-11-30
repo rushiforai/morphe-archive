@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockHyprMxPatch = bytecodePatch(
-    name = "Block HyprMX",
+    name = "Block HyprMX Ads",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Telemetry")

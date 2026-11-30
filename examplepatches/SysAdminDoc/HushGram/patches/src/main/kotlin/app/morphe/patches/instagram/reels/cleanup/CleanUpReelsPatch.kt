@@ -59,6 +59,8 @@ private const val PATCH = "Clean up Reels"
  * opened from a chat, the Like, Comment and Save buttons in a reel's button column (each with its
  * count, #668), the More button at the bottom of that column (#647), the big pause icon and sound button of a paused reel (#686), the Reels tab's top bar, the
  * Create (+) and Your algorithm buttons in the top bar of reels, and the Friends tab beside Reels.
+ * The author's photo beside their name has one too: it's taken out of the author's row, so the name
+ * moves into its place (#927). See AuthorPhoto.kt.
  * Each number in the button column also has a switch of its own that leaves the button, the repost
  * and share counts included (#719).
  * The patch is in the default selection and every switch starts off. Friends' activity covers the
@@ -94,6 +96,10 @@ private const val PATCH = "Clean up Reels"
  * build where either doesn't fit, or where Keep clear mode on doesn't, gets the patch without it,
  * with a warning.
  *
+ * Show view counts on reels adds a reel's play count under its comment count, built by a copy of the
+ * comment count's builder that asks the extension for the count (#936). See ReelViewCount.kt. A
+ * build where it doesn't fit gets the patch without it, with a warning.
+ *
  * Every part is required: a build where one can't be found once, in the shape its kind has, stops
  * the patch with what's wrong, rather than shipping a switch that quietly does nothing.
  */
@@ -102,10 +108,11 @@ val cleanUpReelsPatch = bytecodePatch(
     name = "Clean up Reels",
     description = "Hides extra buttons and prompts on reels, such as Follow, Edits, templates, Meta AI, Ray-Ban " +
         "Meta glasses, friends' activity, the Add a comment bar, the reply bar on reels from chats, the Like, Comment, Save and More buttons, the " +
-        "count under any of the buttons beside a reel, the pause icon on a paused reel, the Create and Your algorithm buttons, the Friends tab and the Reels tab's top bar. Each one has its own switch, and Burn-in guard can dim a reel's buttons, and a story's, while you aren't " +
+        "count under any of the buttons beside a reel, the pause icon on a paused reel, the author's photo, the Create and Your algorithm buttons, the Friends tab and the Reels tab's top bar. Each one has its own switch, and Burn-in guard can dim a reel's buttons, and a story's, while you aren't " +
         "touching the screen. Keep clear mode on carries Instagram's clear mode to the next reels, and can start every reel in it. " +
         "Pinch for clear mode turns clear mode on and off with two fingers, and can hide the button that leaves it. " +
         "Reel buttons in a row moves the buttons beside a reel into a row next to the author's name. " +
+        "Show view counts on reels adds how many times a reel was played under its comment count. " +
         "Starts off. Turn it on in HushGram settings > Reels.",
 ) {
     category("Reels")
@@ -125,9 +132,13 @@ val cleanUpReelsPatch = bytecodePatch(
         val friendPicks = findFriendPicks()
         val reelsPage = findReelsPage(PATCH)
         val reelsInserts = findReelsItemInserts(PATCH, FRIEND_LANE_PICKS)
-        val friendPages = findFriendLanePagesOrWarn(reelsInserts)
+        val friendPages = findReelsViewerPagesOrWarn(reelsInserts)
         val cameraButton = findCameraButton()
-        hideReelParts()
+        val authorPhoto = findAuthorPhoto()
+        val parts = findReelParts()
+        val viewCount = findReelViewCountWhereItFits(parts.ufiParts.getValue(COMMENT_COUNT))
+        hideReelParts(parts)
+        leaveOutAuthorPhoto(authorPhoto)
         hideCameraButton(cameraButton)
         markFriendsTab(friendsTab)
         keepFriendsRow(friendsRow)
@@ -139,6 +150,8 @@ val cleanUpReelsPatch = bytecodePatch(
         // After Keep clear mode on's hooks, which go into the exit button's render first.
         pinchClearMode?.let { pinchClearMode(it) }
         pinchTouch?.let { pinchTouch(it) }
+        // Last, so the comment count's adds are found again as everything above left the column's render.
+        viewCount?.let { showReelViewCount(it) }
         enableStatus("reelDeclutter")
     }
 }

@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockCleverTapProfilesPatch = bytecodePatch(
-    name = "Block CleverTap profiles",
+    name = "Block CleverTap Profile Tracking",
+    description = "Neutralizes user profile calls so identities are not stitched together.",
     default = false,
 ) {
     category("Telemetry")

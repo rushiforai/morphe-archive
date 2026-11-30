@@ -42,8 +42,10 @@ class HookInjectionReplayTest {
                     }
                     // Chat bubbles also flips the extension's capability method, which isn't in a stock APK.
                     if (key == "bubbles") {
+                        val keyboard = methods.getValue(BUBBLE_KEYBOARD).single().also { it.validateBubbleKeyboard() }
                         injectNativeBubbles(methods.getValue("bubbles").single(), methods.getValue("bubble_mode").single(),
                             nativeBubbleRoutesMethod(), true)
+                        keyboard.injectBubbleKeyboard()
                     } else {
                         injectControl(key, methods)
                     }
@@ -64,12 +66,19 @@ class HookInjectionReplayTest {
                     if (key == REMOVE_CONTACT) removeContactBuilder(removeContactStub(), removeContactRecipe ?: error("no removal recipe"))
                     // Show pinned messages also builds the extension's four stubs from this build's pinned list.
                     if (key == PINNED_BAR) pinnedBarBuilders(pinnedBarRecipe ?: error("no pinned list recipe")) { id -> pinnedBarStub(id) }
+                    // Unsend several messages also builds the extension's four stubs from this build's unsend.
+                    if (key == UNSEND_MORE) unsendMoreBuilders(unsendMoreRecipe ?: error("no unsend recipe")) { id -> unsendMoreStub(id) }
                     // Auto reply also builds the extension's picture send from this build's media factory.
                     if (key == AUTO_REPLY) {
                         val recipe = autoReplyPictureRecipe ?: error("no picture recipe")
                         autoReplyMessagesBuilder(autoReplyMessagesStub(), recipe)
                         autoReplySendBuilder(autoReplySendStub(), recipe)
                         autoReplyPicturesFlag(autoReplyPicturesStub())
+                    }
+                    // Scheduled messages also builds the extension's send from this build's notification reply.
+                    if (key == SCHEDULED_MESSAGES) {
+                        scheduledSendBuilder(scheduledSendStub(), scheduledSendRecipe ?: error("no scheduled send recipe"))
+                        scheduledSendsFlag(scheduledSendsStub())
                     }
                     // Keep the search bar also fills the extension's flag check with this build's own.
                     if (key == INBOX_SEARCH_BAR) {

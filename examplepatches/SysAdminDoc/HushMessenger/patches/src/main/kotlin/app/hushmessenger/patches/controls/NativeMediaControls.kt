@@ -45,6 +45,24 @@ private const val SECURE = 0x2000
 /** What 588's secure-window helper takes: the window, the account and yes to flag it, no to clear the flag. */
 internal val QUICKSNAP_SECURE_PARAMS = listOf(WINDOW, FB_USER_SESSION, "Z")
 
+/** The (Window)V instance helper protected chats' photo and media viewers lock their window through (5rb.A00 in 588). */
+internal fun Method.isProtectedViewerWindow() = returnType == "V" && !AccessFlags.STATIC.isSet(accessFlags) &&
+    parameterTypes.map { it.toString() } == listOf(WINDOW)
+
+/**
+ * Hands the helper's window to Settings, which offers the view-once Save button and answers whether to skip the lock.
+ * The encrypted view-once viewer (MediaViewFragment) only locks through here, so a plain switch left it without Save.
+ */
+internal fun MutableMethod.injectProtectedViewerWindow() {
+    validateScratch()
+    addInstructionsWithLabels(0, """
+        invoke-static {p1}, $SETTINGS->protectedViewerWindow(${WINDOW})Z
+        move-result v0
+        if-eqz v0, :stock_behavior
+        return-void
+    """.trimIndent(), ExternalLabel("stock_behavior", getInstruction(0)))
+}
+
 internal fun screenshotViewerHooks() = setOf(
     "$EPHEMERAL_VIEWER->$EPHEMERAL_DIALOG(Landroid/os/Bundle;)Landroid/app/Dialog;",
     "$EPHEMERAL_VIEWER->onResume()V",

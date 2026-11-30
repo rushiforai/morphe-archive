@@ -227,7 +227,7 @@ public class ProblemReportTest {
             "blur", "java.lang.IllegalStateException at MenuBlur.inChat:88|8000",
             "stories", "java.lang.NullPointerException at Stories.hide:12|3000",
             "quiet_calls", "not a record");
-        List<String> titles = ProblemReport.titlesOn(CONTROLS, on::contains, key -> used.getOrDefault(key, 0L), failures);
+        List<String> titles = ProblemReport.titlesOn(CONTROLS, on::contains, key -> used.getOrDefault(key, 0L), failures, java.util.Map.of());
         // Blur failed before its last use, so it works again, as its row says. Quiet calls' record has no time.
         assertEquals(List.of("Hide Meta AI", "Chat bar buttons in the + menu (not used yet)", "Blur behind menus",
             "Quiet incoming calls (not used yet)"), titles);
@@ -245,10 +245,36 @@ public class ProblemReportTest {
         // A failure that is still the control's last word stays listed while it's waiting: the error wins over "not used".
         java.util.Map<String, String> waitingFailure = java.util.Map.of("chat_bar_plus", "java.lang.IllegalStateException at ChatBarPlus.look:141|100");
         assertEquals(List.of("Chat bar buttons in the + menu"),
-            ProblemReport.titlesOn(CONTROLS, "chat_bar_plus"::equals, key -> 0L, waitingFailure));
+            ProblemReport.titlesOn(CONTROLS, "chat_bar_plus"::equals, key -> 0L, waitingFailure, java.util.Map.of()));
         assertEquals(List.of("Chat bar buttons in the + menu (java.lang.IllegalStateException at ChatBarPlus.look:141)"),
             ProblemReport.errors(CONTROLS, key -> 0L, waitingFailure));
         assertFalse(ProblemReport.body(facts(List.of())).contains("Errors:"));
+    }
+
+    /**
+     * #267: Allow screenshots was on in a report that couldn't say whether its Save button was. A control's switches
+     * that are on follow its title in their table's order, after the not used yet mark, and a control that's off
+     * lists none of its switches.
+     */
+    @Test public void aControlsSwitchesThatAreOnFollowItsTitle() {
+        java.util.Map<String, String> owners = new java.util.LinkedHashMap<>();
+        owners.put("save_view_once", "allow_screenshot");
+        owners.put("tab_bar_slide", "tab_swipe");
+        owners.put("tab_swipe_follow", "tab_swipe");
+        owners.put("message_log_button", "message_log");
+        java.util.Map<String, String> names = java.util.Map.of("save_view_once", "Save button on view-once media",
+            "tab_bar_slide", "Slide along the tab bar", "tab_swipe_follow", "Page follows your finger",
+            "message_log_button", "Button at the top of Chats");
+        java.util.Set<String> on = java.util.Set.of("allow_screenshot", "save_view_once", "tab_swipe", "tab_bar_slide",
+            "tab_swipe_follow", "message_log_button");
+        java.util.Map<String, List<String>> under = ProblemReport.subSwitchesOn(owners, on::contains, names::get);
+        assertEquals(List.of("Slide along the tab bar", "Page follows your finger"), under.get("tab_swipe"));
+        List<String[]> controls = List.of(new String[] {"allow_screenshot", "Allow screenshots"},
+            new String[] {"tab_swipe", "Swipe between tabs"}, new String[] {"message_log", "Keep a message log"});
+        java.util.Map<String, Long> used = java.util.Map.of("allow_screenshot", 5L);
+        assertEquals(List.of("Allow screenshots (with Save button on view-once media)",
+                "Swipe between tabs (not used yet) (with Slide along the tab bar, Page follows your finger)"),
+            ProblemReport.titlesOn(controls, on::contains, key -> used.getOrDefault(key, 0L), java.util.Map.of(), under));
     }
 
     @Test public void theErrorsLineNamesFiveAndCountsTheRestAndKeepsToOneLine() {

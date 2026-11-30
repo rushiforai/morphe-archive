@@ -10,15 +10,11 @@
 
 package app.morphe.patches.youtube.layout.hide.shorts
 
-import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.patch
@@ -43,6 +39,7 @@ import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
 import app.morphe.patches.youtube.misc.settings.PreferenceScreen
 import app.morphe.patches.youtube.misc.settings.settingsPatch
 import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
+import app.morphe.patches.youtube.shared.PushNotificationReceivedFingerprint
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.indexOfFirstInstruction
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -84,21 +81,21 @@ private val hideShortsComponentsResourcePatch = patch {
                 // Like fountain may no longer be used by YT anymore.
                 //SwitchPreference("morphe_hide_shorts_like_fountain"),
                 SwitchPreference("morphe_disable_shorts_double_tap_to_like"),
-                SwitchPreference("morphe_hide_shorts_like_button"),
-                SwitchPreference("morphe_hide_shorts_comments_button"),
-                SwitchPreference("morphe_hide_shorts_save_button"),
-                SwitchPreference("morphe_hide_shorts_share_button"),
-                SwitchPreference("morphe_hide_shorts_remix_button"),
+                SwitchPreference("morphe_hide_shorts_like_button", titleKey = "morphe_hide_like_button_title"),
+                SwitchPreference("morphe_hide_shorts_comments_button", titleKey = "morphe_hide_comments_button_title"),
+                SwitchPreference("morphe_hide_shorts_save_button", titleKey = "morphe_hide_save_button_title"),
+                SwitchPreference("morphe_hide_shorts_share_button", titleKey = "morphe_hide_share_button_title"),
+                SwitchPreference("morphe_hide_shorts_remix_button", titleKey = "morphe_hide_remix_button_title"),
                 SwitchPreference("morphe_hide_shorts_sound_button"),
 
                 // Upper and middle area of the player.
-                SwitchPreference("morphe_hide_shorts_join_button"),
-                SwitchPreference("morphe_hide_shorts_subscribe_button"),
+                SwitchPreference("morphe_hide_shorts_join_button", titleKey = "morphe_hide_join_button_title"),
+                SwitchPreference("morphe_hide_shorts_subscribe_button", titleKey = "morphe_hide_subscribe_button_title"),
                 SwitchPreference("morphe_hide_shorts_gesture_hints"),
                 SwitchPreference("morphe_hide_shorts_paused_overlay_buttons"),
 
                 // Suggested actions.
-                SwitchPreference("morphe_hide_shorts_preview_comment"),
+                SwitchPreference("morphe_hide_shorts_preview_comment", titleKey = "morphe_hide_comments_preview_comment_title"),
                 SwitchPreference("morphe_hide_shorts_save_sound_button"),
                 SwitchPreference("morphe_hide_shorts_use_sound_button"),
                 SwitchPreference("morphe_hide_shorts_use_template_button"),
@@ -108,7 +105,7 @@ private val hideShortsComponentsResourcePatch = patch {
                 SwitchPreference("morphe_hide_shorts_hashtag_button"),
                 SwitchPreference("morphe_hide_shorts_live_preview"),
                 SwitchPreference("morphe_hide_shorts_new_posts_button"),
-                SwitchPreference("morphe_hide_shorts_shop_button"),
+                SwitchPreference("morphe_hide_shorts_shop_button", titleKey = "morphe_hide_shop_button_title"),
                 SwitchPreference("morphe_hide_shorts_tagged_products"),
                 SwitchPreference("morphe_hide_shorts_search_suggestions"),
                 SwitchPreference("morphe_hide_shorts_super_thanks_button"),
@@ -117,12 +114,12 @@ private val hideShortsComponentsResourcePatch = patch {
                 SwitchPreference("morphe_hide_shorts_ai_button"),
                 SwitchPreference("morphe_hide_shorts_auto_dubbed_label"),
                 SwitchPreference("morphe_hide_shorts_location_label"),
-                SwitchPreference("morphe_hide_shorts_channel_bar"),
+                SwitchPreference("morphe_hide_shorts_channel_bar", titleKey = "morphe_hide_channel_bar_title"),
                 SwitchPreference("morphe_hide_shorts_info_panel"),
                 SwitchPreference("morphe_hide_shorts_full_video_link_label"),
-                SwitchPreference("morphe_hide_shorts_video_title"),
+                SwitchPreference("morphe_hide_shorts_video_title", titleKey = "morphe_hide_video_title_title"),
                 SwitchPreference("morphe_hide_shorts_sound_metadata_label"),
-                SwitchPreference("morphe_hide_shorts_navigation_bar")
+                SwitchPreference("morphe_hide_shorts_navigation_bar", titleKey = "morphe_hide_navigation_bar_title")
 
             )
 
@@ -130,13 +127,13 @@ private val hideShortsComponentsResourcePatch = patch {
             PreferenceCategory(
                 titleKey = "morphe_hide_shorts_category_title",
                 preferences = setOf(
-                    SwitchPreference("morphe_hide_shorts_channel"),
+                    SwitchPreference("morphe_hide_shorts_channel", titleKey = "morphe_hide_in_channel_page_title"),
                     SwitchPreference("morphe_hide_shorts_home"),
-                    SwitchPreference("morphe_hide_shorts_search"),
+                    SwitchPreference("morphe_hide_shorts_notifications"),
+                    SwitchPreference("morphe_hide_shorts_search", titleKey = "morphe_hide_in_search_results_title"),
                     SwitchPreference("morphe_hide_shorts_subscriptions"),
                     SwitchPreference("morphe_hide_shorts_video_description"),
-                    SwitchPreference("morphe_hide_shorts_history"),
-                    SwitchPreference("morphe_hide_shorts_notifications")
+                    SwitchPreference("morphe_hide_shorts_history", titleKey = "morphe_hide_in_watch_history_title")
                 )
             ),
 
@@ -217,22 +214,8 @@ val hideShortsComponentsPatch = patch(
         // navigation bar. When "Hide preview comment" hides the comment bar, nothing is shown
         // in place of the navigation bar. The navigation bar is kept for these Shorts.
         ShortsNavigationBarModeFingerprint.let {
-            val navigationBarField = it.instructionMatches.first().fieldReference
-            val navigationBarModeField = it.instructionMatches[3].fieldReference
-
             // Every read of the mode, such as by the Shorts pager and by the page of the Short.
-            Fingerprint(
-                filters = listOf(
-                    fieldAccess(opcode = Opcode.IGET_OBJECT, reference = navigationBarField),
-                    opcode(Opcode.IF_NEZ, location = MatchAfterImmediately()),
-                    opcode(Opcode.SGET_OBJECT, location = MatchAfterImmediately()),
-                    fieldAccess(
-                        opcode = Opcode.IGET,
-                        reference = navigationBarModeField,
-                        location = MatchAfterImmediately()
-                    )
-                )
-            ).matchAll().forEach { match ->
+            ShortsNavigationBarModeReadFingerprint.matchAll().forEach { match ->
                 match.method.apply {
                     val modeIndex = match.instructionMatches.last().index
                     val modeRegister = getInstruction<TwoRegisterInstruction>(modeIndex).registerA

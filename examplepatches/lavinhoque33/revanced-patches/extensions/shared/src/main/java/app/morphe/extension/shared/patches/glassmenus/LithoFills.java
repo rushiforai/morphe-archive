@@ -7,6 +7,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-24.
+ * Modified by lavinhoque33, 2026-11-29.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -46,11 +47,14 @@ final class LithoFills {
 
         View host = Looper.myLooper() == Looper.getMainLooper() ? hostOf(drawable) : null;
         if (host != null) {
-            GlassSurface.onLithoBoundsChanged(host);
-        } else if (changed) {
-            // A new fill can receive its bounds before it has a mounted callback.
-            synchronized (colors) {
-                changes++;
+            GlassSurface.onLithoFillChanged(drawable, color, host);
+        } else {
+            GlassSurface.traceUnhostedFill(color);
+            if (changed) {
+                // A new fill can receive its bounds before it has a mounted callback.
+                synchronized (colors) {
+                    changes++;
+                }
             }
         }
     }

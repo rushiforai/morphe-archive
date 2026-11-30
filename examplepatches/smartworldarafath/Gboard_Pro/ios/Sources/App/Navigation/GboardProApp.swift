@@ -4,12 +4,17 @@ import SwiftUI
 struct GboardProApp: App {
     @StateObject private var store = GboardSettingsStore.shared
     @Environment(\.colorScheme) private var systemColorScheme
+    @State private var activeDeepLinkRoute: String? = nil
 
     var body: some Scene {
         WindowGroup {
-            RootSettingsView()
+            RootSettingsView(activeDeepLinkRoute: $activeDeepLinkRoute)
                 .environmentObject(store)
                 .preferredColorScheme(store.amoledBlackEnabled ? .dark : nil)
+                .onOpenURL { url in
+                    guard url.scheme == "gboardpro" else { return }
+                    activeDeepLinkRoute = url.host ?? "settings"
+                }
         }
     }
 }
@@ -42,7 +47,9 @@ enum SettingsRoute: Hashable {
 struct RootSettingsView: View {
     @EnvironmentObject private var store: GboardSettingsStore
     @Environment(\.colorScheme) private var colorScheme
+    @Binding var activeDeepLinkRoute: String?
     @State private var path: [SettingsRoute] = []
+    @State private var showRamblerSheet = false
 
     var palette: GboardPalette {
         GboardPalette.resolve(
@@ -206,6 +213,21 @@ struct RootSettingsView: View {
         }
         .animation(.spring(response: 0.34, dampingFraction: 0.86), value: store.uiStyleMode)
         .animation(.easeInOut(duration: 0.25), value: store.amoledBlackEnabled)
+        .onChange(of: activeDeepLinkRoute) { route in
+            guard let route else { return }
+            if route == "rambler" {
+                showRamblerSheet = true
+            } else if route == "settings" {
+                path.removeAll()
+            } else if route == "theme" {
+                path = [.theme]
+            }
+            activeDeepLinkRoute = nil
+        }
+        .sheet(isPresented: $showRamblerSheet) {
+            RamblerDictationSheet(palette: palette, autoStart: true)
+                .environmentObject(store)
+        }
     }
 
     @ViewBuilder

@@ -1,6 +1,9 @@
 package app.bin0culars.patches.reddit.layout.glassnav
 
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsChoice
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.NAV_LOOK
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.NAV_SEARCH_TABS
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.NAV_SIZE
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.NAVIGATION
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSlider
@@ -24,9 +27,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 @Suppress("unused")
 val glassNavigationPatch =
     patch(
-        name = "Glass navigation bar",
-        description = "Turns the bottom navigation bar (the side rail on tablets) into a floating see-through capsule. " +
-            "Turn it on in Settings → bin0culars mods.",
+        name = "Customize navigation bar",
+        description = "Restyles the bottom navigation bar (the side rail on tablets): floating glass, solid or ready-made templates, " +
+            "plus a search button and Home tabs in the top bar. Turn it on in Settings → bin0culars mods → Navigation bar.",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
@@ -36,12 +39,30 @@ val glassNavigationPatch =
         execute {
             addBinocularsModsSetting(
                 BinocularsModsSetting(
+                    key = "glass_navigation_template",
+                    section = NAVIGATION,
+                    title = "Template",
+                    summary = "Sets everything below to a ready-made look. " +
+                        "Change any of them afterwards and this switches to Custom.",
+                    choices = listOf(
+                        BinocularsModsChoice("custom", "Custom"),
+                        BinocularsModsChoice("reddit", "Reddit default"),
+                        BinocularsModsChoice("ios", "iOS Liquid Glass"),
+                        BinocularsModsChoice("material", "Material 3"),
+                        BinocularsModsChoice("oneui", "One UI"),
+                        BinocularsModsChoice("coloros", "ColorOS"),
+                    ),
+                    defaultChoice = "custom",
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
                     key = "glass_navigation",
                     section = NAVIGATION,
-                    title = "Glass navigation bar",
-                    summary = "Floating see-through bar with the feed scrolling underneath it. " +
+                    title = "Custom bar style",
+                    summary = "Floating bar with the feed scrolling underneath it. " +
                         "On tablets the side rail gets the same look. " +
-                        "To stop it hiding while you scroll, also turn on Keep bottom bar visible.",
+                        "To stop it hiding while you scroll, turn on Keep bar visible while scrolling.",
                     default = false,
                 ),
             )
@@ -50,7 +71,7 @@ val glassNavigationPatch =
                     key = "glass_navigation_tint",
                     section = NAVIGATION,
                     parentKey = "glass_navigation",
-                    title = "Glass colour",
+                    title = "Colour",
                     summary = "Auto follows Reddit's light or dark theme.",
                     choices = listOf(
                         BinocularsModsChoice("auto", "Auto"),
@@ -58,6 +79,7 @@ val glassNavigationPatch =
                         BinocularsModsChoice("dark", "Dark"),
                     ),
                     defaultChoice = "auto",
+                    group = NAV_LOOK,
                 ),
             )
             addBinocularsModsSetting(
@@ -65,45 +87,14 @@ val glassNavigationPatch =
                     key = "glass_navigation_style",
                     section = NAVIGATION,
                     parentKey = "glass_navigation",
-                    title = "Glass style",
-                    summary = "Tinted is a plain see-through colour. Frosted glass blurs what's behind the bar and adds a light edge (Android 14 and newer; older versions use Tinted).",
+                    title = "Effect",
+                    summary = "Tinted is a plain see-through colour. Frosted blurs what's behind the bar and adds a light edge (Android 14 and newer; older versions use Tinted).",
                     choices = listOf(
                         BinocularsModsChoice("tinted", "Tinted"),
-                        BinocularsModsChoice("frosted", "Frosted glass"),
+                        BinocularsModsChoice("frosted", "Frosted"),
                     ),
                     defaultChoice = "tinted",
-                ),
-            )
-            addBinocularsModsSetting(
-                BinocularsModsSetting(
-                    key = "glass_navigation_opacity_percent",
-                    section = NAVIGATION,
-                    parentKey = "glass_navigation",
-                    title = "Glass opacity",
-                    summary = "How solid the glass is. Lower shows more of the page behind the bar.",
-                    slider = BinocularsModsSlider(
-                        min = 0,
-                        max = 100,
-                        step = 5,
-                        unit = "%",
-                        default = 70,
-                    ),
-                ),
-            )
-            addBinocularsModsSetting(
-                BinocularsModsSetting(
-                    key = "glass_navigation_strength",
-                    section = NAVIGATION,
-                    parentKey = "glass_navigation",
-                    title = "Glass strength",
-                    summary = "How clearly the glass stands out from the page. " +
-                        "Balanced adds a thin outline and a soft shadow; Solid makes the glass more opaque too.",
-                    choices = listOf(
-                        BinocularsModsChoice("clear", "Clear"),
-                        BinocularsModsChoice("balanced", "Balanced"),
-                        BinocularsModsChoice("solid", "Solid"),
-                    ),
-                    defaultChoice = "balanced",
+                    group = NAV_LOOK,
                 ),
             )
             addBinocularsModsSetting(
@@ -111,8 +102,8 @@ val glassNavigationPatch =
                     key = "glass_navigation_blur",
                     section = NAVIGATION,
                     parentKey = "glass_navigation",
-                    title = "Blur strength",
-                    summary = "Frosted glass only. How strongly the bar blurs what's behind it.",
+                    title = "Blur",
+                    summary = "Frosted only. How strongly the bar blurs what's behind it.",
                     slider = BinocularsModsSlider(
                         min = 0,
                         max = 100,
@@ -120,6 +111,41 @@ val glassNavigationPatch =
                         unit = "%",
                         default = 60,
                     ),
+                    group = NAV_LOOK,
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
+                    key = "glass_navigation_strength",
+                    section = NAVIGATION,
+                    parentKey = "glass_navigation",
+                    title = "Contrast",
+                    summary = "How clearly the bar stands out from the page. " +
+                        "Balanced adds a thin outline and a soft shadow; Solid makes the bar more opaque too.",
+                    choices = listOf(
+                        BinocularsModsChoice("clear", "Clear"),
+                        BinocularsModsChoice("balanced", "Balanced"),
+                        BinocularsModsChoice("solid", "Solid"),
+                    ),
+                    defaultChoice = "balanced",
+                    group = NAV_LOOK,
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
+                    key = "glass_navigation_opacity_percent",
+                    section = NAVIGATION,
+                    parentKey = "glass_navigation",
+                    title = "Opacity",
+                    summary = "How solid the bar is. Lower shows more of the page behind it.",
+                    slider = BinocularsModsSlider(
+                        min = 0,
+                        max = 100,
+                        step = 5,
+                        unit = "%",
+                        default = 70,
+                    ),
+                    group = NAV_LOOK,
                 ),
             )
             addBinocularsModsSetting(
@@ -128,67 +154,9 @@ val glassNavigationPatch =
                     section = NAVIGATION,
                     parentKey = "glass_navigation",
                     title = "Round ends",
-                    summary = "Fully round ends. Off gives the glass softly rounded corners.",
+                    summary = "Fully round ends. Off gives the bar softly rounded corners.",
                     default = true,
-                ),
-            )
-            addBinocularsModsSetting(
-                BinocularsModsSetting(
-                    key = "glass_navigation_height",
-                    section = NAVIGATION,
-                    parentKey = "glass_navigation",
-                    title = "Glass height",
-                    summary = "Phone only. Makes the glass taller or shorter around the buttons.",
-                    slider = BinocularsModsSlider(
-                        min = 70,
-                        max = 150,
-                        step = 5,
-                        unit = "%",
-                        default = 100,
-                    ),
-                ),
-            )
-            addBinocularsModsSetting(
-                BinocularsModsSetting(
-                    key = "glass_navigation_width",
-                    section = NAVIGATION,
-                    parentKey = "glass_navigation",
-                    title = "Bar width",
-                    summary = "Phone only. Narrows the bar and its buttons towards the middle of the screen.",
-                    slider = BinocularsModsSlider(
-                        min = 50,
-                        max = 100,
-                        step = 5,
-                        unit = "%",
-                        default = 100,
-                    ),
-                ),
-            )
-            addBinocularsModsSetting(
-                BinocularsModsSetting(
-                    key = "glass_navigation_search",
-                    section = NAVIGATION,
-                    parentKey = "glass_navigation",
-                    title = "Search button",
-                    summary = "Moves search from the top of Home into a round glass button next to the bar. " +
-                        "The menu and avatar float as small glass circles over the feed. Phone only.",
-                    default = false,
-                ),
-            )
-            addBinocularsModsSetting(
-                BinocularsModsSetting(
-                    key = "glass_navigation_lift_dp",
-                    section = NAVIGATION,
-                    parentKey = "glass_navigation",
-                    title = "Bar position",
-                    summary = "Phone only. Lifts the bar up from the bottom edge of the screen.",
-                    slider = BinocularsModsSlider(
-                        min = 0,
-                        max = 32,
-                        step = 4,
-                        unit = "dp",
-                        default = 0,
-                    ),
+                    group = NAV_LOOK,
                 ),
             )
             addBinocularsModsSetting(
@@ -197,8 +165,72 @@ val glassNavigationPatch =
                     section = NAVIGATION,
                     parentKey = "glass_navigation",
                     title = "Show labels",
-                    summary = "Turn off to show icons only. Lower Glass height for a slimmer bar.",
+                    summary = "Turn off to show icons only. Lower Height for a slimmer bar.",
                     default = true,
+                    group = NAV_LOOK,
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
+                    key = "glass_navigation_height",
+                    section = NAVIGATION,
+                    parentKey = "glass_navigation",
+                    title = "Height",
+                    summary = "Phone only. Makes the bar taller or shorter around the buttons.",
+                    slider = BinocularsModsSlider(
+                        min = 70,
+                        max = 150,
+                        step = 5,
+                        unit = "%",
+                        default = 100,
+                    ),
+                    group = NAV_SIZE,
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
+                    key = "glass_navigation_width",
+                    section = NAVIGATION,
+                    parentKey = "glass_navigation",
+                    title = "Width",
+                    summary = "Phone only. Narrows the bar and its buttons towards the middle of the screen.",
+                    slider = BinocularsModsSlider(
+                        min = 50,
+                        max = 100,
+                        step = 5,
+                        unit = "%",
+                        default = 100,
+                    ),
+                    group = NAV_SIZE,
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
+                    key = "glass_navigation_lift_dp",
+                    section = NAVIGATION,
+                    parentKey = "glass_navigation",
+                    title = "Distance from bottom",
+                    summary = "Phone only. Lifts the bar up from the bottom edge of the screen.",
+                    slider = BinocularsModsSlider(
+                        min = 0,
+                        max = 32,
+                        step = 4,
+                        unit = "dp",
+                        default = 0,
+                    ),
+                    group = NAV_SIZE,
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
+                    key = "glass_navigation_search",
+                    section = NAVIGATION,
+                    parentKey = "glass_navigation",
+                    title = "Search button and Home tabs",
+                    summary = "Moves search into a round button next to the bar and the Home tabs into the top bar. " +
+                        "The menu and avatar float as small circles over the feed. Phone only.",
+                    default = false,
+                    group = NAV_SEARCH_TABS,
                 ),
             )
 
@@ -232,6 +264,8 @@ val glassNavigationPatch =
                 rColorHigh,
             )
             hookBarModifier(bottomNavBarMethod, bottomNavIndex)
+            hookBarRowHeight(BottomNavRowHeightFingerprint, 1)
+            hookBarRowHeight(BottomNavBarHeightFingerprint, 0)
             hookBarDraw(
                 bottomNavBarMethod,
                 drawBehindIndex,

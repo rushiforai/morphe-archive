@@ -378,17 +378,21 @@ final class MultiGlideWordSession {
         }
 
         boolean isSwipe(float swipeThresholdPx) {
-            if (points.size() < 2) return false;
+            if (!startedOnLetter || points.size() < 2) return false;
             return maxDispSqPx >= swipeThresholdPx * swipeThresholdPx;
         }
 
         boolean isRestingFinger(float swipeThresholdPx) {
-            return overlapped
+            return startedOnLetter
+                    && overlapped
                     && !isSwipe(swipeThresholdPx)
                     && (lastTimeMs - startTimeMs) >= KineticaConstants.RESTING_FINGER_MIN_MS;
         }
 
         MultiGlideInputToken toToken(float swipeThresholdPx) {
+            if (!startedOnLetter) {
+                return null;
+            }
             if (!contactsFinalized) {
                 contactsFinalized = true;
                 if (currentCode != -1) {
@@ -428,6 +432,9 @@ final class MultiGlideWordSession {
          * Non-mutating snapshot for live intermediate decoding during ACTION_MOVE.
          */
         MultiGlideInputToken toSnapshotToken(float swipeThresholdPx) {
+            if (!startedOnLetter) {
+                return null;
+            }
             List<MultiGlideInputToken.KeyContact> snapshotContacts = new ArrayList<>(contacts);
             if (!contactsFinalized && currentCode != -1) {
                 snapshotContacts.add(new MultiGlideInputToken.KeyContact(
@@ -2208,11 +2215,15 @@ final class MultiGlideWordSession {
         if (stockLetterStarted || !enabled) {
             return stockLetterStarted;
         }
-        return sawMultiTouch || multiGlideTakeoverActive || !completedTokens.isEmpty();
+        return multiGlideTakeoverActive
+                || !completedTokens.isEmpty()
+                || (sawMultiTouch && lastDownOnLetterArea);
     }
 
     boolean shouldReceiveEventsDuringOtherOwner(boolean enabled) {
-        return enabled && (!activePointers.isEmpty() || sawMultiTouch || multiGlideTakeoverActive);
+        return enabled
+                && (multiGlideTakeoverActive
+                        || (lastDownOnLetterArea && (!activePointers.isEmpty() || sawMultiTouch)));
     }
 
     boolean shouldSuppressBasicHandler(boolean enabled, boolean isActionDown) {

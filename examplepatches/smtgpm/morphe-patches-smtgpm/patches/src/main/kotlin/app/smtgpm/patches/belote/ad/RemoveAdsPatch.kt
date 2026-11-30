@@ -15,15 +15,15 @@ import app.smtgpm.patches.belote.shared.resignFixPatch
 import app.smtgpm.patches.belote.shared.verifyNativeLibraryPatch
 
 /**
- * The only interstitial placement is before Solo (training) games. InterstitialAdTask.Load
- * returns immediately, so no interstitial is requested, and
- * MenuUIViewController.OnTableTileTraining always takes its "no ad loaded" branch.
+ * InterstitialAdTask.Load returns immediately, so no interstitial is ever requested anywhere in
+ * the game. In this version the only placement is before Solo (training) games, and
+ * MenuUIViewController.OnTableTileTraining also always takes its "no ad loaded" branch.
  * Opt-in rewarded videos are not changed.
  */
 @Suppress("unused")
 val removeAdsPatch = rawResourcePatch(
-    name = "Remove ads",
-    description = "Removes the full-screen ads before Solo games. Optional reward videos stay.",
+    name = "Remove full-screen ads",
+    description = "Removes every full-screen ad in the game. Optional reward videos stay.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_BELOTE)

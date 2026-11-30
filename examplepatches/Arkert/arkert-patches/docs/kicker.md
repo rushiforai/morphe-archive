@@ -5,10 +5,13 @@
 - Android app: **kicker – Fußball News**
 - Package: `com.netbiscuits.kicker`
 - Version: **7.15.2**, version code **950**
-- Source inspected: user-provided APKPure XAPK with `base` + `arm64_v8a`, `de`, and `xxhdpi` splits
+- APK analyzed: APKPure XAPK with `base`, `arm64_v8a`, `de`, and `xxhdpi` splits
 - Minimum SDK: **24**, target SDK: **37** (from XAPK metadata)
 
-The implementation uses APK-specific method signatures obtained from the provided DEX files, not guesses about ad SDKs. The corrected `Skip Kicker Media Prerolls` patch was tested on kicker 7.15.2 (950) on Android: several videos (including previously failing ones) and podcasts worked without reported playback errors. This is limited user acceptance testing, not verification of every content type or future app build.
+The implementation uses method signatures verified against the analyzed DEX files.
+On Android with kicker 7.15.2 (950), the corrected `Skip Kicker Media Prerolls`
+patch played several videos, including previously failing ones, and podcasts
+without observed errors. These tests do not cover every stream or future app versions.
 
 ## Available patches
 
@@ -21,7 +24,7 @@ The implementation uses APK-specific method signatures obtained from the provide
 
 No premium feature unlock, purchase/license bypass, account modification, paywall removal or analytics/consent spoofing is included. Labels for paid-only articles remain visible. Advertising embedded in webpages, Taboola widgets, or remote content may not be removed by these native-code patches.
 
-## Manual test checklist
+## Regression checklist
 
 1. Keep a backup of your installed app data. Installing a differently signed patched package may require uninstalling the original.
 2. Patch the unmodified **7.15.2 (950)** XAPK from this analysis. Confirm the patching log says all selected fingerprints matched; a successful Gradle build alone is not enough.
@@ -30,6 +33,6 @@ No premium feature unlock, purchase/license bypass, account modification, paywal
 5. Open several articles, including feed elements rendered with RecyclerView and Compose, to check the two feed paths.
 6. Test sticky/banner positions on multiple screens. Record ad-network and UI regressions separately.
 7. `Skip Kicker Media Prerolls` is enabled by default for 7.15.2. Verify video and podcast start/seek/pause/replay/background-resume, and disable it if a particular stream fails.
-8. Confirm purchase and premium article access are unchanged. Report any remaining ads by screen with a screenshot or corresponding log.
+8. Confirm purchase and premium article access remain unchanged. Record any remaining ads with the affected screen and relevant logs.
 
 Do not commit APK/XAPK files, proprietary decompiled assets, account data, or signing secrets. For new versions, repeat a DEX-method audit before widening compatibility.

@@ -71,8 +71,8 @@ private object ChatOnlineListRefresh : Fingerprint(
 
 @Suppress("unused")
 val viewOnlineStatusPrivatelyPatch = bytecodePatch(
-    name = "View online status privately",
-    description = "Hide your activity and show confirmed current-online status in the individual chat header when available.",
+    name = "Xem trạng thái hoạt động riêng tư",
+    description = "Tùy chỉnh việc chia sẻ trạng thái hoạt động của bạn.",
     default = true,
 ) {
     compatibleWith(Compatibility(

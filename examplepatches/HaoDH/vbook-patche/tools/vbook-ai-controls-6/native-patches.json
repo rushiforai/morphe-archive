@@ -1,0 +1,65 @@
+[
+  {
+    "path": "smali_classes3/eti.smali",
+    "baseSha256": "612ab7433ce3d586acb0ec31996432e15c45a5aecaa607ac51ab580d80634240",
+    "edits": [
+      {
+        "start": 1151,
+        "end": 1151,
+        "old": [],
+        "new": [
+          "    iget-object v11, v0, Leti;->J:Lbui;\n",
+          "    iget v12, v11, Lbui;->t1:I\n",
+          "    invoke-static {v11, v12, v4, v5, v6}, Lhaodh/ReaderCold;->arm(Ljava/lang/Object;ILjava/lang/Object;D)V\n",
+          "\n"
+        ]
+      }
+    ]
+  },
+  {
+    "path": "smali_classes3/pyf.smali",
+    "baseSha256": "dc96a54b28d598dda0d1d3f12c5e87314812208bd57f2fdd87918f92e3e6a51e",
+    "edits": [
+      {
+        "start": 218,
+        "end": 218,
+        "old": [],
+        "new": [
+          "    # Reserved host capabilities never consult or mutate stored extension settings.\n",
+          "    const-string v8, \"__native_ai_controls_version\"\n",
+          "    invoke-virtual {v8, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n",
+          "    move-result v8\n",
+          "    if-eqz v8, :ai_native_model_key\n",
+          "    const-string p1, \"6\"\n",
+          "    return-object p1\n",
+          "    :ai_native_model_key\n",
+          "    const-string v8, \"__native_translate_model\"\n",
+          "    invoke-virtual {v8, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n",
+          "    move-result v8\n",
+          "    if-eqz v8, :ai_regular_config_key\n",
+          "    const-string p2, \"translate_model\"\n",
+          "    :ai_regular_config_key\n"
+        ]
+      },
+      {
+        "start": 246,
+        "end": 246,
+        "old": [],
+        "new": [
+          "    if-eqz v8, :ai_read_extension_setting\n",
+          "    const/4 v1, 0x0\n",
+          "    goto :ai_lookup_native_setting\n",
+          "    :ai_read_extension_setting\n"
+        ]
+      },
+      {
+        "start": 283,
+        "end": 283,
+        "old": [],
+        "new": [
+          "    :ai_lookup_native_setting\n"
+        ]
+      }
+    ]
+  }
+]

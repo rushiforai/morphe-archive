@@ -30,6 +30,11 @@ public final class Planner {
         public int bars;
         /** bars is a length the user picked for this pair: played as picked, whatever move plays it (editor.md §6). */
         public boolean userBars;
+        /**
+         * The mixes heard lately are left out (an effect heard twice running stays allowed): Best Mix
+         * plans a whole queue, and the same queue has to score the same on every press.
+         */
+        public boolean noHistory;
     }
 
     /** An anchor's kind (change, outro, end, downbeat), its second, Orchard's score, and the mix-out it gives. */
@@ -351,6 +356,7 @@ public final class Planner {
             p.keyAware = s.keyAware;
             p.bars = pinned;
             p.userBars = true;
+            p.noHistory = s.noHistory;
             s = p;
         }
         List<String> warnings = new ArrayList<>(notes);
@@ -751,7 +757,7 @@ public final class Planner {
         }
         if (v3 && !forced && (introShort || djClash > V2_CLASH_MAX)) {
             String why = introShort ? "no intro in the next song to blend over" : "both would sing " + Math.round(djClash * 100) + "% of a blend";
-            String avoid = avoidedMove();   // an effect heard twice running isn't picked a third time
+            String avoid = s.noHistory ? null : avoidedMove();   // an effect heard twice running isn't picked a third time
             // a drop-in plays at the user's length when one was picked
             int dBars = s.userBars ? effBars : DROP_IN_BARS;
             double dSpan = dBars * fromGrid.barSec;
@@ -1506,7 +1512,7 @@ public final class Planner {
         double[] b = new double[3];
         if (beatlessBridge(cur, next, sung, b) == null && b[0] >= earliest) return handoff(cur, next, earliest, why, sung);
         double lo = Math.max(earliest, pos);
-        String avoid = avoidedMove();
+        String avoid = s.noHistory ? null : avoidedMove();
         Plan f = filterMix(s, cur, next, fromGrid, toGrid, requestedBars(s, cur, next, fromGrid, toGrid.downbeatSec, true), pos, earliest,
                 why + ": a filter mix (no beat match)", sung, lo);
         if ("filter".equals(f.style) && f.clash <= V2_CLASH_MAX && !"filter".equals(avoid)) return f;

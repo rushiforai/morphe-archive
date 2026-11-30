@@ -2821,6 +2821,72 @@ public class GlassTabBarTest {
         }
     }
 
+    /** #912: a tap's slide grows the lens from nothing to full mid-slide and back, and only inside the slide. */
+    @Test
+    public void aTapsSlideGrowsTheLensAndEasesItBack() {
+        long slide = GlassTabBar.SLIDE_MS;
+        assertEquals("before the slide", 0f, GlassTabBar.tapLens(0), 0f);
+        assertEquals("a clock behind", 0f, GlassTabBar.tapLens(-30), 0f);
+        assertEquals("full mid-slide", 1f, GlassTabBar.tapLens(slide / 2), 0.001f);
+        assertEquals("over", 0f, GlassTabBar.tapLens(slide), 0f);
+        assertEquals("long over", 0f, GlassTabBar.tapLens(GlassTabBar.SPRING_MS), 0f);
+        float last = 0f;
+        for (long t = 10; t <= slide / 2; t += 10) {
+            float now = GlassTabBar.tapLens(t);
+            assertTrue(t + " ms grows", now >= last && now <= 1f);
+            last = now;
+        }
+        for (long t = slide / 2 + 10; t < slide; t += 10) {
+            float now = GlassTabBar.tapLens(t);
+            assertTrue(t + " ms eases back", now <= last && now >= 0f);
+            last = now;
+        }
+    }
+
+    /**
+     * #912: with Glass lens under your finger on, tapping another tab grows the liquid bubble into the lens on its
+     * way there, as big as a held finger grows it, and it lands at its rest size. With the switch off the tap's
+     * slide only swells it by {@link GlassTabBar#BUBBLE_SWELL}, as before.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aTapGrowsTheBubbleIntoTheLensOnItsWayWithGlassLensUnderYourFinger() {
+        for (boolean on : new boolean[]{true, false}) {
+            GlassTabBar.animationsOnForTests = true;
+            try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+                String where = on ? "on" : "off";
+                Settings.GLASS_TAB_BAR_LIQUID.save(true);
+                Settings.GLASS_TAB_BAR_HOLD_LENS.save(on);
+                assertTrue(host.bar.getChildAt(0).performClick());
+                GlassTabBar.apply(host.activity);
+                host.frame();
+                Object pill = host.bar.getBackground();
+                RectF capsule = ReflectionHelpers.getField(pill, "capsule");
+                try (Pixels ignored = host.background()) { }
+                settle(pill, GlassTabBar.SLIDE_MS * 4);
+                try (Pixels ignored = host.background()) { }
+                float rest = capsule.height();
+                assertEquals(where + ": at rest", 0f, (float) ReflectionHelpers.getField(pill, "lensNow"), 0f);
+
+                assertTrue(host.bar.getChildAt(3).performClick());
+                try (Pixels ignored = host.background()) { }
+                settle(pill, GlassTabBar.SLIDE_MS / 2);
+                try (Pixels ignored = host.background()) { }
+                float lens = ReflectionHelpers.getField(pill, "lensNow");
+                float swollen = (1f + GlassTabBar.BUBBLE_SWELL) * (on ? 1f + GlassTabBar.HOLD_SWELL : 1f);
+                assertEquals(where + ": the lens mid-slide", on ? 1f : 0f, lens, 0.01f);
+                assertEquals(where + ": its size mid-slide", rest * swollen, capsule.height(), 1f);
+                assertEquals(where + ": no finger held it", 0f, (float) ReflectionHelpers.getField(pill, "holdNow"), 0f);
+
+                settle(pill, GlassTabBar.SLIDE_MS * 4);
+                try (Pixels ignored = host.background()) { }
+                assertEquals(where + ": eased back", 0f, (float) ReflectionHelpers.getField(pill, "lensNow"), 0f);
+                assertEquals(where + ": landed at its rest size", rest, capsule.height(), 0.5f);
+            }
+        }
+    }
+
     /** Puts the change of a finger on the bubble [ago] ms back on the frame clock (#705). */
     private static void holdFor(Object pill, long ago) {
         ReflectionHelpers.setField(pill, "heldSince", android.view.animation.AnimationUtils.currentAnimationTimeMillis() - ago);
@@ -4714,6 +4780,29 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #903: Seek bar right above the gesture line takes the pill's lift and the seek bar's room down to the
+     * navigation bar alone, together, so neither adds to the other's.
+     */
+    @Test
+    public void onTheGestureLineThePillAndTheRoomStopAtTheNavigationBar() {
+        Settings.REEL_SEEK_ON_GESTURE_LINE.save(true);
+        try {
+            int lift = GlassTabBar.intoTheSeekBarsStrip(1600, 1600, 48, 64, 63);
+            assertEquals("past the bar alone", 48, lift);
+            int room = ReflectionHelpers.callStaticMethod(ReelSeekRoom.class, "liftFor",
+                    ReflectionHelpers.ClassParameter.from(int.class, 1600 - lift),
+                    ReflectionHelpers.ClassParameter.from(int.class, 1600),
+                    ReflectionHelpers.ClassParameter.from(int.class, ReelSeekRoom.strip(48, 64, 63)));
+            assertEquals("the room has nothing to add", 0, room);
+            assertEquals("a phone reporting no bar keeps the gesture area", 64,
+                    GlassTabBar.intoTheSeekBarsStrip(1600, 1600, 0, 64, 63));
+        } finally {
+            Settings.REEL_SEEK_ON_GESTURE_LINE.resetToDefault();
+        }
+        assertEquals("off again", 64, GlassTabBar.intoTheSeekBarsStrip(1600, 1600, 48, 64, 63));
+    }
+
+    /**
      * #466, #467: with a Reels auto-hide the reel runs behind the pill, so it keeps one size as the pill
      * slides instead of growing into its slot, and leaves no black band while it's away (#335).
      */
@@ -4880,7 +4969,8 @@ public class GlassTabBarTest {
                 ReflectionHelpers.ClassParameter.from(int.class, 48));
         ReflectionHelpers.callStaticMethod(ReelSeekRoom.class, "along",
                 ReflectionHelpers.ClassParameter.from(View.class, row), ReflectionHelpers.ClassParameter.from(int.class, info));
-        assertEquals("the room lifted the row", -48f, row.getTranslationY(), 0f);
+        float mark = ReflectionHelpers.getStaticField(ReelSeekRoom.class, "MARK");
+        assertEquals("the room lifted the row", mark - 48f, row.getTranslationY(), 0f);
         assertEquals("and scrolled the caption", 48, caption.getScrollY());
         assertFalse("the room's lift is the pill's to take", GlassTabBar.othersTranslation(row, null));
         assertFalse("and so is the caption's scroll", GlassTabBar.othersScroll(caption, null));

@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockAppsflyerPatch = bytecodePatch(
-    name = "Block AppsFlyer",
+    name = "Block AppsFlyer Attribution",
+    description = "Neutralizes attribution calls so installs and opens are never credited.",
     default = false,
 ) {
     category("Telemetry")

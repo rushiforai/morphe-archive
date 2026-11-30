@@ -162,6 +162,19 @@ public final class AddonDirect {
     }
 
     /**
+     * Whether the song's boost (PlayerBoost) is heard on our player, so a mix's deck of its addon
+     * audio, which has the boost in its samples, keeps it. A song whose player has no audio session
+     * yet: whether that player will most likely get it.
+     */
+    static boolean boostHeard(String id) {
+        synchronized (shadows) {
+            for (Shadow s : shadows.values())
+                if (s.p.id.equals(id) && !s.done && s.session > 0) return PlayerBoost.active(s.booster);
+        }
+        return PlayerBoost.expected();
+    }
+
+    /**
      * The take-over (editor.md §11 rule 6): our player has started on this song (not a mix's held
      * one) and isn't what's heard yet. Main thread.
      */
@@ -444,7 +457,7 @@ public final class AddonDirect {
         private Method hostState;
         private Class<?> hostStateOf;
         /** Our player's audio session (the equalizers), 0 when none yet, -1 when it can't be read. */
-        int session;
+        volatile int session;
         private Method sessionOf;
         private long sessionReadAt;
         int grossSeeks;
@@ -606,31 +619,17 @@ public final class AddonDirect {
             boost(s);
         }
 
-        /** The fit's boost toward YouTube's loudness (the player's volume stops at 1): Android's LoudnessEnhancer. */
-        private android.media.audiofx.LoudnessEnhancer enhancer;
+        /** The fit's boost toward YouTube's loudness (the player's volume stops at 1): the decks' gain and a limiter at their ceiling (PlayerBoost). */
+        private volatile PlayerBoost.Boost booster;
 
         private void boost(int s) {
             releaseBoost();
-            double db = p.boostDb();
-            if (db < 0.005) return;
-            try {
-                enhancer = new android.media.audiofx.LoudnessEnhancer(s);
-                enhancer.setTargetGain((int) Math.round(db * 100));
-                enhancer.setEnabled(true);
-                Log.i(TAG, String.format(Locale.US, "%s: boosted %+.2f dB toward YouTube's loudness (LoudnessEnhancer on session %d)", p.id, db, s));
-            } catch (Throwable t) {
-                releaseBoost();
-                Log.w(TAG, p.id + ": no LoudnessEnhancer: it plays " + String.format(Locale.US, "%.2f", db) + " dB under YouTube", t);
-            }
+            booster = PlayerBoost.attach(p.id, s, p.boostDb());
         }
 
         private void releaseBoost() {
-            if (enhancer == null) return;
-            try {
-                enhancer.release();
-            } catch (Throwable ignored) {
-            }
-            enhancer = null;
+            PlayerBoost.release(booster);
+            booster = null;
         }
 
         void play(boolean on) {

@@ -36,6 +36,19 @@ final class AnimatedCover {
     private static TextureView view;
     private static MediaPlayer player;
     private static Surface surface;
+    /** The clip's surface while its view is moved between hosts (see onSurfaceTextureDestroyed). */
+    private static SurfaceTexture kept;
+    private static boolean moving;
+
+    /** A kept surface given up (its view is gone for good). */
+    private static void dropKept() {
+        if (kept == null) return;
+        if (player != null) player.setSurface(null);
+        if (surface != null) surface.release();
+        surface = null;
+        kept.release();
+        kept = null;
+    }
     /** Written on the main thread, read by the lookup thread to drop a skipped song. */
     private static volatile String key = "";
     private static String playingUrl;
@@ -95,10 +108,21 @@ final class AnimatedCover {
         View page = decor.findViewById(pageId);
         View thumb = page == null ? null : page.findViewById(thumbId);
         if (thumb == null || !(thumb.getParent() instanceof ViewGroup)) return;
-        ViewGroup host = (ViewGroup) thumb.getParent();
+        // On a phone on its side the BitChord screen shows the cover in its own sleeve, with YT's
+        // player off the window: the clip plays over that sleeve then, clipped to its corners.
+        View sleeve = PlayerScreen.landSleeve();
+        View anchor = sleeve != null ? sleeve : thumb;
+        ViewGroup host = (ViewGroup) anchor.getParent();
 
         if (view == null || view.getParent() != host) {
-            if (view != null && view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
+            if (view != null && view.getParent() instanceof ViewGroup) {
+                moving = true;
+                try {
+                    ((ViewGroup) view.getParent()).removeView(view);
+                } finally {
+                    moving = false;
+                }
+            }
             // the view of a destroyed activity is not moved into the new one (it would keep the old
             // activity alive): a new view, and its clip starts again (from the saved lookup) so it
             // gets a first frame
@@ -107,28 +131,48 @@ final class AnimatedCover {
                 stop();
                 key = "";
                 view = null;
+                dropKept();
             }
             if (view == null) view = newView(activity);
-            host.addView(view, new ViewGroup.LayoutParams(thumb.getWidth(), thumb.getHeight()));
-            Log.i(TAG, "canvas: view added over player_thumbnail in " + host.getClass().getName());
+            if (anchor == sleeve) {
+                // right above the sleeve, under the stats drawn on its lower edge
+                host.addView(view, host.indexOfChild(sleeve) + 1, new ViewGroup.LayoutParams(sleeve.getWidth(), sleeve.getHeight()));
+                view.setOutlineProvider(sleeve.getOutlineProvider());
+                view.setClipToOutline(true);
+                Log.i(TAG, "canvas: view added over the landscape sleeve");
+            } else {
+                host.addView(view, new ViewGroup.LayoutParams(thumb.getWidth(), thumb.getHeight()));
+                view.setClipToOutline(false);
+                Log.i(TAG, "canvas: view added over player_thumbnail in " + host.getClass().getName());
+            }
+            if (kept != null) {
+                SurfaceTexture st = kept;
+                kept = null;
+                try {
+                    view.setSurfaceTexture(st); // the same surface: the player keeps drawing into it
+                } catch (Throwable t) {
+                    Log.w(TAG, "canvas: kept surface not taken back", t);
+                    st.release();
+                }
+            }
         }
         // Follow the art's size and position (it animates between the expanded and mini player).
         ViewGroup.LayoutParams lp = view.getLayoutParams();
-        if (lp.width != thumb.getWidth() || lp.height != thumb.getHeight()) {
-            lp.width = thumb.getWidth();
-            lp.height = thumb.getHeight();
+        if (lp.width != anchor.getWidth() || lp.height != anchor.getHeight()) {
+            lp.width = anchor.getWidth();
+            lp.height = anchor.getHeight();
             view.setLayoutParams(lp);
             fit();
         }
-        if (view.getX() != thumb.getX()) view.setX(thumb.getX());
-        if (view.getY() != thumb.getY()) view.setY(thumb.getY());
-        view.setZ(thumb.getZ() + 1);
+        if (view.getX() != anchor.getX()) view.setX(anchor.getX());
+        if (view.getY() != anchor.getY()) view.setY(anchor.getY());
+        view.setZ(anchor == sleeve ? anchor.getZ() : anchor.getZ() + 1);
         fit(); // the banner moves and grows on its own: the video stays where Metrolist draws it
 
         // Song mode and expanded only; in video mode the thumbnail is hidden.
         int[] at = new int[2];
         page.getLocationOnScreen(at);
-        boolean wanted = thumb.isShown() && thumb.getAlpha() > 0.5f && at[1] < decor.getHeight() / 2;
+        boolean wanted = anchor.isShown() && anchor.getAlpha() > 0.5f && at[1] < decor.getHeight() / 2;
 
         long now = System.currentTimeMillis();
         if (wanted != lastWanted) {
@@ -139,7 +183,7 @@ final class AnimatedCover {
                     + " title=" + text(page, titleId, artistId, true));
         }
         // BitChord's clip plays only while the music plays: paused, it holds its frame
-        boolean music = PlayerScreen.playingFor(activity, 0) != Boolean.FALSE;
+        boolean music = PlayerScreen.playingFor(activity, 0) == Boolean.TRUE; // unknown (no session yet, a fresh start paused): held
         if (!wanted || now - lastTextCheck < 500) {
             applyVisibility(wanted, music);
             return;
@@ -320,6 +364,10 @@ final class AnimatedCover {
 
     private static TextureView newView(Activity activity) {
         TextureView v = new TextureView(activity);
+        // a new view has no transform yet: the last view's fit, though the same, is set again on it
+        // (it drew the clip stretched over the square, squeezed, after the app came back)
+        cardFit = null;
+        java.util.Arrays.fill(fitWas, 0f);
         v.setAlpha(0f);
         v.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override
@@ -336,6 +384,13 @@ final class AnimatedCover {
 
             @Override
             public boolean onSurfaceTextureDestroyed(SurfaceTexture st) {
+                // only moved (sleeve <-> mini player): the clip's surface kept, with its last frame,
+                // and handed to the view again once it is added (a new one flashed the still cover
+                // and waited for the clip's next frame)
+                if (moving) {
+                    kept = st;
+                    return false;
+                }
                 if (player != null) player.setSurface(null);
                 if (surface != null) surface.release();
                 surface = null;
@@ -797,7 +852,8 @@ final class AnimatedCover {
                 if (m != player) return;
                 Log.i(TAG, "canvas: prepared in " + (System.currentTimeMillis() - start) + " ms");
                 prepared = true;
-                m.start();
+                if (PlayerScreen.playingFor(view.getContext() instanceof android.app.Activity ? (android.app.Activity) view.getContext() : null, 0) == Boolean.TRUE) m.start();
+                else Log.i(TAG, "canvas: prepared while the music is paused: held");
             });
             mp.prepareAsync();
         } catch (Exception e) {

@@ -1,16 +1,42 @@
 # 🧩 SmartLife Patches
 
-Patches for the SmartLife (com.tuya.smartlife) app, for use with Morphe. Removes the intrusive Hey Tuya AI entry points added in app 7.0, in-app ads and telemetry.
+Morphe patches for the SmartLife app (`com.tuya.smartlife`): hide the AI assistant, remove ads and disable telemetry.
 
 ## ❓ About
 
-SmartLife 7.0+ was rebuilt around the "Hey Tuya" AI assistant and shows in-app ads when no system-level ad blocker is present. These patches turn those off and let you keep the app usable.
+SmartLife 7.0 rebuilt the app around the "Hey Tuya" AI assistant. These patches get it out of the way:
 
-<!-- TODO: Update this about section with a brief introduction/summary about this repo and what it offers. -->
+- 🤖 Hide the "Hey Tuya" AI assistant and the "Smart App" tab
+- 🚫 Remove in-app ads and promotional banners
+- 🔒 Disable analytics, log upload and attribution tracking
+- 🧹 Hide recommendations on the home screen and under your scenes
 
 ### How to use these patches
 
-Click here to add these patches to Morphe: https://morphe.software/add-source?github=Fuku856/smartlife-patches
+Click the button below, or manually add this repo URL to Morphe Manager: https://github.com/Fuku856/smartlife-patches
+
+<a href="https://morphe.software/add-source?github=Fuku856/smartlife-patches">
+  <img src="https://raw.githubusercontent.com/MorpheApp/morphe-patches-template/main/.github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+</a>
+
+### 📲 Installation
+
+1. Install [Morphe Manager](https://morphe.software) and add these patches using the button above.
+2. Download a [supported version](#-patches-list) of SmartLife, for example from APKMirror (it comes as an `.apkm` bundle).
+3. In Morphe Manager, select the downloaded file and patch it.
+4. Uninstall the original SmartLife app. The patched app has a different signature, so it cannot be installed over it.
+5. Install the patched app and sign in with your email or phone number and password.
+
+### ⚙️ In-app settings
+
+Long-press the settings button at the top of the profile tab (or the toolbar of the Settings screen) to open **SmartLife Patches**. There you can turn these on or off:
+
+- Hide AI assistant
+- Hide home recommendations
+- Hide Smart App tab
+- Hide scene recommendations
+
+Fully close and reopen the app to apply a change. Ads and telemetry are removed while patching, so they have no in-app switch.
 
 ## 🩹 Patches list
 
@@ -40,7 +66,11 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 <!-- PATCHES_END -->
 
-### 🛠️ Building locally
+## 🐛 Bug reports and requests
+
+Please [open an issue](https://github.com/Fuku856/smartlife-patches/issues/new/choose).
+
+## 🛠️ Building locally
 
 - Run `./gradlew buildAndroid`
 - The built patches .mpp file is found in `patches/build/libs/patches-*.mpp`
@@ -51,4 +81,4 @@ See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation
 
 ## 📜 License
 
-UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+SmartLife Patches are licensed under the [GNU General Public License v3.0](LICENSE), with additional conditions described in [NOTICE](NOTICE).

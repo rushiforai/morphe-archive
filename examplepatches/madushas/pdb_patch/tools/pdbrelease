@@ -150,17 +150,23 @@ echo "==> Building bundle"
 # generator's `jar` task has since replaced the .mpp with a dex-less class jar —
 # producing a bundle the Manager refuses ("missing dex entries"). Force one more
 # buildAndroid pass if the file has no dex, and only then give up.
-if ! unzip -l "$ASSET" | grep -q "\.dex"; then
+# The listing is captured before it is grepped: `unzip -l | grep -q` makes grep
+# exit on the first match, which kills unzip with SIGPIPE, and `set -o pipefail`
+# then reports the whole pipeline as failed even though the dex is present.
+# That false negative aborts the release with a bogus "missing dex" message.
+LISTING="$(unzip -l "$ASSET")"
+if ! grep -q "\.dex" <<< "$LISTING"; then
   echo "  no dex after the normal build — forcing :patches:buildAndroid once"
   ./gradlew :patches:buildAndroid --no-daemon -q --rerun-tasks
+  LISTING="$(unzip -l "$ASSET")"
 fi
 
 echo "==> Verifying the bundle contains dex (after the LAST gradle task)"
-if ! unzip -l "$ASSET" | grep -q "\.dex"; then
+if ! grep -q "\.dex" <<< "$LISTING"; then
   echo "  FAIL: no .dex entries in $ASSET — the Manager would show 0 patches" >&2
   exit 1
 fi
-unzip -l "$ASSET" | grep "\.dex" | sed 's/^/  /'
+grep "\.dex" <<< "$LISTING" | sed 's/^/  /'
 
 echo "==> Generating the release changelog (Manager renders it as the source's release notes)"
 gen_notes

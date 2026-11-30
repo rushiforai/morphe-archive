@@ -58,8 +58,8 @@ private fun suppressTextTyping(method: MutableMethod, statusParameter: String) {
 
 @Suppress("unused")
 val hideTextTypingPatch = bytecodePatch(
-    name = "Hide text typing",
-    description = "Hide outgoing text typing in direct and group chats when enabled in Nezumi Settings.",
+    name = "Ẩn trạng thái đang nhập",
+    description = "Thêm tùy chọn ẩn báo hiệu đang nhập tin nhắn.",
     default = true,
 ) {
     compatibleWith(Compatibility(

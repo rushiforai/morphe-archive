@@ -1,0 +1,22 @@
+{
+  "bundleVersion": "1.4.0",
+  "bundleSha256": "a227d22a91059ab03c5e06159373ed626d022a7cf590bde8778cd96971c206d0",
+  "loadedPatches": 3,
+  "newPatch": "Native reader AI",
+  "base": "stock com.vbook.android 1.3.1 (33), ARM64",
+  "replacedMethods": 17,
+  "verifiedStockClasses": 25209,
+  "verifiedStockMethods": 116444,
+  "identicalHelperClasses": 41,
+  "resourcesPreserved": true,
+  "negativeGuards": [
+    "wrong package",
+    "wrong version",
+    "wrong versionCode",
+    "existing helpers",
+    "modified native method"
+  ],
+  "deviceTested": false,
+  "realProviderCalls": false,
+  "legacyMetadataPreserved": true
+}

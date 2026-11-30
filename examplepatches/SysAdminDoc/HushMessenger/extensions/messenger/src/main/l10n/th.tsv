@@ -206,6 +206,26 @@ remove_contact_row	ลบผู้ติดต่อ
 remove_contact_done	ลบออกจากผู้ติดต่อของคุณแล้ว
 # context: remove_contact_failed, the toast when that row couldn't take the person out of your contacts
 remove_contact_failed	ไม่สามารถลบผู้ติดต่อนี้ได้
+# context: select_all_chats_all, the button that switch adds to that top bar. A tap picks every chat. Keep it as short as Messenger's own buttons there.
+select_all_chats_all	เลือกทั้งหมด
+# context: select_all_chats_none, the same button once every chat is picked. A tap clears the selection. Keep it as short as Messenger's own buttons there.
+select_all_chats_none	ยกเลิกการเลือกทั้งหมด
+# context: unsend_more_button, the third button this switch adds to Messenger's Unsend confirm dialog, the one you get by holding a message you sent and tapping Unsend. A tap opens a list of your other messages to unsend too. Keep it as short as Messenger's own buttons there.
+unsend_more_button	เลือกเพิ่ม
+# context: unsend_more_title, the heading of that list of your messages
+unsend_more_title	ยกเลิกการส่งข้อความ
+# context: unsend_more_all, the list's button that ticks every message
+unsend_more_all	เลือกทั้งหมด
+# context: unsend_more_none, the same button once every message is ticked. A tap clears the ticks.
+unsend_more_none	ยกเลิกการเลือกทั้งหมด
+# context: unsend_more_go, the list's button that unsends the ticked messages. Use Messenger's own Unsend label.
+unsend_more_go	ยกเลิกการส่ง
+# context: unsend_more_no_text, the list's line for a message with no words, like a photo, sticker, voice clip or file
+unsend_more_no_text	รูปภาพ สติกเกอร์ หรือไฟล์
+# context: unsend_more_done, the toast once the ticked messages are unsent. The first number is how many went, the second how many were ticked. Keep it under 28 characters.
+unsend_more_done	ยกเลิกการส่งแล้ว %1$d จาก %2$d
+# context: unsend_more_stopped, the toast when an unsend failed or got no answer and the rest were left alone. Same numbers, same length.
+unsend_more_stopped	หยุดแล้ว ยกเลิกการส่ง %1$d จาก %2$d
 special_contacts_track	ติดตามคนนี้
 special_contacts_untrack	หยุดติดตาม
 special_contacts_tracked	กำลังติดตามคนนี้แล้ว
@@ -225,6 +245,30 @@ special_contacts_offline_at	ออฟไลน์เมื่อ %1$s ใช้�
 special_contacts_typing	กำลังพิมพ์เมื่อ %s
 special_contacts_since	ติดตามตั้งแต่ %s
 special_contacts_renamed	เปลี่ยนชื่อเป็น %2$s เมื่อ %1$s
+scheduled_messages_row	ตั้งเวลาส่งข้อความ
+scheduled_messages_to	ถึง %1$s HushMessenger จะส่งจากโทรศัพท์เครื่องนี้ตามเวลาที่คุณเลือก จึงต้องเปิดโทรศัพท์ไว้
+scheduled_messages_hint	ข้อความ
+scheduled_messages_day	วัน: %1$s
+scheduled_messages_time	เวลา: %1$s
+scheduled_messages_close	ยกเลิก
+scheduled_messages_schedule	ตั้งเวลา
+scheduled_messages_saved	ตั้งเวลาไว้ %1$s
+scheduled_messages_no_text	เขียนข้อความก่อน
+scheduled_messages_too_soon	เลือกเวลาที่ห่างจากตอนนี้อย่างน้อยหนึ่งนาที
+scheduled_messages_full	รอส่งได้สูงสุด 50 ข้อความ
+scheduled_messages_failed	ตั้งเวลาไม่ได้ ลองอีกครั้ง
+scheduled_messages_cancel_failed	เปลี่ยนไม่ได้ ลองอีกครั้ง
+scheduled_messages_canceled	ยกเลิกข้อความที่ตั้งเวลาไว้แล้ว
+scheduled_messages_removed	นำออกจากรายการแล้ว
+scheduled_messages_none	ข้อความที่คุณตั้งเวลาจะแสดงที่นี่ กดค้างที่แชทแล้วแตะ "ตั้งเวลาส่งข้อความ"
+scheduled_messages_at	ส่ง %1$s
+scheduled_messages_missed	ยังไม่ได้ส่ง กำหนดส่งคือ %1$s
+scheduled_messages_cancel	ยกเลิก
+scheduled_messages_remove	นำออก
+scheduled_messages_exact	อนุญาตเวลาที่แน่นอน
+scheduled_messages_exact_help	Android อาจส่งช้าไปสองสามนาที จนกว่าคุณจะอนุญาต "การปลุกและการช่วยเตือน" ให้ Messenger
+scheduled_messages_exact_missing	อนุญาตในการตั้งค่าแอปของ Android
+scheduled_messages_unsupported	Messenger เวอร์ชันนี้ยังส่งไม่ได้ ตัวเลือกของคุณได้รับการบันทึกแล้ว
 message_actions_sent	ข้อความที่คุณส่ง
 message_actions_got	ข้อความที่คุณได้รับ
 message_actions_empty_sent	กดค้างที่ข้อความที่คุณส่ง แล้วการดำเนินการของข้อความจะแสดงขึ้นที่นี่
@@ -296,6 +340,8 @@ see_through_tab_bar_picked	%1$s จะแสดงหลังจาก Messenge
 see_through_tab_bar_help	ฝ้าให้เห็นแชทน้อยที่สุด และโปร่งใสที่สุดให้เห็นมากที่สุด
 story_row_size_picked	แถวสตอรี่แสดงที่ %1$s
 story_row_size_help	%1$s ใกล้เคียงขนาดเดิมของ Messenger ที่สุด และ %2$s เล็กที่สุด
+thin_story_rings_picked	วงแหวนสตอรี่แสดงที่ %1$s
+thin_story_rings_help	%1$s ใกล้เคียงวงแหวนเดิมของ Messenger ที่สุด และ %2$s บางที่สุด
 hidden_words_words	คำที่ต้องการซ่อน
 hidden_words_hint	สูงสุด %1$d ตัวอักษร คั่นด้วยเครื่องหมายจุลภาค
 hidden_words_help	ต้องตรงกันทั้งคำ ดังนั้น "ok" จะไม่ซ่อน "okay" ตัวพิมพ์ใหญ่เล็กไม่มีผล
@@ -327,6 +373,15 @@ home_header_font_help	ฟอนต์นี้ใช้กับข้อคว�
 home_header_font_saved	บันทึกฟอนต์แล้ว
 home_header_font_removed	ลบฟอนต์แล้ว
 home_header_font_remove_failed	ไม่สามารถลบฟอนต์ได้
+home_header_center	จัดกึ่งกลาง
+home_header_center_help	วางหัวข้อไว้ตรงกลางด้านบนของรายการแชทแทนที่จะอยู่ชิดด้านหน้า
+home_header_color	สี
+home_header_color_own	สีเดิม
+home_header_color_white	สีขาว
+home_header_color_code	รหัสสี
+home_header_color_use	ใช้สีนี้
+home_header_color_help	เปลี่ยนสีข้อความ "messenger" หรือข้อความของคุณแทนสีเดิม รูปภาพจะใช้สีของตัวเอง พิมพ์รหัสหกหลัก เช่น #E1306C เพื่อใช้สีอื่น
+home_header_color_saved	บันทึกสีหัวข้อแล้ว
 emoji_font	ฟอนต์อิโมจิของคุณเอง
 emoji_font_none	อิโมจิใช้ชุดของโทรศัพท์ เลือกฟอนต์อิโมจิ .ttf ขนาดไม่เกิน %1$d MB เพื่อใช้ของคุณเอง
 emoji_font_using	อิโมจิใช้ %1$s
@@ -902,6 +957,8 @@ hidden_chats.title	ซ่อนแชทที่เลือก
 hidden_chats.description	เพิ่มตัวเลือก "ซ่อนจากรายการแชท" ในเมนูกดค้างที่แชท แชทที่ซ่อนไว้จะไม่แสดงในรายการแม้จะมีข้อความใหม่เข้ามา แต่ยังคงค้นหาเจอและสามารถยกเลิกการซ่อนได้ในการตั้งค่า HushMessenger การซ่อนจะมีผลเฉพาะในเครื่องนี้และไม่ได้ปิดเสียงแจ้งเตือน (ทดลอง)
 special_contacts.title	รายชื่อพิเศษ
 special_contacts.description	เพิ่มตัวเลือก "ติดตามคนนี้" ในเมนูกดค้างที่แชทกับคนคนเดียว จากนั้น HushMessenger จะเก็บประวัติว่าเขาออนไลน์ ออฟไลน์ พิมพ์ถึงคุณ และเปลี่ยนชื่อเมื่อไร จากสิ่งที่ Messenger แสดงให้คุณเห็นอยู่แล้ว ประวัติจะเก็บไว้ในเครื่องนี้เท่านั้น และคุณอ่านได้ในการตั้งค่า HushMessenger
+scheduled_messages.title	ข้อความที่ตั้งเวลาไว้
+scheduled_messages.description	เพิ่ม "ตั้งเวลาส่งข้อความ" ในเมนูที่แสดงเมื่อคุณกดค้างที่แชท เขียนข้อความแล้วเลือกวันและเวลา HushMessenger จะส่งจากโทรศัพท์เครื่องนี้ตามเวลานั้นผ่านการตอบกลับจากการแจ้งเตือนของ Messenger เอง แชทที่เข้ารหัสจึงใช้ได้ด้วย โทรศัพท์ต้องเปิดอยู่ และคุณดูหรือยกเลิกข้อความที่รออยู่ได้ในการตั้งค่า HushMessenger
 chat_menu_items.title	ซ่อนรายการเมนูของแชท
 chat_menu_items.description	กดค้างที่แชทใดก็ได้หนึ่งครั้ง จากนั้นเลือกรายการเมนูที่ต้องการซ่อนที่นี่ โดย Messenger จะคงไว้อย่างน้อยหนึ่งรายการเสมอ (ทดลอง)
 profile_menu_items.title	ซ่อนรายการเมนูโปรไฟล์
@@ -912,6 +969,9 @@ remove_contact.description	เพิ่มตัวเลือกลบผู�
 # context: hide_customize, the Chat menu switch that hides the Customize button on the details page a tap on a chat's name opens. Use Messenger's own label for that button.
 hide_customize.title	ซ่อนปุ่มปรับแต่ง
 hide_customize.description	นำปุ่มปรับแต่งออกจากหน้ารายละเอียดที่เปิดขึ้นเมื่อแตะชื่อแชท ทั้งในแชทกลุ่มและแชทกับคนคนเดียว
+# context: select_all_chats, the Chat menu switch that adds a Select all button to the top bar Messenger shows while you pick chats with Select chats, next to its Delete, Archive and Hide buttons. Use Messenger's own labels for those.
+select_all_chats.title	เลือกแชททั้งหมด
+select_all_chats.description	เพิ่มปุ่มเลือกทั้งหมดไว้ข้างปุ่มลบ เก็บถาวร และซ่อน เมื่อคุณเลือกแชทด้วยเลือกแชท ปุ่มนี้จะเลือกทุกแชทที่โหลดอยู่ในรายการ และเมื่อเลือกครบแล้วจะเปลี่ยนเป็นยกเลิกการเลือกทั้งหมด
 facebook.title	ซ่อนปุ่มลัด Facebook
 facebook.description	ลบแถบเครื่องมือ โปรไฟล์ และปุ่มลัดการแชร์ไปยัง Facebook รวมถึงส่วน "อื่นๆ จาก Meta" และ "การสมัครรับข้อมูล" ในแท็บเมนู
 meta_ai.title	ซ่อน Meta AI
@@ -983,6 +1043,9 @@ disappearing_swipe.title	ปิดการปัดขึ้นเพื่อ�
 disappearing_swipe.description	การปัดขึ้นที่ด้านล่างของแชทจะไม่เปิดใช้งานโหมดข้อความชั่วคราวอีกต่อไป
 message_actions.title	ปรับแต่งการดำเนินการกับข้อความ
 message_actions.description	จัดลำดับการดำเนินการเมื่อกดค้างที่ข้อความและซ่อนรายการที่คุณไม่เคยใช้ ข้อความที่คุณส่งและข้อความที่คุณได้รับจะมีรายการแยกกัน
+# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend and Select all labels.
+unsend_more.title	ยกเลิกการส่งหลายข้อความ
+unsend_more.description	เพิ่มปุ่มเลือกเพิ่มในหน้าต่างยกเลิกการส่งที่ขึ้นมาเมื่อคุณกดค้างที่ข้อความที่คุณส่ง ปุ่มนี้แสดงข้อความของคุณที่แชทโหลดไว้แล้ว พร้อมปุ่มเลือกทั้งหมด และยกเลิกการส่งข้อความที่คุณเลือกทีละข้อความ แบบเดียวกับที่ยกเลิกการส่งทำกับข้อความเดียว เลื่อนขึ้นในแชทก่อนเพื่อไปถึงข้อความที่เก่ากว่า
 auto_reply.title	ตอบกลับอัตโนมัติ
 auto_reply.description	ตอบกลับข้อความโดยอัตโนมัติตามข้อความที่คุณกำหนด สำหรับคำที่ระบุหรือสำหรับทุกข้อความ ตอบหนึ่งครั้งต่อแชททุกๆ 5 นาที เว้นแต่คุณเลือกระยะเวลาอื่นด้านล่าง และสำหรับแชทกลุ่มต้องเปิดอนุญาตก่อน
 text_style.title	ข้อความตัวหนาและตัวเอียง
@@ -1011,6 +1074,9 @@ hide_call_buttons.title	ซ่อนปุ่มโทร
 hide_call_buttons.description	นำปุ่มโทรเสียงและวิดีโอคอลออกจากแถบด้านบนของแชท แชทธุรกิจ และหน้าข้อความใหม่ เพื่อป้องกันการเผลอแตะโดนโดยไม่ได้ตั้งใจ สายโทรเข้ายังคงดังปกติและคุณยังเข้าร่วมสายที่กำลังโทรอยู่ได้
 call_confirm.title	ถามก่อนโทร
 call_confirm.description	การแตะปุ่มโทรเสียงหรือวิดีโอคอลจะถามเพื่อยืนยันก่อนเสมอ ป้องกันการเผลอแตะโทรออกโดยไม่ตั้งใจ ใช้กับแถบด้านบนของแชท เมนูที่รูปโปรไฟล์ของผู้อื่น แชทธุรกิจ และหน้าข้อความใหม่ แตะโทรเพื่อเริ่มสาย แตะยกเลิกเพื่อไม่โทร สายโทรเข้าไม่ได้รับผลกระทบ
+# context: hide_call_games, the Calls switch that takes Messenger's in-call games out of video calls (the call menu and the things you can share in a call)
+hide_call_games.title	ซ่อนเกมในการโทร
+hide_call_games.description	นำเกมออกจากวิดีโอคอล เพื่อไม่ให้ใครเริ่มเกมโดยไม่ตั้งใจ เกมจะหายไปจากเมนูของการโทรและจากรายการสิ่งที่คุณแชร์ได้ในการโทร การเปลี่ยนแปลงจะมีผลตั้งแต่การโทรครั้งถัดไป
 original_photo.title	ส่งรูปภาพด้วยคุณภาพต้นฉบับ
 original_photo.description	เมื่อเปิด HD รูปภาพ JPEG ขนาดไม่เกิน 20 MB จะส่งออกไปด้วยขนาดเต็มแทนการบีบอัดให้เล็กลงของ Messenger โดยข้อมูลตำแหน่งและกล้องจะถูกลบออกตามปกติ
 original_video.title	ส่งวิดีโอโดยไม่บีบอัดใหม่
@@ -1100,11 +1166,13 @@ material_you.description	ในโหมดมืดบน Android 12 ขึ้�
 avatar_shape.title	รูปโปรไฟล์ทรงสี่เหลี่ยม
 avatar_shape.description	แสดงรูปโปรไฟล์เป็นสี่เหลี่ยมแทนวงกลม และวงแหวนสตอรี่จะโค้งตามทรงสี่เหลี่ยม สามารถเปิดตัวเลือกมนมุมได้ เริ่มต้น Messenger ใหม่หลังจากเปลี่ยน
 thin_story_rings.title	วงแหวนสตอรี่แบบบาง
-thin_story_rings.description	วาดวงแหวนสีรอบรูปโปรไฟล์ที่มีสตอรี่ให้บางลงครึ่งหนึ่งจากปกติ เพื่อให้ใช้พื้นที่น้อยลง
+thin_story_rings.description	วาดวงแหวนสีรอบรูปโปรไฟล์ที่มีสตอรี่ให้บางลงตามความกว้างที่คุณเลือกด้านล่าง เพื่อให้ใช้พื้นที่น้อยลง
 story_row_size.title	แถวสตอรี่ขนาดเล็กลง
 story_row_size.description	วาดแถวสตอรี่และโน้ตเหนือรายการแชทให้เล็กลงตามขนาดที่คุณเลือกด้านล่าง เพื่อให้เห็นได้มากขึ้นบนหน้าจอ การแตะยังคงเปิดสตอรี่หรือโน้ตที่อยู่ใต้นิ้วของคุณ
 home_header.title	ปรับแต่งหัวข้อหน้าแรก
-home_header.description	ใส่ข้อความหรือรูปภาพของคุณเองที่ด้านบนของรายการแชทตรงตำแหน่งข้อความ "messenger" เริ่มต้น Messenger ใหม่หลังจากเปลี่ยน
+home_header.description	ใส่ข้อความหรือรูปภาพของคุณเองที่ด้านบนของรายการแชทตรงตำแหน่งข้อความ "messenger" จัดกึ่งกลางและสีด้านล่างใช้กับข้อความ "messenger" ได้ด้วย เริ่มต้น Messenger ใหม่หลังจากเปลี่ยน
+hide_new_message.title	ซ่อนปุ่มเขียนข้อความใหม่
+hide_new_message.description	เอาปุ่มเขียนข้อความใหม่ออกจากด้านบนของรายการแชท คุณยังเริ่มแชทได้โดยค้นหาคนที่ต้องการ
 custom_font.title	ใช้ฟอนต์ของคุณเอง
 custom_font.description	แทนที่ฟอนต์ของ Meta ด้วยฟอนต์ของโทรศัพท์คุณ หรือไฟล์ฟอนต์ .ttf หรือ .otf ที่คุณเลือก พร้อมการปรับขนาดและตำแหน่ง เริ่มต้น Messenger ใหม่หลังจากเปลี่ยน
 menu_blur.title	เบลอด้านหลังเมนู

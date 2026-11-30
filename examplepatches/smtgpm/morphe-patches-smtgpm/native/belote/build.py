@@ -52,6 +52,9 @@ HOOKS = {
     'menu_show':                  (0x1e27204, 0xf81d0ffe),  # str x30, [sp, #-0x30]!
     'menu_refresh_daily_bonus':   (0x1e1ffe0, 0xf81d0ffe),  # str x30, [sp, #-0x30]!
     'menu_refresh_shop':          (0x1e21404, 0xf81d0ffe),  # str x30, [sp, #-0x30]!
+    'mission_notification_a':     (0x1c5459c, 0xd10183ff),  # sub sp, sp, #0x60
+    'mission_notification_b':     (0x1c54a20, 0xd10183ff),  # sub sp, sp, #0x60
+    'mission_update_data':        (0x1c55988, 0xa9bd5ffe),  # stp x30, x23, [sp, #-0x30]!
 }
 hooks = {k: {'address': a, 'original': o, 'patched': b_to(a, syms['hook_' + k])} for k, (a, o) in HOOKS.items()}
 # Plain instruction edits: (address, original word, replacement word).
@@ -63,6 +66,11 @@ EDITS = {
                         (0x1c3abc4, 0xa9014ff4, 0xd65f03c0),   # ret
                         # CollectionManager..ctor: debugAutoPackOpeningDelay 3.0f -> 0.25f
                         (0x1c3d9d0, 0x52a80808, 0x52a7d008)],
+    'fast_game_end': [
+        # GameViewController <GameEndDelayed>d__26: 1 s before the table resets and the
+        # game counts as ended (the result screen waits for that)
+        (0x1dc1ff0, 0x1e2e1000, FMOV_S0_ZERO),
+    ],
     'remove_interstitial_ads': [
         # InterstitialAdTask.Load() -> return: no interstitial is ever requested or downloaded
         (0x1b99ba8, 0xf81d0ffe, 0xd65f03c0),   # ret

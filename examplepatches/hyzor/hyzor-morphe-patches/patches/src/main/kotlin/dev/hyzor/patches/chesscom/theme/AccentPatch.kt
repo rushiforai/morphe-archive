@@ -3,7 +3,9 @@ package dev.hyzor.patches.chesscom.theme
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
@@ -31,7 +33,7 @@ private val GREENS = listOf(
 private const val PATH_DARK = 0xFF2B4E2BL
 
 @Suppress("unused")
-val accentPatch = bytecodePatch(
+val accentPatch = patch(
     name = "Accent color",
     description = "Your own colour in place of chess.com's green, chosen in Noam's Patches → " +
         "Accent color: buttons, highlights, icons and text of the app.",

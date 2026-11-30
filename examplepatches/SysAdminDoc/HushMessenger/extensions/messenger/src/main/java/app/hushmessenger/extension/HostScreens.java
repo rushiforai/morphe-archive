@@ -556,6 +556,15 @@ public final class HostScreens {
         return intent;
     }
 
+    /**
+     * Settings opened only to show one sheet over Messenger: the message log, or Schedule a message from a chat's menu.
+     * Settings left open behind Messenger would just come back to the front without reading what the sheet needs, so
+     * this always starts a fresh settings screen.
+     */
+    static Intent sheetIntentFor(Context context) {
+        return intentFor(context, SETTINGS).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
+    }
+
     static void open(Context context, String screen) {
         context.startActivity(intentFor(context, screen));
     }

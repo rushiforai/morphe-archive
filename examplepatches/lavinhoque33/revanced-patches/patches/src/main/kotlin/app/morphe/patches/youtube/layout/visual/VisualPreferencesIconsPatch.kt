@@ -8,7 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-11-29.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -1065,6 +1065,7 @@ private val rvxPreferenceKey = mapOf(
     "morphe_caption_scale" to "captions_key",
     "morphe_custom_branding_apply_to_rvx_settings" to "morphe_custom_branding_icon",
     "morphe_custom_branding_splash_animation_size" to "morphe_custom_dpi",
+    "morphe_custom_branding_splash_icon" to "morphe_custom_branding_icon",
     "morphe_custom_branding_use_as_system_splash" to "morphe_custom_branding_icon",
     "morphe_custom_seekbar_thumb" to "morphe_seekbar_thumbnail_preview",
     "morphe_custom_seekbar_thumb_file" to "morphe_seekbar_thumbnail_preview",
@@ -1120,6 +1121,7 @@ private val rvxPreferenceKey = mapOf(
     "morphe_navigation_bar_glass_height" to "revanced_navigation_bar_order",
     "morphe_navigation_bar_glass_width" to "revanced_navigation_bar_order",
     "morphe_navigation_bar_glass_button_spacing" to "revanced_navigation_bar_order",
+    "revanced_toolbar_button_order" to "revanced_navigation_bar_order",
     "morphe_notification_dot_color" to "revanced_enable_custom_seekbar_color",
     "morphe_center_playback_button_size" to "revanced_disable_resuming_miniplayer",
     "morphe_player_transport_background_opacity" to "revanced_swipe_overlay_background_opacity",

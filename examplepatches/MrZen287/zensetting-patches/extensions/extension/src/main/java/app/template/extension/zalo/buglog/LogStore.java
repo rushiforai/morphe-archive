@@ -199,7 +199,7 @@ final class LogStore {
     }
 
     private void writeHeaderLocked() throws IOException {
-        String text = "===== Nezumi bug log =====\n";
+        String text = "===== Zen bug log =====\n";
         // After a rotation the new file still says which session it belongs to.
         if (sessionHeader != null) text += sessionHeader.replaceFirst(" start =====", " continued =====") + '\n';
         writer.write(text);

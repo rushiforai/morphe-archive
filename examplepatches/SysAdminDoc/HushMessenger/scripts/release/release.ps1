@@ -427,7 +427,8 @@ switch ($Stage) {
         Write-Step 'pushing main with the new source index'
         Invoke-Git push origin HEAD:main
         $served = $null
-        foreach ($attempt in 1..10) {
+        # raw.githubusercontent can hand Invoke-RestMethod the old file for about 5 minutes after the push, so wait up to 8.
+        foreach ($attempt in 1..32) {
             $raw = "https://raw.githubusercontent.com/$Repository/main/patches-bundle.json?release=$Version-$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())"
             # A 404 or a 5xx right after the push is as transient as stale content, so it gets the same retries.
             try { $served = Invoke-RestMethod -Uri $raw -Headers @{ 'Cache-Control' = 'no-cache' } }

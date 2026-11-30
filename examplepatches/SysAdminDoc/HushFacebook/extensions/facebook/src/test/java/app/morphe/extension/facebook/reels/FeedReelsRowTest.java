@@ -61,6 +61,7 @@ public class FeedReelsRowTest {
     private static final int POST_H = 150;
     private static final int FEED_H = 600;
     private static final List<Integer> TAP = List.of(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP);
+    private static final long SLIDE_STEP_MS = 40;
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
@@ -85,7 +86,7 @@ public class FeedReelsRowTest {
             post.setContentDescription("a reel posted on its own");
             list.addView(post, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, POST_H));
             FrameLayout holder = new FrameLayout(this);
-            row = new RowRecyclerView(this, getIntent().getIntExtra("tiles", 6));
+            row = new RowRecyclerView(this, getIntent().getIntExtra("tiles", 6), getIntent().getIntExtra("gap", 0));
             holder.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, TILE_H));
             list.addView(holder, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, TILE_H));
             for (int i = 0; i < 4; i++) {
@@ -94,6 +95,10 @@ public class FeedReelsRowTest {
                 list.addView(more, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, POST_H));
             }
             root.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, FEED_H));
+            if (getIntent().getBooleanExtra("covered", false)) {
+                // 588 lays an empty frame over most of Home, above the feed, that takes no touches (#599).
+                root.addView(new FrameLayout(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, FEED_H));
+            }
             setContentView(root);
         }
 
@@ -153,16 +158,24 @@ public class FeedReelsRowTest {
         }
     }
 
-    /** A Reels row: tiles side by side that scroll left and right by moving them, keeping every touch they get. */
+    /**
+     * A Reels row: tiles side by side that scroll left and right by moving them, keeping every touch they get.
+     * With a [gap], every tile after the first starts with that much space, so the first is narrower, the
+     * way 588 lays its feed's Reels row out (683 pixels, then 706 for each tile after it, #599).
+     */
     static final class RowRecyclerView extends ViewGroup {
         final List<List<Integer>> touches = new ArrayList<>();
+        final int gap;
         int offset;
 
-        RowRecyclerView(Context context, int tiles) {
+        RowRecyclerView(Context context, int tiles, int gap) {
             super(context);
+            this.gap = gap;
             for (int i = 0; i < tiles; i++) {
                 FrameLayout tile = new FrameLayout(context);
-                tile.addView(new View(context), new FrameLayout.LayoutParams(TILE_W, TILE_H));
+                FrameLayout.LayoutParams shown = new FrameLayout.LayoutParams(TILE_W - gap, TILE_H);
+                shown.leftMargin = i == 0 ? 0 : gap;
+                tile.addView(new View(context), shown);
                 tile.setContentDescription("View reel by author " + i);
                 List<Integer> got = new ArrayList<>();
                 touches.add(got);
@@ -171,14 +184,22 @@ public class FeedReelsRowTest {
             }
         }
 
+        int widthOf(int index) {
+            return index == 0 ? TILE_W - gap : TILE_W;
+        }
+
+        int leftOf(int index) {
+            return index == 0 ? 0 : index * TILE_W - gap;
+        }
+
         int contentWidth() {
-            return getChildCount() * TILE_W;
+            return getChildCount() * TILE_W - gap;
         }
 
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
             for (int i = 0; i < getChildCount(); i++) {
-                getChildAt(i).measure(MeasureSpec.makeMeasureSpec(TILE_W, MeasureSpec.EXACTLY),
+                getChildAt(i).measure(MeasureSpec.makeMeasureSpec(widthOf(i), MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(TILE_H, MeasureSpec.EXACTLY));
             }
             setMeasuredDimension(getDefaultSize(0, widthSpec), getDefaultSize(0, heightSpec));
@@ -187,8 +208,8 @@ public class FeedReelsRowTest {
         @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
             for (int i = 0; i < getChildCount(); i++) {
-                int left = i * TILE_W - offset;
-                getChildAt(i).layout(left, 0, left + TILE_W, TILE_H);
+                int left = leftOf(i) - offset;
+                getChildAt(i).layout(left, 0, left + widthOf(i), TILE_H);
             }
         }
 
@@ -202,6 +223,32 @@ public class FeedReelsRowTest {
             int dx = Math.max(-offset, Math.min(x, contentWidth() - getWidth() - offset));
             offset += dx;
             for (int i = 0; i < getChildCount(); i++) getChildAt(i).offsetLeftAndRight(-dx);
+        }
+
+        private int slideBy;
+        private int slideSteps;
+        private final Runnable slideStep = () -> {
+            if (slideSteps <= 0) return;
+            scrollBy(slideBy, 0);
+            if (--slideSteps > 0) postDelayed(this.slideStep, SLIDE_STEP_MS);
+        };
+
+        /** The row sliding along by itself, [steps] moves of [by] pixels, as 588's does when its viewer closes (#599). */
+        void slide(int by, int steps) {
+            slideBy = by;
+            slideSteps = steps;
+            postDelayed(slideStep, SLIDE_STEP_MS);
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent event) {
+            // A press on a row still sliding only stops it, as on a RecyclerView: no tile gets it.
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && slideSteps > 0) {
+                slideSteps = 0;
+                removeCallbacks(slideStep);
+                return true;
+            }
+            return false;
         }
     }
 
@@ -225,7 +272,16 @@ public class FeedReelsRowTest {
     }
 
     private void openFeed(int tiles) {
-        Intent intent = new Intent(RuntimeEnvironment.getApplication(), FeedPage.class).putExtra("tiles", tiles);
+        openFeed(tiles, false);
+    }
+
+    private void openFeed(int tiles, boolean covered) {
+        openFeed(tiles, covered, 0);
+    }
+
+    private void openFeed(int tiles, boolean covered, int gap) {
+        Intent intent = new Intent(RuntimeEnvironment.getApplication(), FeedPage.class)
+                .putExtra("tiles", tiles).putExtra("covered", covered).putExtra("gap", gap);
         feedController = Robolectric.buildActivity(FeedPage.class, intent).setup();
         feed = feedController.get();
         idle(0);
@@ -347,6 +403,75 @@ public class FeedReelsRowTest {
         assertEquals("the feed scrolled up or down", 0, feed.list.offset);
         assertTrue(statusLine(), statusLine().contains(SavedChain.ROW_NEXT + " 1"));
         assertFalse(statusLine(), statusLine().contains(SavedChain.NEXT + " "));
+    }
+
+    /** On 588 an empty frame lies over Home's feed: the press goes through it, so the tile under it counts (#599). */
+    @Test
+    public void aTileUnderAnEmptyLayerStillStartsTheChain() {
+        openFeed(6, true);
+        press(0);
+        Object player = new Object();
+        SavedChainTest.ReelsViewer viewer = playing(FEED, player);
+        SavedChain.Chain chain = SavedChain.chainForTests();
+        assertNotNull("a tile under an empty layer started no chain", chain);
+        assertTrue("the tile wasn't taken for a row", chain.card.row);
+        assertEquals("the chain's tile", "View reel by author 0", chain.card.label);
+
+        SavedChain.ended(player);
+        idle(0);
+        assertTrue("the reel ended and the viewer stayed", viewer.isFinishing());
+        backToFeed();
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 100);
+        assertEquals("the next tile wasn't tapped through the layer", TAP, touchesOf(1));
+    }
+
+    @Test
+    public void aRowWhoseFirstTileIsNarrowerStillPlaysOn() {
+        openFeed(6, true, 23);
+        press(tile(0), (TILE_W - 23) / 2f);
+        Object player = new Object();
+        SavedChainTest.ReelsViewer viewer = playing(FEED, player);
+        SavedChain.Chain chain = SavedChain.chainForTests();
+        assertNotNull("the row's narrower first tile started no chain", chain);
+        assertTrue("the narrower first tile wasn't taken for a row", chain.card.row);
+        assertEquals("the chain's tile", "View reel by author 0", chain.card.label);
+
+        SavedChain.ended(player);
+        idle(0);
+        assertTrue("the reel ended and the viewer stayed", viewer.isFinishing());
+        backToFeed();
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 100);
+        assertEquals("the wider tile after the first wasn't tapped", TAP, touchesOf(1));
+
+        Object second = new Object();
+        SavedChainTest.ReelsViewer next = playing(FEED, second);
+        SavedChain.ended(second);
+        idle(0);
+        assertTrue("the second reel ended and the viewer stayed", next.isFinishing());
+        backToFeed();
+        idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS + SavedChain.PRESS_MS + 100);
+        assertEquals("the third tile wasn't tapped", TAP, touchesOf(2));
+    }
+
+    /** 588 slides the row along by itself as the viewer closes, and a press then only stops it, so the chain waits it out (#599). */
+    @Test
+    public void theNextTileIsTappedOnceTheRowStopsSliding() {
+        openFeed(6);
+        press(0);
+        Object player = new Object();
+        SavedChainTest.ReelsViewer viewer = playing(FEED, player);
+        assertNotNull("a reel opened from the row started no chain", SavedChain.chainForTests());
+        SavedChain.ended(player);
+        idle(0);
+        assertTrue("the reel ended and the viewer stayed", viewer.isFinishing());
+        backToFeed();
+        feed.row.slide(8, 15);
+        idle(SavedChain.SETTLE_MS + 50);
+        assertTrue("the next tile was tapped while the row was still sliding", touchesOf(1).isEmpty());
+        idle(15 * SLIDE_STEP_MS + 2 * SavedChain.ROW_STILL_MS + SavedChain.PRESS_MS + 100);
+        assertEquals("a press stopped the row's slide", 8 * 15, feed.row.offset);
+        assertEquals("the next tile wasn't tapped once the row sat still", TAP, touchesOf(1));
+        assertEquals("the feed scrolled up or down", 0, feed.list.offset);
     }
 
     @Test

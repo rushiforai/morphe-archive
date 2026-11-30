@@ -28,18 +28,6 @@
 
 ## 💊 Patches
 
-| App | Package |
-| --- | --- |
-| Yanosik | `pl.neptis.yanosik.mobi.android` |
-| Mój Orange | `pl.orange.mojeorange` |
-| InPost Mobile | `pl.inpost.inmobile` |
-| Żappka | `pl.zabka.apb2c` |
-| Lidl Plus | `com.lidl.eci.lidlplus` |
-| Meteo ICM | `pl.janpogocki.icm.pogoda` |
-| OLX | `pl.tablica` |
-
-All patches are enabled by default.
-
 <!-- PATCHES_START EXPANDED -->
 > **[v1.8.1](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.8.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;47 patches total
 <details open>

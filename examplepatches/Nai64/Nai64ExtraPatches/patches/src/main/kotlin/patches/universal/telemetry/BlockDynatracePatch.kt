@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockDynatracePatch = bytecodePatch(
-    name = "Block Dynatrace",
+    name = "Block Dynatrace APM",
+    description = "Neutralizes performance monitoring calls so traces never upload.",
     default = false,
 ) {
     category("Telemetry")

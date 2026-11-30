@@ -167,12 +167,66 @@ public final class MultiGlideInputToken {
         return swipe(pointerId, -1, points, pathLengthPx, startTimeMs, endTimeMs);
     }
 
+    /**
+     * Compact raw scoring factors captured during decoding so a candidate can be re-scored
+     * under alternative {@code (geoExponent, freqWeightFloor)} values without re-running DTW.
+     */
+    public static final class ScoringFeatures {
+        public final float dTotal;
+        public final float geoFit;
+        public final float freqNorm;
+        public final float rawBigram;
+        public final float keep;
+        public final float saturationCap;
+
+        public ScoringFeatures(
+                float dTotal,
+                float geoFit,
+                float freqNorm,
+                float rawBigram,
+                float keep,
+                float saturationCap
+        ) {
+            this.dTotal = dTotal;
+            this.geoFit = geoFit;
+            this.freqNorm = freqNorm;
+            this.rawBigram = rawBigram;
+            this.keep = keep;
+            this.saturationCap = saturationCap;
+        }
+
+        public ScoringFeatures withKeepMultiplier(float multiplier) {
+            return new ScoringFeatures(
+                    dTotal, geoFit, freqNorm, rawBigram, keep * multiplier, saturationCap);
+        }
+
+        /** Recomputes the exact Kinetica candidate score under arbitrary {@code (geoExponent, freqWeightFloor)}. */
+        public float rescore(float geoExponent, float freqWeightFloor) {
+            float fw = freqWeightFloor + (1.0f - freqWeightFloor) * freqNorm;
+            float d = (dTotal < saturationCap) ? dTotal : saturationCap;
+            float geo = (float) (1.0 / Math.pow(1.0 + d, geoExponent));
+            float bmApplied = rawBigram;
+            if (rawBigram != 1.0f) {
+                float excess = geoFit - KineticaConstants.GEO_SATURATION_KW;
+                if (excess > 0f) {
+                    float sat = (float) (1.0 / Math.pow(1.0 + KineticaConstants.GEO_SATURATION_KW, geoExponent));
+                    float cur = (float) (1.0 / Math.pow(
+                            1.0 + Math.min(excess, KineticaConstants.GEO_SATURATION_KW), geoExponent));
+                    float weight = (cur - sat) / (1.0f - sat);
+                    bmApplied = 1.0f + (rawBigram - 1.0f) * weight;
+                }
+            }
+            return fw * geo * bmApplied * keep;
+        }
+    }
+
     public static final class WordCandidate implements Comparable<WordCandidate> {
         public final String word;
         public final float totalScore;
         public final float spatialScore;
         public final float frequencyScore;
         public final float bigramScore;
+        public final ScoringFeatures scoringFeatures;
 
         public WordCandidate(
                 String word,
@@ -181,11 +235,23 @@ public final class MultiGlideInputToken {
                 float frequencyScore,
                 float bigramScore
         ) {
+            this(word, totalScore, spatialScore, frequencyScore, bigramScore, null);
+        }
+
+        public WordCandidate(
+                String word,
+                float totalScore,
+                float spatialScore,
+                float frequencyScore,
+                float bigramScore,
+                ScoringFeatures scoringFeatures
+        ) {
             this.word = word;
             this.totalScore = totalScore;
             this.spatialScore = spatialScore;
             this.frequencyScore = frequencyScore;
             this.bigramScore = bigramScore;
+            this.scoringFeatures = scoringFeatures;
         }
 
         @Override

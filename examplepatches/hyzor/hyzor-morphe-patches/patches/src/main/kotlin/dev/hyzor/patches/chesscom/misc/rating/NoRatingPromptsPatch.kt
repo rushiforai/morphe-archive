@@ -2,7 +2,8 @@ package dev.hyzor.patches.chesscom.misc.rating
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
@@ -11,7 +12,7 @@ import dev.hyzor.patches.chesscom.shared.markFeaturePatched
 private const val RATING_PROMPTS = "${Constants.EXTENSION_PACKAGE}/misc/RatingPrompts;"
 
 @Suppress("unused")
-val noRatingPromptsPatch = bytecodePatch(
+val noRatingPromptsPatch = patch(
     name = "No rating prompts",
     description = "The app doesn't ask you to rate it on Google Play. Switch it in Noam's Patches.",
 ) {

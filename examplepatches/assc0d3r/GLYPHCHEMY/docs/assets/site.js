@@ -1,258 +1,50 @@
 (() => {
   'use strict';
-
   const REPO = 'assc0d3r/GLYPHCHEMY';
-  // Always ask the live repository first. The local copy is an offline fallback only;
-  // keeping it second prevents an old copied manifest from hiding new patch changes.
-  const RAW_MANIFEST = `https://raw.githubusercontent.com/${REPO}/main/patches-list.json`;
-  const LOCAL_MANIFEST = 'assets/patches-list.json';
-  const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
-  const BUILD_IDS = {
-    '18.6.3.1002251336-release-arm64-v8a': 'coverage-186',
-    '18.8.0.1022711984-beta-arm64-v8a': 'coverage-188',
-    '18.5.4.993608717-release-arm64-v8a': 'coverage-185',
-    '18.0.3.954559732-release-arm64-v8a': 'coverage-180'
-  };
+  const MANIFEST_URL = 'https://raw.githubusercontent.com/' + REPO + '/main/patches-list.json';
+  const REFRESH_MS = 180000;
+  const SNAPSHOT_KEY = 'glyphchemy.manifest.snapshot.v2';
+  const THEME_KEY = 'glyphchemy.appearance.v1';
   const CATEGORIES = [
-    ['typing', 'Typing & gestures'], ['visuals', 'Themes & visuals'], ['voice', 'Voice typing'],
-    ['writing', 'Text & writing'], ['tools', 'Clipboard & tools'], ['layouts', 'Layouts'],
-    ['settings', 'Settings & automation'], ['privacy', 'Privacy & cleanup'],
-    ['other', 'Other / new patches']
+    {id:'typing',label:'Typing & gestures',re:/swipe|gesture|cursor|spacebar|keypress|typing|flick|glide|backspace|haptic|punctuation|trackpad|key repeat|multiglide/i},
+    {id:'visuals',label:'Themes & visuals',re:/theme|visual|glass|colour|color|icon|shape|rounded|amoled|dark mode|animation|translucent|panel|emoji size|background|glow|trail/i},
+    {id:'voice',label:'Voice & language input',re:/voice|speech|microphone|transcri|dictat|rambler|parakeet|ocr|scan text/i},
+    {id:'writing',label:'Writing & suggestions',re:/writing|grammar|dictionary|dictionar|suggestion|autofill|prediction|calculator|translation|spell|text correction/i},
+    {id:'tools',label:'Clipboard & tools',re:/clipboard|quick insert|toolbar|symbol|ftp|web search|server|productivity|utility|tasker event/i},
+    {id:'layouts',label:'Layouts & languages',re:/layout|split keyboard|qwerty|zhuyin|bottom row|tab order|key arrangement|language switch/i},
+    {id:'privacy',label:'Privacy & cleanup',re:/privacy|tracker|hijack|background sync|cloud backup|permission|offline only|remote update|signature bypass|play services|remove extra files/i},
+    {id:'settings',label:'Settings & automation',re:/setting|automation|tasker|backup|developer|package name|branding|preference|configuration|profile/i},
+    {id:'other',label:'Other / unclassified',re:null}
   ];
-  const CATEGORY_SETS = {
-    typing: new Set(['Per-app profiles','Field adaptation','Swipe Left to Delete','Smart bar case swipe','Spacebar double-tap tab/undo','Punctuation spacing','English QWERTY Flick Case','Multilingual Suggestion','Long-Press Editing Shortcuts','Cursor trackpad mode','Swipe Down to Dismiss Keyboard','Latin Globe Key Ignore Interval','Keypress Vibration Intensity Control','Backspace Repeat Haptic Feedback']),
-    visuals: new Set(['Gboard Theme Builder','Custom Theme','Theme Follows Dark Mode','Glide Trail Customization','Keyboard Icon Packs','Key Shape Selection','Rounded Keyboard Panel','Frosted Glass','Glass Panel','Glass Press Effect','Translucent Bottom Bar','Immersive Keyboard','G Logo on Spacebar','Emoji Key On Right','Change emoji size','AMOLED dark keyboard','AMOLED Gboard Settings']),
-    voice: new Set(['Parakeet voice typing','Parakeet personal dictionary','Rambler voice typing','Rambler personal dictionary','Rambler contact names','Rambler custom instructions','Rambler cursor-aware editing','Rambler app context','Rambler stop after silence','Advanced Voice Typing','Use Bluetooth Microphone','Enable OCR / Scan Text','Rambler Productivity Tools','Rambler Waveform Animation']),
-    writing: new Set(['AI Writing Tools','Grammar Checker','Inline Suggestions','Enable Inline Autofill Suggestions','Dictionaries & Predictions','Simple Calculator','Close Proactive Suggestions']),
-    tools: new Set(['Web Clipboard','Clipboard Enhancements','Clipboard Custom Character Limit','Quick Insert','Top Toolbar Item Count','Toolbar Editing Buttons','Custom Symbols','Access Points menu style','Incognito Mode Toggle','FTP Server','Floating Web Search','Swipeable Custom Top Row']),
-    layouts: new Set(['iOS QWERTY layout','iOS flick layout','Enable split keyboard','Enable accessibility layout','Zhuyin Slide Input','Zhuyin Bottom Row Key Sizes','Zhuyin Quick Traditional/Simplified Toggle','Emojis, stickers & GIFs Tab Order']),
-    settings: new Set(['Keyboard Settings','Settings Homepage Override','Developer options','Backup & Restore','Change package name','Custom branding','Enter Key Tasker Event']),
-    privacy: new Set(['Block Trackers','Block App Hijacking','Stop Remote Updates','Stop Background Sync','Disable Cloud Backup','Disable Play Services','Offline Only','Remove Permissions','Remove Extra Files','Remove Translate Limit','Add Gboard Signature Bypass','Key Mapper Watchdog'])
-  };
+  const $ = id => document.getElementById(id);
+  const state = {patches:[],version:'',fingerprint:'',ready:false,busy:false,category:'all'};
+  const str = value => String(value == null ? '' : value);
+  const clean = value => str(value).replace(/\s+/g,' ').trim();
+  const node = (tag, cls, content) => {const n=document.createElement(tag);if(cls)n.className=cls;if(content!==undefined)n.textContent=content;return n;};
+  const readStore = key => {try{return localStorage.getItem(key);}catch(_){return null;}};
+  const writeStore = (key,value) => {try{localStorage.setItem(key,value);return true;}catch(_){return false;}};
 
-  const grid = document.getElementById('patch-grid');
-  const search = document.getElementById('patch-search');
-  const statusFilter = document.getElementById('status-filter');
-  const tabs = document.getElementById('category-tabs');
-  const resultCount = document.getElementById('results-count');
-  const manifestStatus = document.getElementById('manifest-version');
-  const errorBox = document.getElementById('catalogue-error');
-  let patches = [];
-  let activeCategory = 'all';
-  let lastManifestFingerprint = '';
-  let inventoryReady = false;
-  let refreshInFlight = false;
-
-  function safeText(value) { return String(value ?? ''); }
-  function make(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-  function categoryFor(name, description = '') {
-    for (const [key, set] of Object.entries(CATEGORY_SETS)) if (set.has(name)) return key;
-
-    // New patch names are classified from their searchable description. If no rule is
-    // convincing, keep them visible in a distinct bucket instead of mislabelling as Tools.
-    const text = `${safeText(name)} ${safeText(description)}`.toLowerCase();
-    const rules = [
-      ['voice', /voice|speech|microphone|transcri|dictat|rambler|parakeet|ocr|scan text/],
-      ['privacy', /privacy|tracker|hijack|background sync|cloud backup|permission|offline only|remote update|signature bypass|watchdog|network access/],
-      ['layouts', /layout|split keyboard|qwerty|zhuyin|bottom row|tab order|key arrangement/],
-      ['typing', /swipe|gesture|cursor|spacebar|keypress|typing|flick|glide|backspace|haptic|punctuation|trackpad|key repeat/],
-      ['visuals', /theme|visual|glass|colour|color|icon|shape|rounded|amoled|dark mode|animation|translucent|panel|emoji size|background appearance/],
-      ['writing', /writing|grammar|dictionary|dictionar|suggestion|autofill|prediction|calculator|text|language|translation|spell/],
-      ['settings', /setting|automation|tasker|backup|developer|package name|branding|preference|configuration/],
-      ['tools', /clipboard|quick insert|toolbar|symbol|ftp|web search|server|productivity|custom row|access point|utility/]
-    ];
-    for (const [key, pattern] of rules) if (pattern.test(text)) return key;
-    return 'other';
-  }
-  function categoryLabel(key) {
-    return CATEGORIES.find(([id]) => id === key)?.[1] || 'Patch';
-  }
-  function ensureCategoryTabs(data) {
-    const otherCount = data.filter(p => categoryFor(p.name, p.description) === 'other').length;
-    let otherTab = tabs.querySelector('[data-category="other"]');
-    if (otherCount && !otherTab) {
-      otherTab = make('button', 'category-tab', categoryLabel('other'));
-      otherTab.type = 'button';
-      otherTab.dataset.category = 'other';
-      tabs.append(otherTab);
-    } else if (!otherCount && otherTab) {
-      otherTab.remove();
-      if (activeCategory === 'other') {
-        activeCategory = 'all';
-        tabs.querySelector('[data-category="all"]')?.classList.add('is-active');
-      }
-    }
-  }
-  function updateStats(data) {
-    const enabled = data.filter(p => p.use !== false).length;
-    document.getElementById('stat-patches').textContent = data.length;
-    document.getElementById('all-count').textContent = data.length;
-    for (const [build, id] of Object.entries(BUILD_IDS)) {
-      const count = data.filter(p => (p.compatiblePackages?.['com.google.android.inputmethod.latin'] || []).includes(build)).length;
-      document.getElementById(id).textContent = `${count} entries`;
-    }
-    ensureCategoryTabs(data);
-    for (const tab of tabs.querySelectorAll('[data-category]')) {
-      const key = tab.dataset.category;
-      if (key === 'all') continue;
-      const count = data.filter(p => categoryFor(p.name, p.description) === key).length;
-      tab.textContent = `${categoryLabel(key)} ${count}`;
-    }
-    return enabled;
-  }
-  function patchCard(patch) {
-    const card = make('article', 'patch-card');
-    const top = make('div', 'patch-card-top');
-    const category = categoryLabel(categoryFor(patch.name, patch.description));
-    top.append(make('span', 'patch-category', category.toUpperCase()));
-    top.append(make('span', `patch-state ${patch.use === false ? 'disabled' : 'enabled'}`, patch.use === false ? 'DISABLED BY DEFAULT' : 'ENABLED BY DEFAULT'));
-    card.append(top, make('h3', '', safeText(patch.name)));
-    card.append(make('p', '', safeText(patch.description).replace(/\s+/g, ' ').trim()));
-    const chips = make('div', 'patch-meta');
-    const versions = patch.compatiblePackages?.['com.google.android.inputmethod.latin'] || [];
-    const versionText = versions.length ? `${versions.length} target build${versions.length === 1 ? '' : 's'}` : 'No build listed';
-    chips.append(make('span', 'meta-chip', versionText));
-    if (patch.dependencies?.length) chips.append(make('span', 'meta-chip', `${patch.dependencies.length} dependenc${patch.dependencies.length === 1 ? 'y' : 'ies'}`));
-    if (patch.options?.length) chips.append(make('span', 'meta-chip', `${patch.options.length} configurable option${patch.options.length === 1 ? '' : 's'}`));
-    card.append(chips);
-    const details = make('details');
-    const summary = make('summary', '', 'Details & compatibility +');
-    const body = make('div');
-    body.append(make('p', '', safeText(patch.description).replace(/\s+/g, ' ').trim()));
-    if (patch.dependencies?.length) body.append(make('p', '', `Dependencies: ${patch.dependencies.join(', ')}`));
-    if (versions.length) body.append(make('p', '', `Compatible builds: ${versions.join(', ')}`));
-    details.append(summary, body);
-    card.append(details);
-    details.addEventListener('toggle', () => { summary.textContent = details.open ? 'Hide details −' : 'Details & compatibility +'; });
-    return card;
-  }
-  function render() {
-    const query = search.value.trim().toLowerCase();
-    const status = statusFilter.value;
-    const filtered = patches.filter(p => {
-      const catMatch = activeCategory === 'all' || categoryFor(p.name, p.description) === activeCategory;
-      const enabled = p.use !== false;
-      const statusMatch = status === 'all' || (status === 'enabled' ? enabled : !enabled);
-      const haystack = [p.name, p.description, ...(p.dependencies || [])].join(' ').toLowerCase();
-      return catMatch && statusMatch && (!query || haystack.includes(query));
-    });
-    grid.replaceChildren();
-    if (!filtered.length) {
-      grid.append(make('div', 'empty-state', 'No patches match those filters. Try another category or search term.'));
-    } else {
-      const fragment = document.createDocumentFragment();
-      filtered.forEach(p => fragment.append(patchCard(p)));
-      grid.append(fragment);
-    }
-    resultCount.textContent = `Showing ${filtered.length} of ${patches.length} manifest entries`;
-  }
-  function validateManifest(manifest) {
-    if (!manifest || typeof manifest !== 'object' || !Array.isArray(manifest.patches)) {
-      throw new Error('Patch array missing from manifest');
-    }
-    const seen = new Set();
-    for (const patch of manifest.patches) {
-      if (!patch || typeof patch.name !== 'string' || !patch.name.trim()) {
-        throw new Error('Manifest contains a patch without a valid name');
-      }
-      if (seen.has(patch.name)) throw new Error(`Duplicate patch name: ${patch.name}`);
-      seen.add(patch.name);
-    }
-    return manifest;
-  }
-  async function getManifest() {
-    const sources = [RAW_MANIFEST, LOCAL_MANIFEST];
-    let lastError;
-    for (const source of sources) {
-      try {
-        // A unique query string plus no-store avoids keeping an old inventory in the browser
-        // or an intermediary cache after a commit changes patches-list.json.
-        const url = `${source}${source.includes('?') ? '&' : '?'}_=${Date.now()}`;
-        const response = await fetch(url, { cache: 'no-store' });
-        if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-        const manifest = validateManifest(await response.json());
-        return manifest;
-      } catch (error) { lastError = error; }
-    }
-    throw lastError || new Error('Manifest unavailable');
-  }
-  function clockTime() {
-    return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(new Date());
-  }
-  async function refreshManifest(initial = false) {
-    if (refreshInFlight || (document.hidden && !initial)) return;
-    refreshInFlight = true;
-    try {
-      const manifest = await getManifest();
-      const nextPatches = manifest.patches;
-      const fingerprint = JSON.stringify(nextPatches);
-      window.__glyphchemyManifestVersion = manifest.version || 'CURRENT';
-      if (fingerprint !== lastManifestFingerprint) {
-        patches = nextPatches;
-        lastManifestFingerprint = fingerprint;
-        const enabled = updateStats(patches);
-        render();
-        inventoryReady = true;
-        manifestStatus.textContent = `LIVE · ${window.__glyphchemyManifestVersion} · ${enabled} ENABLED · UPDATED ${clockTime()}`;
-      } else {
-        const enabled = patches.filter(p => p.use !== false).length;
-        manifestStatus.textContent = `LIVE · ${window.__glyphchemyManifestVersion} · ${enabled} ENABLED · CHECKED ${clockTime()}`;
-      }
-      errorBox.hidden = true;
-    } catch (error) {
-      if (!inventoryReady) {
-        grid.replaceChildren(make('div', 'empty-state', 'The patch list could not be loaded. The rest of the site is ready to use.'));
-        resultCount.textContent = 'Patch inventory unavailable';
-        errorBox.hidden = false;
-      } else {
-        manifestStatus.textContent = `LIVE SYNC UNAVAILABLE · LAST DATA RETAINED · ${clockTime()}`;
-      }
-    } finally {
-      refreshInFlight = false;
-    }
-  }
-
-  tabs.addEventListener('click', event => {
-    const button = event.target.closest('[data-category]');
-    if (!button) return;
-    activeCategory = button.dataset.category;
-    tabs.querySelectorAll('[data-category]').forEach(tab => tab.classList.toggle('is-active', tab === button));
-    render();
-  });
-  search.addEventListener('input', render);
-  statusFilter.addEventListener('change', render);
-  document.addEventListener('keydown', event => {
-    if (event.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
-      event.preventDefault(); search.focus();
-    }
-    if (event.key === 'Escape' && document.activeElement === search) search.blur();
-  });
-
-  const menuToggle = document.querySelector('.menu-toggle');
-  const nav = document.getElementById('primary-nav');
-  menuToggle.addEventListener('click', () => {
-    const open = menuToggle.getAttribute('aria-expanded') !== 'true';
-    menuToggle.setAttribute('aria-expanded', String(open));
-    menuToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
-    nav.classList.toggle('is-open', open);
-  });
-  nav.addEventListener('click', event => {
-    if (event.target.closest('a')) {
-      nav.classList.remove('is-open');
-      menuToggle.setAttribute('aria-expanded', 'false');
-      menuToggle.setAttribute('aria-label', 'Open navigation');
-    }
-  });
-
-  refreshManifest(true);
-  // Keep an already-open site current too. Returning to the tab triggers an immediate check.
-  window.setInterval(() => refreshManifest(false), REFRESH_INTERVAL_MS);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) refreshManifest(false);
-  });
+  function initTheme(){let value=readStore(THEME_KEY)||'system';if(!['system','dark','light'].includes(value))value='system';document.documentElement.dataset.theme=value;setThemeLabel(value);}
+  function setThemeLabel(value){const b=$('theme-toggle');const label={system:'System',dark:'Dark',light:'Light'}[value];b.innerHTML='<span aria-hidden="true">◐</span><span>'+label+'</span>';b.setAttribute('aria-label','Appearance: '+label+'. Activate to change.');}
+  function cycleTheme(){const c=document.documentElement.dataset.theme||'system';const n=c==='system'?'dark':c==='dark'?'light':'system';document.documentElement.dataset.theme=n;writeStore(THEME_KEY,n);setThemeLabel(n);}
+  function categoryOf(p){const s=clean(p.name)+' '+clean(p.description);for(const c of CATEGORIES){if(c.id!=='other'&&c.re.test(s))return c.id;}return 'other';}
+  function categoryName(id){return (CATEGORIES.find(c=>c.id===id)||CATEGORIES[CATEGORIES.length-1]).label;}
+  function validate(m){if(!m||typeof m!=='object'||!Array.isArray(m.patches))throw new Error('Manifest does not contain a patches array.');const seen=new Set();for(const p of m.patches){if(!p||typeof p.name!=='string'||!p.name.trim())throw new Error('A patch entry has no valid name.');if(seen.has(p.name))throw new Error('Duplicate patch name: '+p.name);seen.add(p.name);if(p.dependencies!=null&&!Array.isArray(p.dependencies))throw new Error('Invalid dependencies for '+p.name);if(p.options!=null&&!Array.isArray(p.options))throw new Error('Invalid options for '+p.name);if(p.compatiblePackages!=null&&(typeof p.compatiblePackages!=='object'||Array.isArray(p.compatiblePackages)))throw new Error('Invalid compatiblePackages for '+p.name);}return m;}
+  async function fetchManifest(url){const r=await fetch(url+(url.includes('?')?'&':'?')+'v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status+' '+r.statusText);return validate(await r.json());}
+  async function loadManifest(){return {manifest:await fetchManifest(MANIFEST_URL),source:'LIVE GITHUB'};}
+  function clock(){return new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',month:'short',day:'numeric'}).format(new Date());}
+  function updateStats(patches){const enabled=patches.filter(p=>p.use!==false).length;const options=patches.filter(p=>Array.isArray(p.options)&&p.options.length).length;const deps=patches.filter(p=>Array.isArray(p.dependencies)&&p.dependencies.length).length;$('stat-total').textContent=patches.length;$('stat-enabled').textContent=enabled;$('stat-enabled-share').textContent=(patches.length?Math.round(enabled/patches.length*100):0)+'% of current inventory';$('stat-options').textContent=options;$('stat-dependencies').textContent=deps;$('footer-manifest').textContent='MANIFEST · '+state.version;return enabled;}
+  function buildEntries(patches){const m=new Map();patches.forEach(p=>Object.entries(p.compatiblePackages||{}).forEach(([pkg,versions])=>(Array.isArray(versions)?versions:[]).forEach(v=>{const k=pkg+'|'+v;if(!m.has(k))m.set(k,{pkg,version:v,count:0});m.get(k).count++;})));return [...m.values()].sort((a,b)=>a.pkg.localeCompare(b.pkg)||a.version.localeCompare(b.version));}
+  function renderCompatibility(patches){const host=$('compatibility-list');host.replaceChildren();const entries=buildEntries(patches);if(!entries.length){host.append(node('p','empty','No package/build signatures are listed in this manifest.'));return;}const max=Math.max(1,patches.length);const packages=[...new Set(entries.map(e=>e.pkg))];packages.forEach(pkg=>{host.append(node('h4','package-name',pkg));entries.filter(e=>e.pkg===pkg).forEach(e=>{const row=node('div','compat-row');const left=node('code','',e.version);const track=node('div','meter');const fill=node('i');fill.style.width=Math.max(2,e.count/max*100)+'%';track.append(fill);row.append(left,track,node('b','compat-count',e.count+' / '+patches.length));host.append(row);});});}
+  function fillCategories(patches){const counts=new Map();patches.forEach(p=>{const k=categoryOf(p);counts.set(k,(counts.get(k)||0)+1);});const select=$('category-filter');if(state.category!=='all'&&!counts.has(state.category))state.category='all';const previous=select.value||'all';select.replaceChildren(new Option('All categories ('+patches.length+')','all'));CATEGORIES.filter(c=>counts.has(c.id)).forEach(c=>select.add(new Option(c.label+' ('+counts.get(c.id)+')',c.id)));select.value=counts.has(previous)||previous==='all'?previous:'all';const pills=$('category-pills');pills.replaceChildren();[['all','All '+patches.length],...CATEGORIES.filter(c=>counts.has(c.id)).map(c=>[c.id,c.label+' '+counts.get(c.id)])].forEach(([id,label])=>{const b=node('button','pill'+(state.category===id?' active':''),label);b.type='button';b.dataset.category=id;pills.append(b);});}
+  function appendDetail(parent,title,content){parent.append(node('h4','',title));parent.append(node('p','',content));}
+  function patchCard(p){const card=node('article','patch-card');const top=node('div','patch-top');top.append(node('span','patch-category',categoryName(categoryOf(p)).toUpperCase()));top.append(node('span','state '+(p.use===false?'off':'on'),p.use===false?'OFF BY DEFAULT':'ON BY DEFAULT'));card.append(top,node('h3','',p.name),node('p','patch-description',clean(p.description)||'No description supplied in the manifest.'));const chips=node('div','chips');const builds=Object.values(p.compatiblePackages||{}).reduce((n,v)=>n+(Array.isArray(v)?v.length:0),0);chips.append(node('span','chip',builds+' build target'+(builds===1?'':'s')));if((p.dependencies||[]).length)chips.append(node('span','chip',p.dependencies.length+' dependenc'+(p.dependencies.length===1?'y':'ies')));if((p.options||[]).length)chips.append(node('span','chip',p.options.length+' option'+(p.options.length===1?'':'s')));card.append(chips);const d=node('details','patch-details');const summary=node('summary','', 'Inspect details');d.append(summary);const body=node('div','detail-body');if((p.dependencies||[]).length)appendDetail(body,'Dependencies',p.dependencies.join(' · '));if((p.options||[]).length){body.append(node('h4','','Configurable options'));p.options.forEach(o=>{const row=node('div','option');row.append(node('b','',o.title||o.key||'Option'));const bits=[];if(o.description)bits.push(clean(o.description));if(o.type)bits.push('Type: '+o.type);if(o.default!==undefined)bits.push('Default: '+(typeof o.default==='object'?JSON.stringify(o.default):String(o.default)));if(Array.isArray(o.values)&&o.values.length)bits.push('Values: '+o.values.map(String).join(', '));row.append(node('p','',bits.join(' · ')||'No additional option details.'));body.append(row);});}body.append(node('h4','','Compatible package builds'));const pkgs=Object.entries(p.compatiblePackages||{});if(!pkgs.length)body.append(node('p','','No signature listed.'));pkgs.forEach(([pkg,versions])=>appendDetail(body,pkg,Array.isArray(versions)&&versions.length?versions.join(', '):'No build listed'));d.append(body);d.addEventListener('toggle',()=>{summary.textContent=d.open?'Hide details':'Inspect details';});card.append(d);return card;}
+  function renderPatches(){const q=$('patch-search').value.trim().toLowerCase(),status=$('status-filter').value,sort=$('sort-filter').value;let list=state.patches.filter(p=>{const cat=state.category==='all'||categoryOf(p)===state.category;const enabled=p.use!==false;const stat=status==='all'||(status==='enabled'?enabled:!enabled);const hay=[p.name,p.description,...(p.dependencies||[])].join(' ').toLowerCase();return cat&&stat&&(!q||hay.includes(q));});if(sort==='enabled')list.sort((a,b)=>Number(b.use!==false)-Number(a.use!==false)||a.name.localeCompare(b.name));else if(sort==='disabled')list.sort((a,b)=>Number(a.use!==false)-Number(b.use!==false)||a.name.localeCompare(b.name));else if(sort==='options')list.sort((a,b)=>(b.options||[]).length-(a.options||[]).length||a.name.localeCompare(b.name));else list.sort((a,b)=>a.name.localeCompare(b.name));const grid=$('patch-grid');grid.replaceChildren();grid.setAttribute('aria-busy','false');if(!list.length)grid.append(node('p','empty','No patches match those filters. Try another search or reset the filters.'));else{const f=document.createDocumentFragment();list.forEach(p=>f.append(patchCard(p)));grid.append(f);}$('results-count').textContent='Showing '+list.length+' of '+state.patches.length+' patches';$('results-context').textContent='Manifest '+state.version+' · '+state.patches.filter(p=>p.use===false).length+' disabled by default';}
+  function snapshot(){try{const s=JSON.parse(readStore(SNAPSHOT_KEY)||'null');return s&&Array.isArray(s.patches)?s:null;}catch(_){return null;}}
+  function renderChanges(manifest){const old=snapshot(),host=$('change-list');host.replaceChildren();if(!old){$('change-added').textContent='—';$('change-removed').textContent='—';$('change-modified').textContent='—';host.append(node('p','empty','This browser has no previous snapshot. The current inventory is now the baseline.'));}else{const before=new Map(old.patches.map(p=>[p.name,p]));const after=new Map(manifest.patches.map(p=>[p.name,p]));const added=manifest.patches.filter(p=>!before.has(p.name)).map(p=>p.name).sort();const modified=manifest.patches.filter(p=>before.has(p.name)&&JSON.stringify(before.get(p.name))!==JSON.stringify(p)).map(p=>p.name).sort();const removed=old.patches.filter(p=>!after.has(p.name)).map(p=>p.name).sort();$('change-added').textContent=added.length;$('change-removed').textContent=removed.length;$('change-modified').textContent=modified.length;let any=false;[['Added',added,'added'],['Removed',removed,'removed'],['Modified',modified,'modified']].forEach(([title,items,cls])=>{if(!items.length)return;any=true;const group=node('div','change-group '+cls);group.append(node('h4','',title));const ul=node('ul');items.slice(0,12).forEach(n=>ul.append(node('li','',n)));group.append(ul);if(items.length>12)group.append(node('small','',(items.length-12)+' more'));host.append(group);});if(!any)host.append(node('p','empty','No additions, removals or edits detected since the previous saved snapshot.'));$('change-window').textContent=(old.version||'previous')+' → '+(manifest.version||'current');}writeStore(SNAPSHOT_KEY,JSON.stringify({version:manifest.version||'',savedAt:new Date().toISOString(),patches:manifest.patches}));}
+  async function refresh(initial){if(state.busy||(document.hidden&&!initial))return;state.busy=true;try{const loaded=await loadManifest(),m=loaded.manifest,fp=JSON.stringify(m.patches),changed=fp!==state.fingerprint;state.version=str(m.version||'CURRENT');if(changed){state.patches=m.patches;state.fingerprint=fp;state.ready=true;const enabled=updateStats(state.patches);fillCategories(state.patches);renderPatches();renderCompatibility(state.patches);renderChanges(m);$('sync-status').textContent=loaded.source+' · '+state.patches.length+' PATCHES · CHECKED '+clock();$('manifest-version').textContent='VERSION '+state.version+' · '+enabled+' ON BY DEFAULT';$('sync-dot').className='live';$('catalogue-error').hidden=true;}else{$('sync-status').textContent=loaded.source+' · NO INVENTORY CHANGES · CHECKED '+clock();$('sync-dot').className='live';$('manifest-version').textContent='VERSION '+state.version;}$('footer-manifest').textContent='MANIFEST · '+state.version;}catch(e){$('sync-dot').className='error';if(!state.ready){$('sync-status').textContent='MANIFEST CONNECTION FAILED · '+clean(e.message);$('catalogue-error').hidden=false;$('patch-grid').setAttribute('aria-busy','false');$('patch-grid').replaceChildren(node('p','empty','Inventory unavailable. Reload once GitHub is reachable.'));}else $('sync-status').textContent='SYNC UNAVAILABLE · LAST VALID INVENTORY RETAINED · '+clock();}finally{state.busy=false;}}
+  function initLibrary(){['patch-search','status-filter','sort-filter'].forEach(id=>$(id).addEventListener(id==='patch-search'?'input':'change',renderPatches));$('category-filter').addEventListener('change',e=>{state.category=e.target.value;$('category-pills').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.category===state.category));renderPatches();});$('category-pills').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(!b)return;state.category=b.dataset.category;$('category-filter').value=state.category;$('category-pills').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));renderPatches();});$('reset-filters').addEventListener('click',()=>{$('patch-search').value='';$('status-filter').value='all';$('sort-filter').value='name';$('category-filter').value='all';state.category='all';$('category-pills').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.category==='all'));renderPatches();});document.addEventListener('keydown',e=>{const tag=document.activeElement&&document.activeElement.tagName;if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(tag)){e.preventDefault();$('patch-search').focus();$('library').scrollIntoView({behavior:'smooth'});}if(e.key==='Escape'&&document.activeElement===$('patch-search'))$('patch-search').blur();});}
+  function initStudio(){const p=$('preview-keyboard'),s=$('skin-select'),r=$('key-roundness'),names={aurora:'AURORA GLASS',obsidian:'OBSIDIAN AMOLED',ice:'ARCTIC GLOW',ember:'EMBER DUSK'};s.addEventListener('change',()=>{p.dataset.skin=s.value;$('skin-name').textContent=names[s.value]||'CUSTOM PREVIEW';});r.addEventListener('input',()=>{p.style.setProperty('--key-radius',r.value+'px');$('roundness-value').textContent=Number(r.value)<10?'Sharp':Number(r.value)>17?'Rounded':'Soft';});}
+  function initNav(){const b=$('menu-toggle'),n=$('primary-nav');b.addEventListener('click',()=>{const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(open));b.setAttribute('aria-label',open?'Close navigation':'Open navigation');n.classList.toggle('open',open);});n.addEventListener('click',e=>{if(!e.target.closest('a'))return;n.classList.remove('open');b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Open navigation');});}
+  initTheme();initNav();initLibrary();initStudio();$('theme-toggle').addEventListener('click',cycleTheme);refresh(true);setInterval(()=>refresh(false),REFRESH_MS);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(false);});window.addEventListener('focus',()=>refresh(false));
 })();

@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockTreasureDataPatch = bytecodePatch(
-    name = "Block Treasure Data",
+    name = "Block Treasure Data Pipeline",
+    description = "Neutralizes data pipeline calls so events never stream to warehouses.",
     default = false,
 ) {
     category("Telemetry")

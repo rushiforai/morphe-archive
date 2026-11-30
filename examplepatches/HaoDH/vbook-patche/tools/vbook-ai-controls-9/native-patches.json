@@ -1,0 +1,43 @@
+[
+  {
+    "path": "smali/bui.smali",
+    "baseSha256": "382af92d1c5e9496e1a9c1586b5c393b87c219863dfa5b66c37d508a5cd41139",
+    "edits": [
+      {
+        "start": 10227,
+        "old": [],
+        "new": [
+          "    invoke-static {v1, v0}, Lhaodh/ReaderReady;->savedTitle(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;\n",
+          "    move-result-object v0\n"
+        ],
+        "end": 10227
+      },
+      {
+        "start": 10399,
+        "old": [],
+        "new": [
+          "    invoke-static {v2}, Lhaodh/ReaderReady;->keepTitle(Ljava/lang/Object;)Z\n",
+          "    move-result v14\n",
+          "    if-nez v14, :cond_12\n"
+        ],
+        "end": 10399
+      }
+    ]
+  },
+  {
+    "path": "smali_classes3/pyf.smali",
+    "baseSha256": "ff2f1a525aa6102a24e4ae42e4a4c11ed08eecb80dc18f4aff5f4feff9b04656",
+    "edits": [
+      {
+        "start": 223,
+        "old": [
+          "    const-string p1, \"8\"\n"
+        ],
+        "new": [
+          "    const-string p1, \"9\"\n"
+        ],
+        "end": 224
+      }
+    ]
+  }
+]

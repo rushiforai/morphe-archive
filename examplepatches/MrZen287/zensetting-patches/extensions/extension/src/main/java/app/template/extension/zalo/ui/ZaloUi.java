@@ -655,6 +655,66 @@ public final class ZaloUi {
         return pill;
     }
 
+    // ==================== building blocks for custom dialogs ====================
+
+    /** A Zalo-font label (RobotoTextView + custom font), 16sp, theme text colour. */
+    public static TextView text(Context context, String value, boolean darkMode) {
+        return label(context, value, darkMode);
+    }
+
+    /** Zalo's design-system switch, or the look-alike fallback. */
+    public static CompoundButton switchButton(Context context, boolean darkMode) {
+        return zaloSwitch(context, darkMode);
+    }
+
+    /** The rounded buttons of {@link #confirm}: blue filled when {@code primary}, else grey. */
+    public static TextView button(Context context, String value, boolean primary, boolean darkMode) {
+        return primary ? pill(context, value, accentColor(darkMode), 0xFFFFFFFF, darkMode)
+            : pill(context, value, darkMode ? 0xFF34363A : 0xFFEAEDF0, textColor(context, darkMode), darkMode);
+    }
+
+    /** Background of {@link #confirm}'s box. */
+    public static int dialogColor(Context context, boolean darkMode) {
+        return darkMode ? sectionColor(context, true) : 0xFFFFFFFF;
+    }
+
+    public static int surface(Context context, boolean darkMode) {
+        return surfaceColor(context, darkMode);
+    }
+
+    public static int section(Context context, boolean darkMode) {
+        return sectionColor(context, darkMode);
+    }
+
+    public static int divider(Context context, boolean darkMode) {
+        return dividerColor(context, darkMode);
+    }
+
+    public static int primaryText(Context context, boolean darkMode) {
+        return textColor(context, darkMode);
+    }
+
+    /** Secondary text (notes, values). */
+    public static int secondaryText(boolean darkMode) {
+        return darkMode ? 0xFFA3A9B1 : 0xFF6B7280;
+    }
+
+    /** Zalo blue: icons, selection, the switch-on colour. */
+    public static int accentColor(boolean darkMode) {
+        return darkMode ? BLUE_DARK : BLUE;
+    }
+
+    /** Group heading colour of {@link #addGroup}. */
+    public static int groupColor(boolean darkMode) {
+        return darkMode ? BLUE_DARK : 0xFF1255B8;
+    }
+
+    /** {@code value} dp in pixels, rounded. */
+    public static int px(Context context, float value) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
+                context.getResources().getDisplayMetrics()));
+    }
+
     static int attrColor(Context context, String name, int fallback) {
         int attribute = context.getResources().getIdentifier(name, "attr", context.getPackageName());
         return attribute == 0 ? fallback : themeColor(context, attribute, fallback);

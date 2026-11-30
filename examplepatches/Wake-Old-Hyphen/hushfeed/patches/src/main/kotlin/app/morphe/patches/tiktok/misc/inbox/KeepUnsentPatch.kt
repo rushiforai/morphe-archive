@@ -23,6 +23,7 @@ import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.getReference
 import app.morphe.util.numberOfParameterRegisters
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -42,6 +43,44 @@ private const val KEEP_UNSENT_PATCH = "Keep unsent messages"
 internal object RecallApplyFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Lcom/bytedance/im/core/proto/MessageBody;", "I"),
     strings = listOf("RecallMessageUpdater", "No server message id is found.", "msg to recalled is not found: "),
+)
+
+/**
+ * The method on TikTok's ext updater that gives a stored message the server's newer extensions,
+ * reached from an UpdateMessageExt status message or an ext update message. A message reads as
+ * unsent from its extensions alone, and after the phone has been offline an unsend can arrive
+ * this way and never reach the recall updater (#568). Found by its parameters, the two unsent
+ * keys it reads and its log line.
+ */
+internal object MessageExtUpdateFingerprint : Fingerprint(
+    parameters = listOf("Ljava/util/Map;", "L", "J", "Lcom/bytedance/im/core/proto/MessageBody;"),
+    strings = listOf("s:is_recalled", "s:recalled", "handle update"),
+)
+
+/**
+ * The callback a refresh command saves through once the server has sent the message again: the
+ * server's copy goes over the stored one, which after an unsend is the unsent copy (#568). The
+ * callback holds the stored message. Found by its name and the log lines only it writes.
+ */
+internal object RefreshedMessageSaveFingerprint : Fingerprint(
+    name = "onSuccess",
+    parameters = listOf("Ljava/lang/Object;"),
+    strings = listOf("Msg successfully refreshed", "RefreshMessageUpdaterhandleMsgRefresh"),
+)
+
+/**
+ * The converter that builds TikTok's message from the server's copy, or writes that copy over the
+ * stored message when there is one, before it is saved. Every message the server sends comes
+ * through it, so one that was sent and unsent while TikTok wasn't syncing does too: it reaches the
+ * phone already unsent and never passes the recall, ext or refresh steps (#568). It is static and
+ * hands back the stored message's type, and only it reads the sender's basic ext info.
+ */
+internal object ServerMessageConvertFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "L",
+    parameters = listOf("L", "Ljava/lang/String;", "L", "Lcom/bytedance/im/core/proto/MessageBody;", "I", "I"),
+    strings = listOf("s:message_index_is_local", "s:basic_ext_info"),
+    custom = { method, _ -> method.returnType == method.parameterTypes[2].toString() },
 )
 
 /**
@@ -156,6 +195,55 @@ val keepUnsentMessagesPatch = bytecodePatch(
                 "$KEEP_UNSENT_PATCH: the constructor of $coreType no longer starts with its super call."
             }
             addInstruction(1, "invoke-static {p0}, $KEEP_UNSENT->imCreated(Ljava/lang/Object;)V")
+        }
+
+        // 2c. An unsend that comes as the message's newer extensions: the updater gets them
+        // without the unsent keys when the message is kept. Its own first read of the map is
+        // the one replaced, so nothing it does afterwards sees the old one.
+        MessageExtUpdateFingerprint.method.apply {
+            addInstructions(
+                0,
+                callThroughLocals(
+                    KEEP_UNSENT_PATCH,
+                    "invoke-static",
+                    "$KEEP_UNSENT->keepExtUpdate(Ljava/util/Map;Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/Map;",
+                    objectIn("p1"),
+                    objectIn("p2"),
+                    objectIn("p4"),
+                ) + "\nmove-result-object p1",
+            )
+        }
+
+        // 2d. An unsend that comes as a refresh: the save step gets the stored message back in
+        // place of the server's unsent copy when the message is kept.
+        RefreshedMessageSaveFingerprint.method.apply {
+            addInstructions(
+                0,
+                callThroughLocals(
+                    KEEP_UNSENT_PATCH,
+                    "invoke-static",
+                    "$KEEP_UNSENT->keepRefreshed(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+                    objectIn("p0"),
+                    objectIn("p1"),
+                ) + "\nmove-result-object p1",
+            )
+        }
+
+        // 2e. A message that reaches the phone already unsent: the converter is told at its start
+        // what the stored copy was, since it writes the server's copy into that same object, and
+        // hands what it built to the keep step just before it returns. The return goes in first,
+        // so the index read for it still holds.
+        ServerMessageConvertFingerprint.method.apply {
+            val returns = implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.toList()
+            check(returns.size == 1) { "$KEEP_UNSENT_PATCH: the message converter has ${returns.size} returns, expected one." }
+            val (index, returned) = returns.single()
+            val register = (returned as OneRegisterInstruction).registerA
+            check(register <= 15) {
+                "$KEEP_UNSENT_PATCH: the message converter returns from v$register, out of reach of a plain call."
+            }
+            addInstruction(index, "invoke-static {v$register}, $KEEP_UNSENT->keepArrived(Ljava/lang/Object;)V")
+            // The stored message and the server's copy are the third and fourth parameters, next to each other.
+            addInstruction(0, "invoke-static/range {p2 .. p3}, $KEEP_UNSENT->arriving(Ljava/lang/Object;Ljava/lang/Object;)V")
         }
 
         // 3. The content getter, so a kept message can say it was unsent.

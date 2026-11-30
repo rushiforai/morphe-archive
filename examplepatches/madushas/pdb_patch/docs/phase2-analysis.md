@@ -23,7 +23,7 @@ Per-app evidence gate:
 
 ## 1. Pluralsight — `com.pluralsight` 2026.11.05 (vc 903935) — ANALYSIS COMPLETE
 
-Workdir: `/home/madusha/dev/work/phase2/pluralsight` (apktool/, jadx/, dex/, base.apk)
+Workdir: `<local workdir>/phase2/pluralsight` (apktool/, jadx/, dex/, base.apk)
 
 ### Identity
 - Package `com.pluralsight`, versionName `2026.11.05`, versionCode `903935`
@@ -69,7 +69,7 @@ App-owned entry points (verified anchors, prefer these over SDK-internal greps):
 
 ## 2. Skillshare — `com.skillshare.Skillshare` 5.4.81 (vc 7706) — ANALYSIS COMPLETE
 
-Workdir: `/home/madusha/dev/work/phase2/skillshare` (apktool/, jadx/, dex/, base.apk)
+Workdir: `<local workdir>/phase2/skillshare` (apktool/, jadx/, dex/, base.apk)
 
 ### Identity
 - Package `com.skillshare.Skillshare`, versionName `5.4.81`, versionCode `7706`, minSdk 21, targetSdk 36
@@ -113,7 +113,7 @@ Workdir: `/home/madusha/dev/work/phase2/skillshare` (apktool/, jadx/, dex/, base
 
 ## 3. We Love Deals — `com.thina.welovedeals` 1.2.0 (vc 87) — ANALYSIS COMPLETE
 
-Workdir: `/home/madusha/dev/work/phase2/welovedeals` (apktool/, jadx/, apks_extracted/)
+Workdir: `<local workdir>/phase2/welovedeals` (apktool/, jadx/, apks_extracted/)
 
 ### Identity
 - Package `com.thina.welovedeals`, versionName `1.2.0`, versionCode `87`, minSdk 24, targetSdk 36
@@ -166,7 +166,7 @@ No billing client, no IAP plugin, no dex-visible entitlement. Any paywall/deals-
 
 ## 4. OferHub — `com.oferhub.app` 1.0.0 (vc 5) — ANALYSIS COMPLETE
 
-Workdir: `/home/madusha/dev/work/phase2/oferhub` (apktool/, jadx/, apks_extracted/)
+Workdir: `<local workdir>/phase2/oferhub` (apktool/, jadx/, apks_extracted/)
 
 ### Identity
 - Package `com.oferhub.app`, versionName `1.0.0`, versionCode `5`, minSdk 24, targetSdk 36

@@ -1437,83 +1437,83 @@ internal object GboardVersionBindings {
     val `softKeyViewType` = GboardTypeTarget("Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;")
 
     val `splitAccessPointName` = GboardFieldTarget(
-        classType = "Lsze;",
-        name = "d",
-        type = "Ljava/lang/Object;",
+        classType = "Laadv;",
+        name = "c",
+        type = "Ljava/lang/String;",
     )
 
     val `splitDeviceEligibility` = GboardMethodTarget(
-        classType = "Lpmm;",
+        classType = "Lafvk;",
         name = "w",
         parameterTypes = emptyList(),
         returnType = "Z",
     )
 
     val `splitEligibility` = GboardMethodTarget(
-        classType = "Lpks;",
-        name = "av",
+        classType = "Lafri;",
+        name = "aJ",
         parameterTypes = emptyList(),
         returnType = "Z",
     )
 
     val `splitModeAttach` = GboardMethodTarget(
-        classType = "Lpks;",
-        name = "F",
-        parameterTypes = listOf("Lpjq;", "Loyq;", "Lpdr;", "Z"),
+        classType = "Lafri;",
+        name = "T",
+        parameterTypes = listOf("Lafoo;", "Laeuj;", "Lafdi;", "Z"),
         returnType = "V",
     )
 
     val `splitModeCurrent` = GboardMethodTarget(
-        classType = "Lpks;",
-        name = "H",
+        classType = "Lafri;",
+        name = "ad",
         parameterTypes = emptyList(),
         returnType = "I",
     )
 
     val `splitModeManual` = GboardMethodTarget(
-        classType = "Lpks;",
+        classType = "Lafri;",
         name = "X",
         parameterTypes = emptyList(),
         returnType = "V",
     )
 
     val `splitModeReload` = GboardMethodTarget(
-        classType = "Lpks;",
-        name = "R",
+        classType = "Lafri;",
+        name = "ai",
         parameterTypes = emptyList(),
         returnType = "V",
     )
 
     val `splitModeRestore` = GboardMethodTarget(
-        classType = "Lpks;",
-        name = "P",
+        classType = "Lafri;",
+        name = "A",
         parameterTypes = emptyList(),
         returnType = "V",
     )
 
     val `splitModeTransition` = GboardMethodTarget(
-        classType = "Lpks;",
-        name = "ah",
+        classType = "Lafri;",
+        name = "aG",
         parameterTypes = listOf("I", "Z", "Z"),
         returnType = "Z",
     )
 
     val `splitOrder` = GboardMethodTarget(
-        classType = "Lmpb;",
+        classType = "Laaia;",
         name = "c",
         parameterTypes = emptyList(),
-        returnType = "Lwhe;",
+        returnType = "Lauaz;",
     )
 
     val `splitState` = GboardMethodTarget(
-        classType = "Lsze;",
-        name = "e",
+        classType = "Laadv;",
+        name = "b",
         parameterTypes = listOf("I"),
         returnType = "V",
     )
 
     val `splitWidthEligibility` = GboardMethodTarget(
-        classType = "Lpmm;",
+        classType = "Lafvk;",
         name = "q",
         parameterTypes = listOf("Landroid/content/Context;", "I", "Z"),
         returnType = "Z",
@@ -1533,64 +1533,82 @@ internal object GboardVersionBindings {
         returnType = "Lwhe;",
     )
 
+    // Advanced Voice chain: retargeted to 18.8.1 by shape, because ProposeRetarget can only offer
+    // same-name candidates and every class here was renamed. The 18.6.3 descriptor is kept above
+    // each entry as the shape that was matched, not as a fallback: 18.6.3's Lsmi; is, for instance,
+    // an unrelated class on 18.8.1, and its a()Z is now (Ljava/lang/Object;)Lavvx;.
+    //
+    // 18.6.3: Lsmz;-><init>(Context, ..., Set)V - 23 parameters, the Set last.
     val `voiceEligibilityConstructor` = GboardMethodTarget(
-        classType = "Lsmz;",
+        classType = "Lalzk;",
         name = "<init>",
-        parameterTypes = listOf("Landroid/content/Context;", "Lkye;", "Lusl;", "Laavc;", "Ltqb;", "Ltqb;", "Lswr;", "Ltqb;", "Laavc;", "Laavc;", "Lkye;", "Laavc;", "Laavc;", "Luya;", "Lsth;", "Lsxc;", "Laavc;", "Laavc;", "Lsno;", "Lsmm;", "Laavc;", "Lacdy;", "Ljava/util/Set;"),
+        parameterTypes = listOf("Landroid/content/Context;", "Lalyr;", "Langx;", "Lbctl;", "Lanen;", "Lamzh;", "Lanbg;", "Lamxa;", "Lbctl;", "Lbctl;", "Lalzp;", "Lbctl;", "Lbctl;", "Laned;", "Lampk;", "Lance;", "Lbctl;", "Lbctl;", "Lamat;", "Lalyu;", "Lbctl;", "Lbete;", "Ljava/util/Set;"),
         returnType = "V",
     )
 
+    // 18.6.3: Lsgm;-><init>(Locale, Leqn;, Lsta;, I, Z, Lsgp;, Lsyp;, Luya;, Executor;)V - the only
+    // 18.8.1 constructor that takes a Locale first and an Executor last with I, Z at 3 and 4.
     val `voiceFormatterConstructor` = GboardMethodTarget(
-        classType = "Lsgm;",
+        classType = "Lalhf;",
         name = "<init>",
-        parameterTypes = listOf("Ljava/util/Locale;", "Leqn;", "Lsta;", "I", "Z", "Lsgp;", "Lsyp;", "Luya;", "Ljava/util/concurrent/Executor;"),
+        parameterTypes = listOf("Ljava/util/Locale;", "Liee;", "Lamot;", "I", "Z", "Lalhn;", "Lanfy;", "Laned;", "Ljava/util/concurrent/Executor;"),
         returnType = "V",
     )
 
-    // The model-download class is Lsdx;; Lsdy; is only its second constructor argument
-    // (18.5.x: Lsjt;(Context, Lsju;, Lsjo;, Laclu;)).
+    // The model-download class is Lsdx; (18.8.1 Lakzk;); the next parameter is only its second
+    // constructor argument (18.5.x: Lsjt;(Context, Lsju;, Lsjo;, Laclu;)). The 18.8.1 class holds the
+    // manager at e, not d: it gained a static field, so the fields after b moved down one letter.
+    // 18.6.3: Lsdx;-><init>(Context, Lsdy;, Lsdr;, Lacdy;)V
     val `voiceMddConstructor` = GboardMethodTarget(
-        classType = "Lsdx;",
+        classType = "Lakzk;",
         name = "<init>",
-        parameterTypes = listOf("Landroid/content/Context;", "Lsdy;", "Lsdr;", "Lacdy;"),
+        parameterTypes = listOf("Landroid/content/Context;", "Lakzm;", "Lakyu;", "Lbete;"),
         returnType = "V",
     )
 
+    // 18.6.3: Lsdx;->d:Lacdy;
     val `voiceMddManagerField` = GboardFieldTarget(
-        classType = "Lsdx;",
-        name = "d",
-        type = "Lacdy;",
+        classType = "Lakzk;",
+        name = "e",
+        type = "Lbete;",
     )
 
+    // The single static (manager, int, callback, int) getter in 18.8.1; 18.6.3: Labue;->bJ.
     val `voiceMddRequest` = GboardMethodTarget(
-        classType = "Labue;",
-        name = "bJ",
-        parameterTypes = listOf("Lacdy;", "I", "Labzl;", "I"),
-        returnType = "Lxkb;",
+        classType = "Lbffa;",
+        name = "e",
+        parameterTypes = listOf("Lbete;", "I", "Lbeld;", "I"),
+        returnType = "Lavvx;",
     )
 
+    // One of three (downloader, Locale, x) constructors implementing the callback interface; this is
+    // the one carrying MddDataProvider's download request and its log strings (18.6.3: Lsdw;).
     val `voiceZhTwCallbackConstructor` = GboardMethodTarget(
-        classType = "Lsdw;",
+        classType = "Lakzj;",
         name = "<init>",
-        parameterTypes = listOf("Lsdx;", "Ljava/util/Locale;", "Labxm;"),
+        parameterTypes = listOf("Lakzk;", "Ljava/util/Locale;", "Lbeio;"),
         returnType = "V",
     )
 
+    // 18.6.3: Lsmi;->a()Z, the only ()Z that reads its own static holder, unboxes a Boolean and
+    // also consults a config gate. 18.8.1 has exactly one such method.
     val `voiceNativeReadiness` = GboardMethodTarget(
-        classType = "Lsmi;",
+        classType = "Lalyi;",
         name = "a",
         parameterTypes = emptyList(),
         returnType = "Z",
     )
 
+    // 18.6.3: Lsmi;->b:Lwbb;
     val `voiceFlagHolderField` = GboardFieldTarget(
-        classType = "Lsmi;",
+        classType = "Lalyi;",
         name = "b",
-        type = "Lwbb;",
+        type = "Latta;",
     )
 
+    // 18.6.3: Lwbb;->get()Ljava/lang/Object;
     val `voiceFlagGetter` = GboardMethodTarget(
-        classType = "Lwbb;",
+        classType = "Latta;",
         name = "get",
         parameterTypes = emptyList(),
         returnType = "Ljava/lang/Object;",
@@ -1598,20 +1616,22 @@ internal object GboardVersionBindings {
 
     // 18.5.x exposed these as Letg;->c:Leta; / Leta;->a / Leta;->H; 18.6.3 renamed
     // the settings holder (Leqn;) and its configuration class (Leqh;), field names unchanged.
+    // 18.8.1 kept the field names and only renamed the classes (Liee; / Lidr;), which is what makes
+    // the gate resolvable at all: it is the 18th boolean in alphabetical order, not named H anywhere.
     val `voiceConfigField` = GboardFieldTarget(
-        classType = "Leqn;",
+        classType = "Liee;",
         name = "c",
-        type = "Leqh;",
+        type = "Lidr;",
     )
 
     val `voiceConfigSingleton` = GboardFieldTarget(
-        classType = "Leqh;",
+        classType = "Lidr;",
         name = "a",
-        type = "Leqh;",
+        type = "Lidr;",
     )
 
     val `voiceConfigGate` = GboardFieldTarget(
-        classType = "Leqh;",
+        classType = "Lidr;",
         name = "H",
         type = "Z",
     )

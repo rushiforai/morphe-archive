@@ -9,6 +9,7 @@ import android.content.pm.ProviderInfo;
 import android.content.res.AssetManager;
 import android.database.Cursor;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -19,7 +20,9 @@ import android.os.SystemClock;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
+import android.text.style.TypefaceSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -68,10 +71,12 @@ import app.morphe.extension.shared.Utils;
  * The model is built from one of BYD DiCarServer's energy-model files as DiCarServer
  * builds one ({@link BydVehicleEnergyFile}), with this car's battery and outside temperature. The file
  * is the table whose capacity is nearest the car's (420_1, 81_1 or 128_2), so other BYD cars
- * get a table of their size. The mass is the table's, which includes the driver, plus the people the
+ * get a table of their size; 81_1, which has AC charging curves only, also gets 420_1's DC curve. Charging curves are sent
+ * to full, as Google's fields read (BYD stores them from empty). The mass is the table's, which includes the driver, plus the people the
  * user picks in the dialog. With 420_1, the Dolphin Standard Range's table, on the Dolphin (model id
  * 186) the Dolphin's motor power and charging rate are sent too. If no file can be used, Maps gets a fallback model: the road load
- * scaled to the learned consumption. With a file the learned consumption is only shown, for comparison.
+ * scaled to the learned consumption, and that curve times a traction factor measured against Maps' own
+ * forecasts as with a table ({@link #encodeFallback}). With a file the learned consumption is only shown, for comparison.
  * Read-only: no ADB, no shell, no raw binder calls, no vehicle writes. Maps' uploads of the battery
  * percentage and of the model to the account need the car permission this app never holds; both go
  * while the dialog's Battery on the phone switch is on, the default ({@link PhoneBattery}).
@@ -230,7 +235,8 @@ public final class BydBatteryPatch {
     private static String authority;
     private static Uri modelUri;
     private static Handler worker;
-    private static BydBatterySource reader;
+    // Volatile: the speed on the map reads it from its own thread.
+    private static volatile BydBatterySource reader;
     private static String readerStatus;
     private static long lastRevision = -1;
     private static int lastLoggedSoc = -1, failures;
@@ -245,12 +251,21 @@ public final class BydBatteryPatch {
     private static volatile long lastForecastAt;
     private static volatile String lastForecastText;
     private static volatile int lastForecastStops = -1;
+    // The last forecast logged (its charging plan decides the next line, BydForecast.Forecast.chargingPlanChanged), and
+    // the newest charging stops seen (chargingText), the capacity then (-1 unknown) and when, for the report.
+    private static volatile BydForecast.Forecast lastLoggedForecast;
+    private static volatile String lastChargingText;
+    private static volatile int lastChargingCapacityWh = -1;
+    private static volatile long lastChargingAt;
     // Maps sends an empty forecast when its main process starts (MviControllerImpl.onCreate resets the listener). Until a
     // forecast with stops arrives in this process, empty ones do not end a guided drive restored from storage.
     private static volatile boolean forecastSeen;
     // Maps builds forecasts only when a system provider declares google_maps_energy (DiCarServer on the Dolphin);
     // checked once for the log and the report. Null: not checked yet.
     private static volatile Boolean forecastProvider;
+    // Without such a provider (DiLink 5) Maps Car stands in when Maps builds its forecast sender (forecastLookup).
+    private static volatile boolean forecastStandIn;
+    static final double GPS_STANDSTILL_KMH = 3;
     private static int forecastFailures;
     private static volatile BydSignalProbe signals;
     private static volatile String signalStatus, signalFirst;
@@ -285,6 +300,20 @@ public final class BydBatteryPatch {
     private static boolean calibrationTried, calibrationDirty, calibrationFailureLogged, adjustedFailureLogged, calibrationSaveFailureLogged;
     private static long calibrationSavedAt;
     private static BydVehicleEnergyFile calibrationFile;
+    // The fallback model's calibration (cars without BYD's table such as DiLink 5; Automatic only): the
+    // traction factor from Maps' forecasts times the learner's curve (BydCalibration.withoutAux). The curve follows the
+    // learner until a route counts, then stays, as the factor is relative to it, until the dialog's reset. Its own file.
+    private static final String FALLBACK_CALIBRATION_FILE = "morphe_byd_calibration_fallback.txt";
+    private static volatile BydCalibration fallbackCalibration;
+    private static volatile BydVehicleModel.Curve fallbackCurve;
+    // The last reading sent the curve times the factor (fallbackFactor, the margin included).
+    private static volatile boolean fallbackAdjusted;
+    private static volatile double fallbackFactor = 1;
+    // The dialog's reset, applied with the next reading.
+    private static volatile boolean fallbackResetPending;
+    // Worker thread only.
+    private static boolean fallbackTried, fallbackDirty, fallbackFailureLogged, fallbackSaveFailureLogged;
+    private static long fallbackSavedAt;
 
     private BydBatteryPatch() {
     }
@@ -308,6 +337,7 @@ public final class BydBatteryPatch {
             modelUri = new Uri.Builder().scheme("content").authority(authority).path(MODEL_PATH).build();
             BydVehicleModel.initialize(base, NOMINAL_WH, ROLLING_N, LINEAR_N, DRAG_N);
             BydSpeedBands.initialize(base);
+            BydStandingDrain.initialize(base);
             savedGuided = base.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_GUIDED, "");
             guided = BydForecast.Tracker.load(savedGuided);
             reader = sdk ? new BydEnergyReader() : new TsEnergyReader();
@@ -389,6 +419,23 @@ public final class BydBatteryPatch {
     }
 
     /**
+     * Injection point: the energy forecast sender's provider lookup when Maps builds it. Maps builds forecasts only when
+     * this finds a provider: a system app declaring google_maps_energy (DiCarServer on DiLink 3) gives Maps' own answer;
+     * without one (DiLink 5), with BYD battery on, a placeholder stands in so that Maps builds them. The sender checks
+     * only that the answer is not null, and {@link #forecastIntercept} keeps every forecast: nothing is written.
+     */
+    public static ProviderInfo forecastLookup(PackageManager packageManager, String name, int flags) {
+        ProviderInfo found = packageManager.resolveContentProvider(name, flags);
+        if (found != null || !active) return found;
+        if (!forecastStandIn) {
+            forecastStandIn = true;
+            ReportLog.i(TAG, "energy forecast: no system provider declares " + name
+                    + ", Maps Car stands in so Maps builds its forecasts (nothing is written)");
+        }
+        return new ProviderInfo();
+    }
+
+    /**
      * Injection point: whether Maps creates its energy forecast sender and guidance listener. As for the energy model,
      * Maps creates them only for a BEV outside the system user; with BYD battery on they exist so that the forecasts
      * reach {@link #captureForecast}.
@@ -425,8 +472,9 @@ public final class BydBatteryPatch {
                 guided.onForecast(wall, now, forecast, batteryWh, fresh ? sampleSoc : Double.NaN, fresh ? sampleCapacityWh : -1,
                         shown);
             }
-            // The calibration's traction factor compares Maps' forecasts with the battery used.
-            BydCalibration calibrating = calibration;
+            // The calibration's traction factor compares Maps' forecasts with the battery used: with BYD's table its own,
+            // without one the fallback model's.
+            BydCalibration calibrating = energyFile != null ? calibration : fallbackCalibration;
             if (calibrating != null) {
                 int arrival = forecast.finalArrivalWh();
                 calibrating.onForecast(wall, forecast.isEmpty(), forecast.stops.size(),
@@ -439,11 +487,19 @@ public final class BydBatteryPatch {
             long count = forecastCount.incrementAndGet();
             String text = forecast.describe();
             int stops = forecast.isEmpty() ? 0 : forecast.stops.size();
-            // The first forecast, the end of guidance and changes in the stops; every forecast is in the drive records.
-            if (count == 1 || stops != lastForecastStops) {
+            // The first forecast, the end of guidance, changes in the stops and new charging plans against the last one
+            // logged; every forecast is in the drive records.
+            if (count == 1 || stops != lastForecastStops || forecast.chargingPlanChanged(lastLoggedForecast)) {
                 ReportLog.i(TAG, "energy forecast " + count + ": " + text + (fresh ? " battery_wh=" + batteryWh : " battery=stale"));
+                lastLoggedForecast = forecast;
             }
             lastForecastStops = stops;
+            if (forecast.chargeStops() > 0) {
+                // Kept after guidance ends (its empty forecast has no stop) for the report.
+                lastChargingText = forecast.chargingText();
+                lastChargingCapacityWh = fresh ? sampleCapacityWh : -1;
+                lastChargingAt = now;
+            }
             lastForecastText = text;
             lastForecastAt = now;
         } catch (Throwable error) {
@@ -502,7 +558,8 @@ public final class BydBatteryPatch {
                 }
                 forecastProvider = found;
                 ReportLog.i(TAG, "energy forecast " + (found ? "on: a system provider declares google_maps_energy (nothing is written to it)"
-                        : "off: no system provider declares google_maps_energy, so Maps builds no forecast"));
+                        : forecastStandIn ? "on: no system provider declares google_maps_energy, Maps Car stands in"
+                        : "waiting: no system provider declares google_maps_energy, Maps Car stands in when Maps asks"));
             }
             // The optional signals for the drive records (battery current, A/C, the car's energy split); read-only.
             if (signals == null && reader instanceof BydEnergyReader && reader.ready()) {
@@ -518,6 +575,8 @@ public final class BydBatteryPatch {
                 // The TS adapter's raw values reach the report even when no reading passes.
                 if (reader instanceof TsEnergyReader) ReportBuilder.saveSnapshot(context, false);
             } else {
+                // Data only (the learning windows' speed, the standing drain, DiLink 5's drive records): never decides a reading.
+                sample.gpsKmh = BydAltitude.speedKmh(context);
                 publish(sample);
                 failures = 0;
                 // BYD's trip log, once a day after the table is chosen: the file with the storage permission (DiLink 3)
@@ -547,6 +606,7 @@ public final class BydBatteryPatch {
         if (energyModel != null && SystemClock.elapsedRealtime() - lastSampleAt > FRESH_MS) {
             energyModel = null;
             adjustedSent = false;
+            fallbackAdjusted = false;
             lastSoc = Double.NaN;
             BydDisplayCurve.clear();
             notifyModelChanged();
@@ -599,10 +659,13 @@ public final class BydBatteryPatch {
         byte[] encoded = file != null ? encodeModel(file, current, capacityWh, outsideC, acOn, sample.wall) : null;
         if (encoded == null) {
             file = null;
-            encoded = encodeEnergyModel(current, capacityWh, model);
+            encoded = encodeFallback(sample, current, capacityWh, outsideC, signalText, acOn, model);
+        } else {
+            fallbackAdjusted = false;
         }
         boolean resumed = energyModel == null;
-        String kind = file == null ? MODEL_FALLBACK : !adjustedSent ? MODEL_TABLE
+        String kind = file == null ? (fallbackAdjusted ? String.format(Locale.ROOT, "%s;factor=%.3f", MODEL_FALLBACK, fallbackFactor)
+                : MODEL_FALLBACK) : !adjustedSent ? MODEL_TABLE
                 : String.format(Locale.ROOT, "%s;factor=%.3f;aux_w=%d", MODEL_ADJUSTED, sentFactor, sentAuxW);
         synchronized (MODEL_LOCK) {
             energyModelKind = kind;
@@ -624,7 +687,9 @@ public final class BydBatteryPatch {
         ReportBuilder.saveSnapshot(context, resumed || model.revision != lastRevision);
         // A new read also restarts the model's age that Maps sends with each request.
         notifyModelChanged();
-        String source = file == null ? "source=fallback;" + model.describe()
+        BydVehicleModel.Curve curve = fallbackCurve;
+        String source = file == null ? "source=fallback;" + model.describe() + (fallbackAdjusted && curve != null
+                ? String.format(Locale.ROOT, ";calibrated=%s;factor=%.3f", curve.identity(), fallbackFactor) : "")
                 : "source=byd_file:" + file.name + ";chosen_for_wh=" + energyFileCapacityWh + ";mass_kg=" + massKg(file)
                 + ";power_w=" + (sendsDolphinPower(file) ? PEAK_MOTOR_POWER_W + "/" + MAX_CHARGING_RATE_W : "none")
                 + ";outside_c=" + bydTemperature(file, outsideC)
@@ -641,6 +706,10 @@ public final class BydBatteryPatch {
                     + (file == null ? "" : ";measured_kwh_100km=" + model.consumption + ";model_revision=" + model.revision));
         }
         record(sample, current, capacityWh, outsideC, file, signalText);
+        // Data only, never touches the reading: the drain while standing (the car's speed, else the GPS speed).
+        BydStandingDrain.observe(sample.wall, sample.elapsed, current, sample.soc, sample.mileage,
+                Double.isNaN(sample.speedKmh) ? standstillAsZero(sample.gpsKmh) : sample.speedKmh,
+                outsideC != BydOutsideTemperature.UNAVAILABLE ? outsideC : BydStandingDrain.UNKNOWN, acOn);
         // Learning cannot invalidate the published reading.
         try {
             BydVehicleModel.observe(sample, current);
@@ -686,7 +755,9 @@ public final class BydBatteryPatch {
             record.energyWh = currentWh;
             record.soc = sample.soc;
             record.mileage01km = sample.mileage;
-            record.speedKmh = sample.speedKmh;
+            // DiLink 5's TS adapter gives no speed: its drive records take the GPS speed, so drives get speed bands too.
+            record.speedKmh = Double.isNaN(sample.speedKmh) && reader instanceof TsEnergyReader
+                    ? standstillAsZero(sample.gpsKmh) : sample.speedKmh;
             if (outsideC != BydOutsideTemperature.UNAVAILABLE) record.outsideC = outsideC;
             BydBatteryHealth.Raw temperatures = sampleTemperatures;
             if (temperatures != null && temperatures.average != BydBatteryHealth.UNAVAILABLE) record.batteryTempRaw = temperatures.average;
@@ -700,9 +771,18 @@ public final class BydBatteryPatch {
                 }
             }
             // The table, its drain at time and the mass Maps got (the table's + people), so a replay can rebuild the model;
-            // with the adjusted model also its traction factor and auxiliary power (":A1.046/868").
-            record.model = file == null ? "fallback" : file.name + ":" + file.drainAtTimeText(bydTemperature(file, outsideC))
-                    + ":m" + massKg(file) + (adjustedSent ? String.format(Locale.ROOT, ":A%.3f/%d", sentFactor, sentAuxW) : "");
+            // with the adjusted model also its traction factor and auxiliary power (":A1.046/868"), and a flag while a
+            // route's change waits for Maps' answer or the route is quiet after one (BydCalibration.tagFlag).
+            // The fallback model with its factor: the consumption its curve came from and the factor (":q24.00:F1.030"), with
+            // the same flag. Neither carries ":A", so a table's replay does not count these readings.
+            BydCalibration c = calibration, fc = fallbackCalibration;
+            BydVehicleModel.Curve curve = fallbackCurve;
+            record.model = file == null ? "fallback" + (fallbackAdjusted && curve != null
+                    ? String.format(Locale.ROOT, ":q%.2f:F%.3f", curve.consumption, fallbackFactor) + (fc != null ? fc.tagFlag(sample.wall) : "")
+                    : "")
+                    : file.name + ":" + file.drainAtTimeText(bydTemperature(file, outsideC))
+                    + ":m" + massKg(file) + (adjustedSent ? String.format(Locale.ROOT, ":A%.3f/%d", sentFactor, sentAuxW)
+                    + (c != null ? c.tagFlag(sample.wall) : "") : "");
             BydDriveLog.sample(record);
         } catch (Throwable error) {
             if (recordFailures++ % 30 == 0) ReportLog.w(TAG, "drive records failed: " + BydEnergyReader.describe(error));
@@ -779,6 +859,7 @@ public final class BydBatteryPatch {
         for (String name : BydVehicleEnergyFile.tableOrder(capacityWh)) {
             try (InputStream in = assets.open(name)) {
                 BydVehicleEnergyFile file = BydVehicleEnergyFile.read(in, name);
+                if (file.lacksDcCurve()) borrowDcCurves(assets, file);
                 ReportLog.i(TAG, "BYD energy-model file for " + capacityWh + " Wh: " + file.describe());
                 return file;
             } catch (Throwable error) {
@@ -787,6 +868,19 @@ public final class BydBatteryPatch {
         }
         ReportLog.w(TAG, "No BYD energy-model file usable, using the fallback model");
         return null;
+    }
+
+    /**
+     * A table without a DC charging curve (every 81_* table stops at 11 kW AC, so Maps timed every charging stop at
+     * 11 kW) takes the DC curve of 420_1 in the same DiCarServer; if that cannot be read, the table is sent as it is.
+     */
+    private static void borrowDcCurves(AssetManager assets, BydVehicleEnergyFile file) {
+        try (InputStream in = assets.open(BydVehicleEnergyFile.DC_CURVE_TABLE)) {
+            file.borrowDcCurves(BydVehicleEnergyFile.read(in, BydVehicleEnergyFile.DC_CURVE_TABLE));
+        } catch (Throwable error) {
+            ReportLog.w(TAG, "No DC charging curve for " + file.name + ": " + BydVehicleEnergyFile.DC_CURVE_TABLE + " "
+                    + BydEnergyReader.describe(error));
+        }
     }
 
     /** The Dolphin's motor power and charging rate go with its table on the Dolphin only. */
@@ -841,6 +935,11 @@ public final class BydBatteryPatch {
         return level.count >= MIN_LEVELS ? level.kwhPerPercent * 1000 : currentWh / (soc + BydSocFraction.MIDPOINT);
     }
 
+    /** GPS speed below 3 km/h is a standing car (GPS drifts at a standstill); NaN stays NaN. */
+    static double standstillAsZero(double gpsKmh) {
+        return gpsKmh < GPS_STANDSTILL_KMH ? 0 : gpsKmh;
+    }
+
     /** The outside temperature, or the file's own (23 °C) when the car does not report it. */
     private static int bydTemperature(BydVehicleEnergyFile file, int outsideC) {
         return outsideC != BydOutsideTemperature.UNAVAILABLE ? outsideC : Math.round(file.fileExternalTemp);
@@ -860,7 +959,9 @@ public final class BydBatteryPatch {
     }
 
     /**
-     * BYD's table with the values measured on this car ({@link BydCalibration#model}, frozen during a route); BYD's table
+     * BYD's table with the values measured on this car ({@link BydCalibration#model}: frozen during a route, on a long
+     * open-road route the speed relation's factor from its first forecast, from {@link BydCalibration#TRIP_FROM_KM} the
+     * route's own, always times {@link BydCalibration#SAFE_MARGIN}); BYD's table
      * itself before the calibration is ready and when the adjusted model fails.
      */
     private static byte[] encodeModel(BydVehicleEnergyFile file, int currentWh, int capacityWh, int outsideC, Boolean acOn, long wall) {
@@ -1028,6 +1129,138 @@ public final class BydBatteryPatch {
         }
     }
 
+    /**
+     * Worker thread only. The fallback model for this reading: in Automatic the fallback calibration's curve times its
+     * factor, the calibration fed with this reading first (observeFallback); the learner's own model before the
+     * calibration exists, in Fixed or Manual, or when the factor cannot be applied.
+     */
+    private static byte[] encodeFallback(BydEnergyReader.Sample sample, int currentWh, int capacityWh, int outsideC,
+                                         String signalText, Boolean acOn, BydVehicleModel.Model model) {
+        boolean auto = model.mode == BydVehicleModel.AUTO;
+        if (auto) observeFallback(sample, currentWh, outsideC, signalText, acOn, model);
+        BydCalibration c = fallbackCalibration;
+        BydVehicleModel.Curve curve = fallbackCurve;
+        if (c != null && curve != null && auto) {
+            try {
+                double factor = c.fallbackFactor(curve.identity(), sample.wall);
+                byte[] bytes = encodeEnergyModel(currentWh, capacityWh, (float) (curve.a * factor), (float) (curve.b * factor),
+                        (float) (curve.c * factor));
+                // Set once, so the dialog and the report never see this reading half done.
+                fallbackFactor = factor;
+                fallbackAdjusted = true;
+                return bytes;
+            } catch (Throwable error) {
+                if (!fallbackFailureLogged) {
+                    fallbackFailureLogged = true;
+                    ReportLog.w(TAG, "fallback calibration not applied: " + BydEnergyReader.describe(error));
+                }
+            }
+        }
+        fallbackAdjusted = false;
+        // Maps gets a model the calibration did not price: nothing counts until it gets one again.
+        if (c != null) c.notPriced(BydVehicleModel.Curve.of(model).identity(), sample.wall);
+        return encodeEnergyModel(currentWh, capacityWh, model);
+    }
+
+    // Worker thread only. Loads the fallback calibration once; while no route counted and none is open it follows the
+    // learner's curve; applies the dialog's reset; then feeds this reading (the GPS speed where the car gives none, as
+    // DiLink 5's drive records take it) and saves at most once a minute and after a route. A failure never touches the reading.
+    private static void observeFallback(BydEnergyReader.Sample sample, int currentWh, int outsideC, String signalText,
+                                        Boolean acOn, BydVehicleModel.Model model) {
+        try {
+            BydVehicleModel.Curve learner = BydVehicleModel.Curve.of(model);
+            BydCalibration c = fallbackCalibration;
+            if (c == null) {
+                if (fallbackTried) return;
+                fallbackTried = true;
+                c = loadFallback(learner);
+                if (c == null) return;
+            }
+            BydVehicleModel.Curve curve = fallbackCurve;
+            if (fallbackResetPending) {
+                fallbackResetPending = false;
+                c = startFallback(null, learner, "reset");
+            } else if ((curve == null || !learner.identity().equals(curve.identity())) && c.canChangeCurve()) {
+                c = startFallback(null, learner, "learner");
+            }
+            BydCalibration.Reading r = new BydCalibration.Reading();
+            r.wall = sample.wall;
+            r.elapsed = sample.elapsed;
+            r.energyWh = currentWh;
+            r.soc = sample.soc;
+            r.mileage01km = sample.mileage;
+            r.speedKmh = Double.isNaN(sample.speedKmh) ? standstillAsZero(sample.gpsKmh) : sample.speedKmh;
+            r.outsideC = outsideC != BydOutsideTemperature.UNAVAILABLE ? outsideC : BydCalibration.UNKNOWN;
+            // The current only tells charging while standing; no auxiliary power is learned.
+            r.currentRaw = signalInt(signalText, "current");
+            r.vmaxMv = signalInt(signalText, "vmax");
+            r.vminMv = signalInt(signalText, "vmin");
+            r.acOn = acOn;
+            r.massKg = DEMO_MASS_KG;
+            c.observe(r);
+            boolean routeEnded = false;
+            for (String note : c.drainNotes()) {
+                ReportLog.i(TAG, "fallback " + note);
+                if (note.startsWith("calib_route") || note.startsWith("calib_reset")) routeEnded = true;
+            }
+            if (c.takeChanged()) fallbackDirty = true;
+            if (fallbackDirty && (routeEnded || SystemClock.elapsedRealtime() - fallbackSavedAt >= CALIBRATION_SAVE_MS)) {
+                saveFallback(c);
+            }
+        } catch (Throwable error) {
+            if (!fallbackFailureLogged) {
+                fallbackFailureLogged = true;
+                ReportLog.w(TAG, "fallback calibration failed: " + BydEnergyReader.describe(error));
+            }
+        }
+    }
+
+    // Worker thread only. The saved fallback calibration with the curve it was measured on; a new one on the learner's
+    // curve when none is saved or its curve does not read. Null when it cannot be read at all.
+    private static BydCalibration loadFallback(BydVehicleModel.Curve learner) {
+        try {
+            File stored = new File(context.getFilesDir(), FALLBACK_CALIBRATION_FILE);
+            String text = stored.isFile() ? readText(stored) : null;
+            BydVehicleModel.Curve saved = BydVehicleModel.Curve.parse(BydCalibration.savedIdentity(text));
+            return startFallback(text, saved != null ? saved : learner, text == null ? "new" : "loaded");
+        } catch (Throwable error) {
+            ReportLog.w(TAG, "fallback calibration not started: " + BydEnergyReader.describe(error));
+            return null;
+        }
+    }
+
+    // Worker thread only. The fallback calibration for a curve, from the saved text (null: a new one), in use and saved.
+    private static BydCalibration startFallback(String saved, BydVehicleModel.Curve curve, String why) {
+        BydCalibration created = BydCalibration.withoutAux(saved, curve.identity());
+        for (String note : created.drainNotes()) ReportLog.i(TAG, "fallback " + note);
+        fallbackCurve = curve;
+        fallbackCalibration = created;
+        saveFallback(created);
+        ReportLog.i(TAG, "fallback calibration (" + why + "): " + curve.identity() + ";" + created.status().describe);
+        return created;
+    }
+
+    // Worker thread only. Written to a temporary file and renamed over the old one.
+    private static void saveFallback(BydCalibration c) {
+        fallbackSavedAt = SystemClock.elapsedRealtime();
+        fallbackDirty = false;
+        File target = new File(context.getFilesDir(), FALLBACK_CALIBRATION_FILE);
+        File temp = new File(context.getFilesDir(), FALLBACK_CALIBRATION_FILE + ".tmp");
+        try {
+            try (FileOutputStream out = new FileOutputStream(temp)) {
+                out.write(c.save().getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                out.getFD().sync();
+            }
+            if (!temp.renameTo(target)) throw new IOException("rename failed");
+        } catch (Throwable error) {
+            if (!fallbackSaveFailureLogged) {
+                fallbackSaveFailureLogged = true;
+                ReportLog.w(TAG, "fallback calibration not saved: " + BydEnergyReader.describe(error));
+            }
+        }
+    }
+
     private static String readText(File file) throws IOException {
         try (InputStream in = new FileInputStream(file)) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -1076,6 +1309,11 @@ public final class BydBatteryPatch {
      * {1 rolling N, 2 linear N/(m/s), 3 drag N/(m/s)^2: {1 float}}.
      */
     static byte[] encodeEnergyModel(int currentWh, int capacityWh, BydVehicleModel.Model model) {
+        return encodeEnergyModel(currentWh, capacityWh, model.a, model.b, model.c);
+    }
+
+    /** The fallback model with this road load (the fallback calibration's curve times its factor). */
+    static byte[] encodeEnergyModel(int currentWh, int capacityWh, float a, float b, float c) {
         ByteArrayOutputStream battery = new ByteArrayOutputStream();
         writeMessage(battery, 2, energy(DEMO_MASS_KG));
         writeMessage(battery, 3, energy(currentWh));
@@ -1083,9 +1321,9 @@ public final class BydBatteryPatch {
         writeVarintField(battery, 9, DEMO_PEAK_MOTOR_POWER_W);
         writeVarintField(battery, 10, DEMO_MAX_CHARGING_RATE_W);
         ByteArrayOutputStream roadLoad = new ByteArrayOutputStream();
-        writeMessage(roadLoad, 1, force(model.a));
-        writeMessage(roadLoad, 2, force(model.b));
-        writeMessage(roadLoad, 3, force(model.c));
+        writeMessage(roadLoad, 1, force(a));
+        writeMessage(roadLoad, 2, force(b));
+        writeMessage(roadLoad, 3, force(c));
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         writeMessage(out, 1, battery.toByteArray());
         writeMessage(out, 2, roadLoad.toByteArray());
@@ -1321,6 +1559,7 @@ public final class BydBatteryPatch {
         if (energyModel != null) {
             energyModel = null;
             adjustedSent = false;
+            fallbackAdjusted = false;
             notifyModelChanged();
         }
     }
@@ -1532,7 +1771,10 @@ public final class BydBatteryPatch {
         private final M3.LevelBar levelBar;
         private final View tripLogButtons;
         private final View batteryDivider, detailsDivider;
-        private final TextView status, intro, percent, energy, batteryNote, healthNote, fallbackUsage, modelNotice, loadCaption,
+        // The battery card's badges, two to a row: km per 1% and outside, then health and battery temperature.
+        private final Badge kmBadge, outsideBadge, healthBadge, temperatureBadge;
+        private final LinearLayout badgeRowTop, badgeRowBottom;
+        private final TextView status, intro, percent, energy, batteryNote, fallbackUsage, modelNotice, loadCaption,
                 arrivalCaption, phoneStatus, phoneCaption, lastText, guidedText, guidedCaption, modelCaption, tripLogCaption, tripLogCardText,
                 usageHeader, usageCaption, detailsToggle, details;
         // The last export's result, shown under the guided drives until the dialog closes.
@@ -1551,6 +1793,17 @@ public final class BydBatteryPatch {
         private static final class Row {
             TextView sub, measured, table, difference, pending;
         }
+
+        /** A value in a rounded tile tinted by its level (BydBadge): a small label above it. */
+        private static final class Badge {
+            LinearLayout box;
+            TextView label, value;
+            GradientDrawable shape;
+            int valueSp;
+        }
+
+        // A badge's value: a number, or a word (learning) a size smaller so it fits half the card.
+        private static final int BADGE_SP = 24, BADGE_WORD_SP = 17;
 
         BatteryDialog(Activity host, Context themed, M3.Colors colors) {
             this.host = host;
@@ -1597,8 +1850,9 @@ public final class BydBatteryPatch {
             batteryDivider = new View(themed);
             content.addView(batteryDivider, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(4)));
 
-            // The battery in a card: the percentage large with the energy beside it (on one baseline), the level bar, then
-            // the distance per 1% and the outside temperature, and the battery's health when the car reports it.
+            // The battery in a card: the percentage large with the energy beside it (on one baseline), the level bar, how old
+            // the reading is when it is not fresh, then badges: the distance per 1% and the outside temperature, the
+            // battery's health and temperature when the car reports them.
             battery = vertical();
             M3.card(battery, colors);
             battery.setPadding(px(20), px(16), px(20), px(16));
@@ -1617,9 +1871,21 @@ public final class BydBatteryPatch {
             barParams.setMargins(0, px(14), 0, px(10));
             battery.addView(levelBar, barParams);
             batteryNote = text(14, secondary, false);
-            battery.addView(batteryNote);
-            healthNote = text(14, secondary, false);
-            battery.addView(healthNote);
+            LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            noteParams.setMargins(0, 0, 0, px(8));
+            battery.addView(batteryNote, noteParams);
+            kmBadge = badge(thai ? "ต่อ 1%" : "per 1%");
+            outsideBadge = badge(thai ? "นอกรถ" : "Outside");
+            healthBadge = badge(thai ? "สุขภาพแบต" : "Battery health");
+            temperatureBadge = badge(thai ? "อุณหภูมิแบต" : "Battery temperature");
+            badgeRowTop = badgeRow(kmBadge, outsideBadge);
+            battery.addView(badgeRowTop);
+            badgeRowBottom = badgeRow(healthBadge, temperatureBadge);
+            LinearLayout.LayoutParams bottomParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            bottomParams.setMargins(0, px(8), 0, 0);
+            battery.addView(badgeRowBottom, bottomParams);
             content.addView(battery, cardParams(8));
             // BYD's trip log, once: only when Maps could not read it by itself (tripLogCardWanted).
             tripLogCard = vertical();
@@ -1871,26 +2137,37 @@ public final class BydBatteryPatch {
                 levelBar.setLevel(Float.NaN, colors);
                 energy.setText(thai ? "รออ่านแบตเตอรี่จากรถ" : "Waiting for the car's battery");
                 show(batteryNote, false);
+                show(kmBadge.box, false);
+                show(outsideBadge.box, false);
             } else {
                 percent.setText(String.format(Locale.ROOT, "%.0f%%", sampleSoc));
                 percent.setTextColor(fresh ? primary : secondary);
                 levelBar.setLevel((float) (sampleSoc / 100), colors);
                 energy.setText(BydCapacityText.energyLine(sampleEnergyWh, sampleCapacityWh, sampleCapacityFrom, thai));
-                StringBuilder note = new StringBuilder();
-                if (!fresh) note.append(thai ? "อ่านเมื่อ " : "read ").append(ago(now - sampledAt, thai));
+                // How old the reading is once Maps no longer has it; every badge is gray then.
+                if (!fresh) batteryNote.setText((thai ? "อ่านเมื่อ " : "read ") + ago(now - sampledAt, thai));
+                show(batteryNote, !fresh);
                 // The distance per 1%, the user's own rule of thumb: measured on this car (kmPerPercent), "learning" before.
                 double km = kmPerPercent(sampleSoc, sampleEnergyWh, model);
-                join(note, Double.isNaN(km) ? (thai ? "กม. ต่อ 1%: กำลังเรียนรู้" : "km per 1%: learning")
-                        : String.format(Locale.ROOT, thai ? "≈ %.1f" + NBSP + "กม. ต่อ 1%%" : "≈ %.1f" + NBSP + "km per 1%%", km));
-                if (sampleOutsideC != BydOutsideTemperature.UNAVAILABLE) {
-                    join(note, String.format(Locale.ROOT, thai ? "นอกรถ %d" + NBSP + "°C" : "outside %d" + NBSP + "°C", sampleOutsideC));
+                if (Double.isNaN(km)) {
+                    setBadge(kmBadge, thai ? "กำลังเรียนรู้" : "learning", null, BydBadge.NONE);
+                } else {
+                    // One rounding for the text and its level.
+                    double shown = Math.round(km * 10) / 10.0;
+                    setBadge(kmBadge, String.format(Locale.ROOT, "%.1f", shown), thai ? "กม." : "km",
+                            fresh ? BydBadge.kmPerPercent(shown) : BydBadge.NONE);
                 }
-                batteryNote.setText(note);
-                show(batteryNote, note.length() > 0);
+                show(kmBadge.box, true);
+                int outsideC = sampleOutsideC;
+                boolean outside = outsideC != BydOutsideTemperature.UNAVAILABLE;
+                if (outside) setBadge(outsideBadge, String.valueOf(outsideC), "°C", fresh ? BydBadge.outside(outsideC) : BydBadge.NONE);
+                show(outsideBadge.box, outside);
             }
-            String healthText = healthText(thai);
-            healthNote.setText(healthText);
-            show(healthNote, healthText != null);
+            int soh = BydBatteryHealth.healthPercent(sampleHealthRaw);
+            if (soh != BydBatteryHealth.UNAVAILABLE) setBadge(healthBadge, String.valueOf(soh), "%", fresh ? BydBadge.health(soh) : BydBadge.NONE);
+            show(healthBadge.box, soh != BydBatteryHealth.UNAVAILABLE);
+            setTemperatureBadge(fresh);
+            layoutBadges();
 
             show(load, file != null);
             if (file != null) {
@@ -1905,7 +2182,16 @@ public final class BydBatteryPatch {
             boolean fallback = energyFileChecked && file == null;
             show(fallbackUsage, fallback);
             if (fallback) {
-                fallbackUsage.setText(String.format(Locale.ROOT, (thai ? "อัตรากินไฟที่ Maps ใช้ " : "Consumption Maps uses: ")
+                // Once Maps' forecasts counted, the curve stays at the consumption it came from and Maps gets it times the factor.
+                BydCalibration c = fallbackCalibration;
+                BydVehicleModel.Curve curve = fallbackCurve;
+                BydCalibration.Status s = fallbackAdjusted && c != null && curve != null ? c.status() : null;
+                fallbackUsage.setText(s != null && s.tractionWh > 0
+                        ? String.format(Locale.ROOT, thai
+                        ? "อัตรากินไฟที่ Maps ใช้ %.1f" + NBSP + "kWh/100" + NBSP + "km ×%.2f จากค่าทำนายของ Maps %d เส้นทาง"
+                        : "Consumption Maps uses: %.1f" + NBSP + "kWh/100" + NBSP + "km ×%.2f from Maps' forecasts, %d routes",
+                        curve.consumption, s.factor, s.routes)
+                        : String.format(Locale.ROOT, (thai ? "อัตรากินไฟที่ Maps ใช้ " : "Consumption Maps uses: ")
                         + "%.1f" + NBSP + "kWh/100" + NBSP + "km · %s", model.consumption, sourceText(model, thai)));
             }
             String notice = file != null ? modelNotice(thai) : null;
@@ -2025,7 +2311,7 @@ public final class BydBatteryPatch {
         /** The main view: the newest guided drive in two short lines, or why there is none. */
         private String lastDriveText(boolean thai) {
             List<BydForecast.Guided> drives = guided.recent(1);
-            if (drives.isEmpty() && Boolean.FALSE.equals(forecastProvider)) {
+            if (drives.isEmpty() && Boolean.FALSE.equals(forecastProvider) && !forecastStandIn) {
                 return thai ? "Maps ไม่ทำนายแบตบนรถคันนี้ (ระบบรถไม่มี google_maps_energy)"
                         : "Maps makes no battery forecast on this car (no system google_maps_energy provider).";
             }
@@ -2033,9 +2319,9 @@ public final class BydBatteryPatch {
             return driveText(drives.get(0), thai, true);
         }
 
-        /** The details: the two guided drives before the newest, newest first, with the energies. */
+        /** The details: the guided trips before the newest (up to 9), newest first, with the energies. */
         private String earlierDrivesText(boolean thai) {
-            List<BydForecast.Guided> drives = guided.recent(3);
+            List<BydForecast.Guided> drives = guided.recent(10);
             StringBuilder out = new StringBuilder();
             for (int i = 1; i < drives.size(); i++) {
                 if (out.length() > 0) out.append("\n\n");
@@ -2045,16 +2331,27 @@ public final class BydBatteryPatch {
         }
 
         /**
-         * A guided drive: start and end with how it ended and its distance; then Maps' battery on arrival at the start
-         * against the battery on arrival (or, while guiding, Maps' latest). Brief: percentages and the difference only.
+         * A guided trip: start and end with how it ended, its distance, the stops added and a charge; then Maps' battery
+         * on arrival at the start against the battery on arrival (or, while guiding, Maps' latest), and the route preview
+         * before it. Brief: percentages and the difference only.
          */
         private String driveText(BydForecast.Guided drive, boolean thai, boolean brief) {
             StringBuilder out = new StringBuilder();
-            boolean open = "open".equals(drive.endReason);
-            out.append(clock(drive.startWall)).append(open ? (thai ? " · กำลังนำทาง" : " · guiding")
+            boolean open = "open".equals(drive.endReason), paused = drive.pausedWall != 0;
+            out.append(dayClock(drive.startWall)).append(open ? (thai ? " · กำลังนำทาง" : " · guiding")
+                    : paused ? " – " + clock(drive.endWall) + (thai ? " · หยุดนำทางชั่วคราว" : " · guidance paused")
                     : " – " + clock(drive.endWall) + " · " + endReasonText(drive.endReason, thai));
             double km = drive.km();
             if (km > 0) out.append(String.format(Locale.ROOT, " · %.0f" + NBSP + (thai ? "กม." : "km"), km));
+            int waypoints = drive.waypoints();
+            if (waypoints > 0) {
+                out.append(thai ? " · แวะ " + waypoints + NBSP + "จุด" : " · " + waypoints + NBSP + (waypoints == 1 ? "stop" : "stops"));
+            }
+            if (drive.chargeStop) out.append(thai ? " · มีจุดชาร์จในเส้นทาง" : " · charging stop on the route");
+            else if (drive.charged) out.append(thai ? " · ชาร์จระหว่างทาง" : " · charged on the way");
+            if (!brief && drive.resumes > 0) {
+                out.append(String.format(Locale.ROOT, thai ? " · นำทางต่อ %d ครั้ง" : " · guidance restarted %d×", drive.resumes));
+            }
             out.append('\n').append(brief ? (thai ? "Maps ทำนาย " : "Maps forecast ") : (thai ? "Maps ทำนายตอนออก " : "Maps at the start "))
                     .append(levelText(drive.firstArrivalWh, drive.firstShownPercent, drive.capacityWh, brief));
             if (open) {
@@ -2076,6 +2373,11 @@ public final class BydBatteryPatch {
                     out.append(" (").append(tenths == 0 ? "0.0" : String.format(Locale.ROOT, "%+.1f", tenths / 10.0))
                             .append(NBSP + "kWh)");
                 }
+            }
+            if (drive.previewWall != 0 && drive.previewArrivalWh != BydForecast.NO_ENERGY) {
+                out.append('\n').append(thai ? "ตอนดูเส้นทาง " : "Route preview ").append(clock(drive.previewWall))
+                        .append(thai ? " ทำนาย " : ": ")
+                        .append(levelText(drive.previewArrivalWh, drive.previewShownPercent, drive.capacityWh, brief));
             }
             return out.toString();
         }
@@ -2201,11 +2503,42 @@ public final class BydBatteryPatch {
                     : " · started at ×%.2f from BYD's trip log", s.center) : "")
                     + (s.learning ? (thai ? " · ยังเรียนรู้" : " · still learning") : "")
                     + wideText(s.wideBy, thai));
-            // After a failure Maps has the table, so nothing "applies" yet.
+            // The speed relation (BydCalibration.RELATION_*): the factor a long open-road route starts with at Maps' speeds.
+            line(text, thai ? "ทางไกลถนนโล่ง" : "Long open roads", !Double.isNaN(s.relationAt75)
+                    ? String.format(Locale.ROOT, thai
+                    ? "×%.2f เมื่อ Maps คาด 60" + NBSP + "กม./ชม. · ×%.2f ที่ 75 · ×%.2f ที่ 90 (จากการขับไกล %d ครั้ง)"
+                    : "×%.2f when Maps expects 60" + NBSP + "km/h · ×%.2f at 75 · ×%.2f at 90 (from %d long drives)",
+                    s.relationAt60, s.relationAt75, s.relationAt90, s.relationRoutes)
+                    : String.format(Locale.ROOT, thai ? "ใช้ค่าเดียวจนกว่าจะได้การขับไกล %d ครั้ง (ตอนนี้ %d)"
+                    : "One factor until %d long drives are learned (%d so far)", BydCalibration.RELATION_MIN_ROUTES, s.relationRoutes));
+            // After a failure Maps has the table, so nothing "applies" yet. During a route: its start's factor (on a long
+            // open-road route the speed relation's), then the one it may follow from TRIP_FROM_KM (one stop, the odometer
+            // known, Maps taking it); Maps gets either times SAFE_MARGIN.
             if (notice == null) {
-                text.append(s.route ? String.format(Locale.ROOT, thai ? "เส้นทางนี้ใช้ค่าที่ล็อกไว้ตอนเริ่ม (×%.2f)"
-                        : "This route keeps the values from its start (×%.2f)", s.sentFactor)
-                        : (thai ? "ค่าใหม่ใช้ตั้งแต่เส้นทางถัดไป" : "New values apply from the next route"));
+                double start = !Double.isNaN(s.routeStartFactor) ? s.routeStartFactor : s.factor;
+                double back = !Double.isNaN(s.tripFactor) ? s.tripFactor : start;
+                // The route is on the speed relation's factor (Maps took it, no later change yet).
+                boolean onSpeed = "follows".equals(s.speedStart) && s.tripFactor == s.routeSpeedFactor;
+                text.append(!s.route ? (thai ? "ค่าใหม่ใช้ตั้งแต่เส้นทางถัดไป" : "New values apply from the next route")
+                        : "ignores".equals(s.tripMaps) ? String.format(Locale.ROOT, thai
+                        ? "Maps ไม่รับค่าที่ปรับ เส้นทางนี้กลับไปใช้ ×%.2f" : "Maps did not take a change; this route is back on ×%.2f", back)
+                        : "pending".equals(s.speedStart) ? String.format(Locale.ROOT, thai
+                        ? "เส้นทางนี้กำลังลอง ×%.2f ตามความเร็วที่ Maps คาด %.0f" + NBSP + "กม./ชม. รอดูว่า Maps รับไหม"
+                        : "This route is trying ×%.2f for Maps' %.0f" + NBSP + "km/h and checking that Maps takes it",
+                        s.routeSpeedFactor, s.routeSpeedKmh)
+                        : onSpeed ? String.format(Locale.ROOT, thai
+                        ? "เส้นทางนี้เริ่มที่ ×%.2f ตามความเร็วที่ Maps คาด %.0f" + NBSP + "กม./ชม. อาจปรับตามที่ใช้จริงหลัง %.0f" + NBSP + "กม."
+                        : "This route starts with ×%.2f for Maps' %.0f" + NBSP + "km/h and may follow its own use after %.0f" + NBSP + "km",
+                        s.routeSpeedFactor, s.routeSpeedKmh, BydCalibration.TRIP_FROM_KM)
+                        : "pending".equals(s.tripMaps) && !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, thai
+                        ? "เส้นทางนี้กำลังลองค่าใหม่ (×%.2f) รอดูว่า Maps รับไหม" : "This route is trying ×%.2f and checking that Maps takes it", s.tripFactor)
+                        : !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, thai
+                        ? "เส้นทางนี้ปรับตามที่ใช้จริงแล้ว (×%.2f)" : "This route now follows its own use (×%.2f)", s.tripFactor)
+                        : String.format(Locale.ROOT, thai ? "เส้นทางนี้ใช้ค่าตอนเริ่ม (×%.2f) อาจปรับตามที่ใช้จริงหลัง %.0f" + NBSP + "กม."
+                        : "This route starts with ×%.2f and may follow its own use after %.0f" + NBSP + "km", start,
+                        BydCalibration.TRIP_FROM_KM))
+                        .append(String.format(Locale.ROOT, thai ? " · Maps ได้ค่าที่เผื่อไว้อีก %d%%" : " · Maps gets it with %d%% to spare",
+                                Math.round((BydCalibration.SAFE_MARGIN - 1) * 100)));
             } else if (text.length() > 0 && text.charAt(text.length() - 1) == '\n') {
                 text.delete(text.length() - 1, text.length());
             }
@@ -2289,31 +2622,100 @@ public final class BydBatteryPatch {
             return (thai ? "อัตโนมัติ = ค่าของ Google" : "Auto = Google's level") + google;
         }
 
-        // "Battery health 98% · battery temperature 31 °C (30–33)", or null when the car reported neither.
-        private String healthText(boolean thai) {
-            StringBuilder text = new StringBuilder();
-            int soh = BydBatteryHealth.healthPercent(sampleHealthRaw);
-            if (soh != BydBatteryHealth.UNAVAILABLE) text.append(thai ? "สุขภาพแบต " : "Battery health ").append(soh).append('%');
-            String temperatures = temperatureRange();
-            if (temperatures != null) {
-                if (text.length() > 0) text.append(" · ").append(thai ? "อุณหภูมิแบต " : "battery temperature ");
-                else text.append(thai ? "อุณหภูมิแบต " : "Battery temperature ");
-                text.append(temperatures);
-            }
-            return text.length() > 0 ? text.toString() : null;
-        }
-
-        // "31 °C (30–33)" with the average, "30–33 °C" without it, null with neither.
-        private String temperatureRange() {
+        // The battery temperature badge: the average, else the lowest to the highest (its level by the highest); hidden
+        // with neither. Details keeps all three.
+        private void setTemperatureBadge(boolean fresh) {
             BydBatteryHealth.Raw raw = sampleTemperatures;
-            if (raw == null) return null;
-            int average = BydBatteryHealth.celsius(raw.average), highest = BydBatteryHealth.celsius(raw.highest),
-                    lowest = BydBatteryHealth.celsius(raw.lowest);
+            int average = raw == null ? BydBatteryHealth.UNAVAILABLE : BydBatteryHealth.celsius(raw.average);
+            int highest = raw == null ? BydBatteryHealth.UNAVAILABLE : BydBatteryHealth.celsius(raw.highest);
+            int lowest = raw == null ? BydBatteryHealth.UNAVAILABLE : BydBatteryHealth.celsius(raw.lowest);
             boolean range = highest != BydBatteryHealth.UNAVAILABLE && lowest != BydBatteryHealth.UNAVAILABLE && lowest <= highest;
             if (average != BydBatteryHealth.UNAVAILABLE) {
-                return average + NBSP + "°C" + (range && lowest != highest ? " (" + lowest + "–" + highest + ")" : "");
+                setBadge(temperatureBadge, String.valueOf(average), "°C",
+                        fresh ? BydBadge.batteryTemperature(average) : BydBadge.NONE);
+            } else if (range) {
+                setBadge(temperatureBadge, lowest == highest ? String.valueOf(highest) : lowest + "–" + highest, "°C",
+                        fresh ? BydBadge.batteryTemperature(highest) : BydBadge.NONE);
             }
-            return range ? lowest + "–" + highest + NBSP + "°C" : null;
+            show(temperatureBadge.box, average != BydBatteryHealth.UNAVAILABLE || range);
+        }
+
+        private Badge badge(String labelText) {
+            Badge badge = new Badge();
+            badge.box = vertical();
+            badge.shape = M3.shape(BydBadge.fill(BydBadge.NONE, colors.night), px(12));
+            badge.box.setBackground(badge.shape);
+            badge.box.setPadding(px(12), px(8), px(12), px(10));
+            badge.label = text(13, secondary, false);
+            badge.label.setText(labelText);
+            badge.box.addView(badge.label);
+            badge.value = text(BADGE_SP, primary, true);
+            badge.valueSp = BADGE_SP;
+            // A number's line tall, the word (learning) on its bottom: the row keeps its height and its values line up.
+            badge.value.setMinHeight(badge.value.getLineHeight());
+            badge.value.setGravity(Gravity.BOTTOM | Gravity.START);
+            badge.box.addView(badge.value);
+            // Read once, as the box's description.
+            badge.label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            badge.value.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            return badge;
+        }
+
+        // Two badges side by side, as tall as the taller.
+        private LinearLayout badgeRow(Badge first, Badge second) {
+            LinearLayout row = horizontal();
+            row.setBaselineAligned(false);
+            row.addView(first.box, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
+            row.addView(second.box, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
+            return row;
+        }
+
+        // [number] large, [unit] (null: none; a word such as "learning" shows smaller) smaller and regular, the colors
+        // of [level] (BydBadge).
+        private void setBadge(Badge badge, String number, String unit, int level) {
+            SpannableStringBuilder value = new SpannableStringBuilder(number);
+            if (unit != null) {
+                int start = value.length();
+                value.append("%".equals(unit) ? unit : NBSP + unit);
+                value.setSpan(new RelativeSizeSpan(0.6f), start, value.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                value.setSpan(new TypefaceSpan("sans-serif"), start, value.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            int sp = unit == null ? BADGE_WORD_SP : BADGE_SP;
+            if (badge.valueSp != sp) {
+                badge.value.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+                badge.valueSp = sp;
+            }
+            badge.value.setText(value);
+            boolean night = colors.night;
+            badge.shape.setColor(BydBadge.fill(level, night));
+            badge.label.setTextColor(BydBadge.label(level, night));
+            badge.value.setTextColor(BydBadge.value(level, night));
+            badge.box.setContentDescription(badge.label.getText() + " " + value);
+        }
+
+        // Two to a row, 8 dp apart; one alone takes its row; a row with none is hidden, and the lower row then sits where
+        // the upper one was.
+        private void layoutBadges() {
+            boolean top = pairBadges(badgeRowTop, kmBadge, outsideBadge);
+            pairBadges(badgeRowBottom, healthBadge, temperatureBadge);
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) badgeRowBottom.getLayoutParams();
+            int margin = top ? px(8) : 0;
+            if (params.topMargin != margin) {
+                params.topMargin = margin;
+                badgeRowBottom.setLayoutParams(params);
+            }
+        }
+
+        private boolean pairBadges(LinearLayout row, Badge first, Badge second) {
+            boolean one = first.box.getVisibility() == View.VISIBLE, two = second.box.getVisibility() == View.VISIBLE;
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) second.box.getLayoutParams();
+            int margin = one && two ? px(8) : 0;
+            if (params.getMarginStart() != margin) {
+                params.setMarginStart(margin);
+                second.box.setLayoutParams(params);
+            }
+            show(row, one || two);
+            return one || two;
         }
 
         private String healthDetails(boolean thai) {
@@ -2365,6 +2767,8 @@ public final class BydBatteryPatch {
                         ? String.format(Locale.ROOT, thai ? "ตาราง BYD %s (DiCarServer) · เลือกจากความจุ %.1f" + NBSP + "kWh"
                         : "BYD %s tables (DiCarServer) · chosen for %.1f" + NBSP + "kWh", file.table(), energyFileCapacityWh / 1000.0)
                         + (!file.lossesReordered ? "" : thai ? " · เรียงค่าตารางที่สลับกลับแล้ว" : " · transposed values put back")
+                        + (file.borrowedDcTable() == null ? "" : (thai ? " · โค้งชาร์จ DC จากตาราง " : " · DC charging curve from ")
+                        + file.borrowedDcTable())
                         + (!sendsDolphinPower(file) ? "" : String.format(Locale.ROOT, thai
                         ? " · มอเตอร์ %d" + NBSP + "kW · ชาร์จ DC %d" + NBSP + "kW"
                         : " · motor %d" + NBSP + "kW · DC charging %d" + NBSP + "kW", PEAK_MOTOR_POWER_W / 1000, MAX_CHARGING_RATE_W / 1000))
@@ -2406,9 +2810,38 @@ public final class BydBatteryPatch {
                         model.lastWindow, model.lastWindowMetres / 1000.0, model.lastWindowAccepted
                                 ? (thai ? "นำมาเรียนรู้แล้ว" : "learned")
                                 : (thai ? "ไม่ผ่านการตรวจ ไม่นำมาใช้" : "failed the checks, not used")));
+                fallbackDetails(text, thai);
             }
             if (text.length() > 0 && text.charAt(text.length() - 1) == '\n') text.delete(text.length() - 1, text.length());
             return text;
+        }
+
+        // The fallback model's calibration: the factor from Maps' forecasts and the curve it multiplies, the current route's
+        // factor, and the speed relation once it is used.
+        private void fallbackDetails(SpannableStringBuilder text, boolean thai) {
+            BydCalibration c = fallbackCalibration;
+            BydVehicleModel.Curve curve = fallbackCurve;
+            if (c == null || curve == null) {
+                line(text, thai ? "เทียบกับค่าทำนายของ Maps" : "Against Maps' forecasts", thai ? "ยังไม่เริ่ม" : "not started");
+                return;
+            }
+            BydCalibration.Status s = c.status();
+            line(text, thai ? "เทียบกับค่าทำนายของ Maps" : "Against Maps' forecasts", (s.tractionWh > 0
+                    ? String.format(Locale.ROOT, thai
+                    ? "×%.2f จาก %.0f" + NBSP + "กม. %d เส้นทาง · ใช้กับ %.1f" + NBSP + "kWh/100" + NBSP + "km ที่ตรึงไว้ตั้งแต่เส้นทางแรก"
+                    : "×%.2f over %.0f" + NBSP + "km, %d routes · on %.1f" + NBSP + "kWh/100" + NBSP + "km, kept since the first route",
+                    s.factor, s.km, s.routes, curve.consumption)
+                    : (thai ? "×1.00 (ยังไม่มีค่าทำนายของ Maps ให้เทียบ)" : "×1.00 (no Maps forecast to compare yet)"))
+                    + (s.tractionWh > 0 && s.learning ? (thai ? " · ยังเรียนรู้" : " · still learning") : "")
+                    + wideText(s.wideBy, thai)
+                    + (s.route && !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, thai
+                    ? " · เส้นทางนี้ ×%.2f ตามที่ใช้จริง" : " · this route ×%.2f from its own use", s.tripFactor) : ""));
+            if (!Double.isNaN(s.relationAt75)) {
+                line(text, thai ? "ทางไกลถนนโล่ง" : "Long open roads", String.format(Locale.ROOT, thai
+                        ? "×%.2f เมื่อ Maps คาด 60" + NBSP + "กม./ชม. · ×%.2f ที่ 75 · ×%.2f ที่ 90 (จากการขับไกล %d ครั้ง)"
+                        : "×%.2f when Maps expects 60" + NBSP + "km/h · ×%.2f at 75 · ×%.2f at 90 (from %d long drives)",
+                        s.relationAt60, s.relationAt75, s.relationAt90, s.relationRoutes));
+            }
         }
 
         // A row of the given table; without a sub line when sub is null.
@@ -2532,11 +2965,6 @@ public final class BydBatteryPatch {
             int visibility = visible ? View.VISIBLE : View.GONE;
             if (view.getVisibility() != visibility) view.setVisibility(visibility);
         }
-
-        private static void join(StringBuilder text, String part) {
-            if (text.length() > 0) text.append(" · ");
-            text.append(part);
-        }
     }
 
     private static String loadName(int load, boolean thai) {
@@ -2588,6 +3016,17 @@ public final class BydBatteryPatch {
         java.util.Calendar calendar = java.util.Calendar.getInstance();
         calendar.setTimeInMillis(wall);
         return String.format(Locale.ROOT, "%02d:%02d", calendar.get(java.util.Calendar.HOUR_OF_DAY), calendar.get(java.util.Calendar.MINUTE));
+    }
+
+    /** As {@link #clock}, with the day and month ("21/11 18:31") when it is not today. */
+    private static String dayClock(long wall) {
+        if (wall <= 0) return "–";
+        java.util.Calendar then = java.util.Calendar.getInstance(), now = java.util.Calendar.getInstance();
+        then.setTimeInMillis(wall);
+        boolean today = then.get(java.util.Calendar.YEAR) == now.get(java.util.Calendar.YEAR)
+                && then.get(java.util.Calendar.DAY_OF_YEAR) == now.get(java.util.Calendar.DAY_OF_YEAR);
+        return today ? clock(wall) : String.format(Locale.ROOT, "%d/%d %s", then.get(java.util.Calendar.DAY_OF_MONTH),
+                then.get(java.util.Calendar.MONTH) + 1, clock(wall));
     }
 
     /** "41% (20.1 kWh)", or kWh alone without a capacity. */
@@ -2650,13 +3089,16 @@ public final class BydBatteryPatch {
                         : "Everything measured on this car (consumption, A/C and electronics, the factor) starts again."
                         + " The usable capacity is not affected.")
                         : thai
-                        ? "อัตรากินไฟที่เรียนรู้จะเริ่มใหม่จากค่าเฉลี่ยของรถ ความจุที่ใช้ได้ไม่เปลี่ยน Maps จะได้ค่าใหม่ในการอ่านแบตครั้งถัดไป"
-                        : "The learned consumption starts again from the car's average. The usable capacity is not affected. "
-                        + "Maps gets the new value with the next battery reading.")
+                        ? "อัตรากินไฟที่เรียนรู้จะเริ่มใหม่จากค่าเฉลี่ยของรถ และตัวคูณที่เทียบกับ Maps ก็เริ่มใหม่ ความจุที่ใช้ได้ไม่เปลี่ยน"
+                        + " Maps จะได้ค่าใหม่ในการอ่านแบตครั้งถัดไป"
+                        : "The learned consumption starts again from the car's average, and so does the factor from Maps' forecasts."
+                        + " The usable capacity is not affected. Maps gets the new value with the next battery reading.")
                 .setPositiveButton(thai ? "ล้างค่า" : "Reset", (dialog, which) -> {
                     try {
                         BydVehicleModel.resetLearning();
                         BydSpeedBands.reset();
+                        // Without BYD's table the fallback model's factor starts again with the next reading.
+                        if (!comparison) fallbackResetPending = true;
                         BydCalibration calibrating = calibration;
                         if (calibrating != null) calibrating.reset();
                         else calibrationResetPending = true;
@@ -2720,6 +3162,25 @@ public final class BydBatteryPatch {
 
     public static boolean isByd() {
         return startsByd(Build.MANUFACTURER) || startsByd(Build.BRAND) || startsByd(Build.MODEL);
+    }
+
+    /** For the speed and battery on the map: the dashboard's whole percent while BYD battery runs with a fresh reading, else -1. */
+    static int shownPercent() {
+        double soc = lastSoc;
+        long at = lastSampleAt;
+        if (!active || at == 0 || Double.isNaN(soc) || SystemClock.elapsedRealtime() - at > FRESH_MS) return -1;
+        return (int) Math.round(soc);
+    }
+
+    /** Whether BYD battery runs with the BYD SDK's reader, which reads the display speed ({@link #speedKmh}). */
+    static boolean readsBydSpeed() {
+        return active && reader instanceof BydEnergyReader;
+    }
+
+    /** For the speed on the map: the car's display speed, km/h, one BYD SDK call on the caller's thread; NaN when unknown. */
+    static double speedKmh() {
+        BydBatterySource source = reader;
+        return source instanceof BydEnergyReader ? ((BydEnergyReader) source).speedKmh() : Double.NaN;
     }
 
     private static boolean startsByd(String value) {
@@ -3020,6 +3481,8 @@ public final class BydBatteryPatch {
                 .put("measured_capacity_wh", on ? measuredCapacityWh() : JSONObject.NULL)
                 .put("model_source", !on || !energyFileChecked ? "none" : file != null ? "byd_file" : "fallback")
                 .put("table", file != null ? file.table() : JSONObject.NULL)
+                .put("dc_curve", file != null ? file.dcCurveSource() : JSONObject.NULL)
+                .put("curves_to_full", file != null ? file.curvesToFullText() : JSONObject.NULL)
                 .put("table_losses", file != null ? (file.lossesReordered ? "reordered" : "as_stored") : JSONObject.NULL)
                 .put("mass_kg", file != null ? massKg(file) : JSONObject.NULL)
                 .put("load_kg", on ? loadKg : JSONObject.NULL)
@@ -3038,6 +3501,7 @@ public final class BydBatteryPatch {
                 .put("guided_drives", on ? guidedReport() : JSONObject.NULL)
                 .put("drives", on ? drivesReport() : JSONObject.NULL)
                 .put("calibration", on ? calibrationReport() : JSONObject.NULL)
+                .put("fallback_calibration", on && energyFileChecked && file == null ? fallbackCalibrationReport() : JSONObject.NULL)
                 .put("trip_log", on ? tripLogReport() : JSONObject.NULL)
                 .put("display_curve", on ? BydDisplayCurve.status() : JSONObject.NULL)
                 .put("km_per_percent", on && sampled ? finiteOrNull(kmPerPercent(sampleSoc, sampleEnergyWh, BydVehicleModel.status()))
@@ -3049,6 +3513,8 @@ public final class BydBatteryPatch {
                 .put("small_battery_wh", smallBatteryWh > 0 ? smallBatteryWh : JSONObject.NULL)
                 .put("energy_tables", energyTables != null ? energyTables : JSONObject.NULL)
                 .put("drive_log", on ? BydDriveLog.status() : JSONObject.NULL)
+                .put("standing", on ? BydStandingDrain.report() : JSONObject.NULL)
+                .put("ts_offer", source instanceof TsEnergyReader ? ((TsEnergyReader) source).offer() : JSONObject.NULL)
                 .put("signals", on && signalStatus != null ? new JSONObject().put("status", signalStatus)
                         .put("first", signalFirst != null ? keyValues(signalFirst) : JSONObject.NULL) : JSONObject.NULL);
     }
@@ -3081,7 +3547,9 @@ public final class BydBatteryPatch {
                 .put("seed_source", model.seedSource != null ? model.seedSource : JSONObject.NULL)
                 .put("last_window_kwh_100km", finiteOrNull(model.lastWindow))
                 .put("last_window_km", window ? (Object) (Math.round(model.lastWindowMetres / 100.0) / 10.0) : JSONObject.NULL)
-                .put("last_window_accepted", window ? (Object) model.lastWindowAccepted : JSONObject.NULL);
+                .put("last_window_accepted", window ? (Object) model.lastWindowAccepted : JSONObject.NULL)
+                // The last 20 windows with their speed (odometer mean, GPS mean and RMS), accepted or not.
+                .put("recent_windows", BydVehicleModel.recentWindows());
     }
 
     /**
@@ -3117,7 +3585,8 @@ public final class BydBatteryPatch {
 
     /** The adjusted model: what Maps got last, and the values measured on this car. */
     private static JSONObject calibrationReport() throws JSONException {
-        JSONObject out = new JSONObject().put("model_now", energyModel == null ? "none" : adjustedSent ? MODEL_ADJUSTED : MODEL_TABLE)
+        JSONObject out = new JSONObject().put("model_now", energyModel == null ? "none" : energyFile == null ? MODEL_FALLBACK
+                : adjustedSent ? MODEL_ADJUSTED : MODEL_TABLE)
                 .put("sent_factor", adjustedSent ? (Object) sentFactor : JSONObject.NULL)
                 .put("sent_aux_w", adjustedSent ? (Object) sentAuxW : JSONObject.NULL);
         BydCalibration c = calibration;
@@ -3148,10 +3617,62 @@ public final class BydBatteryPatch {
                 .put("routes", s.routes)
                 .put("last_route_ratio", finiteOrNull(s.lastRouteRatio))
                 .put("route_active", s.route)
+                .put("safe_margin", BydCalibration.SAFE_MARGIN)
+                .put("route_start_factor", finiteOrNull(s.routeStartFactor))
+                .put("trip_factor", finiteOrNull(s.tripFactor))
+                .put("trip_km", finiteOrNull(s.tripKm))
+                .put("trip_maps", s.tripMaps)
+                .put("route_speed_kmh", finiteOrNull(s.routeSpeedKmh))
+                .put("route_speed_factor", finiteOrNull(s.routeSpeedFactor))
+                .put("speed_start", s.speedStart)
+                .put("speed_relation", new JSONObject()
+                        .put("routes", s.relationRoutes)
+                        .put("slope", finiteOrNull(s.relationSlope))
+                        .put("factor_at_60", finiteOrNull(s.relationAt60))
+                        .put("factor_at_75", finiteOrNull(s.relationAt75))
+                        .put("factor_at_90", finiteOrNull(s.relationAt90)))
                 .put("seeded", s.seeded)
                 .put("factor_center", s.center)
                 .put("trip_log_ratio", finiteOrNull(s.tripLogRatio))
                 .put("speed_ratio", finiteOrNull(s.speedRatio))
+                .put("factor_wide", s.wide)
+                .put("factor_wide_by", s.wideBy != null ? s.wideBy : JSONObject.NULL)
+                .put("factor_learning", s.learning);
+    }
+
+    /** The fallback model's calibration (cars without BYD's table): the curve, the factor sent and what it learned. */
+    private static JSONObject fallbackCalibrationReport() throws JSONException {
+        BydCalibration c = fallbackCalibration;
+        BydVehicleModel.Curve curve = fallbackCurve;
+        JSONObject out = new JSONObject().put("adjusted", fallbackAdjusted)
+                .put("sent_factor", fallbackAdjusted ? (Object) fallbackFactor : JSONObject.NULL);
+        if (c == null || curve == null) return out.put("status", "not_started");
+        BydCalibration.Status s = c.status();
+        return out.put("status", "on")
+                .put("curve", new JSONObject().put("kwh_100km", Math.round(curve.consumption * 100) / 100.0)
+                        .put("a", Math.round(curve.a * 10000.0) / 10000.0).put("b", Math.round(curve.b * 10000.0) / 10000.0)
+                        .put("c", Math.round(curve.c * 10000.0) / 10000.0))
+                .put("curve_kept", s.routes > 0 || s.tractionWh > 0)
+                .put("factor", s.factor)
+                .put("factor_raw", finiteOrNull(s.factorRaw))
+                .put("maps_traction_wh", Math.round(s.tractionWh))
+                .put("km", Math.round(s.km * 10) / 10.0)
+                .put("routes", s.routes)
+                .put("last_route_ratio", finiteOrNull(s.lastRouteRatio))
+                .put("route_active", s.route)
+                .put("route_start_factor", finiteOrNull(s.routeStartFactor))
+                .put("trip_factor", finiteOrNull(s.tripFactor))
+                .put("trip_km", finiteOrNull(s.tripKm))
+                .put("trip_maps", s.tripMaps)
+                .put("route_speed_kmh", finiteOrNull(s.routeSpeedKmh))
+                .put("route_speed_factor", finiteOrNull(s.routeSpeedFactor))
+                .put("speed_start", s.speedStart)
+                .put("speed_relation", new JSONObject()
+                        .put("routes", s.relationRoutes)
+                        .put("slope", finiteOrNull(s.relationSlope))
+                        .put("factor_at_60", finiteOrNull(s.relationAt60))
+                        .put("factor_at_75", finiteOrNull(s.relationAt75))
+                        .put("factor_at_90", finiteOrNull(s.relationAt90)))
                 .put("factor_wide", s.wide)
                 .put("factor_wide_by", s.wideBy != null ? s.wideBy : JSONObject.NULL)
                 .put("factor_learning", s.learning);
@@ -3186,12 +3707,20 @@ public final class BydBatteryPatch {
     }
 
     private static JSONObject forecastReport(long now) throws JSONException {
-        long at = lastForecastAt;
+        long at = lastForecastAt, chargingAt = lastChargingAt;
+        String charging = lastChargingText;
+        int chargingCapacity = lastChargingCapacityWh;
         return new JSONObject()
                 .put("provider", forecastProvider != null ? forecastProvider : JSONObject.NULL)
+                // Maps Car stood in for the missing provider (DiLink 5), so Maps builds forecasts there too.
+                .put("stand_in", forecastStandIn)
                 .put("count", forecastCount.get())
                 .put("last", lastForecastText != null ? lastForecastText : JSONObject.NULL)
-                .put("last_age_s", at != 0 ? (now - at) / 1000 : JSONObject.NULL);
+                .put("last_age_s", at != 0 ? (now - at) / 1000 : JSONObject.NULL)
+                // The newest charging stops Maps planned (BydForecast.Forecast.chargingText) and the capacity then.
+                .put("last_charging", charging != null ? charging : JSONObject.NULL)
+                .put("last_charging_capacity_wh", charging != null && chargingCapacity >= 0 ? chargingCapacity : JSONObject.NULL)
+                .put("last_charging_age_s", charging != null && chargingAt != 0 ? (now - chargingAt) / 1000 : JSONObject.NULL);
     }
 
     /** The last 20 drive summaries (no altitude profile), the drive in progress first when there is one. */
@@ -3207,7 +3736,10 @@ public final class BydBatteryPatch {
         return wattHours == BydForecast.NO_ENERGY ? JSONObject.NULL : wattHours;
     }
 
-    /** The last 10 guided drives: Maps' battery on arrival at the start and later, and the battery when guidance ended. */
+    /**
+     * The last 10 guided trips: Maps' battery on arrival at the start and later, and the battery when guidance ended; the
+     * route preview before each, the stops, restarts and charges.
+     */
     private static JSONArray guidedReport() throws JSONException {
         JSONArray out = new JSONArray();
         for (BydForecast.Guided drive : guided.recent(10)) {
@@ -3236,7 +3768,19 @@ public final class BydBatteryPatch {
                     .put("end_soc", Double.isNaN(drive.endSoc) ? JSONObject.NULL : drive.endSoc)
                     .put("km", Double.isNaN(drive.km()) ? JSONObject.NULL : drive.km())
                     .put("error_wh", BydForecast.ARRIVED.equals(drive.endReason) && drive.errorWh() != BydForecast.NO_ENERGY
-                            ? drive.errorWh() : JSONObject.NULL));
+                            ? drive.errorWh() : JSONObject.NULL)
+                    .put("stops_max", drive.maxStops)
+                    .put("resumes", drive.resumes)
+                    .put("charged", drive.charged)
+                    .put("charge_stop", drive.chargeStop)
+                    .put("paused", drive.pausedWall != 0)
+                    .put("preview_wall", drive.previewWall != 0 ? drive.previewWall : JSONObject.NULL)
+                    .put("preview_arrival_wh", drive.previewWall != 0 ? energyOrNull(drive.previewArrivalWh) : JSONObject.NULL)
+                    .put("preview_shown_percent", drive.previewWall != 0 && drive.previewShownPercent >= 0
+                            ? drive.previewShownPercent : JSONObject.NULL)
+                    .put("preview_battery_wh", drive.previewWall != 0 && drive.previewBatteryWh >= 0
+                            ? drive.previewBatteryWh : JSONObject.NULL)
+                    .put("preview_distance_m", drive.previewWall != 0 ? drive.previewDistanceM : JSONObject.NULL));
         }
         return out;
     }

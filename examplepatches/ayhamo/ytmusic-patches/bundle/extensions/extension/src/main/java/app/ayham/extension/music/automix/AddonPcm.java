@@ -131,10 +131,10 @@ public final class AddonPcm {
             t = Analyzer.Pcm.open(tf);
             // the decoder gave no audio (no format came, so nothing was written)
             if (h == null || t == null) throw new IOException("no deck audio decoded from " + p.id + "'s file");
-            // the boost toward YouTube's loudness, as our player has it (LoudnessEnhancer): in the samples.
+            // the boost toward YouTube's loudness, as our player has it (PlayerBoost, the same gain; its limiter has this ceiling): in the samples.
             // The fit's boost keeps the true peak at -1 dBTP, so the limiter is only a safety net
             double db = p.boostDb();
-            if (db > 0.005) {
+            if (PlayerBoost.wanted(db)) {
                 app.ayham.extension.music.addons.AtmosWav.Limited a = app.ayham.extension.music.addons.AtmosWav.limit(hf, 16, 2, h.rate, db, DECK_CEILING_DBFS);
                 app.ayham.extension.music.addons.AtmosWav.Limited b = app.ayham.extension.music.addons.AtmosWav.limit(tf, 16, 2, t.rate, db, DECK_CEILING_DBFS);
                 boost = String.format(Locale.US, ", boost: opening %s, end %s", a, b);

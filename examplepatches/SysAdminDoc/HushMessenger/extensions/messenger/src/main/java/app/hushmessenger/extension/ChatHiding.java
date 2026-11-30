@@ -118,6 +118,7 @@ public final class ChatHiding {
         SpecialContacts.menuRow(target, summary, rows);
         MessageLogButton.chatRow(target, summary, rows);
         PreviewTaps.menuRow(target, rows);
+        ScheduledMessages.menuRow(target, rows);
     }
 
     /** A row of ours in the first empty slot, or on the end of a full menu. */
@@ -143,6 +144,15 @@ public final class ChatHiding {
                 if (target != null) SpecialContacts.menuTapped(target, menu);
             } catch (Throwable error) {
                 Settings.hookFailed(SpecialContacts.KEY, "Can't track this person", error);
+            }
+            return true;
+        }
+        if (id == ScheduledMessages.ROW_ID) {
+            try {
+                Route target = route();
+                if (target != null) ScheduledMessages.menuTapped(target, menu);
+            } catch (Throwable error) {
+                Settings.hookFailed(ScheduledMessages.KEY, "Can't open Schedule a message", error);
             }
             return true;
         }

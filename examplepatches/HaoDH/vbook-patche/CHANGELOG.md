@@ -1,3 +1,27 @@
+## [1.5.0](https://github.com/HaoDH/vbook-patche/compare/v1.4.3...v1.5.0) (2026-11-29)
+
+### ✨ New Features
+
+* support vBook 1.3.2 ARM64 with AI11 and one editing target ([e672afb](https://github.com/HaoDH/vbook-patche/commit/e672afbbbaf5299c85716cbd04a20f0f2444c063))
+
+## [1.4.3](https://github.com/HaoDH/vbook-patche/compare/v1.4.2...v1.4.3) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* restore saved AI chapters directly and repair proven corrupted titles ([69c8e0a](https://github.com/HaoDH/vbook-patche/commit/69c8e0ad6eeab5f52748832893c082e3ee758f27))
+
+## [1.4.2](https://github.com/HaoDH/vbook-patche/compare/v1.4.1...v1.4.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* open ready chapter previews and preserve original chapter titles ([2842813](https://github.com/HaoDH/vbook-patche/commit/2842813261b17d9ef732683defda8e5e20f9e254))
+
+## [1.4.1](https://github.com/HaoDH/vbook-patche/compare/v1.4.0...v1.4.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* restore native downloaded chapter loading and SQL callback ([62fe4ac](https://github.com/HaoDH/vbook-patche/commit/62fe4acb3edc3f196a4327df61bb7a76ac7f41ea))
+
 ## [1.3.2](https://github.com/HaoDH/vbook-patche/compare/v1.3.1...v1.3.2) (2026-11-29)
 
 ### 🐛 Bug Fixes

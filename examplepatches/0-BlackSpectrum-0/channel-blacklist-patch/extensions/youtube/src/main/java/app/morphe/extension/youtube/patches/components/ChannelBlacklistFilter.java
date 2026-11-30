@@ -199,7 +199,7 @@ public final class ChannelBlacklistFilter extends BufferPhraseFilter {
 
     @Override
     @Nullable
-    protected String matchBuffer(byte[] buffer, StringFilterGroup matchedGroup,
+    protected String matchBuffer(byte[] buffer, CharSequence path, StringFilterGroup matchedGroup,
                                  ContextInterface contextInterface) {
         ByteTrieSearch search = bufferSearch;
         if (search == null) return null;

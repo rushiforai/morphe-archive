@@ -40,13 +40,32 @@ public final class KineticaConstants {
     public static final float HANDOVER_KEEP_FLOOR = 0.5f;
     public static final float HANDOVER_CHARGE_CAP_KW = 2.5f;
 
+    /**
+     * Precomputed {@code HANDOVER_CHARGE_KEEP ^ (n / 100)} for {@code n} ms past
+     * {@link #HANDOVER_ALLOWANCE_MS}, covering up to {@link #HANDOVER_CHARGE_MAX_MS} inclusive.
+     * Avoids calling {@link Math#pow} per beam child state.
+     */
+    private static final float[] HANDOVER_KEEPS = buildHandoverKeeps();
+
+    private static float[] buildHandoverKeeps() {
+        int size = (int) (HANDOVER_CHARGE_MAX_MS - HANDOVER_ALLOWANCE_MS) + 1;
+        float[] table = new float[size];
+        table[0] = 1f;
+        for (int n = 1; n < size; n++) {
+            table[n] = (float) Math.pow(HANDOVER_CHARGE_KEEP, n / 100f);
+        }
+        return table;
+    }
+
     public static float handoverExcess(long backMs) {
         return (backMs <= HANDOVER_ALLOWANCE_MS) ? 0f : (backMs - HANDOVER_ALLOWANCE_MS) / 100f;
     }
 
     public static float handoverKeep(long backMs) {
-        float x = handoverExcess(backMs);
-        return (x == 0f) ? 1f : (float) Math.pow(HANDOVER_CHARGE_KEEP, x);
+        long n = backMs - HANDOVER_ALLOWANCE_MS;
+        if (n <= 0L) return 1f;
+        if (n < HANDOVER_KEEPS.length) return HANDOVER_KEEPS[(int) n];
+        return (float) Math.pow(HANDOVER_CHARGE_KEEP, handoverExcess(backMs));
     }
 
     public static final float UNCONTACTED_LETTER_KEEP = 0.85f;
@@ -124,6 +143,12 @@ public final class KineticaConstants {
         public final float geoExponent;
         public final float saturatedTerm;
         public final float beamFreqWeight;
+        /**
+         * Precomputed {@code ln(freqWeightFloor + (1 - freqWeightFloor) * b / 255)} for each
+         * subtree frequency byte {@code b} in {@code [0, 255]}. Rebuilt whenever runtime tuning
+         * changes, avoiding {@link Math#log} per beam child state.
+         */
+        public final float[] freqPullLn;
 
         RuntimeTuning(
                 int beamWidth,
@@ -138,7 +163,18 @@ public final class KineticaConstants {
             this.geoExponent = geoExponent;
             this.saturatedTerm = computeSaturatedTerm(geoExponent);
             this.beamFreqWeight = beamFreqWeight;
+            this.freqPullLn = buildFreqPullLn(freqWeightFloor);
         }
+    }
+
+    private static float[] buildFreqPullLn(float freqWeightFloor) {
+        float[] table = new float[256];
+        float span = 1.0f - freqWeightFloor;
+        for (int b = 0; b < 256; b++) {
+            float fwMax = freqWeightFloor + span * (b / 255.0f);
+            table[b] = (float) Math.log(fwMax);
+        }
+        return table;
     }
 
     private static volatile RuntimeTuning runtimeTuning = new RuntimeTuning(

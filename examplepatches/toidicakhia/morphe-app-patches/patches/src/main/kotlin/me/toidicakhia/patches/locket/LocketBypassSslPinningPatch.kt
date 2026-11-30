@@ -23,7 +23,7 @@ private val trustUserCertificatesPatch = resourcePatch(
  */
 @Suppress("unused")
 val locketBypassSslPinningPatch = bytecodePatch(
-    name = "Bypass SSL Pinning",
+    name = "Bypass SSL pinning",
     description = "For TLS debugging: trusts user-installed CA certificates, skips OkHttp " +
         "certificate pinning and accepts any hostname, so a local proxy can inspect HTTPS " +
         "traffic. Not selected by default.",

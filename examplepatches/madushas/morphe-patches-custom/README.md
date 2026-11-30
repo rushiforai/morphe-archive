@@ -24,7 +24,7 @@ and the app notes say so plainly instead of pretending otherwise.
 
 <!-- PATCHES_START -->
 
-> **[v0.7.2](https://github.com/madushas/morphe-patches-custom/releases/tag/v0.7.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;78 patches total
+> **[v0.7.4](https://github.com/madushas/morphe-patches-custom/releases/tag/v0.7.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;83 patches total
 
 <details>
 <summary>📦 Glassdoor&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
@@ -32,8 +32,8 @@ and the app notes say so plainly instead of pretending otherwise.
 
 **🎯 Supported versions:**
 
-| 13.15.1 |
-| :---: |
+| 13.16.0 | 13.15.1 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -69,8 +69,8 @@ and the app notes say so plainly instead of pretending otherwise.
 
 **🎯 Supported versions:**
 
-| 1.47.0 |
-| :---: |
+| 1.49.0 | 1.47.0 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -104,8 +104,8 @@ and the app notes say so plainly instead of pretending otherwise.
 
 **🎯 Supported versions:**
 
-| 18.6.5 |
-| :---: |
+| 18.7.0 | 18.6.5 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -125,7 +125,7 @@ and the app notes say so plainly instead of pretending otherwise.
 </details>
 
 <details>
-<summary>📦 Nike Run Club&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<summary>📦 Nike Run Club&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -137,6 +137,7 @@ and the app notes say so plainly instead of pretending otherwise.
 |----------|----------------|-----------|
 | [Disable tracker components](#disable-tracker-components) | Disables Adobe's extension-discovery service and messaging activities and sets the Firebase Analytics collection opt-outs. |  |
 | [Disable trackers](#disable-trackers) | Disables Adobe (Omniture) analytics by stopping the Adobe Experience Platform extension registration, so no tracking payload is built or sent. |  |
+| [Enable app-wide dark theme](#enable-app-wide-dark-theme) | Extends Nike Run Club's dark theme to the View-based screens (top bar, toolbars, settings shell) by pointing the light theme alias at Nike's own shipped dark theme. Pairs with 'Enable dark mode', which covers the Compose surface. |  |
 | [Enable dark mode](#enable-dark-mode) | Turns on Nike Run Club's built-in dark theme by forcing the DefaultDesignManager colour-mode gate, so the Compose UI renders dark. |  |
 | [Nike obfuscator access-gate bypass](#nike-obfuscator-access-gate-bypass) | Nike Run Club's libnike-obfuscator.so refuses to decrypt its client configuration when the APK is not signed with Nike's key, which breaks the OIDC login (accounts.nike.com answers HTTP 500). This patch forces the library's access gate to allow the transform in every ABI, so the OIDC client id decrypts correctly on re-signed builds. |  |
 | [Remove ads](#remove-ads) | Nike Run Club ships no ad SDK or placement; this disables any ad-SDK auto-init provider and removes the advertising-ID / ad-services / referrer permissions so no advertising ID is exposed. |  |
@@ -189,6 +190,24 @@ and the app notes say so plainly instead of pretending otherwise.
 </details>
 
 <details>
+<summary>📦 Runna&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 8.63.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable Expo OTA updates](#disable-expo-ota-updates) | Stops the app from downloading a production JavaScript bundle over the embedded one on every launch. Required by bundle patches so a later Expo update cannot replace the patched JavaScript, and removes a network round trip from each cold start. |  |
+| [Disable analytics components](#disable-analytics-components) | Disables Firebase AppMeasurement and the Sentry startup providers in the manifest (they run before Application.onCreate) and adds the official Firebase analytics opt-out flags. Less cold-start work, no native analytics collection. Crash reporting through Sentry stops. |  |
+| [Disable startup trackers](#disable-startup-trackers) | Stops Embrace (APM), Intercom (support chat), Iterable (marketing messaging) and the Sentry native bridge from initialising. All four hook app startup; disabling them shortens cold start and stops their background collection. Marketing push through Iterable and Sentry crash reporting stop working. |  |
+| [Unlock Premium](#unlock-premium) | Reports an active `premium` entitlement to Runna's JavaScript layer, clears the backend's client-side plan lock flags and subscription status, unlocking premium screens, all plan weeks and the plan footer without a Play purchase. |  |
+
+</details>
+
+<details>
 <summary>📦 Shima+ Dynamic Island&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
 
@@ -235,13 +254,13 @@ and the app notes say so plainly instead of pretending otherwise.
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [AMOLED dark theme](#amoled-dark-theme) | Makes Strava dark mode true-black for OLED screens: the dark surface colors (#141413 / #21211f / #43423f) are remapped to a black ladder. Light mode is untouched. |  |
-| [Custom app name](#custom-app-name) | Renames the launcher label (Settings > Apps, home screen) to the value of the stravaAppName option. Leave the option empty to keep the original name. | • Custom launcher name |
-| [Extra settings resources](#extra-settings-resources) | Registers the Extra Settings activity and applies the accent color. | • Accent color<br>• Export SuperUser debug console<br>• Unlock share overlay designs |
-| [Extra settings screen](#extra-settings-screen) | Adds an 'Extra Settings' entry at the top of Settings with theme mode switching and patch info. Accent color is a build-time option. |  |
-| [Remove telemetry](#remove-telemetry) | Strips Sentry, Embrace and Facebook analytics, disables Firebase analytics, empties the advertising ID, and suppresses the local Strava analytics-event cache (push notifications keep working; the first-party Strava network sender remains active). |  |
-| [Remove upsells & promos](#remove-upsells---promos) | Removes Strava's subscription upsells and promos: server-driven modular upsells (matched by an upsell-shape predicate so new server types stay covered), subscription bottom-sheet upsells, and the dedicated upsell screens (Year in Sport 2026, Best Efforts Data Peek, Device Connect). Runtime toggles in Extra Settings; the Settings Subscriptions section is stripped. |  |
-| [Unlock Premium](#unlock-premium) | Unlocks Strava Premium features (spoofs PAID state + far-future expiry). Also re-enables password login after OTP. |  |
+| [AMOLED dark theme](#amoled-dark-theme) | Replaces standard dark mode with pure black backgrounds on OLED/AMOLED screens — saves battery and looks cleaner at night. The dark surface colors (#141413 / #21211f / #43423f) are remapped to a black ladder; light mode is untouched. |  |
+| [Custom app name](#custom-app-name) | Renames the Strava app on your home screen (Settings > Apps) to the value of the stravaAppName option. Leave the option empty to keep the original name. | • Custom launcher name |
+| [Extra settings resources](#extra-settings-resources) | Registers the Extra Settings activity and bundles its resources so the custom settings menu integrates into the Strava UI; also applies the accent color. | • Accent color<br>• Export SuperUser debug console<br>• Unlock share overlay designs |
+| [Extra settings screen](#extra-settings-screen) | Adds a dedicated 'Extra Settings' menu at the top of the app Settings to toggle patch features on or off — theme mode switching, patch toggles and patch info. Accent color is a build-time option. |  |
+| [Remove telemetry](#remove-telemetry) | Blocks hidden background tracking: strips Sentry, Embrace and Facebook analytics, disables Firebase analytics, empties the advertising ID and suppresses the local analytics-event cache — better privacy and less background data. Push notifications keep working; the first-party Strava network sender remains active. |  |
+| [Remove upsells & promos](#remove-upsells---promos) | Hides subscription banners, upgrade pop-ups, promo cards and feed clutter. Covers Strava's server-driven modular promos (matched by shape so new server types stay covered), the subscription bottom-sheet upsells and the dedicated upsell screens (Year in Sport 2026, Best Efforts Data Peek, Device Connect). Runtime toggles in Extra Settings; the Settings Subscriptions section is stripped. |  |
+| [Unlock Premium](#unlock-premium) | Unlocks paid Strava Subscriber features — training analysis, advanced stats and the subscriber surfaces — by spoofing the PAID subscription state with a far-future expiry. Also re-enables password login after OTP. |  |
 
 </details>
 

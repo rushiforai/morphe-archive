@@ -322,12 +322,13 @@ public final class GboardMultiGlideSettingsFeature implements GboardPatchesSetti
                     title,
                     summary,
                     Collections.emptyList(),
-                    Arrays.asList(
-                            new GboardPatchesSettingsContract.Section(
-                                    sectionAutoSpace, autoSpaceRows),
-                            new GboardPatchesSettingsContract.Section(sectionGestures, gestureRows),
-                            new GboardPatchesSettingsContract.Section(
-                                    sectionAdvanced, advancedRows)),
+                    buildSections(
+                            sectionGestures,
+                            gestureRows,
+                            sectionAutoSpace,
+                            autoSpaceRows,
+                            sectionAdvanced,
+                            advancedRows),
                     GboardPatchesSettingsContract.RefreshPolicy.none(),
                     GboardPatchesSettingsContract.PanelStyle.FLAT);
         } catch (Throwable throwable) {
@@ -651,6 +652,19 @@ public final class GboardMultiGlideSettingsFeature implements GboardPatchesSetti
                 enabled,
                 onSelectBackspaceMode));
         return rows;
+    }
+
+    static List<GboardPatchesSettingsContract.Section> buildSections(
+            String sectionGestures,
+            List<GboardPatchesSettingsContract.Row> gestureRows,
+            String sectionAutoSpace,
+            List<GboardPatchesSettingsContract.Row> autoSpaceRows,
+            String sectionAdvanced,
+            List<GboardPatchesSettingsContract.Row> advancedRows) {
+        return Arrays.asList(
+                new GboardPatchesSettingsContract.Section(sectionGestures, gestureRows),
+                new GboardPatchesSettingsContract.Section(sectionAutoSpace, autoSpaceRows),
+                new GboardPatchesSettingsContract.Section(sectionAdvanced, advancedRows));
     }
 
     static List<GboardPatchesSettingsContract.Row> buildAutoSpaceRows(

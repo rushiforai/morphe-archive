@@ -928,4 +928,38 @@ public class MultiGlideDecoderTest {
         assertFalse(nonLatinGeo.isValid());
         assertFalse(nonLatinGeo.isOnLetterArea(200f, 200f));
     }
+
+    @Test
+    public void handoverKeepLookupTableMatchesFormula() {
+        for (long backMs = -50L; backMs <= 1000L; backMs++) {
+            float expected = (backMs <= KineticaConstants.HANDOVER_ALLOWANCE_MS)
+                    ? 1f
+                    : (float) Math.pow(
+                            KineticaConstants.HANDOVER_CHARGE_KEEP,
+                            KineticaConstants.handoverExcess(backMs));
+            assertEquals("backMs=" + backMs, expected, KineticaConstants.handoverKeep(backMs), 0f);
+        }
+    }
+
+    @Test
+    public void freqPullLnLookupTableMatchesFormulaAndUpdatesWithRuntimeTuning() {
+        KineticaConstants.RuntimeTuning before = KineticaConstants.runtimeTuning();
+        try {
+            float[] floors = new float[] {0.05f, 0.25f, 0.60f, 1.0f};
+            for (float floor : floors) {
+                KineticaConstants.applyRuntimeTuning(
+                        before.beamWidth, floor, before.geoExponent, before.beamFreqWeight);
+                float[] table = KineticaConstants.runtimeTuning().freqPullLn;
+                assertEquals(256, table.length);
+                for (int b = 0; b < 256; b++) {
+                    float fwMax = floor + (1.0f - floor) * (b / 255.0f);
+                    float expected = (float) Math.log(fwMax);
+                    assertEquals("floor=" + floor + " b=" + b, expected, table[b], 0f);
+                }
+            }
+        } finally {
+            KineticaConstants.applyRuntimeTuning(
+                    before.beamWidth, before.freqWeightFloor, before.geoExponent, before.beamFreqWeight);
+        }
+    }
 }

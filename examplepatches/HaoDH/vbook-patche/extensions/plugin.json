@@ -8,7 +8,7 @@
     {
       "name": "DeepSeek – Biên tập truyện convert",
       "author": "HaoDH",
-      "version": 19,
+      "version": 24,
       "source": "https://api.deepseek.com",
       "description": "Biên tập nguyên chương Việt convert bằng nhiều nguồn AI; giới hạn lượt/token cục bộ, thống kê sử dụng, khóa nguồn trả phí mặc định và biên tập lại một chương; bộ nhớ tên theo truyện và dùng chung. Chuẩn bị N chương kế tiếp từ vị trí đọc bằng thao tác chủ động.",
       "type": "translate",
@@ -18,7 +18,7 @@
     {
       "name": "Local AI – Biên tập truyện convert",
       "author": "HaoDH",
-      "version": 3,
+      "version": 7,
       "source": "https://lmstudio.ai",
       "description": "Biên tập nguyên chương Việt convert bằng model AI chạy trên máy bạn (Ollama, llama.cpp, LM Studio) qua wifi LAN. Miễn phí, riêng tư, không gọi dịch vụ ngoài và không có fallback trả phí; bộ nhớ tên theo truyện, phong cách theo thể loại, tự chia nhỏ chương dài.",
       "type": "translate",

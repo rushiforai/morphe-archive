@@ -194,6 +194,10 @@ Hide Reels in the feed	피드에서 릴스 숨기기
 The rows of suggested reels between posts in your home feed. A reel someone you follow posts stays.	홈 피드에서 게시물 사이에 표시되는 추천 릴스를 숨깁니다. 팔로우하는 사람이 게시한 릴스는 그대로 표시됩니다
 Hide the Follow button	팔로우 버튼 숨기기
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	릴스 작성자 이름 옆에 표시되는 팔로우 및 구독 버튼을 숨깁니다. 작성자 프로필에는 이 버튼이 그대로 표시됩니다
+# context: Reels settings, under Hide the Follow button; takes the profile photo beside a reel author's name off the reel (#927)
+Hide the author's photo on reels	릴스에서 작성자 사진 숨기기
+# context: Reels settings > summary of Hide the author's photo on reels; the time and how long ago are the lines Show a reel's exact time and Show how long ago a reel was posted add (#927)
+The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	이름과 그 아래 줄이 사진 자리로 옮겨지고, 이름을 누르면 여전히 프로필이 열립니다. 시간과 게시된 지 얼마나 됐는지를 모두 표시하면 한 줄에 함께 나옵니다.
 Hide promotion buttons on reels	릴스의 홍보 버튼 숨기기
 # context: Reels settings: three switches for overlays Instagram shows next to a reel's author name, suggested searches, shopping buttons and poll prompts (#332)
 Hide suggested searches on reels	릴스의 추천 검색어 숨기기
@@ -859,9 +863,9 @@ Tapping a comment no longer opens the reply bar and the keyboard. Reply under th
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	댓글 GIF 전체 화면으로 열기
 Tapping a GIF in a comment opens it full screen instead of starting a reply.	댓글의 GIF를 탭하면 답글을 시작하는 대신 전체 화면으로 열립니다.
-# context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
+# context: Comments: the switch that translates comments and post captions as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment or a caption, use Instagram's label for it in your language
 Translate comments automatically	댓글 자동 번역
-Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Instagram이 번역을 제공하는 댓글이 표시될 때 번역 보기를 탭한 것처럼 1초에 하나씩 번역됩니다.
+Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Instagram이 번역을 제공하는 댓글과 게시물 캡션이 표시될 때 번역 보기를 탭한 것처럼 1초에 하나씩 번역됩니다.
 # context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
 Languages to leave alone	번역하지 않을 언어
 Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	쉼표나 줄바꿈으로 구분한 언어 코드 또는 이름입니다. 예: en, Hindi, Español. 이 언어로 된 댓글은 작성된 그대로 둡니다. 비워 두면 모든 언어를 번역합니다.
@@ -879,6 +883,9 @@ Hides the rewind cards, which bring back old highlights, from the row of stories
 # context: Stories > title and summary of Hide lives in the Stories tray (#886), the switch that takes accounts live right now out of the row of stories at the top of Home; use the word Instagram shows for a live broadcast in this language
 Hide lives in the Stories tray	스토리 목록에서 라이브 숨기기
 Takes accounts that are live right now out of the row of stories at the top of Home. Pull down on Home to refresh after changing it.	지금 라이브 중인 계정을 홈 상단 스토리 목록에서 없앱니다. 변경한 후에는 홈을 아래로 당겨 새로 고치세요.
+# context: Stories > title and summary of Hide stories you've watched (#940), the switch that takes accounts whose stories you've all watched out of the row of stories at the top of Home; reuse this table's names for View stories anonymously and Gray out stories you've watched
+Hide stories you've watched	이미 본 스토리 숨기기
+Takes an account out of the row of stories at the top of Home once you've watched all its stories, so the row and the stories it opens show only what's new. With View stories anonymously on, turn on Gray out stories you've watched too. Pull down on Home to refresh after changing it.	계정의 스토리를 모두 보면 그 계정을 홈 상단 스토리 목록에서 없애서, 목록과 거기서 여는 스토리에는 새 스토리만 보입니다. 스토리 몰래보기가 켜져 있으면 이미 본 스토리 회색으로 표시도 켜세요. 변경한 후에는 홈을 아래로 당겨 새로 고치세요.
 A double tap on a comment doesn't like it. Starts off, so comments keep double tap to like until you turn this on.	댓글을 두 번 탭해도 좋아요가 눌리지 않습니다. 처음에는 꺼져 있으므로 이 스위치를 켜기 전까지 댓글은 두 번 탭으로 좋아요가 눌립니다.
 On messages	메시지에서
 A double tap on a message in a chat doesn't react to it. Starts off. A long press still shows the reactions.	채팅에서 메시지를 두 번 탭해도 반응이 남지 않습니다. 처음에는 꺼져 있습니다. 길게 누르면 여전히 반응이 표시됩니다.
@@ -1405,6 +1412,14 @@ Hide share counts on reels	릴스의 공유 수 숨기기
 Takes away the number under the Share button beside a reel. The button stays.	릴스 옆 공유 버튼 아래의 숫자를 없앱니다. 버튼은 그대로 있습니다.
 Hide save counts on reels	릴스의 저장 수 숨기기
 Takes away the number under the Save button beside a reel. The button stays.	릴스 옆 저장 버튼 아래의 숫자를 없앱니다. 버튼은 그대로 있습니다.
+# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+Show view counts on reels	릴스의 조회수 표시
+# context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
+Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	릴스가 재생된 횟수를 댓글 수 아래에 표시합니다. Instagram은 일부 릴스에만 이 숫자를 보내므로 나머지에는 표시되지 않습니다.
+# context: what a screen reader says for the view count under a reel's comments, one view; %1$s is the number
+%1$s view	조회수 %1$s회
+# context: the same for any other number of views (the other plural form); %1$s is the number
+%1$s views	조회수 %1$s회
 Hide the pause icon on reels	릴스의 일시정지 아이콘 숨기기
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	일시정지한 릴스에 큰 일시정지 아이콘과 소리 버튼 없이 화면만 보입니다. 릴스를 탭하면 다시 재생됩니다.
 Keep clear mode on	클리어 모드 유지
@@ -2131,6 +2146,10 @@ Black settings page	검은색 설정 페이지
 Black rows and dialogs, with HushGram's name at the top.	검은색 행과 대화상자, 맨 위에 HushGram 이름.
 Light settings page	밝은 설정 페이지
 White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	흰색 행과 대화상자, 맨 위에 HushGram 이름. 켜져 있는 동안 검은색 설정 페이지 대신 사용됩니다.
+# context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
+Settings page follows dark mode	설정 페이지가 다크 모드를 따름
+# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
+White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Instagram이 밝을 때는 흰색, 어두울 때는 어두운 색입니다. 켜져 있는 동안 밝은 설정 페이지를 대신합니다.
 Mark as read	읽음으로 표시
 Nothing to mark as read	읽음으로 표시할 항목이 없습니다
 Mark as read button in chats	채팅의 읽음으로 표시 버튼
@@ -2670,6 +2689,10 @@ Removed @%s from the list	@%s 님을 목록에서 삭제했습니다
 # context: switch in HushGram settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
 Open reel links on that reel	릴스 링크를 해당 릴스로 열기
 A reel link opens on the reel it points to. Instagram doesn't play another reel it kept on your phone while that one loads.	릴스 링크를 열면 링크가 가리키는 릴스가 열립니다. 그 릴스를 불러오는 동안 Instagram이 휴대폰에 저장해 둔 다른 릴스를 재생하지 않습니다.
+# context: switch in HushGram settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
+Hide who shared a link	링크 공유자 숨기기
+# context: the summary under Hide who shared a link; Follow is the name of Instagram's own button in this language
+A reel someone sent you as a link opens without the card naming them with a Follow button. Instagram isn't asked who shared it.	누군가 링크로 보낸 릴스를 열 때 그 사람의 이름과 팔로우 버튼이 있는 카드가 나오지 않습니다. Instagram에 누가 공유했는지 묻지 않습니다.
 # context: switch in HushGram settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
 Let the screen sleep when a reel stops	릴스가 멈추면 화면이 꺼지도록 허용
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Instagram은 릴스가 열려 있는 동안 화면을 계속 켜 둡니다. 이 기능을 켜면 일시정지된 릴스에서는 휴대폰의 화면 자동 꺼짐 시간이 적용되고, 재생 중인 릴스에서는 화면이 켜진 상태로 유지됩니다.
@@ -2711,6 +2734,14 @@ The message Instagram shows at the bottom of the screen once you block someone d
 Control the reel above comments	댓글 위 릴스 제어
 # context: Summary of Control the reel above comments (#665)
 With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.	릴스 댓글이 열려 있을 때 위쪽 릴스를 탭하면 일시 정지하거나 재생하고, 길게 누르면 2배속으로 재생합니다. 댓글은 열린 채로 유지됩니다.
+# context: Reels settings, under Control the reel above comments; moves Instagram's round sound (mute) button from the top of the comments sheet onto the reel above it (#928)
+Put the sound button on the reel	소리 버튼을 릴스 위에 두기
+# context: Reels settings > summary of Put the sound button on the reel; feed videos are the videos in the home feed, which show the sound button in their bottom right corner (#928)
+With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.	릴스 댓글이 열려 있을 때 소리 버튼이 댓글 위가 아니라 피드 동영상처럼 릴스의 오른쪽 아래 모서리에 표시됩니다.
+# context: Reels settings, under Put the sound button on the reel; with a wide (landscape) reel's comments open, moves the comments sheet up so it starts right at the bottom of the video (#928)
+Move comments up to the reel	댓글을 릴스 바로 아래로 올리기
+# context: Reels settings > summary of Move comments up to the reel; a landscape reel is a wide video, which leaves empty space between it and the comments (#928)
+With comments open on a landscape reel, the comments move up to meet the video, leaving no gap between them.	가로 릴스의 댓글이 열려 있을 때 댓글이 동영상 바로 아래까지 올라와 사이에 빈 공간이 남지 않습니다.
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	속도 고정 메시지 숨기기
 # context: Summary of Hide the speed lock message (#702)
@@ -2869,7 +2900,7 @@ Biggest: %1$s.	가장 큰 항목: %1$s
 HushGram's own files take up %1$s.	HushGram 자체 파일 용량: %1$s
 # context: Tab bar: switch under Keep the pill full size, for the liquid look's bubble under a held finger (#705)
 Glass lens under your finger	손가락 아래 유리 렌즈
-Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	리퀴드 글래스 알약의 버블을 손가락으로 누르고 있거나 탭 위로 밀면 버블이 커지고 뒤에 있는 화면을 더 강하게 굴절시킵니다. 손끝 아래의 유리처럼요. 손을 떼면 원래대로 돌아갑니다. 굴절에는 탭 바 뒤 흐림 효과와 Android 13 이상이 필요합니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
+Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	리퀴드 글래스 알약의 버블을 손가락으로 누르고 있거나 탭 위로 밀면 버블이 커지고 뒤에 있는 화면을 더 강하게 굴절시킵니다. 손끝 아래의 유리처럼요. 손을 떼면 원래대로 돌아갑니다. 다른 탭을 누르면 그 탭으로 이동하는 동안에도 커집니다. 굴절에는 탭 바 뒤 흐림 효과와 Android 13 이상이 필요합니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
 # context: Tab bar: switch under Glass lens under your finger that keeps Instagram's Search tab inside the liquid pill with the other tabs instead of in a glass circle of its own, and its description (#875). Search is Instagram's tab, named as it is there; Liquid glass look is another switch's name
 Keep Search in the pill	검색을 알약 안에 두기
 With Liquid glass look on, Search stays in the pill with the other tabs instead of a glass circle of its own. Restart Instagram after changing it.	리퀴드 글래스 스타일이 켜져 있으면 검색이 별도의 유리 원 대신 다른 탭과 함께 알약 안에 있습니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
@@ -3214,6 +3245,10 @@ Stories open with sound with the phone on silent or vibrate too. Only the media 
 Move story controls off the story	스토리 컨트롤을 스토리 밖으로 옮기기
 # context: Stories > summary of Move story controls off the story; the name is the account name row at the top of a story, the progress bar the segments over it, the reply box the Send message box (#902)
 Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box moves down to the bottom.	스토리 위아래에 검은 공간이 있으면 이름과 진행 표시줄은 위쪽 공간으로, 답장 상자는 맨 아래로 옮겨집니다.
+# context: Stories > title of a switch under Move story controls off the story that keeps the progress bar (the segments) on top of the account name row once both move up (#902)
+Progress bar above the name	이름 위에 진행 표시줄
+# context: Stories > summary of Progress bar above the name; without it the name row goes on top and the progress bar under it (#902)
+When the name and progress bar move up, the progress bar stays on top with the name under it.	이름과 진행 표시줄이 위로 옮겨질 때 진행 표시줄은 위에, 이름은 그 아래에 둡니다.
 # context: Reels > title of the switch that hides the caption text on reels only, right before Expand captions on reels (#893)
 Hide captions on reels	릴스 캡션 숨기기
 # context: Reels > summary of Hide captions on reels; posts in your feed are the photo and video posts on Home, whose captions stay (#893)
@@ -3266,3 +3301,56 @@ Next story	다음 스토리
 Reel buttons in a row	릴스 버튼을 한 줄로
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	릴스 옆의 버튼 열을 작성자 이름 옆 한 줄로 옮겨 동영상을 가리지 않게 합니다. 클리어 모드와 번인 방지에서는 여전히 흐려집니다.
+# context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)
+Seek bar right above the gesture line	탐색 바를 제스처 바 바로 위에
+# context: Reels settings > summary of Seek bar right above the gesture line; a swipe up from the gesture area goes to the phone's home screen (#903)
+On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line instead of a little higher, clear of where a swipe up goes home. A drag that starts on the bar's lower edge can then take you home.	제스처 탐색을 쓸 때 화면 맨 아래까지 이어지는 릴스에서, 탐색 바가 위로 스와이프하면 홈으로 가는 영역을 피해 조금 위에 있는 대신 제스처 바 바로 위에 놓입니다. 바의 아래쪽 가장자리에서 시작한 드래그는 홈 화면으로 이동할 수 있습니다.
+# context: Reels settings, after Show the whole reel; the cover is the still picture Instagram shows for a reel before its video plays, as in Full size covers (#740)
+Hide the cover before a reel plays	릴스 재생 전 커버 숨기기
+# context: Reels settings > summary of Hide the cover before a reel plays; Full screen Reels is the switch of that name, said as each language says it in Show the whole reel's summary (#740)
+A reel stays black until its video starts, instead of showing its cover picture first. Works without Full screen Reels.	릴스가 커버 사진을 먼저 보여 주는 대신 동영상이 시작될 때까지 검은 화면으로 유지됩니다. 릴스 전체 화면 없이도 작동합니다.
+# context: Settings entry > Material 3 switches, the row under Instagram settings page, and its summary; the handle is the round knob that slides (#923)
+Material 3 switches	Material 3 스위치
+Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.	이 페이지의 스위치를 Android의 Material 3 스타일로 표시합니다. 꺼져 있으면 테두리와 작은 핸들, 켜져 있으면 채워진 트랙과 더 큰 핸들로 보입니다.
+# context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
+Favorite comment GIFs	즐겨찾는 댓글 GIF
+A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	댓글 GIF의 메뉴에서 즐겨찾기에 추가할 수 있고, 모든 댓글의 메뉴에 즐겨찾는 GIF로 답글 달기가 생깁니다.
+# context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
+Add to favorite GIFs	즐겨찾는 GIF에 추가
+Remove from favorite GIFs	즐겨찾는 GIF에서 삭제
+Reply with a favorite GIF	즐겨찾는 GIF로 답글 달기
+# context: short messages after a GIF is added to or removed from the favorites, when 100 are kept already, and when the change failed (#931)
+Added to favorite GIFs	즐겨찾는 GIF에 추가했습니다
+Removed from favorite GIFs	즐겨찾는 GIF에서 삭제했습니다
+No room for more favorite GIFs	즐겨찾는 GIF를 더 추가할 수 없습니다
+Couldn't update favorite GIFs	즐겨찾는 GIF를 업데이트하지 못했습니다
+# context: the full screen list of favorite GIFs: its title, each row's Remove button, and the name a GIF with no name of its own shows (#931)
+Favorite GIFs	즐겨찾는 GIF
+Remove	삭제
+GIF	GIF
+# context: Comments settings, after Open comment GIFs full screen, and its summary; Copy name is the button under a full screen GIF that copies its name (#931)
+Name on full screen GIFs	전체 화면 GIF에 이름 표시
+A GIF you open full screen shows its name under it, with Copy name.	전체 화면으로 연 GIF 아래에 이름과 이름 복사가 표시됩니다.
+# context: buttons under a full screen comment GIF: copy its name, add it to the favorite GIFs, take it out of them (#931)
+Copy name	이름 복사
+Favorite	즐겨찾기
+Remove favorite	즐겨찾기 삭제
+# context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
+Zoom comment photos	댓글 사진 확대
+Tapping a photo in a comment opens it full screen, where you can zoom in.	댓글의 사진을 탭하면 전체 화면으로 열려 확대할 수 있습니다.
+# context: Pause page, the list of fixes that stay on while HushGram is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+the microG-RE route	microG-RE로 보내는 경로
+# context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
+Google services go through microG-RE	Google 서비스는 microG-RE를 거침
+Push notifications and Instagram's other requests for Google Play services go to microG-RE, which is installed and turned on.	푸시 알림과 Instagram이 Google Play 서비스에 보내는 다른 요청은 microG-RE로 갑니다. microG-RE는 설치되어 있고 켜져 있습니다.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	푸시 알림과 Instagram이 Google Play 서비스에 보내는 다른 요청은 microG-RE로 갑니다. microG-RE가 꺼져 있어서 다시 켤 때까지 푸시 알림이 오지 않을 수 있습니다.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	푸시 알림과 Instagram이 Google Play 서비스에 보내는 다른 요청은 microG-RE로 갑니다. microG-RE가 설치되어 있지 않아서 설치할 때까지 푸시 알림이 오지 않을 수 있습니다.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE.	푸시 알림과 Instagram이 Google Play 서비스에 보내는 다른 요청은 microG-RE로 갑니다.
+# context: Reels settings, under Grow the heart: the Heart picture row, its summaries (nothing picked yet, or the picked file's name), the row that removes it and the toasts after picking or removing one. The picture or GIF pops up in place of the heart a double tap on a post shows (#937)
+Heart picture	하트 이미지
+Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	게시물을 두 번 탭할 때 하트 대신 나타날 이미지나 GIF를 휴대폰에서 선택하세요.
+%1$s pops up in place of the heart, even with an animation picked above. Tap to pick another.	위에서 애니메이션을 골랐더라도 하트 대신 %1$s 이미지가 나타납니다. 다른 이미지를 선택하려면 탭하세요.
+Remove the heart picture	하트 이미지 삭제
+The heart goes back to the animation picked above, or to Instagram's own.	하트가 위에서 고른 애니메이션이나 Instagram 기본 하트로 돌아갑니다.
+Heart picture set.	하트 이미지를 설정했습니다.
+Heart picture removed.	하트 이미지를 삭제했습니다.

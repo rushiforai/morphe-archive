@@ -69,6 +69,13 @@ public final class NezumiLog {
         return "";
     }
 
+    public static boolean hasApplied(Patch patch) {
+        for (String line : appliedPatches().split("\n")) {
+            if (line.startsWith(patch.id + " ")) return true;
+        }
+        return false;
+    }
+
     /** False when the Bug log patch is not applied (nothing baked): then nothing is ever buffered for a store. */
     private static final boolean BUG_LOG_APPLIED = !appliedPatches().isEmpty();
 
@@ -375,7 +382,7 @@ public final class NezumiLog {
                     .append(failure.getClass().getSimpleName()).append(")\n");
             }
         }
-        out.append("bundle: Nezumi Patches ").append(bundleVersion()).append('\n');
+        out.append("bundle: Zen ").append(bundleVersion()).append('\n');
         out.append("logging: ").append(off ? "off" : detailed ? "detailed"
             : "errors only (last " + RingBuffer.CAPACITY + " info/warning lines kept in memory)").append('\n');
         out.append("exit-info: ").append(Build.VERSION.SDK_INT >= 30 ? "supported" : "unsupported").append('\n');

@@ -16,18 +16,20 @@ public final class GboardSwiftKeyRuntimeTest {
     }
 
     @Test
-    public void shiftTapMirrorsGboardOffShiftCapsCycle() {
-        // Off -> a Shift tap turns Shift on (title case on the strip).
+    public void shiftTapCyclesStripCaseLikeSwiftKey() {
+        // lower -> Title -> UPPER -> lower, one step per tap.
         assertEquals(GboardSwiftKeyRuntime.CASE_TITLE,
                 GboardSwiftKeyRuntime.nextCaseModeOnShiftTap(GboardSwiftKeyRuntime.CASE_NONE, -1L));
-        // Quick second tap -> Caps Lock, exactly like SwiftKey/Gboard.
         assertEquals(GboardSwiftKeyRuntime.CASE_UPPER,
                 GboardSwiftKeyRuntime.nextCaseModeOnShiftTap(GboardSwiftKeyRuntime.CASE_TITLE, 120L));
-        // A late second tap turns plain Shift back off (no Caps Lock).
-        assertEquals(GboardSwiftKeyRuntime.CASE_NONE,
-                GboardSwiftKeyRuntime.nextCaseModeOnShiftTap(GboardSwiftKeyRuntime.CASE_TITLE, 900L));
         assertEquals(GboardSwiftKeyRuntime.CASE_NONE,
                 GboardSwiftKeyRuntime.nextCaseModeOnShiftTap(GboardSwiftKeyRuntime.CASE_UPPER, 120L));
+        // A slow second tap must still advance to UPPER, not reset: a normal-paced double tap is
+        // the common way people reach WORD, and the old rule silently dropped it to lowercase.
+        assertEquals(GboardSwiftKeyRuntime.CASE_UPPER,
+                GboardSwiftKeyRuntime.nextCaseModeOnShiftTap(GboardSwiftKeyRuntime.CASE_TITLE, 900L));
+        assertEquals(GboardSwiftKeyRuntime.CASE_UPPER,
+                GboardSwiftKeyRuntime.nextCaseModeOnShiftTap(GboardSwiftKeyRuntime.CASE_TITLE, -1L));
     }
 
     @Test

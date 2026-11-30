@@ -13,9 +13,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
 /** Adds an opt-in runtime control for the Stranger Box out-of-app notification gate. */
 @Suppress("unused")
 val enableZaloStrangerNotificationsPatch = bytecodePatch(
-    name = "Enable stranger notifications",
-    description = "Adds an initially off in-app switch to allow Stranger Box notifications. " +
-        "Off uses Zalo's native gate; other settings and delivery restrictions still apply.",
+    name = "Thông báo tin nhắn người lạ",
+    description = "Cho phép nhận thông báo khi người lạ nhắn tin.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ZALO_261002_AND_EXPERIMENTAL)

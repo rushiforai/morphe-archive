@@ -14,7 +14,8 @@ import org.w3c.dom.Element
  * The ids used by the bundled XML are those of Gboard 18.5.4, as inherited from
  * twelvehouse/gboard-ios-style-jp-en-morphe-patches (GPLv3). Ids shift between builds, so
  * `/gboard-ios-layouts/ids/<version>.txt` maps them to the ids of the build being patched, and
- * only the builds that have a table are accepted.
+ * only the builds that have a table are accepted. `tools/map_resource_ids.py` generates one, by
+ * name, then by `res/...` path, then by aligning the references of the files both builds share.
  */
 internal class GboardLayoutResourceIds private constructor(
     private val names: Map<Long, Pair<String, String>>,
@@ -57,11 +58,13 @@ internal class GboardLayoutResourceIds private constructor(
         private val ABI_SUFFIX = Regex("-(arm64-v8a|armeabi-v7a|x86_64|x86)$")
 
         /**
-         * Gboard builds with an id table. 18.6.3 is the build this suite targets, so it is the only
-         * one admitted: a build without a table would silently resolve the 18.5.4 ids to whatever
-         * resource now sits at that id.
+         * Gboard builds with an id table. Both are builds this suite targets; a build without a
+         * table would silently resolve the 18.5.4 ids to whatever resource now sits at that id.
          */
-        private val ID_TABLES = setOf("18.6.3.1002251336-release")
+        private val ID_TABLES = setOf(
+            "18.6.3.1002251336-release",
+            "18.8.1.1022711984-beta",
+        )
 
         /** Reads `public.xml` of the APK being patched. Call it from a patch's execute block. */
         fun read(): GboardLayoutResourceIds {

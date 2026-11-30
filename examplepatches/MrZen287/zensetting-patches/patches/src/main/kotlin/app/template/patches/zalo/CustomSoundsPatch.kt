@@ -67,8 +67,8 @@ private object OneShotNotificationFingerprint : Fingerprint(
 
 @Suppress("unused")
 val customSoundsPatch = bytecodePatch(
-    name = "Custom sounds",
-    description = "Choose custom notification and incoming-call sounds in Nezumi's Settings.",
+    name = "Tùy chỉnh âm báo",
+    description = "Đổi âm báo tin nhắn và nhạc chuông cuộc gọi.",
     default = true,
 ) {
     compatibleWith(Compatibility(

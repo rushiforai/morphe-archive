@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skip Intro for Stremio</title>
+<meta name="description" content="Netflix-style Skip Intro and Next Episode buttons for the Stremio app on Windows, macOS, Linux and Android. Made for anime, works for any series.">
+<meta name="theme-color" content="#0E1A2B">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230E1A2B'/%3E%3Cpath fill='%23FFE14A' d='M6 7l6 5-6 5zM12 7l6 5-6 5z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --theater: #0E1A2B;
+    --theater-2: #13223A;
+    --screen: #070E18;
+    --yellow: #FFE14A;
+    --paper: #EEF1F5;
+    --mist: #8A97A8;
+    --line: #22344F;
+    --ease-out: cubic-bezier(.16, 1, .3, 1);
+    --sub-font: "Trebuchet MS", "Fira Sans", "Segoe UI", sans-serif;
+    --body-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --mono: "Cascadia Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--theater); scrollbar-color: #2F4466 var(--theater); }
+  body { margin: 0; color: var(--paper); font: 400 17px/1.6 var(--body-font); -webkit-font-smoothing: antialiased; caret-color: var(--yellow); }
+  ::selection { background: var(--yellow); color: #111; }
+  a { color: var(--paper); text-decoration-color: rgba(255, 225, 74, .6); text-underline-offset: .2em; text-decoration-thickness: 1.5px; }
+  a:hover { text-decoration-color: var(--yellow); }
+  :focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; border-radius: 4px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  html, body { overflow-x: clip; }
+  .page { margin: 0 auto; padding: 0 clamp(20px, 4vw, 72px); }
+  /* One column, as wide as the screen allows while the 16:9 player still leaves the
+     install button above the fold. Text lines up with the player's edges. */
+  .page > * { width: min(100%, 1600px, max(720px, calc((100vh - 230px) * 16 / 9))); margin-inline: auto; }
+
+  /* The screen lights the room: a blurred glow in the demo's current colors. */
+  .stage { position: relative; isolation: isolate; }
+  .ambient { position: absolute; inset: -14% -26% -22%; z-index: -1; pointer-events: none; filter: blur(100px) saturate(1.25); opacity: .68; }
+  .ambient i { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; border-radius: 40%; }
+  .ambient .a-recap { background: radial-gradient(closest-side, #a5674f, #5a3747 60%, transparent); }
+  .ambient .a-intro { background: radial-gradient(closest-side at 60% 50%, #e4527a, #5a2a7a 55%, transparent); }
+  .ambient .a-episode { background: radial-gradient(closest-side, #2d4f86, #142a4d 60%, transparent); }
+  .ambient .a-credits { background: radial-gradient(closest-side, #1c2740, transparent); }
+  .stage[data-seg="recap"] .a-recap, .stage[data-seg="intro"] .a-intro, .stage[data-seg="episode"] .a-episode,
+  .stage[data-seg="credits"] .a-credits, .stage[data-seg="preview"] .a-credits { opacity: 1; }
+
+  /* Top bar */
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 22px 0 18px; font-size: 15px; }
+  .bar .name { font-weight: 650; letter-spacing: .005em; display: flex; align-items: center; gap: 10px; }
+  .bar .name svg { width: 22px; height: 22px; }
+  .bar a { color: var(--mist); text-decoration: none; }
+  .bar a:hover { color: var(--paper); }
+
+  /* ------------------------------------------------------------------ */
+  /* Player demo                                                         */
+  /* ------------------------------------------------------------------ */
+  .player { position: relative; aspect-ratio: 16 / 9; background: var(--screen); border-radius: 10px; overflow: hidden;
+    box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .06); isolation: isolate; user-select: none; }
+  .scene { position: absolute; inset: 0; transition: filter .6s ease; }
+  .sky { position: absolute; inset: 0; transition: background 1.2s ease; background: linear-gradient(#1b2c4d, #36507a 60%, #6d7fa3); }
+  .player[data-seg="recap"] .scene { filter: sepia(.55) saturate(.7) brightness(.85); }
+  .player[data-seg="recap"] .sky { background: linear-gradient(#3b2d44, #8a5b5b 55%, #d59b6b); }
+  .player[data-seg="intro"] .sky { background: linear-gradient(115deg, #1b1446, #5a2a7a 35%, #e4527a 65%, #ffb36b); }
+  .player[data-seg="episode"] .sky { background: linear-gradient(#050b1a, #0f2142 55%, #24406b); }
+  .player[data-seg="credits"] .sky, .player[data-seg="preview"] .sky { background: #05080f; }
+
+  .stars { position: absolute; inset: 0 0 40% 0; opacity: 0; transition: opacity 1s ease;
+    background-image: radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 28% 12%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 47% 30%, #fff, transparent), radial-gradient(1px 1px at 63% 16%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 81% 26%, #fff, transparent), radial-gradient(1px 1px at 92% 9%, #fff, transparent),
+      radial-gradient(1px 1px at 36% 40%, #fff, transparent), radial-gradient(1px 1px at 72% 44%, #fff, transparent); }
+  .moon { position: absolute; top: 13%; right: 16%; width: 7%; aspect-ratio: 1; border-radius: 50%; background: #f4efd8;
+    box-shadow: 0 0 40px 6px rgba(244, 239, 216, .25); opacity: 0; transition: opacity 1s ease; }
+  .player[data-seg="episode"] .stars, .player[data-seg="episode"] .moon { opacity: 1; }
+
+  .streaks { position: absolute; inset: -20%; opacity: 0; transition: opacity .5s ease;
+    background: repeating-linear-gradient(115deg, transparent 0 60px, rgba(255, 255, 255, .10) 60px 64px, transparent 64px 140px); }
+  .player[data-seg="intro"] .streaks { opacity: 1; animation: streak 1.6s linear infinite; }
+  @keyframes streak { to { transform: translateX(149px); } }
+
+  .hills { position: absolute; left: 0; right: 0; bottom: 0; height: 48%; transition: opacity .6s ease; }
+  .hills svg { position: absolute; bottom: 0; left: -5%; width: 110%; height: 100%; }
+  .player[data-seg="credits"] .hills, .player[data-seg="preview"] .hills { opacity: 0; }
+
+  .credits-window { position: absolute; inset: 7% 0 36% 0; overflow: hidden; opacity: 0; transition: opacity .6s ease;
+    -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+  .credits { position: absolute; left: 0; right: 0; top: 0; display: grid; justify-items: center; will-change: transform;
+    font: 500 clamp(10px, 1.35vw, 15px)/2.1 var(--body-font); color: #c9d2de; text-align: center; }
+  .credits b { display: block; color: var(--mist); font-weight: 500; font-size: .82em; margin-top: 1.2em; }
+  .player[data-seg="credits"] .credits-window { opacity: 1; }
+
+  .card { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+  .card span { font: 700 clamp(18px, 3.4vw, 40px)/1.1 var(--sub-font); color: var(--paper); letter-spacing: .01em; }
+  .player[data-seg="preview"] .card { opacity: 1; }
+
+  /* Fansub subtitle */
+  .sub { position: absolute; left: 6%; right: 6%; bottom: 19%; text-align: center; pointer-events: none; z-index: 2;
+    font: 700 clamp(15px, 2.55vw, 30px)/1.25 var(--sub-font); color: var(--yellow);
+    -webkit-text-stroke: .11em #000; paint-order: stroke fill; text-shadow: 0 .06em .12em rgba(0, 0, 0, .55);
+    opacity: 0; transition: opacity .18s linear; text-wrap: balance; }
+  .sub.on { opacity: 1; }
+
+  /* Player chrome */
+  .chrome { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .title { position: absolute; top: 4.5%; left: 3.5%; font-size: clamp(11px, 1.3vw, 15px); color: rgba(255, 255, 255, .85); font-weight: 600; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+  .title span { color: rgba(255, 255, 255, .6); font-weight: 400; margin-left: .6em; }
+  .controls { position: absolute; left: 0; right: 0; bottom: 0; padding: 5% 3.5% 3.2%; pointer-events: auto;
+    background: linear-gradient(transparent, rgba(0, 0, 0, .72)); display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+  .pp { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; padding: 0; }
+  .pp:hover { background: rgba(255, 255, 255, .12); }
+  .pp svg { width: 18px; height: 18px; }
+  .track { position: relative; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
+  .track .seg { position: absolute; top: 0; bottom: 0; }
+  .track .seg.intro { background: rgba(255, 225, 74, .45); }
+  .player[data-seg="intro"] .track .seg.intro { background: var(--yellow); }
+  .track .seg.credits { background: rgba(255, 255, 255, .18); }
+  .track .fill { position: absolute; left: 0; top: 0; bottom: 0; background: #fff; border-radius: 3px; width: 0; mix-blend-mode: normal; opacity: .85; }
+  .track .head { position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+  .time { font: 500 13px/1 var(--body-font); font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, .85); min-width: 92px; text-align: right; }
+
+  /* Skip buttons (same look as the plugin) */
+  .skips { position: absolute; right: 4.5%; bottom: 17%; z-index: 4; display: flex; gap: 10px; pointer-events: none;
+    opacity: 0; transform: translateY(10px); transition: opacity .3s var(--ease-out), transform .45s var(--ease-out); }
+  .skips.on { opacity: 1; transform: none; pointer-events: auto; }
+  .sbtn { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: .5em; padding: .72em 1.45em; border-radius: 4px; cursor: pointer;
+    font: 650 clamp(12px, 1.35vw, 16px)/1 var(--body-font); white-space: nowrap; transition: background-color .15s ease, color .15s ease, transform .1s ease; }
+  .sbtn:active { transform: scale(.96); }
+  .sbtn svg { width: 1em; height: 1em; }
+  .sbtn.ghost { color: #fff; background: rgba(42, 42, 42, .6); border: 2px solid rgba(255, 255, 255, .78); }
+  .sbtn.ghost:hover { background: #fff; color: #141414; border-color: #fff; }
+  .sbtn.solid { color: #141414; background: #fff; border: 2px solid #fff; }
+  .sbtn.solid:hover { background: rgba(255, 255, 255, .84); }
+  .sbtn:focus-visible { outline-offset: 2px; }
+
+  .flash { position: absolute; inset: 0; z-index: 5; background: #fff; opacity: 0; pointer-events: none; }
+  .flash.go { animation: flash .35s ease-out; }
+  @keyframes flash { from { opacity: .22; } to { opacity: 0; } }
+
+  /* ------------------------------------------------------------------ */
+  /* Install block                                                       */
+  /* ------------------------------------------------------------------ */
+  .lead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 56px; padding: 56px 0 88px; align-items: start; }
+  h1 { font: 700 clamp(34px, 4.6vw, 54px)/1.04 var(--body-font); letter-spacing: -.025em; margin: 0 0 16px; text-wrap: balance; }
+  .lead p { margin: 0; color: var(--mist); max-width: 34em; }
+  .get { padding-top: 6px; }
+  [hidden] { display: none !important; }
+  /* Windows/macOS variants overlap in one grid cell; the inactive one is invisible but keeps its space. */
+  .stack { display: grid; }
+  .stack > * { grid-area: 1 / 1; }
+  .stack > .off { visibility: hidden; }
+
+  /* Windows / macOS switch */
+  .os { display: flex; width: max-content; padding: 3px; margin-bottom: 16px; border-radius: 8px; background: #0A1220; border: 1px solid var(--line); }
+  .os button { border: 0; background: transparent; color: var(--mist); font: 600 14px/1 var(--body-font); padding: 8px 14px; border-radius: 6px; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+  .os button:hover { color: var(--paper); }
+  .os button[aria-checked="true"] { background: var(--theater-2); color: var(--paper); box-shadow: inset 0 0 0 1px #2E4366; }
+
+  /* Platform status */
+  .support { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+  .plat { padding: 20px 28px 22px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: baseline; }
+  .plat strong { font-size: 17px; }
+  .plat .state { font: 650 13px/1 var(--body-font); padding: 5px 9px; border-radius: 4px; white-space: nowrap; }
+  .plat.ok .state { color: #14110a; background: var(--yellow); }
+  .plat.no .state { color: var(--mist); border: 1px solid #2E4366; }
+  .plat p { grid-column: 1 / -1; margin: 8px 0 0; color: var(--mist); font-size: 15px; max-width: 46ch; }
+  .copy { display: inline-flex; align-items: center; gap: 10px; border: 0; cursor: pointer; padding: 15px 24px 15px 20px; border-radius: 8px;
+    background: var(--yellow); color: #14110a; font: 700 17px/1 var(--body-font); box-shadow: 0 10px 30px -12px rgba(255, 225, 74, .55);
+    transition: transform .1s ease, background-color .15s ease; }
+  .copy:hover { background: #ffe865; }
+  .cta { justify-items: start; }
+  a.copy { text-decoration: none; }
+  .copy:active { transform: scale(.97); }
+  .copy svg { width: 20px; height: 20px; }
+  .copy .idle, .copy .done { display: inline-flex; align-items: center; gap: 10px; }
+  .copy .done, .copy.copied .idle { display: none; }
+  .copy.copied .done { display: inline-flex; }
+  .term { margin-top: 18px; background: #0A1220; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto;
+    font: 14px/1.5 var(--mono); white-space: nowrap; color: #DCE3EC; }
+  .term .ps { color: var(--mist); user-select: none; margin-right: .6em; }
+  .get .term { white-space: normal; overflow-wrap: anywhere; font-size: 13.5px; }
+  .fine { margin-top: 14px; font-size: 14px; color: var(--mist); }
+  .fine a { color: var(--paper); }
+
+  /* ------------------------------------------------------------------ */
+  /* Sections                                                            */
+  /* ------------------------------------------------------------------ */
+  section { padding: 0 0 96px; }
+  h2 { font: 700 28px/1.15 var(--body-font); letter-spacing: -.015em; margin: 0 0 10px; }
+  .intro-copy { color: var(--mist); margin: 0 0 36px; max-width: 40em; }
+
+  /* Annotated seek bar */
+  .map { display: grid; grid-template-columns: 1fr 1.25fr 4fr 1.6fr 1fr; gap: 6px; }
+  .map .lane { height: 12px; border-radius: 3px; background: #23395A; }
+  .map .lane.hot { background: var(--yellow); }
+  .map .lane.soft { background: #34507A; }
+  .map .what { font-size: 14px; color: var(--mist); margin-top: 14px; padding-right: 8px; }
+  .map .what strong { display: block; color: var(--paper); font-weight: 600; font-size: 15px; margin-bottom: 8px; }
+  .map .at { display: block; font: 500 12.5px/1 var(--body-font); font-variant-numeric: tabular-nums; color: var(--mist); margin-bottom: 6px; }
+  .map .end { display: none; }
+  .pill { display: inline-block; margin: 0 6px 6px 0; border-radius: 4px; padding: 5px 10px; font: 650 13px/1 var(--body-font); white-space: nowrap; }
+  .pill.ghost { color: #fff; border: 2px solid rgba(255, 255, 255, .75); background: rgba(42, 42, 42, .6); }
+  .pill.solid { color: #141414; background: #fff; border: 2px solid #fff; }
+  .none { font-style: italic; }
+
+  /* Steps */
+  .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--line); }
+  .steps li { counter-increment: step; padding: 22px 28px 0 0; }
+  .steps li::before { content: counter(step); display: block; font: 700 44px/1 var(--sub-font); color: var(--yellow); -webkit-text-stroke: .06em #000; paint-order: stroke fill; margin-bottom: 14px; }
+  .steps strong { display: block; font-size: 18px; margin-bottom: 6px; }
+  .steps p { margin: 0; color: var(--mist); font-size: 15px; }
+  kbd { font: 600 12.5px/1 var(--body-font); color: var(--paper); background: var(--theater-2); border: 1px solid #2E4366; border-bottom-width: 2px; border-radius: 5px; padding: 3px 7px; }
+
+  /* FAQ */
+  .faq { max-width: 760px; border-top: 1px solid var(--line); }
+  details { border-bottom: 1px solid var(--line); }
+  summary { list-style: none; cursor: pointer; padding: 18px 0; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary svg { width: 16px; height: 16px; flex: none; color: var(--mist); transition: transform .25s var(--ease-out); }
+  details[open] summary svg { transform: rotate(180deg); }
+  details > div { padding: 0 0 20px; color: var(--mist); max-width: 64ch; }
+  details > div p { margin: 0 0 10px; }
+  details ul { margin: 0; padding-left: 20px; }
+  details li { margin-bottom: 6px; }
+  details code, .fine code { font: 13.5px var(--mono); color: var(--paper); }
+  details .term { margin-top: 6px; }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 56px; font-size: 14px; color: var(--mist); }
+
+  /* Toast-free copy feedback: the button itself confirms. Live region for screen readers. */
+
+  /* Wide screens: section heading on the left, content on the right. */
+  @media (min-width: 1200px) {
+    section { display: grid; grid-template-columns: minmax(240px, 1fr) 3fr; grid-template-rows: auto 1fr; column-gap: 56px; align-items: start; }
+    section > h2, section > .intro-copy { grid-column: 1; }
+    section > h2 { margin-top: 2px; }
+    section > .intro-copy { margin-bottom: 0; font-size: 15px; }
+    section > .map, section > .steps-slot, section > .faq, section > .support { grid-column: 2; grid-row: 1 / span 2; }
+    .faq { max-width: none; }
+    h1 { font-size: clamp(44px, 3.4vw, 68px); }
+    body { font-size: 18px; }
+  }
+
+  @media (max-width: 880px) {
+    .lead { grid-template-columns: 1fr; gap: 28px; padding-top: 36px; }
+    .steps { grid-template-columns: 1fr; }
+    .support { grid-template-columns: 1fr; }
+    .plat { padding-right: 0; }
+    .steps li { padding-right: 0; padding-bottom: 8px; }
+    /* Stacked: the seek bar turns vertical. One continuous track runs down the
+       episode, timestamps on the left, what appears on the right. */
+    .map { grid-template-columns: 1fr; gap: 0; }
+    .map .lane { display: none; }
+    .map .what, .map .end { display: grid; grid-template-columns: 52px 8px 1fr; column-gap: 16px; margin: 0; padding: 0; }
+    .map .what::before { content: ""; grid-column: 2; grid-row: 1 / span 2; background: #34507A; }
+    .map .what:first-child::before, .map .lane + .what::before { border-radius: 4px 4px 0 0; }
+    .map .what.hot::before { background: var(--yellow); }
+    .map .what.long::before { background: #23395A; }
+    .map .at { grid-column: 1; grid-row: 1; margin: 0; padding-top: 1px; text-align: right; }
+    .map .what strong { grid-column: 3; grid-row: 1; margin: 0 0 8px; }
+    .map .what .btns { grid-column: 3; grid-row: 2; padding-bottom: 26px; }
+    .map .what.long .btns { padding-bottom: 72px; }
+    .map .what + .what::before { box-shadow: inset 0 3px 0 var(--theater); }
+    .map .what:has(+ .end)::before { border-radius: 0 0 4px 4px; }
+    .map .what:has(+ .end) .btns { padding-bottom: 14px; }
+    .map .end { align-items: baseline; }
+    .map .end span:last-child { grid-column: 3; font-size: 14px; color: var(--mist); }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 0 18px; }
+    .player { border-radius: 6px; }
+    .controls { gap: 8px; }
+    .time { min-width: 0; font-size: 11px; }
+    .pp { width: 26px; height: 26px; }
+    .skips { bottom: 21%; gap: 6px; }
+    .sub { bottom: 40%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .streaks { animation: none !important; }
+    .skips, .sub, .scene, .sky { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="bar">
+    <span class="name">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#13223A"/><path fill="#FFE14A" d="M6 7l6 5-6 5zM12 7l6 5-6 5z"/></svg>
+      Skip Intro for Stremio
+    </span>
+    <a href="https://github.com/OsamuDazai666/stremio-skip-intro">Source on GitHub</a>
+  </header>
+
+  <main>
+    <!-- Live demo -->
+    <div class="stage" id="stage" data-seg="recap">
+    <div class="ambient" aria-hidden="true"><i class="a-recap"></i><i class="a-intro"></i><i class="a-episode"></i><i class="a-credits"></i></div>
+    <div class="player" id="player" data-seg="recap" role="region" aria-label="Demo: an episode plays and Skip Intro appears during the opening">
+      <div class="scene" aria-hidden="true">
+        <div class="sky"></div>
+        <div class="stars"></div>
+        <div class="moon"></div>
+        <div class="streaks"></div>
+        <div class="hills">
+          <svg viewBox="0 0 1200 400" preserveAspectRatio="none">
+            <path d="M0 230 C150 170 260 210 380 180 C520 145 610 205 760 170 C900 138 1030 190 1200 160 L1200 400 L0 400Z" fill="#2a3f63" opacity=".75"/>
+            <path d="M0 290 C120 250 250 280 400 245 C560 210 660 275 820 250 C980 225 1080 265 1200 240 L1200 400 L0 400Z" fill="#1a2b47"/>
+            <path d="M0 340 C180 315 320 345 500 322 C700 298 860 340 1040 318 C1120 308 1170 315 1200 312 L1200 400 L0 400Z" fill="#0c1626"/>
+          </svg>
+        </div>
+        <div class="credits-window">
+          <div class="credits" id="credits">
+            <span><b>Opening theme</b>Somebody with great taste</span>
+            <span><b>Key animation</b>A team that worked very hard</span>
+            <span><b>Background art</b>The hills you just saw</span>
+            <span><b>Skip button</b>You, next time</span>
+          </div>
+        </div>
+        <div class="card"><span id="next-card">Next time: Episode 29</span></div>
+      </div>
+
+      <p class="sub" id="sub" aria-hidden="true"></p>
+
+      <div class="chrome">
+        <div class="title" aria-hidden="true">Your show<span id="ep-label">Season 1, Episode 28</span></div>
+        <div class="controls">
+          <button class="pp" id="pp" type="button" aria-label="Pause demo">
+            <svg id="pp-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+          </button>
+          <div class="track" aria-hidden="true">
+            <div class="seg intro" id="seg-intro"></div>
+            <div class="seg credits" id="seg-credits"></div>
+            <div class="fill" id="fill"></div>
+            <div class="head" id="head"></div>
+          </div>
+          <span class="time" id="time" aria-hidden="true">00:00 / 24:00</span>
+        </div>
+      </div>
+
+      <div class="skips" id="skips"></div>
+      <div class="flash" id="flash"></div>
+    </div>
+    </div>
+
+    <!-- Install -->
+    <div class="lead">
+      <div>
+        <h1>Skip intros in Stremio.</h1>
+        <p>Netflix-style Skip Intro and Next Episode buttons for the Stremio app on Windows, macOS, Linux and Android. Made for anime, and it works for any series that has timestamps on AniSkip or TheIntroDB.</p>
+      </div>
+      <div class="get">
+        <div class="os" role="radiogroup" aria-label="Your device">
+          <button type="button" role="radio" aria-checked="true" data-os="win">Windows</button>
+          <button type="button" role="radio" aria-checked="false" data-os="mac">macOS</button>
+          <button type="button" role="radio" aria-checked="false" data-os="linux">Linux</button>
+          <button type="button" role="radio" aria-checked="false" data-os="android">Android</button>
+        </div>
+        <div class="stack cta">
+        <button class="copy" id="copy" type="button" data-for="desktop">
+          <span class="idle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M8 8h11v12H8zM5 16V4h11"/></svg>
+            Copy install command
+          </span>
+          <span class="done">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            Copied. Paste it in Terminal
+          </span>
+        </button>
+        <a class="copy off" data-for="android" href="https://morphe.software/add-source?github=OsamuDazai666/stremio-skip-intro&amp;app=com.stremio.one&amp;name=Skip%20Intro%20for%20Stremio">
+          <span class="idle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+            Add to Morphe
+          </span>
+        </a>
+        </div>
+        <!-- Both variants share one slot (sized to the taller one), so switching never moves the page. -->
+        <div class="term stack" id="term">
+          <div class="cmdline" data-for="win"><span class="ps">PS&gt;</span><span class="cmd">irm https://osamudazai666.github.io/stremio-skip-intro/install.ps1 | iex</span></div>
+          <div class="cmdline off" data-for="mac"><span class="ps">%</span><span class="cmd">curl -fsSL https://osamudazai666.github.io/stremio-skip-intro/install-mac.sh | bash</span></div>
+          <div class="cmdline off" data-for="linux"><span class="ps">$</span><span class="cmd">curl -fsSL https://osamudazai666.github.io/stremio-skip-intro/install-linux.sh | bash</span></div>
+          <div class="cmdline off" data-for="android"><span class="ps">Morphe source:</span><span class="cmd">https://github.com/OsamuDazai666/stremio-skip-intro</span></div>
+        </div>
+        <div class="stack">
+          <p class="fine" data-for="win">Prefer a file? <a href="install.bat" download>Download install.bat</a> and double-click it. Needs the <a href="https://www.stremio.com/downloads">Stremio app for Windows</a>. Already installed? <a href="stremio:///">Open Stremio</a>.</p>
+          <p class="fine off" data-for="mac">Paste it in Terminal. Needs the official <a href="https://www.stremio.com/downloads">Stremio app for Mac</a>. Then open Stremio with the new <b>Stremio Skip Intro</b> app.</p>
+          <p class="fine off" data-for="linux">Paste it in a terminal. Needs the official <a href="https://flathub.org/apps/com.stremio.Stremio">Stremio app from Flathub</a>. Then open Stremio as usual, from your app menu.</p>
+          <p class="fine off" data-for="android">Open this page on your phone and tap the button. Needs <a href="https://morphe.software">Morphe Manager</a> and the <a href="https://www.stremio.com/downloads">Stremio app for Android</a> 2.6.1.</p>
+        </div>
+        <p class="sr-only" id="live" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <section aria-labelledby="see">
+      <h2 id="see">What you'll see</h2>
+      <p class="intro-copy">The buttons appear at the right moment, bottom-right, and stay out of the way the rest of the time. Press <kbd>Enter</kbd> to use the one on screen.</p>
+      <div class="map">
+        <div class="lane soft"></div><div class="lane hot"></div><div class="lane"></div><div class="lane soft"></div><div class="lane soft"></div>
+        <div class="what"><span class="at">00:00</span><strong>Recap</strong><span class="btns"><span class="pill ghost">Skip Recap</span></span></div>
+        <div class="what hot"><span class="at">01:15</span><strong>Opening</strong><span class="btns"><span class="pill ghost">Skip Intro</span></span></div>
+        <div class="what long"><span class="at">02:45</span><strong>The episode</strong><span class="btns"><span class="none">No buttons. Just the show.</span></span></div>
+        <div class="what"><span class="at">21:40</span><strong>Ending credits</strong><span class="btns"><span class="pill ghost">Watch Credits</span><span class="pill solid">Next Episode</span></span></div>
+        <div class="what"><span class="at">23:10</span><strong>Preview</strong><span class="btns"><span class="pill ghost">Skip Preview</span></span></div>
+        <div class="end"><span class="at">24:00</span><span>End of episode</span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="install">
+      <h2 id="install">Install</h2>
+      <p class="intro-copy">About a minute, start to finish.</p>
+      <div class="stack steps-slot">
+      <ol class="steps" data-for="win">
+        <li><strong>Copy the command</strong><p>Use the yellow button above, or download install.bat instead.</p></li>
+        <li><strong>Paste it in Terminal</strong><p>Press <kbd>Win</kbd> + <kbd>X</kbd>, open Terminal, paste with <kbd>Ctrl</kbd> + <kbd>V</kbd> and press <kbd>Enter</kbd>.</p></li>
+        <li><strong>Click Yes</strong><p>Windows asks for permission once. Stremio restarts, and your next opening has a Skip Intro button.</p></li>
+      </ol>
+      <ol class="steps off" data-for="mac">
+        <li><strong>Copy the command</strong><p>Use the yellow button above, with macOS selected in the switch.</p></li>
+        <li><strong>Paste it in Terminal</strong><p>Press <kbd>Cmd</kbd> + <kbd>Space</kbd>, type Terminal, paste with <kbd>Cmd</kbd> + <kbd>V</kbd> and press <kbd>Return</kbd>.</p></li>
+        <li><strong>Open the app</strong><p>The installer opens it for you. From now on, start Stremio with this app, and keep it in your Dock.</p></li>
+      </ol>
+      <ol class="steps off" data-for="linux">
+        <li><strong>Copy the command</strong><p>Use the yellow button above, with Linux selected in the switch.</p></li>
+        <li><strong>Paste it in a terminal</strong><p>Open a terminal, paste with <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> and press <kbd>Enter</kbd>. No password needed.</p></li>
+        <li><strong>Open Stremio</strong><p>Open it from your app menu as usual. If Stremio was already open, close it and open it again.</p></li>
+      </ol>
+      <ol class="steps off" data-for="android">
+        <li><strong>Get Morphe Manager</strong><p>Install it from <a href="https://morphe.software">morphe.software</a>, the app that patches Stremio.</p></li>
+        <li><strong>Add this source</strong><p>Tap the yellow button above on your phone, or paste the source link in Sources and tap +.</p></li>
+        <li><strong>Patch Stremio</strong><p>Pick Stremio and tap Patch. It replaces your current Stremio app, so sign in again when it opens.</p></li>
+      </ol>
+      </div>
+    </section>
+
+    <section aria-labelledby="where">
+      <h2 id="where">Where it works</h2>
+      <p class="intro-copy">Tested on real machines with real episodes. Last checked November 2026.</p>
+      <div class="support">
+        <div class="plat ok">
+          <strong>Windows</strong><span class="state">Works</span>
+          <p>Stremio for Windows (v5). Tested on Windows 10 with Stremio's own player.</p>
+        </div>
+        <div class="plat ok">
+          <strong>macOS</strong><span class="state">Works</span>
+          <p>The official Stremio for Mac (5.1). Tested on macOS 27, Apple Silicon. Intel Macs get the same build, but it hasn't been tested on one yet.</p>
+        </div>
+        <div class="plat ok">
+          <strong>Linux</strong><span class="state">Works</span>
+          <p>The official Stremio Flatpak (1.3), on any distro with Flatpak. Tested on Ubuntu 26.04 (in WSL). The ARM build is included but not yet tested.</p>
+        </div>
+        <div class="plat ok">
+          <strong>Android phones</strong><span class="state">Works</span>
+          <p>Stremio for Android 2.6.1, patched with Morphe Manager. Tested on Android 16. Newer Stremio versions are marked experimental until checked.</p>
+        </div>
+        <div class="plat no">
+          <strong>Android TV, iOS</strong><span class="state">Not yet</span>
+          <p>For Android TV, try the community <a href="https://github.com/tikkamasalla/stremio-morphe-patches">stremio-morphe-patches</a>. There's nothing for iPhone or iPad yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="faq">
+      <h2 id="faq">Questions</h2>
+      <p class="intro-copy">What it changes, how to remove it, and why it isn't a regular addon.</p>
+      <div class="faq">
+        <details>
+          <summary>Why isn't this a one-click Stremio addon?<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 9l6 6 6-6"/></svg></summary>
+          <div><p>Stremio addons can only provide catalogs, streams and subtitles. They can't put a button on the player or move the video forward. So this is a small plugin that runs inside the Stremio app's page instead, and the installer sets that up.</p></div>
+        </details>
+        <details>
+          <summary>What does the installer change on my computer?<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 9l6 6 6-6"/></svg></summary>
+          <div>
+            <p><b>Windows:</b></p>
+            <ul>
+              <li>It copies the plugin to <code>%LOCALAPPDATA%\StremioSkipIntro</code>.</li>
+              <li>It adds one Windows setting that only affects Stremio. This is what the "Yes" prompt is for. It lets the plugin connect to Stremio through <code>127.0.0.1:9334</code>, which only programs on your own PC can reach.</li>
+              <li>It adds a hidden "Stremio Skip Intro" helper to your Startup folder. When Stremio is open, the helper adds the plugin, and it fetches updates from this project's GitHub.</li>
+            </ul>
+            <p><b>macOS:</b></p>
+            <ul>
+              <li>It copies the plugin and a small helper library to <code>~/Library/Application Support/StremioSkipIntro</code>.</li>
+              <li>It creates a <b>Stremio Skip Intro</b> app. That app opens the official Stremio with the helper loaded (which Stremio's own code signature allows), and the helper adds the plugin to Stremio's page. It also fetches plugin updates.</li>
+            </ul>
+            <p><b>Linux:</b></p>
+            <ul>
+              <li>It copies the plugin and a small helper library to Stremio's own Flatpak folder, <code>~/.var/app/com.stremio.Stremio/data/stremio-skip-intro</code>.</li>
+              <li>It adds one per-user Flatpak setting for Stremio that loads the helper when Stremio starts, and the helper adds the plugin to Stremio's page. No sudo needed.</li>
+              <li>It adds a systemd user timer that fetches plugin updates every 6 hours.</li>
+            </ul>
+            <p>On all three, Stremio itself isn't modified. It still loads web.stremio.com and plays everything through its own player.</p>
+            <p><b>Android:</b> Morphe Manager rebuilds the Stremio app with the Skip Intro patch and installs it in place of yours. The patch adds the timestamp lookup and the buttons to Stremio's player, and nothing else. Stremio Premium features stay Premium.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Does it work for anime?<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 9l6 6 6-6"/></svg></summary>
+          <div><p>That's what it was built for. It matches Stremio's episode IDs (IMDb, Kitsu or MyAnimeList) to the right MyAnimeList entry, including split seasons and long shows numbered straight through, like One Piece. AniSkip provides the opening and ending times, and TheIntroDB fills in recaps, credits and previews.</p></div>
+        </details>
+        <details>
+          <summary>No button showed up for my episode<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 9l6 6 6-6"/></svg></summary>
+          <div><p>That episode doesn't have timestamps on AniSkip or TheIntroDB yet. Anyone can submit them on those sites, and once they're added, everyone gets the button.</p></div>
+        </details>
+        <details>
+          <summary>How do I uninstall it?<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 9l6 6 6-6"/></svg></summary>
+          <div>
+            <p><b>Windows:</b> paste this in Terminal and click Yes:</p><div class="term"><span class="ps">PS&gt;</span>irm https://osamudazai666.github.io/stremio-skip-intro/uninstall.ps1 | iex</div>
+            <p style="margin-top:14px"><b>macOS:</b> paste this in Terminal:</p><div class="term"><span class="ps">%</span>curl -fsSL https://osamudazai666.github.io/stremio-skip-intro/uninstall-mac.sh | bash</div>
+            <p style="margin-top:14px"><b>Linux:</b> paste this in a terminal:</p><div class="term"><span class="ps">$</span>curl -fsSL https://osamudazai666.github.io/stremio-skip-intro/uninstall-linux.sh | bash</div>
+            <p style="margin-top:14px"><b>Android:</b> uninstall the patched Stremio and install Stremio again from Google Play.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Why do I open "Stremio Skip Intro" on a Mac instead of Stremio?<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 9l6 6 6-6"/></svg></summary>
+          <div><p>The helper can only be added when Stremio starts. The Stremio Skip Intro app starts Stremio with it (and restarts Stremio if it was already open without it). If you open Stremio the usual way, it works as normal, just without the skip buttons.</p></div>
+        </details>
+        <details>
+          <summary>Android TV, iPhone, or Linux without Flatpak?<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 9l6 6 6-6"/></svg></summary>
+          <div><p>Not from this project yet. For Android TV, the community <a href="https://github.com/tikkamasalla/stremio-morphe-patches">stremio-morphe-patches</a> project adds skip buttons to Stremio's TV player. There's nothing for iPhone or iPad yet. On Linux without the Flatpak (for example the older Stremio 4 packages), the plugin works in <a href="https://github.com/REVENGE977/stremio-enhanced">Stremio Enhanced</a>: copy <code>skip-intro.plugin.js</code> into its plugins folder.</p></div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    An unofficial project, not affiliated with Stremio. Timestamps come from <a href="https://aniskip.com">AniSkip</a> and <a href="https://theintrodb.org">TheIntroDB</a>. Open source: MIT, and GPL-3.0 for the Android patch.
+  </footer>
+</div>
+
+<script>
+(() => {
+  // ---------- Install command ----------
+  const copyBtn = document.getElementById('copy');
+  const live = document.getElementById('live');
+  let currentOs = 'win';
+  const activeCmd = () => document.querySelector('.cmdline[data-for="' + currentOs + '"] .cmd');
+  function setOs(os) {
+    currentOs = os;
+    document.querySelectorAll('.os [data-os]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.os === os)));
+    const group = os === 'android' ? 'android' : 'desktop';
+    document.querySelectorAll('[data-for]').forEach((el) => {
+      const f = el.dataset.for;
+      el.classList.toggle('off', f !== os && f !== group);
+    });
+    copyBtn.classList.remove('copied');
+  }
+  document.querySelectorAll('.os [data-os]').forEach((b) => b.addEventListener('click', () => setOs(b.dataset.os)));
+  const platform = navigator.userAgentData ? navigator.userAgentData.platform : navigator.platform || '';
+  const isAndroid = /Android/i.test(navigator.userAgent) || /Android/i.test(platform);
+  const isMac = !isAndroid && /Mac/i.test(platform || navigator.userAgent);
+  const isLinux = !isAndroid && !isMac && /Linux/i.test(platform || navigator.userAgent);
+  setOs(isAndroid ? 'android' : isMac ? 'mac' : isLinux ? 'linux' : 'win');
+
+  let copiedTimer;
+  copyBtn.addEventListener('click', async () => {
+    const cmdEl = activeCmd();
+    const cmd = cmdEl.textContent;
+    let ok = false;
+    try { await navigator.clipboard.writeText(cmd); ok = true; } catch (_) {
+      const r = document.createRange();
+      r.selectNodeContents(cmdEl);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+    }
+    if (ok) {
+      copyBtn.classList.add('copied');
+      live.textContent = 'Install command copied. Paste it in Terminal.';
+      clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => copyBtn.classList.remove('copied'), 3500);
+    } else {
+      live.textContent = 'Copy failed. The command is selected; copy it with your keyboard.';
+    }
+  });
+
+  // ---------- Player demo ----------
+  const DURATION = 1440; // a 24-minute episode, in "episode seconds"
+  const SEGS = [
+    { k: 'recap', a: 0, b: 75, rate: 16 },
+    { k: 'intro', a: 75, b: 165, rate: 10 },
+    { k: 'episode', a: 165, b: 1300, rate: 110 },
+    { k: 'credits', a: 1300, b: 1390, rate: 10 },
+    { k: 'preview', a: 1390, b: 1440, rate: 11 },
+  ];
+  const SUBS = [
+    { a: 4, b: 36, t: 'Previously: you sat through every second of it.' },
+    { a: 40, b: 72, t: 'Including the opening. Again.' },
+    { a: 78, b: 163, t: (s) => "You've seen this opening " + (s.ep - 1) + ' times.' },
+    { a: 166, b: 290, t: 'Back to the story.', when: (s) => s.skipped },
+    { a: 380, b: 540, t: 'Did you hear that?' },
+    { a: 620, b: 780, t: 'It came from beyond the hills.' },
+    { a: 930, b: 1090, t: 'Then we keep walking. Together.' },
+    { a: 1302, b: 1388, t: 'Credits. The next episode is one click away.' },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), player = $('player'), sub = $('sub'), skips = $('skips'), fill = $('fill'), head = $('head'), time = $('time');
+  const credits = $('credits'), flash = $('flash'), pp = $('pp'), ppIcon = $('pp-icon');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const state = { t: reduce ? 100 : 0, ep: 28, playing: !reduce, skipped: false, dismissed: false, visible: true };
+  const pct = (x) => (x / DURATION) * 100 + '%';
+  $('seg-intro').style.cssText = 'left:' + pct(75) + ';width:' + pct(90);
+  $('seg-credits').style.cssText = 'left:' + pct(1300) + ';width:' + pct(140);
+
+  const ICON_PLAY = '<path fill="currentColor" d="M7 4.5l13 7.5-13 7.5z"/>';
+  const ICON_PAUSE = '<path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>';
+  const ICON_NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4.5l12 7.5-12 7.5z"/></svg>';
+
+  const segAt = (t) => SEGS.find((s) => t >= s.a && t < s.b) || SEGS[SEGS.length - 1];
+  const mmss = (x) => { x = Math.floor(x); return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+
+  function setPlaying(p) {
+    state.playing = p;
+    ppIcon.innerHTML = p ? ICON_PAUSE : ICON_PLAY;
+    pp.setAttribute('aria-label', p ? 'Pause demo' : 'Play demo');
+  }
+
+  function doFlash() {
+    if (reduce) return;
+    flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+  }
+
+  function skipIntro() { state.t = 165; state.skipped = true; doFlash(); render(true); }
+  function watchCredits() { state.dismissed = true; render(true); }
+  function nextEpisode() {
+    state.ep += 1; state.t = 0; state.skipped = false; state.dismissed = false;
+    $('ep-label').textContent = 'Season 1, Episode ' + state.ep;
+    $('next-card').textContent = 'Next time: Episode ' + (state.ep + 1);
+    doFlash(); render(true);
+  }
+
+  let shownButtons = '';
+  function renderButtons(seg) {
+    let key = '';
+    if (seg.k === 'intro') key = 'intro';
+    else if ((seg.k === 'credits' || seg.k === 'preview') && !state.dismissed) key = 'end';
+    if (key === shownButtons) return;
+    const hadFocus = skips.contains(document.activeElement);
+    shownButtons = key;
+    skips.classList.toggle('on', !!key);
+    if (!key) { skips.innerHTML = ''; if (hadFocus) pp.focus(); return; }
+    if (key === 'intro') {
+      skips.innerHTML = '<button class="sbtn ghost" type="button" data-a="skip">Skip Intro</button>';
+    } else {
+      skips.innerHTML = '<button class="sbtn ghost" type="button" data-a="watch">Watch Credits</button>' +
+        '<button class="sbtn solid" type="button" data-a="next">' + ICON_NEXT + 'Next Episode</button>';
+    }
+  }
+  skips.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'skip') skipIntro(); else if (a === 'watch') watchCredits(); else if (a === 'next') nextEpisode();
+  });
+
+  let lastSub = null;
+  function render() {
+    const seg = segAt(state.t);
+    if (player.dataset.seg !== seg.k) { player.dataset.seg = seg.k; stage.dataset.seg = seg.k; }
+    const p = state.t / DURATION;
+    fill.style.width = p * 100 + '%';
+    head.style.left = p * 100 + '%';
+    time.textContent = mmss(state.t) + ' / ' + mmss(DURATION);
+    const line = SUBS.find((s) => state.t >= s.a && state.t < s.b && (!s.when || s.when(state)));
+    const text = line ? (typeof line.t === 'function' ? line.t(state) : line.t) : '';
+    if (text !== lastSub) {
+      lastSub = text;
+      if (text) sub.textContent = text;
+      sub.classList.toggle('on', !!text);
+    }
+    if (seg.k === 'credits') {
+      // Roll from just below the window to just above it.
+      const k = (state.t - 1300) / 90;
+      const win = credits.parentElement.offsetHeight;
+      const y = win - k * (win + credits.offsetHeight);
+      credits.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
+    }
+    renderButtons(seg);
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (state.playing && state.visible) {
+      state.t += dt * segAt(state.t).rate;
+      if (state.t >= DURATION) { nextEpisode(); }
+      render();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  pp.addEventListener('click', () => setPlaying(!state.playing));
+  document.addEventListener('visibilitychange', () => { state.visible = !document.hidden; });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((es) => { state.visible = es[0].isIntersecting && !document.hidden; }, { threshold: 0.15 }).observe(player);
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !skips.classList.contains('on')) return;
+    if (e.target && e.target.closest && e.target.closest('button, a, input, summary, textarea')) return;
+    const r = player.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    e.preventDefault();
+    const btn = skips.querySelector('[data-a="next"]') || skips.querySelector('button');
+    if (btn) btn.click();
+  });
+
+  setPlaying(state.playing);
+  render();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

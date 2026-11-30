@@ -43,7 +43,11 @@ val fieldAdaptationPatch = bytecodePatch(
         // only InputMethodService subclass Gboard ships, so find it by superclass and callbacks.
         var serviceType: String? = null
         classDefForEach { classDef ->
-            if (classDef.superclass != INPUT_METHOD_SERVICE) return@classDefForEach
+            // The carrier merge leaves our own helpers in the dex; skip them before the fail-closed
+            // ambiguity check, exactly as the per-app profile scan does.
+            if (isPatchOwned(classDef.type) || classDef.superclass != INPUT_METHOD_SERVICE) {
+                return@classDefForEach
+            }
             val callbacks = classDef.methods.count { method ->
                 (method.name == "onStartInput" || method.name == "onStartInputView") &&
                     method.returnType == "V" &&

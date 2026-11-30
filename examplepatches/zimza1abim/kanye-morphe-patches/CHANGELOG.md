@@ -1,3 +1,10 @@
+## [0.3.12](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.3.11...v0.3.12) (2026-11-30)
+
+### 🚀 Updated App Support
+
+* support Orca 0.0.72
+
+
 ## [0.3.11](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.3.10...v0.3.11) (2026-11-29)
 
 ### 🐛 Bug Fixes

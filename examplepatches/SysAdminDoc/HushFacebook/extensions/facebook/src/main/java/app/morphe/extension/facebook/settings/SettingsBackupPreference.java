@@ -506,6 +506,7 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.badgeChange() != null) parts.add(markColorSentence(Mark.BADGE, snapshot.badgeChange()));
             if (snapshot.logoChange() != null) parts.add(markColorSentence(Mark.LOGO, snapshot.logoChange()));
             if (snapshot.tabChange() != null) parts.add(markColorSentence(Mark.TAB, snapshot.tabChange()));
+            if (snapshot.chatBackgroundChange() != null) parts.add(chatBackgroundSentence(snapshot.chatBackgroundChange()));
             if (snapshot.headerTextChange() != null) parts.add(headerTextSentence(snapshot.headerTextChange()));
             if (snapshot.headerFontChange() != null) parts.add(headerFontSentence(snapshot.headerFontChange()));
             if (snapshot.logoEmojiChange() != null) parts.add(logoEmojiSentence(snapshot.logoEmojiChange()));
@@ -873,6 +874,23 @@ public class SettingsBackupPreference extends Preference {
         }
     }
 
+    /**
+     * The sentence that says what chats will show behind the messages after an import (#573),
+     * [code] blank, one code, or two for a fade.
+     */
+    static String chatBackgroundSentence(String code) {
+        String[] codes = code.isEmpty() ? new String[0] : code.split(" ");
+        if (codes.length == 0) {
+            return L10n.t("If your patched Facebook includes Chat background, chats will keep Facebook's own background.");
+        }
+        if (codes.length == 1) {
+            return L10n.f("If your patched Facebook includes Chat background, chats will show %1$s behind the messages.",
+                    L10n.isolate(codes[0]));
+        }
+        return L10n.f("If your patched Facebook includes Chat background, chats will fade from %1$s at the top to %2$s "
+                + "at the bottom.", L10n.isolate(codes[0]), L10n.isolate(codes[1]));
+    }
+
     /** The sentence that says which color light mode's backgrounds will take after an import, [background] blank or a code. */
     static String lightBackgroundSentence(String background) {
         if (background.isEmpty()) {
@@ -920,6 +938,8 @@ public class SettingsBackupPreference extends Preference {
         if (row == SettingsBackup.BLUR) return L10n.t("Blur strength");
         if (row == SettingsBackup.TAB_BAR_WIDTH) return L10n.t("Tab bar width");
         if (row == SettingsBackup.TAB_BAR_HEIGHT) return L10n.t("Tab bar height");
+        if (row == SettingsBackup.POST_PICTURE_SIZE) return L10n.t("Picture size on posts");
+        if (row == SettingsBackup.COMMENT_PICTURE_SIZE) return L10n.t("Picture size on comments");
         if (row == SettingsBackup.BOX_DARKNESS) return L10n.t("Box darkness");
         throw new IllegalArgumentException("Not a number row: " + row.key);
     }
@@ -1287,6 +1307,7 @@ public class SettingsBackupPreference extends Preference {
                     + (snapshot.badgeChange() == null ? "" : " " + markColorSentence(Mark.BADGE, snapshot.badgeChange()))
                     + (snapshot.logoChange() == null ? "" : " " + markColorSentence(Mark.LOGO, snapshot.logoChange()))
                     + (snapshot.tabChange() == null ? "" : " " + markColorSentence(Mark.TAB, snapshot.tabChange()))
+                    + (snapshot.chatBackgroundChange() == null ? "" : " " + chatBackgroundSentence(snapshot.chatBackgroundChange()))
                     + (snapshot.headerTextChange() == null ? "" : " " + headerTextSentence(snapshot.headerTextChange()))
                     + (snapshot.headerFontChange() == null ? "" : " " + headerFontSentence(snapshot.headerFontChange()))
                     + (snapshot.logoEmojiChange() == null ? "" : " " + logoEmojiSentence(snapshot.logoEmojiChange()))

@@ -5,7 +5,8 @@ import java.util.logging.Logger
 
 @Suppress("unused")
 val blockAmazonAdsPatch = bytecodePatch(
-    name = "Block Amazon Ads",
+    name = "Block Amazon Ads SDK",
+    description = "Neutralizes ad SDK calls so ads never initialize or load.",
     default = false,
 ) {
     category("Telemetry")

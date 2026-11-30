@@ -43,8 +43,8 @@ private object NativePhotoQualityFingerprint : Fingerprint(
 
 @Suppress("unused")
 val sendPhotoAsFilePatch = bytecodePatch(
-    name = "Send photos in original quality",
-    description = "Unlocks Zalo's native original-photo quality option and selects it by default while preserving its normal quality picker.",
+    name = "Gửi ảnh chất lượng gốc",
+    description = "Thêm tùy chọn gửi ảnh dưới dạng tệp gốc.",
     default = true,
 ) {
     compatibleWith(Compatibility(

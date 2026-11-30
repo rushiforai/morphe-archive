@@ -10,9 +10,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.Window;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -51,7 +53,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * bar (Messages is on some), opens Home.
  *
  * <p>Home leaves the start to Instagram, which reopens on Reels after a session that ended there.
- * Always Home swaps that Reels landing for Home and touches nothing else.
+ * Always Home swaps that Reels landing for Home and touches nothing else. For Always Home a start
+ * also counts when Android ended the process in the background but kept its task, which some
+ * phones do all the time (#929): the icon then brings the launcher's activity back with its saved
+ * state as the first activity of a new process. Instagram puts the Reels it saved back over any
+ * answer to its first ask then, so the tab host is switched to Home once that activity has resumed,
+ * the way the Search button on Home's header switches it. A rotation or a theme change recreates it
+ * with saved state too, but in the same process, and stays where it was.
  */
 public final class TabStart {
     /** The names of the tabs Instagram lands on when nothing asks for another. */
@@ -66,12 +74,17 @@ public final class TabStart {
     private static final int UNKNOWN = 0;
     private static final int LAUNCHER = 1;
     private static final int OTHER = 2;
+    /** The launcher's activity brought back with its saved state, as the first activity in a new process. */
+    private static final int RESTORED = 3;
 
     /** Whether the last start's activity came from the launcher. Decided by that activity. */
     private static volatile int firstStart = UNKNOWN;
 
     /** Instagram's activities created and not yet destroyed. Only the main thread touches it. */
     private static int alive;
+
+    /** Instagram's activities created in this process, destroyed or not. Only the main thread touches it. */
+    private static int createdInProcess;
 
     /** The names of the tabs on the bar, as the tab list hook last answered. Null until a list is built. */
     @Nullable
@@ -95,6 +108,14 @@ public final class TabStart {
 
     /** When the start's first activity resumed, by the elapsed-realtime clock, or -1 before it has. */
     private static volatile long resumedAt = -1;
+
+    /** Home, owed to a restored start once its activity has resumed, or null. See {@link #landing}. */
+    @Nullable
+    private static volatile Object homeAfterRestore;
+
+    /** The start's activity once it has resumed, for Home owed after that. Only the main thread touches it. */
+    @Nullable
+    private static WeakReference<Activity> resumedActivity;
 
     private TabStart() {
     }
@@ -121,6 +142,7 @@ public final class TabStart {
                 @Override public void onActivityResumed(Activity activity) {
                     noteResumed();
                     MessagesTab.apply(activity);
+                    activityResumed(activity);
                 }
                 @Override public void onActivityPaused(Activity activity) { }
                 @Override public void onActivityStopped(Activity activity) { }
@@ -134,6 +156,7 @@ public final class TabStart {
 
     /** Counts an activity in, and when none was alive, records it as a new start. */
     static void activityCreated(@Nullable Intent intent, @Nullable Bundle savedState) {
+        createdInProcess++;
         if (alive++ == 0) noteStart(intent, savedState);
     }
 
@@ -144,12 +167,60 @@ public final class TabStart {
 
     /** Records how a start's activity was started, which opens a new landing decision. */
     static void noteStart(@Nullable Intent intent, @Nullable Bundle savedState) {
-        firstStart = fromLauncher(intent, savedState) ? LAUNCHER : OTHER;
-        HookStatus.counted(FamilyNames.REELS_TAB, firstStart == LAUNCHER ? "Started from the icon" : "Started another way");
+        if (fromLauncher(intent, savedState)) {
+            firstStart = LAUNCHER;
+        } else if (savedState != null && createdInProcess <= 1 && fromLauncher(intent, null)) {
+            firstStart = RESTORED;
+        } else {
+            firstStart = OTHER;
+        }
+        HookStatus.counted(FamilyNames.REELS_TAB, firstStart == LAUNCHER ? "Started from the icon"
+                : firstStart == RESTORED ? "Restored in a new process" : "Started another way");
         decided = false;
         answeredEarly = false;
         resumedAt = -1;
         listSinceStart = false;
+        homeAfterRestore = null;
+        resumedActivity = null;
+    }
+
+    /** Keeps [activity] as the start's resumed one, and opens Home on it when a restore left Home owed. */
+    static void activityResumed(Activity activity) {
+        try {
+            if (resumedActivity == null) resumedActivity = new WeakReference<>(activity);
+            if (homeAfterRestore != null) openHomeSoon(activity);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REELS_TAB, "home after a restore", failure);
+        }
+    }
+
+    /**
+     * Switches [activity]'s tab host to the Home a restore left owed, once the work queued on the
+     * main thread has run, so Instagram has finished putting its Reels back. Does nothing when none
+     * is owed.
+     */
+    private static void openHomeSoon(Activity activity) {
+        Object home = homeAfterRestore;
+        homeAfterRestore = null;
+        if (home == null) return;
+        Runnable open = () -> {
+            try {
+                if (SearchHeaderButton.switchTo(activity, home) == 0) {
+                    HookStatus.counted(FamilyNames.REELS_TAB, "Start tab after a restore found no tab host");
+                    return;
+                }
+                HookStatus.counted(FamilyNames.REELS_TAB, "Start tab applied after a restore");
+                Logger.printDebug(() -> "Reels tab: opened Home once the restored Reels tab was back");
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.REELS_TAB, "home after a restore", failure);
+            }
+        };
+        Window window = activity.getWindow();
+        if (window != null) {
+            window.getDecorView().post(open);
+        } else {
+            open.run();
+        }
     }
 
     /** Records that the start's first activity has resumed, which starts the short window that ends the startup. */
@@ -263,6 +334,16 @@ public final class TabStart {
             if (!again) HookStatus.counted(FamilyNames.REELS_TAB, "Start tab skipped, first tab asked was " + asked.name());
             return null;
         }
+        if (firstStart == RESTORED && choice == StartTab.ALWAYS_HOME) {
+            if (!ReelsTab.isReels(asked)) return null;
+            // Instagram puts the Reels it saved back over any answer here, so Home opens once it has (#929).
+            homeAfterRestore = ReelsTab.homeOf(asked);
+            Logger.printDebug(() -> "Reels tab: Home opens once the restored " + asked.name() + " is back");
+            WeakReference<Activity> resumed = resumedActivity;
+            Activity activity = resumed == null ? null : resumed.get();
+            if (activity != null) openHomeSoon(activity);
+            return null;
+        }
         if (firstStart != LAUNCHER) {
             HookStatus.counted(FamilyNames.REELS_TAB, "Start tab skipped, not from the icon");
             return null;
@@ -312,11 +393,14 @@ public final class TabStart {
         ReelsTab.forgetHomeForTests();
         firstStart = UNKNOWN;
         alive = 0;
+        createdInProcess = 0;
         onTheBar = null;
         listSinceStart = false;
         tabEnum = null;
         decided = false;
         answeredEarly = false;
         resumedAt = -1;
+        homeAfterRestore = null;
+        resumedActivity = null;
     }
 }

@@ -73,7 +73,7 @@ final class BydDriveLog {
     private static final int DRIVE_FIELDS = 26, SAMPLE_FIELDS = 12;
     static final String RECORDS_HEADER = "# morphe drive records v1\n"
             + "# S,wall_ms,elapsed_ms,energy_wh,soc,mileage_0.1km,speed_kmh,outside_c,battery_temp_raw,altitude_0.1m,signals,model\n"
-            + "# F,wall_ms,battery_wh,quality,stops,final_arrival_wh,total_distance_m,total_time_s,to_empty_m\n"
+            + "# F,wall_ms,battery_wh,quality,stops,final_arrival_wh,total_distance_m,total_time_s,to_empty_m,charge_stops\n"
             + "# D," + DRIVE_COLUMNS + "\n"
             + "# E,wall_ms,text\n";
     static final String SUMMARY_HEADER = "# morphe drive summaries v1\n# D," + DRIVE_COLUMNS + "\n";

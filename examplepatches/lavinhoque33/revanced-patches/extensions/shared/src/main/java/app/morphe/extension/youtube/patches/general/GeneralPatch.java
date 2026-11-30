@@ -9,7 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-23.
+ * Modified by lavinhoque33, 2026-11-29.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -1968,28 +1968,15 @@ public class GeneralPatch {
     }
 
     private static boolean isCreateButton(String enumString) {
-        return StringUtils.equalsAny(
-                enumString,
-                "CREATION_ENTRY", // Create button for Phone layout
-                "FAB_CAMERA" // Create button for Tablet layout
-        );
+        return ToolbarButton.CREATE.matchesIconName(enumString);
     }
 
     private static boolean isNotificationButton(String enumString) {
-        return StringUtils.equalsAny(
-                enumString,
-                "TAB_ACTIVITY", // Notification button
-                "TAB_ACTIVITY_CAIRO" // Notification button (New layout)
-        );
+        return ToolbarButton.NOTIFICATIONS.matchesIconName(enumString);
     }
 
     private static boolean isSearchButton(String enumString) {
-        return StringUtils.equalsAny(
-                enumString,
-                "SEARCH", // Search button
-                "SEARCH_CAIRO", // Search button (New layout)
-                "SEARCH_BOLD" // Search button (Shorts)
-        );
+        return ToolbarButton.SEARCH.matchesIconName(enumString);
     }
 
     // endregion

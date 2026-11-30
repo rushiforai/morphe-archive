@@ -25,7 +25,7 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
         IsGooglePlayServicesAvailableFingerprint.methodOrNull?.returnEarly(0)
     },
 ) {
-    dependsOn(selectedAccountPatch)
+    dependsOn(selectedAccountPatch, deviceComplianceCheckPatch)
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
 }
 

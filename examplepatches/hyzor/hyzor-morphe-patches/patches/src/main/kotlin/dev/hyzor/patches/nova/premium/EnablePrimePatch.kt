@@ -4,14 +4,14 @@
  * https://github.com/hoo-dles/morphe-patches
  *
  * Ported from the 8.8.8 Nova Launcher patch in rushiranpise/morphe-patches and the 8.8.6
- * patch in hoo-dles/morphe-patches (both GPLv3), re-resolved for 9.0.1.
+ * patch in hoo-dles/morphe-patches (both GPLv3), re-resolved for 9.0.2.
  */
 
 package dev.hyzor.patches.nova.premium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import dev.hyzor.patches.nova.shared.Constants.NOVA_LAUNCHER
@@ -21,7 +21,7 @@ import dev.hyzor.patches.util.returnEarly
 private const val PRIME_DIRECT_LICENSE = "0x200"
 
 /**
- * Nova Launcher 9.0.1 keeps the Prime decision on the device, in two places that both have to
+ * Nova Launcher 9.0.2 keeps the Prime decision on the device, in two places that both have to
  * agree before the paid surfaces appear.
  *
  * ### The Prime state
@@ -29,7 +29,7 @@ private const val PRIME_DIRECT_LICENSE = "0x200"
  * `p00.i2.h` is the Prime boolean. The settings screens read it directly for the version row
  * and the Prime badges, and the static `rw.e1.b()` gate reads it too and ORs in two fallbacks:
  * the separate Nova Prime unlocker APK (the `rw.e1.b` field) and the time-limited grant in
- * `lx.y0.a()`.
+ * `lx.z0.a()`.
  *
  * `p00.i2.a(SharedPreferences)` derives the field on every startup from the persisted `"1"`
  * integer: `h = value != 0` and `c = value == 0x200`, where `0x200` is the value the app
@@ -39,17 +39,19 @@ private const val PRIME_DIRECT_LICENSE = "0x200"
  *
  * ### The revocation path
  *
- * `lx.v0.v(Context)` reports whether a fresh subscription is on record. `rw.e1.c(Context)`
+ * `lx.w0.v(Context)` reports whether a fresh subscription is on record. `rw.e1.c(Context)`
  * returns immediately when it does, so the licence/revocation setup is never installed; the
  * delayed re-check that `rw.c0` and `rw.d1` post after seeing a Prime field re-enters through
  * `c()` as well, so it becomes a no-op too. Without this leg a re-signed build starts the
  * licence path, which writes `"1"` back to 0 and drops `p00.i2.h`.
  *
- * 9.0.1 split the old `xx.b0.w(Context)` in two: `lx.v0.v()` is the subscription-on-record
- * check, while `lx.v0.w()` additionally requires `plus_active`, the newer Nova Plus tier.
- * Only `v()` is forced here, so Prime is unlocked and Plus is deliberately left gated.
+ * 9.0.1 split the old `xx.b0.w(Context)` in two, and 9.0.2 keeps that split: `lx.w0.v()` is
+ * the subscription-on-record check, while `lx.w0.w()` additionally requires `plus_active`,
+ * the newer Nova Plus tier. Only `v()` is forced here, so Prime is unlocked and Plus is
+ * deliberately left gated. 9.0.2 renamed the billing class (`lx.v0` -> `lx.w0`) and the
+ * grant class (`lx.y0` -> `lx.z0`) but left both method shapes alone.
  *
- * ### Why 9.0.1 and not 8.9.5
+ * ### Why not 8.9.5
  *
  * 8.9.5 has a settings regression of its own: its custom switches write the preference but
  * never repaint, so every toggle looks dead until the screen is recreated. 8.9.6 fixed that
@@ -57,7 +59,7 @@ private const val PRIME_DIRECT_LICENSE = "0x200"
  * unsupported.
  */
 @Suppress("unused")
-val enablePrimePatch = bytecodePatch(
+val enablePrimePatch = patch(
     name = "Enable Prime",
     description = "Unlocks Nova Launcher Prime by starting the app in the prime state and " +
         "reporting an active subscription, so the settings and features gated on Prime are " +

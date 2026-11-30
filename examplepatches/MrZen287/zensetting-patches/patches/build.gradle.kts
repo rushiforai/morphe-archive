@@ -29,6 +29,7 @@ tasks {
 
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("util.PatchListGeneratorKt")
+        args("build/libs/patches-${project.version}.mpp")
     }
 
     // Used by gradle-semantic-release-plugin.

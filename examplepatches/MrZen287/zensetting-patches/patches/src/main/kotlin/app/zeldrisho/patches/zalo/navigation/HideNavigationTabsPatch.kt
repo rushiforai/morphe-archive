@@ -20,8 +20,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 /** Changes the native tab state before it builds the list and derives its indices. */
 @Suppress("unused")
 val hideZaloNavigationTabsPatch = bytecodePatch(
-    name = "Hide navigation tabs",
-    description = "Adds settings to hide Discovery, Contacts and Timeline individually. Tabs stay visible until hidden in Zeldris Patches; restart to apply.",
+    name = "Ẩn tab điều hướng",
+    description = "Chọn các tab muốn ẩn trên thanh điều hướng.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ZALO_261002_AND_EXPERIMENTAL)

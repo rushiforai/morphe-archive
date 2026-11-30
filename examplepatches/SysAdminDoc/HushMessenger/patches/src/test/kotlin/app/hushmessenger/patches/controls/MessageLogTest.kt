@@ -125,6 +125,8 @@ internal fun messageLogFixture(
         fixtureMethod("$MESSAGE->A0F()$SECRET_STRING", "const-string v0, \"snippet\"\niget-object v0, v1, $MESSAGE->A0m:$SECRET_STRING\nreturn-object v0", 2),
     ), extraFields = listOf(field(MESSAGE, "A0n", SECRET_STRING, bodyFlags), field(MESSAGE, "A0m", SECRET_STRING), field(MESSAGE, "A0e", THREAD_KEY_TYPE), field(MESSAGE, "A09", "J"),
         field(MESSAGE, "A1m", "Ljava/lang/String;", idFlags), field(MESSAGE, "A1x", "Ljava/lang/String;"),
+        // The unsend state and the second sender Messenger's can-unsend check reads (unsendMoreFixture).
+        field(MESSAGE, "A28", "Ljava/lang/String;"), field(MESSAGE, "A0T", PARTICIPANT_INFO),
         field(MESSAGE, "A2E", "Z", hiddenFlags), field(MESSAGE, "A2M", "Z"), field(MESSAGE, "A0U", PARTICIPANT_INFO, senderFlags)))
     val notification = fixtureClass(NEW_MESSAGE_NOTIFICATION, listOf(
         fixtureMethod(notificationCtor, ctorBody, ctorRegisters),

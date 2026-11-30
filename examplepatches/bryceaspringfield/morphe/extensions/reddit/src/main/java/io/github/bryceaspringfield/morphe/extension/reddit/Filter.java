@@ -91,13 +91,24 @@ final class Filter {
     /**
      * Whether any post filter is set, so a page with none skips reading its posts.
      */
+    private static final java.util.regex.Pattern PETITION = java.util.regex.Pattern.compile(
+            "(?:^|[^a-z0-9.])(?:www\\.)?(?:change\\.org|chng\\.it|c\\.org)(?:/|\\b)", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    static boolean isPetition(PostInfo post) {
+        String all = post.domain + "\n" + post.media + "\n" + post.title + "\n" + post.body;
+        return PETITION.matcher(all).find();
+    }
+
     static boolean anyPostFilter() {
-        if (noNsfw() || !postRules().isEmpty() || getBoolean(HIDE_DELETED) || getBoolean(HIDE_DUPLICATES) || KarmaFarmers.any()) {
+        if (noNsfw() || !postRules().isEmpty() || getBoolean(HIDE_DELETED) || getBoolean(HIDE_DUPLICATES)
+                || getBoolean(HIDE_RECOMMENDED) || getBoolean(HIDE_PETITIONS) || getBoolean(HIDE_PINNED_COMMUNITY)
+                || getBoolean(HIDE_PINNED_PROFILE) || KarmaFarmers.any()) {
             return true;
         }
         for (String key : TYPE_KEYS) if (!MODE_SHOW.equals(mode(key))) return true;
         if (bound(POST_SCORE_MIN) != null || bound(POST_SCORE_MAX) != null) return true;
         if (bound(POST_COMMENTS_MIN) != null || bound(POST_COMMENTS_MAX) != null) return true;
+        if (bound(POST_AGE_MIN) != null || bound(POST_AGE_MAX) != null) return true;
         if (!Scopes.all().isEmpty()) return true;
         return !getSet(TOPICS, Collections.emptySet()).isEmpty() || !topicExtra().isEmpty();
     }
@@ -120,6 +131,8 @@ final class Filter {
         if (!post.isPost || place == null) return null;
         // The master switch hides 18+ posts in every place, whatever the places chosen for the other filters.
         if (post.nsfw && noNsfw()) return "18+ (all hidden)";
+        if (post.pinned && PLACE_COMMUNITY.equals(place) && getBoolean(HIDE_PINNED_COMMUNITY)) return "pinned";
+        if (post.pinned && (PLACE_PROFILE.equals(place) || PLACE_PROFILE_OWN.equals(place)) && getBoolean(HIDE_PINNED_PROFILE)) return "pinned";
         if (!places().contains(place)) return null;
         if (!post.authors.isEmpty() && DELETED_AUTHOR.equals(post.authors.get(0)) && getBoolean(HIDE_DELETED)) {
             return "deleted account";
@@ -191,6 +204,9 @@ final class Filter {
 
         if (outside(post.score, POST_SCORE_MIN, POST_SCORE_MAX)) return "score " + post.score;
         if (outside(post.comments, POST_COMMENTS_MIN, POST_COMMENTS_MAX)) return "comments " + post.comments;
+        if (outside(post.ageHours, POST_AGE_MIN, POST_AGE_MAX)) return "age " + post.ageHours + " h";
+        if (post.recommended && getBoolean(HIDE_RECOMMENDED)) return "recommended";
+        if (getBoolean(HIDE_PETITIONS) && isPetition(post)) return "petition";
         if (getBoolean(HIDE_DUPLICATES)) return Duplicates.check(post);
         return null;
     }
@@ -233,7 +249,7 @@ final class Filter {
     }
 
     static boolean anyCommentFilter() {
-        return !commentRules().isEmpty() || getBoolean(HIDE_DELETED) || KarmaFarmers.any()
+        return !commentRules().isEmpty() || getBoolean(HIDE_DELETED) || getBoolean(HIDE_BLOCKED_COMMENTS) || KarmaFarmers.any()
                 || bound(COMMENT_SCORE_MIN) != null || bound(COMMENT_SCORE_MAX) != null;
     }
 
@@ -241,6 +257,7 @@ final class Filter {
      * The reason a comment is hidden, or null to show it.
      */
     static String hideComment(Object comment) {
+        if (getBoolean(HIDE_BLOCKED_COMMENTS) && Boolean.TRUE.equals(call(comment, "isAuthorBlockedByUser"))) return "blocked account";
         String shownBody = String.valueOf(call(comment, "getBody"));
         String shownAuthor = String.valueOf(call(comment, "getAuthor"));
         String body = shownBody.toLowerCase(Locale.ROOT);
