@@ -6609,6 +6609,54 @@
                 "sortOrder": 932,
                 "createdAt": 1795932413828,
                 "updatedAt": 1795932413828
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/HaiGH-Space/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 933,
+                "createdAt": 1796020433645,
+                "updatedAt": 1796020433645
+            },
+            {
+                "name": "NeoFilm-patches",
+                "source": "https://raw.githubusercontent.com/Idoatelunch/NeoFilm-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 934,
+                "createdAt": 1796020433942,
+                "updatedAt": 1796020433942
+            },
+            {
+                "name": "Bettercord-Patches",
+                "source": "https://raw.githubusercontent.com/Kevz-ozz/Bettercord-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 935,
+                "createdAt": 1796020436749,
+                "updatedAt": 1796020436749
+            },
+            {
+                "name": "stremio-skip-intro",
+                "source": "https://raw.githubusercontent.com/OsamuDazai666/stremio-skip-intro/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 936,
+                "createdAt": 1796020438797,
+                "updatedAt": 1796020438797
+            },
+            {
+                "name": "locket-patches",
+                "source": "https://raw.githubusercontent.com/RyuuseiAkira/locket-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 937,
+                "createdAt": 1796020439718,
+                "updatedAt": 1796020439718
+            },
+            {
+                "name": "load-morphe-patches",
+                "source": "https://raw.githubusercontent.com/dballagi/load-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 938,
+                "createdAt": 1796020444302,
+                "updatedAt": 1796020444302
             }
         ]
     }
