@@ -1,7 +1,8 @@
-# Repos reported by the last notification (6)
-Critok/qq-lite-patches
-HaoDH/vbook-patche
-MrZen287/zensetting-patches
-REP-Julian/lopikss-patches
-sabopura/violatv-morphe-patches
-titaniumgui/yt-kids-morphe-patches
+# Repos reported by the last notification (7)
+HaiGH-Space/morphe-patches
+Idoatelunch/NeoFilm-patches
+Kevz-ozz/Bettercord-Patches
+OsamuDazai666/stremio-skip-intro
+RoToR003/lyrics-blur-spotify
+RyuuseiAkira/locket-patches
+dballagi/load-morphe-patches
