@@ -1531,14 +1531,6 @@
                 "updatedAt": 1788750211649
             },
             {
-                "name": "psylos-morphe-patches",
-                "source": "https://raw.githubusercontent.com/lootdev78/psylos-morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 213,
-                "createdAt": 1788837234708,
-                "updatedAt": 1788837234708
-            },
-            {
                 "name": "My-moprhe-patches",
                 "source": "https://raw.githubusercontent.com/picarica/My-moprhe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -2689,14 +2681,6 @@
                 "sortOrder": 386,
                 "createdAt": 1791873461194,
                 "updatedAt": 1791873461194
-            },
-            {
-                "name": "morphe-patches-sc",
-                "source": "https://raw.githubusercontent.com/lootdev78/morphe-patches-sc/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 387,
-                "createdAt": 1791873462629,
-                "updatedAt": 1791873462629
             },
             {
                 "name": "morphe-patches",
@@ -4603,14 +4587,6 @@
                 "updatedAt": 1794291683000
             },
             {
-                "name": "Blelle-s-Patches",
-                "source": "https://raw.githubusercontent.com/Blelle/Blelle-s-Patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 668,
-                "createdAt": 1794291683537,
-                "updatedAt": 1794291683537
-            },
-            {
                 "name": "morphe",
                 "source": "https://raw.githubusercontent.com/bryceaspringfield/morphe/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -6491,14 +6467,6 @@
                 "updatedAt": 1795849416487
             },
             {
-                "name": "lyrics-blur-spotify",
-                "source": "https://raw.githubusercontent.com/RoToR003/lyrics-blur-spotify/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 918,
-                "createdAt": 1795849417136,
-                "updatedAt": 1795849417136
-            },
-            {
                 "name": "sabp-eppy-feng",
                 "source": "https://raw.githubusercontent.com/USFHunTer/sabp-eppy-feng/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -6657,6 +6625,182 @@
                 "sortOrder": 938,
                 "createdAt": 1796020444302,
                 "updatedAt": 1796020444302
+            },
+            {
+                "name": "AL-SMILEPATCH",
+                "source": "https://raw.githubusercontent.com/AioiLight/AL-SMILEPATCH/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 939,
+                "createdAt": 1796136725189,
+                "updatedAt": 1796136725189
+            },
+            {
+                "name": "messages-patches",
+                "source": "https://raw.githubusercontent.com/BryceKrispy9/messages-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 940,
+                "createdAt": 1796136727367,
+                "updatedAt": 1796136727367
+            },
+            {
+                "name": "Nightwave",
+                "source": "https://raw.githubusercontent.com/DesmondNdunda/Nightwave/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 941,
+                "createdAt": 1796136728243,
+                "updatedAt": 1796136728243
+            },
+            {
+                "name": "aura-vinland-mobile",
+                "source": "https://raw.githubusercontent.com/GiulioFreitaS/aura-vinland-mobile/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 942,
+                "createdAt": 1796136728825,
+                "updatedAt": 1796136728825
+            },
+            {
+                "name": "M-Patches",
+                "source": "https://raw.githubusercontent.com/MORGANlTE/M-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 943,
+                "createdAt": 1796136732545,
+                "updatedAt": 1796136732545
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/Nachtalb/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 944,
+                "createdAt": 1796136733130,
+                "updatedAt": 1796136733130
+            },
+            {
+                "name": "Morphe-Patches",
+                "source": "https://raw.githubusercontent.com/REP-Julian/Morphe-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 945,
+                "createdAt": 1796136733879,
+                "updatedAt": 1796136733879
+            },
+            {
+                "name": "rvzo-patches",
+                "source": "https://raw.githubusercontent.com/RVZO6/rvzo-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 946,
+                "createdAt": 1796136733945,
+                "updatedAt": 1796136733945
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/V1b3Harshal/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 947,
+                "createdAt": 1796136735105,
+                "updatedAt": 1796136735105
+            },
+            {
+                "name": "yuna-calendar-patches",
+                "source": "https://raw.githubusercontent.com/YunaAUbot/yuna-calendar-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 948,
+                "createdAt": 1796136735566,
+                "updatedAt": 1796136735566
+            },
+            {
+                "name": "gboard-rambler-custom-endpoint",
+                "source": "https://raw.githubusercontent.com/Zioyre/gboard-rambler-custom-endpoint/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 949,
+                "createdAt": 1796136735642,
+                "updatedAt": 1796136735642
+            },
+            {
+                "name": "morphe-frosted-glass",
+                "source": "https://raw.githubusercontent.com/abdulrahhmann/morphe-frosted-glass/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 950,
+                "createdAt": 1796136735780,
+                "updatedAt": 1796136735780
+            },
+            {
+                "name": "Twitch_Patches",
+                "source": "https://raw.githubusercontent.com/hamu86-416/Twitch_Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 951,
+                "createdAt": 1796136741034,
+                "updatedAt": 1796136741034
+            },
+            {
+                "name": "Spotify-patch",
+                "source": "https://raw.githubusercontent.com/menipdf-svg/Spotify-patch/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 952,
+                "createdAt": 1796136745700,
+                "updatedAt": 1796136745700
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/mfietz/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 953,
+                "createdAt": 1796136745764,
+                "updatedAt": 1796136745764
+            },
+            {
+                "name": "simon-morphe",
+                "source": "https://raw.githubusercontent.com/nawszym/simon-morphe/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 954,
+                "createdAt": 1796136746473,
+                "updatedAt": 1796136746473
+            },
+            {
+                "name": "x-swipe-patch",
+                "source": "https://raw.githubusercontent.com/richomeless/x-swipe-patch/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 955,
+                "createdAt": 1796136747760,
+                "updatedAt": 1796136747760
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/rushiforai/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 956,
+                "createdAt": 1796136748459,
+                "updatedAt": 1796136748459
+            },
+            {
+                "name": "revera-morphe-patches",
+                "source": "https://raw.githubusercontent.com/tomi38/revera-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 957,
+                "createdAt": 1796136749738,
+                "updatedAt": 1796136749738
+            },
+            {
+                "name": "ytmusic-artist-filter-patches",
+                "source": "https://raw.githubusercontent.com/unknown-1214/ytmusic-artist-filter-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 958,
+                "createdAt": 1796136749977,
+                "updatedAt": 1796136749977
+            },
+            {
+                "name": "onenote-tablet-morphe",
+                "source": "https://raw.githubusercontent.com/youssefnoser/onenote-tablet-morphe/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 959,
+                "createdAt": 1796136751332,
+                "updatedAt": 1796136751332
+            },
+            {
+                "name": "classic-budget-plus-patches",
+                "source": "https://raw.githubusercontent.com/ysosrsss/classic-budget-plus-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 960,
+                "createdAt": 1796136751756,
+                "updatedAt": 1796136751756
             }
         ]
     }
