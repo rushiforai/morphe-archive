@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.18.1030756](https://github.com/aaayd/waze-custom-patches/releases/tag/waze-5.28.90.901-1030756-patches-1.18) (2026-11-30)
+
+Waze 5.28.90.901 (ARM64). Eight independent options: selectable map themes; selectable report icon packs; detailed report icons at normal sizes; local rank badge selector; unlock driver moods; Android Auto setup; adjustable Android Auto police alert distance; speed camera sound below the speed limit. Support Waze 5.28.90.901's obfuscated runtime APIs with verified native-looper, singleton, readiness and guest-account bridges. Discover startup through JNI calls and reapply settings from the server-sync JNI callback. Validate queue acceptance and rejection, startup order, reflection APIs and expanded synthetic renaming on actual patched APKs. Retain historical compatibility checks. Older inlined native icon sizing remains unsupported. Phone and Android Auto runtime testing is still required.
+
 ## [1.17.1030754](https://github.com/aaayd/waze-custom-patches/releases/tag/waze-5.28.5.0-1030754-patches-1.17) (2026-11-27)
 
 Waze 5.28.5.0 (ARM64). Eight independent options: selectable map themes; selectable report icon packs; detailed report icons at normal sizes; local rank badge selector; unlock driver moods; Android Auto setup; adjustable Android Auto police alert distance; speed camera sound below the speed limit. Support Waze's inherited protobuf mood catalogue loader while retaining the older JNI layout. Include hidden moods through verified bridges that preserve sorting, caller registers and native results. Validate real catalogue calls, malformed and ambiguous bindings, range encoding and repeat application before and after patching. Add the Waze 5.28.5.0 compatibility fixture. Older inlined native icon sizing remains unsupported. Phone and Android Auto runtime testing is still required.

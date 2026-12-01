@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-24.
  * Written by lavinhoque33, 2026-10-10.
@@ -101,7 +102,7 @@ final class OfflineNotifications {
 
         int percent = task.getPercent();
         OfflineDownloader.State phase = task.getState();
-        String text = task.subtitleStatus != null ? task.subtitleStatus : task.statusText(phase, percent);
+        String text = task.extrasStatus != null ? task.extrasStatus : task.statusText(phase, percent);
         final OfflineDownloader.Batch batch = task.batch;
         if (batch != null) text = task.index + "/" + batch.total + " · " + text;
         if (queued > 0) text = text + " · " + str("revanced_offline_download_queued_count", queued);

@@ -12,6 +12,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import com.google.protobuf.CodedOutputStream;
 
@@ -34,7 +35,9 @@ public class MwebTransportTest {
     public void capturesOnlyWebsiteSabrSessionsAndPreservesTheSignedQuery() throws Exception {
         byte[] proof = new byte[60];
         byte[] body = join(field(5, new byte[]{3}), field(19, join(field(1, new byte[]{8, 2}), field(2, proof))));
-        var session = MwebSiteSession.Session.parse(URL + "&rn=5&sig=test%2Bvalue", body, WEBSITE_SIGNATURE_TIMESTAMP);
+        long generation = MwebStream.generation();
+        var session = MwebSiteSession.Session.parse(URL + "&rn=5&sig=test%2Bvalue", body,
+                WEBSITE_SIGNATURE_TIMESTAMP, generation);
         assertNotNull(session);
         assertEquals(URL + "&sig=test%2Bvalue", session.serverAbrStreamingUrl());
         assertEquals("web-stream", session.streamId());
@@ -42,11 +45,37 @@ public class MwebTransportTest {
         assertArrayEquals(proof, session.poToken());
         assertFalse(session.toString().contains("web-stream"));
         assertNull(MwebSiteSession.Session.parse(URL.replace("googlevideo.com", "googlevideo.com.example.org"),
-                body, WEBSITE_SIGNATURE_TIMESTAMP));
+                body, WEBSITE_SIGNATURE_TIMESTAMP, generation));
         assertNull(MwebSiteSession.Session.parse(URL.replace("c=MWEB", "c=TVHTML5"),
-                body, WEBSITE_SIGNATURE_TIMESTAMP));
+                body, WEBSITE_SIGNATURE_TIMESTAMP, generation));
         assertNull(MwebSiteSession.Session.parse(URL,
-                field(19, join(field(1, new byte[]{8, 2}), field(2, new byte[15]))), WEBSITE_SIGNATURE_TIMESTAMP));
+                field(19, join(field(1, new byte[]{8, 2}), field(2, new byte[15]))),
+                WEBSITE_SIGNATURE_TIMESTAMP, generation));
+    }
+
+    @Test
+    public void identityResetInvalidatesCachedAndInFlightSessions() throws Exception {
+        byte[] body = field(19, join(field(1, new byte[]{8, 2}), field(2, new byte[60])));
+        long previousGeneration = MwebStream.generation();
+        var original = MwebSiteSession.Session.parse(URL, body, WEBSITE_SIGNATURE_TIMESTAMP, previousGeneration);
+        var cached = MwebStream.register("old-video", original);
+        assertNotNull(cached);
+        assertTrue(cached.isUsable());
+
+        try {
+            MwebSiteSession.reset();
+            assertFalse(cached.isUsable());
+
+            // The old page can finish after reset and still carries the old identity.
+            var late = MwebSiteSession.Session.parse(URL, body, WEBSITE_SIGNATURE_TIMESTAMP, previousGeneration);
+            assertNull(MwebStream.register("in-flight-video", late));
+            var current = MwebSiteSession.Session.parse(URL, body, WEBSITE_SIGNATURE_TIMESTAMP, MwebStream.generation());
+            var next = MwebStream.register("new-video", current);
+            assertNotNull(next);
+            assertTrue(next.isUsable());
+        } finally {
+            MwebSiteSession.reset();
+        }
     }
 
     @Test
@@ -69,7 +98,8 @@ public class MwebTransportTest {
     public void seekPartMutationKeepsNativeBufferPositionAndLeavesOtherPartsIntact() {
         byte[] response = {45, 2, 24, 11, 45, 2, 24, 25, 21, 1, 2};
         ByteBuffer chunk = ByteBuffer.wrap(response);
-        SabrResponseReader reader = new SabrResponseReader(null, 45, (bytes, offset, size) -> bytes.get(offset + 1) == 11);
+        SabrResponseReader reader = new SabrResponseReader()
+                .hideParts(45, (bytes, offset, size) -> bytes.get(offset + 1) == 11);
         reader.read(chunk);
         assertEquals(0, chunk.position());
         assertArrayEquals(new byte[]{127, 2, 24, 11, 45, 2, 24, 25, 21, 1, 2}, response);

@@ -282,6 +282,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
             if (ctx == null) return;
             View existing = qaView.findViewWithTag(VIEW_TAG);
 
+
             // Keep stock QuickAccessMainLayout VISIBLE (alpha=0f, never INVISIBLE/GONE) so Samsung's
             // isShown()/onVisibilityChanged/MultiTab transitions never stall or lock Bottombar/Toolbar,
             // while blocking keyboard/accessibility focus from ever leaking into the hidden stock layer.
@@ -602,12 +603,15 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         label.setText(title);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         label.setTextColor(0xFFF5F5F7);
-        label.setSingleLine(true);
+        label.setSingleLine(false);
+        label.setMaxLines(2);
         label.setEllipsize(TextUtils.TruncateAt.END);
         label.setGravity(Gravity.CENTER_HORIZONTAL);
+        label.setLineSpacing(0f, 1.08f);
         label.setShadowLayer(4f, 0f, 1f, 0xC0000000);
-        LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(dp(74), LayoutParams.WRAP_CONTENT);
-        lblLp.topMargin = dp(7);
+        LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        lblLp.topMargin = dp(6);
         label.setLayoutParams(lblLp);
         if (hideLabels) {
             label.setVisibility(View.GONE);

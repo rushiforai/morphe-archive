@@ -18,10 +18,8 @@ private const val KEY = "audio_focus"
 
 @Suppress("unused")
 val keepPlayingPatch = bytecodePatch(
-    name = "Keep playing during other sounds",
-    description = "Choose whether Rumble pauses when another app plays sound: always (Rumble's behavior), only " +
-        "for longer interruptions, or never. Calls still pause playback. Starts off. Choose it in Lurk " +
-        "settings > Playback.",
+    name = "Audio interruptions",
+    description = "Sets when other apps can pause playback. Phone calls still pause it.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)
@@ -46,7 +44,7 @@ val keepPlayingPatch = bytecodePatch(
         rumbleSettings.add(
             ChoiceSetting(
                 KEY,
-                "Keep playing during other sounds",
+                "Audio interruptions",
                 "What Rumble does when another app plays sound. Calls always pause.",
                 Section.PLAYBACK,
                 default = "0",

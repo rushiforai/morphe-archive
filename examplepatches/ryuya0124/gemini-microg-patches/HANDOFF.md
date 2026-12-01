@@ -238,3 +238,7 @@ ProcessNameProbeがインストール済みAPKの実コードを呼び、初回/
 - 主因はMPPの `Patcher-Version: 1.12.0`。Patcher 2.xは2.0未満のバンドルが1つでもあると全バンドルで全リソースを先に展開する旧動作になる。2.5.0宣言に変更し、`replaceStrings()`で文字列置換、変更するクラスだけmutable化、索引構築前にリソーステーブルを読む読み取り専用の依存を追加。
 - Desktop 2.3.0で旧v0.3.5出力とDEX全クラス・aapt2のリソース/文字列/Manifestが一致。6GB上限でGoogleのRSS 3.8GB→2.1GB、6.3秒→2.7秒。必要ヒープの下限は旧新とも約1GBでAPK自体が決める。repoの全検証が成功。詳細は docs/testing/issue-9-patcher-2.5.md。
 - 未実施：Android Manager 2.7.1の実GUI生成と実機/AVDでの起動（専用AVDはWindows側）。公開・タグ・Issue返信もまだ。
+
+## 2026-11-30 Google 17.78.15.sa.arm64
+
+Google の単体 APK `17.78.15.sa.arm64`（`301841543`）に対応した。DexKit の候補の照合方法、Satin Application への変更、Android 12 と 17 の上書き検証は [対応記録](docs/testing/google-17.78.15-sa.md) に記載。Mac の `~/Documents/GeminiPatch-177815-audit/` に元 APK、検証用 MPP、比較結果とログを保管した。

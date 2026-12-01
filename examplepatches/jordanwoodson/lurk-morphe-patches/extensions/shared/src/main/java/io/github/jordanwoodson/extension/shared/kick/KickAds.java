@@ -26,7 +26,7 @@ import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
- * Mute stitched live ads (experimental). While Kick's player reports an ad break, the player is muted and the video
+ * Mute live ads (experimental). While Kick's player reports an ad break, the player is muted and the video
  * covered with black and a small "Ad break"; both are restored when the break's time is up, the break ends or another
  * stream loads. The ad itself still plays: it is part of the stream. Two signals start a break, neither of which a
  * signed-out session received (docs/kick.md): an SCTE-35 splice insert in the stream, which Media3 hands to the player's

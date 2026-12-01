@@ -14,9 +14,7 @@ private const val KEY = "block_update_prompts"
 @Suppress("unused")
 val blockUpdatePromptsPatch = bytecodePatch(
     name = "Block update prompts",
-    description = "Stops Twitch from asking for or requiring an app update through its remote forced-updates " +
-        "setting. A patched Twitch can't be updated from Google Play, so update by patching a newer version. " +
-        "On by default. Turn it off in Lurk settings > Interface.",
+    description = "Hides optional and required app update prompts.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

@@ -1,3 +1,71 @@
+## [1.19.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.18.0...v1.19.0) (2026-12-01)
+
+### ✨ New Features
+
+* **reddit:** change share link domain ([#116](https://github.com/bin0culars/bin0culars-patches/issues/116)) ([51eac5a](https://github.com/bin0culars/bin0culars-patches/commit/51eac5a596c080cfa554738df1d266e7a24f8d1c))
+* **reddit:** finer text size steps ([#118](https://github.com/bin0culars/bin0culars-patches/issues/118)) ([5cd61ec](https://github.com/bin0culars/bin0culars-patches/commit/5cd61ecc42b0e6fb57ea7c1e05ead9c92d4aa3e8))
+* **reddit:** high-contrast buttons also recolor top tabs ([#114](https://github.com/bin0culars/bin0culars-patches/issues/114)) ([e0271b6](https://github.com/bin0culars/bin0culars-patches/commit/e0271b6177acfe709fedc8170b0091c31e16e275))
+* **reddit:** label the favourite shortcut with its subreddit ([#126](https://github.com/bin0culars/bin0culars-patches/issues/126)) ([cbd14c8](https://github.com/bin0culars/bin0culars-patches/commit/cbd14c8d0a1d37cb772479e51577b498ad84e2e4))
+* **reddit:** navigation bar shortcuts and a button limit ([#125](https://github.com/bin0culars/bin0culars-patches/issues/125)) ([cd77c7d](https://github.com/bin0culars/bin0culars-patches/commit/cd77c7d11aeca1b38889a49d172ba0f232877af7))
+* **reddit:** Search as a navigation bar tab and Glass tabs switch ([#119](https://github.com/bin0culars/bin0culars-patches/issues/119)) ([17a6629](https://github.com/bin0culars/bin0culars-patches/commit/17a66295191f1e003cc1da7a4f6249f287f4c639))
+* **reddit:** selected nav tab as a wide pill with its label beside the icon ([#117](https://github.com/bin0culars/bin0culars-patches/issues/117)) ([b9d546f](https://github.com/bin0culars/bin0culars-patches/commit/b9d546fd75dc62da2b08e64aa8b4f4a8a3a7b0af))
+* **reddit:** show navigation bar labels on the selected tab only ([#112](https://github.com/bin0culars/bin0culars-patches/issues/112)) ([035f39d](https://github.com/bin0culars/bin0culars-patches/commit/035f39dae6ef5e89ac2ab45f9e7e151829da24c0))
+* **reddit:** Skip mature post dialog ([#115](https://github.com/bin0culars/bin0culars-patches/issues/115)) ([2034187](https://github.com/bin0culars/bin0culars-patches/commit/20341876217cf30db233315b56e1c0a5ff2c598a))
+
+### 🐛 Bug Fixes
+
+* **reddit:** keep the glass bar's distance from bottom on Inbox and profiles ([#121](https://github.com/bin0culars/bin0culars-patches/issues/121)) ([302fafe](https://github.com/bin0culars/bin0culars-patches/commit/302fafed637ec891d97f2476549a5cde2e67fcf4)), closes [#76](https://github.com/bin0culars/bin0culars-patches/issues/76)
+
+## [1.19.0-dev.8](https://github.com/bin0culars/bin0culars-patches/compare/v1.19.0-dev.7...v1.19.0-dev.8) (2026-12-01)
+
+### ✨ New Features
+
+* **reddit:** label the favourite shortcut with its subreddit ([#126](https://github.com/bin0culars/bin0culars-patches/issues/126)) ([cbd14c8](https://github.com/bin0culars/bin0culars-patches/commit/cbd14c8d0a1d37cb772479e51577b498ad84e2e4))
+
+## [1.19.0-dev.7](https://github.com/bin0culars/bin0culars-patches/compare/v1.19.0-dev.6...v1.19.0-dev.7) (2026-12-01)
+
+### ✨ New Features
+
+* **reddit:** navigation bar shortcuts and a button limit ([#125](https://github.com/bin0culars/bin0culars-patches/issues/125)) ([cd77c7d](https://github.com/bin0culars/bin0culars-patches/commit/cd77c7d11aeca1b38889a49d172ba0f232877af7))
+
+## [1.19.0-dev.6](https://github.com/bin0culars/bin0culars-patches/compare/v1.19.0-dev.5...v1.19.0-dev.6) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **reddit:** keep the glass bar's distance from bottom on Inbox and profiles ([#121](https://github.com/bin0culars/bin0culars-patches/issues/121)) ([302fafe](https://github.com/bin0culars/bin0culars-patches/commit/302fafed637ec891d97f2476549a5cde2e67fcf4)), closes [#76](https://github.com/bin0culars/bin0culars-patches/issues/76)
+
+## [1.19.0-dev.5](https://github.com/bin0culars/bin0culars-patches/compare/v1.19.0-dev.4...v1.19.0-dev.5) (2026-11-30)
+
+### ✨ New Features
+
+* **reddit:** Search as a navigation bar tab and Glass tabs switch ([#119](https://github.com/bin0culars/bin0culars-patches/issues/119)) ([17a6629](https://github.com/bin0culars/bin0culars-patches/commit/17a66295191f1e003cc1da7a4f6249f287f4c639))
+
+## [1.19.0-dev.4](https://github.com/bin0culars/bin0culars-patches/compare/v1.19.0-dev.3...v1.19.0-dev.4) (2026-11-30)
+
+### ✨ New Features
+
+* **reddit:** finer text size steps ([#118](https://github.com/bin0culars/bin0culars-patches/issues/118)) ([5cd61ec](https://github.com/bin0culars/bin0culars-patches/commit/5cd61ecc42b0e6fb57ea7c1e05ead9c92d4aa3e8))
+
+## [1.19.0-dev.3](https://github.com/bin0culars/bin0culars-patches/compare/v1.19.0-dev.2...v1.19.0-dev.3) (2026-11-30)
+
+### ✨ New Features
+
+* **reddit:** selected nav tab as a wide pill with its label beside the icon ([#117](https://github.com/bin0culars/bin0culars-patches/issues/117)) ([b9d546f](https://github.com/bin0culars/bin0culars-patches/commit/b9d546fd75dc62da2b08e64aa8b4f4a8a3a7b0af))
+
+## [1.19.0-dev.2](https://github.com/bin0culars/bin0culars-patches/compare/v1.19.0-dev.1...v1.19.0-dev.2) (2026-11-30)
+
+### ✨ New Features
+
+* **reddit:** change share link domain ([#116](https://github.com/bin0culars/bin0culars-patches/issues/116)) ([51eac5a](https://github.com/bin0culars/bin0culars-patches/commit/51eac5a596c080cfa554738df1d266e7a24f8d1c))
+* **reddit:** high-contrast buttons also recolor top tabs ([#114](https://github.com/bin0culars/bin0culars-patches/issues/114)) ([e0271b6](https://github.com/bin0culars/bin0culars-patches/commit/e0271b6177acfe709fedc8170b0091c31e16e275))
+* **reddit:** Skip mature post dialog ([#115](https://github.com/bin0culars/bin0culars-patches/issues/115)) ([2034187](https://github.com/bin0culars/bin0culars-patches/commit/20341876217cf30db233315b56e1c0a5ff2c598a))
+
+## [1.19.0-dev.1](https://github.com/bin0culars/bin0culars-patches/compare/v1.18.0...v1.19.0-dev.1) (2026-11-30)
+
+### ✨ New Features
+
+* **reddit:** show navigation bar labels on the selected tab only ([#112](https://github.com/bin0culars/bin0culars-patches/issues/112)) ([035f39d](https://github.com/bin0culars/bin0culars-patches/commit/035f39dae6ef5e89ac2ab45f9e7e151829da24c0))
+
 ## [1.18.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.17.0...v1.18.0) (2026-11-30)
 
 ### ✨ New Features

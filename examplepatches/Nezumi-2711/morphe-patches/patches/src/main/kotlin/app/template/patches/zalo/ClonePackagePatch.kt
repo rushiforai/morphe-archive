@@ -35,6 +35,14 @@ private object CloneAccountOwner : Fingerprint(
     filters = listOf(string("account_type"), string("ZaloAccount")),
 )
 
+// Zalo builds its bundled call sounds (ringtone, hold beep, poor-network tone) as
+// "android.resource://com.zing.zalo/" + R.raw.<id>. In a clone that URI points at the stock package,
+// so without the stock app installed the ringtone fails to load and incoming calls ring silently.
+private const val ORIGINAL_RESOURCE_URI = "android.resource://$ORIGINAL_PACKAGE/"
+private object CloneCallSounds : Fingerprint(
+    filters = listOf(string(ORIGINAL_RESOURCE_URI)),
+)
+
 private val clonePackageOption = stringOption(
         key = "packageName",
         default = "com.zing.zalo.clone",
@@ -156,6 +164,7 @@ val clonePackagePatch = patch(
         check(cloneIdentities.isNotEmpty()) { "Missing clone manifest identities" }
         check(CloneMainProcess.matchAll(1..1).size == 1)
         check(CloneAccountOwner.matchAll(1..1).size == 1)
+        check(CloneCallSounds.matchAll(1..1).size == 1)
         val selfMethods = mutableClassDefBy(CloneAccountOwner.method.definingClass).methods + CloneMainProcess.method
         for (method in selfMethods) {
             val instructions = method.implementation?.instructions?.toList() ?: continue
@@ -167,6 +176,18 @@ val clonePackagePatch = patch(
                 registerTouched(PatchId.CLONE_PACKAGE, method)
             }
         }
+        val callSounds = CloneCallSounds.method
+        val callSoundInstructions = callSounds.implementation!!.instructions.toList()
+        val resourceUriIndexes = callSoundInstructions.indices.filter {
+            ((callSoundInstructions[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == ORIGINAL_RESOURCE_URI
+        }
+        check(resourceUriIndexes.isNotEmpty())
+        for (index in resourceUriIndexes) {
+            val register = (callSoundInstructions[index] as OneRegisterInstruction).registerA
+            callSounds.replaceInstruction(index,
+                "const-string v$register, \"android.resource://${clonePackageOption.value!!}/\"")
+        }
+        registerTouched(PatchId.CLONE_PACKAGE, callSounds)
         for ((original, replacement) in cloneIdentities) {
             val fingerprint = object : Fingerprint(filters = listOf(string(original))) {}
             for (match in fingerprint.matchAll(0..Int.MAX_VALUE)) {

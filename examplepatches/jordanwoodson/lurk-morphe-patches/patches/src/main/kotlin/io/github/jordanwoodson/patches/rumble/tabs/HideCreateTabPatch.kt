@@ -13,8 +13,7 @@ private const val KEY = "hide_create_tab"
 @Suppress("unused")
 val hideCreateTabPatch = bytecodePatch(
     name = "Hide Create tab",
-    description = "Removes the Create (camera and upload) button from the bottom bar. Starts off. Turn it on in " +
-        "Lurk settings > Interface.",
+    description = "Removes the camera and upload button from the bottom bar.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

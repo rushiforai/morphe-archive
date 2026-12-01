@@ -38,6 +38,7 @@ private class CouponModel(val coupon: String, val levelsHolder: String)
 private val COUPON_MODELS = mapOf(
     "17.13.6" to CouponModel("Lmy6;", "Ll87;"),
     "17.14.6" to CouponModel("Ln17;", "Ldb7;"),
+    "17.14.7" to CouponModel("Ln17;", "Ldb7;"),
 )
 
 private const val COUPON_ID = "a"

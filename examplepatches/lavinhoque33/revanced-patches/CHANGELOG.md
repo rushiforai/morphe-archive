@@ -1,12 +1,184 @@
-## Unreleased
+## [1.56.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.55.0...v1.56.0) (2026-12-01)
+
+### Features
+
+* **YouTube – Glass menus:** New **Video glass update rate** list in **RVX → General → Glass menus** sets how closely
+  a menu over a playing video, such as a Short, follows it: **Real time** refreshes the frosted picture and the
+  color tint as often as the phone can copy the video, which uses more battery and GPU, **Smooth** is the way it worked
+  before and stays the default, **Battery saver** refreshes every few seconds, and **Static** frosts the video once,
+  when the menu opens. Menus that are not over a video are not affected.
+  ([#105](https://github.com/lavinhoque33/revanced-patches/issues/105))
+* **YouTube & YouTube Music – Theme:** The theme pickers (**Dark theme** and **Light theme** in YouTube, **App theme**
+  in YouTube Music) now show a color swatch beside every choice, so you can see the background a theme gives the
+  app before you pick it. The picker's row also shows the color of the selected theme at its end. The swatches of
+  the Material You themes follow your system colors, and the swatch of **Custom** follows your custom color.
+  ([#108](https://github.com/lavinhoque33/revanced-patches/issues/108))
+* **YouTube Music – Feed:** New **RVX → Feed** screen collects the feed hiding switches: Download button, Explore
+  shelf, filter bar, grid shelves, horizontal shelves, list shelves, New button, 'New from' shelf, playlist shelves,
+  Samples shelf, 'Speed dial' shelf, 'You may also like' section and 'Your downloads' shelf. Horizontal shelves,
+  list shelves and the 'New from' shelf are new switches, off by default. The other switches moved from General
+  and keep their saved values. 'Speed dial' needs Music 8.12 or newer and 'You may also like' needs 9.00 or newer.
+  ([#110](https://github.com/lavinhoque33/revanced-patches/issues/110))
+* **YouTube & YouTube Music – Navigation bar:** Swipe left or right to move between visible tabs without tapping
+  the navigation bar. Horizontal shelves keep their own scrolling gestures (upstream anddea/revanced-patches).
+  ([#86](https://github.com/lavinhoque33/revanced-patches/issues/86))
+* **YouTube – Notifications:** **Ungroup notifications** shows grouped channel uploads as separate rows in the
+  in-app inbox, keeping each video's playback and unread indicator (upstream anddea/revanced-patches).
+* **YouTube – Player:** **Video action bar layout** keeps the fork's existing choices. **Enhanced Ambient mode**
+  now has light strength, smoothing and blur controls. The seekbar still supports a custom image or GIF thumb
+  (upstream anddea/revanced-patches).
+* **YouTube – Settings:** **Hide status bar** keeps its saved value and gains a layout correction toggle.
+  Comments carousel filters still support partial or exact title matching, and Gemini keeps its model fallback
+  list and optional Google Search grounding (upstream anddea/revanced-patches).
+* **YouTube – DeArrow:** Clean up unformatted titles and optionally vote on community titles and thumbnails
+  (upstream anddea/revanced-patches).
+* **YouTube Music – Lyrics:** Search for lyrics from device files and adjust synchronized lyrics timing. See
+  available lyric credits and dictionary licenses (upstream anddea/revanced-patches).
+* **YouTube – Startup:** Avoid a blank screen or freeze when patch settings are initialized concurrently at
+  launch (upstream anddea/revanced-patches).
+* **YouTube & YouTube Music – Translations:** Updated matching settings translations without replacing
+  wording for fork-only features (upstream anddea/revanced-patches).
+* **YouTube Music – Downloads:** The progress notification of a Stream playlist or album download now has a **Pause**
+  button. Pausing stops the transfer and keeps the songs already saved. The notification then shows **Resume**, which
+  works while Music is running; the **Resume** row of the playlist works at any time and also clears the pause. A
+  paused download is not resumed automatically, not even after you restart Music, until you resume it. Removing
+  the download or deleting all downloads forgets the pause. Both notifications stay separate cards, so Android does
+  not fold them into a "YT Music" group where the buttons are hidden.
+  ([#111](https://github.com/lavinhoque33/revanced-patches/pull/111))
 
 ### Bug Fixes
 
+* **YouTube Music – Downloads:** The green check of a Stream-downloaded playlist now also shows on it in the regular
+  **Library**, in its list and its grid view, and with the **Playlists** chip, not only with the **Downloads** chip.
+  It sits at the end of the row, or on the corner of the cover in the grid. A playlist you saved as device files, a
+  playlist that is only partly downloaded, an album and **No Playlist** get no check there, as in **Downloads**.
+  Other pages, such as Home and Search, do not show it.
+* **YouTube – Seekbar:** **Thumb image** opens the image and GIF picker directly. Use **Reset seekbar thumb** to
+  restore the default thumb.
+  ([#86](https://github.com/lavinhoque33/revanced-patches/issues/86))
+* **YouTube Music – Downloads:** Downloading the generated **Replay Mix** no longer stops with "A playlist track has
+  no video id" or "Music did not return a complete playlist shelf". A row without a song keeps its place, so the
+  songs after it are still downloaded and keep their numbers, and a Replay Mix keeps the songs it found when its
+  last page comes back empty. An album still stops on a row without a song. The downloaded Replay Mix also keeps
+  its page when you open it offline.
+  ([#111](https://github.com/lavinhoque33/revanced-patches/pull/111))
+* **YouTube & YouTube Music – Custom branding:** The **Reseam** launcher icon is smaller, like the original Reseam
+  icon: its mark was drawn across the whole icon and was cut off at the edges by the launcher's icon shape. It now
+  sits inside the shape, in the colored and the themed (monochrome) icon alike.
+  ([#77](https://github.com/lavinhoque33/revanced-patches/issues/77))
+* **YouTube Music – Light theme:** The Explore pages **New releases**, **Charts** and **Moods & genres** now have a
+  light header with a dark title, instead of a black header with a title you could not read.
+  ([#109](https://github.com/lavinhoque33/revanced-patches/issues/109))
+* **YouTube Music – Light theme:** The chip row of **Liked music**, **Mixed for you** and other playlists (Party,
+  Pump-up and so on) now sits on the light page color with readable chips, instead of on a black band. The row stays
+  light when it is pinned under the toolbar after you scroll.
+  ([#109](https://github.com/lavinhoque33/revanced-patches/issues/109))
+* **YouTube Music – Light theme:** On the dark **New from** cards of the Home feed, the title and the play button are
+  now white instead of dark gray on dark gray.
+  ([#109](https://github.com/lavinhoque33/revanced-patches/issues/109))
+* **YouTube Music – Light theme:** The country selector on **Charts** and the sort button in the Library are now dark
+  on a light pill, instead of white on white. When the pill shows a round button behind its arrow, that button is
+  light too, instead of a dark disc with an invisible arrow.
+  ([#109](https://github.com/lavinhoque33/revanced-patches/issues/109))
+* **YouTube Music – Light theme:** On the **Your daily discover** cards of the Home feed, the song title and the
+  artist line are now light over the dark artwork instead of dark gray.
+  ([#109](https://github.com/lavinhoque33/revanced-patches/issues/109))
+* **YouTube Music – Light theme:** The dark header of Liked music, playlists and albums now fades into the light
+  page, including the strip under the buttons, instead of ending in a hard black edge.
+  ([#109](https://github.com/lavinhoque33/revanced-patches/issues/109))
+* **YouTube Music – Light theme:** The track list of an album or EP now sits on the light page color instead of on
+  black, and the track numbers are dark instead of white on white.
+  ([#109](https://github.com/lavinhoque33/revanced-patches/issues/109))
+* **YouTube Music – Light theme:** The sheet that opens from the country selector on **Charts** is now light with
+  dark text, a dark close button and visible dividers, instead of an unreadable dark sheet.
+  ([#109](https://github.com/lavinhoque33/revanced-patches/issues/109))
+* **YouTube – Glass menus:** With **Glass menus** on, the menu text now stays readable when only part of the video
+  behind the menu is bright, such as a sky above a dark landscape: the glass darkens for the brightest part of the
+  picture, not only for its average. The title of the RVX quality list (**Quality for current video • 1440p60**) also
+  uses a lighter gray on the glass, so the quality is no longer dark gray on glass.
+  ([#89](https://github.com/lavinhoque33/revanced-patches/issues/89))
+* **YouTube – Glass menus:** With **Glass menus** on, the rows of the full screen playback speed list no longer show
+  as black rounded shapes on the glass, and the footer of the quality list ("This selection only applies to the
+  current video…") is no longer black, neither as it scrolls into view nor once you have scrolled to it.
+  ([#89](https://github.com/lavinhoque33/revanced-patches/issues/89))
+* **YouTube – Glass menus:** With **Glass menus** on, the fullscreen gear menu and other menus that grow a little
+  as they open no longer flash a black strip along their bottom edge.
+  ([#89](https://github.com/lavinhoque33/revanced-patches/issues/89))
+
+## [1.55.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.54.0...v1.55.0) (2026-11-30)
+
+### Features
+
+* **YouTube – Offline player:** The swipe controls for brightness and volume (and the other assigned swipe zones)
+  now also work in portrait, not only in landscape, so downloaded vertical videos and Shorts can use them too.
+  A long press on the speed button resets the playback speed, like the speed button of the player: to the
+  remembered speed when **Remember playback speed changes** is on and another speed is playing, otherwise to
+  normal speed. A long press on the aspect ratio button switches back to **Fit**. A tap on the time to the left of
+  the seekbar shows the time left with a minus sign, such as -1:23; a second tap shows the elapsed time again.
+  ([#103](https://github.com/lavinhoque33/revanced-patches/issues/103))
+* **YouTube – Glass menus:** With **Glass menus** on, the menus that open over a Short or any other video now frost
+  the video itself and tint the glass with the video's colors, instead of showing a mostly black panel. The
+  frosted picture and the tint follow the video while the menu is open and change smoothly, the tint stays dark
+  and the menu's text stays readable over bright scenes. The new **Video color tint** switch in
+  **RVX → General → Glass menus** (on by default) turns the colors off and keeps the plain dark glass over the
+  frosted video. Turned off, or where blur is unavailable, the menus stay stock.
+  ([#105](https://github.com/lavinhoque33/revanced-patches/issues/105))
+* **YouTube – Downloads:** The built-in downloader's picker now has an **Audio language** row for videos with
+  several audio languages: the chosen language is saved with the video, or as the audio-only file. The picker names
+  the container and audio of every quality (for example **H.264 · MP4 with AAC audio**). **Include voice-over
+  translation** also saves the Yandex translation as an MP3 next to the audio files, while **Voice-over translation**
+  is on. Turning off the new **Include video ID in file names** setting in **Download options** leaves
+  **[videoId]** out of video, audio, thumbnail and subtitle names; a number is added when a name is already taken.
+  **Include subtitles** uses YouTube's closed captions icon.
+  ([#103](https://github.com/lavinhoque33/revanced-patches/issues/103))
+* **YouTube – Shorts icon style:** **Shorts icon style** in the app settings now also offers the styles of the
+  removed **Custom Shorts action buttons** patch: Original, Cairo, Outline, Outline circle, Round and YouTube outline.
+  The patch needs no option for them any more, and changing the style needs an app restart.
+  ([#106](https://github.com/lavinhoque33/revanced-patches/issues/106))
+* **YouTube – Overlay buttons:** The overlay button **icon type** (Bold, Rounded, Thin), the **bottom margin**, the
+  **wider between-buttons space** and **change top buttons** are now settings of the app in the **Overlay buttons**
+  section, and no longer options of the patch. The defaults are unchanged. **Change top buttons** and **Bottom
+  margin** only show with the old player button style: the new player draws its own top icons and has no space
+  to change, so they did nothing there.
+  ([#106](https://github.com/lavinhoque33/revanced-patches/issues/106))
+* **YouTube – Visual preferences icons:** The **RVX settings menu icon**, **Apply to all settings** and the
+  **Settings icon style** (Regular, Bold, Bold stock size, YouTube) are now settings of the app, in the theme
+  settings next to the app name, and no longer options of the patch. The defaults are unchanged.
+  ([#106](https://github.com/lavinhoque33/revanced-patches/issues/106))
+* **YouTube – Settings:** The name of the RVX entry in the settings of the app is changed only in the app settings,
+  in the theme settings. The patch option for the name was removed.
+  ([#106](https://github.com/lavinhoque33/revanced-patches/issues/106))
+* **YouTube & YouTube Music – Downloads:** **YTindir**, a YTDLnis fork, is now in the list of external downloaders
+  next to YTDLnis. In YouTube it can be picked for videos, for long presses on the download button and for
+  playlists; if it is not installed, the prompt opens its download page.
+  ([#103](https://github.com/lavinhoque33/revanced-patches/issues/103))
+* **YouTube Music – Navigation bar:** **Restore Samples tab** in **RVX → Navigation bar** now also works on
+  YouTube Music 8.12, 8.28 and 8.30. As on 9.15 and newer, it adds the Samples tab back between Home and Explore
+  and opens the global Samples feed. YouTube Music 6.20 has no Samples feed and still skips it.
+  ([#102](https://github.com/lavinhoque33/revanced-patches/issues/102))
+
+### Bug Fixes
+
+* **YouTube Music – Settings shortcut:** The gear of **Show settings shortcut** now has the same weight as the
+  bell and Search icons next to it. On YouTube Music 9.15 it was drawn thinner than the other toolbar icons. It
+  follows the icon style the app uses, so it stays in step when YouTube changes that style. The **Bold** icon
+  style of the patch still draws the thick gear.
+  ([#102](https://github.com/lavinhoque33/revanced-patches/issues/102))
 * **YouTube – Glass menus:** With **Glass menus** on, the **Listen while on-the-go with Premium** card that the
   player's gear menu opens in fullscreen now stays frosted over the video, like the player's other menus. It used to
   frost while loading and then turn into an opaque black card when its content arrived. Turned off, or where blur is
   unavailable, the card stays stock.
   ([#89](https://github.com/lavinhoque33/revanced-patches/issues/89))
+* **YouTube – Glass menus:** With **Glass menus** on, the menu of a video in the Home feed (and the other menus
+  that pop up next to a button) no longer flickers when it opens. It used to show a clear, unblurred panel for a few
+  frames before the blur came in, and when the menu gained a row while it opened, such as **Play in Ghost mode**,
+  the blur dropped out and came in a second time. The menu now appears together with its blur, and the blur stays
+  while the menu changes size. Turned off, or where blur is unavailable, the menus stay stock.
+  ([#89](https://github.com/lavinhoque33/revanced-patches/issues/89))
+* **YouTube Music – Navigation bar:** **Replace Samples button** and **Replace Upgrade button** change only the
+  tab of the navigation bar to Search and Settings. Artist pages no longer show two Search icons: the Samples
+  button there keeps its own Samples icon, and every other place that shows a Samples or Upgrade icon is stock.
+  ([#102](https://github.com/lavinhoque33/revanced-patches/issues/102))
 
 ## [1.54.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.53.0...v1.54.0) (2026-11-29)
 

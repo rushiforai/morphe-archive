@@ -4,7 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3451
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavinhoque33, 2026-11-30
  */
 
 package app.morphe.extension.youtube.patches.shortsicons;
@@ -177,21 +177,152 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
         }
     }
 
+    // The icons the Shorts player showed before 21.21 and still has in some layouts. They keep the names of
+    // the app, with the bitmaps of the other styles under the base names of the roles they play.
+
+    public static final class RightLike extends ShortsIconDrawable {
+        public RightLike() {
+            super(Dim.dp32, "morphe_shorts_like", "morphe_shorts_like", "morphe_ic_right_like_off_shadowed");
+        }
+    }
+
+    public static final class RightLikeFill extends ShortsIconDrawable {
+        public RightLikeFill() {
+            super(Dim.dp32, "morphe_shorts_like_fill", "morphe_shorts_like_fill",
+                    "morphe_ic_right_like_on_shadowed");
+        }
+    }
+
+    public static final class RightLikeFill32c extends ShortsIconDrawable {
+        public RightLikeFill32c() {
+            super(Dim.dp32, "morphe_shorts_like_fill", "morphe_shorts_like_fill_32c",
+                    "morphe_ic_right_like_on_32c");
+        }
+    }
+
+    public static final class RightLike32c extends ShortsIconDrawable {
+        public RightLike32c() {
+            super(Dim.dp32, "morphe_shorts_like", "morphe_shorts_like_32c", "morphe_ic_right_like_off_32c");
+        }
+    }
+
+    public static final class RightDislike extends ShortsIconDrawable {
+        public RightDislike() {
+            super(Dim.dp32, "morphe_shorts_dislike", "morphe_shorts_dislike",
+                    "morphe_ic_right_dislike_off_shadowed");
+        }
+    }
+
+    public static final class RightDislikeFill extends ShortsIconDrawable {
+        public RightDislikeFill() {
+            super(Dim.dp32, "morphe_shorts_dislike_fill", "morphe_shorts_dislike_fill",
+                    "morphe_ic_right_dislike_on_shadowed");
+        }
+    }
+
+    public static final class RightDislikeFill32c extends ShortsIconDrawable {
+        public RightDislikeFill32c() {
+            super(Dim.dp32, "morphe_shorts_dislike_fill", "morphe_shorts_dislike_fill_32c",
+                    "morphe_ic_right_dislike_on_32c");
+        }
+    }
+
+    public static final class RightDislike32c extends ShortsIconDrawable {
+        public RightDislike32c() {
+            super(Dim.dp32, "morphe_shorts_dislike", "morphe_shorts_dislike_32c", "morphe_ic_right_dislike_off_32c");
+        }
+    }
+
+    public static final class RightComment extends ShortsIconDrawable {
+        public RightComment() {
+            super(Dim.dp32, "morphe_shorts_comment", "morphe_shorts_comment", "morphe_ic_right_comment_shadowed");
+        }
+    }
+
+    public static final class RightComment32c extends ShortsIconDrawable {
+        public RightComment32c() {
+            super(Dim.dp32, "morphe_shorts_comment", "morphe_shorts_comment_32c", "morphe_ic_right_comment_32c");
+        }
+    }
+
+    public static final class RightShare extends ShortsIconDrawable {
+        public RightShare() {
+            super(Dim.dp32, "morphe_shorts_share", "morphe_shorts_share", "morphe_ic_right_share_shadowed");
+        }
+    }
+
+    public static final class RightShare32c extends ShortsIconDrawable {
+        public RightShare32c() {
+            super(Dim.dp32, "morphe_shorts_share", "morphe_shorts_share_32c", "morphe_ic_right_share_32c");
+        }
+    }
+
+    public static final class RightRemix extends ShortsIconDrawable {
+        public RightRemix() {
+            super(Dim.dp32, "morphe_shorts_remix", "morphe_shorts_remix", "morphe_ic_remix_filled_white_shadowed");
+        }
+    }
+
+    public static final class RightRemix24 extends ShortsIconDrawable {
+        public RightRemix24() {
+            super(Dim.dp24, "morphe_shorts_remix", "morphe_shorts_remix_24", "morphe_ic_remix_filled_white_24");
+        }
+    }
+
+    // The icons above the Shorts player, which the bitmap styles other than Cairo replace with bold ones.
+
+    public static final class TopCamera extends ShortsIconDrawable {
+        public TopCamera() {
+            super("morphe_shorts_top_camera", "morphe_reel_camera_bold_24dp");
+        }
+    }
+
+    public static final class TopMore extends ShortsIconDrawable {
+        public TopMore() {
+            super("morphe_shorts_top_more", "morphe_reel_more_vertical_bold_24dp");
+        }
+    }
+
+    public static final class TopSearch extends ShortsIconDrawable {
+        public TopSearch() {
+            super("morphe_shorts_top_search", "morphe_reel_search_bold_24dp");
+        }
+    }
+
     private final String drawableName;
-    // The style icons are plain vectors, while the app's originals are bitmaps with a shadow.
+    // The vector style icons have no shadow, unlike the app's originals and the bitmap styles, so one is drawn.
     private final boolean styled;
     private final int size;
     @Nullable
     private Bitmap shadow;
 
     /**
-     * @param size Size of the app's icon, which the style icon takes over.
+     * @param size           Size of the app's icon, which the style icon takes over.
+     * @param styleBaseName  Base name of the vector variants of the icon.
+     * @param bitmapBaseName Base name of the bitmap variants of the icon.
      */
-    private ShortsIconDrawable(int size, String styleBaseName, String originalName) {
+    private ShortsIconDrawable(int size, String styleBaseName, String bitmapBaseName, String originalName) {
         super(null);
-        drawableName = ShortsIcons.resolve(styleBaseName, originalName);
-        styled = !drawableName.equals(originalName);
+        ShortsIcons.Style style = ShortsIcons.effectiveStyle(!isCurrentPlayerIcon(originalName));
+        drawableName = ShortsIcons.resolve(style, styleBaseName, bitmapBaseName, originalName);
+        styled = !style.bitmap && !drawableName.equals(originalName);
         this.size = size;
+    }
+
+    private ShortsIconDrawable(int size, String styleBaseName, String originalName) {
+        this(size, styleBaseName, styleBaseName, originalName);
+    }
+
+    private ShortsIconDrawable(String topBarName, String originalName) {
+        super(null);
+        drawableName = ShortsIcons.resolveTopBar(topBarName, originalName);
+        styled = false;
+        size = 0;
+    }
+
+    // The Shorts player shows the yt_delhi icons since 21.21, which the default style leaves as they are.
+    private static boolean isCurrentPlayerIcon(String originalName) {
+        return originalName.startsWith("morphe_yt_delhi_");
     }
 
     // The original icon is tinted with a theme attribute, so it is loaded with the theme of the caller.

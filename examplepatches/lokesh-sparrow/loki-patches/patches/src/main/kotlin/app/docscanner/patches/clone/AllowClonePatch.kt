@@ -41,8 +41,8 @@ private val cloneFlag = resourcePatch {
 @Suppress("unused")
 val allowClonePatch = bytecodePatch(
     name = "Allow clone",
-    description = "Lets the app run under a package name made by the Change package name patch: the app compares its own package " +
-        "name with the original at start-up and shuts itself down when they differ.",
+    description = "Lets the app run under a package name changed by Change package name; otherwise it shuts " +
+        "itself down.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_DOCSCANNER)

@@ -8,7 +8,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -222,7 +222,7 @@ private fun planSurfaceEdits(instructions: List<Instruction>): SurfaceEdits? {
 }
 
 @Suppress("unused")
-val currentFrameMediaArtworkPatch = bytecodePatch(
+val currentFrameMediaArtworkPatch = patch(
     name = "Current Frame Media Artwork",
     description = "Adds an in-player control that updates the media artwork from the current " +
         "video frame, including while the screen is off. Long press the button to open the settings.",

@@ -24,9 +24,7 @@ private const val KEY = "fill_screen"
 @Suppress("unused")
 val fillScreenPatch = bytecodePatch(
     name = "Fill screen",
-    description = "Zooms streams and videos to fill the screen in landscape, cropping their top and bottom instead " +
-        "of showing black bars at the sides, on phones taller than 16:9. Vertical videos and the player next to " +
-        "the chat keep their bars. Starts off. Turn it on in Lurk settings > Playback.",
+    description = "Zooms video to fill the screen in landscape, cropping the edges.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickSettingsPatch)
@@ -77,8 +75,8 @@ val fillScreenPatch = bytecodePatch(
             SwitchSetting(
                 KEY,
                 "Fill screen",
-                "Zoom streams to fill the screen in landscape instead of showing bars at the sides, cropping their " +
-                    "top and bottom. Not for vertical videos, next to the chat or in picture-in-picture.",
+                "Zooms widescreen video to fill the screen in landscape. Vertical video, side-by-side chat and " +
+                    "picture-in-picture keep their usual size.",
                 Section.PLAYBACK,
                 default = false,
             ),

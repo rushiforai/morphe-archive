@@ -12,22 +12,34 @@ import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
-/** Immutable pre-restore difference review for the selected Patches modules. */
+/** Immutable pre-restore difference review for the selected backup modules. */
 final class GboardPatchesRestorePreviewFeature
         implements GboardPatchesSettingsContract.Feature {
     private final Context context;
     private final String json;
     private final Set<String> selectedModuleIds;
+    private final GboardPatchesBackupManager.RestoreMode restoreMode;
     private GboardPatchesBackupManager.RestorePreview preview;
 
     GboardPatchesRestorePreviewFeature(Context context, String json,
             Set<String> selectedModuleIds,
             GboardPatchesBackupManager.RestorePreview preview) {
+        this(context, json, selectedModuleIds, preview,
+                GboardPatchesBackupManager.RestoreMode.REPLACE);
+    }
+
+    GboardPatchesRestorePreviewFeature(Context context, String json,
+            Set<String> selectedModuleIds,
+            GboardPatchesBackupManager.RestorePreview preview,
+            GboardPatchesBackupManager.RestoreMode restoreMode) {
         this.context = context;
         this.json = json;
         this.selectedModuleIds = Collections.unmodifiableSet(
                 new LinkedHashSet<>(selectedModuleIds));
         this.preview = preview;
+        this.restoreMode = restoreMode == null
+                ? GboardPatchesBackupManager.RestoreMode.MERGE
+                : restoreMode;
     }
 
     @Override
@@ -43,9 +55,12 @@ final class GboardPatchesRestorePreviewFeature
     @Override
     public GboardPatchesSettingsContract.Screen buildScreen(
             GboardPatchesSettingsContract.FeatureHost host) {
+        String modeName = restoreMode == GboardPatchesBackupManager.RestoreMode.MERGE
+                ? text(R.string.gboard_patches_backup_mode_merge)
+                : text(R.string.gboard_patches_backup_mode_replace);
         List<GboardPatchesSettingsContract.StatusBlock> status = Collections.singletonList(
                 new GboardPatchesSettingsContract.StatusBlock(
-                        text(R.string.gboard_patches_backup_restore_preview_overall),
+                        text(R.string.gboard_patches_backup_restore_preview_overall) + " · " + modeName,
                         text(R.string.gboard_patches_backup_restore_preview_summary,
                                 preview.getAddedCount(), preview.getChangedCount(),
                                 preview.getRemovedCount(), preview.getUnchangedCount()),
@@ -75,18 +90,19 @@ final class GboardPatchesRestorePreviewFeature
                     GboardPatchesSettingsContract.SectionStyle.DEFAULT,
                     rows));
         }
-        GboardPatchesSettingsContract.CommandRow action =
-                new GboardPatchesSettingsContract.CommandRow(
-                        text(R.string.gboard_patches_backup_restore_preview_action),
-                        null,
-                        preview.getDifferenceCount() > 0,
-                        () -> restore(host));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                text(R.string.gboard_patches_backup_restore_action_title),
+                null,
+                GboardPatchesSettingsContract.SectionStyle.DEFAULT,
+                Collections.singletonList(
+                        GboardBackupActionCardFactory.create(
+                                text(R.string.gboard_patches_backup_restore_preview_action),
+                                null,
+                                preview.getDifferenceCount() > 0,
+                                () -> restore(host)))));
         return new GboardPatchesSettingsContract.Screen(
-                getEntryTitle(), "Gboard Patches", getEntryTitle(), null,
-                status, sections,
-                GboardPatchesSettingsContract.RefreshPolicy.none(),
-                GboardPatchesSettingsContract.PanelStyle.FLAT,
-                action);
+                getEntryTitle(), "Gboard", getEntryTitle(), null,
+                status, sections);
     }
 
     private String changeSummary(GboardPatchesBackupManager.KeyChange key) {
@@ -114,10 +130,10 @@ final class GboardPatchesRestorePreviewFeature
         try {
             GboardPatchesBackupManager.RestoreResult result =
                     GboardPatchesBackupManager.restoreBackup(
-                            host.getContext(), json, selectedModuleIds);
+                            host.getContext(), json, selectedModuleIds, restoreMode);
             try {
                 preview = GboardPatchesBackupManager.inspectRestore(
-                        host.getContext(), json, selectedModuleIds);
+                        host.getContext(), json, selectedModuleIds, restoreMode);
             } catch (Throwable ignored) {
                 // The restore result remains authoritative if refreshing the preview fails.
             }

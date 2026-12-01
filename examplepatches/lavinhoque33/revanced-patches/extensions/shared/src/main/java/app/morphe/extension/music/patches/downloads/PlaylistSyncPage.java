@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-17.
  */
@@ -17,9 +18,14 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+
+import app.morphe.extension.shared.settings.BaseSettings;
+import app.morphe.extension.shared.utils.Logger;
+import app.morphe.extension.shared.utils.Utils;
 
 /** Assembles the native first page and the track rows and Elements updates from its continuations. */
 final class PlaylistSyncPage {
@@ -50,6 +56,7 @@ final class PlaylistSyncPage {
     private static final int RESPONSE_CONTEXT = 1;
     private static final int TRACKING_SERVICE = 6;
     private static final int TRACKING_PARAM = 2;
+    private static final int MAX_SCAN_DEPTH = 24;
     private static final String BROWSE_ID_PARAM = "browse_id";
     private static final int MUSIC_DETAIL_HEADER = 173_602_558;
     private static final int WATCH = 48_687_757;
@@ -57,6 +64,9 @@ final class PlaylistSyncPage {
     private static final int UPDATES = 777;
     private static final int MAX_PAGES = 64;
     private static final int MAX_BYTES = 32 * 1024 * 1024;
+    /** The most characters of one log entry; Android cuts an entry at about 4000 bytes. */
+    private static final int LOG_CHUNK = 3500;
+    private static final Set<String> DUMPED = ConcurrentHashMap.newKeySet();
     private static final Pattern VIDEO_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
 
     interface Browse {
@@ -80,8 +90,16 @@ final class PlaylistSyncPage {
     }
 
     static Snapshot fetch(String playlistId, Browse browse) throws Exception {
+        return fetch(playlistId, browse, null);
+    }
+
+    /**
+     * The playlist as the native pages list it. {@code known} is what the caller already holds for the playlist: a
+     * Replay Mix whose continuation is refused ends there when the rows read so far are exactly those tracks.
+     */
+    static Snapshot fetch(String playlistId, Browse browse, @Nullable List<String> known) throws Exception {
         Parsed first = first(browse.read(null));
-        return assemble(playlistId, first, browse);
+        return assemble(playlistId, first, known, browse);
     }
 
     @Nullable
@@ -201,7 +219,8 @@ final class PlaylistSyncPage {
         return field == null ? "" : field.text();
     }
 
-    private static Snapshot assemble(String playlistId, Parsed first, Browse browse) throws Exception {
+    private static Snapshot assemble(String playlistId, Parsed first, @Nullable List<String> known, Browse browse)
+            throws Exception {
         if (!playlistId.equals(required(first.shelf, 1).text())) throw invalid();
 
         List<String> tracks = new ArrayList<>();
@@ -210,18 +229,65 @@ final class PlaylistSyncPage {
         Set<String> tokens = new HashSet<>();
         Parsed page = first;
         int bytes = 0;
-        while (true) {
-            bytes += page.root.length();
-            if (bytes > MAX_BYTES) throw invalid();
-            appendRows(playlistId, page.shelf, tracks, rows);
-            for (Field field : page.root.fields()) if (field.number == UPDATES) updates.add(field.payload());
+        // The continuation answer being read, for the debug dump when it is refused; null on the first page.
+        byte[] answer = null;
+        try {
+            while (true) {
+                bytes += page.root.length();
+                if (bytes > MAX_BYTES) throw invalid();
+                appendRows(playlistId, page.shelf, tracks, rows);
+                for (Field field : page.root.fields()) if (field.number == UPDATES) updates.add(field.payload());
 
-            String token = token(page.shelf);
-            if (token == null) break;
-            if (tokens.size() >= MAX_PAGES || !tokens.add(token)) throw invalid();
-            page = continued(browse.read(token));
+                String token = token(page.shelf);
+                if (token == null) break;
+                if (tokens.size() >= MAX_PAGES || !tokens.add(token)) throw invalid();
+
+                answer = null;
+                answer = browse.read(token);
+                try {
+                    page = continued(playlistId, answer);
+                } catch (IOException refused) {
+                    if (!endsAtKnownTracks(playlistId, tracks, known)) throw refused;
+
+                    dumpRefused(playlistId, answer);
+                    Logger.printDebug(() -> "PlaylistSyncPage: kept the " + tracks.size() + " known tracks of "
+                            + playlistId + " and ended its list at the refused continuation");
+                    break;
+                }
+                if (page == null) break;
+            }
+        } catch (IOException refused) {
+            if (answer != null) dumpRefused(playlistId, answer);
+            throw refused;
         }
         return new Snapshot(List.copyOf(tracks), render(first, rows, updates));
+    }
+
+    /**
+     * Whether a refused continuation may end the list. Only a generated Replay Mix qualifies, because its pages can
+     * name a continuation that never answers as a playlist shelf, and only when the rows read so far are exactly the
+     * tracks the caller already holds, so a list is never cut short without being proven complete.
+     */
+    private static boolean endsAtKnownTracks(String playlistId, List<String> tracks, @Nullable List<String> known) {
+        return known != null && !tracks.isEmpty() && PlaylistPage.isReplayMix(playlistId) && tracks.equals(known);
+    }
+
+    /**
+     * Debug only: the first continuation answer refused for each playlist, as a tree of field numbers in the log, so
+     * that the shape of an answer the reader does not know can be seen without a packet capture.
+     */
+    private static void dumpRefused(String playlistId, byte[] answer) {
+        if (!Utils.isContextSet() || !BaseSettings.DEBUG.get() || !DUMPED.add(playlistId)) return;
+
+        List<String> chunks = PlaylistWireTree.chunks(PlaylistWireTree.lines(answer), LOG_CHUNK);
+        Logger.printDebug(() -> "PlaylistSyncPage: refused continuation of " + playlistId + ", " + answer.length
+                + " bytes, " + chunks.size() + " log lines follow (path, wire type, length, short text)");
+        for (int i = 0; i < chunks.size(); i++) {
+            String chunk = chunks.get(i);
+            int number = i + 1;
+            Logger.printDebug(() -> "PlaylistSyncPage: refused " + playlistId + " " + number + "/" + chunks.size()
+                    + "\n" + chunk);
+        }
     }
 
     private static Message render(Parsed first, List<Part> rows, @Nullable Message updates) throws IOException {
@@ -348,10 +414,38 @@ final class PlaylistSyncPage {
         throw invalid();
     }
 
-    private static Parsed continued(byte[] bytes) throws IOException {
+    /** The page a continuation answered, or null when a Replay Mix's continuation has nothing left to give. */
+    @Nullable
+    private static Parsed continued(String playlistId, byte[] bytes) throws IOException {
         Field root = Field.root(bytes);
+        if (PlaylistPage.isReplayMix(playlistId) && !holdsRowOrToken(root, 0)) return null;
+
         Field shelf = required(required(root, BROWSE_CONTINUATION), PLAYLIST_SHELF);
         return new Parsed(root, null, null, null, null, null, null, null, null, null, shelf);
+    }
+
+    /**
+     * Whether a row or a next-page token is anywhere in the message, however deep. A Replay Mix can name a
+     * continuation that answers with nothing; only an answer that holds neither ends the list, so one that carries
+     * rows somewhere unexpected is still refused. The answer itself must parse; deeper fields that do not parse as
+     * messages are plain text or numbers and hold nothing.
+     */
+    private static boolean holdsRowOrToken(Field message, int depth) throws IOException {
+        if (depth > MAX_SCAN_DEPTH) return true;
+
+        List<Field> fields;
+        try {
+            fields = message.fields();
+        } catch (IOException notAMessage) {
+            if (depth == 0) throw notAMessage;
+            return false;
+        }
+        for (Field field : fields) {
+            if (field.body < 0) continue;
+            if (field.number == SHELF_ROW || field.number == NEXT_CONTINUATION) return true;
+            if (holdsRowOrToken(field, depth + 1)) return true;
+        }
+        return false;
     }
 
     private static String token(Field shelf) throws IOException {

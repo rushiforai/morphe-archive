@@ -20,11 +20,8 @@ private const val VIEW_DELEGATE = "Ltv/twitch/android/core/mvp/viewdelegate/Base
 
 @Suppress("unused")
 val clipDownloadPatch = bytecodePatch(
-    name = "Clip download",
-    description = "Adds \"Download clip\" to the menu (⋮) of a clip in Twitch's clips feed, where clip links open. " +
-        "It asks gql.twitch.tv for the clip's video addresses and signed access token with the app's Client-ID " +
-        "only (no account), and Android's download manager saves the best quality as an MP4 in Downloads/Twitch. " +
-        "Starts off. Turn it on in Lurk settings > Playback.",
+    name = "Download clips",
+    description = "Saves clips as MP4 files in Downloads/Twitch from the clip menu.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -45,7 +42,7 @@ val clipDownloadPatch = bytecodePatch(
             addInstructions(bind.index + 1,
                 invokeStatic("$CLIPS->overflowMenu(Ljava/lang/Object;Ljava/lang/Object;)V", call.registerC, call.registerD))
         }
-        twitchSettings.add(SwitchSetting("clip_download", "Clip download",
+        twitchSettings.add(SwitchSetting("clip_download", "Download clips",
             "Adds \"Download clip\" to a clip's menu (⋮) in the clips feed. Asks gql.twitch.tv for the clip's video " +
                 "with the app's Client-ID only and saves it to Downloads/Twitch.",
             Section.PLAYBACK, default = false))

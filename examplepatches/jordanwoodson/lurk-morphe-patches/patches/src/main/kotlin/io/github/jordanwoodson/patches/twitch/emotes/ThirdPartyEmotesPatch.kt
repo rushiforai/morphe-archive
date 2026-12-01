@@ -38,18 +38,8 @@ private const val EMOTES = "Lio/github/jordanwoodson/extension/shared/twitch/Twi
 @Suppress("unused")
 val thirdPartyEmotesPatch = bytecodePatch(
     name = "Third-party emotes",
-    description = "Adds switches that show 7TV, BetterTTV and FrankerFaceZ emotes in chat, Twitch's chat history " +
-        "and VOD chat replay. When on, each sends the ID of the channel you watch to that service (7tv.io, " +
-        "api.betterttv.net, api.frankerfacez.com) for its emote lists and loads the emote images from its CDN; " +
-        "while api.frankerfacez.com doesn't answer, FrankerFaceZ's lists and images come from BetterTTV's copy of " +
-        "them (api.betterttv.net, cdn.betterttv.net). " +
-        "\"Emotes in the picker\" also lists them in the emote picker, one section per service, and in " +
-        "autocomplete after ':', from the same lists; that part was checked with Twitch's own picker and " +
-        "autocomplete code on Android's runtime, not in the app, which needs an account to open the picker. " +
-        "\"Autocomplete without ':'\" suggests emotes (Twitch's and these) for a plain word of three letters or " +
-        "more, checked the same way. \"Favorite emotes\" adds a Favorites section to the picker: long-press an " +
-        "emote to add it, long-press a favorite to remove it; kept on the phone, checked the same way. " +
-        "Starts off. Turn it on in Lurk settings > Chat.",
+    description = "Adds 7TV, BetterTTV and FrankerFaceZ emotes to chat and the picker. Enabled providers receive " +
+        "the channel ID.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchRNChatPatch, twitchSettingsPatch, chatImageSizePatch, thirdPartyImageCachePatch)
@@ -72,17 +62,14 @@ val thirdPartyEmotesPatch = bytecodePatch(
                 "Shows BetterTTV emotes in chat. Sends the ID of the channel you watch to api.betterttv.net and loads images from cdn.betterttv.net.",
                 Section.CHAT, default = false),
             SwitchSetting("emotes_ffz", "FrankerFaceZ emotes",
-                "Shows FrankerFaceZ emotes in chat. Sends the ID of the channel you watch to api.frankerfacez.com and loads images from cdn.frankerfacez.com. " +
-                    "While FrankerFaceZ doesn't answer, gets the same lists from BetterTTV's copy instead: sends the channel's ID to api.betterttv.net and loads images from cdn.betterttv.net.",
+                "Loads emotes for the current channel from FrankerFaceZ. If unavailable, sends the channel ID to " +
+                    "BetterTTV for its copy.",
                 Section.CHAT, default = false),
             SwitchSetting("emotes_picker", "Emotes in the picker",
-                "Lists the emotes of the services turned on above in the emote picker, one section each, and in " +
-                    "autocomplete after ':'. Uses the lists chat already loads and sends nothing else.",
+                "Adds enabled providers to the picker and suggests their emotes when you type a colon.",
                 Section.CHAT, default = false),
             SwitchSetting("emotes_autocomplete_bare", "Autocomplete without ':'",
-                "Suggests emotes for the word you are typing once it has a few characters, without typing ':' " +
-                    "first. Twitch's emotes, plus the services' above while Emotes in the picker is on. " +
-                    "Not after a command (/...).",
+                "Suggests emotes after three letters, even without a colon. Skips chat commands.",
                 Section.CHAT, default = false),
             ChoiceSetting("emotes_autocomplete_bare_min", "Autocomplete after", "", Section.CHAT, "3",
                 listOf("2 characters" to "2", "3 characters" to "3", "4 characters" to "4"),
@@ -91,10 +78,8 @@ val thirdPartyEmotesPatch = bytecodePatch(
                 listOf("Start of the name" to "0", "Anywhere in the name" to "1"),
                 parent = "emotes_autocomplete_bare"),
             SwitchSetting("emotes_favorites", "Favorite emotes",
-                "Long-press an emote in the emote picker to add it to a Favorites section at the top; long-press a " +
-                    "favorite to remove it. Twitch's and the services' emotes. Emotes with Twitch's own variants " +
-                    "keep their long press. With Emote and badge info on, the sheet of a 7TV, BetterTTV or " +
-                    "FrankerFaceZ emote you tap in chat can add or remove it too. The list stays on this phone.",
+                "Hold an emote in the picker to add or remove a favorite. Third-party emotes can also be saved " +
+                    "from their info sheet. Favorites stay on this device.",
                 Section.CHAT, default = false),
         )
     }

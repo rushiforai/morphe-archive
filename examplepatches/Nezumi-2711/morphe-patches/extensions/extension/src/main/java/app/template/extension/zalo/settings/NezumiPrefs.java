@@ -58,6 +58,8 @@ public final class NezumiPrefs {
     /** Lens press depth and drop lift on touch. */
     public static final String LIQUID_GLASS_PRESS = "liquid_glass_press";
     public static final String CALL_RECORDING = "call_recording_button";
+    /** Start recording every 1-1 call automatically once it connects. Independent of the button toggle. */
+    public static final String CALL_RECORDING_AUTO = "call_recording_auto";
     /** SAF tree URI of the chosen recordings folder; absent or empty means Music/ZaloRecordings. */
     public static final String CALL_RECORDING_FOLDER = "call_recording_folder";
     /** Cache of the selected launcher icon key (original, nature, glitch, pixel, custom); the enabled alias is the source of truth. */

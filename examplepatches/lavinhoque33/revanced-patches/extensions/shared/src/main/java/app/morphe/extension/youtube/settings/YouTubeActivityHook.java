@@ -17,6 +17,7 @@ import app.morphe.extension.shared.settings.BaseActivityHook;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.general.offline.OfflineScreens;
 import app.morphe.extension.youtube.patches.theme.ThemePatch;
+import app.morphe.extension.youtube.settings.icons.SettingsIcons;
 import app.morphe.extension.youtube.settings.preference.YouTubePreferenceFragment;
 import app.morphe.extension.youtube.settings.search.YouTubeSearchViewController;
 import app.morphe.extension.youtube.utils.ThemeUtils;
@@ -117,7 +118,7 @@ public class YouTubeActivityHook extends BaseActivityHook {
      */
     @Override
     protected Drawable getNavigationIcon() {
-        return ThemeUtils.getBackButtonDrawable();
+        return SettingsIcons.getBackButtonDrawable();
     }
 
     /**

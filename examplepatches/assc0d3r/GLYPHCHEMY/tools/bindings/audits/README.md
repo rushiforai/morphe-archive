@@ -459,7 +459,7 @@ patch reports; later bindings in the same patch may have moved too.
 | Rounded Keyboard Panel | `Lrjv;->a:[F`. Many classes declare an `a:[F`, so the theme style-array holder has to be identified from its consumers first. |
 | Parakeet personal dictionary | Stops on a runtime check rather than a method target: `m()[B depends on the Lite recognizer`. |
 | Parakeet voice typing | Reaches the same check: `m()[B depends on the Lite recognizer`. |
-| Rambler contact names | `Expected one voice correction list import, found 0` - the import call it matches is not present in 18.8.1. |
+| Rambler contact names | Historical, from the native attempt: `Expected one voice correction list import, found 0` - the import call it matches is not present in 18.8.1. Superseded by the vendored port below, whose `Rambler Contact Names` does apply. |
 
 Re-check any of them with:
 
@@ -512,6 +512,23 @@ together.
 | Toolbar Editing Buttons | **Ported and applying.** Descriptor pair `Laadr;`/`Laadm;`, factory `Laadr;->m()Laadm;` (the keyboard path), concrete builder `Laaej;` with the label stored in `Laaej;->q:Ljava/lang/String;`. The factory choice is now traced rather than inferred; see below. |
 | iOS QWERTY layout | **Ported and applying.** Two blockers stood in the way: the cache-key fingerprint, and a resource-id table that 18.8.1 did not have. Both are resolved below. |
 | iOS flick layout | **Ported and applying.** Same two blockers, same fixes. |
+
+### Remove Google components: the two names that missed
+
+The ported list is Noam's, read on 18.5.4, and on 18.8.1 it first logged "Removed 14 of 16".
+Neither missing entry is absent from the build; both were spelled differently:
+
+| reviewed name | what 18.8.1 declares |
+| --- | --- |
+| `...replaycache.sanitycheckeval.nwpp13n.examplestoreservice.NWPSanityCheckEvalExampleStoreService` | `...NwpSanityCheckEvalExampleStoreService`: the acronym is lower-case in both the 18.6.3 and the 18.8.1 manifest, so the reviewed list had a typo rather than a stale name. |
+| `com.google.gms.learning.internal.training.InAppTrainingService` | `com.google.android.gms.learning.internal.training.InAppTrainingService`: the package moved to `com.google.android.gms`; the same move left `InAppJobService`, which is not on the list. |
+
+The list keeps all 16 and now removes 16 of 16 from a stock 18.8.1 manifest. In a whole-suite run
+it removes 5, because "Block App Hijacking" (on by default) takes the other 11 first - both
+patches remove Phenotype, training-cache and Play-adjacent components. The log therefore names
+what was removed and what was already absent, so a future rename shows up as a name instead of
+only lowering a count, and the fail-closed check keeps its meaning: after both patches run, no
+reviewed component may still be declared.
 
 ### The OCR runtime is still 18.6.3-only
 
@@ -826,3 +843,218 @@ kept its body in the base. Nothing injects into the six `(I)V` setters, so the 1
 member is not guessed at and is no longer validated.
 
 Register call: `Lmpq;->g(Lmmm;Z)V` is `Laajh;->g(Laadr;Z)V`, called from `Laajx;->b()`.
+
+
+## Candidate Emoji Vibrancy (18.8.1)
+
+Ported from smartworldarafath/Gboard_Pro (`features/emoji`). The strip's emoji are drawn by
+`Lcom/google/android/libraries/inputmethod/widgets/text/AutoCenterScaleTextView;` through the same
+`TextPaint` the view colours from the candidate's text style, so a secondary candidate hands the
+emoji the faded colour and the bitmap glyphs read muddy. The upstream hook finds the `setColor`
+call in `onDraw(Landroid/graphics/Canvas;)V`, reads the paint register out of that five-register
+invoke, and calls `GboardCandidateEmojiRuntime->adjustCandidatePaint(TextView, TextPaint)` right
+after it; the runtime re-asserts alpha 255 when the text carries emoji codepoints.
+
+The 18.8.1 method was found by name and signature rather than by shape because the class is a
+library widget whose name survives obfuscation. Read back from the patched APK, `onDraw` is:
+
+```
+23: INVOKE_VIRTUAL ...AutoCenterScaleTextView;->getPaint
+25: INVOKE_VIRTUAL ...AutoCenterScaleTextView;->getCurrentTextColor
+27: INVOKE_VIRTUAL Landroid/text/TextPaint;->setColor
+28: INVOKE_STATIC Ldev/jason/gboardpatches/extension/emoji/GboardCandidateEmojiRuntime;->adjustCandidatePaint
+35: INVOKE_VIRTUAL Landroid/graphics/Canvas;->drawText
+```
+
+so the opacity fix lands between the colour the view chose and the draw that consumes it. The patch
+throws when the class, the method, or the `setColor` call is missing, and no-ops when the runtime
+call is already present.
+
+## Gboard Default (Gradient) Listening Bar (18.8.1)
+
+Written here rather than imported: Rambler Bangla v32.6.5 ships a `GboardDefaultBarRenderer` but
+nothing in it ever selects a second look, so the draw path is ours. The bar is an AGSL
+`RuntimeShader`; the patch finds it as the only `RuntimeShader` subclass whose methods mention
+`featuredRoundedRect` and `globalAlpha` (18.8.1: `Lkun;`), then finds the `Drawable` holding a
+field of that shader type (`Lkul;`) and replaces every `Canvas` draw call in its
+`draw(Landroid/graphics/Canvas;)V` with `GboardGradientBarRuntime->draw(Drawable, Canvas)`.
+
+Every pass is replaced, not just the first: Gboard paints the band, its glow and its core in four
+separate `drawRoundRect` calls, and leaving any of them in place lets a solid pass paint over the
+gradient. Read back from the patched APK, all four call sites invoke the runtime:
+
+```
+47: INVOKE_STATIC .../GboardGradientBarRuntime;->draw
+62: INVOKE_STATIC .../GboardGradientBarRuntime;->draw
+79: INVOKE_STATIC .../GboardGradientBarRuntime;->draw
+105: INVOKE_STATIC .../GboardGradientBarRuntime;->draw
+```
+
+Replacing instructions rather than the method body keeps every Gboard decision about geometry, fade
+and visibility. Known deviation: the runtime ignores the shader's `globalAlpha` uniform, so the
+bar's fade-in and fade-out are approximated rather than reproduced. Unproven: no device run, so the
+painted result on screen is unverified.
+
+## Clear Unpinned Clipboard Button (18.8.1)
+
+Derived from `vortexnode/GboardSamsung`'s clipboard header runtime (same `dev.jason.gboardpatches`
+namespace); this tree did not have it. The upstream integration rode the clipboard grid patch,
+which is 18.5.3-only here, so the 18.8.1 entry is new work.
+
+- 18.8.1 binding: `Lcom/google/android/apps/inputmethod/libs/clipboard/ClipboardKeyboard;` still
+  owns `j : Landroid/support/v7/widget/RecyclerView;` (verified with a field dump of the stock dex).
+- Hooks: `at()V` (refresh) and `l(Lcom/google/android/libraries/inputmethod/metadata/KeyboardViewDef;)V`
+  (view build). Both receive `p0`, so the wide form is required:
+  `INVOKE_STATIC_RANGE Ldev/jason/gboardpatches/extension/clipboard/GboardClipboardClearAllEntry;->syncFromKeyboard`.
+- CLI proof: `INFO: Applied: Clear Unpinned Clipboard Button` (exclusive run, 18.8.1 stock APK).
+- Dex read-back of `build/clear-test.apk` (`classes5.dex`):
+  - `at()V` index 157: `INVOKE_STATIC_RANGE ...ClearAllEntry;->syncFromKeyboard`
+  - `l(KeyboardViewDef)V` index 6: same call
+  - `GboardClipboardClearAllEntry` and `GboardClipboardClearAllButton` present in `classes5.dex`.
+
+Deviations, stated plainly:
+- Upstream gates the button behind `pref_clipboard_clear_all_button` defaulting to `false`; here the
+  default is `true` and no settings-UI row was ported (the clipboard settings sections upstream carry
+  no such toggle either).
+- Deletion is strictly `item_type = 0`; pinned rows (`item_type = 1`) are untouched by construction.
+- No device run: the button's placement in the header and the delete tap path are unverified on-screen;
+  the runtime swallows failures, so a mis-timed sync degrades to no button rather than a crash.
+## Spell Checker Chips (18.8.1)
+
+Ported from `smartworldarafath/Gboard_Pro` (`GboardSpellCheckerChipsPatch`). Two gates hide the
+inline suggestion chips: a platform build check and a wrapper that repeats it. Both are opened.
+
+- Class resolution: `classDefByOrNull { ClassDef }` (full method info) matching
+  `(Landroid/content/Context;Landroid/view/textservice/TextServicesManager;)Z`.
+- Hook 1: `sget SDK_INT / const/16 0x1f / if-lt :jasondev_spell_supported / const/4 v0,1 / return v0`,
+  label anchored on the original first instruction; requires `registerCount >= 2`.
+- Hook 2: the `(Context)Z` gate that calls a sibling `(Context)Z` is rewritten to forward to it;
+  requires `registerCount >= 1`.
+- CLI proof: `INFO: Applied: Spell Checker Chips` (exclusive run, stock 18.8.1).
+- Unproven: on-device chip rendering and the add-to-dictionary row; the argument-order and SDK
+  constants are upstream's, not re-derived here.
+
+## Rambler Enhancements port (18.8.1)
+
+Vendored from `abotmaker/gboard-rambler-enhancements` as `dev.abotmaker.ramblerenhancements`
+(5 `.kt` files, 237 KB) plus its extension sources, with the module's own
+`rambler-enhancements.rve` replacing the 2.6 MB runtime dex (now 4.1 MB, 593 source files).
+Their `COMPATIBILITY_GBOARD` listed `18.5.4` (verified) and `18.8.0` (experimental), so every
+patch printed `Skipping "...": incompatible with ... 18.8.1.1022711984-beta-arm64-v8a` and the run
+ended at `INFO: Applying 0 patches...`. Adding the 18.8.1 build as an experimental target is what
+turned the bundle from inert to selectable here.
+
+- CLI proof (exclusive, waveform only): `INFO: Applying 1 patches...` /
+  `INFO: Applied: Rambler Waveform Animation`, report `failedPatches: []`.
+- CLI proof (all Rambler patches): `INFO: Applying 13 patches...`, 13 `INFO: Applied:` lines,
+  `failedPatches: []` -- App Context, Bangla Lite Script Policy, Bangla Phonetic & Multilingual
+  Engine, Contact Names, Cursor-Aware Editing, Custom Instructions, Personal Dictionary,
+  Productivity Tools, Toolbar & Revert Extras, plus the four lowercase NlMorphe companions.
+- CLI proof (after the suite became opt-in, whole suite selected): `INFO: Applying 14 patches...`,
+  14 `INFO: Applied:` lines including `Rambler Waveform Animation`, `applied=14 failed=0`.
+- Dex read-back of `dist/rambler-all-18.8.1.apk`, modified-classes dex (`classes5.dex`, 130 KB),
+  i.e. Gboard's own obfuscated classes, not just the runtime dex:
+  - `Lkvv;->W`: `INVOKE_STATIC RamblerWaveformRuntime;->onAttach(Landroid/view/View;Landroid/graphics/drawable/Drawable;)V`
+  - `Lkvv;->o`: `INVOKE_STATIC RamblerLegacyWaveformRuntime;->onSessionStart()V`
+  - `Lkvv;->r`: `INVOKE_STATIC_RANGE ...onListeningLevel(Ljava/lang/Object;I)V`
+  - `Lkvv;->g`: `INVOKE_STATIC_RANGE ...onProcessing(Ljava/lang/Object;)V`
+  - `Lkvv;->aj`, `Lkvv;->k`: `INVOKE_STATIC_RANGE ...onStop(Ljava/lang/Object;)V`
+  - `Lkul;->draw`: `INVOKE_STATIC RamblerWaveformRuntime;->maybeDraw(Landroid/graphics/drawable/Drawable;Landroid/graphics/Canvas;)Z`
+  - `Lkux;->f`: `INVOKE_STATIC RamblerWaveformRuntime;->onSpeechLevel(ILandroid/graphics/drawable/Drawable;Landroid/view/View;)V`
+- The merged extension dex (`classes6.dex`) carries `HexDotScope*` and `HexAndroidWave*`
+  renderers/simulations, so the styles exist inside the patched APK.
+
+Deviations, stated plainly:
+- Upstream ships no `patches/src/main/resources` tree (a recursive tree of `main` has zero
+  `rambler-bangla` paths), yet `ramblerSharedSettingsResourcePatch` demands nine launcher-icon
+  assets. It threw `Missing Rambler Bangla launcher icon resource:` and took the whole Rambler
+  settings surface down with it. Our copy reports the missing assets and skips the icon override
+  instead, so Gboard keeps its stock launcher icon and the settings screen survives.
+- The imported runtimes are upstream code, not reimplementations; the only edits are the added
+  compatibility target and the fail-soft icon copy.
+- No device run: the bar painting, color prefs, per-app rules, contact seeding, and the dialog
+  screens are unverified. The remaining vendored patches are proven to *apply*, not to *work*.
+- Opt-in, and why: the module ships its fourteen patches with `default = true`, so importing it
+  changed what a plain default apply selects. That run reported `applied=81 failed=1`,
+  `ramblerSharedExtensionPatch` failing closed with
+  ``FAIL-CLOSED: Could not find InputBundle.textCandidatesUpdated(Z)V on Laeoo;``. Turning off the
+  seven `RamblerEnhancementsPatches` defaults still failed (`applied=74 failed=1`), and so did also
+  turning off the two `RamblerBanglaPatches` ones (`applied=72 failed=1`); only after the five
+  NlMorphe defaults were turned off as well did a default run come back green, with a report of
+  `applied=67 failed=0`.
+- What that does *not* prove: an explicit selection of the repo's 67 default patches plus all
+  fourteen vendored ones applies cleanly (`applied=77 failed=0`), so the earlier failure is not
+  simply "Rambler cannot coexist with the default set" — it lives in one of the vendored defaults
+  we turned off, and was not isolated to a specific pair. Stated as an open question, not a
+  diagnosed bug.
+- Opt-in is therefore the safe shape regardless: a stock run is unchanged (67 patches, 0
+  failures) and the suite is one selection away (`INFO: Applying 14 patches...`, 14 `INFO: Applied:`).
+
+### 18.8.1 re-check of the published stash
+
+Six features landed earlier in this fork were re-proven on the stock 18.8.1 APK against the
+current bundle, not assumed: `INFO: Applying 6 patches...` followed by
+`INFO: Applied:` for Candidate Emoji Vibrancy, Clear Unpinned Clipboard Button, Enable split
+keyboard, Remove Google components, Spell Checker Chips, and Toolbar Round Chips, with
+`applied=6 failed=0`. The README gained one plain-language entry per feature from that run;
+nothing here is a device claim, only an apply claim.
+
+### Queue rows closed: Clipboard Sync and the accessibility menu
+
+- **Clipboard Sync** is already in this fork as **Web Clipboard** (`features/webclipboard/`, four
+  sub-patches plus the `webclipboard` extension runtime), not a missing port. Re-proven on the
+  stock 18.8.1 APK in the same run as the accessibility layout: `INFO: Applying 2 patches...`,
+  `INFO: Applied: Enable accessibility layout`, `INFO: Applied: Web Clipboard`, and a report of
+  `applied=2 failed=0`.
+- **Accessibility Features Menu** cannot be ported from what is available. A workspace-wide
+  content search for `FeaturesMenu`, `features_menu`, and `FeaturesMenuAccessibility` returns 0
+  hits; the cached upstream inventories (`tmp/nl-morphe-patches`, `tmp/upstream-dev`,
+  `tmp/gboard-upstream`, `tmp/gsamsung-upstream`) contain no such patch, and Gboard_Pro publishes
+  compiled `.mpp` bundles only (its `patches/` directory holds no Kotlin sources), so there is no
+  selector set to re-resolve against 18.8.1. It is not offered rather than shipped inert or faked.
+- What does exist is `Enable accessibility layout`, which flips Gboard's built-in accessibility
+  deck and is now proven to apply (above). That is a different feature from a features-menu focus
+  fix, and the README describes it as the flag flip it is.
+
+### At-mention strip and SwiftKey re-casing on 18.8.1
+
+Selecting **At-Mention & Email Strip Suggestions** on its own failed closed:
+
+  ERROR: Failed: RamblerSharedPatches.ramblerSharedExtensionPatch
+  PatchException: FAIL-CLOSED: Could not find InputBundle.textCandidatesUpdated(Z)V on Laeoo;
+
+Root cause, proven from the stock dex rather than guessed: the vendored resolver finds the bundle
+by the string literal `InputBundle.activate`, which on 18.8.1 lands on `Laeoo;`. That class has two
+`(Z)V` methods (`c`, `f`) and neither calls a no-arg `()Z` on the wrapper, so the vendored
+exact-one match found nothing. `Laeoo;` is a holder: the candidate update lives one hop away, on
+the wrapper `Laeoi;` (`Laeoo;->c` reads `Laeoo;-><wrapper>` as `Laeoi;`).
+
+Fix: `RamblerSharedPatches.kt` no longer matches on the bare signature. A new
+`isInputBundleCandidate` requires the real shape -- a `Z` parameter, no return, a wrapper field
+defined on the bundle, a no-arg `()Z` call on that wrapper, and a controller whose append method
+takes `(List, <candidate>, Z)` -- and discovery falls back to the class that satisfies it when the
+tagged class does not. That is the same shape this fork's native
+`GboardAtMentionSuggestionStripPatch` resolves on, which is why the native patch always applied
+while the vendored one did not.
+
+Evidence after the fix:
+- at-mention strip alone: `INFO: Applying 1 patches...` / `INFO: Applied: At-Mention & Email Strip
+  Suggestions`, `failed=0`.
+- suite plus strip: `INFO: Applying 15 patches...`, 15 `INFO: Applied:` lines, and a report of
+  `applied=15 failed=0`.
+- default run unchanged: `applied=67 failed=0`.
+- greedy selection of everything (82 requested): `applied=78 failed=0` -- the earlier
+  `textCandidatesUpdated` failure no longer reproduces.
+- dex read-back of `dist/rambler-full-18.8.1.apk` (`classes5.dex`, Gboard's own classes):
+  `Laeoi;->K` calls `RamblerAtMentionStripRuntime->onTextCandidatesUpdated(Object,Z)Z`,
+  `Laeos;->ah` calls `trySupplyNativeCandidatesFromDelegate(Object,I)Z`, and
+  `Lafae;->onStartInputView` / `onWindowHidden` / `ramblerBanglaAtMentionSelection` carry the IME
+  hooks.
+- `RamblerSwiftKeyStripRecase` / `RamblerSwiftKeyStripCase` ship in `classes9.dex` (11 methods).
+  They were briefly inert: the strip gates on `RamblerSwiftKeyStripCase.currentShiftCaseMode()`
+  and nothing on 18.8.1 called `setShiftCaseMode` with Title or UPPER. The missing jason side is
+  now ported as the `SwiftKey Mode` patch: its entry hook sits in `Lafae;->ay(Ladan;)Z` (Gboard's
+  `handleEvent`), forwards every soft-key event through `GboardShiftDeleteRuntime.remapInput` to
+  `GboardSwiftKeyRuntime.onSoftKeyEvent`, and `pushCaseModeToStrip` calls
+  `setShiftCaseMode(Object, int)` on the strip class by reflection.
+- Still unproven: what the strip actually shows on a device. This is an apply-and-wiring claim.

@@ -35,9 +35,8 @@ private val cameraFlag = resourcePatch {
 @Suppress("unused")
 val cameraFolderPatch = bytecodePatch(
     name = "Only real camera photos count as Camera",
-    description = "Google Photos treats everything under DCIM as Camera, so screenshots and other apps' DCIM " +
-        "folders are always backed up with it. Only DCIM/Camera counts; the rest become normal device folders you " +
-        "choose in Photos' own Backup settings. A switch in Loki Patches restores Photos' rule.",
+    description = "Only DCIM/Camera counts as Camera, so screenshots and other DCIM folders become normal folders " +
+        "you choose to back up.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)

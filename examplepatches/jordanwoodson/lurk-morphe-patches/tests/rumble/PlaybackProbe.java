@@ -7,7 +7,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 /**
- * Fill screen, Seek interval and Sleep timer: measures Media3's real AspectRatioFrameLayout (with the patched
+ * Fill screen, Skip interval and Sleep timer: measures Media3's real AspectRatioFrameLayout (with the patched
  * onMeasure) in landscape and portrait, runs the seek interval, and the pause the sleep timer reaches through
  * the player service listener, with the settings on and off.
  */

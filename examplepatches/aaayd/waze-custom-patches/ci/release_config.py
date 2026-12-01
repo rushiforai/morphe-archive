@@ -1,3 +1,3 @@
-"""Bump the series when publishing changed patches for an existing Waze version."""
-BUNDLE_SERIES = "1.17"
-RELEASE_NOTES = "Support Waze's inherited protobuf mood catalogue loader while retaining the older JNI layout. Include hidden moods through verified bridges that preserve sorting, caller registers and native results. Validate real catalogue calls, malformed and ambiguous bindings, range encoding and repeat application before and after patching. Add the Waze 5.28.5.0 compatibility fixture. Older inlined native icon sizing remains unsupported. Phone and Android Auto runtime testing is still required."
+"""Bump the series for changed patches; the next newer Waze build publishes them."""
+BUNDLE_SERIES = "1.19"
+RELEASE_NOTES = "Harden runtime discovery across nine pinned Waze versions. Match native queues by forwarding and argument flow, prove startup readiness across branches and exception paths, and locate server-sync JNI callbacks through renamed base classes. Test original and renamed methods, fields and base classes on every push and pull request, with ambiguity and behavioral rejection checks. Retain full APK compatibility and independent patch-selection tests. Older inlined native icon sizing remains unsupported. Phone and Android Auto runtime testing is still required."

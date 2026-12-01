@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
+ * Modified by lavinhoque33, 2026-11-30.
  * Written by lavinhoque33, 2026-11-16.
  */
 package app.morphe.patches.music.general.settingsshortcut;
@@ -38,7 +39,7 @@ public class SettingsShortcutIconTest {
 
     @Test
     public void boldIsTheNativeVectorNotAnInflatedPreferenceIcon() throws Exception {
-        Element icon = drawable("music/visual/icons/bold/drawable/revanced_toolbar_settings_shortcut_icon.xml");
+        Element icon = drawable("music/visual/icons/bold/drawable/revanced_toolbar_settings_shortcut_icon_bold.xml");
         assertEquals("vector", icon.getTagName());
         assertEquals("24dp", icon.getAttributeNS(ANDROID, "width"));
         assertEquals("24dp", icon.getAttributeNS(ANDROID, "height"));

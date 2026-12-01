@@ -2,14 +2,14 @@ package app.lchanc3.patches.jptt.image
 
 import app.lchanc3.patches.jptt.shared.Constants.ARTICLE_URL_TASK_CLASS
 import app.lchanc3.patches.jptt.shared.Constants.PICTURE_VIEW_CLASS
+import app.lchanc3.patches.jptt.shared.IMAGE_REQUEST_BUILDER_CLASS
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.newInstance
+import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.Opcode
 
-internal const val RESIZE_OPTIONS_CLASS = "Lcom/facebook/imagepipeline/common/ResizeOptions;"
 internal const val SUBSAMPLING_VIEW_CLASS = "Lcom/davemorrissey/labs/subscaleview/SubsamplingScaleImageView;"
 
 /**
@@ -26,24 +26,12 @@ internal object ArticleUrlDoInBackgroundFingerprint : Fingerprint(
 )
 
 /**
- * `onFinalImageSet()` of the listener `PictureView.showPicture()` gives the
- * controller of an article's picture, called once Fresco has put the image up.
- * An anonymous class, so it is found by the interface method it implements.
- */
-internal object PictureShownFingerprint : Fingerprint(
-    name = "onFinalImageSet",
-    returnType = "V",
-    parameters = listOf(
-        "Ljava/lang/String;",
-        "Lcom/facebook/imagepipeline/image/ImageInfo;",
-        "Landroid/graphics/drawable/Animatable;",
-    ),
-    custom = { _, classDef -> classDef.type.startsWith(PICTURE_VIEW_CLASS.removeSuffix(";") + "\$") },
-)
-
-/**
  * `PictureView.showPicture(int, int, int, boolean)`, which loads an article's
- * picture with a `new ResizeOptions(width, height)` the size of its view.
+ * picture with a `new ResizeOptions(width, height)` the size of its view, handed
+ * straight to `ImageRequestBuilder.setResizeOptions()`.
+ *
+ * From 3.9.8 on ResizeOptions is obfuscated, so it is matched as whatever is
+ * built from two ints and passed to the (unobfuscated) builder at once.
  */
 internal object ShowPictureFingerprint : Fingerprint(
     definingClass = PICTURE_VIEW_CLASS,
@@ -51,11 +39,17 @@ internal object ShowPictureFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("I", "I", "I", "Z"),
     filters = listOf(
-        newInstance(RESIZE_OPTIONS_CLASS),
+        opcode(Opcode.NEW_INSTANCE),
         methodCall(
-            definingClass = RESIZE_OPTIONS_CLASS,
             name = "<init>",
             parameters = listOf("I", "I"),
+            opcode = Opcode.INVOKE_DIRECT,
+            location = MatchAfterImmediately(),
+        ),
+        methodCall(
+            definingClass = IMAGE_REQUEST_BUILDER_CLASS,
+            parameters = listOf("L"),
+            returnType = IMAGE_REQUEST_BUILDER_CLASS,
             location = MatchAfterImmediately(),
         ),
     ),

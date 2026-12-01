@@ -196,7 +196,7 @@ val chatCustomizationPatch = bytecodePatch(
         }
 
         val widthOwners = when (packageMetadata.versionName) {
-            "3.18.0" -> setOf("Ld34;", "Lgy5;", "Lh54;", "Lx5;")
+            "3.18.0", "3.18.1" -> setOf(chzzkType("Ld34;"), "Lgy5;", chzzkType("Lh54;"), "Lx5;")
             "3.14.0" -> setOf("Low0;", "Lzp0;")
             "3.14.10" -> setOf("Lpw0;", "Laq0;")
             "3.15.0" -> setOf("Lvx0;", "Lmm0;")
@@ -208,7 +208,7 @@ val chatCustomizationPatch = bytecodePatch(
         var widthMethods = 0
         var fontMethods = 0
         var messageRows = 0
-        val minified = packageMetadata.versionName == "3.18.0"
+        val minified = packageMetadata.versionName in setOf("3.18.0", "3.18.1")
         val styleInterfaces = mutableSetOf(chzzkType("$STYLE${'$'}ChatStyleInfo;"), chzzkType("$STYLE${'$'}NicknameStyleInfo;"))
         if (minified) {
             // R8 keeps subinterfaces for grouped styles in 3.18.
@@ -252,7 +252,7 @@ val chatCustomizationPatch = bytecodePatch(
                     fontMethods++
                 }
             }
-            if (packageMetadata.versionName == "3.18.0" || (original.type.startsWith(COMMUNITY) && original.type.endsWith("MessageKt;") &&
+            if (packageMetadata.versionName in setOf("3.18.0", "3.18.1") || (original.type.startsWith(COMMUNITY) && original.type.endsWith("MessageKt;") &&
                 (original.type.contains("/chat/message/streaming/") || original.type.contains("/streaming/chat/message/")))) {
                 val methods = original.methods.filter {
                     it.returnType == "V" && MESSAGE in it.parameterTypeNames &&
@@ -337,7 +337,7 @@ val chatCustomizationPatch = bytecodePatch(
             move-result-wide p$badgeRegister
         """.trimIndent())
         val overlay = "${COMMUNITY}app/ui/overlayplayerend/live/streaming/chat/"
-        if (packageMetadata.versionName == "3.18.0") {
+        if (packageMetadata.versionName in setOf("3.18.0", "3.18.1")) {
             bridge("headerKind", """
                 ${mapOf("Lds0;" to "DonationRank", "Lks0;" to "TongPowRank",
                     "Ljs0;" to "TongPowPrediction", "Les0;" to "FcOnlinePersonalized").entries.mapIndexed { index, (type, kind) -> """
@@ -389,8 +389,8 @@ val chatCustomizationPatch = bytecodePatch(
 }
 
 internal fun BytecodePatchContext.addGroupedMessageFilter(
-    groupType: String = "Ljx3;",
-    rendererType: String = "Lq89;",
+    groupType: String = chzzkType("Ljx3;"),
+    rendererType: String = chzzkType("Lq89;"),
 ): MutableMethod {
     // The grouped renderer receives LiveChatMessages, so individual message guards
     // never run. Filter a render-only copy, keeping the app's source list intact.

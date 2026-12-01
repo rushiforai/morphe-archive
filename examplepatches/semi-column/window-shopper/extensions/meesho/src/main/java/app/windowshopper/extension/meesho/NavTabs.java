@@ -41,7 +41,11 @@ final class NavTabs {
             if (bar.getTag(id) == null) {
                 bar.setTag(id, "window-shopper-nav-tabs");
                 activity.getWindow().getDecorView().getViewTreeObserver()
-                    .addOnGlobalLayoutListener(() -> update(activity, bar, menu));
+                    .addOnPreDrawListener(() -> {
+                        update(activity, bar, menu);
+                        // Wait for the corrected tab layout instead of drawing Meesho's temporary arrangement.
+                        return !bar.isLayoutRequested();
+                    });
             }
         } catch (IllegalAccessException | RuntimeException error) {
             Log.e("WindowShopper", "Cannot update bottom navigation tabs", error);
@@ -77,20 +81,43 @@ final class NavTabs {
             int tabId = res.getIdentifier(name, "id", pkg);
             if (tabs.containsKey(tabId) && wanted.size() < MAX) wanted.add(tabId);
         }
-        if (!wanted.isEmpty() && !wanted.equals(ids(menu))) {
+        List<Integer> current = ids(menu);
+        List<Integer> arranged = arrange(current, wanted);
+        if (!arranged.equals(current)) {
             int checked = 0;
             for (int i = 0; i < menu.size(); i++) if (menu.getItem(i).isChecked()) checked = menu.getItem(i).getItemId();
             // Removing first keeps BottomNavigationView under its 5-item cap.
-            for (int tabId : ids(menu)) menu.removeItem(tabId);
-            for (int i = 0; i < wanted.size(); i++) {
-                Tab tab = tabs.get(wanted.get(i));
-                MenuItem item = menu.add(Menu.NONE, wanted.get(i), i, tab.title).setIcon(tab.icon).setCheckable(true);
-                if (wanted.get(i) == checked) item.setChecked(true);
+            Map<Integer, Tab> entries = new LinkedHashMap<>(tabs);
+            for (int i = 0; i < menu.size(); i++) {
+                MenuItem item = menu.getItem(i);
+                entries.put(item.getItemId(), new Tab(item.getTitle(), item.getIcon()));
+            }
+            for (int tabId : current) menu.removeItem(tabId);
+            for (int i = 0; i < arranged.size(); i++) {
+                Tab tab = entries.get(arranged.get(i));
+                menu.add(Menu.NONE, arranged.get(i), i, tab.title).setIcon(tab.icon).setCheckable(true);
+            }
+            MenuItem selected = menu.findItem(checked);
+            if (selected != null) selected.setChecked(true);
+        }
+        if (!wanted.isEmpty()) {
+            for (int i = 0; i < menu.size(); i++) {
+                MenuItem item = menu.getItem(i);
+                boolean visible = wanted.contains(item.getItemId());
+                if (item.isVisible() != visible) item.setVisible(visible);
             }
         }
         View tab = bar.findViewById(accountId);
         if (tab != null) tab.setOnClickListener(v -> activity.startActivity(new Intent()
             .setClassName(activity, "com.meesho.account.impl.AccountActivity")));
+    }
+
+    static List<Integer> arrange(List<Integer> current, List<Integer> wanted) {
+        if (wanted.isEmpty()) return current;
+        List<Integer> arranged = new ArrayList<>(wanted);
+        // Meesho recreates a missing native slot on every switch, losing selection.
+        for (int id : current) if (!arranged.contains(id) && arranged.size() < MAX) arranged.add(id);
+        return arranged;
     }
 
     private static List<Integer> ids(Menu menu) {

@@ -35,9 +35,9 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v2.10.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/releases/tag/v2.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;133 patches total
+> **[v2.11.1](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/releases/tag/v2.11.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;135 patches total
 <details>
-<summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;132 patches</summary>
+<summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;134 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -160,6 +160,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Seekbar](#seekbar) | Adds options to show old seekbar thumbnails, disable precise seeking when swiping up on the seekbar, slide to seek instead of playing at 2x speed when pressing and holding, tapping the player seekbar to seek, hiding the video player seekbar, enabling seeking in live streams, customizing the seekbar thumb with an image or GIF, moving the seekbar progress continuously, and expanding the live stream DVR duration. |  |
 | [Series tracking](#series-tracking) | Adds a series library to History with local progress and episode continuation. This patch works with YouTube 21.02 and newer. |  |
 | [Settings menu filter](#settings-menu-filter) | Adds an option to hide items on the standard YouTube settings screen by their visible name. |  |
+| [Shorts action buttons](#shorts-action-buttons) | Adds clear screen and download buttons to the Shorts player, and an option to hide the labels of the Shorts action buttons. The clear screen button works with YouTube 21.20 and newer. |  |
 | [Shorts autoplay](#shorts-autoplay) | Adds options to automatically play the next Short, and a Shorts player menu item to turn it on or off. |  |
 | [Shorts icon style](#shorts-icon-style) | Adds an option to change the style of the Shorts action button icons. | • Custom icons |
 | [Skip live Shorts](#skip-live-shorts) | Automatically skips live streams that appear in the Shorts feed. |  |
@@ -178,6 +179,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Video effects](#video-effects) | Adds an option to change the colors of videos or add visual effects, such as black and white. This patch works with YouTube 20.51 and newer. |  |
 | [Video quality](#video-quality) | Adds options to set default video qualities and always use the advanced video quality menu. |  |
 | [Voice over translation](#voice-over-translation) | Adds additional voice over languages using text-to-speech synchronized to the video playback. |  |
+| [Watched marker](#watched-marker) | Dims the thumbnails of watched and liked videos and labels them Watched or Liked. |  |
 | [Wide search bar](#wide-search-bar) | Adds a wide search bar to the top of the home, subscription, notifications and You tabs. |  |
 
 </details>

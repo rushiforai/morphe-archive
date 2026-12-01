@@ -36,9 +36,7 @@ private const val EXO_PLAYER = "Landroidx/media3/exoplayer/ExoPlayer;"
 @Suppress("unused")
 val pausedInfoPatch = bytecodePatch(
     name = "Video info while paused",
-    description = "While a TV remote has the video paused (Remote control), shows the video's title, channel, " +
-        "position and length with a progress line over the bottom of the video, until it plays again. Rumble's " +
-        "own controls only come up after a touch. Starts off. Turn it on in Lurk settings > Playback.",
+    description = "Shows the title, channel and progress when you pause with a TV remote.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, remoteControlPatch)

@@ -33,6 +33,7 @@ val disableDoubleTapLikePatch = bytecodePatch(
     description = "A double tap on a post or a photo no longer likes it.",
     default = true
 ) {
+    category("Feed")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch)
 

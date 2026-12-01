@@ -1,7 +1,5 @@
 package app.ahmedyarub.extension.instagram;
 
-import android.os.SystemClock;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -10,7 +8,10 @@ import android.widget.TextView;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import app.morphe.extension.shared.Logger;
 
@@ -18,7 +19,14 @@ import app.morphe.extension.shared.Logger;
 public final class AutoNotInterested {
 
     private static final String NOT_INTERESTED_ACTION = "not_interested";
-    private static final String SHEET_HEADER_ID = "action_sheet_header_text_view";
+    /** The popup's title view: action_sheet_header_text_view before 457, title_text_view since. */
+    private static final Set<String> SHEET_HEADER_IDS =
+            new HashSet<>(Arrays.asList("action_sheet_header_text_view", "title_text_view"));
+    /**
+     * Each reason row's click listener holds the reason as an enum constant (MEDIA, AUDIO,
+     * AUTHOR, TOPIC, INTEGRITY, HIDE_WORDS, UNDO); this is "Not interested in this topic".
+     */
+    private static final String TOPIC_REASON = "TOPIC";
 
     /** The localized label of the overflow menu's Not Interested option, which titles the reasons popup. */
     private static volatile String notInterestedLabel;
@@ -55,7 +63,7 @@ public final class AutoNotInterested {
             View rootView = getFragmentView(fragment);
             if (rootView == null) return;
 
-            rootView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            ViewTreeObserver.OnGlobalLayoutListener layoutListener = new ViewTreeObserver.OnGlobalLayoutListener() {
                 private boolean fired;
 
                 @Override
@@ -68,14 +76,28 @@ public final class AutoNotInterested {
                     // sheets, such as the story options menu, must be left alone.
                     if (!isReasonsPopup(textViews)) return;
 
+                    View topicRow = topicRow(textViews);
+                    if (topicRow == null) return;
+
                     fired = true;
                     rootView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
 
-                    // The first text is the header. Reasons start at index 1.
-                    // Click the first reason (index 1).
-                    TextView target = textViews.get(1);
-                    simulateTap(target);
+                    topicRow.performClick();
                     rootView.postDelayed(() -> dismissFragment(fragment), 300);
+                }
+            };
+            rootView.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
+            // The listener lives on the window's observer, so a sheet that is not the reasons
+            // popup would leave it scanning on every layout after the sheet closes.
+            rootView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View view) {
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View view) {
+                    view.getViewTreeObserver().removeOnGlobalLayoutListener(layoutListener);
+                    view.removeOnAttachStateChangeListener(this);
                 }
             });
         } catch (Throwable ex) {
@@ -83,34 +105,59 @@ public final class AutoNotInterested {
         }
     }
 
+    /** The row whose click listener answers "Not interested in this topic". */
+    private static View topicRow(List<TextView> textViews) {
+        for (int i = 1; i < textViews.size(); i++) {
+            View row = textViews.get(i);
+            while (!row.isClickable() && row.getParent() instanceof View) row = (View) row.getParent();
+            Object listener = clickListener(row);
+            if (listener != null && holdsReason(listener, TOPIC_REASON)) return row;
+        }
+        return null;
+    }
+
+    private static Object clickListener(View view) {
+        try {
+            Field infoField = View.class.getDeclaredField("mListenerInfo");
+            infoField.setAccessible(true);
+            Object info = infoField.get(view);
+            if (info == null) return null;
+            Field listenerField = info.getClass().getDeclaredField("mOnClickListener");
+            listenerField.setAccessible(true);
+            return listenerField.get(info);
+        } catch (Throwable ex) {
+            Logger.printException(() -> "AutoNI: reading a row's click listener failed", ex);
+            return null;
+        }
+    }
+
+    private static boolean holdsReason(Object listener, String reason) {
+        try {
+            // The listener class is shared by many lambdas, so its fields are declared as Object.
+            for (Field field : listener.getClass().getDeclaredFields()) {
+                if (field.getType().isPrimitive()) continue;
+                field.setAccessible(true);
+                Object value = field.get(listener);
+                if (value instanceof Enum && reason.equals(((Enum<?>) value).name())) return true;
+            }
+        } catch (Throwable ex) {
+            Logger.printException(() -> "AutoNI: reading a row's reason failed", ex);
+        }
+        return false;
+    }
+
     private static boolean isReasonsPopup(List<TextView> textViews) {
         String label = notInterestedLabel;
         if (label == null || textViews.size() < 2) return false;
         TextView header = textViews.get(0);
-        if (header.getId() == View.NO_ID) return false;
+        // Generated view ids have no resource name.
+        if (header.getId() == View.NO_ID || (header.getId() >>> 24) != 0x7f) return false;
         try {
-            if (!SHEET_HEADER_ID.equals(header.getResources().getResourceEntryName(header.getId()))) return false;
+            if (!SHEET_HEADER_IDS.contains(header.getResources().getResourceEntryName(header.getId()))) return false;
         } catch (Throwable ex) {
             return false;
         }
         return label.contentEquals(header.getText());
-    }
-
-    private static void simulateTap(View view) {
-        int[] loc = new int[2];
-        view.getLocationOnScreen(loc);
-        float x = loc[0] + view.getWidth() / 2f;
-        float y = loc[1] + view.getHeight() / 2f;
-
-        long now = SystemClock.uptimeMillis();
-        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
-        MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, x, y, 0);
-
-        View root = view.getRootView();
-        root.dispatchTouchEvent(down);
-        root.dispatchTouchEvent(up);
-        down.recycle();
-        up.recycle();
     }
 
     private static void collectTextViews(View root, List<TextView> list) {

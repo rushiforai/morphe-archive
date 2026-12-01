@@ -384,6 +384,7 @@ internal object ResourceUtils {
         entriesArrayKey: String = "",
         entryValuesArrayKey: String = "",
         titleKey: String? = "${key}_title",
+        summaryKey: String = "${key}_summary",
     ) {
         context.document(SETTINGS_HEADER_PATH).use { document ->
             val tags = document.getElementsByTagName(PREFERENCE_SCREEN_TAG_NAME)
@@ -397,7 +398,7 @@ internal object ResourceUtils {
                             setAttribute("android:title", "@string/$titleKey")
                         }
                         if (setSummary) {
-                            setAttribute("android:summary", "@string/${key}_summary")
+                            setAttribute("android:summary", "@string/$summaryKey")
                         }
                         setAttribute("android:key", key)
                         setAttribute("android:selectable", "true")
@@ -440,6 +441,7 @@ internal object ResourceUtils {
         setSummary: Boolean,
         entriesKey: String = "${key}_entries",
         entryValuesKey: String = "${key}_entry_values",
+        tag: String = LIST_PREFERENCE_TAG_NAME,
     ) {
         context.document(SETTINGS_HEADER_PATH).use { document ->
             val tags = document.getElementsByTagName(PREFERENCE_SCREEN_TAG_NAME)
@@ -448,7 +450,7 @@ internal object ResourceUtils {
                     it.getAttribute("android:key").contains("revanced_preference_screen_$category")
                 }
                 .forEach {
-                    it.adoptChild(LIST_PREFERENCE_TAG_NAME) {
+                    it.adoptChild(tag) {
                         setAttribute("android:title", "@string/${key}_title")
                         if (setSummary) {
                             setAttribute("android:summary", "@string/${key}_summary")

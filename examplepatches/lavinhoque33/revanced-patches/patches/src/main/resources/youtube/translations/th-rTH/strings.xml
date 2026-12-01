@@ -82,14 +82,14 @@
     <string name="morphe_dark_theme_custom_color_title">ปรับแต่งโหมดมืด</string>
     <string name="morphe_dearrow_about_summary">"DeArrow จะแทนที่ชื่อและภาพขนาดย่อที่คลิกเบตด้วยที่มาจาก crowdsource ซึ่งแม่นยำกว่าและไม่เร้าอารมณ์มากเกินไป ชื่อเขียนและโหวตโดยชุมชน และภาพขนาดย่อคือเฟรมจากวิดีโอ
 
-วิดีโอถูกขอโดยใช้คำนำหน้าสั้นๆ ของ ID วิดีโอที่แฮช ดังนั้นเซิร์ฟเวอร์ไม่สามารถบอกได้ว่าคุณกำลังดูวิดีโอใดกันแน่ หากวิดีโอไม่มีภาพขนาดย่อของ DeArrow จะแสดงภาพต้นฉบับหรือภาพนิ่ง"</string>
+วิดีโอถูกขอโดยใช้คำนำหน้าสั้นๆ ของรหัสวิดีโอที่แฮช ดังนั้นเซิร์ฟเวอร์ไม่สามารถบอกได้ว่าคุณกำลังดูวิดีโอใดกันแน่ หากวิดีโอไม่มีภาพขนาดย่อของ DeArrow จะแสดงภาพต้นฉบับหรือภาพนิ่ง"</string>
     <string name="morphe_dearrow_casual_mode_min_votes_summary">จำนวนโหวตแบบทั่วไปในหมวดหมู่เดียว เช่น ตลกหรือสร้างสรรค์ ที่จำเป็นเพื่อแสดงชื่อเรื่องต้นฉบับ</string>
     <string name="morphe_dearrow_casual_mode_min_votes_title">จำนวนโหวตแบบทั่วไปขั้นต่ำเพื่อแสดงชื่อเรื่องต้นฉบับ</string>
     <string name="morphe_dearrow_casual_mode_summary">แสดงชื่อเรื่องต้นฉบับแทนชื่อเรื่อง DeArrow หากผู้ใช้ DeArrow โหวตว่าพวกเขาชอบชื่อเรื่องต้นฉบับ</string>
     <string name="morphe_dearrow_casual_mode_title">โหมดทั่วไป</string>
     <string name="morphe_dearrow_error">DeArrow ไม่พร้อมใช้งานชั่วคราว (รหัสสถานะ: %s)</string>
     <string name="morphe_dearrow_error_generic">DeArrow ไม่พร้อมใช้งานชั่วคราว</string>
-    <string name="morphe_dearrow_titles_icon_summary">แสดงไอคอน DeArrow บนชื่อวิดีโอที่มาจากคราวด์ซอร์ส</string>
+    <string name="morphe_dearrow_titles_icon_summary">แสดงไอคอน DeArrow บนชื่อของวิดีโอที่มีชื่อหรือภาพขนาดย่อจากการระดมความคิดจากชุมชน แตะที่ไอคอนเพื่อแสดงชื่อและภาพขนาดย่อต้นฉบับ</string>
     <string name="morphe_dearrow_titles_icon_title">แสดงไอคอน DeArrow</string>
     <string name="morphe_dearrow_titles_title">ชื่อวิดีโอจาก DeArrow</string>
     <string name="morphe_disable_auto_feed_refresh_summary">ป้องกันไม่ให้ฟีดรีเฟรชโดยอัตโนมัติหลังจากที่ล้าสมัย</string>
@@ -98,7 +98,7 @@
     <string name="morphe_disable_auto_hide_navigation_bar_title">ปิดใช้งานการซ่อนแถบนำทางอัตโนมัติ</string>
     <string name="morphe_disable_drc_audio_summary_off">เสียง DRC ถูกเปิด</string>
     <string name="morphe_disable_drc_audio_summary_on">เสียง DRC ถูกปิด</string>
-    <string name="morphe_disable_drc_audio_title">ปิดเสียง DRC</string>
+    <string name="morphe_disable_drc_audio_title">ปิดใช้งานเสียง DRC</string>
     <string name="morphe_disable_icon_only_navigation_buttons_summary">แสดงปุ่มนำทางพร้อมป้ายกำกับ หาก YouTube ส่งมาโดยไม่มีป้ายกำกับ</string>
     <string name="morphe_disable_icon_only_navigation_buttons_title">ปิดใช้งานปุ่มนำทางที่ไม่มีป้ายกำกับ</string>
     <string name="morphe_disable_quic_protocol_summary_off">โพรโทคอล QUIC ถูกเปิดใช้งาน</string>
@@ -258,10 +258,10 @@
     <string name="morphe_oauth2_connection_failure_auth_not_approved">ไม่สามารถลงชื่อเข้าใช้ VR ได้ เว็บไซต์ยังไม่ได้อนุมัติการรับรอง</string>
     <string name="morphe_oauth2_connection_failure_generic">OAuth2 ไม่สามารถใช้งานได้ชั่วคราว</string>
     <string name="morphe_oauth2_connection_failure_status">OAuth2 ไม่สามารถใช้งานได้ชั่วคราว (รหัสสถานะ %s)</string>
-    <string name="morphe_oauth2_connection_failure_status_400">การลงชื่อเข้าใช้ Android VR หมดอายุแล้ว กรุณาลงชื่อเข้าใช้ VR อีกครั้ง</string>
+    <string name="morphe_oauth2_connection_failure_status_400">การลงชื่อเข้าใช้ \'Android VR\' หมดอายุ โปรดลองลงชื่อเข้าใช้ VR อีกครั้ง</string>
     <string name="morphe_oauth2_connection_failure_timeout">OAuth2 ไม่สามารถใช้งานได้ชั่วคราว (API หมดเวลา)</string>
     <string name="morphe_oauth2_toast_invalid">โทเค็นเข้าสู่ระบบ VR ไม่ถูกต้อง กรุณาลองเข้าสู่ระบบ VR อีกครั้ง</string>
-    <string name="morphe_oauth2_toast_reset">ออกจากระบบ VR แล้ว</string>
+    <string name="morphe_oauth2_toast_reset">ออกจากระบบ \'Android VR\' แล้ว</string>
     <string name="morphe_open_channel_of_live_avatar_summary">ป้องกันไม่ให้การถ่ายทอดสดเปิดเมื่อแตะที่อวาตาร์ของช่อง</string>
     <string name="morphe_open_channel_of_live_avatar_title">เปิดช่องจากอวาตาร์สด</string>
     <string name="morphe_open_videos_fullscreen_title">เปิดวิดีโอในโหมดเต็มหน้าจอ</string>
@@ -306,14 +306,14 @@
     <string name="morphe_preferred_caption_language_summary">เลือกภาษาคำบรรยายโดยอัตโนมัติสำหรับแต่ละวิดีโอ</string>
     <string name="morphe_preferred_caption_language_title">ภาษาคำบรรยายที่ต้องการ</string>
     <string name="morphe_queue_manager_check_failed_auth">ยังไม่ได้เข้าสู่ระบบ</string>
-    <string name="morphe_queue_manager_check_failed_video_id">ไม่มี ID วิดีโอ</string>
+    <string name="morphe_queue_manager_check_failed_video_id">ไม่มีรหัสวิดีโอ</string>
     <string name="morphe_reload_video_summary_off">ปุ่มโหลดวิดีโอไม่แสดง</string>
     <string name="morphe_reload_video_summary_on">ปุ่มโหลดวิดีโอแสดง</string>
     <string name="morphe_reload_video_title">แสดงปุ่มโหลดวิดีโอ</string>
     <string name="morphe_remember_livestream_position_summary">สำหรับไลฟ์สตรีมที่กำลังดำเนินอยู่ จะจดจำและเล่นต่อจากตำแหน่งที่ค้างไว้ แทนที่จะข้ามไปยังตำแหน่งสดปัจจุบัน</string>
     <string name="morphe_remember_livestream_position_title">จดจำตำแหน่งการเล่นของไลฟ์สตรีม</string>
     <string name="morphe_remember_livestream_position_user_dialog_message">ฟีเจอร์นี้ไม่ทำงานกับไลฟ์สตรีม 24/7 และสตรีมอื่น ๆ ที่ \'เปิดตลอดเวลา\'</string>
-    <string name="morphe_replace_links_with_shortener_summary">บังคับให้วิดีโอใช้รูปแบบ URL แบบสั้น youtu.be</string>
+    <string name="morphe_replace_links_with_shortener_summary">บังคับให้วิดีโอใช้รูปแบบ URL แบบย่อ \'youtu.be\'</string>
     <string name="morphe_replace_links_with_shortener_title">เปลี่ยนลิงก์การแชร์เป็น youtu.be</string>
     <string name="morphe_replace_music_with_youtube_summary_off">ลิงก์ที่แชร์ใช้ music.youtube.com</string>
     <string name="morphe_replace_music_with_youtube_summary_on">ลิงก์ที่แชร์ใช้ youtube.com</string>
@@ -327,7 +327,7 @@
     <string name="morphe_sanitize_sharing_links_summary_on">พารามิเตอร์การติดตามจะถูกลบออกจากลิงก์ที่แชร์</string>
     <string name="morphe_sanitize_sharing_links_title">ล้างข้อมูลลิงก์ที่แชร์</string>
     <string name="morphe_save_to_watch_later_already_exists_toast">วิดีโอนี้ถูกบันทึกในรายการดูภายหลังแล้ว</string>
-    <string name="morphe_save_to_watch_later_button_summary">แตะเพื่อบันทึกไปยังดูภายหลัง แตะค้างไว้สำหรับตัวเลือกในคิว</string>
+    <string name="morphe_save_to_watch_later_button_summary">แตะเพื่อบันทึกไปยังดูภายหลัง แตะค้างไว้สำหรับตัวเลือกคิว</string>
     <string name="morphe_save_to_watch_later_button_title">แสดงปุ่ม \'บันทึกไปยังดูภายหลัง\'</string>
     <string name="morphe_save_to_watch_later_error_toast">ไม่สามารถบันทึกวิดีโอนี้ลงในรายการดูภายหลังได้</string>
     <string name="morphe_save_to_watch_later_flyout_title">บันทึกไปยังดูภายหลัง</string>
@@ -376,7 +376,7 @@
     <string name="morphe_spoof_video_streams_av1_summary_on">"ตัวแปลงสัญญาณวิดีโอคือ AVC (H.264), VP9 หรือ AV1
 
 การเล่นอาจกระตุกหรือเฟรมตก"</string>
-    <string name="morphe_spoof_video_streams_av1_title">อนุญาต \'Android VR\' / visionOS AV1</string>
+    <string name="morphe_spoof_video_streams_av1_title">อนุญาต AV1 สำหรับ \'Android VR\' / \'visionOS\'</string>
     <string name="morphe_spoof_video_streams_av1_user_dialog_message">"การเปิดใช้งานการตั้งค่านี้อาจใช้ซอฟต์แวร์ถอดรหัส AV1
 
 การเล่นวิดีโอด้วย AV1 อาจกระตุกหรือเฟรมตก"</string>
@@ -387,26 +387,26 @@
     <string name="morphe_spoof_video_streams_client_failing_dialog_title">ไคลเอ็นต์เริ่มต้นไม่ทำงาน</string>
     <string name="morphe_spoof_video_streams_client_type_title">ไคลเอ็นต์เริ่มต้น</string>
     <string name="morphe_spoof_video_streams_no_clients_toast">ไม่สามารถดึงข้อมูลไคลเอ็นต์ทั้งหมดได้</string>
-    <string name="morphe_spoof_video_streams_player_js_variant_title">แปลรูปแบบ JavaScript ของเพลเยอร์</string>
+    <string name="morphe_spoof_video_streams_player_js_variant_title">รูปแบบ JavaScript ของเครื่องเล่น</string>
     <string name="morphe_spoof_video_streams_screen_summary">ปลอมแปลงสตรีมวิดีโอของไคลเอนต์เพื่อป้องกันปัญหาการเล่น</string>
     <string name="morphe_spoof_video_streams_screen_title">ปลอมแปลงสตรีมวิดีโอ</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">ยังไม่ได้เข้าสู่ระบบ Android VR กดที่นี่เพื่อเข้าสู่ระบบ</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">เปลี่ยน \'ไคลเอ็นต์เริ่มต้น\' เป็น Android VR เพื่อใช้งานคุณสมบัติ</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">อยู่ในส่วนของ Android VR</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">เข้าสู่ระบบ Android VR</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"รหัสเข้าสู่ระบบ: %s
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' ต้องมีการลงชื่อเข้าใช้แยกต่างหาก แตะที่นี่เพื่อดำเนินการต่อ</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">เปลี่ยน \'ไคลเอ็นต์เริ่มต้น\' เป็น \'Android VR\' เพื่อใช้งานคุณสมบัตินี้</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">ลงชื่อเข้าใช้ \'Android VR\' อยู่ในขณะนี้</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">การลงชื่อเข้าใช้ VR ของ \'Android\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"รหัสเปิดใช้งาน: %s
 
-1. กด 'เปิดเว็บไซต์' ด้านล่างเพื่อเปิดเข้าสู่เว็บไซต์ 'ที่เชื่อมต่ออุปกรณ์'
-2. วางข้อมูลจากคลิปบอร์ด (หรือสามารถพิมพ์ออกมาได้) ของรหัสเข้าสู่ระบบที่อยู่ด้านบนนี้
-3. หากต้องเข้าสู่ระบบ Google ให้ดำเนินการทันที ถ้ามีหลายบัญชีให้เลือกบัญชีนี้ของ YouTube
-4. กด 'Metadata API'
+1. กด 'เปิดเว็บไซต์' ด้านล่างเพื่อเปิดเว็บไซต์ 'เชื่อมต่ออุปกรณ์'
+2. วางรหัสเปิดใช้งานที่แสดงด้านบนจากคลิปบอร์ด (หรือพิมพ์ตาม)
+3. หากมีการขอให้เข้าสู่ระบบ Google ให้เข้าสู่ระบบ หากมีหลายบัญชี ให้เลือกบัญชี YouTube นี้
+4. กด 'อนุญาตการเข้าถึง YouTube VR'
 5. กลับมาที่แอปนี้หลังจากเห็นข้อความ 'อุปกรณ์ได้เชื่อมต่อแล้ว'"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">คำแนะนำ</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"กดต่อไปเพื่อลงชื่อเข้าใช้ใน Android VR เพื่อแก้ปัญหาการเล่นกลับบางครั้ง
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"การลงชื่อเข้าใช้ 'Android VR' สามารถช่วยแก้ปัญหาการเล่นกลับสำหรับผู้ใช้บางรายได้
 
-กดดำเนินการต่อเพื่อลงชื่อเข้าใช้"</string>
+หากต้องการลงชื่อเข้าใช้ ให้กดดำเนินการต่อด้านล่าง"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">ออกจากระบบ</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">เข้าสู่ระบบ Android VR</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">ลงชื่อเข้าใช้ \'Android VR\'</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_success_dialog_message">"บันทึกการตรวจสอบสิทธิ์แล้ว
 
 • การตั้งค่า RVX ของคุณจะไม่นำเข้า/ส่งออกการตรวจสอบสิทธิ์ Android VR
@@ -426,7 +426,7 @@
     <string name="morphe_spoof_video_streams_user_dialog_message">การปิดการตั้งค่านี้อาจทำให้เกิดปัญหาในการเล่น</string>
     <string name="morphe_stable_caption_blocks_summary">รวมคำบรรยายอัตโนมัติภาษาเดียวให้เป็นบล็อกที่คงที่และอ่านง่าย คำบรรยายสองภาษาจะใช้บล็อกเสมอ คำบางคำอาจปรากฏก่อนที่จะมีการพูด</string>
     <string name="morphe_stable_caption_blocks_title">บล็อกคำบรรยายแบบเสถียร</string>
-    <string name="morphe_swap_save_and_queue_actions_summary">แตะเพื่อดูตัวเลือกในคิว แตะค้างไว้เพื่อบันทึกไปยังดูภายหลัง</string>
+    <string name="morphe_swap_save_and_queue_actions_summary">แตะเพื่อดูตัวเลือกคิว แตะค้างไว้เพื่อบันทึกไปยังดูภายหลัง</string>
     <string name="morphe_swap_save_and_queue_actions_title">สลับการดำเนินการบันทึกและคิว</string>
     <string name="morphe_tablet_layout_in_player_summary">"คืนรูปแบบเครื่องเล่นแบบเก่า
 
@@ -542,7 +542,7 @@
 • รายการเมนูป๊อปอัพอาจทำงานไม่ถูกต้อง
 
 เลย์เอาต์รถยนต์
-• ฟीडจัดเรียงตามหัวข้อและช่อง
+• ฟีดจัดเรียงตามหัวข้อและช่อง
 • การตั้งค่าการเล่นในฟีดไม่สามารถใช้งาน
 • ปุ่มรีมิกซ์และปุ่มเสียงไม่สามารถใช้งานใน Shorts
 • ภาพซ้อนทับ 'วิดีโอเพิ่มเติม' อาจไม่ปรากฏ
@@ -637,7 +637,7 @@
     <string name="revanced_disable_signin_to_tv_popup_summary_off">เปิดใช้งานป๊อปอัปเข้าสู่ระบบไปยังทีวีแล้ว</string>
     <string name="revanced_disable_signin_to_tv_popup_summary_on">ปิดใช้งานป๊อปอัปเข้าสู่ระบบไปยังทีวีแล้ว</string>
     <string name="revanced_disable_signin_to_tv_popup_title">ปิดใช้งานป๊อปอัป \"ลงชื่อเข้าใช้ทีวี\"</string>
-    <string name="revanced_dismiss_player_not_available_toast">ไม่สามารถใช้ Video ID ได้ โปรดรีโหลดวิดีโอด้วยตนเอง</string>
+    <string name="revanced_dismiss_player_not_available_toast">ไม่สามารถใช้รหัสวิดีโอได้ โปรดโหลดวิดีโอใหม่ด้วยตนเอง</string>
     <string name="revanced_enable_playback_audio_pitch_controls_title">เปิดใช้งานการควบคุมระดับเสียง</string>
     <string name="revanced_enable_shorts_time_stamp_title">gms_core_dialog_dismiss_text</string>
     <string name="revanced_exit_fullscreen_entry_1">ปิดใช้งาน</string>
@@ -661,7 +661,7 @@
     <string name="revanced_force_hdr_video_user_dialog_message">"ใช้หากการถอดรหัส HDR ทำงานได้ แต่ YouTube ไม่นำเสนอ HDR เช่น อุปกรณ์ HyperOS บางรุ่นที่ซ่อน HLG
 
 ข้อจำกัด:
-• สีอาจดูผิดเพี้ยนไป หากหน้าจอมิสามารถแสดง HDR ได้จริง
+• สีอาจดูผิดเพี้ยนไป หากหน้าจอไม่สามารถแสดง HDR ได้จริง
 • การเล่นอาจล้มเหลวหากตัวถอดรหัสไม่สามารถจัดการ HDR ได้
 • HDR ยังคงขึ้นอยู่กับสตรีมวิดีโอ \"spoof\""</string>
     <string name="revanced_hide_account_menu_filter_strings_summary">ป้อนชื่อเมนูด้านล่างคลัง / คุณที่คุณต้องการกรอง คั่นด้วยบรรทัดใหม่</string>
@@ -712,7 +712,7 @@
     <string name="revanced_hide_comments_create_a_short_button_title">ซ่อนปุ่ม \'สร้าง Shorts\'</string>
     <string name="revanced_hide_comments_section_in_home_feed_summary_off">ส่วนความคิดเห็นใต้วิดีโอในหน้าแรกแสดงอยู่</string>
     <string name="revanced_hide_comments_section_in_home_feed_summary_on">ส่วนความคิดเห็นใต้วิดีโอในหน้าแรกถูกซ่อน</string>
-    <string name="revanced_hide_comments_section_in_home_feed_title">ซ่อนส่วนความคิดเห็นในหน้าแชทหลัก</string>
+    <string name="revanced_hide_comments_section_in_home_feed_title">ซ่อนส่วนความคิดเห็นในฟีดหน้าแรก</string>
     <string name="revanced_hide_comments_section_summary_off">ส่วนความคิดเห็นแสดงอยู่</string>
     <string name="revanced_hide_comments_section_summary_on">ส่วนความคิดเห็นถูกซ่อนไว้</string>
     <string name="revanced_hide_comments_section_title">ซ่อนส่วนความคิดเห็น</string>
@@ -799,9 +799,8 @@
     <string name="revanced_hide_keyword_content_about_summary">"หน้าแรก / การติดตาม / การค้นหา / ความคิดเห็น จะถูกกรองเพื่อซ่อนเนื้อหาที่ตรงกับวลีคำสำคัญ
 
 ข้อจำกัด:
-• Shorts ไม่สามารถซ่อนได้ตามชื่อช่อง
-• บางส่วนของส่วนประกอบ UI อาจไม่ถูกซ่อน
-• การค้นหาคำหลักอาจไม่แสดงผลลัพธ์"</string>
+• Shorts บางส่วนไม่สามารถซ่อนได้ตามชื่อช่อง
+• บางส่วนของส่วนประกอบ UI อาจไม่ถูกซ่อน"</string>
     <string name="revanced_hide_keyword_content_about_title">เกี่ยวกับการกรองคำสำคัญ</string>
     <string name="revanced_hide_keyword_content_about_whole_words_summary">การล้อมรอบคีย์เวิร์ด/วลีด้วยเครื่องหมายคำพูดคู่จะป้องกันการจับคู่บางส่วนของชื่อวิดีโอและชื่อช่อง&lt;br&gt;&lt;br&gt;ตัวอย่างเช่น&lt;br&gt;&lt;b&gt;\"ai\"&lt;/b&gt; จะซ่อนวิดีโอ: &lt;b&gt;AI ทำงานอย่างไร?&lt;/b&gt;&lt;br&gt;แต่จะไม่ซ่อน: &lt;b&gt;Fair use แปลว่าอะไร?&lt;/b&gt;</string>
     <string name="revanced_hide_keyword_content_about_whole_words_title">จับคู่ทั้งคำ</string>
@@ -809,11 +808,9 @@
     <string name="revanced_hide_keyword_content_home_summary_off">วิดีโอในแท็บหน้าแรกไม่ได้ถูกกรองตามคำสำคัญ</string>
     <string name="revanced_hide_keyword_content_home_summary_on">วิดีโอในแท็บหน้าแรกถูกกรองตามคำสำคัญ</string>
     <string name="revanced_hide_keyword_content_home_title">ซ่อนวิดีโอหน้าแรกตามคำสำคัญ</string>
-    <string name="revanced_hide_keyword_content_phrases_summary">"ป้อนคำหลักและวลีที่จะซ่อน โดยแยกด้วยบรรทัดใหม่
+    <string name="revanced_hide_keyword_content_phrases_summary">"ป้อนคำสำคัญและวลีที่ต้องการซ่อน โดยแยกด้วยการขึ้นบรรทัดใหม่
 
-คำหลักสามารถเป็นข้อความใดๆ ที่แสดงในชื่อวิดีโอหรือชื่อช่อง
-
-คำที่มีตัวพิมพ์ใหญ่อยู่ตรงกลางต้องตรงตามตัวพิมพ์ใหญ่เล็ก (เช่น iPhone, TikTok, LeBlanc)"</string>
+คำสำคัญสามารถเป็นข้อความใดก็ได้ที่แสดงในชื่อวิดีโอ คำสำคัญ @UserName จะซ่อนเนื้อหาทั้งหมดจากครีเอเตอร์ที่ระบุ"</string>
     <string name="revanced_hide_keyword_content_phrases_title">คำสำคัญที่จะซ่อน</string>
     <string name="revanced_hide_keyword_content_search_summary_off">ผลลัพธ์การค้นหาไม่ได้ถูกกรองตามคำสำคัญ</string>
     <string name="revanced_hide_keyword_content_search_summary_on">ผลลัพธ์การค้นหาถูกกรองตามคำสำคัญ</string>
@@ -926,7 +923,7 @@
     <string name="revanced_hide_shorts_sound_button_title">ซ่อนปุ่มเสียง</string>
     <string name="revanced_hide_shorts_sound_metadata_label_summary_off">ป้ายกำกับข้อมูลเมตาเสียงแสดงอยู่</string>
     <string name="revanced_hide_shorts_sound_metadata_label_summary_on">ป้ายกำกับข้อมูลเมตาเสียงถูกซ่อนไว้</string>
-    <string name="revanced_hide_shorts_sound_metadata_label_title">ซ่อนป้ายเมตามีเดียเสียง</string>
+    <string name="revanced_hide_shorts_sound_metadata_label_title">ซ่อนป้ายข้อมูลเสียง</string>
     <string name="revanced_hide_shorts_stickers_summary_off">แสดงสติกเกอร์</string>
     <string name="revanced_hide_shorts_stickers_summary_on">ซ่อนสติกเกอร์</string>
     <string name="revanced_hide_shorts_stickers_title">ซ่อนสติกเกอร์</string>
@@ -947,7 +944,7 @@
     <string name="revanced_hide_stop_ads_button_title">ซ่อนปุ่ม \'หยุดโฆษณา\'</string>
     <string name="revanced_hide_store_button_summary_off">ปุ่ม \"ร้านค้า\" แสดงอยู่</string>
     <string name="revanced_hide_store_button_summary_on">ปุ่ม \"ร้านค้า\" ถูกซ่อน</string>
-    <string name="revanced_hide_store_button_title">ซ่อนปุ่มแชร์</string>
+    <string name="revanced_hide_store_button_title">ซ่อนปุ่มร้านค้า</string>
     <string name="revanced_hide_subscribed_channels_bar_summary_off">แสดงแถบช่องที่ติดตาม</string>
     <string name="revanced_hide_subscribed_channels_bar_summary_on">ซ่อนแถบช่องที่ติดตามแล้ว</string>
     <string name="revanced_hide_subscribed_channels_bar_title">ซ่อนแถบช่องที่ติดตาม</string>
@@ -1027,27 +1024,27 @@
     <string name="revanced_overlay_button_vot_title">Voice Over Translation Thailan</string>
     <string name="revanced_playback_audio_time_stretching_summary">อนุญาตให้ตั้งค่าความเร็วและระดับเสียงโดยอิสระ อาจทำให้เกิดข้อผิดพลาดด้านเสียง</string>
     <string name="revanced_playback_audio_time_stretching_title">การยืดเวลาของเสียง</string>
-    <string name="revanced_queue_manager_add_to_queue">เพิ่มไปยังคิว</string>
-    <string name="revanced_queue_manager_add_to_queue_and_open_queue">เพิ่มไปยังคิวและเปิด</string>
-    <string name="revanced_queue_manager_add_to_queue_and_play_video">เพิ่มไปยังคิวและเล่น</string>
-    <string name="revanced_queue_manager_add_to_queue_and_reload_video">เพิ่มและรีโหลดวิดีโอ</string>
+    <string name="revanced_queue_manager_add_to_queue">เพิ่มลงในคิว</string>
+    <string name="revanced_queue_manager_add_to_queue_and_open_queue">เพิ่มลงในคิวและเปิด</string>
+    <string name="revanced_queue_manager_add_to_queue_and_play_video">เพิ่มลงในคิวและเล่น</string>
+    <string name="revanced_queue_manager_add_to_queue_and_reload_video">เพิ่มและโหลดวิดีโอใหม่</string>
     <string name="revanced_queue_manager_check_failed_auth">ยังไม่ได้เข้าสู่ระบบ</string>
     <string name="revanced_queue_manager_check_failed_generic">ล้มเหลว: %s</string>
-    <string name="revanced_queue_manager_check_failed_playlist_id">ไม่มี ID เพลย์ลิสต์</string>
+    <string name="revanced_queue_manager_check_failed_playlist_id">ไม่มีรหัสเพลย์ลิสต์</string>
     <string name="revanced_queue_manager_check_failed_queue">คิวว่างเปล่า</string>
-    <string name="revanced_queue_manager_check_failed_video_id">ไม่มี ID วิดีโอ</string>
-    <string name="revanced_queue_manager_fetch_failed_add">เพิ่มไปยังคิวไม่ได้</string>
-    <string name="revanced_queue_manager_fetch_failed_create">สร้างคิวไม่ได้</string>
-    <string name="revanced_queue_manager_fetch_failed_remove">ลบคิวไม่ได้</string>
-    <string name="revanced_queue_manager_fetch_failed_save">บันทึกคิวไม่ได้</string>
-    <string name="revanced_queue_manager_fetch_succeeded_add">เพิ่มไปยังคิวแล้ว</string>
+    <string name="revanced_queue_manager_check_failed_video_id">ไม่มีรหัสวิดีโอ</string>
+    <string name="revanced_queue_manager_fetch_failed_add">ไม่สามารถเพิ่มลงในคิวได้</string>
+    <string name="revanced_queue_manager_fetch_failed_create">ไม่สามารถสร้างคิวได้</string>
+    <string name="revanced_queue_manager_fetch_failed_remove">ไม่สามารถนำออกจากคิวได้</string>
+    <string name="revanced_queue_manager_fetch_failed_save">ไม่สามารถบันทึกคิวได้</string>
+    <string name="revanced_queue_manager_fetch_succeeded_add">เพิ่มลงในคิวแล้ว</string>
     <string name="revanced_queue_manager_fetch_succeeded_create">สร้างคิวแล้ว</string>
-    <string name="revanced_queue_manager_fetch_succeeded_remove">ลบออกจากคิวแล้ว</string>
+    <string name="revanced_queue_manager_fetch_succeeded_remove">นำออกจากคิวแล้ว</string>
     <string name="revanced_queue_manager_fetch_succeeded_save">บันทึกคิวไปยัง %s</string>
     <string name="revanced_queue_manager_open_queue">เปิดคิว</string>
-    <string name="revanced_queue_manager_remove_from_queue">ลบออกจากคิว</string>
-    <string name="revanced_queue_manager_remove_from_queue_and_open_queue">ลบและเปิดคิว</string>
-    <string name="revanced_queue_manager_remove_from_queue_and_reload_video">ลบและรีโหลดวิดีโอ</string>
+    <string name="revanced_queue_manager_remove_from_queue">นำออกจากคิว</string>
+    <string name="revanced_queue_manager_remove_from_queue_and_open_queue">นำออกและเปิดคิว</string>
+    <string name="revanced_queue_manager_remove_from_queue_and_reload_video">นำออกและโหลดวิดีโอใหม่</string>
     <string name="revanced_queue_manager_save_queue">บันทึกคิวไปยังเพลย์ลิสต์</string>
     <string name="revanced_quick_actions_top_margin_summary">ตั้งค่าระยะขอบด้านบนของแถบการดำเนินการอย่างรวดเร็ว (0-32 dp)</string>
     <string name="revanced_quick_actions_top_margin_title">ระยะขอบด้านบนของการดำเนินการอย่างรวดเร็ว</string>
@@ -1078,7 +1075,7 @@
     <string name="revanced_restore_old_video_action_bar_title">กู้คืนแถบการทำงานของวิดีโอแบบเดิม</string>
     <string name="revanced_ryd_attribution_summary">"Return YouTube Dislike คืนค่าการไม่ชอบที่ YouTube ซ่อนไว้ในปี 2021 จำนวนเหล่านี้มาจากข้อมูลที่เก็บถาวรก่อนการนำออก และประมาณการสำหรับวิดีโอใหม่จากการโหวตของผู้ใช้ ดังนั้นจึงเป็นค่าโดยประมาณและอัปเดตทุกสองสามวัน
 
-ID ของวิดีโอที่คุณรับชมจะถูกส่งไปยัง API ของ Return YouTube Dislike และความชอบและไม่ชอบของคุณจะถูกส่งโดยไม่เปิดเผยตัวตนเพื่อปรับปรุงการประมาณการ"</string>
+รหัสของวิดีโอที่คุณรับชมจะถูกส่งไปยัง API ของ Return YouTube Dislike และความชอบและไม่ชอบของคุณจะถูกส่งโดยไม่เปิดเผยตัวตนเพื่อปรับปรุงการประมาณการ"</string>
     <string name="revanced_ryd_attribution_title">ReturnYouTubeDislike.com</string>
     <string name="revanced_ryd_compact_layout_summary_off">ปุ่ม \"ถูกใจ\" ปรับให้แสดงผลได้ดีที่สุด</string>
     <string name="revanced_ryd_compact_layout_summary_on">ปุ่ม \"ถูกใจ\" ปรับให้มีขนาดเล็กที่สุด</string>
@@ -1100,9 +1097,9 @@ ID ของวิดีโอที่คุณรับชมจะถูก�
     <string name="revanced_sanitize_comments_category_bar_summary_on">ปุ่มหมวดหมู่ยกเว้น \'ด้านบน\' และ \'ใหม่ล่าสุด\' จะซ่อนอยู่ในแถบหมวดหมู่ความคิดเห็น</string>
     <string name="revanced_sanitize_comments_category_bar_title">ลบความปลอดภัยแถบหมวดหมู่</string>
     <string name="revanced_sanitize_video_subtitle_title">ล้างข้อความคำบรรยายวิดีโอ</string>
-    <string name="revanced_sb_api_url_changed">API URL ถูกเปลื่ยนแล้ว</string>
+    <string name="revanced_sb_api_url_changed">API URL ถูกเปลี่ยนแล้ว</string>
     <string name="revanced_sb_api_url_invalid">API URL ไม่ถูกต้อง</string>
-    <string name="revanced_sb_api_url_reset">API URL เปลื่ยนเป็นค่าเริ่มต้นแล้ว</string>
+    <string name="revanced_sb_api_url_reset">API URL เปลี่ยนเป็นค่าเริ่มต้นแล้ว</string>
     <string name="revanced_sb_appearance_category">หน้าตา</string>
     <string name="revanced_sb_auto_hide_skip_button_duration">ระยะเวลาปุ่มข้าม</string>
     <string name="revanced_sb_auto_hide_skip_button_duration_sum">นานแค่ไหนที่จะแสดงปุ่มข้ามและปุ่มข้ามไปยังไฮไลต์ก่อนที่จะซ่อนโดยอัตโนมัติ</string>
@@ -1173,7 +1170,7 @@ ID ของวิดีโอที่คุณรับชมจะถูก�
     <string name="revanced_sb_new_segment_disabled_category">หมวดหมู่ถูกปิดใช้งานในการตั้งค่า กรุณาเปิดใช้งานหมวดหมู่เพื่อส่ง</string>
     <string name="revanced_sb_new_segment_edit_by_hand_content">คุณต้องการแก้ไขจุดเริ่มต้นและจุดจบของส่วนนี้ไหม?</string>
     <string name="revanced_sb_new_segment_edit_by_hand_parse_error">ค่าเวลาที่ให้มาผิดพลาด</string>
-    <string name="revanced_sb_new_segment_edit_by_hand_title">แก้ไขส่วนแบบมือ</string>
+    <string name="revanced_sb_new_segment_edit_by_hand_title">แก้ไขเวลาของส่วนด้วยตนเอง</string>
     <string name="revanced_sb_new_segment_highlight_content">"เวลาไฮไลท์ถูกต้องหรือไม่?
 
 %s
@@ -1184,7 +1181,7 @@ ID ของวิดีโอที่คุณรับชมจะถูก�
     <string name="revanced_sb_new_segment_mark_locations_first">ระบุตำแหน่งบนแถบเวลาขั้นแรก</string>
     <string name="revanced_sb_new_segment_mark_start">เริ่มต้น</string>
     <string name="revanced_sb_new_segment_now">ตอนนี้</string>
-    <string name="revanced_sb_new_segment_preview_segment_first">ดูตัวอย่างส่วน และตรวจสอบ</string>
+    <string name="revanced_sb_new_segment_preview_segment_first">ดูตัวอย่างส่วนนี้ และตรวจสอบว่าข้ามได้อย่างราบรื่น</string>
     <string name="revanced_sb_new_segment_start_is_before_end">จุดเริ่มต้นต้องอยู่ก่อนจุดสิ้นสุด</string>
     <string name="revanced_sb_new_segment_time_end">เวลาที่จบส่วนนี้</string>
     <string name="revanced_sb_new_segment_time_start">เวลาที่เริ่มต้นส่วนนี้</string>
@@ -1195,11 +1192,11 @@ ID ของวิดีโอที่คุณรับชมจะถูก�
     <string name="revanced_sb_segments_highlight_sum">ส่วนของวิดีโอที่คนส่วนใหญ่กำลังมองหา</string>
     <string name="revanced_sb_segments_hook">การเกริ่นนำ / คำทักทาย</string>
     <string name="revanced_sb_segments_hook_sum">ตัวอย่างที่บรรยายสำหรับวิดีโอที่จะมาถึง, คำทักทายและคำอำลา ไม่รวมส่วนที่เพิ่มเนื้อหาเพิ่มเติม</string>
-    <string name="revanced_sb_segments_interaction">แจ้งเตือนการกด (ติดตาม)</string>
+    <string name="revanced_sb_segments_interaction">การเตือนให้โต้ตอบ (ติดตาม)</string>
     <string name="revanced_sb_segments_interaction_sum">การเตือนสั้นๆ เพื่อให้ชอบ สมัครรับข้อมูล หรือติดตามพวกเขาในช่วงกลางของเนื้อหา หากยาวหรือเกี่ยวกับบางสิ่งบางอย่างโดยเฉพาะ ควรอยู่ภายใต้การโปรโมตตัวเองแทน</string>
     <string name="revanced_sb_segments_intro">แอนิเมชันช่วงพัก / ช่วงต้น</string>
     <string name="revanced_sb_segments_intro_sum">ช่วงเวลาที่ไม่มีเนื้อหาจริง อาจเป็นการหยุดชั่วคราว เฟรมนิ่ง หรือภาพเคลื่อนไหวซ้ำๆ ไม่รวมการเปลี่ยนแปลงที่มีข้อมูล</string>
-    <string name="revanced_sb_segments_nomusic">เพลง: ไม่พบเพลง</string>
+    <string name="revanced_sb_segments_nomusic">เพลง: ส่วนที่ไม่มีเพลง</string>
     <string name="revanced_sb_segments_nomusic_sum">สำหรับใช้ในมิวสิควิดีโอเท่านั้น ส่วนของมิวสิควิดีโอที่ไม่มีเพลง ซึ่งไม่ได้รับการครอบคลุมโดยหมวดหมู่อื่นๆ อยู่แล้ว</string>
     <string name="revanced_sb_segments_outro">ฉากจบ / เครดิต</string>
     <string name="revanced_sb_segments_outro_sum">เครดิตหรือเมื่อบัตรสิ้นสุด YouTube ปรากฏขึ้น ไม่ใช่สำหรับข้อสรุปที่มีข้อมูล</string>
@@ -1276,8 +1273,9 @@ User id ของคุณเหมือนกับรหัสผ่าน �
     <string name="revanced_sb_stats_username">ชื่อผู้ใช้ของคุณ: &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="revanced_sb_stats_username_change">แตะที่นี่เพื่อเปลี่ยนชื่อผู้ใช้ของคุณ</string>
     <string name="revanced_sb_stats_username_change_unknown_error">ไม่สามารถเปลี่ยนชื่อได้: สถานะ: %1$s %2$s</string>
-    <string name="revanced_sb_stats_username_changed">เปลื่ยนชื่อเรียบร้อยแล้ว</string>
-    <string name="revanced_sb_submit_failed_duplicate">"ไม่สามารถส่งส่วนได้\nมีอยู่แล้ว"</string>
+    <string name="revanced_sb_stats_username_changed">เปลี่ยนชื่อผู้ใช้สำเร็จ</string>
+    <string name="revanced_sb_submit_failed_duplicate">"ไม่สามารถส่งส่วนได้
+มีอยู่แล้ว"</string>
     <string name="revanced_sb_submit_failed_forbidden">ไม่สามารถส่งส่วน: %s</string>
     <string name="revanced_sb_submit_failed_invalid">ไม่สามารถส่งส่วน: %s</string>
     <string name="revanced_sb_submit_failed_rate_limit">ไม่สามารถส่งส่วนได้ จํากัดอัตรา (มากเกินไปจากผู้ใช้หรือ IP เดียวกัน)</string>
@@ -1420,4 +1418,92 @@ User id ของคุณเหมือนกับรหัสผ่าน �
     <string name="revanced_copy_select_text_success">คัดลอกข้อความไปยังคลิปบอร์ด</string>
     <string name="revanced_copy_select_text_summary">แตะค้างที่คำอธิบายวิดีโอหรือโพสต์เพื่อเลือกและคัดลอกส่วนใดส่วนหนึ่ง</string>
     <string name="revanced_copy_select_text_title">เลือกข้อความของคำอธิบายและโพสต์</string>
+    <string name="morphe_dearrow_account_connection_failure">รายละเอียดบัญชีไม่สามารถใช้งานได้ชั่วคราว</string>
+    <string name="morphe_dearrow_account_thumbnails">คุณส่งภาพขนาดย่อไป &lt;b&gt;%s&lt;/b&gt; ภาพแล้ว</string>
+    <string name="morphe_dearrow_account_thumbnails_summary">แตะที่นี่เพื่อดูภาพขนาดย่อของคุณ</string>
+    <string name="morphe_dearrow_account_titles">คุณได้ส่งชื่อเรื่องไปแล้ว &lt;b&gt;%s&lt;/b&gt; รายการ</string>
+    <string name="morphe_dearrow_account_titles_summary">แตะที่นี่เพื่อดูชื่อเรื่องของคุณ</string>
+    <string name="morphe_dearrow_account_username_change">แตะที่นี่เพื่อเปลี่ยนชื่อผู้ใช้ของคุณ ชื่อผู้ใช้จะเป็นชื่อเดียวกับใน SponsorBlock</string>
+    <string name="morphe_dearrow_account_username_change_error">ไม่สามารถเปลี่ยนชื่อได้: สถานะ: %1$s %2$s</string>
+    <string name="morphe_dearrow_clean_up_titles_summary">ล้างหัวข้อของวิดีโอที่ไม่มีหัวข้อ DeArrow โดยคำที่เป็นตัวพิมพ์ใหญ่จะถูกเปลี่ยนเป็นตัวพิมพ์ปกติ และจะลบอีโมจิ ข้อความแฟนซี และเครื่องหมายตกใจที่ซ้ำกันออก</string>
+    <string name="morphe_dearrow_clean_up_titles_title">ล้างหัวข้อ</string>
+    <string name="morphe_dearrow_guidelines_summary">หลักเกณฑ์ประกอบด้วยกฎและเคล็ดลับสำหรับการส่งและลงคะแนนให้ชื่อเรื่องและภาพย่อ</string>
+    <string name="morphe_dearrow_guidelines_title">หลักเกณฑ์</string>
+    <string name="morphe_dearrow_private_user_id_invalid">รหัสผู้ใช้ส่วนตัวต้องมีความยาวอย่างน้อย 30 อักขระ</string>
+    <string name="morphe_dearrow_private_user_id_summary">รหัสผู้ใช้เดียวกับ SponsorBlock สิ่งนี้ควรเก็บเป็นส่วนตัว เช่นเดียวกับรหัสผ่าน และไม่ควรให้คนอื่นมองเห็น หากเปิดเผยออกไปคนอื่นสามารถสวมรอยเป็นคุณได้</string>
+    <string name="morphe_dearrow_private_user_id_title">รหัสผู้ใช้ส่วนตัวของคุณ</string>
+    <string name="morphe_dearrow_submitting_title">กำลังส่งชื่อเรื่องและภาพหน้าปก</string>
+    <string name="morphe_dearrow_vote_button_summary">เพิ่มปุ่มที่ด้านบนของเครื่องเล่นวิดีโอเพื่อลงคะแนนให้ชื่อเรื่องและภาพย่อของ DeArrow หรือส่งข้อมูลใหม่</string>
+    <string name="morphe_dearrow_vote_button_title">แสดงปุ่ม DeArrow</string>
+    <string name="morphe_dearrow_vote_current_frame_content">ส่งเฟรมที่ %s เป็นภาพตัวอย่างหรือไม่?</string>
+    <string name="morphe_dearrow_vote_current_frame_playing">วิดีโอกำลังเล่นอยู่ หากต้องการส่งเฟรมที่คุณเห็น ให้หยุดวิดีโอก่อน</string>
+    <string name="morphe_dearrow_vote_downvoted">ส่งการโหวตไม่เห็นด้วยไปยัง DeArrow แล้ว</string>
+    <string name="morphe_dearrow_vote_failed_code">ไม่สามารถส่งผลการลงคะแนนได้ (รหัสสถานะ: %s)</string>
+    <string name="morphe_dearrow_vote_failed_connection">ไม่สามารถส่งผลการลงคะแนนได้ โปรดตรวจสอบการเชื่อมต่อของคุณแล้วลองอีกครั้ง</string>
+    <string name="morphe_dearrow_vote_failed_locked">รายการนี้ถูกล็อก และสามารถลงคะแนนไม่เห็นด้วยได้โดยผู้ใช้ VIP เท่านั้น</string>
+    <string name="morphe_dearrow_vote_failed_rate_limit">การลงคะแนนสำหรับวิดีโอนี้ยังคงดำเนินการอยู่ โปรดลองอีกครั้งในสักครู่</string>
+    <string name="morphe_dearrow_vote_failed_reason">DeArrow ไม่ยอมรับการโหวต: %s</string>
+    <string name="morphe_dearrow_vote_fetch_failed">ไม่สามารถโหลดชื่อเรื่องและรูปภาพตัวอย่างของวิดีโอนี้ได้</string>
+    <string name="morphe_dearrow_vote_frame_step">%s วินาที</string>
+    <string name="morphe_dearrow_vote_loading">กำลังโหลด…</string>
+    <string name="morphe_dearrow_vote_locked">ล็อกแล้ว</string>
+    <string name="morphe_dearrow_vote_new_thumbnail">รูปขนาดย่อใหม่</string>
+    <string name="morphe_dearrow_vote_new_title">ชื่อเรื่องใหม่</string>
+    <string name="morphe_dearrow_vote_new_title_hint">พิมพ์ชื่อเรื่อง</string>
+    <string name="morphe_dearrow_vote_no_titles">ยังไม่มีชื่อเรื่อง ส่งชื่อเรื่องเพื่อเป็นคนแรก</string>
+    <string name="morphe_dearrow_vote_original_thumbnail">รูปขนาดย่อดั้งเดิม</string>
+    <string name="morphe_dearrow_vote_original_title">ชื่อเรื่องต้นฉบับ</string>
+    <string name="morphe_dearrow_vote_score">คะแนน: %s</string>
+    <string name="morphe_dearrow_vote_submit">ส่ง</string>
+    <string name="morphe_dearrow_vote_thumbnail_time">เฟรมที่ %s</string>
+    <string name="morphe_dearrow_vote_thumbnails">รูปภาพตัวอย่าง</string>
+    <string name="morphe_dearrow_vote_time_step_summary">จำนวนการเลื่อนของปุ่มปรับเวลาแบบละเอียดเมื่อส่งภาพหน้าปก (หน่วยเป็นมิลลิวินาที)</string>
+    <string name="morphe_dearrow_vote_time_step_title">ขั้นตอนการปรับเวลา</string>
+    <string name="morphe_dearrow_vote_title">DeArrow</string>
+    <string name="morphe_dearrow_vote_titles">ชื่อเรื่อง</string>
+    <string name="morphe_dearrow_vote_unverified">ไม่ได้รับการยืนยัน</string>
+    <string name="morphe_dearrow_vote_upvoted">ส่งการโหวตไปยัง DeArrow แล้ว</string>
+    <string name="morphe_debug_save_push_notifications_summary">บันทึกการแจ้งเตือนแบบพุชที่ได้รับลงในไฟล์ในข้อมูลแอป ไฟล์นี้อาจมีข้อมูลส่วนตัว เช่น ข้อความแจ้งเตือนและชื่อช่องทาง</string>
+    <string name="morphe_debug_save_push_notifications_title">บันทึกการแจ้งเตือนแบบพุช</string>
+    <string name="morphe_debug_saved_push_notifications_cleared">ล้างการแจ้งเตือนแบบพุชที่บันทึกไว้แล้ว</string>
+    <string name="morphe_debug_saved_push_notifications_count">การแจ้งเตือนแบบพุชที่บันทึกไว้: %s</string>
+    <string name="morphe_debug_saved_push_notifications_export_failed">ส่งออกการแจ้งเตือนแบบพุชไม่สำเร็จ</string>
+    <string name="morphe_debug_saved_push_notifications_export_success">ส่งออกการแจ้งเตือนแบบพุชสำเร็จแล้ว</string>
+    <string name="morphe_debug_saved_push_notifications_none_found">ไม่พบการแจ้งเตือนแบบพุชที่บันทึกไว้</string>
+    <string name="morphe_debug_saved_push_notifications_summary">ส่งออกหรือล้างการแจ้งเตือนแบบพุชที่บันทึกไว้</string>
+    <string name="morphe_debug_saved_push_notifications_title">ส่งออกการแจ้งเตือนแบบพุชที่บันทึกไว้</string>
+    <string name="morphe_enhanced_ambient_mode_blur_summary">ระดับความเบลอของแสงที่อยู่ข้างวิดีโอ หากตั้งค่าเป็น 0 จะคงรูปร่างของวิดีโอไว้</string>
+    <string name="morphe_enhanced_ambient_mode_blur_title">ความเบลอของแสง</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_summary">ระยะเวลาที่แสงใช้ในการปรับตามวิดีโอ หากตั้งค่าเป็น 0 แสงจะปรับตามวิดีโออย่างใกล้ชิด</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_title">ความนุ่มนวลของแสง</string>
+    <string name="morphe_enhanced_ambient_mode_strength_summary">ความแรงของแสงบนหน้าปัดนาฬิกาและแถบสีดำ</string>
+    <string name="morphe_enhanced_ambient_mode_strength_title">ความแรงของแสง</string>
+    <string name="morphe_fix_status_bar_layout_summary">คงรูปแบบของแถบสถานะให้สอดคล้องกัน เพื่อไม่ให้เกิดการบังแถบด้านบนและเหลือพื้นที่ว่างเปล่าเหนือเครื่องเล่น เปิดการใช้งานนี้หากแอปค้างหรือแถบด้านบนแสดงผลผิดปกติ</string>
+    <string name="morphe_fix_status_bar_layout_title">แก้ไขแถบสถานะไม่ให้บังแถบด้านบน</string>
+    <string name="morphe_offline_video_quality_1440p">Quad HD (1440p)</string>
+    <string name="morphe_shorts_download_flyout_title">ดาวน์โหลด</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">ไม่บังคับ: ลงชื่อเข้าใช้เว็บไซต์ YouTube เพื่อเล่นวิดีโอด้วยบัญชีของคุณ แตะที่นี่เพื่อดำเนินการต่อ</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">เปลี่ยน \'ไคลเอ็นต์เริ่มต้น\' เป็น \'Mobile Web\' เพื่อใช้งานคุณสมบัตินี้</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">ขณะนี้ลงชื่อเข้าใช้ \'Mobile Web\' อยู่</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">ลงชื่อเข้าใช้ผ่านเว็บบนมือถือ</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"'Mobile Web' จะเล่นวิดีโอโดยไม่ได้ลงชื่อเข้าใช้ หรือลงชื่อเข้าใช้เว็บไซต์ YouTube
+
+• เมื่อลงชื่อเข้าใช้ จะสามารถเล่นวิดีโอที่ต้องมีบัญชีได้ เช่น วิดีโอที่มีการจำกัดอายุ
+• หน้าลงชื่อเข้าใช้ Google จะเปิดขึ้นในแอปนี้
+• การลงชื่อเข้าใช้จะถูกนำมาใช้เพื่อรับวิดีโอที่คุณเล่นเท่านั้น
+• การลงชื่อเข้าใช้จะถูกบันทึกไว้ในอุปกรณ์นี้เท่านั้น
+
+หากต้องการลงชื่อเข้าใช้ ให้กดดำเนินการต่อด้านล่าง"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">ลงชื่อเข้าใช้ \'Mobile Web\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"บันทึกการลงชื่อเข้าใช้แล้ว
+
+• การตั้งค่า RVX ของคุณจะไม่นำเข้า/ส่งออกการลงชื่อเข้าใช้ 'Mobile Web'
+• หาก Google ยุติการลงชื่อเข้าใช้ วิดีโอจะถูกเล่นในสถานะไม่ได้ลงชื่อเข้าใช้จนกว่าคุณจะลงชื่อเข้าใช้อีกครั้ง
+• การลงชื่อออกจะทำให้อุปกรณ์นี้ลงชื่อออกจากเว็บไซต์ YouTube ด้วยเช่นกัน"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">การลงชื่อเข้าใช้ Mobile Web หมดอายุ โปรดลองลงชื่อเข้าใช้ \'Mobile Web\' อีกครั้ง</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">ลงชื่อออกจาก \'Mobile Web\' แล้ว</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">ไม่พบ \'Android System WebView\' โปรดติดตั้งหรือเปิดใช้งานเพื่อลงชื่อเข้าใช้</string>
+    <string name="morphe_ungroup_notifications_title">ยกเลิกการจัดกลุ่มการแจ้งเตือน</string>
+    <string name="morphe_video_action_bar_layout_entry_2">แบบคลาสสิกแถวเดียว</string>
+    <string name="morphe_video_action_bar_layout_title">รูปแบบแถบการทำงานของวิดีโอ</string>
 </resources>

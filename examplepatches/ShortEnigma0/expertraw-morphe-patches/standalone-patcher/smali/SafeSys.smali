@@ -279,3 +279,25 @@
     invoke-static {v0, v1}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
     return-void
 .end method
+
+# MOD: re-signed app loses Samsung's hidden-API exemption; libnativeutils-jni reads the hidden
+# ImageReader mNativeBuffer field over JNI and aborts. Called from CameraApplication.onCreate.
+.method public static exemptHiddenApis()V
+    .locals 3
+    :try_start
+    const/4 v0, 0x1
+    new-array v0, v0, [Ljava/lang/String;
+    const/4 v1, 0x0
+    const-string v2, ""
+    aput-object v2, v0, v1
+    invoke-static {v0}, Lorg/lsposed/hiddenapibypass/HiddenApiBypass;->addHiddenApiExemptions([Ljava/lang/String;)Z
+    :try_end
+    .catch Ljava/lang/Throwable; {:try_start .. :try_end} :catch_all
+    return-void
+    :catch_all
+    move-exception v0
+    const-string v1, "GrawMod"
+    const-string v2, "hidden API exemption failed"
+    invoke-static {v1, v2, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    return-void
+.end method

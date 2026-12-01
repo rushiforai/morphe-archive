@@ -4,25 +4,32 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.content.res.TypedArray;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.text.InputType;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 
-import android.text.InputType;
+import androidx.fragment.app.Fragment;
 
-import androidx.preference.Preference;
-import androidx.preference.PreferenceCategory;
-import androidx.preference.PreferenceFragmentCompat;
-import androidx.preference.PreferenceManager;
-import androidx.preference.PreferenceScreen;
-
-import java.lang.reflect.Method;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * The settings page these patches add, built in code rather than from an XML
@@ -31,95 +38,52 @@ import java.util.Locale;
  * <p>It lives as one more tab in JPTT's own settings, so everything on it is
  * stored in the same {@code SharedPreferences} as the rest of the app's
  * settings, and is therefore part of what export writes out.
+ *
+ * <p>A plain {@link Fragment} of platform views, drawn to look like the
+ * preference rows on the app's other tabs. Not a {@code PreferenceFragmentCompat}:
+ * from 3.9.8 on JPTT obfuscates its libraries, so androidx.preference is there
+ * only under names that change with every build. {@code Fragment} keeps its
+ * name and the handful of methods used here, because the app's own fragments
+ * override them.
  */
 @SuppressWarnings("unused")
-public final class PatchSettingsFragment extends PreferenceFragmentCompat {
-
-    /** Each number's preference, so an import can refresh what they show. */
-    private final java.util.Map<String, Preference> shown = new java.util.LinkedHashMap<>();
+public final class PatchSettingsFragment extends Fragment {
 
     private static final int REQUEST_EXPORT = 0x6C63;
     private static final int REQUEST_IMPORT = 0x6C64;
 
-    /*
-     * Every androidx.preference call here has to exist in JPTT's own copy of the
-     * library, which R8 has already shrunk to what the app itself uses. So the
-     * preferences are built with the two argument constructors the XML inflater
-     * needs -- the Context only ones are gone -- and createPreferenceScreen(),
-     * setDialogTitle() and setPersistent() are avoided for the same reason.
-     */
+    /** Each number's summary, so an import can refresh what they show. */
+    private final Map<String, TextView> shown = new LinkedHashMap<>();
 
     @Override
-    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
-        Context context = getContext();
-        // What PreferenceManager.createPreferenceScreen() does, which is not in the
-        // app's copy of the library: build the screen and attach it to the
-        // hierarchy. Without the second half every addPreference() throws, because
-        // a preference asks the manager it has not got for an id.
-        PreferenceScreen screen = new PreferenceScreen(context, null);
-        if (!attachToHierarchy(screen)) {
-            // Nothing can be added to a screen with no manager, so leave the page
-            // empty rather than take the app down with it.
-            setPreferenceScreen(screen);
-            toast("此 JPTT 版本無法開啟設定頁");
-            return;
-        }
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        Context context = inflater.getContext();
+        shown.clear();
 
-        java.util.List<PatchSettings.Setting> options = PatchSettings.registered();
+        LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, 0, 0, dp(context, 8));
+
+        List<PatchSettings.Setting> options = PatchSettings.registered();
         if (!options.isEmpty()) {
-            PreferenceCategory category = category(context, "選項");
-            screen.addPreference(category);
+            list.addView(category(context, "選項"));
             for (PatchSettings.Setting setting : options) {
-                Preference preference = number(context, setting);
-                shown.put(setting.key, preference);
-                category.addPreference(preference);
+                list.addView(number(context, setting));
             }
         }
 
-        PreferenceCategory backup = category(context, "備份");
-        screen.addPreference(backup);
-
-        backup.addPreference(action(context, "匯出設定",
+        list.addView(category(context, "備份"));
+        list.addView(row(context, "匯出設定",
                 "將所有設定匯出為 JSON 檔，不包含帳號密碼",
-                preference -> {
-                    startExport();
-                    return true;
-                }));
-
-        backup.addPreference(action(context, "匯入設定",
+                view -> startExport()).view);
+        list.addView(row(context, "匯入設定",
                 "從匯出的檔案還原設定，重新啟動應用程式生效",
-                preference -> {
-                    startImport();
-                    return true;
-                }));
+                view -> startImport()).view);
 
-        setPreferenceScreen(screen);
-    }
-
-    /**
-     * Attaches a hand built screen to the fragment's preference hierarchy, which
-     * is what {@code PreferenceManager.createPreferenceScreen()} would have done.
-     *
-     * <p>That method is not in the app's copy of the library, {@code
-     * PreferenceScreen} is final so a subclass cannot reach the attach step, and
-     * the step itself is {@code protected} -- so it is called by reflection. The
-     * method is there in both 3.8.4 and 3.8.5; this returns false rather than
-     * throwing if some future build drops it too.
-     *
-     * <p>Without it the first {@code addPreference()} throws, because the
-     * preference being added asks the manager the group has not got for an id.
-     */
-    private boolean attachToHierarchy(PreferenceScreen screen) {
-        try {
-            Method attach = Preference.class.getDeclaredMethod(
-                    "onAttachedToHierarchy", PreferenceManager.class);
-            attach.setAccessible(true);
-            attach.invoke(screen, getPreferenceManager());
-            return true;
-        } catch (Throwable ex) {
-            Log.e(JpttContext.LOG_TAG, "Could not attach the settings screen", ex);
-            return false;
-        }
+        ScrollView scroll = new ScrollView(context);
+        scroll.addView(list, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
     }
 
     private void startExport() {
@@ -177,10 +141,10 @@ public final class PatchSettingsFragment extends PreferenceFragmentCompat {
 
     /** An import writes values behind the page's back, so redraw what it shows. */
     private void refreshShownValues() {
-        for (java.util.Map.Entry<String, Preference> entry : shown.entrySet()) {
+        for (Map.Entry<String, TextView> entry : shown.entrySet()) {
             PatchSettings.Setting setting = PatchSettings.setting(entry.getKey());
             if (setting != null) {
-                entry.getValue().setSummary(summaryOf(setting));
+                entry.getValue().setText(summaryOf(setting));
             }
         }
     }
@@ -192,26 +156,12 @@ public final class PatchSettingsFragment extends PreferenceFragmentCompat {
         }
     }
 
-    /**
-     * One numeric setting, as a plain preference that opens a dialog of its own.
-     *
-     * <p>Not an {@code EditTextPreference}: that one is opened by handing its key
-     * to {@code EditTextPreferenceDialogFragmentCompat}, which looks the
-     * preference back up by that key -- and these have no key, because
-     * {@code Preference.setKey()} is not in the app's copy of the library. The
-     * dialog is built here instead, from the platform's own, and the value is read
-     * and written through {@link PatchSettings}.
-     */
-    private Preference number(Context context, PatchSettings.Setting setting) {
-        Preference preference = new Preference(context, null);
-        preference.setTitle(setting.title);
-        preference.setIconSpaceReserved(false);
-        preference.setSummary(summaryOf(setting));
-        preference.setOnPreferenceClickListener(clicked -> {
-            askForNumber(setting, clicked);
-            return true;
-        });
-        return preference;
+    /** One numeric setting: a row that opens a dialog to type the value into. */
+    private View number(Context context, PatchSettings.Setting setting) {
+        Row row = row(context, setting.title, summaryOf(setting), null);
+        row.view.setOnClickListener(view -> askForNumber(setting, row.summary));
+        shown.put(setting.key, row.summary);
+        return row.view;
     }
 
     private static String summaryOf(PatchSettings.Setting setting) {
@@ -221,7 +171,7 @@ public final class PatchSettingsFragment extends PreferenceFragmentCompat {
                 + setting.summary;
     }
 
-    private void askForNumber(PatchSettings.Setting setting, Preference preference) {
+    private void askForNumber(PatchSettings.Setting setting, TextView summary) {
         Context context = getContext();
         if (context == null) {
             return;
@@ -232,7 +182,7 @@ public final class PatchSettingsFragment extends PreferenceFragmentCompat {
         input.setText(String.valueOf(PatchSettings.value(setting.key)));
         input.setSelection(input.getText().length());
 
-        int padding = (int) (24 * context.getResources().getDisplayMetrics().density);
+        int padding = dp(context, 24);
         FrameLayout frame = new FrameLayout(context);
         frame.setPadding(padding, padding / 2, padding, 0);
         frame.addView(input);
@@ -243,34 +193,112 @@ public final class PatchSettingsFragment extends PreferenceFragmentCompat {
                 .setView(frame)
                 .setPositiveButton("確定", (dialog, which) -> {
                     PatchSettings.store(context, setting.key, input.getText().toString());
-                    preference.setSummary(summaryOf(setting));
+                    summary.setText(summaryOf(setting));
                 })
                 .setNeutralButton("恢復預設", (dialog, which) -> {
                     PatchSettings.store(context, setting.key, "");
-                    preference.setSummary(summaryOf(setting));
+                    summary.setText(summaryOf(setting));
                 })
                 .setNegativeButton("取消", null)
                 .show();
     }
 
-    private static PreferenceCategory category(Context context, String title) {
-        PreferenceCategory category = new PreferenceCategory(context, null);
-        category.setTitle(title);
-        category.setIconSpaceReserved(false);
-        return category;
+    // Drawing. The measurements are androidx.preference's own (preference_material
+    // and preference_category_material, with no icon space reserved), taken from
+    // the theme where the library takes them from the theme, so the rows line up
+    // with the ones on the app's other tabs.
+
+    /** A row and its summary line, which a number's dialog rewrites. */
+    private static final class Row {
+        final View view;
+        final TextView summary;
+
+        Row(View view, TextView summary) {
+            this.view = view;
+            this.summary = summary;
+        }
     }
 
-    private static Preference action(
-            Context context,
-            String title,
-            String summary,
-            Preference.OnPreferenceClickListener onClick
-    ) {
-        Preference preference = new Preference(context, null);
-        preference.setTitle(title);
-        preference.setSummary(summary);
-        preference.setIconSpaceReserved(false);
-        preference.setOnPreferenceClickListener(onClick);
-        return preference;
+    private static Row row(Context context, String title, CharSequence summary,
+                           View.OnClickListener onClick) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(
+                dimension(context, android.R.attr.listPreferredItemPaddingLeft, 16),
+                dp(context, 16),
+                dimension(context, android.R.attr.listPreferredItemPaddingRight, 16),
+                dp(context, 16));
+        row.setMinimumHeight(dimension(context, android.R.attr.listPreferredItemHeightSmall, 48));
+        row.setBackgroundResource(resource(context, android.R.attr.selectableItemBackground));
+        row.setClickable(true);
+        row.setFocusable(true);
+        if (onClick != null) {
+            row.setOnClickListener(onClick);
+        }
+
+        TextView titleView = new TextView(context);
+        titleView.setTextAppearance(context, resource(context, android.R.attr.textAppearanceListItem));
+        titleView.setText(title);
+        row.addView(titleView);
+
+        TextView summaryView = new TextView(context);
+        summaryView.setTextAppearance(context,
+                resource(context, android.R.attr.textAppearanceListItemSecondary));
+        ColorStateList secondary = color(context, android.R.attr.textColorSecondary);
+        if (secondary != null) {
+            summaryView.setTextColor(secondary);
+        }
+        summaryView.setText(summary);
+        row.addView(summaryView);
+
+        return new Row(row, summaryView);
+    }
+
+    private static View category(Context context, String title) {
+        TextView view = new TextView(context);
+        view.setTextAppearance(context, android.R.style.TextAppearance_Material_Body2);
+        ColorStateList accent = color(context, android.R.attr.colorAccent);
+        if (accent != null) {
+            view.setTextColor(accent);
+        }
+        view.setPadding(
+                dimension(context, android.R.attr.listPreferredItemPaddingLeft, 16),
+                dp(context, 16),
+                dimension(context, android.R.attr.listPreferredItemPaddingRight, 16),
+                dp(context, 8));
+        view.setText(title);
+        if (Build.VERSION.SDK_INT >= 28) {
+            view.setAccessibilityHeading(true);
+        }
+        return view;
+    }
+
+    private static int dp(Context context, int dp) {
+        return (int) (dp * context.getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    /** A dimension from the theme, or {@code fallbackDp} when it has none. */
+    private static int dimension(Context context, int attribute, int fallbackDp) {
+        TypedArray array = context.obtainStyledAttributes(new int[] {attribute});
+        try {
+            return array.getDimensionPixelSize(0, dp(context, fallbackDp));
+        } finally {
+            array.recycle();
+        }
+    }
+
+    /** A style or drawable the theme points at, or 0. */
+    private static int resource(Context context, int attribute) {
+        TypedValue value = new TypedValue();
+        return context.getTheme().resolveAttribute(attribute, value, true) ? value.resourceId : 0;
+    }
+
+    private static ColorStateList color(Context context, int attribute) {
+        TypedArray array = context.obtainStyledAttributes(new int[] {attribute});
+        try {
+            return array.getColorStateList(0);
+        } finally {
+            array.recycle();
+        }
     }
 }

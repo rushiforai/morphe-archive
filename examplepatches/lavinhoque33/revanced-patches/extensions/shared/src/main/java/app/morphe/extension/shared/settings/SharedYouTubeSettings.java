@@ -15,6 +15,7 @@ import app.morphe.extension.shared.patches.SkipSilencePatch.MinimumPause;
 import app.morphe.extension.shared.patches.PoTokenProviderPatch.PoTokenProviderAvailability;
 import app.morphe.extension.shared.patches.SkipSilencePatch;
 import app.morphe.extension.shared.patches.glassmenus.GlassMenusPatch.GlassMenusAvailability;
+import app.morphe.extension.shared.patches.glassmenus.GlassVideoRate;
 import app.morphe.extension.shared.spoof.SpoofVideoStreamsPatch;
 import app.morphe.extension.shared.spoof.SpoofVideoStreamsPatch.SpoofVideoStreamsAvailability;
 import app.morphe.extension.shared.spoof.SpoofVideoStreamsPatch.JavaScriptClientAvailability;
@@ -131,8 +132,6 @@ public class SharedYouTubeSettings extends BaseSettings {
             true,
             "morphe_external_potoken_provider_user_dialog_message",
             new PoTokenProviderAvailability());
-    public static final BooleanSetting POTOKEN_PROVIDER_EXPIRED_DIALOG = new BooleanSetting("morphe_potoken_provider_expired_dialog", FALSE, false, false);
-    public static final LongSetting POTOKEN_PROVIDER_EXPIRED_DIALOG_LAST_SHOWN = new LongSetting("morphe_potoken_provider_expired_dialog_last_shown", 0L, false, false);
 
     public static final BooleanSetting SANITIZE_SHARING_LINKS = new BooleanSetting("morphe_sanitize_sharing_links", TRUE);
     public static final BooleanSetting REPLACE_MUSIC_LINKS_WITH_YOUTUBE = new BooleanSetting("morphe_replace_music_with_youtube", FALSE);
@@ -150,6 +149,11 @@ public class SharedYouTubeSettings extends BaseSettings {
             "morphe_glass_menus_blur", 24, false, parentsAll(parent(GLASS_MENUS), GLASS_MENUS_AVAILABILITY));
     public static final IntegerSetting GLASS_MENUS_DIM = new IntegerSetting(
             "morphe_glass_menus_dim", 20, false, parentsAll(parent(GLASS_MENUS), GLASS_MENUS_AVAILABILITY));
+    public static final BooleanSetting GLASS_MENUS_VIDEO_TINT = new BooleanSetting(
+            "morphe_glass_menus_video_tint", TRUE, false, parentsAll(parent(GLASS_MENUS), GLASS_MENUS_AVAILABILITY));
+    public static final EnumSetting<GlassVideoRate> GLASS_MENUS_VIDEO_RATE = new EnumSetting<>(
+            "morphe_glass_menus_video_rate", GlassVideoRate.SMOOTH, false,
+            parentsAll(parent(GLASS_MENUS), GLASS_MENUS_AVAILABILITY));
 
     // Renamed settings
     private static final BooleanSetting DEPRECATED_REVANCED_SANITIZE_SHARING_LINKS = BaseSettings.SANITIZE_SHARING_LINKS;

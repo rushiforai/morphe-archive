@@ -11,9 +11,8 @@ import app.loki.patches.universal.appGmsCoreSupportPatch
 @Suppress("unused")
 val gmsCoreSupportPatch = appGmsCoreSupportPatch(
     name = "GmsCore support (Google Photos)",
-    description = "Routes Google sign-in and Firebase push through MicroG-RE (GmsCore) instead of Google Play " +
-        "services, and signs the push registration with Google Photos' original certificate, so the account backs " +
-        "up from a re-signed build. MicroG-RE has to be installed and signed in to the same Google account.",
+    description = "Google sign-in and backup work through MicroG-RE instead of Google Play services. MicroG-RE " +
+        "must be signed in to the same Google account.",
     compatibility = COMPATIBILITY_GPHOTOS,
     // On by default: the patched Photos installs next to the preinstalled one and cannot sign in without it.
     default = true,

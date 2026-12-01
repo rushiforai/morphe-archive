@@ -15,10 +15,8 @@ private const val KEY = "stay_on_host"
 
 @Suppress("unused")
 val stayOnChannelPatch = bytecodePatch(
-    name = "Stay on channel when it hosts",
-    description = "When the channel you're watching hosts another one, Kick's host dialog waits for you instead of " +
-        "switching when its countdown ends: Watch now still switches, Cancel stays. Starts off. Turn it on in Lurk " +
-        "settings > Interface." + OTA_UPDATES_OFF,
+    name = "Stop host redirects",
+    description = "Stops Kick from switching streams automatically when a channel hosts another." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickHermesPatch)
@@ -28,7 +26,7 @@ val stayOnChannelPatch = bytecodePatch(
         kickSettings.add(
             SwitchSetting(
                 KEY,
-                "Stay on channel when it hosts",
+                "Stop host redirects",
                 "The host dialog waits instead of counting down. Watch now still switches.",
                 Section.INTERFACE,
                 default = false,

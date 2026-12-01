@@ -60,8 +60,14 @@ public final class PinMenuRows {
             {"see_less_ai_topic", "grid_actions_gen_ai_topics_opt_out"},
             {"see_fewer_ads", "contextual_menu_see_fewer_weight_loss_ads"},
             {"hide", "hide_pin_option"},
+            // 14.45.0's sheet asks why a pin is hidden with these three rows, on pins of people.
+            {"wrong_skin_tone", "hide_pin_option_wrong_skin_tone"},
+            {"wrong_body_type", "hide_pin_option_wrong_body_type"},
+            {"wrong_hair_pattern", "hide_pin_option_wrong_hair_pattern"},
+            // The sheet on a creator's pin offers to follow them, or to stop (#43).
+            {"follow", "pin_overflow_follow_user"},
             {"unfollow", "contextmenu_unfollow_board", "contextmenu_unfollow_user", "contextmenu_unfollow_topic",
-                    "stop_following_board"},
+                    "stop_following_board", "pin_overflow_unfollow_user"},
             {"comment", "contextmenu_comment"},
             {"react", "contextmenu_react"},
             {"note", "contextmenu_add_note", "contextmenu_edit_note"},
@@ -70,8 +76,9 @@ public final class PinMenuRows {
             {"delete_collage", "collage_delete_option"},
             {"visit_site", "pin_overflow_visit_site"},
             {"open_browser", "grid_actions_open_external_browser"},
-            {"why_ad", "grid_actions_promoted_pin"},
-            {"report", "grid_actions_report_pin"},
+            // A partner's ad has its own two rows with the same meaning.
+            {"why_ad", "grid_actions_promoted_pin", "grid_actions_third_party_gma_waista"},
+            {"report", "grid_actions_report_pin", "grid_actions_third_party_gma_report"},
             {"report_ai", "grid_actions_report_ai_content"},
             {"manage_ai", "grid_actions_manage_ai_content"},
             {"ai_learn_more", "grid_actions_gen_ai_learn_more"},

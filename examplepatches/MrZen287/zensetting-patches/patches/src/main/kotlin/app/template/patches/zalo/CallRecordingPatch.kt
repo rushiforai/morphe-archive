@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -57,10 +58,24 @@ private object CallServiceDestroyFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
+private val recordingShareProviderPatch = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { document ->
+            val provider = document.createElement("provider")
+            provider.setAttribute("android:name", "app.template.extension.zalo.call.RecordingShareProvider")
+            provider.setAttribute("android:authorities",
+                document.documentElement.getAttribute("package") + ".zen.recordings")
+            provider.setAttribute("android:exported", "false")
+            provider.setAttribute("android:grantUriPermissions", "true")
+            document.getElementsByTagName("application").item(0).appendChild(provider)
+        }
+    }
+}
+
 @Suppress("unused")
 val callRecordingPatch = bytecodePatch(
     name = "Ghi âm cuộc gọi",
-    description = "Tự ghi âm cuộc gọi 1–1 và mở bản ghi từ hội thoại.",
+    description = "Ghi âm tự động hoặc chạm nút ghi âm tròn trên màn hình cuộc gọi để ghi thủ công. Mở bản ghi từ hội thoại.",
     default = true,
 ) {
     compatibleWith(Compatibility(
@@ -71,7 +86,7 @@ val callRecordingPatch = bytecodePatch(
         targets = listOf(AppTarget(version = "26.11.01")),
     ))
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, recordingShareProviderPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

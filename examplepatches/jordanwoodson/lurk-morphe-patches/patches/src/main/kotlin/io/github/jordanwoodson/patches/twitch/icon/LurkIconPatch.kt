@@ -8,9 +8,7 @@ import io.github.jordanwoodson.patches.twitch.settings.twitchSettingsPatch
 @Suppress("unused")
 val lurkIconPatch = resourcePatch(
     name = "Lurk icon",
-    description = "Replaces Twitch's launcher icon with Lurk artwork, including Android's themed icon. Lurk " +
-        "settings > Interface > App icon switches back to Twitch's own icon without patching again (not on a " +
-        "root mount install).",
+    description = "Adds the Lurk launcher icon. Choose Lurk or the original icon in settings.",
 ) {
     lurkIcon(TWITCH, twitchSettingsPatch)
 }

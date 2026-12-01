@@ -21,9 +21,7 @@ private const val KEY = "no_search_history"
 @Suppress("unused")
 val dontSaveSearchesPatch = bytecodePatch(
     name = "Don't save searches",
-    description = "Stops Rumble from keeping your searches on the phone and hides the ones it kept, so they no " +
-        "longer show under the search box. Suggestions still come from Rumble's server as you type. On by " +
-        "default. Turn it off in Lurk settings > Privacy.",
+    description = "Stops saving searches on this device and hides earlier searches.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

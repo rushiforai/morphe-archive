@@ -1,7 +1,7 @@
 package app.syncit.patches.sync.links
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.syncit.patches.sync.Constants.SYNC_FOR_REDDIT
@@ -16,7 +16,7 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
 
 @Suppress("unused")
 val keepPreviewLinksPatch = patch(
-    name = "Keep links in post previews",
+    name = "Make preview links tappable",
     description = "Keeps links in the text under a post tappable in feed previews, " +
             "where Sync otherwise drops them. Only the links are restored, so the text keeps " +
             "the size chosen in the app's settings.",
@@ -50,15 +50,28 @@ val keepPreviewLinksPatch = patch(
                     reference.name == "p" &&
                     reference.returnType == "V" &&
                     reference.parameterTypes.isEmpty()
-        }?.index ?: error("Could not find where the parser drops the spans.")
+        }?.index
+
+        // Nothing left to replace means another bundle already put its own keeper here, such as
+        // Sync Up's "Keep the links in the text of a post". Its patch runs first and is
+        // equivalent, so this one steps aside instead of failing the whole patch run.
+        if (dropCall == null) {
+            return@execute
+        }
 
         val builderRegister =
             method.getInstruction<FiveRegisterInstruction>(dropCall).registerC
 
-        method.replaceInstruction(
+        // Keep the drop call itself, so another bundle's patch that replaces it still finds it.
+        // Remember the links before it and put them back after it, whichever order the two
+        // bundles are applied in.
+        method.addInstructions(
+            dropCall + 1,
+            "invoke-static { v$builderRegister }, $EXTENSION_CLASS_DESCRIPTOR->restore(Loc/c;)V"
+        )
+        method.addInstructions(
             dropCall,
-            "invoke-static { v$builderRegister }, " +
-                    "$EXTENSION_CLASS_DESCRIPTOR->keepDrawing(Loc/c;)V"
+            "invoke-static { v$builderRegister }, $EXTENSION_CLASS_DESCRIPTOR->save(Loc/c;)V"
         )
     }
 }

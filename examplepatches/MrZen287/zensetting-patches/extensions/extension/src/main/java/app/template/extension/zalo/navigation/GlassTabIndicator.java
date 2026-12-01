@@ -247,14 +247,21 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
 
         // Liquid stretch: the drop lengthens and thins while it still has distance to cover.
         float travel = Math.abs((targetLeft + targetWidth / 2f) - (left + width / 2f));
-        float stretch = Math.min(width * 0.35f, travel * 0.45f);
-        float grow = lift * liftGrow;
+        float rowLeft = row.getLeft() + tabBar.getLeft();
+        float rowRight = rowLeft + row.getWidth();
+        boolean pastEdge = dragging && (fingerX < rowLeft || fingerX > rowRight);
+        float stretch = pastEdge ? 0f : Math.min(width * 0.12f, travel * 0.22f);
+        float grow = pastEdge ? 0f : lift * liftGrow * 0.45f;
         float l = left + padX - stretch / 2f - grow;
         float r = left + width - padX + stretch / 2f + grow;
         float squeeze = Math.min(padY * 0.6f, stretch * 0.06f);
         float t = padY + squeeze - grow * 0.8f;
         float b = host.getHeight() - padY - squeeze + grow * 0.8f;
-        host.place(Math.round(l), Math.round(Math.max(0f, t)), Math.round(r), Math.round(Math.min(host.getHeight(), b)));
+        // Shift the whole lens into the host rather than clipping one end of the capsule.
+        float safeWidth = Math.max(0f, Math.min(host.getWidth(), r - l));
+        float safeLeft = Math.max(0f, Math.min(host.getWidth() - safeWidth, (l + r - safeWidth) / 2f));
+        host.place(Math.round(safeLeft), Math.round(Math.max(0f, t)),
+            Math.round(safeLeft + safeWidth), Math.round(Math.min(host.getHeight(), b)));
 
         applyLift(lift);
 
@@ -290,8 +297,9 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
                     // Released over another tab: that tab's own click was cancelled when the
                     // finger left the first one, so select it here. Over the same tab, its
                     // normal click fires by itself.
-                    if (target >= 0 && target != downTab) row.getChildAt(target).performClick();
+                    if (target >= 0 && target != downTab && row.getChildAt(target).performClick()) host.sparkle();
                 }
+                if (touching && !dragging && tabAt(row, event.getX()) == downTab) host.sparkle();
                 release();
                 break;
             case MotionEvent.ACTION_CANCEL:
@@ -354,6 +362,44 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
         private int t;
         private int r;
         private int b;
+
+        private long sparkleStart = -1;
+        private final android.graphics.Paint sparklePaint = new android.graphics.Paint(3);
+        private final android.graphics.Path star = new android.graphics.Path();
+
+        void sparkle() {
+            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return;
+            sparkleStart = SystemClock.uptimeMillis();
+            postInvalidateOnAnimation();
+        }
+
+        @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
+            super.dispatchDraw(canvas);
+            if (sparkleStart < 0) return;
+            long elapsed = SystemClock.uptimeMillis() - sparkleStart;
+            if (elapsed >= 3000) {
+                sparkleStart = -1;
+                return;
+            }
+            float density = getResources().getDisplayMetrics().density;
+            for (int index = 0; index < 3; index++) {
+                float pulse = (float) (0.45 + 0.55 * Math.pow(Math.sin((elapsed + 130 * index) / 180.0), 2));
+                float size = (index == 1 ? 5 : 4) * density * pulse;
+                float x = l + (r - l) * (0.16f + 0.34f * index);
+                float y = t + (b - t) * (index == 1 ? 0.78f : 0.22f);
+                star.reset();
+                star.moveTo(x, y - size);
+                star.quadTo(x + size * .2f, y - size * .2f, x + size, y);
+                star.quadTo(x + size * .2f, y + size * .2f, x, y + size);
+                star.quadTo(x - size * .2f, y + size * .2f, x - size, y);
+                star.quadTo(x - size * .2f, y - size * .2f, x, y - size);
+                star.close();
+                sparklePaint.setColor(index == 1 ? 0xFFFFBE24 : 0xFFFFDA63);
+                sparklePaint.setAlpha((int) (255 * pulse * Math.min(1f, (3000 - elapsed) / 240f)));
+                canvas.drawPath(star, sparklePaint);
+            }
+            postInvalidateOnAnimation();
+        }
 
         Host(android.content.Context context) {
             super(context);

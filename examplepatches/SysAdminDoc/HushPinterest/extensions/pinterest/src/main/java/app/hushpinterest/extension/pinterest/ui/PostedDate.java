@@ -20,6 +20,7 @@ import java.util.Date;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.hushpinterest.extension.pinterest.actions.FileSizes;
 import app.hushpinterest.extension.pinterest.actions.PinFacts;
 import app.hushpinterest.extension.pinterest.ads.ModelFields;
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
@@ -27,13 +28,16 @@ import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.ResourceType;
 import app.hushpinterest.extension.shared.ResourceUtils;
+import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
+import app.hushpinterest.extension.shared.settings.StringSetting;
 
 /**
  * Puts the day a pin was posted under its title when the pin is opened. Pinterest sends that date
  * with every pin and never shows it. The title module holds the title row alone, side by side, so
  * the line turns it into a column first; a module laid out any other way gets no line. Show image
- * size shares the line, so the two read side by side and each works without the other.
+ * size shares the line, so the two read side by side and each works without the other. It shows
+ * the picture's width and height, its file size, or both ({@link #SIZE_SHOWS}).
  */
 public final class PostedDate {
     private PostedDate() {}
@@ -66,6 +70,25 @@ public final class PostedDate {
     private static final Map<TextView, String[]> PARTS = new WeakHashMap<>();
 
     /**
+     * What Show image size puts on the line (#55), one of {@link #SHOWS}. Empty is the width and
+     * height alone. A file size is for the copy Pinterest sends the app, the same one the width and
+     * height describe, which can be smaller than the original upload.
+     */
+    public static final StringSetting SIZE_SHOWS = new StringSetting("hushpinterest_image_size_shows", "", false, false);
+    public static final String FILE_SIZE = "file";
+    public static final String BOTH = "both";
+    public static final String[] SHOWS = {"", FILE_SIZE, BOTH};
+
+    /** Bytes in a kilobyte and a megabyte, the decimal units Android's own file sizes use. */
+    private static final long KB = 1000, MB = 1000 * 1000;
+
+    /**
+     * The address each title module waits on a file size for, so an answer that comes back after
+     * the module took another pin is dropped. Main thread only.
+     */
+    private static final Map<LinearLayout, String> WAITING = new WeakHashMap<>();
+
+    /**
      * Called as the closeup's title module takes its pin, ahead of Pinterest's own update. Off,
      * paused or with no usable date, the date leaves the line and nothing else changes.
      */
@@ -84,19 +107,62 @@ public final class PostedDate {
 
     /**
      * Called at the same moment for the picture's size. Off, paused, for a video or for a pin that
-     * came without sizes, the size leaves the line and nothing else changes.
+     * came without sizes, the size leaves the line and nothing else changes. A file size not known
+     * yet is asked for, and its part of the line fills in when the media host answers.
      */
     public static void showSize(View module, Object pin) {
         try {
             if (!(module instanceof LinearLayout)) return;
+            LinearLayout layout = (LinearLayout) module;
+            WAITING.remove(layout);
             int[] size = UiHooks.enabled(FamilyNames.SHOW_IMAGE_SIZE, Settings.SHOW_IMAGE_SIZE) ? PinFacts.imageSize(pin) : null;
-            String text = size == null ? null : sizeText(size);
-            if (update((LinearLayout) module, SIZE, text, FamilyNames.SHOW_IMAGE_SIZE, "image size")) {
+            String url = size == null ? null : PinFacts.imageUrl(pin);
+            // An address off Pinterest's media host is never asked about, so that pin shows its width and height.
+            String shows = url == null ? "" : sizeShows();
+            long bytes = shows.isEmpty() ? -1 : FileSizes.known(url);
+            String text = size == null ? null : sizeLine(size, shows, bytes);
+            if (update(layout, SIZE, text, FamilyNames.SHOW_IMAGE_SIZE, "image size")) {
                 HookStatus.counted(FamilyNames.SHOW_IMAGE_SIZE, "image size shown");
             }
+            if (shows.isEmpty() || bytes >= 0) return;
+            WAITING.put(layout, url);
+            FileSizes.ask(url, found -> {
+                if (!url.equals(WAITING.get(layout))) return;
+                WAITING.remove(layout);
+                if (!UiHooks.enabled(FamilyNames.SHOW_IMAGE_SIZE, Settings.SHOW_IMAGE_SIZE)) return;
+                if (update(layout, SIZE, sizeLine(size, shows, found), FamilyNames.SHOW_IMAGE_SIZE, "image size")) {
+                    HookStatus.counted(FamilyNames.SHOW_IMAGE_SIZE, "file size shown");
+                }
+            });
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHOW_IMAGE_SIZE, "image size line", failure);
         }
+    }
+
+    /** What Show image size puts on the line, one of {@link #SHOWS}. Empty while paused. */
+    static String sizeShows() {
+        String shows = Utils.settingsReady() ? SIZE_SHOWS.get() : "";
+        return FILE_SIZE.equals(shows) || BOTH.equals(shows) ? shows : "";
+    }
+
+    /**
+     * The size part for [shows], with [bytes] the file size or -1 while it isn't known. A file size
+     * alone is null until it is, and both read as the width and height until then.
+     */
+    @Nullable
+    static String sizeLine(int[] size, String shows, long bytes) {
+        if (FILE_SIZE.equals(shows)) return bytes < 0 ? null : fileSizeText(bytes);
+        if (BOTH.equals(shows) && bytes >= 0) return sizeText(size) + " " + DOT + " " + fileSizeText(bytes);
+        return sizeText(size);
+    }
+
+    /** Kilobytes, at least one, under a megabyte, else megabytes to one decimal, in decimal units. */
+    static String fileSizeText(long bytes) {
+        long kilobytes = Math.max(1, Math.round(bytes / (double) KB));
+        String text = kilobytes < KB
+                ? String.format(L10n.locale(), "%d kB", kilobytes)
+                : String.format(L10n.locale(), "%.1f MB", bytes / (double) MB);
+        return L10n.isolate(text);
     }
 
     /** Sets one part of the line, adding the line when there's something to show. True when it shows. */

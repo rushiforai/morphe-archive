@@ -43,8 +43,7 @@ private val proAdsFlag = resourcePatch {
 @Suppress("unused")
 val hideProAdsPatch = bytecodePatch(
     name = "Hide Pro ads and upsells",
-    description = "Removes the full-screen ad after adding an expense, the ad in Activity, the Pro diamond, the " +
-        "Pro account and Pro Duo cards, the Pro Pass prompts, the Pro tour screen, the hiring promo and the " +
+    description = "Removes Splitwise's ads, the Pro upsells and cards, the Pro tour, the hiring promo and the " +
         "rate-the-app prompt.",
     default = true,
 ) {

@@ -21,8 +21,7 @@ import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 @Suppress("unused")
 val chatTimestampsPatch = bytecodePatch(
     name = "Chat timestamps",
-    description = "Shows the time each live chat message was sent in front of it, the way Twitch already shows " +
-        "it on chat history, in 24-hour or 12-hour format. Whispers are unchanged.",
+    description = "Shows when each chat message was sent.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchRNChatPatch, twitchSettingsPatch)

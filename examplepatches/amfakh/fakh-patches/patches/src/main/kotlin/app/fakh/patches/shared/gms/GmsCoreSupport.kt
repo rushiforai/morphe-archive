@@ -164,7 +164,7 @@ fun redirectToGmsCore(signature: String, patchPlayServicesUtil: Boolean = true) 
  * [sha1] instead. Firebase names the header with a string constant and passes it straight to URLConnection, so the
  * value register is found from that call, whatever the obfuscated class around it is called.
  */
-private fun spoofFirebaseCertificate(sha1: String) {
+fun spoofFirebaseCertificate(sha1: String) {
     val holders = mutableListOf<ClassDef>()
     classDefForEach { classDef ->
         if (classDef.methods.any { method ->

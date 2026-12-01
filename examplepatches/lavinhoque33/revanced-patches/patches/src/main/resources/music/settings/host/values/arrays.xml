@@ -94,18 +94,21 @@
         <item>Seal</item>
         <item>Tubular</item>
         <item>YTDLnis</item>
+        <item>YTindir</item>
     </string-array>
     <string-array name="revanced_external_downloader_package_name">
         <item>org.schabi.newpipe</item>
         <item>com.junkfood.seal</item>
         <item>org.polymorphicshade.tubular</item>
         <item>com.deniscerri.ytdl</item>
+        <item>com.rl.ytindr</item>
     </string-array>
     <string-array name="revanced_external_downloader_website">
         <item>https://github.com/TeamNewPipe/NewPipe/releases/latest</item>
         <item>https://github.com/JunkFood02/Seal/releases/latest</item>
         <item>https://github.com/polymorphicshade/Tubular/releases/latest</item>
         <item>https://github.com/deniscerri/ytdlnis/releases/latest</item>
+        <item>https://github.com/RAMiK4/ytindir/releases/latest</item>
     </string-array>
     <string-array name="revanced_return_youtube_username_display_format_entries">
         <item>@string/revanced_return_youtube_username_display_format_username_only</item>
@@ -448,6 +451,8 @@
         <item>हिन्दी</item>
         <item>Հայերեն</item>
         <item>日本語</item>
+        <item>日本語（平仮名）</item>
+        <item>日本語（片仮名）</item>
         <item>ქართული</item>
         <item>Қазақ тілі</item>
         <item>ಕನ್ನಡ</item>
@@ -505,6 +510,8 @@
         <item>HI</item>
         <item>HY</item>
         <item>JA</item>
+        <item>ja-Hira</item>
+        <item>ja-Kana</item>
         <item>KA</item>
         <item>KK</item>
         <item>KN</item>
@@ -576,12 +583,6 @@
         <item>PINYIN</item>
         <item>NONE</item>
     </string-array>
-    <string-array name="morphe_music_lyrics_ruby_style_entries">
-        <item>@string/morphe_music_lyrics_ruby_style_entry_hiragana</item>
-        <item>@string/morphe_music_lyrics_ruby_style_entry_katakana</item>
-    </string-array>
-    <string-array name="morphe_music_lyrics_ruby_style_entry_values">
-        <item>HIRAGANA</item>
-        <item>KATAKANA</item>
-    </string-array>
+
+
 </resources>

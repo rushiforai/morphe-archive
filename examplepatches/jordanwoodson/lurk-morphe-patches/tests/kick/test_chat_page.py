@@ -345,7 +345,7 @@ KEYWORD_LINES = """(() => { window.sent = []; window.ReactNativeWebView = {postM
 
 
 async def keywords_scenario(page):
-    """Chat keywords: lines go to the app in batches, once each; its verdicts tint or hide them."""
+    """Chat filters: lines go to the app in batches, once each; its verdicts tint or hide them."""
     await page.call("Page.enable")
     await page.call("Fetch.enable", patterns=[{"urlPattern": "*"}])
     await page.go(PAGE)
@@ -353,7 +353,7 @@ async def keywords_scenario(page):
     check(await page.apply({"keywords": True}) == "nothing", "without a page generation nothing is sent")
     await page.go(PAGE)
     await page.eval(KEYWORD_LINES)
-    check(await page.apply({"keywords": True, "generation": "g1"}) == "keywords", "reports Chat keywords")
+    check(await page.apply({"keywords": True, "generation": "g1"}) == "keywords", "reports Chat filters")
     await page.until("sent.length === 1")
     first = await page.eval("sent[0]")
     check(first == {"type": "lurkKeywords", "generation": "g1", "items": [

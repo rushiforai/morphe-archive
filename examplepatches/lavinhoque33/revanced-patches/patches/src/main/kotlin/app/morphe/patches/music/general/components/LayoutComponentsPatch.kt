@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-20.
  *
  * ------------------------------------------------------------------------
@@ -370,28 +371,8 @@ val layoutComponentsPatch = bytecodePatch(
         )
         addSwitchPreference(
             CategoryType.GENERAL,
-            "revanced_hide_button_shelf",
-            "false"
-        )
-        addSwitchPreference(
-            CategoryType.GENERAL,
-            "revanced_hide_carousel_shelf",
-            "false"
-        )
-        addSwitchPreference(
-            CategoryType.GENERAL,
             "revanced_hide_cast_button",
             "true"
-        )
-        addSwitchPreference(
-            CategoryType.GENERAL,
-            "revanced_hide_category_bar",
-            "false"
-        )
-        addSwitchPreference(
-            CategoryType.GENERAL,
-            "revanced_hide_floating_button",
-            "false"
         )
         addSwitchPreference(
             CategoryType.GENERAL,
@@ -405,28 +386,6 @@ val layoutComponentsPatch = bytecodePatch(
                 "false"
             )
         }
-        addSwitchPreference(
-            CategoryType.GENERAL,
-            "revanced_hide_podcast_episode_download_button",
-            "false"
-        )
-        addSwitchPreference(
-            CategoryType.GENERAL,
-            "revanced_hide_samples_shelf",
-            "false"
-        )
-
-        if (is_8_12_or_greater) {
-            addLithoFilter(SPEED_DIAL_SHELF_FILTER_CLASS_DESCRIPTOR)
-            addSwitchPreference(
-                CategoryType.GENERAL,
-                "revanced_hide_speed_dial_shelf",
-                "false"
-            )
-        } else {
-            printWarn("Hide Speed dial shelf is only supported on YouTube Music 8.12 or newer.")
-        }
-
         addSwitchPreference(
             CategoryType.GENERAL,
             "revanced_hide_search_button",
@@ -451,31 +410,49 @@ val layoutComponentsPatch = bytecodePatch(
             "revanced_hide_voice_search_button",
             "false"
         )
-        addSwitchPreference(
-            CategoryType.GENERAL,
-            "revanced_hide_playlist_card_shelf",
-            "false"
-        )
-        addSwitchPreference(
-            CategoryType.GENERAL,
-            "morphe_music_hide_your_downloads_shelf",
-            "false"
-        )
+
+        if (is_8_12_or_greater) {
+            addLithoFilter(SPEED_DIAL_SHELF_FILTER_CLASS_DESCRIPTOR)
+        } else {
+            printWarn("Hide Speed dial shelf is only supported on YouTube Music 8.12 or newer.")
+        }
 
         if (is_9_00_or_greater) {
             hideSuggestedSearchShelves()
-
-            addSwitchPreference(
-                CategoryType.GENERAL,
-                "morphe_music_hide_you_may_also_like_section",
-                "false",
-                setSummary = false
-            )
         } else {
             printWarn("Hide 'You may also like' search suggestions requires YouTube Music 9.00 or newer.")
         }
 
+        addFeedPreferences(
+            hasSpeedDialShelf = is_8_12_or_greater,
+            hasYouMayAlsoLikeSection = is_9_00_or_greater,
+        )
+
         updatePatchStatus(HIDE_LAYOUT_COMPONENTS)
 
     }
+}
+
+/**
+ * Adds the switches of the Feed screen in the order of their visible titles. Settings that moved here from
+ * General keep their keys, so saved values carry over. Shelves that older versions do not have are left out.
+ */
+private fun addFeedPreferences(hasSpeedDialShelf: Boolean, hasYouMayAlsoLikeSection: Boolean) {
+    val feedKeys = listOfNotNull(
+        "revanced_hide_podcast_episode_download_button",
+        "revanced_hide_button_shelf",
+        "revanced_hide_category_bar",
+        "revanced_hide_carousel_shelf",
+        "morphe_music_hide_horizontal_shelves",
+        "morphe_music_hide_list_shelves",
+        "revanced_hide_floating_button",
+        "morphe_music_hide_new_from_shelf",
+        "revanced_hide_playlist_card_shelf",
+        "revanced_hide_samples_shelf",
+        "revanced_hide_speed_dial_shelf".takeIf { hasSpeedDialShelf },
+        "morphe_music_hide_you_may_also_like_section".takeIf { hasYouMayAlsoLikeSection },
+        "morphe_music_hide_your_downloads_shelf",
+    )
+
+    feedKeys.forEach { key -> addSwitchPreference(CategoryType.FEED, key, "false") }
 }

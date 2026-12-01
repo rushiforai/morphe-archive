@@ -19,7 +19,7 @@ import app.morphe.extension.shared.Utils;
 public final class AutoLike {
 
     private static final Pattern LIKE_STATUS = Pattern.compile("\"likeStatus\"\\s*:\\s*\"(\\w+)\"");
-    private static final Pattern LIKE_COUNT = Pattern.compile("\"likeCountIf(?:Indifferent|Liked)Number\"\\s*:\\s*\"(\\d+)\"");
+    private static final Pattern LIKE_COUNT = Pattern.compile("\"likeCountIfIndifferentNumber\"\\s*:\\s*\"(\\d+)\"");
     private static volatile String lastVideo = "";
 
     private AutoLike() {
@@ -126,6 +126,10 @@ public final class AutoLike {
     private static void tapOrSend(String videoId, java.util.Set<String> counts, int tries) {
         if (!videoId.equals(app.morphe.extension.youtube.patches.VideoInformation.getVideoId())) return;
         View button = counts.isEmpty() ? null : likeButton(videoId, counts);
+        if (button != null && (button.isSelected() || button.isActivated())) {
+            Logger.printDebug(() -> "YouTube Extras: " + videoId + " like button already on; left as is");
+            return;
+        }
         if (button != null) {
             button.performClick();
             Logger.printDebug(() -> "YouTube Extras: liked " + videoId + " with the like button");

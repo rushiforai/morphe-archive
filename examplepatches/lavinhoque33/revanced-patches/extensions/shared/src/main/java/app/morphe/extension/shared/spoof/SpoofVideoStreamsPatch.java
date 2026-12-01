@@ -17,8 +17,11 @@
 
 package app.morphe.extension.shared.spoof;
 
+import static app.morphe.extension.shared.patches.AppCheckPatch.IS_YOUTUBE_MUSIC;
+
 import android.net.Uri;
 import java.nio.ByteBuffer;
+
 import app.morphe.extension.shared.patches.MediaHttpRequest;
 import android.text.TextUtils;
 
@@ -30,13 +33,11 @@ import java.util.Map;
 import java.util.Objects;
 
 import app.morphe.extension.shared.requests.Route;
-import app.morphe.extension.shared.oauth2.requests.OAuth2Requester;
 import app.morphe.extension.shared.patches.PatchStatus;
 import app.morphe.extension.shared.settings.AppLanguage;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.spoof.requests.StreamOrDetailsDataRequest;
-import app.morphe.extension.shared.spoof.requests.VisitorIdRequester;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.general.offline.OfflineStreamSource;
@@ -45,12 +46,60 @@ import app.morphe.extension.youtube.patches.general.offline.OfflineStreamSource;
 public class SpoofVideoStreamsPatch {
     private static final String STREAM_URL_PATH = "/videoplayback";
 
+    private static final String STREAM_URL_HOST_SUFFIX = ".googlevideo.com";
+
+    /**
+     * Client name of the app itself, whose stream requests are left as they are.
+     */
+    private static final String APP_CLIENT_NAME = IS_YOUTUBE_MUSIC ? "ANDROID_MUSIC" : "ANDROID";
+
+    /**
+     * Largest byte range of a plain stream request. The server sends larger ranges at about playback speed.
+     */
+    private static final long MAX_STREAM_RANGE_LENGTH = 10 * 1024 * 1024;
+
+    /**
+     * If the next network request built on the thread is opened through a priority data source.
+     */
+    private static final ThreadLocal<Boolean> priorityDataSourceOpenOnThread = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * If the last request built on the thread is of a shortened stream range.
+     */
+    private static final ThreadLocal<Boolean> streamRangeLimitedOnThread = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * UMP part type of SABR error. The server can send it instead of the media of a plain stream range.
+     */
+    private static final byte UMP_PART_SABR_ERROR = 44;
+
+    /**
+     * Response of the last plain stream request built on the thread. A request is built and read on the same thread.
+     */
+    private static final class StreamResponse {
+        /**
+         * If the response is a UMP response of a plain stream, and its first part is not read yet.
+         */
+        boolean checkFirstPart;
+        /**
+         * Position of the buffer when the current read of the response started.
+         */
+        int readStart;
+        /**
+         * If the response starts with a SABR error.
+         */
+        boolean sabrError;
+    }
+
+    private static final ThreadLocal<StreamResponse> streamResponseOnThread = ThreadLocal.withInitial(StreamResponse::new);
+
     /**
      * Injection point.
      * <p>
      * Called off the main thread when native code starts a media request.
      * The app makes the requests of SABR streams itself, and names itself and the device it runs on,
-     * even when the streams are from a TV client. These requests name the TV client instead.
+     * even when the streams are from a TV client. These requests name the TV client instead,
+     * and the requests of the Mobile Web client use the streaming session of the website (see {@link MwebStream}).
      *
      * @param callbacks Native callbacks of the request, which are also given the response.
      * @return The request to start.
@@ -69,6 +118,7 @@ public class SpoofVideoStreamsPatch {
                 return request;
             }
 
+            SabrReadaheadLimit.onRequest(callbacks);
             String urlClient = uri.getQueryParameter("c");
             MediaHttpRequest requestToStart = request;
             byte[] body = request.patch_getBody();
@@ -102,6 +152,7 @@ public class SpoofVideoStreamsPatch {
             return;
         }
         try {
+            SabrReadaheadLimit.onResponseChunk(callbacks, chunk);
             MwebStream.onMediaResponseChunk(callbacks, chunk);
             SabrMediaLogger.onResponseChunk(callbacks, chunk);
         } catch (Exception ex) {
@@ -186,19 +237,7 @@ public class SpoofVideoStreamsPatch {
         if (SPOOF_VIDEO_STREAMS) {
             StreamOrDetailsDataRequest.setClientOrderToUse(availableClients, selected);
 
-            // Mobile Web does not read or persist a visitor ID in the shared requester.
-            if (selected == ClientType.MWEB) return;
-
-            // Startup can precede network readiness. Playback retries and reports genuine failures.
-            Utils.runOnBackgroundThread(() -> {
-                if (!Utils.isNetworkConnected()) return;
-                if (selected.supportsOAuth2 && selected.requireLogin
-                        && !Utils.isNotEmpty(OAuth2Requester.getAndUpdateAccessTokenIfNeeded(false))) {
-                    return;
-                }
-
-                VisitorIdRequester.getVisitorId(selected);
-            });
+            Utils.runOnBackgroundThread(StreamOrDetailsDataRequest::prepareClients);
         }
     }
 
@@ -413,7 +452,7 @@ public class SpoofVideoStreamsPatch {
 
     @Nullable
     public static byte[] getStreamingData(String videoId) {
-        // modified by lavinhoque33, 2026-10-20: a download opened from the offline library replaces the streams, spoofing or not.
+        // A download opened from the offline library replaces the streams, spoofing or not.
         byte[] offline = OfflineStreamSource.streamingData(videoId);
         if (offline != null) return offline;
         if (SPOOF_VIDEO_STREAMS) {
@@ -425,20 +464,15 @@ public class SpoofVideoStreamsPatch {
                     return null;
                 }
                 StreamOrDetailsDataRequest request = StreamOrDetailsDataRequest.getOrFetchRequest(videoId);
-                var buffers = request == null ? null
-                        : (StreamOrDetailsDataRequest.StreamData) request.getStreamDetails();
+                var buffers = (StreamOrDetailsDataRequest.StreamData) request.getStreamDetails();
                 // The player chooses SABR from the client of the streams it is given for this video.
                 StreamOrDetailsDataRequest.setPlayerClient(videoId, buffers == null ? null : buffers.client());
-                if (request != null) {
-                    if (buffers != null) {
-                        byte[] stream = buffers.streamingData();
-                        Logger.printInfo(() -> "SpoofVideoStreams: Overriding video stream: " + videoId);
-                        return stream;
-                    } else {
-                        Logger.printWarn(() -> "SpoofVideoStreams: Stream buffers null or fetch failed for: " + videoId);
-                    }
+                if (buffers != null) {
+                    byte[] stream = buffers.streamingData();
+                    Logger.printInfo(() -> "SpoofVideoStreams: Overriding video stream: " + videoId);
+                    return stream;
                 } else {
-                    Logger.printWarn(() -> "SpoofVideoStreams: StreamRequest not found in cache for: " + videoId);
+                    Logger.printWarn(() -> "SpoofVideoStreams: Stream buffers null or fetch failed for: " + videoId);
                 }
             } catch (Exception ex) {
                 Logger.printException(() -> "getStreamingData failure", ex);
@@ -470,9 +504,9 @@ public class SpoofVideoStreamsPatch {
                         if (config != null) {
                             Logger.printDebug(() -> "Overriding player config: " + videoId);
                             // This config replaces the whole config of the app, which tells how the
-                            // video is played inline, such as a muted preview in the feed.
-                            return buffers.hasAndroidMedia() && appPlayerConfig != null
-                                    ? StreamOrDetailsDataRequest.addInlinePlayback(config, appPlayerConfig)
+                            // video is played inline, such as a muted preview in the feed, and how it is buffered.
+                            return appPlayerConfig != null
+                                    ? StreamOrDetailsDataRequest.addAppPlayerConfig(config, appPlayerConfig, buffers.hasAndroidMedia())
                                     : config;
                         }
                     }
@@ -556,6 +590,25 @@ public class SpoofVideoStreamsPatch {
 
     /**
      * Injection point.
+     * The app fetches the Onesie response of a video with its own player request, and the player can start
+     * with the media of this response. When the streams of the video are replaced with SABR streams,
+     * this media is of other streams, so the native check of the response fails and reports a playback error
+     * for each video (onesie.badinitialformat). The player then plays without the Onesie media.
+     * The check is skipped for these videos, and the player plays without the Onesie media as before.
+     *
+     * @param videoId Video of the Onesie response.
+     * @return If the Onesie response is not checked, and is not used.
+     */
+    public static boolean skipOnesieCompatibilityCheck(@Nullable String videoId) {
+        if (!SPOOF_VIDEO_STREAMS || !StreamOrDetailsDataRequest.playerClientUsesSABR(videoId)) {
+            return false;
+        }
+        Logger.printDebug(() -> "Skipping the Onesie response of: " + videoId);
+        return true;
+    }
+
+    /**
+     * Injection point.
      * Called when a media response asks the player to load the player response of its video again.
      * The app then loads the video again, which can be with requests that are not seen,
      * and the streams fetched before are not given to the player again.
@@ -566,4 +619,193 @@ public class SpoofVideoStreamsPatch {
             StreamOrDetailsDataRequest.onPlayerResponseReloadRequested();
         }
     }
+    /**
+     * Injection point.
+     * <p>
+     * Called for every network request the app makes, before the request is built.
+     * The app requests streams with a POST body made for its own client. The plain stream URLs of the
+     * other clients do not accept that body, and the server answers with an error or sends the stream slowly.
+     *
+     * @param url Url of the request.
+     * @return If the request is for a plain stream url of another client, and must be sent as a GET request without a body.
+     */
+    public static boolean isPlainStreamRequest(@Nullable String url) {
+        try {
+            if (!SPOOF_VIDEO_STREAMS || url == null || !url.contains(STREAM_URL_PATH)) {
+                return false;
+            }
+
+            Uri uri = Uri.parse(url);
+            String host = uri.getHost();
+            if (host == null || !host.endsWith(STREAM_URL_HOST_SUFFIX) || !STREAM_URL_PATH.equals(uri.getPath())
+                    // Streams of server side adaptive bitrate (SABR) clients are not plain URLs.
+                    || uri.getQueryParameter("sabr") != null) {
+                return false;
+            }
+
+            String clientName = uri.getQueryParameter("c");
+            if (clientName == null || APP_CLIENT_NAME.equals(clientName)) {
+                return false;
+            }
+            for (ClientType client : ClientType.values()) {
+                if (!client.requireSABR && client.clientName.equals(clientName)) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (Exception ex) {
+            Logger.printException(() -> "isPlainStreamRequest failure", ex);
+            return false;
+        }
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * Called when a priority data source opens the data source it wraps, which builds its request on the same thread.
+     * Only saved videos are transferred through a priority data source.
+     */
+    public static void onPriorityDataSourceOpen() {
+        priorityDataSourceOpenOnThread.set(true);
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * Called for every network request the app makes, when the request is built.
+     * Saving a video requests the rest of a stream with a single range, but the server sends a large range
+     * at about playback speed. The range is shortened, and {@link #isLimitedStreamRangeFinished(long)}
+     * makes the app request the following range after this one ends.
+     * Only ranges opened by {@link #onPriorityDataSourceOpen()} are shortened. Playback takes the pause
+     * of a transfer as an error of the stream.
+     * Ranges without an end are left as they are, because the app reads those until the stream ends.
+     * The first part of the response is checked by {@link #onStreamResponseRead(ByteBuffer)}.
+     *
+     * @param url Url of the request.
+     * @return The url to request.
+     */
+    @Nullable
+    public static String limitPlainStreamRange(@Nullable String url) {
+        try {
+            // A request is built and read on the same thread.
+            final boolean priorityDataSource = Boolean.TRUE.equals(priorityDataSourceOpenOnThread.get());
+            priorityDataSourceOpenOnThread.set(false);
+            streamRangeLimitedOnThread.set(false);
+            StreamResponse response = Objects.requireNonNull(streamResponseOnThread.get());
+            response.checkFirstPart = false;
+            response.sabrError = false;
+            if (url == null || !isPlainStreamRequest(url)) {
+                return url;
+            }
+
+            Uri uri = Uri.parse(url);
+            response.checkFirstPart = "1".equals(uri.getQueryParameter("ump"));
+            if (!priorityDataSource) {
+                return url;
+            }
+
+            String range = uri.getQueryParameter("range");
+            if (range == null) {
+                return url;
+            }
+            final int separatorIndex = range.indexOf('-');
+            if (separatorIndex <= 0 || separatorIndex == range.length() - 1) {
+                return url;
+            }
+
+            final long start = Long.parseLong(range.substring(0, separatorIndex));
+            final long end = Long.parseLong(range.substring(separatorIndex + 1));
+            final long limitedEnd = start + MAX_STREAM_RANGE_LENGTH - 1;
+            if (end <= limitedEnd) {
+                return url;
+            }
+
+            String rangeParameter = "range=" + range;
+            final int rangeIndex = url.indexOf(rangeParameter);
+            final int rangeEndIndex = rangeIndex + rangeParameter.length();
+            if (rangeIndex <= 0 || (url.charAt(rangeIndex - 1) != '&' && url.charAt(rangeIndex - 1) != '?')
+                    || (rangeEndIndex < url.length() && url.charAt(rangeEndIndex) != '&')) {
+                return url;
+            }
+
+            String limitedRange = start + "-" + limitedEnd;
+            Logger.printDebug(() -> "Limiting stream range: " + range + " to: " + limitedRange);
+            streamRangeLimitedOnThread.set(true);
+            return url.substring(0, rangeIndex) + "range=" + limitedRange + url.substring(rangeEndIndex);
+        } catch (Exception ex) {
+            Logger.printException(() -> "limitPlainStreamRange failure", ex);
+            return url;
+        }
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * Called when the response of a network request is read.
+     * A response of a shortened range ends before the requested range does, and the app takes that
+     * as the end of the stream. If this is true, the app pauses the transfer instead, and continues it
+     * from the last byte it got.
+     *
+     * @param remainingBytes Bytes of the response that are not read yet.
+     * @return If the response of a shortened range has ended, and the rest of the range must be requested.
+     */
+    public static boolean isLimitedStreamRangeFinished(long remainingBytes) {
+        if (remainingBytes != 0 || !Boolean.TRUE.equals(streamRangeLimitedOnThread.get())) {
+            return false;
+        }
+
+        streamRangeLimitedOnThread.set(false);
+        Logger.printDebug(() -> "Requesting the rest of the shortened stream range");
+        return true;
+    }
+
+    /**
+     * Injection point.
+     * Called before the response of a network request is read into the buffer.
+     */
+    public static void onStreamResponseReadStart(ByteBuffer buffer) {
+        StreamResponse response = Objects.requireNonNull(streamResponseOnThread.get());
+        if (response.checkFirstPart) {
+            response.readStart = buffer.position();
+        }
+    }
+
+    /**
+     * Injection point.
+     * Called after the response of a network request is read into the buffer.
+     * The server can answer a plain stream range with only a SABR error and no media, for seconds
+     * or minutes. The app ignores the error, finds no media, and requests the same range again right
+     * away, over and over, which freezes playback.
+     */
+    public static void onStreamResponseRead(ByteBuffer buffer) {
+        StreamResponse response = Objects.requireNonNull(streamResponseOnThread.get());
+        if (!response.checkFirstPart || buffer.position() <= response.readStart) {
+            return;
+        }
+
+        response.checkFirstPart = false;
+        // A part type below 128 is a single byte.
+        if (buffer.get(response.readStart) == UMP_PART_SABR_ERROR) {
+            response.sabrError = true;
+        }
+    }
+
+    /**
+     * Injection point.
+     * Called when the response of a network request is read.
+     *
+     * @return If the response is a SABR error, and must fail like a response with a server error status.
+     *         The app then requests the range again from a fallback host.
+     */
+    public static boolean isStreamSabrErrorResponse() {
+        StreamResponse response = Objects.requireNonNull(streamResponseOnThread.get());
+        if (!response.sabrError) {
+            return false;
+        }
+
+        response.sabrError = false;
+        Logger.printDebug(() -> "Stream response is a SABR error, failing it so the range is requested from a fallback host");
+        return true;
+    }
+
 }

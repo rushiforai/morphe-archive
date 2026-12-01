@@ -76,9 +76,7 @@ internal val speedStorePatch = bytecodePatch(
 @Suppress("unused")
 val rememberPlaybackSpeedPatch = bytecodePatch(
     name = "Remember playback speed",
-    description = "Keeps the playback speed you last picked for every video, including after Rumble restarts, " +
-        "instead of going back to 1x. Live streams without rewind still play at 1x. Starts off. Turn it on in " +
-        "Lurk settings > Playback.",
+    description = "Keeps your last playback speed across videos and app restarts.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, speedStorePatch)
@@ -100,9 +98,7 @@ val rememberPlaybackSpeedPatch = bytecodePatch(
 @Suppress("unused")
 val defaultPlaybackSpeedPatch = bytecodePatch(
     name = "Default playback speed",
-    description = "Starts videos at a chosen playback speed instead of 1x, until you pick another speed in the " +
-        "player. Live streams without rewind still play at 1x. Starts off (1x). Choose a speed in Lurk " +
-        "settings > Playback.",
+    description = "Sets the speed videos start at until you choose another in the player.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, speedStorePatch)

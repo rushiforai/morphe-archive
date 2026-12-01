@@ -6,6 +6,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-10.
+ * Modified by lavinhoque33, 2026-11-30.
  * Written by lavinhoque33, 2026-10-20.
  */
 
@@ -30,9 +31,11 @@ import android.widget.Switch;
 
 import androidx.annotation.Nullable;
 
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
 
+import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
 
@@ -44,12 +47,24 @@ final class OfflineUi {
     }
 
     /**
+     * Icons YouTube ships itself, so they match the rest of the app. The first one this version of the
+     * app has is used, otherwise the drawable of the same name that the patch ships.
+     */
+    private static final Map<String, String[]> STOCK_ICONS = Map.of(
+            "closed_captions", new String[]{
+                    "yt_outline_experimental_closed_captions_vd_theme_24",
+                    "yt_outline_closed_caption_vd_theme_24"});
+
+    /**
      * @param name Name of a drawable shipped by the patch, without the {@code revanced_offline_} prefix.
      * @return The drawable tinted with {@code color}.
      */
     static Drawable icon(Context context, String name, int color) {
-        Drawable drawable = context.getDrawable(
-                Utils.getResourceIdentifierOrThrow(context, "revanced_offline_" + name, "drawable"));
+        Drawable drawable = stockIcon(context, name);
+        if (drawable == null) {
+            drawable = context.getDrawable(
+                    Utils.getResourceIdentifierOrThrow(context, "revanced_offline_" + name, "drawable"));
+        }
         if (drawable != null) {
             drawable = drawable.mutate();
             drawable.setTint(color);
@@ -57,9 +72,34 @@ final class OfflineUi {
         return drawable;
     }
 
-    /** Optional icon, wrapping title/summary and a textless switch, shared by download pickers. */
-    static Switch toggleRow(Context context, LinearLayout parent, String iconName, String title,
-                            String summary, int foreground, boolean enabled, boolean checked) {
+    @Nullable
+    private static Drawable stockIcon(Context context, String name) {
+        String[] candidates = STOCK_ICONS.get(name);
+        if (candidates == null) return null;
+
+        for (String candidate : candidates) {
+            int id = Utils.getResourceIdentifier(context, candidate, "drawable");
+            if (id == 0) continue;
+
+            try {
+                Drawable drawable = context.getDrawable(id);
+                if (drawable != null) return drawable;
+            } catch (RuntimeException ex) {
+                // The app's own themed icon could not be inflated here: use the bundled one.
+                Logger.printInfo(() -> "Could not load the stock icon " + candidate, ex);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * One option row: an icon if the setting asks for icons, the title, and an optional summary line.
+     *
+     * @param summary Null for no summary line.
+     * @return The row, ready for a control at its end; the summary view if there is one.
+     */
+    private static OptionRow optionRow(Context context, LinearLayout parent, String iconName, String title,
+                                       @Nullable String summary, int foreground, boolean enabled) {
         int padding = Utils.dipToPixels(16);
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -82,8 +122,10 @@ final class OfflineUi {
         heading.setTextSize(16);
         heading.setTextColor(foreground);
         labels.addView(heading);
-        if (!summary.isEmpty()) {
-            TextView caption = new TextView(context);
+
+        TextView caption = null;
+        if (summary != null) {
+            caption = new TextView(context);
             caption.setText(summary);
             caption.setTextSize(13);
             caption.setTextColor(foreground);
@@ -91,17 +133,40 @@ final class OfflineUi {
             labels.addView(caption);
         }
         row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        parent.addView(row);
+        return new OptionRow(row, caption);
+    }
+
+    private record OptionRow(LinearLayout row, @Nullable TextView caption) {
+    }
+
+    /** Optional icon, wrapping title/summary and a textless switch, shared by download pickers. */
+    static Switch toggleRow(Context context, LinearLayout parent, String iconName, String title,
+                            String summary, int foreground, boolean enabled, boolean checked) {
+        OptionRow option = optionRow(context, parent, iconName, title,
+                summary.isEmpty() ? null : summary, foreground, enabled);
 
         Switch toggle = new Switch(context);
         toggle.setContentDescription(title);
         toggle.setEnabled(enabled);
         toggle.setChecked(enabled && checked);
-        row.addView(toggle);
-        row.setOnClickListener(view -> {
+        option.row().addView(toggle);
+        option.row().setOnClickListener(view -> {
             if (toggle.isEnabled()) toggle.toggle();
         });
-        parent.addView(row);
         return toggle;
+    }
+
+    /**
+     * An option row that opens a choice when tapped, with the current choice as its summary line.
+     *
+     * @return The summary view, to show the choice once it changed.
+     */
+    static TextView choiceRow(Context context, LinearLayout parent, String iconName, String title,
+                              String choice, int foreground, Runnable onClick) {
+        OptionRow option = optionRow(context, parent, iconName, title, choice, foreground, true);
+        option.row().setOnClickListener(view -> onClick.run());
+        return option.caption();
     }
 
     /**

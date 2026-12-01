@@ -67,7 +67,8 @@ private object CallServiceDestroyFingerprint : Fingerprint(
 @Suppress("unused")
 val callRecordingPatch = patch(
     name = "Call recording",
-    description = "Adds a record button to the Zalo 1-1 in-call screen. Recordings are saved as m4a in Music/ZaloRecordings.",
+    description = "Adds a record button to the Zalo 1-1 in-call screen, with an option to auto-record every call. " +
+        "Recordings are saved as m4a in Music/ZaloRecordings.",
     default = true,
 ) {
     compatibleWith(Compatibility(

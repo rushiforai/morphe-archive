@@ -2882,9 +2882,11 @@ public final class NativePlaylistQueuePatch {
             if (controller == null || !videoId.equals(controller.patch_getVideoId())) return null;
             if (queue != null && controller.patch_getModel() == publishedModel
                     && videoId.equals(queue.currentEntry().videoId())) {
-                return new PlaybackSessionSnapshot.Queue(
-                        queue.entries().stream().map(PlaylistQueue.Entry::videoId).toList(), queue.selectedIndex(),
-                        queue.repeatMode());
+                List<String> videoIds = new ArrayList<>(queue.entries().size());
+                for (PlaylistQueue.Entry entry : queue.entries()) {
+                    videoIds.add(entry.videoId());
+                }
+                return new PlaybackSessionSnapshot.Queue(videoIds, queue.selectedIndex(), queue.repeatMode());
             }
         } catch (Exception ex) {
             Logger.printException(() -> "captureSessionQueue failure", ex);

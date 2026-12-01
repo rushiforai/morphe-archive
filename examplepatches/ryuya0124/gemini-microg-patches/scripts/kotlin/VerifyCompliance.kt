@@ -4,6 +4,7 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.instruction.*
 import java.util.zip.ZipFile
 import app.morphe.patches.google.common.HookId
+import app.morphe.patches.google.common.TargetSpec
 import app.morphe.patches.google.common.VersionHookRegistry
 import com.reandroid.apk.ApkModule
 import java.io.File
@@ -16,17 +17,22 @@ fun main(args: Array<String>) {
         val profile = try {
             VersionHookRegistry.requireProfile(apk.androidManifest.packageName, apk.androidManifest.versionName)
         } finally { apk.close() }
-        main(arrayOf(args[0], args[1], requireNotNull(profile.hooks.getValue(HookId.DEVICE_COMPLIANCE_REDIRECT).className)))
-        main(arrayOf(args[0], args[1], requireNotNull(profile.hooks.getValue(HookId.DEVICE_COMPLIANCE_FEATURE).className), "feature"))
+        verify(args[0], args[1], profile.hooks.getValue(HookId.DEVICE_COMPLIANCE_REDIRECT), feature = false)
+        verify(args[0], args[1], profile.hooks.getValue(HookId.DEVICE_COMPLIANCE_FEATURE), feature = true)
         return
     }
     val feature = args.getOrNull(3) == "feature"
+    val spec = TargetSpec(className = args[2], methodName = if (feature) "a" else "invoke")
+    verify(args[0], args[1], spec, feature)
+}
+
+private fun verify(originalPath: String, patchedPath: String, spec: TargetSpec, feature: Boolean) {
     fun read(path: String) = ZipFile(path).use { z ->
         z.entries().asSequence().filter { it.name.matches(Regex("classes[0-9]*\\.dex")) }.flatMap { e ->
             z.getInputStream(e).buffered().use { DexBackedDexFile.fromInputStream(Opcodes.getDefault(), it) }.classes.asSequence()
-        }.single { it.type == args[2] }.methods.single { it.name == if (feature) "a" else "invoke" }.implementation!!.instructions.toList()
+        }.single { it.type == spec.className }.methods.single { spec.matches(it) }.implementation!!.instructions.toList()
     }
-    val original = read(args[0]); val patched = read(args[1])
+    val original = read(originalPath); val patched = read(patchedPath)
     check(original.size == patched.size)
     var changes = 0
     for (i in original.indices) {
@@ -37,7 +43,16 @@ fun main(args: Array<String>) {
                 check(a.opcode == Opcode.MOVE_RESULT && b.opcode == Opcode.CONST_4)
                 check((b as NarrowLiteralInstruction).narrowLiteral == 0)
                 check((original[i-1] as ReferenceInstruction).reference.toString() == "Ljava/lang/Boolean;->booleanValue()Z")
-                check(original[i+1].opcode == Opcode.IF_NEZ)
+                val register = (a as OneRegisterInstruction).registerA
+                val gateDistance = spec.integers["branchDistance"] ?: 1
+                val branch = original[i + gateDistance]
+                check(branch.opcode == Opcode.IF_NEZ && (branch as OneRegisterInstruction).registerA == register)
+                if (gateDistance == 2) {
+                    val negation = original[i + 1]
+                    check(negation.opcode == Opcode.XOR_INT_LIT8 &&
+                        (negation as TwoRegisterInstruction).registerB == register &&
+                        (negation as NarrowLiteralInstruction).narrowLiteral == 1)
+                }
             } else {
                 check(a.opcode == Opcode.IF_NEZ && b.opcode == Opcode.GOTO_16)
                 check(i > 0 && original[i-1].opcode == Opcode.INSTANCE_OF)

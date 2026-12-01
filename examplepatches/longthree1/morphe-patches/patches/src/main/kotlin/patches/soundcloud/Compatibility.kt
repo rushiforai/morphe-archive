@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.Compatibility
 internal val soundcloud = Compatibility(
     name = "SoundCloud", packageName = "com.soundcloud.android", apkFileType = ApkFileType.APKM,
     signatures = setOf("aff930d671fa0a57b8c41d1678cc2a8ea717075a74e346942a140afa441339d2"),
-    targets = listOf(AppTarget(version = "2026.11.16-release", versionCode = 381070, minSdk = 29)),
+    targets = listOf(AppTarget(version = "2026.11.27-release", versionCode = 383020, minSdk = 29)),
 )
 
 // The publisher ships release builds as Android 10+ and Android 9+ APKM variants with

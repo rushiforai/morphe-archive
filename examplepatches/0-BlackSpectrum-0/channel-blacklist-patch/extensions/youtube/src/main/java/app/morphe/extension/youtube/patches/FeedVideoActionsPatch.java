@@ -1204,6 +1204,9 @@ public final class FeedVideoActionsPatch {
         if (card == null || card.getMenuButton() == null) {
             // The host may show another video since its last layout.
             card = updateCard(host);
+            if (card == null && startRemovedMenuLongPress(host, event)) {
+                return false;
+            }
             if (card == null) {
                 return false;
             }
@@ -1264,6 +1267,44 @@ public final class FeedVideoActionsPatch {
         gestureHostRef = new WeakReference<>(null);
     }
 
+    /**
+     * A card of the "Cards with like, dislike and save to Watch later buttons" layout has no menu button,
+     * so its long press runs the menu command that the layout remembered for its video.
+     */
+    private static boolean startRemovedMenuLongPress(ComponentHost host, MotionEvent event) {
+        if (!LONG_PRESS_MENU || !FeedCardWatchLaterLayout.isMenuRemoved()) {
+            return false;
+        }
+        final String videoId = findCardVideoId(host);
+        if (!VideoInformation.isVideoId(videoId) || FeedCardWatchLaterLayout.getMenu(videoId) == null) {
+            return false;
+        }
+        gestureHostRef = new WeakReference<>(host);
+        downX = event.getX();
+        downY = event.getY();
+        downRawX = event.getRawX();
+        downRawY = event.getRawY();
+        host.getLocationOnScreen(downLocation);
+        gestureMode = GESTURE_LONG_PRESS_PENDING;
+        handler.postDelayed(longPressRunnable, LONG_PRESS_TIMEOUT_MS);
+        return false;
+    }
+
+    private static boolean runRemovedMenu(ComponentHost host) {
+        final String videoId = findCardVideoId(host);
+        final byte[] command = VideoInformation.isVideoId(videoId) ? FeedCardWatchLaterLayout.getMenu(videoId) : null;
+        if (command == null) {
+            return false;
+        }
+        gestureMode = GESTURE_CONSUMED;
+        cancelChildrenTouch(host);
+        host.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        if (!CommandRouterPatch.executeCommand(command, new HashMap<>())) {
+            Logger.printDebug(() -> "No command router of a shown activity");
+        }
+        return true;
+    }
+
     private static void onLongPressTimeout() {
         try {
             ComponentHost host = gestureHostRef.get();
@@ -1272,6 +1313,9 @@ public final class FeedVideoActionsPatch {
             }
             VideoCard card = cards.get(host);
             View menuButton = card == null ? null : card.getMenuButton();
+            if (menuButton == null && !hasHostMoved(host) && runRemovedMenu(host)) {
+                return;
+            }
             // The feed can still move without new touch events, such as after a fling.
             if (menuButton == null || hasHostMoved(host)) {
                 resetGesture();

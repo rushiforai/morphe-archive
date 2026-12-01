@@ -31,9 +31,7 @@ private const val RECAPS = "hide_home_recaps"
 @Suppress("unused")
 val hideHomeSectionsPatch = bytecodePatch(
     name = "Hide Home sections",
-    description = "Hides Stories on Home and, each with its own switch, the Continue watching, offline " +
-        "channels and recommended channels sections of Following, the recent streams shelf of the Live tab and the " +
-        "Live tab itself.",
+    description = "Hides selected sections on Home, Following and Live, or the entire Live tab.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)

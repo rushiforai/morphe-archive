@@ -102,6 +102,7 @@ public class SeenPinsTest {
         Settings.HIDE_SEEN_PINS_SEARCH.resetToDefault();
         Settings.HIDE_SAVED_PINS_ELSEWHERE.resetToDefault();
         SeenPins.FOR.resetToDefault();
+        SeenPins.KEEP.resetToDefault();
         SeenPins.clearForTests();
         ModelFields.clearForTests();
         ModuleItems.clearForTests();
@@ -360,25 +361,218 @@ public class SeenPinsTest {
         assertEquals(0, SeenPins.forget());
     }
 
-    /** Past the limit the oldest go first, and the file is written over before it grows far past it. */
+    private static File file(String name) {
+        return new File(RuntimeEnvironment.getApplication().getFilesDir(), name);
+    }
+
+    /** A sorted file's length: header, lines, and the first ID of every block. */
+    private static long sortedLength(int pins) {
+        return SeenPinStore.SORTED_HEADER + (long) SeenPinStore.LINE * pins + 8L * SeenPinStore.blocks(pins);
+    }
+
+    /** A sorted file of pins 1 to [count], pin n seen at minute [first] + n, written the way a save writes it. */
+    private static void sortedFile(int count, int first) throws Exception {
+        long[] ids = new long[count];
+        int[] minutes = new int[count];
+        for (int at = 0; at < count; at++) {
+            ids[at] = at + 1;
+            minutes[at] = first + at + 1;
+        }
+        SeenPinStore.fold(new SeenPinStore.Source[]{SeenPinStore.Source.of(ids, minutes)}, Integer.MAX_VALUE,
+                file(SeenPinStore.SORTED));
+    }
+
+    /** Past the limit the oldest go first, at the save that follows, lower IDs first among pins seen the same minute. */
     @Test
     public void theOldestGoPastTheLimit() {
+        SeenPins.KEEP.save("1000");
         int minute = SeenPins.minute();
-        for (long id = 1; id <= SeenPinStore.LIMIT + 10; id++) SeenPinStore.record(id, minute);
-        assertEquals(SeenPinStore.LIMIT, SeenPinStore.size());
+        for (long id = 1; id <= 1010; id++) SeenPinStore.record(id, minute);
+        SeenPinStore.write();
+        assertEquals(1000, SeenPinStore.size());
+        assertEquals(1000, SeenPinStore.sortedForTests());
         assertFalse(SeenPinStore.seenSince(10, Integer.MIN_VALUE));
         assertTrue(SeenPinStore.seenSince(11, Integer.MIN_VALUE));
-        SeenPinStore.write();
-        File file = new File(RuntimeEnvironment.getApplication().getFilesDir(), SeenPinStore.FILE);
-        assertEquals(4 + (long) SeenPinStore.LINE * (SeenPinStore.LIMIT + 10), file.length());
-        // Many more lines than pins: the next write puts down only the pins.
-        for (int again = 1; again <= SeenPinStore.LIMIT / 2 + 1; again++) {
-            SeenPinStore.record(SeenPinStore.LIMIT + 10, minute + again * SeenPinStore.REFRESH_MINUTES);
+        assertTrue(SeenPinStore.seenSince(1010, Integer.MIN_VALUE));
+        assertEquals(sortedLength(1000), file(SeenPinStore.SORTED).length());
+        // The fold empties the log, and a pin seen hour after hour never lets it grow far.
+        assertEquals(4, file(SeenPinStore.FILE).length());
+        for (int again = 1; again <= 2 * SeenPinStore.MERGE_AT; again++) {
+            SeenPinStore.record(1010, minute + again * SeenPinStore.REFRESH_MINUTES);
         }
         SeenPinStore.write();
-        assertEquals(4 + (long) SeenPinStore.LINE * SeenPinStore.LIMIT, file.length());
+        assertEquals(4, file(SeenPinStore.FILE).length());
         restart();
-        assertEquals(SeenPinStore.LIMIT, SeenPinStore.size());
+        assertEquals(1000, SeenPinStore.size());
+        assertTrue(SeenPinStore.seenSince(1010, minute + 2 * SeenPinStore.MERGE_AT * SeenPinStore.REFRESH_MINUTES));
+    }
+
+    /** #54: a lower limit forgets the oldest pins past it at the next save, a higher one keeps them all. */
+    @Test
+    public void aNewLimitTakesHoldAtTheNextSave() {
+        int minute = SeenPins.minute();
+        for (long id = 1; id <= 1000; id++) SeenPinStore.record(id, minute + (int) id);
+        SeenPinStore.write();
+        assertEquals(1000, SeenPinStore.size());
+        SeenPins.keep("100");
+        assertEquals(100, SeenPins.limit());
+        SeenPinStore.write();
+        assertEquals(100, SeenPinStore.size());
+        assertFalse(SeenPinStore.seenSince(900, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(901, Integer.MIN_VALUE));
+        SeenPins.keep(SeenPins.UNLIMITED);
+        for (long id = 1001; id <= 1200; id++) SeenPinStore.record(id, minute + (int) id);
+        SeenPinStore.write();
+        restart();
+        assertEquals(300, SeenPinStore.size());
+    }
+
+    /** What the setting reads as: a number in range, unlimited, or the old 50,000 for anything else. */
+    @Test
+    public void theLimitReadsOnlyWhatItCanKeep() {
+        assertEquals(50_000, SeenPins.limit());
+        assertEquals(Integer.MAX_VALUE, SeenPins.limitOf(SeenPins.UNLIMITED));
+        assertEquals(100, SeenPins.limitOf("100"));
+        assertEquals(1_000_000, SeenPins.limitOf("1000000"));
+        assertEquals(100_000_000, SeenPins.limitOf("100000000"));
+        for (String odd : new String[]{null, "", "99", "100000001", "-5", "lots", "1e6", "99999999999999999999"}) {
+            assertEquals(odd, 50_000, SeenPins.limitOf(odd));
+        }
+    }
+
+    /**
+     * 0.0.15 kept every pin in one log it read whole into memory. Its file is read as a log, and the
+     * next save folds its pins into the sorted file and starts the log over, so nothing seen is lost.
+     */
+    @Test
+    public void theOldFileMovesIntoTheSortedOne() throws Exception {
+        int minute = SeenPins.minute();
+        try (DataOutputStream out = new DataOutputStream(new java.io.BufferedOutputStream(
+                new FileOutputStream(file(SeenPinStore.FILE))))) {
+            out.writeInt(SeenPinStore.MAGIC);
+            for (long id = 50_000; id >= 1; id--) {
+                out.writeLong(id * 7919);
+                out.writeInt(minute - (int) id);
+            }
+        }
+        assertEquals(50_000, SeenPinStore.size());
+        SeenPinStore.write();
+        assertEquals(50_000, SeenPinStore.sortedForTests());
+        assertEquals(0, SeenPinStore.inMemoryForTests());
+        assertEquals(4, file(SeenPinStore.FILE).length());
+        restart();
+        assertEquals(50_000, SeenPinStore.size());
+        assertEquals(0, SeenPinStore.inMemoryForTests());
+        assertTrue(SeenPinStore.seenSince(7919, minute - 1));
+        assertFalse(SeenPinStore.seenSince(7919, minute));
+        assertTrue(SeenPinStore.seenSince(50_000L * 7919, Integer.MIN_VALUE));
+        assertFalse(SeenPinStore.seenSince(7920, Integer.MIN_VALUE));
+        assertFalse(SeenPinStore.seenSince(50_001L * 7919, Integer.MIN_VALUE));
+    }
+
+    /**
+     * #54: a million pins live in the sorted file, not in memory, and a lookup reads one block. Past
+     * a limit of a million, a save drops exactly the oldest; unlimited keeps them all.
+     */
+    @Test
+    public void aMillionPinsStayOnDisk() throws Exception {
+        int minute = SeenPins.minute() - 2_000_000;
+        sortedFile(1_000_000, minute);
+        SeenPins.KEEP.save("1000000");
+        assertEquals(1_000_000, SeenPinStore.size());
+        assertEquals(0, SeenPinStore.inMemoryForTests());
+        assertTrue(SeenPinStore.seenSince(1, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(256, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(257, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(1_000_000, minute + 1_000_000));
+        assertFalse(SeenPinStore.seenSince(1_000_000, minute + 1_000_001));
+        assertFalse(SeenPinStore.seenSince(0, Integer.MIN_VALUE));
+        assertFalse(SeenPinStore.seenSince(1_000_001, Integer.MIN_VALUE));
+        for (long id = 2_000_001; id <= 2_000_000 + SeenPinStore.MERGE_AT; id++) SeenPinStore.record(id, SeenPins.minute());
+        // Seen just now, the newest pins answer from memory until the save.
+        assertTrue(SeenPinStore.seenSince(2_000_001, SeenPins.minute()));
+        SeenPinStore.write();
+        assertEquals(1_000_000, SeenPinStore.sortedForTests());
+        assertEquals(0, SeenPinStore.inMemoryForTests());
+        assertFalse(SeenPinStore.seenSince(SeenPinStore.MERGE_AT, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(SeenPinStore.MERGE_AT + 1, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(2_000_000 + SeenPinStore.MERGE_AT, Integer.MIN_VALUE));
+        assertEquals(sortedLength(1_000_000), file(SeenPinStore.SORTED).length());
+        SeenPins.keep(SeenPins.UNLIMITED);
+        for (long id = 3_000_001; id <= 3_000_000 + SeenPinStore.MERGE_AT; id++) SeenPinStore.record(id, SeenPins.minute());
+        SeenPinStore.write();
+        restart();
+        assertEquals(1_000_000 + SeenPinStore.MERGE_AT, SeenPinStore.size());
+        assertEquals(0, SeenPinStore.inMemoryForTests());
+    }
+
+    /** Forget and Bring back once pins are in the sorted file: the file goes aside, then comes back in. */
+    @Test
+    public void forgetAndBringBackTheSortedFile() throws Exception {
+        sortedFile(5_000, SeenPins.minute() - 10_000);
+        SeenPinStore.record(9_001, SeenPins.minute());
+        assertEquals(5_001, SeenPins.forget());
+        SeenPinStore.write();
+        assertFalse(file(SeenPinStore.SORTED).exists());
+        assertTrue(file(SeenPinStore.FORGOTTEN).exists());
+        assertFalse(SeenPinStore.seenSince(1, Integer.MIN_VALUE));
+        SeenPinStore.record(9_002, SeenPins.minute());
+        assertEquals(5_001, SeenPins.bringBack());
+        // Back at once, while the next save folds the file in.
+        assertTrue(SeenPinStore.seenSince(1, Integer.MIN_VALUE));
+        assertEquals(5_002, SeenPins.remembered());
+        SeenPinStore.write();
+        assertFalse(file(SeenPinStore.FORGOTTEN).exists());
+        restart();
+        assertEquals(5_002, SeenPins.remembered());
+        assertTrue(SeenPinStore.seenSince(5_000, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(9_001, Integer.MIN_VALUE));
+        // A Forget lasts until a restart: then what it took is gone for good.
+        assertEquals(5_002, SeenPins.forget());
+        restart();
+        assertEquals(0, SeenPins.remembered());
+        assertEquals(0, SeenPins.bringBack());
+        assertFalse(file(SeenPinStore.FORGOTTEN).exists());
+    }
+
+    /** A Forget while a Bring back is still being folded in takes the brought file again, and the next Bring back returns it. */
+    @Test
+    public void forgetDuringABringBackKeepsTheFile() throws Exception {
+        sortedFile(3_000, SeenPins.minute() - 10_000);
+        assertEquals(3_000, SeenPins.forget());
+        SeenPinStore.write();
+        assertEquals(3_000, SeenPins.bringBack());
+        assertEquals(3_000, SeenPins.forget());
+        SeenPinStore.write();
+        assertEquals(0, SeenPins.remembered());
+        assertTrue(file(SeenPinStore.FORGOTTEN).exists());
+        assertEquals(3_000, SeenPins.bringBack());
+        SeenPinStore.write();
+        restart();
+        assertEquals(3_000, SeenPins.remembered());
+        // An older Forget's file never comes back with a later one.
+        assertEquals(3_000, SeenPins.forget());
+        SeenPinStore.write();
+        SeenPinStore.record(1, SeenPins.minute());
+        SeenPinStore.write();
+        assertEquals(1, SeenPins.forget());
+        SeenPinStore.write();
+        assertEquals(1, SeenPins.bringBack());
+        assertEquals(1, SeenPins.remembered());
+    }
+
+    /** A sorted file of the wrong shape is never read as pins; it goes, and the log still counts. */
+    @Test
+    public void aSortedFileItCantReadGoes() throws Exception {
+        try (DataOutputStream out = new DataOutputStream(new FileOutputStream(file(SeenPinStore.SORTED)))) {
+            out.writeInt(SeenPinStore.SORTED_MAGIC);
+            out.writeInt(5);
+            out.writeLong(100);
+            out.writeInt(SeenPins.minute());
+        }
+        assertEquals(0, SeenPinStore.size());
+        assertFalse(file(SeenPinStore.SORTED).exists());
+        assertFalse(SeenPinStore.seenSince(100, Integer.MIN_VALUE));
     }
 
     /** A file of another shape, or one a write cut off partway, never reads as pins it doesn't hold. */

@@ -24,17 +24,8 @@ private const val BADGES = "Lio/github/jordanwoodson/extension/shared/twitch/Twi
 @Suppress("unused")
 val thirdPartyBadgesPatch = bytecodePatch(
     name = "Third-party badges",
-    description = "Adds switches that show FrankerFaceZ, Chatterino and 7TV badges and pronouns.alejo.io pronouns " +
-        "next to chatters' names in native and React Native chat. " +
-        "The FrankerFaceZ and Chatterino switches download that service's public list of all badge holders " +
-        "(api.frankerfacez.com, api.chatterino.com) about once an hour and check it on the phone, then load each " +
-        "badge's image from the https address the list names (FrankerFaceZ: cdn.frankerfacez.com; Chatterino: " +
-        "currently fourtf.com, but any host its list gives). The 7TV switch keeps a connection to 7TV's event " +
-        "service (events.7tv.io) while a channel's chat is open, which tells 7TV the channel, as the 7TV emotes " +
-        "switch does, and nothing about you or the chatters you see; 7TV sends the badges of that channel's " +
-        "chatters and their images come from cdn.7tv.app. The pronouns switch sends the " +
-        "username of each chatter whose message you see to pronouns.alejo.io. Starts off. Turn them on in Lurk " +
-        "settings > Chat.",
+    description = "Shows FrankerFaceZ, Chatterino and 7TV badges. Optional pronoun lookups send chatters' names to " +
+        "pronouns.alejo.io.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     // Third-party emotes' chat-connect hook tells the 7TV badge connection which channel is open.
@@ -72,14 +63,11 @@ val thirdPartyBadgesPatch = bytecodePatch(
                     "(fourtf.com today).",
                 Section.CHAT, default = false),
             SwitchSetting("badges_7tv", "7TV badges",
-                "Shows the 7TV badge each chatter chose (subscriber tiers, staff, event badges) in chat. Keeps a " +
-                    "connection to events.7tv.io while a channel's chat is open, which tells 7TV the channel; 7TV " +
-                    "sends its chatters' badges, and the images load from cdn.7tv.app. No chatter is looked up.",
+                "Shows 7TV badges beside chatters' names. A connection to 7TV shares the channel ID while chat is " +
+                    "open.",
                 Section.CHAT, default = false),
             SwitchSetting("badges_7tv_self", "My 7TV badge",
-                "Shows the 7TV badge you chose on your own messages. 7TV only reports chatters whose 7TV app or " +
-                    "extension announces them, so this looks yours up once per start: it sends your Twitch user ID to " +
-                    "7tv.io. Other viewers see it only if their 7TV client learns it from 7TV.",
+                "Shows your badge on your own messages. Sends your Twitch user ID to 7TV once per app start.",
                 Section.CHAT, default = false, parent = "badges_7tv"),
             SwitchSetting("badges_pronouns", "Pronouns",
                 "Shows chatters' pronouns from pronouns.alejo.io as a badge. Sends the username of each chatter " +

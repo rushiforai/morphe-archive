@@ -21,7 +21,7 @@ import io.github.jordanwoodson.patches.twitch.tipping.INTERFACE_CLASS
 @Suppress("unused")
 val hideClipsPatch = bytecodePatch(
     name = "Hide Clips",
-    description = "Hides the Clips discovery tab and clip shelves such as \"Clips for you\" on Home, and the Clips tab on native channel profiles. Keep Clips on channel pages, a second switch, leaves the channel tab. Shared clip links still open.",
+    description = "Hides Clips tabs and shelves on Home and channel pages.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)

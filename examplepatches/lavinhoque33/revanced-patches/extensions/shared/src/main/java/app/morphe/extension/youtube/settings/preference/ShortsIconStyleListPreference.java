@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3287
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavinhoque33, 2026-11-30
  */
 
 package app.morphe.extension.youtube.settings.preference;
@@ -32,12 +32,14 @@ import app.morphe.extension.youtube.patches.shortsicons.ShortsIcons;
 @SuppressWarnings({"unused", "deprecation"})
 public class ShortsIconStyleListPreference extends IconListPreference {
 
-    private static final String SAMPLE_ICON = "morphe_shorts_heart";
+    // The like icon is the one every style has, the bitmap styles have no heart.
+    private static final String SAMPLE_ICON = "morphe_shorts_like";
 
     // The Shorts player shows the yt_delhi icons since 21.21, and the youtube_shorts icons before.
-    private static final String SAMPLE_APP_ICON = ShortsIcons.exists("morphe_yt_delhi_heart_outline_24dp")
-            ? "morphe_yt_delhi_heart_outline_24dp"
-            : "morphe_youtube_shorts_heart_outline_32dp";
+    private static final boolean CURRENT_PLAYER_ICONS = ShortsIcons.exists("morphe_yt_delhi_thumbs_up_not_filled_24dp");
+    private static final String SAMPLE_APP_ICON = CURRENT_PLAYER_ICONS
+            ? "morphe_yt_delhi_thumbs_up_not_filled_24dp"
+            : "morphe_youtube_shorts_like_outline_32dp";
 
     // The icons are always white over video, so the tile stays dark in the light theme too.
     private static final int TILE_COLOR = 0xFF2A3440;
@@ -71,7 +73,8 @@ public class ShortsIconStyleListPreference extends IconListPreference {
         for (int i = 0; i < values.length; i++) {
             final String value = values[i].toString();
             try {
-                ShortsIcons.Style style = ShortsIcons.Style.valueOf(value);
+                ShortsIcons.Style style = ShortsIcons.effectiveStyle(
+                        ShortsIcons.Style.valueOf(value), !CURRENT_PLAYER_ICONS);
                 String name = ShortsIcons.resolve(style, SAMPLE_ICON, SAMPLE_APP_ICON);
                 drawables[i] = buildTile(context, name);
             } catch (Exception ex) {

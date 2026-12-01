@@ -10,8 +10,9 @@ import app.morphe.extension.youtube.shared.VideoState;
 
 @SuppressWarnings("unused")
 public class PlayerTypeHookPatch {
+
     /**
-     * Shorts player views attached to a window. Accessed only on the main thread.
+     * Number of Shorts player views attached to a window. Only accessed on the main thread.
      */
     private static int attachedShortsPlayers;
 

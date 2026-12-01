@@ -348,7 +348,9 @@ private val removeGapsResourcePatch = resourcePatch {
                 }
             }
         }
-        if (gaps == 0) throw PatchException("No gap views found")
+        // A LinkedIn build that carries none of these spacer views has nothing to remove: that is not an error,
+        // and failing here used to abort the whole patch run and block the install.
+        if (gaps == 0) return@execute
     }
 }
 
@@ -694,6 +696,7 @@ val removeGapsAndDividersPatch = bytecodePatch(
         "lists read as one flat surface.",
     default = false
 ) {
+    category("Feed")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch, removeGapsResourcePatch, sharedColorsPatch)
 
@@ -729,11 +732,11 @@ val removeGapsAndDividersPatch = bytecodePatch(
 @Suppress("unused")
 val materialYouPatch = bytecodePatch(
     name = "Material You",
-    description = "Takes the colors from your wallpaper (Android 12+): the accent replaces LinkedIn blue and the " +
-        "green of the selected filters, and the backgrounds, cards, bars and borders become Material 3 surfaces. " +
-        "Some screens LinkedIn draws from its servers may keep their own colors.",
+    description = "Takes LinkedIn's colors from your wallpaper (Android 12+). Some screens LinkedIn sends from " +
+        "its servers keep their own colors.",
     default = false
 ) {
+    category("Appearance")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch, materialYouResourcePatch, materialYouBackgroundsResourcePatch, sharedColorsPatch)
 
@@ -886,10 +889,11 @@ private fun amoledColors(colors: Map<String, String>) =
 @Suppress("unused")
 val amoledBlackBarsPatch = resourcePatch(
     name = "AMOLED black bars",
-    description = "Turns the dark top bar, bottom bar, side menu and the other screens the app draws pure black, " +
-        "matching the feed that the AMOLED black setting already covers. Needs Material You.",
+    description = "Makes the top and bottom bars, side menu and other app screens pure black, matching the feed. " +
+        "Needs Material You.",
     default = false
 ) {
+    category("Appearance")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     // Runs after Material You, which set these colors to the tinted dark surface of the wallpaper.
     dependsOn(materialYouPatch)

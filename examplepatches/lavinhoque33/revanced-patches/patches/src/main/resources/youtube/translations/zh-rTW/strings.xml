@@ -94,7 +94,7 @@
     <string name="morphe_dearrow_casual_mode_title">休閒模式</string>
     <string name="morphe_dearrow_error">DeArrow 暫時無法使用（狀態碼：%s）</string>
     <string name="morphe_dearrow_error_generic">DeArrow 暫時無法使用</string>
-    <string name="morphe_dearrow_titles_icon_summary">在群眾外包的影片標題上顯示 DeArrow 圖示</string>
+    <string name="morphe_dearrow_titles_icon_summary">在具有群眾外包標題或縮圖的影片標題上顯示 DeArrow 圖示。點擊圖示以顯示原始標題和縮圖</string>
     <string name="morphe_dearrow_titles_icon_title">顯示 DeArrow 圖示</string>
     <string name="morphe_dearrow_titles_title">DeArrow 標題</string>
     <string name="morphe_disable_auto_feed_refresh_summary">防止動態消息在過時後自動重新整理</string>
@@ -131,7 +131,7 @@
     <string name="morphe_feed_long_press_menu_title">輕觸並按住以開啟影片選單</string>
     <string name="morphe_feed_watch_later_button_summary">在饋送影片的縮圖上會顯示「稍後觀看」按鈕，若影片已儲存則會顯示勾選標記。輕觸按鈕可儲存或移除影片，長按則可開啟「儲存至播放清單」</string>
     <string name="morphe_feed_watch_later_button_title">在縮圖上顯示稍後觀看按鈕</string>
-    <string name="morphe_force_original_audio_not_available">若要使用此功能，請將「偽造視訊串流」變更為 Android Studio 和 Android VR Downgraded 以外的任何用戶端。</string>
+    <string name="morphe_force_original_audio_not_available">若要使用此功能，請將「欺騙影片串流」變更為「Android Studio」和「Android VR Downgraded」以外的任何用戶端。</string>
     <string name="morphe_force_original_audio_summary_off">使用預設音訊</string>
     <string name="morphe_force_original_audio_summary_on">正在使用原始音訊語言</string>
     <string name="morphe_force_original_audio_title">強制使用原始音訊語言</string>
@@ -195,8 +195,8 @@
     <string name="morphe_hide_post_comments_preview_title">隱藏評論預覽</string>
     <string name="morphe_hide_post_dislike_button_summary">在「強制執行」佈局中，按鈕的空間將被保留</string>
     <string name="morphe_hide_post_dislike_button_title">隱藏「不喜歡」按鈕</string>
-    <string name="morphe_hide_post_like_dislike_buttons_title">隱藏喜歡和不喜歡按鈕</string>
-    <string name="morphe_hide_post_share_button_summary">貼文圖片的下載按鈕位於「分享」按鈕旁邊，因此也會隨之隱藏</string>
+    <string name="morphe_hide_post_like_dislike_buttons_title">隱藏喜歡與不喜歡按鈕</string>
+    <string name="morphe_hide_post_share_button_summary">貼文圖片的下載按鈕繪製在「分享」按鈕旁邊，因此也會被隱藏</string>
     <string name="morphe_hide_post_share_button_title">隱藏「分享」按鈕</string>
     <string name="morphe_hide_privacy_tos_footer_title">隱藏法律和隱私權頁尾</string>
     <string name="morphe_hide_shopping_menu_title">隱藏「購物」選單</string>
@@ -262,10 +262,10 @@
     <string name="morphe_oauth2_connection_failure_auth_not_approved">無法登入 VR，網站驗證未獲批准</string>
     <string name="morphe_oauth2_connection_failure_generic">OAuth2 暫時不可用</string>
     <string name="morphe_oauth2_connection_failure_status">OAuth2 暫時無法使用（狀態 %s）</string>
-    <string name="morphe_oauth2_connection_failure_status_400">Android VR 登入逾期，請再次登入 VR</string>
+    <string name="morphe_oauth2_connection_failure_status_400">\"Android VR\" 登入逾期，請再次登入 VR</string>
     <string name="morphe_oauth2_connection_failure_timeout">OAuth2 暫時不可用（API 已逾時）</string>
     <string name="morphe_oauth2_toast_invalid">VR 登入憑證無效，請再次登入 VR</string>
-    <string name="morphe_oauth2_toast_reset">已登出 Android VR</string>
+    <string name="morphe_oauth2_toast_reset">已登出 \"Android VR\"</string>
     <string name="morphe_open_channel_of_live_avatar_summary">防止點擊頻道形象時開啟直播</string>
     <string name="morphe_open_channel_of_live_avatar_title">從直播形象開啟頻道</string>
     <string name="morphe_open_videos_fullscreen_title">以全螢幕模式開啟影片</string>
@@ -281,7 +281,7 @@
     <string name="morphe_playback_in_feeds_entry_always_on">持續開啟</string>
     <string name="morphe_playback_in_feeds_entry_off">關閉</string>
     <string name="morphe_playback_in_feeds_entry_wifi_only">僅 Wi-Fi</string>
-    <string name="morphe_playback_in_feeds_title">feeds 中的播放</string>
+    <string name="morphe_playback_in_feeds_title">動態消息中的播放</string>
     <string name="morphe_player_transport_background_opacity_summary">調整播放、暫停、重播、下一部與上一部按鈕的背景不透明度</string>
     <string name="morphe_player_transport_background_opacity_title">播放控制按鈕背景不透明度</string>
     <string name="morphe_player_other_overlay_background_opacity_summary">調整播放器其他按鈕和時間顯示的背景不透明度</string>
@@ -317,12 +317,12 @@
     <string name="morphe_remember_livestream_position_summary">對於進行中的直播，記住並恢復您的播放位置，而不是跳到目前直播位置。</string>
     <string name="morphe_remember_livestream_position_title">記住直播播放位置</string>
     <string name="morphe_remember_livestream_position_user_dialog_message">此功能不適用於 24/7 全天候直播和其他「持續開啟」的直播。</string>
-    <string name="morphe_replace_links_with_shortener_summary">強制影片使用縮短的 youtu.be URL 格式</string>
+    <string name="morphe_replace_links_with_shortener_summary">強制影片使用縮短的 \"youtu.be\" URL 格式</string>
     <string name="morphe_replace_links_with_shortener_title">將分享連結更改為 youtu.be</string>
     <string name="morphe_replace_music_with_youtube_summary_off">分享連結使用 music.youtube.com</string>
     <string name="morphe_replace_music_with_youtube_summary_on">分享連結使用 youtube.com</string>
     <string name="morphe_replace_music_with_youtube_title">將分享連結更改為 youtube.com</string>
-    <string name="morphe_restore_old_player_buttons_summary">欺騙伺服器以提供更高品質的選項，方法是偽造裝置尺寸</string>
+    <string name="morphe_restore_old_player_buttons_summary">還原為較舊、較細的視覺風格，取代粗體的影片播放器控制項</string>
     <string name="morphe_restore_old_player_buttons_title">還原舊播放器按鈕樣式</string>
     <string name="morphe_restore_original_titles_loading">正在載入標題…</string>
     <string name="morphe_restore_original_titles_summary">顯示原始影片標題、影片說明和頻道說明，而非自動翻譯的內容</string>
@@ -369,7 +369,7 @@
     <string name="morphe_splash_screen_animation_style_title">啟動動畫</string>
     <string name="morphe_spoof_video_streams_about_end_early">• 播放可能會提早 1 秒結束</string>
     <string name="morphe_spoof_video_streams_about_js">• 如果解密失敗，播放可能會失敗</string>
-    <string name="morphe_spoof_video_streams_about_no_audio_tracks">• 「音軌」選單遺失</string>
+    <string name="morphe_spoof_video_streams_about_no_audio_tracks">• 「音訊軌道」選單遺失</string>
     <string name="morphe_spoof_video_streams_about_no_av1">• 沒有 AV1 影片解碼器</string>
     <string name="morphe_spoof_video_streams_about_no_force_original_audio">• 強制原始音訊不可用</string>
     <string name="morphe_spoof_video_streams_about_no_immersive_mode">• 360° VR 全景模式不可用</string>
@@ -380,10 +380,10 @@
     <string name="morphe_spoof_video_streams_av1_summary_on">"視訊轉碼器為 AVC (H.264)、VP9 或 AV1
 
 播放可能會卡頓或丟格"</string>
-    <string name="morphe_spoof_video_streams_av1_title">允許「Android VR」/ visionOS AV1</string>
+    <string name="morphe_spoof_video_streams_av1_title">允許「Android VR」/「visionOS」AV1</string>
     <string name="morphe_spoof_video_streams_av1_user_dialog_message">"啟用此設定可能會使用軟體 AV1 解碼。
 
-AV1 視訊播放可能會卡頓或丟格"</string>
+AV1 影片播放可能會卡頓或丟格"</string>
     <string name="morphe_spoof_video_streams_client_failing_dialog_message">"%1$s 已多次無法執行，但 %2$s 可以執行。
 
 將 %2$s 設定為預設客戶端嗎？"</string>
@@ -394,10 +394,10 @@ AV1 視訊播放可能會卡頓或丟格"</string>
     <string name="morphe_spoof_video_streams_player_js_variant_title">播放器 JavaScript 變種</string>
     <string name="morphe_spoof_video_streams_screen_summary">偽裝用戶端影片串流以避免播放問題</string>
     <string name="morphe_spoof_video_streams_screen_title">偽裝影片串流</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">尚未登入 Android VR。輕觸這裡即可登入</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">如要使用這項功能，請將「預設用戶端」改為 Android VR</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">已登入 Android VR</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Android VR 登入</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\"Android VR\" 需要單獨登入。請點擊此處繼續</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">如要使用這項功能，請將「預設用戶端」改為 \"Android VR\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">目前已登入 \"Android VR\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">\"Android\" VR 登入</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"啟動碼：%s
 
 1. 輕觸下方「開啟網站」以開啟「連線裝置」網站
@@ -406,11 +406,11 @@ AV1 視訊播放可能會卡頓或丟格"</string>
 4. 輕觸「允許 YouTube VR」存取權
 5. 看到「裝置已連結」訊息後，請返回這個應用程式"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">說明</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"登入 Android VR 可解決部份使用者的播放問題
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"登入 'Android VR' 可解決部份使用者的播放問題
 
 如要登入，請按下下方的「繼續」按鈕"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">登出</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">登入 Android VR</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">登入 \"Android VR\"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_success_dialog_message">"驗證已儲存
 
 • 你的 RVX 設定不會匯入/匯出 Android VR 驗證資訊。
@@ -464,7 +464,7 @@ AV1 視訊播放可能會卡頓或丟格"</string>
 點擊此處開啟 MyMemory.translated.net"</string>
     <string name="morphe_vot_mymemory_quota_message_no_email">您已用完今天的免費 MyMemory 翻譯額度 (5,000 個字元)。在設定中新增 MyMemory 電子郵件地址，將每日額度提高到 50,000 個字元，或切換至其他翻譯服務</string>
     <string name="morphe_vot_mymemory_quota_message_with_email">您已用完今天的 MyMemory 翻譯額度 (50,000 個字元)。切換至其他翻譯服務或明天再試</string>
-    <string name="morphe_vot_mymemory_quota_next_available">%s 可使用下次重置</string>
+    <string name="morphe_vot_mymemory_quota_next_available">下次可用時間：%s</string>
     <string name="morphe_vot_mymemory_quota_title">MyMemory 每日額度已達標</string>
     <string name="morphe_vot_openrouter_api_key_summary">您的 OpenRouter API 金鑰。在 OpenRouter.ai &gt; 工作區 &gt; API 金鑰中建立金鑰</string>
     <string name="morphe_vot_openrouter_api_key_title">OpenRouter API 金鑰</string>
@@ -639,7 +639,7 @@ AV1 視訊播放可能會卡頓或丟格"</string>
     <string name="revanced_custom_playback_speed_menu_type_title">自定義播放速度選單類型</string>
     <string name="revanced_custom_playback_speeds_invalid">自訂播放速度必須小於 %s</string>
     <string name="revanced_custom_playback_speeds_parse_exception">自訂播放速度格式不正確</string>
-    <string name="revanced_custom_playback_speeds_summary">點擊並按住播放速度</string>
+    <string name="revanced_custom_playback_speeds_summary">輸入您偏好的播放速度選項</string>
     <string name="revanced_custom_playback_speeds_title">自訂播放速度</string>
     <string name="revanced_custom_player_overlay_opacity_invalid_toast">播放器疊加層不透明度必須介於 0-100 之間。重設為預設值。</string>
     <string name="revanced_custom_player_overlay_opacity_summary">不透明度值介於 0-100 之間，0 為透明。</string>
@@ -937,7 +937,7 @@ AV1 視訊播放可能會卡頓或丟格"</string>
 限制：
 • 如果顯示器實際上無法顯示 HDR，顏色可能會看起來不正確。
 • 如果解碼器無法處理 HDR，播放可能會失敗。
-• HDR 仍然取決於 spoof 影片串流用戶端。"</string>
+• HDR 仍然取決於「欺騙影片串流」用戶端。"</string>
     <string name="revanced_fullscreen_ads_closed_toast">全螢幕廣告已關閉。</string>
     <string name="revanced_gemini_cancelled">已取消</string>
     <string name="revanced_gemini_chat_input_hint">關於這部影片</string>
@@ -971,14 +971,14 @@ AV1 視訊播放可能會卡頓或丟格"</string>
     <string name="revanced_gms_show_dialog_title">顯示 GMSCore 優化對話框</string>
     <string name="revanced_gradient_seekbar_positions_summary">漸變起始與結束位置範圍從 0 到 1，以逗號分隔。</string>
     <string name="revanced_gradient_seekbar_positions_title">進度條漸變邊界值</string>
-    <string name="revanced_hide_account_menu_filter_strings_summary">輸入資料庫 / 您要在底部選單中篩選的名稱，以新行分隔</string>
-    <string name="revanced_hide_account_menu_filter_strings_title">啟用資料庫 / 您在底部選單中的篩選選項</string>
+    <string name="revanced_hide_account_menu_filter_strings_summary">輸入要篩選的媒體庫 / 你的底部選單名稱，每行一個</string>
+    <string name="revanced_hide_account_menu_filter_strings_title">媒體庫 / 你的底部選單篩選</string>
     <string name="revanced_hide_account_menu_filter_type_summary_off">"如果匹配則進行過濾。&lt;br&gt;&lt;br&gt;隱藏隊列中的 &lt;b&gt;'獲取 YouTube Premium'&lt;/b&gt; 選單中，您可以使用 &lt;b&gt;'獲取 YouTube Premium'&lt;/b&gt; 作為關鍵字。"</string>
     <string name="revanced_hide_account_menu_filter_type_summary_on">"如果包含則進行過濾。&lt;br&gt;&lt;br&gt;隱藏隊列中的 &lt;b&gt;'獲取 YouTube Premium'&lt;/b&gt; 選單中，您可以使用 &lt;b&gt;'YouTube Premium'&lt;/b&gt; 或 &lt;b&gt;'Premium'&lt;/b&gt; 作為關鍵字。"</string>
     <string name="revanced_hide_account_menu_filter_type_title">帳戶選單過濾類型</string>
     <string name="revanced_hide_account_menu_summary">"隱藏帳戶選單和你的內容分頁的元素。
 部分元件可能不會隱藏。"</string>
-    <string name="revanced_hide_account_menu_title">啟用資料庫 / 您在底部選單中的篩選選項</string>
+    <string name="revanced_hide_account_menu_title">啟用媒體庫 / 你的底部選單篩選</string>
     <string name="revanced_hide_action_bar_summary_off">動作列已顯示</string>
     <string name="revanced_hide_action_bar_summary_on">動作列已隱藏</string>
     <string name="revanced_hide_action_bar_title">隱藏動作列</string>
@@ -1090,7 +1090,7 @@ AV1 視訊播放可能會卡頓或丟格"</string>
     <string name="revanced_hide_comments_by_members_summary_on">會員的評論橫幅已隱藏。</string>
     <string name="revanced_hide_comments_by_members_title">隱藏會員評論橫幅</string>
     <string name="revanced_hide_comments_carousel_filter_strings_summary">輸入要篩選的評論輪播名稱，每行一個</string>
-    <string name="revanced_hide_comments_carousel_filter_strings_title">啟用評論輪播過濾器</string>
+    <string name="revanced_hide_comments_carousel_filter_strings_title">評論輪播過濾器</string>
     <string name="revanced_hide_comments_carousel_title">啟用評論輪播過濾器</string>
     <string name="revanced_hide_comments_create_a_short_button_summary_off">已顯示「建立 Short」按鈕</string>
     <string name="revanced_hide_comments_create_a_short_button_summary_on">已隱藏「建立 Short」按鈕</string>
@@ -1230,12 +1230,11 @@ AV1 視訊播放可能會卡頓或丟格"</string>
     <string name="revanced_hide_key_concepts_section_summary_off">已顯示核心概念區塊</string>
     <string name="revanced_hide_key_concepts_section_summary_on">已隱藏核心概念區塊</string>
     <string name="revanced_hide_key_concepts_section_title">隱藏「關鍵概念」區塊</string>
-    <string name="revanced_hide_keyword_content_about_summary">"「首頁/訂閱/搜尋/留言」將會篩選內容，以隱藏符合關鍵字詞組的相關內容
+    <string name="revanced_hide_keyword_content_about_summary">"「首頁 / 訂閱 / 搜尋 / 留言」將會篩選內容，以隱藏符合關鍵字詞組的內容
 
 限制：
-• 無法依頻道名稱隱藏 Shorts
-• 部份 UI 元件可能無法隱藏
-• 搜尋關鍵字可能無法顯示結果"</string>
+• 部份 Shorts 無法依頻道名稱隱藏
+• 部份 UI 組件可能無法隱藏"</string>
     <string name="revanced_hide_keyword_content_about_title">關於關鍵字篩選</string>
     <string name="revanced_hide_keyword_content_about_whole_words_summary">將關鍵字或詞組用雙引號括起來，可以防止影片標題和頻道名稱的部份相符&lt;br&gt;&lt;br&gt;例如：&lt;br&gt;&lt;b&gt;\"ai\"&lt;/b&gt; 會隱藏影片：&lt;b&gt;How does AI work?&lt;/b&gt;&lt;br&gt;但不會隱藏：&lt;b&gt;What does fair use mean?&lt;/b&gt;</string>
     <string name="revanced_hide_keyword_content_about_whole_words_title">比對整個字詞</string>
@@ -1245,11 +1244,9 @@ AV1 視訊播放可能會卡頓或丟格"</string>
     <string name="revanced_hide_keyword_content_home_summary_off">首頁影片將不會被關鍵字篩選</string>
     <string name="revanced_hide_keyword_content_home_summary_on">首頁分頁的影片會被關鍵字篩選</string>
     <string name="revanced_hide_keyword_content_home_title">依關鍵字隱藏首頁影片</string>
-    <string name="revanced_hide_keyword_content_phrases_summary">"要隱藏的關鍵字和詞語，請用換行符號分隔
+    <string name="revanced_hide_keyword_content_phrases_summary">"輸入要隱藏的關鍵字和短語，請用換行符號分隔
 
-關鍵字可以是影片標題或頻道名稱中顯示的任何文字
-
-中間有大寫字母的詞語必須完全匹配（例如：iPhone、TikTok、LeBlanc）"</string>
+關鍵字可以是影片標題中顯示的任何文字。使用 @使用者名稱 關鍵字可隱藏特定創作者的所有內容"</string>
     <string name="revanced_hide_keyword_content_phrases_title">要隱藏的關鍵字</string>
     <string name="revanced_hide_keyword_content_search_summary_off">搜尋結果將不會被關鍵字篩選</string>
     <string name="revanced_hide_keyword_content_search_summary_on">搜尋結果將會被關鍵字篩選</string>
@@ -2021,7 +2018,7 @@ AI 生成的回應可能包含不準確的資訊。
     <string name="revanced_queue_manager_add_to_queue_and_reload_video">加入並重新載入影片</string>
     <string name="revanced_queue_manager_check_failed_auth">未登入</string>
     <string name="revanced_queue_manager_check_failed_generic">失敗：%s</string>
-    <string name="revanced_queue_manager_check_failed_playlist_id">沒有播放列表 ID</string>
+    <string name="revanced_queue_manager_check_failed_playlist_id">沒有播放清單 ID</string>
     <string name="revanced_queue_manager_check_failed_queue">佇列是空的</string>
     <string name="revanced_queue_manager_check_failed_video_id">沒有影片 ID</string>
     <string name="revanced_queue_manager_fetch_failed_add">加入佇列失敗</string>
@@ -2041,7 +2038,7 @@ AI 生成的回應可能包含不準確的資訊。
     <string name="revanced_queue_manager_remove_from_queue_and_open_queue">移除並開啟佇列</string>
     <string name="revanced_queue_manager_remove_from_queue_and_reload_video">移除並重新載入影片</string>
     <string name="revanced_queue_manager_remove_queue">移除佇列</string>
-    <string name="revanced_queue_manager_save_queue">將佇列儲存至播放列表</string>
+    <string name="revanced_queue_manager_save_queue">將佇列儲存至播放清單</string>
     <string name="revanced_queue_manager_show_original_video_information">顯示原始影片資訊</string>
     <string name="revanced_queue_manager_user_dialog_message">"不要開啟外部下載器，而是開啟佇列管理器對話方塊。
 
@@ -2075,7 +2072,7 @@ AI 生成的回應可能包含不準確的資訊。
     <string name="revanced_remember_playback_audio_pitch_toast">已將預設音訊音調變更為：%s</string>
     <string name="revanced_remember_playback_speed_last_selected_summary_off">播放速度變更僅適用於目前的影片</string>
     <string name="revanced_remember_playback_speed_last_selected_summary_on">播放速度變更適用於所有影片</string>
-    <string name="revanced_remember_playback_speed_last_selected_title">將您的手動速度選擇套用至所有未來的影片</string>
+    <string name="revanced_remember_playback_speed_last_selected_title">記住播放速度</string>
     <string name="revanced_remember_playback_speed_last_selected_toast_summary_off">變更預設播放速度時不會顯示提示</string>
     <string name="revanced_remember_playback_speed_last_selected_toast_summary_on">變更預設播放速度時會顯示提示</string>
     <string name="revanced_remember_playback_speed_last_selected_toast_title">在變更預設播放速度時顯示通知</string>
@@ -2092,7 +2089,7 @@ AI 生成的回應可能包含不準確的資訊。
     <string name="revanced_remember_playback_speed_toast_shorts">將預設短影音播放速度變更為：%s。</string>
     <string name="revanced_remember_video_quality_last_selected_summary_off">畫質變更僅適用於目前的影片</string>
     <string name="revanced_remember_video_quality_last_selected_summary_on">畫質變更適用於所有影片</string>
-    <string name="revanced_remember_video_quality_last_selected_title">將您的手動畫質選擇套用至所有未來的影片</string>
+    <string name="revanced_remember_video_quality_last_selected_title">記住影片畫質</string>
     <string name="revanced_remember_video_quality_last_selected_toast_summary_off">變更預設影片畫質時不會顯示提示</string>
     <string name="revanced_remember_video_quality_last_selected_toast_summary_on">變更預設影片畫質時會顯示提示</string>
     <string name="revanced_remember_video_quality_mobile">行動數據</string>
@@ -2263,7 +2260,7 @@ AI 生成的回應可能包含不準確的資訊。
     <string name="revanced_sb_new_segment_disabled_category">設定中已停用分類。啟用分類以提交。</string>
     <string name="revanced_sb_new_segment_edit">編輯片段</string>
     <string name="revanced_sb_new_segment_edit_by_hand_content">您想編輯片段開始或結束的時間嗎？</string>
-    <string name="revanced_sb_new_segment_edit_by_hand_parse_error">所選擇的時間無效</string>
+    <string name="revanced_sb_new_segment_edit_by_hand_parse_error">所選的時間無效</string>
     <string name="revanced_sb_new_segment_edit_by_hand_title">手動編輯片段的時間</string>
     <string name="revanced_sb_new_segment_forward">按指定時間向前跳轉（預設：150毫秒）</string>
     <string name="revanced_sb_new_segment_highlight_content">"高光時段是否正確？
@@ -2336,7 +2333,7 @@ AI 生成的回應可能包含不準確的資訊。
     <string name="revanced_sb_skipped_filler">已跳過不相關內容</string>
     <string name="revanced_sb_skipped_highlight">已跳到精華</string>
     <string name="revanced_sb_skipped_hook">已跳過掛鉤</string>
-    <string name="revanced_sb_skipped_interaction">已跳過提醒</string>
+    <string name="revanced_sb_skipped_interaction">已跳過煩人的提醒</string>
     <string name="revanced_sb_skipped_intro_beginning">已跳過開頭</string>
     <string name="revanced_sb_skipped_intro_end">已跳過中場休息</string>
     <string name="revanced_sb_skipped_multiple_segments">已跳過多個片段</string>
@@ -2346,7 +2343,7 @@ AI 生成的回應可能包含不準確的資訊。
     <string name="revanced_sb_skipped_preview_end">已跳過回顧</string>
     <string name="revanced_sb_skipped_selfpromo">已跳過自我推廣</string>
     <string name="revanced_sb_skipped_sponsor">已跳過贊助商廣告</string>
-    <string name="revanced_sb_skipped_unsubmitted">跳過了未提交的片段</string>
+    <string name="revanced_sb_skipped_unsubmitted">已跳過未提交的片段</string>
     <string name="revanced_sb_sponsorblock_connection_failure_generic">SponsorBlock 暫時無法使用</string>
     <string name="revanced_sb_sponsorblock_connection_failure_status">SponsorBlock 暫時無法使用（狀態 %s）</string>
     <string name="revanced_sb_sponsorblock_connection_failure_timeout">SponsorBlock 暫時無法使用（API 逾時）</string>
@@ -2355,8 +2352,8 @@ AI 生成的回應可能包含不準確的資訊。
     <string name="revanced_sb_square_layout_sum_on">已將按鈕和控制項設為方形</string>
     <string name="revanced_sb_stats">統計資訊</string>
     <string name="revanced_sb_stats_connection_failure">統計資料暫時不可用（API 離線）</string>
-    <string name="revanced_sb_stats_reputation">你的評價是 &lt;b&gt;%.2f&lt;/b&gt;</string>
-    <string name="revanced_sb_stats_saved">你已為人們省下了觀看 &lt;b&gt;%s&lt;/b&gt; 個片段的時間</string>
+    <string name="revanced_sb_stats_reputation">你的信譽為 &lt;b&gt;%.2f&lt;/b&gt;</string>
+    <string name="revanced_sb_stats_saved">你已幫助大家省下觀看 &lt;b&gt;%s&lt;/b&gt; 個片段的時間</string>
     <string name="revanced_sb_stats_saved_hour_format">%1$s 小時 %2$s 分鐘</string>
     <string name="revanced_sb_stats_saved_minute_format">%1$s 分鐘 %2$s 秒</string>
     <string name="revanced_sb_stats_saved_second_format">%s 秒</string>
@@ -2544,11 +2541,11 @@ AI 生成的回應可能包含不準確的資訊。
     <string name="revanced_spoof_app_version_target_invalid_toast">無效的偽裝應用程式版本: %s。</string>
     <string name="revanced_spoof_app_version_target_summary">輸入偽裝的應用程式版本目標。</string>
     <string name="revanced_spoof_app_version_title">偽裝應用程式版本</string>
-    <string name="revanced_spoof_app_version_user_dialog_message">"App version will be spoofed to an older version
+    <string name="revanced_spoof_app_version_user_dialog_message">"應用程式版本將被偽裝成較舊的版本。
 
-This will change the appearance and features of the app, but unknown side effects may occur
+這會改變應用程式的外觀和功能，但可能會產生未知的副作用。
 
-If later turned off, it is recommended to clear the app data to prevent UI bugs"</string>
+若之後關閉此設定，建議清除應用程式資料以避免 UI 錯誤"</string>
     <string name="revanced_spoof_device_dimensions_summary">啟用此設定可以解鎖更高的影片畫質</string>
     <string name="revanced_spoof_device_dimensions_title">偽裝裝置尺寸</string>
     <string name="revanced_spoof_streaming_data_side_effects_android">"• 音軌選單遺失。
@@ -2842,4 +2839,92 @@ YouTube 伺服器上的 n-sig 模式變化頻繁，如果正規表示式無法�
     <string name="revanced_copy_select_text_success">已將文字複製到剪貼簿</string>
     <string name="revanced_copy_select_text_summary">長按影片說明或貼文，即可選取並複製其中任何部分</string>
     <string name="revanced_copy_select_text_title">選取說明和貼文的文字</string>
+    <string name="morphe_dearrow_account_connection_failure">帳戶詳細資訊暫時無法使用</string>
+    <string name="morphe_dearrow_account_thumbnails">你已提交 &lt;b&gt;%s&lt;/b&gt; 個縮圖</string>
+    <string name="morphe_dearrow_account_thumbnails_summary">輕觸這裡查看你的縮圖</string>
+    <string name="morphe_dearrow_account_titles">你已提交 &lt;b&gt;%s&lt;/b&gt; 個標題</string>
+    <string name="morphe_dearrow_account_titles_summary">輕觸這裡查看你的標題</string>
+    <string name="morphe_dearrow_account_username_change">點擊此處以更改您的使用者名稱。使用者名稱與 SponsorBlock 上的相同</string>
+    <string name="morphe_dearrow_account_username_change_error">無法變更使用者名稱：狀態：%1$s %2$s</string>
+    <string name="morphe_dearrow_clean_up_titles_summary">清理沒有 DeArrow 標題的影片標題。大寫單詞將更改為正常大小寫，並移除表情符號、花俏文字和重複的感嘆號</string>
+    <string name="morphe_dearrow_clean_up_titles_title">清理標題</string>
+    <string name="morphe_dearrow_guidelines_summary">規範包含提交和投票標題與縮圖的規則和技巧</string>
+    <string name="morphe_dearrow_guidelines_title">規範</string>
+    <string name="morphe_dearrow_private_user_id_invalid">私人使用者 ID 長度必須至少為 30 個字元</string>
+    <string name="morphe_dearrow_private_user_id_summary">與 SponsorBlock 相同的使用者 ID。這應該被保密。這就像一個密碼，不應該與他人分享。如果有人擁有它，他們就可以冒充您</string>
+    <string name="morphe_dearrow_private_user_id_title">您的個人使用者 ID</string>
+    <string name="morphe_dearrow_submitting_title">正在提交標題和縮圖</string>
+    <string name="morphe_dearrow_vote_button_summary">在影片播放器頂部新增一個按鈕，用於對 DeArrow 標題和縮圖進行投票或提交新內容</string>
+    <string name="morphe_dearrow_vote_button_title">顯示 DeArrow 按鈕</string>
+    <string name="morphe_dearrow_vote_current_frame_content">將 %s 的畫面提交為縮圖？</string>
+    <string name="morphe_dearrow_vote_current_frame_playing">影片正在播放中。若要提交您看到的畫面，請先暫停影片</string>
+    <string name="morphe_dearrow_vote_downvoted">反對票已提交至 DeArrow</string>
+    <string name="morphe_dearrow_vote_failed_code">無法提交投票 (狀態碼：%s)</string>
+    <string name="morphe_dearrow_vote_failed_connection">無法提交投票。請檢查您的連線後再試一次</string>
+    <string name="morphe_dearrow_vote_failed_locked">此項目已鎖定，僅限 VIP 用戶進行反對投票</string>
+    <string name="morphe_dearrow_vote_failed_rate_limit">此影片的投票仍在進行中，請稍後再試一次</string>
+    <string name="morphe_dearrow_vote_failed_reason">DeArrow 未接受該投票：%s</string>
+    <string name="morphe_dearrow_vote_fetch_failed">無法載入此影片的標題和縮圖</string>
+    <string name="morphe_dearrow_vote_frame_step">%s 秒</string>
+    <string name="morphe_dearrow_vote_loading">正在載入……</string>
+    <string name="morphe_dearrow_vote_locked">已鎖定</string>
+    <string name="morphe_dearrow_vote_new_thumbnail">新縮圖</string>
+    <string name="morphe_dearrow_vote_new_title">新標題</string>
+    <string name="morphe_dearrow_vote_new_title_hint">輸入標題</string>
+    <string name="morphe_dearrow_vote_no_titles">尚無標題。提交一個標題成為第一個</string>
+    <string name="morphe_dearrow_vote_original_thumbnail">原版縮圖</string>
+    <string name="morphe_dearrow_vote_original_title">原版標題</string>
+    <string name="morphe_dearrow_vote_score">得分：%s</string>
+    <string name="morphe_dearrow_vote_submit">提交</string>
+    <string name="morphe_dearrow_vote_thumbnail_time">影格於 %s</string>
+    <string name="morphe_dearrow_vote_thumbnails">縮圖</string>
+    <string name="morphe_dearrow_vote_time_step_summary">提交縮圖時，精細時間調整按鈕的尋找量 (以毫秒為單位)</string>
+    <string name="morphe_dearrow_vote_time_step_title">時間調整步進</string>
+    <string name="morphe_dearrow_vote_title">DeArrow</string>
+    <string name="morphe_dearrow_vote_titles">標題</string>
+    <string name="morphe_dearrow_vote_unverified">未驗證</string>
+    <string name="morphe_dearrow_vote_upvoted">投票已提交至 DeArrow</string>
+    <string name="morphe_debug_save_push_notifications_summary">將接收到的推播通知儲存至應用程式資料中的檔案。該檔案可能包含私密資訊，例如通知文字和頻道名稱</string>
+    <string name="morphe_debug_save_push_notifications_title">儲存推播通知</string>
+    <string name="morphe_debug_saved_push_notifications_cleared">已清除已儲存的推播通知</string>
+    <string name="morphe_debug_saved_push_notifications_count">已儲存的推播通知：%s</string>
+    <string name="morphe_debug_saved_push_notifications_export_failed">無法匯出推播通知</string>
+    <string name="morphe_debug_saved_push_notifications_export_success">推播通知匯出成功</string>
+    <string name="morphe_debug_saved_push_notifications_none_found">找不到已儲存的推播通知</string>
+    <string name="morphe_debug_saved_push_notifications_summary">匯出或清除已儲存的推播通知</string>
+    <string name="morphe_debug_saved_push_notifications_title">匯出已儲存的推播通知</string>
+    <string name="morphe_enhanced_ambient_mode_blur_summary">影片旁燈光的模糊程度。設定為 0 時，將保持影片的形狀</string>
+    <string name="morphe_enhanced_ambient_mode_blur_title">燈光模糊</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_summary">燈光追隨影片所需的時間。設定為 0 時，將緊隨影片變化</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_title">燈光平滑度</string>
+    <string name="morphe_enhanced_ambient_mode_strength_summary">設定手錶頁面和黑色區塊的光線強度</string>
+    <string name="morphe_enhanced_ambient_mode_strength_title">光線強度</string>
+    <string name="morphe_fix_status_bar_layout_summary">保持狀態列的版面配置一致，使其不會遮蓋頂部工具列，且在播放器上方不會留有空白。如果應用程式發生當機或頂部工具列顯示異常，請停用此選項</string>
+    <string name="morphe_fix_status_bar_layout_title">修復狀態列遮蓋頂部工具列的問題</string>
+    <string name="morphe_offline_video_quality_1440p">Quad HD (1440p)</string>
+    <string name="morphe_shorts_download_flyout_title">下載</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">選填：登入 YouTube 網站以使用您的帳戶播放影片。點擊此處繼續</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">如要使用這項功能，請將「預設用戶端」改為 \'Mobile Web\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">目前已登入 \'Mobile Web\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">行動裝置網頁登入</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"\"行動版網頁\" 在登出狀態或登入 YouTube 網站時播放影片
+
+• 登入後可播放需要帳戶的影片，例如有年齡限制的影片
+• Google 登入頁面將在此應用程式中開啟
+• 登入僅用於獲取您播放的影片
+• 登入資訊僅儲存在此裝置上
+
+如要登入，請按下方繼續"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">登入 \'Mobile Web\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"已儲存登入資訊
+
+• 您的 RVX 設定將不會匯入/匯出 \"行動版網頁\" 的登入資訊
+• 如果 Google 終止登入，在您再次登入前，影片將在登出狀態下播放
+• 登出也會將此裝置從 YouTube 網站登出"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">行動版網頁登入逾期，請嘗試再次登入 \"行動版網頁\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">已從 \"行動版網頁\" 登出</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">無法使用 \"Android System WebView\"。請安裝或啟用它以進行登入</string>
+    <string name="morphe_ungroup_notifications_title">取消分組通知</string>
+    <string name="morphe_video_action_bar_layout_entry_2">經典單列</string>
+    <string name="morphe_video_action_bar_layout_title">影片操作列版面組態</string>
 </resources>

@@ -1,7 +1,8 @@
 package app.danielthemaniel.patches.keyboarddesigner
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import org.w3c.dom.Element
 
@@ -10,7 +11,7 @@ private const val KEYBOARD_SERVICE =
     "de.humbergsoftware.keyboarddesigner.EditorConnector"
 
 @Suppress("unused")
-val changeKeyboardNamePatch = resourcePatch(
+val changeKeyboardNamePatch = patch(
     name = "Change keyboard name",
     description = "Changes the name shown for Keyboard Designer in Android's keyboard/input-method switcher.",
     default = true,

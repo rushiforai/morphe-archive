@@ -50,8 +50,8 @@ private val flag = resourcePatch {
 @Suppress("unused")
 val skipLicenseCheckPatch = bytecodePatch(
     name = "Skip license check",
-    description = "MX Player Pro asks Google Play to confirm the purchase and locks itself when the answer is " +
-        "missing, which is always the case for a patched copy. The check is skipped and the app counts as licensed.",
+    description = "MX Player Pro locks itself when Google Play cannot confirm the purchase, as with any patched " +
+        "copy. The check is skipped.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MXPLAYER_PRO)

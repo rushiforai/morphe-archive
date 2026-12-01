@@ -1,7 +1,8 @@
 package app.danielthemaniel.patches.keyboarddesigner
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 
 /**
  * Unlocks premium in Custom+ Keyboard Designer (5.B8.8).
@@ -12,7 +13,7 @@ import app.morphe.patcher.patch.bytecodePatch
  * O0.M()Z and O0.N()Z are billing stubs already returning false.
  */
 @Suppress("unused")
-val unlockPremiumPatch = bytecodePatch(
+val unlockPremiumPatch = patch(
     name = "Unlock Premium",
     description = "Unlocks all premium features, extended design package, and extended keyboard package.",
     default = true,

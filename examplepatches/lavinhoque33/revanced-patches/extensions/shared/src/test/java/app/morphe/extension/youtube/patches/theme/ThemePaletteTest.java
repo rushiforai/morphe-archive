@@ -88,6 +88,43 @@ public class ThemePaletteTest {
     }
 
     @Test
+    public void darkPreviewIsTheColorTheSelectedThemeApplies() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        String[] keys = {"stock", "amoled_black", "modern_youtube", "classic_youtube", "catppuccin_mocha",
+                "dark_pink", "dark_blue", "dark_green", "dark_yellow", "dark_orange", "dark_red"};
+
+        for (String key : keys) {
+            Settings.DARK_THEME.save(key);
+
+            assertEquals(key, darkColors()[5], ThemePatch.getThemeColor(context, true, key));
+        }
+    }
+
+    @Test
+    public void lightPreviewIsTheColorTheSelectedThemeApplies() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        Method selected = ThemePatch.class.getDeclaredMethod("getSelectedLightColor", Context.class);
+        selected.setAccessible(true);
+        String[] keys = {"white", "catppuccin_latte", "light_pink", "light_blue", "light_green", "light_yellow",
+                "light_orange", "light_red", "pale_blue", "pale_green", "pale_yellow"};
+
+        for (String key : keys) {
+            Settings.LIGHT_THEME.save(key);
+
+            assertEquals(key, (int) selected.invoke(null, context), ThemePatch.getThemeColor(context, false, key));
+        }
+    }
+
+    @Test
+    public void previewDoesNotDependOnTheSelectedTheme() {
+        Context context = RuntimeEnvironment.getApplication();
+        Settings.DARK_THEME.save("dark_red");
+
+        assertEquals(0xFF000000, ThemePatch.getThemeColor(context, true, "amoled_black"));
+        assertEquals(0xFFFFE9AA, ThemePatch.getThemeColor(context, false, "pale_yellow"));
+    }
+
+    @Test
     public void embeddedTableInflatesAndContainsAllEighteenReplaceableDarkSlots() throws Exception {
         Class<?> overlay = Class.forName(ThemePatch.class.getName() + "$RuntimeResourceOverlay");
         Method inflate = overlay.getDeclaredMethod("inflateTable");

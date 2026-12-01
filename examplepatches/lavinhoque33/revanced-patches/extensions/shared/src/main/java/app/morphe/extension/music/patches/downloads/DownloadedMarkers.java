@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
+ * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-19.
@@ -38,9 +40,10 @@ import app.morphe.extension.shared.utils.Utils;
 
 /**
  * Green checks for stream copies of Play downloads locally: a small check at the end of a song row or a completed
- * playlist card in Downloads, and one on the Download button of a completed playlist or album page. A song that
- * was only saved as a local file has no stream copy and no check. The checks use an in-memory
- * {@link DownloadedRegistry}: nothing is read from disk or MediaStore while a row or header binds.
+ * playlist card in Downloads and in the Library (a list row, or a card of the grid view), and one on the Download
+ * button of a completed playlist or album page. A song that was only saved as a local file has no stream copy and
+ * no check. The checks use an in-memory {@link DownloadedRegistry}: nothing is read from disk or MediaStore while a
+ * row or header binds.
  */
 @SuppressWarnings("unused")
 public final class DownloadedMarkers {
@@ -74,6 +77,8 @@ public final class DownloadedMarkers {
         @Nullable WeakReference<Object> model;
         /** Null for other rows or until decoded; empty for an ineligible Downloads playlist card. */
         @Nullable String playlistSourceId;
+        /** The playlist is a row of the Library page that carries no marker of ours: it is checked there only. */
+        boolean libraryRow;
         final RowEndCheck end = new RowEndCheck();
         String lastOutcome = "";
 
@@ -102,6 +107,17 @@ public final class DownloadedMarkers {
     static boolean isSourceDownloaded(@Nullable String sourceId) {
         return loaded && HeaderDownloadState.isSaved(registry.isSourceDownloaded(sourceId),
                 PlaylistDownloads.isRunning(sourceId));
+    }
+
+    /** Whether a playlist in a list shows the check: all of it is stream copies, never device files. */
+    static boolean isStreamPlaylistSaved(@Nullable String sourceId) {
+        return sourceId != null && !sourceId.isEmpty() && !NativeDownloads.deviceLibrary()
+                && OfflineCopyStore.source(sourceId) != null && isSourceDownloaded(sourceId);
+    }
+
+    /** False when no Library playlist can have a check: the checks are off or no stream copy exists. */
+    static boolean mayCheckLibraryPlaylists() {
+        return enabled() && !NativeDownloads.deviceLibrary() && !(loaded && !registry.hasTracks());
     }
 
     static boolean isPlaylistPending(String sourceId) {
@@ -146,6 +162,7 @@ public final class DownloadedMarkers {
                 if (state != null && state != RowState.NOT_A_ROW) {
                     state.model = null;
                     state.playlistSourceId = null;
+                    state.libraryRow = false;
                     state.end.hide();
                 }
                 return;
@@ -161,11 +178,22 @@ public final class DownloadedMarkers {
 
             state.model = new WeakReference<>(model);
             state.playlistSourceId = null;
+            state.libraryRow = false;
             ensureLoaded();
             applyRow(view, state);
             if (state.playlistSourceId != null && !state.playlistSourceId.isEmpty()) revalidateLater();
         } catch (Exception ex) {
             Logger.printException(() -> "Could not mark a downloaded row", ex);
+        }
+    }
+
+    /** Injection point: the final bind of the grid card presenter, with its root view and its model. */
+    public static void onCardBound(View card, Object model) {
+        try {
+            if (mayCheckLibraryPlaylists()) ensureLoaded();
+            LibraryCardChecks.onBound(card, model);
+        } catch (Exception ex) {
+            Logger.printException(() -> "Could not mark a downloaded card", ex);
         }
     }
 
@@ -215,6 +243,12 @@ public final class DownloadedMarkers {
             reason = "model-has-no-proto";
         } else {
             state.playlistSourceId = DownloadsPageLogic.playlistCardSourceId(bytes);
+            if (state.playlistSourceId == null) {
+                // A playlist row the server sent has no marker of ours; it is never a song, whatever its play
+                // button holds, and it is checked on the Library page only.
+                state.playlistSourceId = LibraryPlaylistId.of(bytes);
+                state.libraryRow = state.playlistSourceId != null;
+            }
             if (state.playlistSourceId != null) {
                 applyPlaylistCard(view, state);
                 return;
@@ -230,9 +264,14 @@ public final class DownloadedMarkers {
 
     private static void applyPlaylistCard(View view, RowState state) {
         String id = state.playlistSourceId;
-        boolean saved = id != null && !id.isEmpty() && !NativeDownloads.deviceLibrary()
-                && OfflineCopyStore.source(id) != null && isSourceDownloaded(id);
+        boolean saved = isStreamPlaylistSaved(id)
+                && (!state.libraryRow || LibraryPageScope.contains(view, () -> reapplyRow(view)));
         showRowCheck(view, state, saved ? id : null, saved ? "playlist-downloaded" : "playlist-not-downloaded");
+    }
+
+    private static void reapplyRow(View view) {
+        RowState state = rows.get(view);
+        if (state != null && state != RowState.NOT_A_ROW) applyRow(view, state);
     }
 
     private static void showRowCheck(View view, RowState state, @Nullable String id, String reason) {
@@ -295,6 +334,7 @@ public final class DownloadedMarkers {
             throw new IOException("Could not remember that a playlist download ended");
         }
         registry.finish(sourceId);
+        PlaylistPause.clear(sourceId);
         refreshLater();
     }
 
@@ -310,6 +350,7 @@ public final class DownloadedMarkers {
     /** Called when a downloaded playlist or album was removed: its track list and its header check go. */
     static void onSourceRemoved(String sourceId) {
         registry.removeSource(sourceId);
+        PlaylistPause.clear(sourceId);
         boolean tracksRemoved = trackPreferences().edit().remove(sourceId).commit();
         boolean pendingRemoved = pendingPreferences().edit().remove(sourceId).commit();
         if (!tracksRemoved || !pendingRemoved) {
@@ -335,6 +376,7 @@ public final class DownloadedMarkers {
     static void forgetStreamSources() {
         SharedPreferences tracks = trackPreferences();
         for (String id : tracks.getAll().keySet()) registry.removeSource(id);
+        PlaylistPause.clearAll();
         boolean pendingCleared = pendingPreferences().edit().clear().commit();
         if (!tracks.edit().clear().commit() || !pendingCleared) {
             Logger.printException(() -> "Could not forget the removed stream playlists");
@@ -491,6 +533,7 @@ public final class DownloadedMarkers {
                 Logger.printException(() -> "Could not refresh a downloaded row", ex);
             }
         }
+        LibraryCardChecks.refreshAll();
         for (Map.Entry<ViewGroup, DownloadedHeaders.State> header : new ArrayList<>(headers.entrySet())) {
             ViewGroup container = header.getKey();
             if (container != null) DownloadedHeaders.apply(container, header.getValue());

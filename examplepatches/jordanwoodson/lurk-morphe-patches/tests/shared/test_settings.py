@@ -8,7 +8,7 @@
 Each app's settings patch writes SettingsScreen.json() into Settings.registryJson() as a dex string.
 tests/shared/registry/<app>.json holds that string as extracted from an APK patched with every patch
 that registers settings (bin/patch <app> -- -e "<each patch not selected by default>", leaving out
-Clone app and Change app name); --update rewrites them. The checks compile the real Settings, Registry and Logger against org.json and SharedPreferences
+Clone app and Rename app); --update rewrites them. The checks compile the real Settings, Registry and Logger against org.json and SharedPreferences
 doubles (no Android SDK, APK or device) and cover:
 
 - the JSON as SettingsScreen.json() writes it: unique keys, section order, titles sorted, each child

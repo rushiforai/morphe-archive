@@ -1,3 +1,14 @@
+/*
+ * Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches
+ * https://github.com/MorpheApp/morphe-patches/pull/2282
+ *
+ * Original hard forked code:
+ * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ */
+
 package app.morphe.extension.youtube.patches.player;
 
 import app.morphe.extension.youtube.ambientlight.AmbientLightController;
@@ -61,6 +72,7 @@ import app.morphe.extension.youtube.patches.utils.InitializationPatch;
 import app.morphe.extension.youtube.patches.utils.PatchStatus;
 import app.morphe.extension.youtube.patches.video.VideoQualityPatch.VideoQualityInterface;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.youtube.settings.YouTubeActivityHook;
 import app.morphe.extension.youtube.shared.EngagementPanel;
 import app.morphe.extension.youtube.shared.PlayerType;
@@ -112,6 +124,21 @@ public class PlayerPatch {
      * Constant found in: androidx.window.embedding.DividerAttributes
      */
     private static final int DIVIDER_ATTRIBUTES_COLOR_SYSTEM_DEFAULT = -16777216;
+
+    /**
+     * Enhanced Ambient mode turns its light off in fullscreen too, and ignores "Disable Ambient mode".
+     */
+    public static final class DisableFullscreenAmbientModeAvailability implements Setting.Availability {
+        @Override
+        public boolean isAvailable() {
+            return Settings.ENHANCED_AMBIENT_MODE.get() || !Settings.DISABLE_AMBIENT_MODE.get();
+        }
+
+        @Override
+        public List<Setting<?>> getParentSettings() {
+            return List.of(Settings.ENHANCED_AMBIENT_MODE, Settings.DISABLE_AMBIENT_MODE);
+        }
+    }
 
     public static boolean bypassAmbientModeRestrictions(boolean original) {
         return !Settings.BYPASS_AMBIENT_MODE_RESTRICTIONS.get() && original;

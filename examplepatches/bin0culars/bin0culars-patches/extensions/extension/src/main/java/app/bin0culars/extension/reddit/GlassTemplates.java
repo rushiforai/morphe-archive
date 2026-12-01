@@ -26,7 +26,7 @@ public final class GlassTemplates {
             "glass_navigation_width",
             "glass_navigation_search",
             "glass_navigation_lift_dp",
-            "glass_navigation_labels",
+            "glass_navigation_label_mode",
             "high_contrast_navigation_buttons"
     ));
 
@@ -38,13 +38,13 @@ public final class GlassTemplates {
     static {
         Map<String, Map<String, Object>> templates = new HashMap<>();
         templates.put("ios", templateMap(
-                true, "auto", "frosted", 60, "clear", 60, true, 100, 90, true, 16, true, false));
+                true, "auto", "frosted", 60, "clear", 60, true, 100, 90, true, 16, "always", false));
         templates.put("material", templateMap(
-                true, "auto", "tinted", 100, "solid", 60, false, 115, 100, false, 0, true, true));
+                true, "auto", "tinted", 100, "solid", 60, false, 115, 100, false, 0, "always", true));
         templates.put("oneui", templateMap(
-                true, "auto", "frosted", 80, "balanced", 80, false, 100, 100, false, 0, true, false));
+                true, "auto", "frosted", 80, "balanced", 80, false, 100, 100, false, 0, "always", false));
         templates.put("coloros", templateMap(
-                true, "auto", "frosted", 75, "balanced", 70, true, 90, 85, false, 12, false, false));
+                true, "auto", "frosted", 75, "balanced", 70, true, 90, 85, false, 12, "never", false));
         TEMPLATES = Collections.unmodifiableMap(templates);
     }
 

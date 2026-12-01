@@ -13,7 +13,7 @@ Questo è necessario per il corretto funzionamento dell'applicazione"</string>
 
 Disabilitare le ottimizzazioni della batteria non influirà negativamente sull'utilizzo della batteria
 
-Clicca \"Continua\" per consentire le modifiche"</string>
+Tocca \"Continua\" per consentire le modifiche"</string>
     <string name="gms_core_dialog_open_website_text">Apri sito web</string>
     <string name="gms_core_dialog_title">Azione necessaria</string>
     <string name="gms_core_offline_account_login_error">Se hai modificato di recente i dati di accesso al tuo account, disinstalla e reinstalla GmsCore</string>
@@ -95,10 +95,10 @@ I video vengono richiesti tramite un breve prefisso dell'ID video con hash, quin
     <string name="morphe_dearrow_casual_mode_min_votes_summary">Il numero di voti casuali in una singola categoria, come divertente o creativa, necessario per mostrare il titolo originale</string>
     <string name="morphe_dearrow_casual_mode_min_votes_title">Voti casuali minimi per mostrare il titolo originale</string>
     <string name="morphe_dearrow_casual_mode_summary">Mostra il titolo originale invece del titolo DeArrow se gli utenti DeArrow hanno votato che preferiscono il titolo originale</string>
-    <string name="morphe_dearrow_casual_mode_title">Modalità casuale</string>
+    <string name="morphe_dearrow_casual_mode_title">Modalità informale</string>
     <string name="morphe_dearrow_error">DeArrow non è temporaneamente disponibile (codice di stato: %s)</string>
     <string name="morphe_dearrow_error_generic">DeArrow non è temporaneamente disponibile</string>
-    <string name="morphe_dearrow_titles_icon_summary">Mostra l\'icona DeArrow sui titoli video in crowdsourcing</string>
+    <string name="morphe_dearrow_titles_icon_summary">Mostra l\'icona di DeArrow nei titoli dei video con un titolo o una miniatura crowdsourced. Tocca l\'icona per mostrare il titolo e la miniatura originali</string>
     <string name="morphe_dearrow_titles_icon_title">Mostra l\'icona DeArrow</string>
     <string name="morphe_dearrow_titles_summary">Sostituisce i titoli dei video con quelli inviati a DeArrow</string>
     <string name="morphe_dearrow_titles_title">Titoli DeArrow</string>
@@ -203,14 +203,14 @@ Per mostrare il menu \'Traccia Audio\', cambia \'Falsificazione dei flussi video
     <string name="morphe_hide_post_dislike_button_summary">Con il layout Forzato, lo spazio del pulsante viene mantenuto</string>
     <string name="morphe_hide_post_dislike_button_title">Nascondi il pulsante Non mi piace</string>
     <string name="morphe_hide_post_like_dislike_buttons_title">Nascondi i pulsanti Mi piace e Non mi piace</string>
-    <string name="morphe_hide_post_share_button_summary">Il pulsante di download delle immagini del post è disegnato accanto al pulsante di condivisione, quindi viene nascosto anche questo</string>
+    <string name="morphe_hide_post_share_button_summary">Il pulsante di download delle immagini del post è disegnato accanto al pulsante Condividi, quindi è nascosto anche questo</string>
     <string name="morphe_hide_post_share_button_title">Nascondi il pulsante Condividi</string>
     <string name="morphe_hide_privacy_tos_footer_title">Nascondi piè di pagina legali e sulla riservatezza</string>
     <string name="morphe_hide_shopping_menu_title">Nascondi il menù Shopping</string>
     <string name="morphe_hide_sports_menu_title">Nascondi il menù Sport</string>
     <string name="morphe_hide_stats_hidden_24h_reset_title">Resettare il contatore delle ultime 24 ore?</string>
     <string name="morphe_hide_stats_hidden_24h_title">Video nascosti, ultime 24 ore</string>
-    <string name="morphe_hide_stats_hidden_all_reset_title">Resettare tutti i contatori di tempo?</string>
+    <string name="morphe_hide_stats_hidden_all_reset_title">Azzerare il contatore totale?</string>
     <string name="morphe_hide_stats_hidden_all_title">Video nascosti, totale</string>
     <string name="morphe_hide_sync_button_title">Nascondi il pulsante \'Sincronizza con video\'</string>
     <string name="morphe_hide_youtube_create_menu_title">Nascondi il menù YouTube Create</string>
@@ -273,10 +273,10 @@ Per risolvere il problema, attiva \'Falsificazione dei flussi video\' e modifica
     <string name="morphe_oauth2_connection_failure_auth_not_approved">Impossibile accedere ad Android VR, l\'autenticazione del sito non è stata approvata</string>
     <string name="morphe_oauth2_connection_failure_generic">OAuth2 non è al momento disponibile</string>
     <string name="morphe_oauth2_connection_failure_status">OAuth2 non è al momento disponibile (stato %d)</string>
-    <string name="morphe_oauth2_connection_failure_status_400">Accesso ad Android VR scaduto, prova ad accedere nuovamente</string>
+    <string name="morphe_oauth2_connection_failure_status_400">L\'accesso ad \'Android VR\' è scaduto, prova ad accedere nuovamente a VR</string>
     <string name="morphe_oauth2_connection_failure_timeout">OAuth2 non è al momento disponibile (API scaduta)</string>
     <string name="morphe_oauth2_toast_invalid">Token di accesso Android VR non valido, prova ad accedere nuovamente</string>
-    <string name="morphe_oauth2_toast_reset">Disconnesso da Android VR</string>
+    <string name="morphe_oauth2_toast_reset">Disconnesso da \'Android VR\'</string>
     <string name="morphe_open_channel_of_live_avatar_summary">Impedisce l\'apertura del video in diretta toccando l\'icona del canale</string>
     <string name="morphe_open_channel_of_live_avatar_title">Apri il canale dall\'icona in diretta</string>
     <string name="morphe_open_videos_fullscreen_title">Apri i video a schermo intero</string>
@@ -364,7 +364,7 @@ Per utilizzare questa funzione, disattiva l'opzione \'Falsificazione dei flussi 
     <string name="morphe_save_to_watch_later_shorts_flyout_button_title">Mostra il pulsante Salva in Guarda più tardi nel menu a comparsa degli Shorts</string>
     <string name="morphe_save_to_watch_later_success_toast">Video salvato con successo nella lista di riproduzione Guarda più tardi</string>
     <string name="morphe_search_comments_applied">Cambia l\'ordine di ordinamento o apri nuovamente i commenti per cercarli</string>
-    <string name="morphe_search_comments_clear">Disattiva</string>
+    <string name="morphe_search_comments_clear">Cancella</string>
     <string name="morphe_search_comments_cleared">Ricerca cancellata. Cambia l\'ordine di ordinamento o apri nuovamente i commenti per mostrare tutti i commenti</string>
     <string name="morphe_search_comments_hint">Parole da cercare</string>
     <string name="morphe_search_comments_summary">Tocca il pulsante di ricerca nei commenti per mostrare solo i commenti caricati che contengono tutte le parole cercate. Metti le parole tra virgolette per cercare una frase</string>
@@ -417,10 +417,10 @@ Vuoi rendere %2$s il client predefinito?"</string>
     <string name="morphe_spoof_video_streams_player_js_variant_title">Variante JavaScript del riproduttore</string>
     <string name="morphe_spoof_video_streams_screen_summary">Configura un client simulato per prevenire problemi di riproduzione</string>
     <string name="morphe_spoof_video_streams_screen_title">Falsificazione dei flussi video</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Non hai eseguito l\'accesso con Android VR. Premi qui per accedere</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Per utilizzare questa funzione, rendi Android VR il client predefinito</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Hai eseguito l\'accesso con Android VR</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Accesso con Android VR</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' richiede un accesso separato. Tocca qui per continuare</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Per utilizzare questa funzione, cambia \'Client predefinito\' in \'Android VR\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Accesso effettuato a \'Android VR\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Accesso con \'Android VR\'</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Codice attivazione: %s
 
 1. Premi \"Apri sito web\" qui di seguito per aprire il sito \"Connetti ad un dispositivo\"
@@ -433,7 +433,7 @@ Vuoi rendere %2$s il client predefinito?"</string>
 
 Per accedere, premi su Continua"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Disconnettiti</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Accedi con Android VR</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Accedi a \"Android VR\"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_success_dialog_message">"Autenticazione salvata
 
 • Le tue impostazioni RVX non importeranno o esporteranno l'autenticazione per Android VR
@@ -610,7 +610,7 @@ Abilitare questa opzione può risolvere le immagini mancanti che sono bloccate i
     <string name="revanced_cancel">Cancella</string>
     <string name="revanced_change_form_factor_entry_2">Telefono</string>
     <string name="revanced_change_form_factor_entry_3">Tablet</string>
-    <string name="revanced_change_form_factor_entry_4">Veicoli</string>
+    <string name="revanced_change_form_factor_entry_4">Automobile</string>
     <string name="revanced_change_form_factor_entry_5">Tablet (minimo 600 dp)</string>
     <string name="revanced_change_form_factor_entry_6">Semovente</string>
     <string name="revanced_change_form_factor_title">Interfaccia del dispositivo</string>
@@ -1334,9 +1334,8 @@ Nota: alcuni collegamenti di ricerca evidenziati che non hanno uno stile di test
     <string name="revanced_hide_keyword_content_about_summary">"Home / Iscrizioni / Ricerca / Commenti sono filtrati per nascondere i contenuti che corrispondono a frasi con parole chiave
 
 Limitazioni:
-• Gli Shorts non possono essere nascosti in base al nome del canale
-• Alcuni componenti dell'interfaccia potrebbero non essere nascosti
-• La ricerca di una parola chiave potrebbe non mostrare alcun risultato"</string>
+• Alcuni Shorts non possono essere nascosti in base al nome del canale
+• Alcuni componenti dell'interfaccia potrebbero non essere nascosti"</string>
     <string name="revanced_hide_keyword_content_about_title">Informazioni sul filtraggio delle parole chiave</string>
     <string name="revanced_hide_keyword_content_about_whole_words_summary">Racchiudendo una parola chiave o frase tra virgolette doppie si impediranno corrispondenze parziali dei titoli dei video e dei nomi dei canali&lt;br&gt;&lt;br&gt;Ad esempio:&lt;br&gt;&lt;b&gt;\"ia\"&lt;/b&gt; nasconderà il video &lt;b&gt;\"Come funziona la IA?\"&lt;/b&gt;&lt;br&gt;Ma non nasconderà il video &lt;b&gt;\"Cosa significa imparzialità?\"&lt;/b&gt;</string>
     <string name="revanced_hide_keyword_content_about_whole_words_title">Solo parole intere</string>
@@ -1348,9 +1347,7 @@ Limitazioni:
     <string name="revanced_hide_keyword_content_home_title">Nascondi i video della Home in base alle parole chiave</string>
     <string name="revanced_hide_keyword_content_phrases_summary">"Inserisci parole chiave e frasi da nascondere, separate da nuove righe
 
-Le parole chiave possono essere qualsiasi testo visualizzato nei titoli dei video o nei nomi dei canali
-
-Le parole con lettere maiuscole al centro devono corrispondere esattamente (ad es., iPhone, TikTok, LeBlanc)"</string>
+Le parole chiave possono essere qualsiasi testo visualizzato nei titoli dei video. La parola chiave @NomeUtente nasconde tutti i contenuti di creatori specifici"</string>
     <string name="revanced_hide_keyword_content_phrases_title">Parole chiave da nascondere</string>
     <string name="revanced_hide_keyword_content_search_summary_off">I risultati della ricerca non sono filtrati per parole chiave</string>
     <string name="revanced_hide_keyword_content_search_summary_on">I risultati della ricerca sono filtrati per parole chiave</string>
@@ -2291,7 +2288,7 @@ Note:
     <string name="revanced_remember_video_quality_wifi">Wi-Fi</string>
     <string name="revanced_remix_button_index_title">Indice del pulsante Remix</string>
     <string name="revanced_remove_viewer_discretion_dialog_summary">Questo non aggira la restrizione di età. Le accetta solo automaticamente</string>
-    <string name="revanced_remove_viewer_discretion_dialog_title">Rimuovi il messaggio di avviso per la visione</string>
+    <string name="revanced_remove_viewer_discretion_dialog_title">Rimuovi l\'avviso sui contenuti sensibili</string>
     <string name="revanced_replace_channel_handle_summary_off">L\'handle è visibile</string>
     <string name="revanced_replace_channel_handle_summary_on">Il nome del canale è visibile</string>
     <string name="revanced_replace_channel_handle_title">Sostituisci l\'handle con il nome del canale</string>
@@ -2447,7 +2444,7 @@ Pronto per l'invio?"</string>
     <string name="revanced_sb_new_segment_confirm_title">I valori sono corretti?</string>
     <string name="revanced_sb_new_segment_disabled_category">La categoria è disabilitata nelle impostazioni. Abilita la categoria da inviare</string>
     <string name="revanced_sb_new_segment_edit">Modifica il Segmento</string>
-    <string name="revanced_sb_new_segment_edit_by_hand_content">Vuoi modificare il tempo di l\'inizio o di fine del segmento?</string>
+    <string name="revanced_sb_new_segment_edit_by_hand_content">Vuoi modificare il tempo dell\'inizio o della fine del segmento?</string>
     <string name="revanced_sb_new_segment_edit_by_hand_parse_error">Il minutaggio fornito non è valido</string>
     <string name="revanced_sb_new_segment_edit_by_hand_title">Modifica manualmente il tempo del segmento</string>
     <string name="revanced_sb_new_segment_forward">Avanzamento in base al Tempo Specificato (Predefinito: 150 ms)</string>
@@ -3089,4 +3086,97 @@ Se i server di Yandex non sono disponibili nella tua regione, utilizza l'opzione
     <string name="revanced_copy_select_text_success">Testo copiato negli appunti</string>
     <string name="revanced_copy_select_text_summary">Tieni premuta la descrizione di un video o un post per selezionare e copiare qualsiasi parte di esso</string>
     <string name="revanced_copy_select_text_title">Seleziona testo di descrizioni e post</string>
+    <string name="morphe_dearrow_account_connection_failure">I dettagli dell\'account non sono temporaneamente disponibili</string>
+    <string name="morphe_dearrow_account_thumbnails">Hai inviato &lt;b&gt;%s&lt;/b&gt; miniature</string>
+    <string name="morphe_dearrow_account_thumbnails_summary">Tocca qui per visualizzare le tue miniature</string>
+    <string name="morphe_dearrow_account_titles">Hai inviato &lt;b&gt;%s&lt;/b&gt; titoli</string>
+    <string name="morphe_dearrow_account_titles_summary">Tocca qui per visualizzare i tuoi titoli</string>
+    <string name="morphe_dearrow_account_username_change">Tocca qui per cambiare il tuo nome utente. Il nome utente è lo stesso di SponsorBlock</string>
+    <string name="morphe_dearrow_account_username_change_error">Impossibile modificare il nome utente: Stato: %1$s %2$s</string>
+    <string name="morphe_dearrow_clean_up_titles_summary">Pulisce i titoli dei video senza un titolo DeArrow. Le parole in maiuscolo vengono convertite in minuscolo, mentre emoji, testi elaborati e punti esclamativi ripetuti vengono rimossi</string>
+    <string name="morphe_dearrow_clean_up_titles_title">Pulisci i titoli</string>
+    <string name="morphe_dearrow_guidelines_summary">Le linee guida contengono regole e suggerimenti per l\'invio e la votazione di titoli e miniature</string>
+    <string name="morphe_dearrow_guidelines_title">Linee guida</string>
+    <string name="morphe_dearrow_private_user_id_invalid">L\'ID utente privato deve essere lungo almeno 30 caratteri</string>
+    <string name="morphe_dearrow_private_user_id_summary">Lo stesso ID utente di SponsorBlock. Questo dovrebbe essere tenuto privato. È come una password e non dovrebbe essere condiviso con nessuno. Se qualcuno lo possedesse, potrebbe impersonarti</string>
+    <string name="morphe_dearrow_private_user_id_title">Il tuo ID utente privato</string>
+    <string name="morphe_dearrow_submitting_title">Invio di titoli e miniature</string>
+    <string name="morphe_dearrow_vote_button_summary">Aggiunge un pulsante nella parte superiore del lettore video per votare titoli e miniature di DeArrow, o per inviarne di nuovi</string>
+    <string name="morphe_dearrow_vote_button_title">Mostra il pulsante DeArrow</string>
+    <string name="morphe_dearrow_vote_current_frame_content">Inviare il fotogramma a %s come miniatura?</string>
+    <string name="morphe_dearrow_vote_current_frame_playing">Il video è in riproduzione. Per inviare il fotogramma che vedi, metti prima in pausa il video</string>
+    <string name="morphe_dearrow_vote_downvoted">Voto negativo inviato a DeArrow</string>
+    <string name="morphe_dearrow_vote_failed_code">Impossibile inviare il voto (codice di stato: %s)</string>
+    <string name="morphe_dearrow_vote_failed_connection">Impossibile inviare il voto. Controlla la connessione e riprova</string>
+    <string name="morphe_dearrow_vote_failed_locked">Questo elemento è bloccato e può essere votato negativamente solo dagli utenti VIP</string>
+    <string name="morphe_dearrow_vote_failed_rate_limit">Il voto per questo video è ancora in corso. Riprova tra un momento</string>
+    <string name="morphe_dearrow_vote_failed_reason">DeArrow non ha accettato il voto: %s</string>
+    <string name="morphe_dearrow_vote_fetch_failed">Impossibile caricare i titoli e le miniature di questo video</string>
+    <string name="morphe_dearrow_vote_frame_step">%s s</string>
+    <string name="morphe_dearrow_vote_loading">Caricamento…</string>
+    <string name="morphe_dearrow_vote_locked">Bloccato</string>
+    <string name="morphe_dearrow_vote_new_thumbnail">Nuova miniatura</string>
+    <string name="morphe_dearrow_vote_new_title">Nuovo titolo</string>
+    <string name="morphe_dearrow_vote_new_title_hint">Digita un titolo</string>
+    <string name="morphe_dearrow_vote_no_titles">Ancora nessun titolo. Inviane uno per essere il primo</string>
+    <string name="morphe_dearrow_vote_original_thumbnail">Miniatura originale</string>
+    <string name="morphe_dearrow_vote_original_title">Titolo originale</string>
+    <string name="morphe_dearrow_vote_score">Punteggio: %s</string>
+    <string name="morphe_dearrow_vote_submit">Invia</string>
+    <string name="morphe_dearrow_vote_thumbnail_time">Frame a %s</string>
+    <string name="morphe_dearrow_vote_thumbnails">Miniature</string>
+    <string name="morphe_dearrow_vote_time_step_summary">Avanzamento temporale dei pulsanti di regolazione fine durante l\'invio di una miniatura (in millisecondi)</string>
+    <string name="morphe_dearrow_vote_time_step_title">Passo di regolazione del tempo</string>
+    <string name="morphe_dearrow_vote_title">DeArrow</string>
+    <string name="morphe_dearrow_vote_titles">Titoli</string>
+    <string name="morphe_dearrow_vote_unverified">Non verificato</string>
+    <string name="morphe_dearrow_vote_upvoted">Voto inviato a DeArrow</string>
+    <string name="morphe_debug_save_push_notifications_summary">Salva le notifiche push ricevute in un file nei dati dell\'app. Il file può contenere informazioni private, come i testi delle notifiche e i nomi dei canali</string>
+    <string name="morphe_debug_save_push_notifications_title">Salva notifiche push</string>
+    <string name="morphe_debug_saved_push_notifications_cleared">Notifiche push salvate eliminate</string>
+    <string name="morphe_debug_saved_push_notifications_count">Notifiche push salvate: %s</string>
+    <string name="morphe_debug_saved_push_notifications_export_failed">Impossibile esportare le notifiche push</string>
+    <string name="morphe_debug_saved_push_notifications_export_success">Esportazione delle notifiche push avvenuta con successo</string>
+    <string name="morphe_debug_saved_push_notifications_none_found">Nessuna notifica push salvata trovata</string>
+    <string name="morphe_debug_saved_push_notifications_summary">Esporta o cancella le notifiche push salvate</string>
+    <string name="morphe_debug_saved_push_notifications_title">Esporta notifiche push salvate</string>
+    <string name="morphe_enhanced_ambient_mode_blur_summary">Quanto viene sfocata la luce accanto al video. Con 0 mantiene le forme del video</string>
+    <string name="morphe_enhanced_ambient_mode_blur_title">Sfocatura della luce</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_summary">Quanto tempo impiega la luce a seguire il video. Con 0 segue il video fedelmente</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_title">Smoothing della luce</string>
+    <string name="morphe_enhanced_ambient_mode_strength_summary">L\'intensità della luce sulla pagina dell\'orologio e sulle barre nere</string>
+    <string name="morphe_enhanced_ambient_mode_strength_title">Intensità della luce</string>
+    <string name="morphe_fix_status_bar_layout_summary">Mantiene coerente il layout della barra di stato, in modo che non copra le barre superiori e non lasci spazio vuoto sopra il player. Disattiva questa opzione se l\'app si arresta in modo anomalo o se le barre superiori appaiono errate</string>
+    <string name="morphe_fix_status_bar_layout_title">Correggi la barra di stato che copre le barre superiori</string>
+    <string name="morphe_navigation_bar_glass_size_bottom_spacing">Spaziatura inferiore</string>
+    <string name="morphe_offline_video_quality_1440p">Quad HD (1440p)</string>
+    <string name="morphe_shorts_download_flyout_title">Download</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">Facoltativo: accedi al sito web di YouTube per riprodurre i video con il tuo account. Tocca qui per continuare</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">Per utilizzare questa funzione, imposta \'Client predefinito\' su \'Web mobile\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">Al momento hai eseguito l\'accesso a \"Mobile Web\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">Accesso via Web mobile</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"'Web mobile' riproduce i video senza aver effettuato l'accesso o dopo l'accesso al sito Web di YouTube
+
+• Se hai effettuato l'accesso, puoi riprodurre i video che richiedono un account, come quelli con limitazioni di età
+• La pagina di accesso di Google si apre in questa app
+• L'accesso viene utilizzato solo per ottenere i video che riproduci
+• L'accesso viene salvato solo su questo dispositivo
+
+Per accedere, premi continua qui sotto"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">Accedi a \'Web mobile\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"Accesso salvato
+
+• Le impostazioni di RVX non importeranno/esporteranno l'accesso a \"Mobile Web\"
+• Se Google termina l'accesso, i video verranno riprodotti senza accesso finché non effettuerai nuovamente l'accesso
+• La disconnessione disconnette anche questo dispositivo dal sito web di YouTube"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">Accesso a Mobile Web scaduto, prova ad accedere nuovamente a \"Mobile Web\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">Disconnessione da \"Mobile Web\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">\"Android System WebView\" non è disponibile. Installalo o abilitalo per effettuare l\'accesso</string>
+    <string name="morphe_ungroup_notifications_title">Separa le notifiche</string>
+    <string name="morphe_video_action_bar_layout_entry_2">Classico a riga singola</string>
+    <string name="morphe_video_action_bar_layout_title">Layout barra azioni video</string>
+    <string name="revanced_gemini_google_search_title">Ricerca con Google Search</string>
+    <string name="revanced_gemini_models_title">Sequenza di modelli</string>
+    <string name="revanced_hide_comments_carousel_filter_type_summary_on">Filtra se contiene.&lt;br&gt;&lt;br&gt;Inserisci &lt;b&gt;comunità&lt;/b&gt; per nascondere tutti i caroselli il cui titolo contiene quel testo. La ricerca distingue tra maiuscole e minuscole. Non sono necessari caratteri matti</string>
+    <string name="revanced_hide_comments_carousel_filter_type_title">Tipo di filtro per il carosello dei commenti</string>
 </resources>

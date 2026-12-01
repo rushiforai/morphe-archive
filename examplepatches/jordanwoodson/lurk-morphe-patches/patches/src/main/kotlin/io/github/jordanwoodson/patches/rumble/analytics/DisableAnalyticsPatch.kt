@@ -29,10 +29,8 @@ private const val KEEP_WATCH_PROGRESS_KEY = "keep_watch_progress"
 @Suppress("unused")
 val disableAnalyticsPatch = bytecodePatch(
     name = "Disable analytics",
-    description = "Stops Rumble's own analytics, which it sends whatever the consent setting: clicks, " +
-        "impressions, searches, watch progress and player state, with your user ID, username, advertising ID " +
-        "and AppsFlyer ID, to e.rumble.com and its debug log. Signed-in watch history may stop updating " +
-        "unless watch progress is kept.",
+    description = "Blocks Rumble's click, search and playback reports. Watch history may stop updating unless you " +
+        "allow watch progress.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)
@@ -41,9 +39,8 @@ val disableAnalyticsPatch = bytecodePatch(
         key = "keepWatchProgress",
         default = false,
         title = "Keep watch progress",
-        description = "Keep sending watch progress events (video, position and player state), and only those. " +
-            "They carry your user ID, advertising ID and AppsFlyer ID. Rumble may use them for your watch history " +
-            "and for creators' view counts. Can be changed later in Lurk settings > Privacy.",
+        description = "Sends video progress with your user, advertising and AppsFlyer IDs for watch history and view " +
+            "counts.",
     )
 
     execute {

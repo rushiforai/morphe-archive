@@ -13,7 +13,7 @@ All of them are enabled by default. Morphe Manager groups them by category.
 | Feature | Song info in media notification | Shows the song title and its album art in the media notification and the system media player (lock screen, quick settings, Samsung Now Bar), instead of the station name with no picture. The station moves to the album line. |
 | Premium | Premium unlock | Unlocks the lifetime premium client-side: no visual ads, and the music equalizer (EQ button in the mini player). Also keeps every ad network from starting at all, so none of them runs in the background. |
 | Privacy | Disable data collection SDKs | Stops the SDKs that collect location, Wi-Fi and mobile network data to sell or share with third parties. |
-| Privacy | Disable analytics | Turns off Firebase Analytics, Crashlytics, Performance and Sessions, and the Facebook SDK. |
+| Privacy | Disable analytics | Turns off Firebase Analytics, Crashlytics, Performance and Sessions, the Facebook SDK, and the upload of listening statistics to myTuner. |
 | Theme | Material You | Colors the app from your wallpaper (Android 12+) in light and dark mode, with rounder cards and wider spacing. Adds a floating now playing bar, a Material 3 navigation bar, and a redesigned full player with scrolling titles and the station logo as artwork when a song has none. |
 | Theme | Themed icon | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
@@ -71,6 +71,7 @@ These report what you do inside the app back to the developer (and, for Facebook
 | **Firebase Performance** | Measures how fast screens and network calls are, and uploads the timings. | `firebase_performance_collection_deactivated`. The app turns Performance on at runtime, but Firebase cannot override this flag. |
 | **Firebase Sessions** | Tracks app sessions for Crashlytics and Performance. | `firebase_sessions_enabled=false`. |
 | **Facebook SDK** (Meta) | Logs app events to Meta: added a favorite, switched through four stations, ad impressions with revenue. The app also turns automatic event logging and advertising id collection back on at startup, over its own manifest settings. | The app's own "is Facebook configured" check returns false, so the SDK never starts and no event is sent. Its auto-start provider is disabled too. |
+| **myTuner statistics** | Uploads plays, songs, app usage and volume changes with your device and user tokens to `stats.mytuner-radio.net`. | The upload method does nothing. |
 | Adjust, UXCam, MyTraffic, InsightCore wrapper | Install attribution and session recording. | Nothing to do: in this build the app ships them as empty stubs. |
 
 ### Ad SDKs

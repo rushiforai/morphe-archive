@@ -20,9 +20,8 @@ private const val KEY = "amoled_black"
 
 @Suppress("unused")
 val amoledBlackPatch = bytecodePatch(
-    name = "AMOLED black",
-    description = "Makes Kick's dark background pure black for OLED screens, optionally with near-black cards and " +
-        "sheets. Starts off. Choose it in Lurk settings > Interface." + OTA_UPDATES_OFF,
+    name = "Black theme",
+    description = "Uses a black background in dark mode, with optional near-black cards and panels." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickHermesPatch)
@@ -60,7 +59,7 @@ val amoledBlackPatch = bytecodePatch(
         kickSettings.add(
             ChoiceSetting(
                 KEY,
-                "AMOLED black",
+                "Black theme",
                 "A pure black background, optionally with near-black cards and sheets.",
                 Section.INTERFACE,
                 "0",

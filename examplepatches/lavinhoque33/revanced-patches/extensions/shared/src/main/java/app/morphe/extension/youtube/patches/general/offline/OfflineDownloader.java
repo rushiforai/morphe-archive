@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-11-05.
@@ -126,8 +127,9 @@ public final class OfflineDownloader {
         final AtomicInteger percent = new AtomicInteger(-1);
         volatile long total;
         volatile State state = State.QUEUED;
+        /** A note in the notification about an extra file (subtitles, voice-over) being prepared. */
         @Nullable
-        volatile String subtitleStatus;
+        volatile String extrasStatus;
         volatile boolean cancelled;
         volatile boolean timedOut;
         @Nullable
@@ -138,10 +140,16 @@ public final class OfflineDownloader {
         volatile OfflineFormats.Stream stream;
         volatile OfflineCaptions.Selection subtitles;
         final OfflineSponsorBlock.Selection sponsor;
+        /** {@link OfflineFormats.AudioTrack#id()} of the chosen language, null for the default track. */
+        @Nullable
+        final String audioTrackId;
+        /** Also save the voice-over translation. Never set for a playlist entry. */
+        final boolean voiceOver;
         @Nullable
         final OfflinePlaylistSelection.Item item;
 
-        Task(OfflineFormats.Resolved resolved, OfflineFormats.Stream stream, OfflineSponsorBlock.Selection sponsor) {
+        Task(OfflineFormats.Resolved resolved, OfflineFormats.Stream stream, OfflineSponsorBlock.Selection sponsor,
+             @Nullable String audioTrackId, boolean voiceOver) {
             this.key = OfflineVideo.keyOf(resolved.videoId(), stream.isAudioOnly());
             this.videoId = resolved.videoId();
             this.title = resolved.title();
@@ -152,6 +160,8 @@ public final class OfflineDownloader {
             this.batch = null;
             this.subtitles = stream.isAudioOnly() ? OfflineCaptions.Selection.none() : resolved.captions().selection();
             this.sponsor = sponsor;
+            this.audioTrackId = audioTrackId;
+            this.voiceOver = voiceOver;
             this.item = null;
         }
 
@@ -166,6 +176,8 @@ public final class OfflineDownloader {
             this.batch = batch;
             this.subtitles = OfflineCaptions.Selection.none();
             this.sponsor = batch.sponsor;
+            this.audioTrackId = null;
+            this.voiceOver = false;
         }
 
         State getState() {
@@ -183,7 +195,11 @@ public final class OfflineDownloader {
         }
 
         void preparingTranslatedSubtitles() {
-            subtitleStatus = str("revanced_offline_subtitles_preparing");
+            showExtrasStatus(str("revanced_offline_subtitles_preparing"));
+        }
+
+        void showExtrasStatus(String text) {
+            extrasStatus = text;
             notifyChanged(true);
         }
 
@@ -350,7 +366,7 @@ public final class OfflineDownloader {
             if (savedKeys.contains(OfflineVideo.keyOf(resolved.videoId(), stream.isAudioOnly()))) {
                 Utils.showToastShort(str("revanced_offline_already_downloaded"));
             } else {
-                enqueue(resolved, stream, sheet.sponsorSelection());
+                enqueue(resolved, stream, sheet.sponsorSelection(), sheet.audioTrackId(), sheet.includeVoiceOver());
             }
         }, () -> {
             sheet.dismiss();
@@ -390,7 +406,8 @@ public final class OfflineDownloader {
             try {
                 OfflineThumbnails.Image image = OfflineThumbnails.fetchOriginal(videoId);
                 if (image == null) throw new IOException("No thumbnail");
-                Uri uri = OfflineThumbnails.save(context, image, baseName(title, videoId));
+                Uri uri = OfflineThumbnails.save(context, image,
+                        OfflineFileNames.baseName(title, videoId, OfflineOptions.includeVideoIdInFileNames()));
                 Logger.printInfo(() -> "Saved the thumbnail of " + videoId + " to " + uri);
                 Utils.showToastShort(str("revanced_offline_thumbnail_saved", folder));
             } catch (Exception ex) {
@@ -562,7 +579,7 @@ public final class OfflineDownloader {
     @Nullable
     private static OfflineFormats.Stream selectAudio(OfflineFormats.Resolved resolved) {
         OfflineFormats.Stream best = null;
-        for (OfflineFormats.Stream candidate : OfflineOptions.filterAudio(resolved.audioOnly())) {
+        for (OfflineFormats.Stream candidate : OfflineOptions.filterAudio(resolved.audioOnly(null))) {
             if (candidate.playable() && (best == null || candidate.bitrate() > best.bitrate())) best = candidate;
         }
         return best;
@@ -598,22 +615,25 @@ public final class OfflineDownloader {
     // endregion
 
     private static void enqueue(OfflineFormats.Resolved resolved, OfflineFormats.Stream stream,
-                                OfflineSponsorBlock.Selection sponsor) {
-        Task task = new Task(resolved, stream, sponsor);
+                                OfflineSponsorBlock.Selection sponsor, @Nullable String audioTrackId,
+                                boolean voiceOver) {
+        Task task = new Task(resolved, stream, sponsor, audioTrackId, voiceOver);
         synchronized (tasks) {
             tasks.put(task.id, task);
             task.future = queue.submit(() -> run(task));
         }
         Logger.printInfo(() -> "Queued " + task.key + " at " + task.qualityLabel + " " + stream.codec()
-                + " (itag " + stream.itag() + describeAudio(resolved, stream) + ")");
+                + " (itag " + stream.itag() + describeAudio(task) + ")");
         Utils.showToastShort(str("revanced_offline_download_started"));
         // The user just picked a quality, so the app is in the foreground and may start the service.
         OfflineServiceHooks.startDownloadForeground();
         notifyChanged(true);
     }
 
-    private static String describeAudio(OfflineFormats.Resolved resolved, OfflineFormats.Stream stream) {
-        return stream.isAudioOnly() ? "" : ", audio itag " + resolved.audioFor(stream).itag();
+    private static String describeAudio(Task task) {
+        String track = ", audio track " + (task.audioTrackId == null ? "default" : task.audioTrackId);
+        if (task.stream.isAudioOnly()) return track;
+        return ", audio itag " + task.resolved.audioFor(task.stream, task.audioTrackId).itag() + track;
     }
 
     // endregion
@@ -980,8 +1000,9 @@ public final class OfflineDownloader {
                 if (task.batch != null) {
                     task.batch.subtitleCounts.metadataResolved(other.captions().rateLimited);
                 }
-                final OfflineFormats.Stream match = other.find(stream.key());
-                if (match == null) throw ex;
+                final OfflineFormats.Stream match = other.find(stream.key(), task.audioTrackId);
+                // The chosen language has to be there on the other client too: never fall back to another one.
+                if (match == null || !match.isAudioOnly() && other.audioFor(match, task.audioTrackId) == null) throw ex;
 
                 Logger.printInfo(() -> "URL refused for " + task.key + ", retrying with client #" + other.clientIndex());
                 task.resolved = other;
@@ -994,7 +1015,9 @@ public final class OfflineDownloader {
     private static List<Part> parts(Task task, File[] files) {
         List<Part> parts = new ArrayList<>(2);
         parts.add(new Part(task.stream, files[0]));
-        if (!task.stream.isAudioOnly()) parts.add(new Part(task.resolved.audioFor(task.stream), files[1]));
+        if (!task.stream.isAudioOnly()) {
+            parts.add(new Part(task.resolved.audioFor(task.stream, task.audioTrackId), files[1]));
+        }
         return parts;
     }
 
@@ -1352,17 +1375,15 @@ public final class OfflineDownloader {
 
     // region files
 
-    /** {@code Title [videoId]}, safe as a file name. */
-    static String baseName(String title, String videoId) {
-        String clean = title.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").replaceAll("\\s+", " ").trim();
-        if (clean.startsWith(".")) clean = "_" + clean.substring(1);
-        if (clean.length() > 120) clean = clean.substring(0, 120).trim();
-        if (clean.isEmpty()) clean = "video";
-        return String.format(Locale.US, "%s [%s]", clean, videoId);
-    }
-
-    static String displayName(String title, String videoId, String extension) {
-        return baseName(title, videoId) + "." + extension;
+    /**
+     * The name of the main file of a download, without its extension: the title, with the video id unless
+     * the setting leaves it out, and a number if the folder already has a file of that name.
+     */
+    private static String freeBaseName(Context context, OfflineMediaStore.Collection collection, String folder,
+                                       String title, String videoId, String extension) {
+        String base = OfflineFileNames.baseName(title, videoId, OfflineOptions.includeVideoIdInFileNames());
+        return OfflineFileNames.uniqueBaseName(base, extension,
+                name -> OfflineMediaStore.find(context, collection, folder, name) != null);
     }
 
     /** The size and uri of a published download. */
@@ -1413,6 +1434,7 @@ public final class OfflineDownloader {
         if (OfflineOptions.saveThumbnailWithDownloads()) {
             saveThumbnailCopy(context, saved, audioThumbnail, fetchOriginal);
         }
+        if (task.voiceOver) OfflineVoiceOver.save(context, task, saved);
     }
 
     // Merge straight into the pending MediaStore item.
@@ -1424,9 +1446,12 @@ public final class OfflineDownloader {
         notifyChanged(true);
         Logger.printInfo(() -> "Merging " + task.key);
 
-        final String displayName = displayName(resolved.title(), task.videoId, video.fileExtension());
+        final String requestedName = freeBaseName(context, OfflineMediaStore.Collection.VIDEO,
+                OfflineOptions.videoFolder(), resolved.title(), task.videoId, video.fileExtension())
+                + "." + video.fileExtension();
         OfflineMediaStore.Pending pending = OfflineMediaStore.create(context, OfflineMediaStore.Collection.VIDEO,
-                OfflineOptions.videoFolder(), displayName);
+                OfflineOptions.videoFolder(), requestedName);
+        final String displayName = pending.displayName(requestedName);
         Published published = publish(task, pending, output -> {
             merge(task, video, videoFile, audioFile, output);
             deleteQuietly(videoFile);
@@ -1463,9 +1488,12 @@ public final class OfflineDownloader {
 
         final AudioTagger.Tags tags = new AudioTagger.Tags(resolved.title(), resolved.author(), null,
                 artwork(thumbnailImage));
-        final String displayName = displayName(resolved.title(), task.videoId, audio.fileExtension());
+        final String requestedName = freeBaseName(context, OfflineMediaStore.Collection.AUDIO,
+                OfflineOptions.audioFolder(), resolved.title(), task.videoId, audio.fileExtension())
+                + "." + audio.fileExtension();
         OfflineMediaStore.Pending pending = OfflineMediaStore.create(context, OfflineMediaStore.Collection.AUDIO,
-                OfflineOptions.audioFolder(), displayName);
+                OfflineOptions.audioFolder(), requestedName);
+        final String displayName = pending.displayName(requestedName);
         Published published = publish(task, pending, output -> {
             // Not closed: the descriptor belongs to the pending item, which closes it.
             AudioTagger.write(audioFile, audio.mimeType(), new FileOutputStream(output), tags);
@@ -1494,7 +1522,7 @@ public final class OfflineDownloader {
             // Audio already looked for an original, even when none was available.
             OfflineThumbnails.Image image = saved.audioOnly ? audioThumbnail : fetchOriginal.apply(saved.videoId);
             if (image == null) throw new IOException("No thumbnail");
-            Uri uri = OfflineThumbnails.save(context, image, baseName(saved.title, saved.videoId));
+            Uri uri = OfflineThumbnails.save(context, image, OfflineFileNames.stripExtension(saved.displayName));
             Logger.printInfo(() -> "Saved the thumbnail of " + saved.key() + " to " + uri);
         } catch (Exception ex) {
             Logger.printInfo(() -> "Could not save the thumbnail of " + saved.key(), ex);

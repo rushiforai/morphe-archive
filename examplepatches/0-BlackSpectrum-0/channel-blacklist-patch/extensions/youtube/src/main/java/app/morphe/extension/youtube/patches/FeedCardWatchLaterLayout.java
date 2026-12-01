@@ -7,6 +7,9 @@ package app.morphe.extension.youtube.patches;
 
 import androidx.annotation.Nullable;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import app.morphe.extension.shared.Logger;
@@ -24,11 +27,27 @@ final class FeedCardWatchLaterLayout {
     static final int LIKE_STATUS_DISLIKE = 1;
 
     /**
-     * If the menu button of the card is kept but drawn without an icon, so the card has no visible
-     * three dot button and the long press menu of the "Feed video actions" patch still finds the button.
-     * Set to false to keep the three dot button.
+     * If the three dot button is removed from the cards, which gives the channel, the views and the date
+     * the room of the button. The long press menu of the "Feed video actions" patch then runs the command
+     * of the removed button, see {@link #isMenuRemoved()}. Set to false to keep the three dot button.
      */
     static final boolean MENU_BUTTON_HIDDEN = true;
+
+    /**
+     * If the like and dislike counts are shown next to the buttons. Set to false if the buttons still crop
+     * the texts of the card, which leaves the icons alone.
+     */
+    static final boolean SHOW_COUNTS = true;
+
+    /** Commands of the menus of the videos of the cards, whose menu button was removed. */
+    private static final int MAX_MENUS = 500;
+    private static final Map<String, byte[]> menuCommands = Collections.synchronizedMap(
+            new LinkedHashMap<>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, byte[]> eldest) {
+                    return size() > MAX_MENUS;
+                }
+            });
 
     /**
      * Longest wait for the counts of one card. The cards are converted one after another, so the wait
@@ -52,6 +71,30 @@ final class FeedCardWatchLaterLayout {
             this.like = like;
             this.dislike = dislike;
         }
+    }
+
+    /**
+     * @return If the cards of the layout have no three dot button. The button is kept if the long press menu
+     * is off, because the long press is the way to the menu of a card without the button.
+     */
+    static boolean isMenuRemoved() {
+        return MENU_BUTTON_HIDDEN && FeedVideoActionsPatch.isPatchIncluded()
+                && Settings.FEED_LONG_PRESS_MENU.get();
+    }
+
+    /**
+     * Remembers the menu command of a video whose card has no menu button.
+     */
+    static void rememberMenu(String videoId, byte[] menuCommand) {
+        menuCommands.put(videoId, menuCommand);
+    }
+
+    /**
+     * @return The command that opens the menu of the video of a card without a menu button, or null.
+     */
+    @Nullable
+    static byte[] getMenu(String videoId) {
+        return menuCommands.get(videoId);
     }
 
     /**
@@ -94,7 +137,7 @@ final class FeedCardWatchLaterLayout {
      */
     static Counts getCounts(String videoId) {
         try {
-            if (!Settings.RYD_ENABLED.get() || ReturnYouTubeDislikeAPI.isApiCallsPaused()) {
+            if (!SHOW_COUNTS || !Settings.RYD_ENABLED.get() || ReturnYouTubeDislikeAPI.isApiCallsPaused()) {
                 return new Counts(null, null);
             }
             ReturnYouTubeDislike fetch = ReturnYouTubeDislike.getFetchForVideoId(videoId);

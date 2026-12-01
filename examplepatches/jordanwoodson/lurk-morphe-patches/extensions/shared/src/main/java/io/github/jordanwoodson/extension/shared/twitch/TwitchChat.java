@@ -37,7 +37,7 @@ public final class TwitchChat {
 
     private TwitchChat() { }
 
-    // Anonymous chat. One snapshot per process, so the IRC login and the read-only input always agree.
+    // Guest chat. One snapshot per process, so the IRC login and the read-only input always agree.
 
     static boolean anonymous() {
         Boolean current = anonymous;
@@ -74,7 +74,7 @@ public final class TwitchChat {
 
     /** Injection point: the text of the chat input's log-in restriction, which anonymous chat reuses. */
     public static String loginLabel(String stock) {
-        return anonymous() ? "Anonymous chat: read only" : stock;
+        return anonymous() ? "Guest chat: read only" : stock;
     }
 
     /** Injection point: the failure a chat message send returns instead of reaching GraphQL, or null to send. */

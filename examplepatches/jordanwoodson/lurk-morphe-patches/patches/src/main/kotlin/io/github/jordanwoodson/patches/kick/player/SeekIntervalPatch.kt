@@ -16,9 +16,8 @@ private const val KEY = "vod_skip_seconds"
 
 @Suppress("unused")
 val seekIntervalPatch = bytecodePatch(
-    name = "Seek interval",
-    description = "Sets how far the rewind and forward buttons skip in videos and rewound live streams: 5, 15, 20 " +
-        "or 30 seconds instead of 10. Starts at Kick's 10 seconds. Choose another in Lurk settings > Playback." + OTA_UPDATES_OFF,
+    name = "Skip interval",
+    description = "Sets how many seconds the rewind and forward buttons skip." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickHermesPatch)
@@ -44,7 +43,7 @@ val seekIntervalPatch = bytecodePatch(
         kickSettings.add(
             ChoiceSetting(
                 KEY,
-                "Seek interval",
+                "Skip interval",
                 "How far rewind and forward skip in videos.",
                 Section.PLAYBACK,
                 "0",

@@ -6,6 +6,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-05.
+ * Modified by lavinhoque33, 2026-11-30.
  * Written by lavinhoque33, 2026-10-31.
  */
 
@@ -267,8 +268,8 @@ final class OfflineCaptions {
                 }
                 List<OfflineSubtitle.Cue> cues = OfflineSubtitle.parseJson3(json, "asr".equals(track.kind()));
                 if (cues.isEmpty()) throw new IOException("Empty caption track");
-                String displayName = OfflineSubtitle.fileName(video.title, video.videoId, track.language(),
-                        track.kind(), track.translation(), selection.format);
+                String displayName = OfflineSubtitle.fileName(OfflineFileNames.stripExtension(video.displayName),
+                        track.language(), track.kind(), track.translation(), selection.format);
                 displayName = uniqueName(context, displayName);
                 pending = OfflineMediaStore.create(context, OfflineMediaStore.Collection.SUBTITLE, FOLDER, displayName);
                 try (var output = new android.os.ParcelFileDescriptor.AutoCloseOutputStream(

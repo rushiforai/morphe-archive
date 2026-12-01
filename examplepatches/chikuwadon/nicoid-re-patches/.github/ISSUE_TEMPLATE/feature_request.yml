@@ -27,7 +27,7 @@ body:
         どのような場面で必要か、現在困っていること、実装によりどのように便利になるかを記入してください（任意）。
         Explain when you would use this feature, what problem you currently face, and how it would help (optional).
     validations:
-      required: false
+      required: true
   - type: checkboxes
     id: acknowledgements
     attributes:

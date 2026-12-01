@@ -114,18 +114,21 @@ public final class CallRecorder {
         return recording ? System.currentTimeMillis() - startedAt : 0;
     }
 
-    /** Tap handler for the in-call button. */
-    public static void toggle(Context context) {
-        try {
-            if (isRecording()) {
-                stop();
-            } else {
-                start(context);
-            }
-        } catch (Throwable failure) {
-            NezumiLog.e(Patch.CALL_RECORDING, TAG, "toggle failed", failure);
-            toast("Không thể ghi âm cuộc gọi");
-        }
+    static boolean isManualMode(Context context) {
+        return !NezumiPrefs.bool(context, NezumiPrefs.AUTO_CALL_RECORDING, true);
+    }
+
+    static synchronized boolean startManually(Context context) {
+        if (recording || !isManualMode(context)) return false;
+        start(context);
+        if (recording) cancelAutoCheck();
+        return recording;
+    }
+
+    static synchronized boolean stopManually(Context context) {
+        if (!recording || !isManualMode(context)) return false;
+        stop();
+        return true;
     }
 
     private static synchronized void start(Context context) {
@@ -140,7 +143,7 @@ public final class CallRecorder {
             File dir = new File(app.getCacheDir(), "nezumi_call_rec");
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("cache dir");
             String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
-            File file = new File(dir, "rec_" + stamp + ".wav");
+            File file = new File(dir, "rec_" + stamp + "_" + System.nanoTime() + ".wav");
             peerName = callerName(app);
             peerId = callerId();
             outgoing = nextOutgoing;

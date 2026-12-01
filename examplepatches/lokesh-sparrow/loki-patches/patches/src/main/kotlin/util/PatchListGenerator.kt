@@ -101,7 +101,7 @@ private class AppJson(
     )
 }
 
-private fun writePatchList(version: String, patches: Set<Patch<*>>) {
+private fun writePatchList(version: String, patches: Set<Patch>) {
     val entries = patches.sortedBy { it.name }.map { patch ->
         PatchJson(
             name = patch.name!!,

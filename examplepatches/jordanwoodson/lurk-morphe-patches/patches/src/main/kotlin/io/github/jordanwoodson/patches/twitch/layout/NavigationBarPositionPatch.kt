@@ -73,10 +73,8 @@ private val navigationBarLayoutPatch = resourcePatch {
 
 @Suppress("unused")
 val navigationBarPositionPatch = bytecodePatch(
-    name = "Navigation bar position",
-    description = "Adds a choice that moves Twitch's bottom navigation bar to the top of the screen and/or hides " +
-        "its labels, leaving only the icons, and switches that hide its Create, Browse and Activity buttons. " +
-        "Twitch's own layout stays until another choice is made in Lurk settings.",
+    name = "Navigation bar",
+    description = "Moves the navigation bar to the top or hides its labels and selected buttons.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch, navigationBarLayoutPatch)

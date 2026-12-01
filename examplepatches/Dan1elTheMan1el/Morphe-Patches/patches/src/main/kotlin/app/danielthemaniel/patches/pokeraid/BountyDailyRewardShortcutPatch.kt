@@ -1,7 +1,8 @@
 package app.danielthemaniel.patches.pokeraid
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 
 /**
  * Remaps the Bounty action on the raid screens.
@@ -24,7 +25,7 @@ import app.morphe.patcher.patch.bytecodePatch
  * long-click callback to remap without affecting other action items.
  */
 @Suppress("unused")
-val bountyDailyRewardShortcutPatch = bytecodePatch(
+val bountyDailyRewardShortcutPatch = patch(
     name = "Bounty Daily Reward Shortcut",
     description = "Tap Bounty to open Daily Reward; long press it to open Bounty.",
     default = true,

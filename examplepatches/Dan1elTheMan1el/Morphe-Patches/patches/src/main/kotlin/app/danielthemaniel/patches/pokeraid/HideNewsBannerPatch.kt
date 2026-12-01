@@ -1,7 +1,8 @@
 package app.danielthemaniel.patches.pokeraid
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 
 /**
  * Hides PokeRaid's multiple-announcement carousel at the generated
@@ -23,7 +24,7 @@ import app.morphe.patcher.patch.bytecodePatch
  * the announcement carousel.
  */
 @Suppress("unused")
-val hideNewsBannersPatch = bytecodePatch(
+val hideNewsBannersPatch = patch(
     name = "Hide News Banners",
     description = "Hides PokeRaid announcement carousels without breaking Data Binding.",
     default = true,

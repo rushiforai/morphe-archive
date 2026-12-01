@@ -55,8 +55,8 @@ private val hideAdsFlag = resourcePatch {
 @Suppress("unused")
 val hideAdsPatch = bytecodePatch(
     name = "Hide ads (Truecaller)",
-    description = "Removes Truecaller's ads: in the call history, the after-call screen, search results and the " +
-        "rest of the app. Works on its own, with or without premium.",
+    description = "Removes ads from the call history, the after-call screen, search results and the rest of the " +
+        "app.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_TRUECALLER)

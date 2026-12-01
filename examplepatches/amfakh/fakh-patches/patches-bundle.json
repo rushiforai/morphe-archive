@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-11-29T16:11:30",
-  "description": "## [2.20.1](https://github.com/amfakh/fakh-patches/compare/v2.20.0...v2.20.1) (2026-11-29)\n\n### Bug Fixes\n\n* **GitHub:** fix Conventional commits pill text on ellipsized titles ([06b7f92](https://github.com/amfakh/fakh-patches/commit/06b7f923de071c94759aa2ff91a740e9571866c0))",
-  "download_url": "https://github.com/amfakh/fakh-patches/releases/download/v2.20.1/patches-2.20.1.mpp",
+  "created_at": "2026-12-01T11:47:02",
+  "description": "## [2.22.0](https://github.com/amfakh/fakh-patches/compare/v2.21.0...v2.22.0) (2026-12-01)\n\n### New Features\n\n* **GitHub:** add Disable line wrapping in the editor ([5c7477a](https://github.com/amfakh/fakh-patches/commit/5c7477a15414b7cc3ed71c0359feac12cc654104)), closes [#21](https://github.com/amfakh/fakh-patches/issues/21)\n* **KOMPAS.com:** add Fix push notifications ([4b79916](https://github.com/amfakh/fakh-patches/commit/4b79916f7424cc11bd01b2c00aca09c1a1dfb3a7)), closes [#22](https://github.com/amfakh/fakh-patches/issues/22)\n* Smart Life and Tuya Smart get Hide Nearby Devices popup, off until switched on ([769252a](https://github.com/amfakh/fakh-patches/commit/769252a0a925542fa9c67370f236bdd7b3283eb8)), closes [#23](https://github.com/amfakh/fakh-patches/issues/23)\n\n### Bug Fixes\n\n* **GitHub:** rename `Icon-only Add to list button` to `Icon-only repository buttons`, now also covering Star ([7646b65](https://github.com/amfakh/fakh-patches/commit/7646b659db8883123f09868b232e32d3f95dd701))",
+  "download_url": "https://github.com/amfakh/fakh-patches/releases/download/v2.22.0/patches-2.22.0.mpp",
   "signature_download_url": "",
-  "version": "2.20.1",
+  "version": "2.22.0",
   "public_key": "nc1YwEs3krD1RUOqS0yPCgPBbEghEwaSuL+204GzCV4="
 }

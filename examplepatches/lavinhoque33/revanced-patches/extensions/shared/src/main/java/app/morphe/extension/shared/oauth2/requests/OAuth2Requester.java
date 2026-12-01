@@ -144,17 +144,12 @@ public class OAuth2Requester {
         }
     }
 
-    private static boolean isAccessTokenDataAvailable() {
-        synchronized (OAuth2Requester.class) {
-            AccessTokenData accessTokenDataData = lastFetchedAccessTokenData;
-            return accessTokenDataData != null && !accessTokenDataData.isExpired();
-        }
-    }
-
     /**
      * Check the validity of the access token before the video starts.
      * Blocking call, and must be made off the main thread.
      * Connection errors can be silent during startup; invalid sign-ins are always reported.
+     *
+     * @param showErrorToast If a connection error is shown. A sign in that is no longer valid is always shown.
      */
     public static synchronized String getAndUpdateAccessTokenIfNeeded(boolean showErrorToast) {
         Utils.verifyOffMainThread();
@@ -168,7 +163,8 @@ public class OAuth2Requester {
             }
 
             // Access token has not expired, do nothing.
-            if (isAccessTokenDataAvailable()) {
+            AccessTokenData accessTokenData = lastFetchedAccessTokenData;
+            if (accessTokenData != null && !accessTokenData.isExpired()) {
                 return authorization;
             }
 

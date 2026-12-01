@@ -57,10 +57,6 @@ internal enum class PatchList(
         "Copy text",
         "Adds options to copy the video title and comments, and to select text of video descriptions and posts, by tapping and holding them."
     ),
-    CUSTOM_SHORTS_ACTION_BUTTONS(
-        "Custom Shorts action buttons",
-        "Changes, at compile time, the icon of the action buttons of the Shorts player."
-    ),
     CUSTOM_BRANDING_FOR_YOUTUBE(
         "Custom branding for YouTube",
         "Adds in-app app-name, launcher-icon, header, splash, and settings-icon selection."
@@ -270,7 +266,7 @@ internal enum class PatchList(
     ),
     OVERLAY_BUTTONS(
         "Overlay buttons",
-        "Adds options to display useful overlay buttons in the video player."
+        "Adds options to display useful overlay buttons in the video player, and to change their icons and spacing."
     ),
     OVERRIDE_YOUTUBE_MUSIC_BUTTONS(
         "Override YouTube Music buttons",
@@ -447,7 +443,7 @@ internal enum class PatchList(
     ),
     VISUAL_PREFERENCES_ICONS_FOR_YOUTUBE(
         "Visual preferences icons for YouTube",
-        "Adds icons to specific preferences in the settings."
+        "Adds icons to the preferences in the settings, with the icon style and the RVX menu icon in the app."
     ),
     WATCH_HISTORY(
         "Spoof watch history",

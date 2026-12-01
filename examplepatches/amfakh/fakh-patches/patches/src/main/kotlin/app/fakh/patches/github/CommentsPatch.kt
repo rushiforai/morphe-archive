@@ -5,6 +5,9 @@
 
 package app.fakh.patches.github
 
+import app.fakh.patches.shared.classesPrinting
+import app.fakh.patches.shared.methodsWith
+import app.fakh.patches.shared.printingStart
 import app.fakh.patches.shared.register
 import app.fakh.patches.github.shared.Constants.COLLAPSE_BOTS_AND_AGENTS
 import app.fakh.patches.github.shared.Constants.HIDE_LOW_QUALITY
@@ -12,6 +15,8 @@ import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.fakh.patches.github.shared.Constants.PREVIEW_HIDDEN
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.newInstance
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -104,14 +109,8 @@ private val commentBodyPatch = patch {
     extendWith("extensions/extension.mpe")
 
     execute {
-        var author: String? = null
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val read = method.instructions.mapNotNull { it.string }
-                if (method.name == "toString" && "Author(loginString=" in read) author = classDef.type
-            }
-        }
-        val authorType = author ?: throw PatchException("Comment author model not found")
+        val authorType = classesPrinting("Author(loginString=").lastOrNull()?.type
+            ?: throw PatchException("Comment author model not found")
 
         // Every comment model: it stores an author and an editor next to five strings, from three arguments.
         val comments = mutableListOf<String>()
@@ -135,15 +134,7 @@ private val commentBodyPatch = patch {
 private fun addNoticeMethod(builder: MutableMethod) {
     /** The class whose toString starts a text with [start], among those [accept] takes. */
     fun printing(start: String, accept: (String) -> Boolean = { true }): String {
-        val found = mutableListOf<String>()
-        classDefForEach { classDef ->
-            if (classDef.methods.any { method ->
-                    method.name == "toString" && method.instructions.any { it.string?.startsWith(start) == true }
-                } && accept(classDef.type)
-            ) {
-                found += classDef.type
-            }
-        }
+        val found = printingStart(start).filter(accept)
         return found.singleOrNull() ?: throw PatchException("Expected one class printing $start, found $found")
     }
 
@@ -221,20 +212,12 @@ private fun addNoticeMethod(builder: MutableMethod) {
  * saying how many comments are missing.
  */
 private fun hideFromTimelines() {
-    var timeline: String? = null
-    var comment: String? = null
-    var header: String? = null
-    classDefForEach { classDef ->
-        classDef.methods.filter { it.name == "toString" }.forEach { method ->
-            val read = method.instructions.mapNotNull { it.string }
-            if (read.any { it.startsWith("Timeline(issueOrPullId=") }) timeline = classDef.type
-            if (read.any { it.startsWith("TimelineIssueComment(comment=") }) comment = classDef.type
-            if (read.any { it.startsWith("ListItemCommentHeader(comment=") }) header = classDef.type
-        }
-    }
-    val timelineType = timeline ?: throw PatchException("Timeline model not found")
-    val commentType = comment ?: throw PatchException("Timeline comment model not found")
-    val headerType = header ?: throw PatchException("Comment header item not found")
+    val timelineType = printingStart("Timeline(issueOrPullId=").lastOrNull()
+        ?: throw PatchException("Timeline model not found")
+    val commentType = printingStart("TimelineIssueComment(comment=").lastOrNull()
+        ?: throw PatchException("Timeline comment model not found")
+    val headerType = printingStart("ListItemCommentHeader(comment=").lastOrNull()
+        ?: throw PatchException("Comment header item not found")
 
     // The model stores the comment itself first, then its reactions and flags.
     val commentClass = mutableClassDefBy(commentType)
@@ -274,17 +257,9 @@ private fun hideFromTimelines() {
         },
     )
 
-    val builders = mutableListOf<Pair<String, String>>()
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
-            val used = method.instructions
-            if (used.any { it.opcode == Opcode.INSTANCE_OF && it.typeReference == commentType } &&
-                used.any { it.opcode == Opcode.NEW_INSTANCE && it.typeReference == headerType }
-            ) {
-                builders += classDef.type to method.name
-            }
-        }
-    }
+    val builders = methodsWith(newInstance(headerType)) { method, _ ->
+        method.instructions.any { it.opcode == Opcode.INSTANCE_OF && it.typeReference == commentType }
+    }.map { (classDef, method) -> classDef.type to method.name }
     val (type, name) = builders.singleOrNull() ?: throw PatchException("Timeline builder not found: $builders")
     val builder = mutableClassDefBy(type).methods.single { method ->
         method.name == name && method.instructions.any { it.typeReference == commentType }
@@ -321,15 +296,8 @@ private fun hideFromTimelines() {
  * comment is hidden add the start of it.
  */
 private fun previewHidden() {
-    var state: String? = null
-    classDefForEach { classDef ->
-        if (classDef.methods.any { method ->
-                method.name == "toString" &&
-                    method.instructions.any { it.string?.startsWith("MinimizedState(isMinimized=") == true }
-            }
-        ) state = classDef.type
-    }
-    val stateType = state ?: throw PatchException("Minimized state not found")
+    val stateType = printingStart("MinimizedState(isMinimized=").lastOrNull()
+        ?: throw PatchException("Minimized state not found")
     mutableClassDefBy(stateType).fields.add(
         ImmutableField(stateType, "fakhBody", STRING, AccessFlags.PUBLIC.value, null, null, null).toMutable(),
     )
@@ -383,14 +351,14 @@ private fun previewHidden() {
     // Each place that turns the state into the text of a header: the reason's resource, then setText with it.
     val headers = mutableListOf<Pair<String, String>>()
     var reason: String? = null
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
-            method.instructions.forEach instructions@{
-                val call = it.method ?: return@instructions
-                if (it.opcode == Opcode.INVOKE_STATIC && call.returnType == "I" && call.types == listOf(stateType)) {
-                    headers += classDef.type to method.name
-                    reason = call.smali
-                }
+    val callers =
+        methodsWith(methodCall(parameters = listOf(stateType), returnType = "I", opcode = Opcode.INVOKE_STATIC))
+    callers.forEach { (classDef, method) ->
+        method.instructions.forEach instructions@{
+            val call = it.method ?: return@instructions
+            if (it.opcode == Opcode.INVOKE_STATIC && call.returnType == "I" && call.types == listOf(stateType)) {
+                headers += classDef.type to method.name
+                reason = call.smali
             }
         }
     }

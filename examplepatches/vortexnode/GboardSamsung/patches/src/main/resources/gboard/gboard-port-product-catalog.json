@@ -1670,6 +1670,27 @@
       ]
     },
     {
+      "feature_id": "smooth_suggestions",
+      "public_patch_name": "Smooth Suggestion Animations",
+      "feature_marker": "dev.jason.gboardpatches.feature.smooth_suggestions",
+      "target_family_ids": [],
+      "migration_scope": "version-neutral-extension",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/toolbarroundchips/GboardSmoothSuggestionsFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "smooth_suggestions.resources",
+          "anchor_family_id": "resource_only",
+          "phase": "resource",
+          "order": 221,
+          "required_bindings": [],
+          "runtime_calls": []
+        }
+      ]
+    },
+    {
       "feature_id": "swipe_down_to_dismiss_keyboard",
       "public_patch_name": "Swipe Down to Dismiss Keyboard",
       "feature_marker": "dev.jason.gboardpatches.feature.swipe_dismiss",
@@ -1695,6 +1716,27 @@
           "runtime_calls": [
             "SWIPE_DISMISS_RUNTIME_ON_HEADER_TOUCH"
           ]
+        }
+      ]
+    },
+    {
+      "feature_id": "text_shortcuts",
+      "public_patch_name": "Text Shortcuts",
+      "feature_marker": "dev.jason.gboardpatches.feature.text_shortcuts",
+      "target_family_ids": [],
+      "migration_scope": "version-neutral-extension",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/textshortcuts/GboardTextShortcutsFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "text_shortcuts.resources",
+          "anchor_family_id": "resource_only",
+          "phase": "resource",
+          "order": 220,
+          "required_bindings": [],
+          "runtime_calls": []
         }
       ]
     },
@@ -1757,6 +1799,27 @@
           "runtime_calls": [
             "BLUETOOTH_MICROPHONE_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE"
           ]
+        }
+      ]
+    },
+    {
+      "feature_id": "whatsapp_enter_key",
+      "public_patch_name": "WhatsApp Enter Key",
+      "feature_marker": "dev.jason.gboardpatches.feature.whatsapp_enter_key",
+      "target_family_ids": [],
+      "migration_scope": "version-neutral-extension",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/longpressquickactions/GboardWhatsAppEnterFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "whatsapp_enter_key.resources",
+          "anchor_family_id": "resource_only",
+          "phase": "resource",
+          "order": 222,
+          "required_bindings": [],
+          "runtime_calls": []
         }
       ]
     }

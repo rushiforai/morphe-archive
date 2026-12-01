@@ -2,15 +2,15 @@
 <selector android:constantSize="true"
   xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="true" android:state_pressed="true">
-        <bitmap android:src="@drawable/yt_outline_arrow_shuffle_1_white_24" android:tint="?attr/ytTextPrimary" />
+        <drawable class="app.morphe.extension.youtube.patches.overlaybutton.OverlayIconDrawable" android:name="yt_outline_arrow_shuffle_1_white_24" android:drawable="@drawable/yt_outline_arrow_shuffle_1_white_24_rounded" android:tint="?attr/ytTextPrimary" />
     </item>
     <item android:state_enabled="true" android:state_selected="true">
-        <bitmap android:src="@drawable/yt_outline_arrow_shuffle_1_white_24" android:tint="?attr/ytTextPrimary" />
+        <drawable class="app.morphe.extension.youtube.patches.overlaybutton.OverlayIconDrawable" android:name="yt_outline_arrow_shuffle_1_white_24" android:drawable="@drawable/yt_outline_arrow_shuffle_1_white_24_rounded" android:tint="?attr/ytTextPrimary" />
     </item>
     <item android:state_enabled="false">
-        <bitmap android:src="@drawable/yt_outline_arrow_shuffle_1_white_24" android:tint="?attr/ytIconDisabled" />
+        <drawable class="app.morphe.extension.youtube.patches.overlaybutton.OverlayIconDrawable" android:name="yt_outline_arrow_shuffle_1_white_24" android:drawable="@drawable/yt_outline_arrow_shuffle_1_white_24_rounded" android:tint="?attr/ytIconDisabled" />
     </item>
     <item android:state_enabled="true">
-        <bitmap android:src="@drawable/yt_outline_arrow_shuffle_1_white_24" android:tint="?attr/ytTextPrimary" />
+        <drawable class="app.morphe.extension.youtube.patches.overlaybutton.OverlayIconDrawable" android:name="yt_outline_arrow_shuffle_1_white_24" android:drawable="@drawable/yt_outline_arrow_shuffle_1_white_24_rounded" android:tint="?attr/ytTextPrimary" />
     </item>
 </selector>

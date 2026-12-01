@@ -50,9 +50,11 @@ android {
 dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")
+    testImplementation("net.bytebuddy:byte-buddy:1.18.2")
     // UI regression tests execute the same Litho host checks as the extension.
     testImplementation(project(":extensions:shared:stub"))
     // The Android SDK has only stubs of org.json, which the caption translator tests need to run.
+    testImplementation("net.sf.kxml:kxml2:2.3.0")
     testImplementation("org.json:json:20240303")
     compileOnly(libs.annotation)
     compileOnly(libs.preference)

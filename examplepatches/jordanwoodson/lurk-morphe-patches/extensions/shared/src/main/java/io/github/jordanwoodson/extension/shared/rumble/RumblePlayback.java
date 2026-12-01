@@ -222,7 +222,7 @@ public final class RumblePlayback {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Keep playing during other sounds
+    // Audio interruptions
 
     /**
      * Injection point: the start of the player service's audio focus listener. True ignores the loss, so

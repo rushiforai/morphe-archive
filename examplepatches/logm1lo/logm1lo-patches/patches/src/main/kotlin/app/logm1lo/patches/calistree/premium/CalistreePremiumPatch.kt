@@ -124,7 +124,7 @@ val calistreePremiumPatch = bytecodePatch(
 @Suppress("unused")
 val calistreeDartHexPatch = rawResourcePatch(
     name = "Dart Pro gates (libapp.so)",
-    description = "Applies the 10 Dart AOT hex patches to libapp.so that unlock the native Pro gates.",
+    description = "Applies the Dart AOT hex patches to libapp.so that unlock the native Pro gates.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_CALISTREE)
@@ -169,6 +169,21 @@ val calistreeDartHexPatch = rawResourcePatch(
                 0x254c848 to ("e20316aa" to "c2820091"), // StateNotifier init → true
                 0x27bb2fc to ("8b040054" to "24000014"), // Plan limits → unlimited
             ),
+            // 6.1.5 is Flutter 3.47.9 / Dart 3.13.7 (unified AOT snapshot). The gates were
+            // recompiled and refactored, so these are fresh offsets from a blutter dump, not a
+            // relocation of the 5.x table. Each edit forces a boolean getter/gate (NULL reg = x22;
+            // true = add x0,x22,#0x20 = c0820091; false = add x0,x22,#0x30 = c0c20091) and, where a
+            // second word is needed, branches to the function's own LeaveFrame.
+            "6.1.5" to mapOf(
+                0x17a8aec to ("e00302aa" to "c0820091"), // ProAccessNotifier.updateState: value → true
+                0x17a8af4 to ("a2031ff8" to "a0031ff8"), // updateState: store true (x0) into state slot
+                0x17aca44 to ("207040b8" to "c0820091"), // LocalPreferences.hasProAccess → true
+                0x17aca48 to ("00801c8b" to "13000014"), // hasProAccess: branch to LeaveFrame
+                0x19dc758 to ("403f40f9" to "c0c20091"), // PlanLimit.hasReachedPlanLimit → false
+                0x19dc75c to ("008052f9" to "1b000014"), // hasReachedPlanLimit: branch to LeaveFrame
+                0x1d85aec to ("410080d2" to "c0c20091"), // CustomExerciseFlowIsBlocked → false
+                0x1d85af0 to ("f2571e94" to "12000014"), // CustomExerciseFlowIsBlocked: branch to LeaveFrame
+            ),
         )
 
         val soPath = "lib/arm64-v8a/libapp.so"
@@ -197,7 +212,7 @@ val calistreeDartHexPatch = rawResourcePatch(
         }
 
         libapp.writeBytes(bytes)
-        println("Calistree Dart hex patches: matched $matchedVersion table, applied $applied/10 to $soPath")
+        println("Calistree Dart hex patches: matched $matchedVersion table, applied $applied/${tables.getValue(matchedVersion).size} to $soPath")
     }
 }
 

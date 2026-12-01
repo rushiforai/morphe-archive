@@ -4949,7 +4949,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                     dotEnd,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             styled.setSpan(
-                    new RelativeSizeSpan(0.72f),
+                    new RelativeSizeSpan(1.08f),
                     dotStart,
                     dotEnd,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

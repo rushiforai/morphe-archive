@@ -3,11 +3,12 @@ package app.danielthemaniel.patches.defit
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 
 @Suppress("unused")
-val removeBannerAdPatch = resourcePatch(
+val removeBannerAdPatch = patch(
     name = "Remove Bottom Banner Ad",
     description = "Removes DeFit's bottom banner-ad container from the main layout.",
     default = true,

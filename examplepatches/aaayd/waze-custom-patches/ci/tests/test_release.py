@@ -49,6 +49,42 @@ def waze(version="5.24.90.901", code=1030734, series="1.15"):
 
 
 class ReleaseGateTests(unittest.TestCase):
+    def test_fixture_plan_is_explicit_pinned_and_never_publishes(self):
+        with self.assertRaisesRegex(ValueError, "requires --force"):
+            upstream.fixture_plan("5.28.90.901")
+        for version in ("../untrusted", "99.0.0.0", "5.15.5.0"):
+            with self.assertRaises(ValueError):
+                upstream.fixture_plan(version, force=True)
+        metadata = upstream.fixture_plan("5.28.90.901", force=True)
+        self.assertFalse(metadata["publish"])
+        self.assertFalse(metadata["skip"])
+        self.assertEqual(metadata["source_tag"], "")
+        self.assertEqual(metadata["version_code"], 1030756)
+
+    def test_fixture_check_never_contacts_live_discovery(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(upstream, "discover") as discover, patch.object(
+                upstream, "published_waze_releases") as releases, patch.dict(upstream.os.environ, GITHUB_OUTPUT=""):
+            output = Path(directory) / "upstream.json"
+            with patch.object(sys, "argv", ["upstream.py", "check", "--force", "--fixture-version", "5.28.90.901", "--metadata", str(output)]):
+                upstream.main()
+            discover.assert_not_called()
+            releases.assert_not_called()
+            self.assertFalse(json.loads(output.read_text())["publish"])
+
+    def test_fixture_download_rechecks_identity_and_publication_flags(self):
+        import build
+        metadata = upstream.fixture_plan("5.28.90.901", force=True)
+        destination = Path("unused.apkm")
+        with patch.object(build, "fetch_fixture") as fetch:
+            upstream.download_fixture(metadata, destination)
+            self.assertEqual(fetch.call_args.args[0]["sha256"], metadata["fixture_sha256"])
+            self.assertEqual(fetch.call_args.args[1], destination)
+            for key, value in {"publish": True, "source_tag": "unexpected", "version_code": 1,
+                               "fixture_url": "https://example.invalid/app.apkm", "fixture_sha256": "0" * 64}.items():
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, "metadata changed"):
+                    upstream.download_fixture({**metadata, key: value}, destination)
+            self.assertEqual(fetch.call_count, 1)
+
     def test_version_gate_ignores_patch_series_and_compares_numbers(self):
         baseline = waze()
         for candidate, expected in [

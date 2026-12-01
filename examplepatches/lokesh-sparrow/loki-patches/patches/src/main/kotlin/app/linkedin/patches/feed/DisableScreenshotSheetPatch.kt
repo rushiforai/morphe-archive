@@ -11,7 +11,10 @@ import app.linkedin.patches.shared.markIncluded
 import app.linkedin.patches.shared.settingsPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+
+private const val BOTTOM_MANAGER = "Lcom/linkedin/android/feed/pages/shareactions/UpdateScreenCaptureManagerImpl\$"
 
 /** Registers the Activity screen-capture callback that opens the share sheet after a screenshot of a post. */
 private val registerScreenCapture = Fingerprint(
@@ -25,6 +28,7 @@ val disableScreenshotSheetPatch = bytecodePatch(
     description = "Taking a screenshot of a post no longer opens LinkedIn's share sheet.",
     default = true
 ) {
+    category("Privacy")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch)
 
@@ -42,5 +46,49 @@ val disableScreenshotSheetPatch = bytecodePatch(
                 nop
             """
         )
+
+        // The callback itself, in case a LinkedIn update registers it somewhere else: a capture then opens nothing.
+        var captures = 0
+        classDefForEach { def ->
+            if (!def.type.startsWith(BOTTOM_MANAGER)) return@classDefForEach
+            mutableClassDefBy(def).methods.forEach { method ->
+                if (method.name != "onScreenCaptured" || method.parameterTypes.isNotEmpty()) return@forEach
+                if (method.returnType != "V") return@forEach
+                method.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, $EXTENSION_PACKAGE/ScreenshotPatch;->skipCapture()Z
+                        move-result v0
+                        if-eqz v0, :capture
+                        return-void
+                        :capture
+                        nop
+                    """,
+                )
+                captures++
+            }
+        }
+        if (captures == 0) throw PatchException("LinkedIn: the screen capture callback was not found")
+
+        // 4.1.1276 registers the capture callback on the SDUI fragment, not on the feed manager hooked above: this
+        // is the callback that actually runs when a screenshot is taken on this version.
+        classDefForEach { def ->
+            if (!def.type.startsWith("Lcom/linkedin/android/infra/sdui/view/SduiFragment$")) return@classDefForEach
+            mutableClassDefBy(def).methods.forEach { method ->
+                if (method.name != "onScreenCaptured" || method.parameterTypes.isNotEmpty()) return@forEach
+                if (method.returnType != "V") return@forEach
+                method.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, $EXTENSION_PACKAGE/ScreenshotPatch;->skipCapture()Z
+                        move-result v0
+                        if-eqz v0, :capture
+                        return-void
+                        :capture
+                        nop
+                    """,
+                )
+            }
+        }
     }
 }

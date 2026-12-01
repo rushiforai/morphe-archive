@@ -7,6 +7,7 @@
 package app.hushpinterest.extension.pinterest.settings;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -33,9 +34,9 @@ import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.settings.preference.AbstractPreferenceFragment;
 
 /**
- * The font file row for Custom font (#51): opens Android's file picker, and the picked file is
- * copied into Pinterest's own files once Android loads it as a font, so it keeps working after the
- * original moves. The copy runs on a worker. The row says it's copying meanwhile, and the open is
+ * The font file row for Custom font (#51): offers the system font (#55) or Android's file picker,
+ * and a picked file is copied into Pinterest's own files once Android loads it as a font, so it
+ * keeps working after the original moves. The copy runs on a worker. The row says it's copying meanwhile, and the open is
  * cancelled after {@link #timeoutMs} for an app that honours that.
  *
  * <p>The picker answers through the page's onActivityResult, like Pick a save sound. A font kept
@@ -71,7 +72,7 @@ public final class FontFilePreference extends Preference {
         setTitle(L10n.t(context, "Font file"));
         // The row is off while a copy runs, so a tap always starts a new pick.
         setOnPreferenceClickListener(preference -> {
-            pick(this.page);
+            tapped();
             return true;
         });
         ROWS.add(new WeakReference<>(this));
@@ -96,12 +97,52 @@ public final class FontFilePreference extends Preference {
         }
     }
 
-    /** What the row says when nothing is running: the picked file's name, or how to pick one. */
+    /** What the row says when nothing is running: the system font, the picked file's name, or how to pick one. */
     static String summary(Context context) {
+        if (CustomFont.systemPicked(context)) return L10n.t("The system font is picked. Tap to pick a font file instead.");
         String name = CustomFont.keptName(context);
-        if (name == null) return L10n.t("No font picked yet. Pick a .ttf or .otf file.");
+        if (name == null) return L10n.t("No font picked yet. Use the system font or pick a .ttf or .otf file.");
         if (name.isEmpty()) return L10n.t("A font file is picked. Tap to pick another.");
         return L10n.f("%1$s is picked. Tap to pick another.", name);
+    }
+
+    /** The system font or a file of the person's own (#55), the one in use checked. */
+    private void tapped() {
+        Context context = getContext();
+        CharSequence[] names = {L10n.t("System font"), L10n.t("Pick a font file")};
+        int checked = CustomFont.systemPicked(context) ? 0 : CustomFont.keptName(context) != null ? 1 : -1;
+        try {
+            AlertDialog dialog = HushDialogs.builder(context)
+                    .setTitle(getTitle())
+                    .setSingleChoiceItems(names, checked, (shown, which) -> {
+                        shown.dismiss();
+                        if (which == 0) useSystem(page);
+                        else pick(page);
+                    })
+                    .setNegativeButton(L10n.t("Cancel"), null)
+                    .create();
+            HushDialogs.prepareChoices(dialog);
+            dialog.show();
+            HushDialogs.paint(dialog);
+        } catch (RuntimeException failure) {
+            Logger.printInfo(() -> "Could not show the font choices: " + failure.getClass().getSimpleName());
+            pick(page);
+        }
+    }
+
+    /** Picks the system font in place of a file, and turns Custom font on with it like a picked file. */
+    static void useSystem(HushPinterestPreferenceFragment page) {
+        Activity activity = page.getActivity();
+        Context context = activity != null ? activity.getApplicationContext() : Utils.getContext();
+        if (context == null || copying.get()) return;
+        latestPage = new WeakReference<>(page);
+        if (!CustomFont.useSystem(context)) {
+            Utils.showToastLong(L10n.t("Couldn't pick the system font. Try again."));
+            return;
+        }
+        fontKept();
+        refreshRows();
+        Utils.showToastLong(L10n.t("System font picked. Restart Pinterest to see it."));
     }
 
     /** Opens Android's file picker for a font file. */

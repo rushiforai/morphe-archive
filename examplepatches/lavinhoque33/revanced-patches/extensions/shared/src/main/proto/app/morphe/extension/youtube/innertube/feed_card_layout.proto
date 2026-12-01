@@ -56,6 +56,7 @@ message ElementModel {
     HorizontalShelfModel horizontalShelfModel = 312131490;
     // Short of the Shorts shelf (shorts_video_cell.eml).
     ShortsVideoCellModel shortsVideoCellModel = 519005951;
+    ShortsPivotItemModel shortsPivotItemModel = 343516017;
     // Shelf of Shorts in a carousel, with its header (shorts_shelf.eml), such as in the search results.
     ShortsShelfModel shortsShelfModel = 315733268;
     // Video of the vertical shelves below a shelf header, such as in the channel home (grid_video_wrapper.eml),
@@ -108,6 +109,11 @@ message ShortsVideoCellModel {
 
 message ShortsVideoCellData {
     string accessibilityText = 4;
+}
+
+message ShortsPivotItemModel {
+    // The same fields as the data of the Short of the Shorts shelf.
+    ShortsVideoCellData data = 9;
 }
 
 message HorizontalShelfModel {
@@ -569,12 +575,33 @@ message ButtonViewModelHolder {
     ButtonViewModel buttonViewModel = 461054335;
 }
 
+// Icon of a button by its number, such as the Shop button of live streams, which has no icon name.
+message ButtonImage {
+    repeated ButtonImageSource sources = 1;
+}
+
+message ButtonImageSource {
+    ButtonImageType type = 6;
+}
+
+message ButtonImageType {
+    ButtonImageIcon icon = 1002;
+}
+
+message ButtonImageIcon {
+    ButtonImageIconNumber number = 1;
+}
+
+message ButtonImageIconNumber {
+    int32 value = 1;
+}
+
 message ButtonViewModel {
     // Native buttons use one icon source. Setting the legacy name must remove the modern image,
     // otherwise the native parser reads the later image field and clears iconName again.
     oneof iconSource {
         string iconName = 2;
-        bytes yticonImage = 51;
+        ButtonImage yticonImage = 51;
     }
     string title = 3;
     InnertubeCommandHolder onTap = 4;

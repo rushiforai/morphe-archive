@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-11-16.
+ * Modified by lavinhoque33.
  */
 package app.morphe.extension.youtube.patches.player;
 
@@ -15,6 +16,7 @@ import java.lang.reflect.Field;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import app.morphe.extension.music.patches.lyrics.LyricsTestEnv;
 import app.morphe.extension.youtube.patches.player.PlayerPatch.TimestampClickListener;
 
 public class TimestampClickListenerTest {
@@ -98,6 +100,9 @@ public class TimestampClickListenerTest {
 
     @Test
     public void doubleTapCancelsMenuAndInvokesOriginalWithTheNativeView() throws Exception {
+        // This path initializes PlayerPatch, which reads Settings before the click is queued.
+        // Install the plain JVM settings fixture without depending on another test running first.
+        LyricsTestEnv.bootstrap();
         TimestampView nativeView = new TimestampView();
         TimestampView tappedContainer = new TimestampView();
         AtomicReference<View> clicked = new AtomicReference<>();

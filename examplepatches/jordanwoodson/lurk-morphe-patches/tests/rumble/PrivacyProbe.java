@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Disable analytics (with Keep watch progress), Block cookie notice and Clean share links: runs Rumble's
+ * Disable analytics (with Keep watch progress), Hide cookie notice and Clean share links: runs Rumble's
  * event repository, the Ketch entry points, the cached consent, the consent service's tracker start loop and
  * the extension's Airship feature filter and link cleaner, with the switches on and off.
  */
@@ -87,7 +87,7 @@ public final class PrivacyProbe {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Block cookie notice
+    // Hide cookie notice
 
     private static void consent() throws Exception {
         // Ketch.load() and showPreferences(): false at once.

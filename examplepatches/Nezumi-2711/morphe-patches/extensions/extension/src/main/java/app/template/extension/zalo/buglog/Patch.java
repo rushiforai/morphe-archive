@@ -27,6 +27,7 @@ public enum Patch {
     CUSTOM_APP_ICON("custom-app-icon", "appearance.CustomIcon", "appearance.AppIconPage"),
     CUSTOM_FONT("custom-font", "appearance.CustomFont", "appearance.NativeFontObserver"),
     CUSTOM_SOUNDS("custom-sounds", "sound."),
+    FIX_VIDEO_CALL_VOLUME("fix-video-call-volume", "call.VideoCallAudioFix"),
     DRIVE_BACKUP_VIA_MICROG("drive-backup-via-microg", "backup."),
     HIDE_BUSINESS_BOX_IN_MESSAGES("hide-business-box-in-messages", "messages.MessagesTab#isBusinessBoxHidden"),
     HIDE_DISCOVERY_TAB("hide-discovery-tab", "navigation.DiscoveryTab"),
@@ -48,7 +49,8 @@ public enum Patch {
     SAVE_MEDIA("save-media", "media."),
     SEND_PHOTOS_IN_ORIGINAL_QUALITY("send-photos-in-original-quality"),
     UNLIMITED_QUICK_MESSAGES("unlimited-quick-messages", "quickmessage."),
-    VIEW_ONLINE_STATUS_PRIVATELY("view-online-status-privately", "chat.OnlineStatus");
+    VIEW_ONLINE_STATUS_PRIVATELY("view-online-status-privately", "chat.OnlineStatus"),
+    CHAT_FILE_KEEPER("chat-file-keeper", "vault.");
 
     static final String EXTENSION_PACKAGE = "app.template.extension.zalo.";
 

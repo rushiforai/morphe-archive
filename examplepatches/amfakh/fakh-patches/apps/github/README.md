@@ -11,9 +11,11 @@ Settings gets a **Patches** card with a **Fakh Patches** row. It opens the patch
 and downloads), with a switch or a setting for each patch in the bundle. Titles and lists, Repositories,
 Comments and markdown and Files and downloads have headers within. **Disable analytics** has no switch,
 because it changes the app's manifest. Every switch starts on, except **Pitch black**,
-**Hide navigation bar labels** and **Background blur**.
+**Hide navigation bar labels**, **Background blur** and
+**Disable line wrapping in the editor**.
 
-With **Override tab width**, **Show whitespace marks**, **Hide + and - diff signs** or **Linkify code** applied,
+With **Override tab width**, **Show whitespace marks**, **Hide + and - diff signs**, **Linkify code** or
+**Disable line wrapping in the editor** applied,
 GitHub's **Code options** settings screen also lists those switches under **Fakh Patches**, with a tab width slider
 while **Override tab width** is on (off means the app's 8, and on again brings back the last width and scrolls to the slider). Its preview stays
 at the bottom of the screen and shows code as the switches set it.
@@ -51,6 +53,7 @@ at the bottom of the screen and shows code as the switches set it.
 | Feature | Linkify user location | The location on a profile opens in Google Maps, or the app you use for its links, when tapped. |
 | Feature | Home header text | The Home header shows your username instead of **Home**. You can pick your username (default), your name or **Home**. |
 | Feature | Hide + and - diff signs | The **+** and **-** at the start of diff lines are hidden, and the code stays aligned. |
+| Feature | Disable line wrapping in the editor | Lines stay on one row while you edit a file, and long ones scroll sideways with a swipe, which then no longer moves the cursor. The editor then uses the app's native text field. |
 | Feature | Collapse bot and agent comments | Comments by bots and agents such as Copilot start collapsed behind **Show bot comment**; tap it to read one. Descriptions of issues and pull requests stay open. |
 | Feature | Preview hidden comments | A hidden comment of an issue, pull request or review shows its first line under the reason it is hidden. Discussions stay as they are. |
 | Feature | Add collapsible section | The markdown toolbars get a button that puts a collapsible `<details>` section around the selected text. Android 10 and later. |
@@ -61,7 +64,7 @@ at the bottom of the screen and shows code as the switches set it.
 | Feature | Conventional commits | In commit lists, the inbox, the activity list on Home, and the lists and pages of issues and pull requests, a title such as `feat(auth): add login` shows a **Feature** label, a gray `auth:` and the rest of the title. Ticket keys such as `[ABC-12]` or `abc-12:` may come first and stay in front of the label. |
 | Feature | Draw Mermaid diagrams | Mermaid code blocks in READMEs, issues, pull requests and comments show as diagrams, drawn by a copy of Mermaid inside the app. Tap one to open it full screen, where you can zoom and drag it. |
 | Feature | Icon-only floating buttons | The floating **Comment**, **New session**, **Finish your review**, **Re-run**, **Cancel workflow**, **Fix with Copilot** and **Commit changes** buttons show without their text, so they cover less of the screen. Screen readers still read the label. |
-| Feature | Icon-only Add to list button | The **Add to list** button of a repository shows only its icon, as small as the buttons beside it, also when it would name the lists the repository is in. Screen readers still read the label. |
+| Feature | Icon-only repository buttons | The **Star** and **Add to list** buttons of a repository show only their icon, as small as the buttons beside them. **Add to list** also does when it would name the lists the repository is in. Screen readers still read the labels. |
 
 The app draws its screens with both Views and Jetpack Compose, so the patch recolors both: resource
 colors for the Views, and the Compose palettes and schemes when the app starts. Markdown and README

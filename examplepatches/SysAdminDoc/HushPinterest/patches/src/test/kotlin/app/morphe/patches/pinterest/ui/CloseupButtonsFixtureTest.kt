@@ -561,6 +561,7 @@ class CloseupButtonsFixtureTest {
                         method.implementation!!.instructions.mapNotNullTo(wanted) { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.returnType }
                     }
                     if (method.reads(CLOSEUP_COMMENTS_ID) || method.reads(CLOSEUP_VISIT_SITE_ID)) marks += classDef.type
+                    if (method.reads(SHUFFLES_LABEL)) wanted += classDef.type
                 }
                 val reading = classDef.methods.filter { it.readsAnId() }
                 if (reading.isEmpty() || classDef.type in readers) continue
@@ -589,7 +590,51 @@ class CloseupButtonsFixtureTest {
         return Build(build.name, readers.values.toList(), others.values.toList(), states.values.filterNot { it.type in readers }.toList())
     }
 
+    /** The step that adds Made with Shuffles to a pin's picture: the one that reads the chip's label. */
+    private fun shufflesChip(build: Build): Method = build.classes.flatMap { it.methods }.single { it.reads(SHUFFLES_LABEL) }
+
+    @Test
+    fun `each declared original APK asks before it adds Made with Shuffles to a pin`() {
+        for (build in Fixtures.declaredBuilds().map(::read)) {
+            val context = PatchContexts.of(ExtensionDex.classes() + build.classes)
+            val warnings = PatchLogCapture.warnings { hideCloseupButtonsPatch.execute(context) }
+            assertEquals("${build.name}: $warnings", emptyList<String>(), warnings)
+            assertEquals(build.name, 1, flag(context, "closeupShuffles"))
+
+            val chip = shufflesChip(build)
+            val stock = chip.implementation!!.instructions.toList()
+            val label = stock.indexOfFirst { it.reads(SHUFFLES_LABEL) }
+            val answer = stock.subList(0, label).indexOfLast { it.opcode == Opcode.MOVE_RESULT }
+            val asked = (stock[answer - 1] as ReferenceInstruction).reference as MethodReference
+            assertEquals("${build.name}: the answer is whether the pin was made with Shuffles", "Z", asked.returnType)
+            val shuffled = (stock[answer] as OneRegisterInstruction).registerA
+
+            val body = patched(context, chip)
+            assertEquals(build.name, SHUFFLES_HOOK, (body[answer + 1] as ReferenceInstruction).reference.toString())
+            assertEquals("${build.name}: the hook reads Pinterest's answer", listOf(shuffled), registers(body[answer + 1]))
+            assertEquals(build.name, Opcode.MOVE_RESULT, body[answer + 2].opcode)
+            assertEquals(build.name, shuffled, (body[answer + 2] as OneRegisterInstruction).registerA)
+            assertEquals("${build.name}: nothing jumps into the hook", emptyList<Int>(), branchesTo(body, answer + 1))
+            assertEquals("${build.name}: the chip's own steps follow", stock.opcodes(),
+                body.filterIndexed { at, _ -> at != answer + 1 && at != answer + 2 }.opcodes())
+        }
+    }
+
+    @Test
+    fun `without the Made with Shuffles chip the other switches stay`() {
+        val build = read(Fixtures.declaredBuilds().last())
+        val chip = shufflesChip(build)
+        val context = PatchContexts.of(ExtensionDex.classes() + build.classes.filterNot { it.type == chip.definingClass })
+        val warnings = PatchLogCapture.warnings { hideCloseupButtonsPatch.execute(context) }
+        assertEquals(listOf("Hide closeup buttons: nothing adds Made with Shuffles. Hide Made with Shuffles isn't in this build."), warnings)
+        for ((flag, value) in listOf("closeupButtons" to 1, "closeupRemix" to 1, "closeupShuffles" to 0)) {
+            assertEquals(flag, value, flag(context, flag))
+        }
+    }
+
     private companion object {
+        const val SHUFFLES_LABEL = "shuffles_closeup_made_with_shuffles"
+        const val SHUFFLES_HOOK = "Lapp/hushpinterest/extension/pinterest/ui/CloseupButtons;->shuffles(I)I"
         const val FIND_VIEW_CALL = "Landroid/view/View;->findViewById(I)Landroid/view/View;"
         const val CAROUSEL = "Lcom/pinterest/ads/onetap/view/CloseupCarouselView;"
         const val ICON_BUTTON = "Lcom/pinterest/gestalt/iconbutton/GestaltIconButton;"

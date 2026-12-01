@@ -1,5 +1,6 @@
 // Keeps each bot's uploaded picture on the device, so Home draws the picture on the first paint
-// after a launch instead of its initial, and a replaced picture replaces the kept one.
+// after a launch instead of its initial, and a replaced picture replaces the kept one. Each
+// listing also records its bots' home workspaces, which notifications use to find the picture.
 // Orca 0.0.70 draws uploaded pictures itself; this only adds the device copy behind that read.
 // Usage: node orca/bot-avatars.cjs <Orca android source checkout>
 // Marker-guarded like prepare-source.cjs: an applied edit is skipped, an unexpected source
@@ -10,6 +11,8 @@ const path = require('node:path')
 const UPLOADS = 'mobile/src/bots/bot-avatar-uploads.ts'
 const FILES = 'mobile/src/bots/bot-avatar-files.ts'
 const FILES_TEST = 'mobile/src/bots/bot-avatar-files.test.ts'
+const HOMES = 'mobile/src/bots/bot-avatar-homes.ts'
+const READ = 'mobile/src/bots/host-bots-read.ts'
 
 function applyBotAvatarCache(sourceArg) {
   const source = path.resolve(sourceArg)
@@ -46,10 +49,22 @@ function applyBotAvatarCache(sourceArg) {
     '      // Kept for the next launch; a replaced upload removes the file it supersedes.\n' +
     '      keepAvatar(botId, avatar, upload.uri)\n')
 
+  // ── each listing records its bots' home workspaces for notifications ─────
+  edit(READ, 'noteBotHomes(read.bots)',
+    '    noteListedBots(client, key, read.bots)\n',
+    '    noteListedBots(client, key, read.bots)\n' +
+    '    // Pushes name the workspace; the notification builder maps it to the bot\'s picture.\n' +
+    '    noteBotHomes(read.bots)\n')
+  edit(READ, "import { noteBotHomes } from './bot-avatar-homes'",
+    "import { noteListedBots } from './bot-avatar-uploads'\n",
+    "import { noteListedBots } from './bot-avatar-uploads'\n" +
+    "import { noteBotHomes } from './bot-avatar-homes'\n")
+
   // The module and the tests that keep it honest travel with the edits: a build exports all or none.
   const templates = {
     'bot-avatar-files.ts': FILES,
-    'bot-avatar-files.test.ts': FILES_TEST
+    'bot-avatar-files.test.ts': FILES_TEST,
+    'bot-avatar-homes.ts': HOMES
   }
   for (const [template, destination] of Object.entries(templates)) {
     set(destination, fs.readFileSync(path.join(__dirname, 'bot-avatars', template), 'utf8'))

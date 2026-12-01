@@ -1513,6 +1513,132 @@ public class SettingsActivity extends Activity {
 
     private static final int REQUEST_EXPORT = 0x4C01;
     private static final int REQUEST_IMPORT = 0x4C02;
+    private static final int REQUEST_WORDS_BACKUP = 0x4C03;
+    private static final int REQUEST_WORDS_RESTORE = 0x4C04;
+
+    /** Gboard: the apps whose text boxes always get incognito; picked from the apps in the launcher. */
+    void pickIncognitoApps() {
+        PackageManager pm = getPackageManager();
+        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        java.util.TreeMap<String, String> byLabel = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (android.content.pm.ResolveInfo info : pm.queryIntentActivities(launcher, 0)) {
+            String pkg = info.activityInfo.packageName;
+            if (pkg.equals(getPackageName())) continue;
+            String label = String.valueOf(info.loadLabel(pm));
+            byLabel.put(byLabel.containsKey(label) ? label + " (" + pkg + ")" : label, pkg);
+        }
+        String[] labels = byLabel.keySet().toArray(new String[0]);
+        String[] pkgs = byLabel.values().toArray(new String[0]);
+        java.util.Set<String> chosen = app.loki.extension.GboardIncognito.apps(this);
+        boolean[] ticked = new boolean[pkgs.length];
+        for (int i = 0; i < pkgs.length; i++) ticked[i] = chosen.contains(pkgs[i]);
+        tinted(ask("Incognito in these apps")
+                .setMultiChoiceItems(labels, ticked, (dialog, which, isChecked) -> ticked[which] = isChecked)
+                .setPositiveButton(tr("Save"), (dialog, which) -> {
+                    java.util.Set<String> apps = new java.util.HashSet<>();
+                    for (int i = 0; i < pkgs.length; i++) if (ticked[i]) apps.add(pkgs[i]);
+                    app.loki.extension.GboardIncognito.setApps(this, apps);
+                    refresh();
+                })
+                .show());
+    }
+
+    /** Gboard: how many recent clips the clipboard keeps showing. */
+    void pickClipCount() {
+        int[] choices = app.loki.extension.GboardClipboard.CHOICES;
+        String[] labels = new String[choices.length];
+        int current = app.loki.extension.GboardClipboard.count(this);
+        int checked = 0;
+        for (int i = 0; i < choices.length; i++) {
+            labels[i] = tr(app.loki.extension.GboardClipboard.countLabel(choices[i]));
+            if (choices[i] == current) checked = i;
+        }
+        tinted(ask("Clips in history")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    app.loki.extension.GboardClipboard.setCount(this, choices[which]);
+                    refresh();
+                    dialog.dismiss();
+                })
+                .show());
+    }
+
+    /** Gboard: how many silent seconds before Rambler stops listening. */
+    void pickRamblerStop() {
+        int[] choices = app.loki.extension.GboardRambler.CHOICES;
+        String[] labels = new String[choices.length];
+        int current = app.loki.extension.GboardRambler.seconds(this);
+        int checked = 0;
+        for (int i = 0; i < choices.length; i++) {
+            labels[i] = tr(app.loki.extension.GboardRambler.label(choices[i]));
+            if (choices[i] == current) checked = i;
+        }
+        tinted(ask("Rambler auto-stop")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    app.loki.extension.GboardRambler.setSeconds(this, choices[which]);
+                    refresh();
+                    dialog.dismiss();
+                })
+                .show());
+    }
+
+    /** Gboard: saves its learned words and personal dictionary to a zip the user picks. */
+    void backupGboardWords() {
+        String day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
+        Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        save.addCategory(Intent.CATEGORY_OPENABLE);
+        save.setType("application/zip");
+        save.putExtra(Intent.EXTRA_TITLE, "gboard-words-" + day + ".zip");
+        try {
+            startActivityForResult(save, REQUEST_WORDS_BACKUP);
+        } catch (Exception e) {
+            toast("No app can save files on this phone");
+        }
+    }
+
+    void restoreGboardWords() {
+        Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        open.addCategory(Intent.CATEGORY_OPENABLE);
+        open.setType("*/*");
+        open.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/octet-stream"});
+        try {
+            startActivityForResult(open, REQUEST_WORDS_RESTORE);
+        } catch (Exception e) {
+            toast("No app can open files on this phone");
+        }
+    }
+
+    private void writeGboardWords(Uri file) {
+        try (OutputStream stream = getContentResolver().openOutputStream(file, "wt")) {
+            if (stream == null) throw new IllegalStateException("no stream");
+            int count = app.loki.extension.GboardWords.backup(this, stream);
+            toast(count == 0 ? "Gboard has no learned words yet" : f("Saved %1$s files of words", String.valueOf(count)));
+        } catch (Exception e) {
+            toast(f("Backup failed: %1$s", String.valueOf(e.getMessage())));
+        }
+    }
+
+    private void readGboardWords(Uri file) {
+        int count;
+        try (InputStream stream = getContentResolver().openInputStream(file)) {
+            if (stream == null) throw new IllegalStateException("no stream");
+            count = app.loki.extension.GboardWords.restore(this, stream);
+        } catch (Exception e) {
+            toast(f("Restore failed: %1$s", String.valueOf(e.getMessage())));
+            return;
+        }
+        if (count < 0) {
+            toast("That file is not a Gboard words backup");
+            return;
+        }
+        if (count == 0) {
+            toast("The backup has no words in it");
+            return;
+        }
+        // Gboard keeps the words in memory and writes them back on exit; restarting it makes it read the restored files.
+        toast("Words restored. Gboard restarts now");
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                () -> android.os.Process.killProcess(android.os.Process.myPid()), 1500);
+    }
     /** Marks a backup file as ours; anything else is refused on import. */
     private static final String BACKUP_FORMAT = "loki-patches-settings";
 
@@ -1552,6 +1678,10 @@ public class SettingsActivity extends Activity {
             writeBackup(file);
         } else if (requestCode == REQUEST_IMPORT) {
             readBackup(file);
+        } else if (requestCode == REQUEST_WORDS_BACKUP) {
+            writeGboardWords(file);
+        } else if (requestCode == REQUEST_WORDS_RESTORE) {
+            readGboardWords(file);
         }
     }
 

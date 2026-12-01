@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
+ * Modified by lavinhoque33, 2026-11-30.
  * Written by lavinhoque33, 2026-11-16.
  */
 package app.morphe.extension.music.patches.general;
@@ -72,5 +73,31 @@ public class SettingsShortcutPatchTest {
                     nextTap.getExtras().getString(":android:show_fragment"));
             assertNull(nextTap.getData());
         }
+    }
+
+    @Test
+    public void boldIconWinsOverTheAppIcon() {
+        assertEquals(11, SettingsShortcutPatch.shortcutIconId(name -> 22, 11, 33));
+    }
+
+    @Test
+    public void gearFollowsTheAppIconStyleWhenNoBoldIconWasChosen() {
+        String[] asked = new String[1];
+        int id = SettingsShortcutPatch.shortcutIconId(name -> {
+            asked[0] = name;
+            return 22;
+        }, 0, 33);
+
+        assertEquals(22, id);
+        assertEquals("SETTINGS", asked[0]);
+    }
+
+    @Test
+    public void regularIconIsTheFallbackWhenTheAppHasNoIcon() {
+        assertEquals(33, SettingsShortcutPatch.shortcutIconId(null, 0, 33));
+        assertEquals(33, SettingsShortcutPatch.shortcutIconId(name -> 0, 0, 33));
+        assertEquals(33, SettingsShortcutPatch.shortcutIconId(name -> {
+            throw new IllegalArgumentException("No icon type named " + name);
+        }, 0, 33));
     }
 }

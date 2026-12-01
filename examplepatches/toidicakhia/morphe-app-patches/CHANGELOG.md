@@ -1,3 +1,14 @@
+## [1.10.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.9.0...v1.10.0) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **locket:** make Gold badge toggle work without a subscription ([#22](https://github.com/toidicakhia/morphe-app-patches/issues/22)) ([7c51668](https://github.com/toidicakhia/morphe-app-patches/commit/7c516687ffb071129b3b93d26fae427404c3831c))
+
+### ✨ New Features
+
+* **httpmock:** add HTTP Sniffer 3.0.6-ad_mob support ([#23](https://github.com/toidicakhia/morphe-app-patches/issues/23)) ([d720bc5](https://github.com/toidicakhia/morphe-app-patches/commit/d720bc58852725eb0f49b508113e58b0f01d7ae6))
+* **locket:** add Extra menu entry in settings ([#25](https://github.com/toidicakhia/morphe-app-patches/issues/25)) ([00a328c](https://github.com/toidicakhia/morphe-app-patches/commit/00a328c184fa9587a90bbcebe67688e5243284e5))
+
 ## [1.9.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.8.0...v1.9.0) (2026-11-28)
 
 ### ✨ New Features

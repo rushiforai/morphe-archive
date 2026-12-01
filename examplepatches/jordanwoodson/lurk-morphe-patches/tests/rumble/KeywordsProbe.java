@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Chat keywords: runs Rumble's live chat DTO getters, a real message entity and Compose's background
+ * Chat filters: runs Rumble's live chat DTO getters, a real message entity and Compose's background
  * modifier through the extension, with the keyword settings on and off.
  */
 public final class KeywordsProbe {

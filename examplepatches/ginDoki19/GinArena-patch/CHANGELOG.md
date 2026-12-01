@@ -1,3 +1,30 @@
+## [2.16.0](https://github.com/ginDoki19/GinArena-patch/compare/v2.15.1...v2.16.0) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **adguardmini:** resolve fingerprints inside patch context ([3e57809](https://github.com/ginDoki19/GinArena-patch/commit/3e57809753e1ea9d4118e7e32ee680358c3e9c33))
+
+### ✨ New Features
+
+* **adguardmini:** add AdGuard Mini 3.1.1 premium unlock + analytics opt-out ([41d7a81](https://github.com/ginDoki19/GinArena-patch/commit/41d7a8142383d401d0d0fcdc671705759d4e37b3))
+* **xodo:** add Xodo PDF 11.4.0 Pro unlock + signature spoof (32 & 64-bit) ([0229f03](https://github.com/ginDoki19/GinArena-patch/commit/0229f03093120bb4950298e10ce4d43647e570fd))
+
+## [2.16.0-dev.2](https://github.com/ginDoki19/GinArena-patch/compare/v2.16.0-dev.1...v2.16.0-dev.2) (2026-11-30)
+
+### ✨ New Features
+
+* **xodo:** add Xodo PDF 11.4.0 Pro unlock + signature spoof (32 & 64-bit) ([0229f03](https://github.com/ginDoki19/GinArena-patch/commit/0229f03093120bb4950298e10ce4d43647e570fd))
+
+## [2.16.0-dev.1](https://github.com/ginDoki19/GinArena-patch/compare/v2.15.1...v2.16.0-dev.1) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **adguardmini:** resolve fingerprints inside patch context ([3e57809](https://github.com/ginDoki19/GinArena-patch/commit/3e57809753e1ea9d4118e7e32ee680358c3e9c33))
+
+### ✨ New Features
+
+* **adguardmini:** add AdGuard Mini 3.1.1 premium unlock + analytics opt-out ([41d7a81](https://github.com/ginDoki19/GinArena-patch/commit/41d7a8142383d401d0d0fcdc671705759d4e37b3))
+
 ## [2.15.1](https://github.com/ginDoki19/GinArena-patch/compare/v2.15.0...v2.15.1) (2026-11-30)
 
 ### 🐛 Bug Fixes

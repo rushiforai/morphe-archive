@@ -28,6 +28,7 @@ val hideSuggestedPostsPatch = bytecodePatch(
     description = "Drops the \"Suggested\" posts from people outside your network.",
     default = true
 ) {
+    category("Feed")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(sduiComponentFilterPatch)
     execute { markIncluded("isHideSuggestedIncluded") }
@@ -39,6 +40,7 @@ val hidePromotedJobsPatch = bytecodePatch(
     description = "Drops promoted job listings from the Jobs tab and from job searches.",
     default = true
 ) {
+    category("Ads")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(sduiComponentFilterPatch)
     execute { markIncluded("isHidePromotedJobsIncluded") }
@@ -47,11 +49,11 @@ val hidePromotedJobsPatch = bytecodePatch(
 @Suppress("unused")
 val feedFiltersPatch = bytecodePatch(
     name = "Feed filters",
-    description = "Adds a set of filters that are off until turned on in Loki Patches: focus mode, celebrations, " +
-        "job cards, reposts, posts from other people's activity, \"Recommended for you\", video posts, games, " +
-        "the \"New posts\" pill and \"See translation\".",
+    description = "Adds filters, off until turned on: focus mode, celebrations, job cards, reposts, \"Recommended " +
+        "for you\", videos, games and more.",
     default = true
 ) {
+    category("Feed")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(sduiComponentFilterPatch)
     execute { markIncluded("isFeedFiltersIncluded") }
@@ -76,6 +78,7 @@ val hidePremiumUpsellsPatch = bytecodePatch(
     description = "Drops the Premium and AI upsell cards and banners, on profiles and in the Me panel too.",
     default = true
 ) {
+    category("Ads")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(sduiComponentFilterPatch)
     execute {

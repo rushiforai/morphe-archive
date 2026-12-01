@@ -74,5 +74,14 @@ val vietnameseLanguagePatch = resourcePatch(
         pluralsFile.parentFile.mkdirs()
         pluralsFile.writeText(pluralsXml)
         filterToDefinedResources("res/values/plurals.xml", "res/values-vi/plurals.xml", "plurals")
+
+        // 4. Write res/values-vi/arrays.xml
+        val arraysStream = object {}.javaClass.getResourceAsStream("/soundcloud/arrays-vi.xml")
+            ?: throw PatchException("Vietnamese arrays resource not found in patch bundle (/soundcloud/arrays-vi.xml)")
+        val arraysXml = arraysStream.bufferedReader().use { it.readText() }
+        val arraysFile = get("res/values-vi/arrays.xml", false)
+        arraysFile.parentFile.mkdirs()
+        arraysFile.writeText(arraysXml)
+        filterToDefinedResources("res/values/arrays.xml", "res/values-vi/arrays.xml", "string-array")
     }
 }

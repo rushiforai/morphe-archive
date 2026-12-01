@@ -29,11 +29,14 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+import app.hushpinterest.extension.pinterest.actions.FileSizesForTests;
 import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
@@ -131,7 +134,27 @@ public class ImageSizeLineTest {
         return dimensions.replace('x', TIMES) + " " + DOT + " " + megapixels + " MP";
     }
 
+    private static final String LARGEST = "https://i.pinimg.com/736x/aa/bb/cc/aabbcc.jpg";
+    private static final String OTHER = "https://i.pinimg.com/736x/dd/ee/ff/ddeeff.jpg";
+    private final List<Runnable> asks = new ArrayList<>();
+    private final Map<String, Long> sizes = new HashMap<>();
+
+    private static String plain(String text) {
+        return text.replace(String.valueOf(ISOLATE_START), "").replace(String.valueOf(ISOLATE_END), "");
+    }
+
+    /** Another picture pin of the same size, at another address. */
+    private static Pin otherPicture() {
+        Pin pin = new Pin();
+        Map<String, Object> large = image("736x", 736, 1104);
+        large.put("url", OTHER);
+        pin.images = Collections.singletonMap("736x", large);
+        return pin;
+    }
+
     @After public void restore() {
+        FileSizesForTests.restore();
+        PostedDate.SIZE_SHOWS.resetToDefault();
         PauseForTests.resume();
         Settings.SHOW_IMAGE_SIZE.resetToDefault();
         Settings.SHOW_POSTED_DATE.resetToDefault();
@@ -234,6 +257,107 @@ public class ImageSizeLineTest {
         LinearLayout module = module();
         PostedDate.showSize(module, picture());
         assertNull(line(module));
+    }
+
+    @Test public void widthAndHeightAreTheDefaultAndAskNothing() {
+        FileSizesForTests.answer(sizes, asks);
+        Settings.SHOW_IMAGE_SIZE.save(true);
+        LinearLayout module = module();
+        PostedDate.showSize(module, picture());
+        assertEquals(size("736 x 1104", "0.8"), shown(module));
+        assertTrue("nothing waits to be asked", asks.isEmpty());
+    }
+
+    /** #55: the file size of the copy shown comes from the media host, once per address. */
+    @Test public void aFileSizeShowsOnceTheMediaHostAnswers() {
+        sizes.put(LARGEST, 245_678L);
+        FileSizesForTests.answer(sizes, asks);
+        Settings.SHOW_IMAGE_SIZE.save(true);
+        PostedDate.SIZE_SHOWS.save(PostedDate.FILE_SIZE);
+        LinearLayout module = module();
+        PostedDate.showSize(module, picture());
+        assertNull("no line until the size is known", line(module));
+        FileSizesForTests.runAsks(asks);
+        assertEquals("246 kB", shown(module));
+        assertEquals(Collections.singletonList(LARGEST), FileSizesForTests.ASKED);
+        String report = String.join(" ", HookStatus.report());
+        assertTrue(report, report.contains("file size shown"));
+
+        LinearLayout again = module();
+        PostedDate.showSize(again, picture());
+        assertEquals("a known size shows right away", "246 kB", shown(again));
+        assertTrue("and isn't asked for again", asks.isEmpty());
+    }
+
+    @Test public void bothShowTheWidthAndHeightUntilTheFileSizeComes() {
+        sizes.put(LARGEST, 2_345_678L);
+        FileSizesForTests.answer(sizes, asks);
+        Settings.SHOW_IMAGE_SIZE.save(true);
+        Settings.SHOW_POSTED_DATE.save(true);
+        PostedDate.SIZE_SHOWS.save(PostedDate.BOTH);
+        Pin pin = picture();
+        pin.createdAt = new Date(OCT_12_2026);
+        LinearLayout module = module();
+        PostedDate.show(module, pin);
+        PostedDate.showSize(module, pin);
+        assertEquals("Oct 12, 2026 " + DOT + " " + size("736 x 1104", "0.8"), shown(module));
+        FileSizesForTests.runAsks(asks);
+        assertEquals("Oct 12, 2026 " + DOT + " " + size("736 x 1104", "0.8") + " " + DOT + " 2.3 MB", shown(module));
+    }
+
+    @Test public void aLateAnswerForThePinThatWasThereBeforeIsDropped() {
+        sizes.put(LARGEST, 1_000_000L);
+        sizes.put(OTHER, 500_000L);
+        FileSizesForTests.answer(sizes, asks);
+        Settings.SHOW_IMAGE_SIZE.save(true);
+        PostedDate.SIZE_SHOWS.save(PostedDate.BOTH);
+        LinearLayout module = module();
+        PostedDate.showSize(module, picture());
+        PostedDate.showSize(module, otherPicture());
+        FileSizesForTests.runAsks(asks);
+        assertEquals(size("736 x 1104", "0.8") + " " + DOT + " 500 kB", shown(module));
+    }
+
+    @Test public void noAnswerTurningItOffOrAVideoShowsNoFileSize() {
+        FileSizesForTests.answer(sizes, asks);
+        Settings.SHOW_IMAGE_SIZE.save(true);
+        PostedDate.SIZE_SHOWS.save(PostedDate.BOTH);
+        LinearLayout unanswered = module();
+        PostedDate.showSize(unanswered, picture());
+        FileSizesForTests.runAsks(asks);
+        assertEquals("the host gave no size", size("736 x 1104", "0.8"), shown(unanswered));
+
+        sizes.put(OTHER, 4_096L);
+        PostedDate.SIZE_SHOWS.save(PostedDate.FILE_SIZE);
+        LinearLayout turnedOff = module();
+        PostedDate.showSize(turnedOff, otherPicture());
+        Settings.SHOW_IMAGE_SIZE.save(false);
+        FileSizesForTests.runAsks(asks);
+        assertNull("off before the answer came", line(turnedOff));
+
+        Settings.SHOW_IMAGE_SIZE.save(true);
+        FileSizesForTests.ASKED.clear();
+        PostedDate.showSize(module(), video());
+        assertTrue("a video asks nothing", asks.isEmpty() && FileSizesForTests.ASKED.isEmpty());
+    }
+
+    @Test public void pausedTheFileSizeIsntAskedFor() {
+        FileSizesForTests.answer(sizes, asks);
+        Settings.SHOW_IMAGE_SIZE.save(true);
+        PostedDate.SIZE_SHOWS.save(PostedDate.FILE_SIZE);
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        LinearLayout module = module();
+        PostedDate.showSize(module, picture());
+        assertNull(line(module));
+        assertTrue(asks.isEmpty());
+    }
+
+    @Test public void fileSizesReadInDecimalUnits() {
+        assertEquals("1 kB", plain(PostedDate.fileSizeText(1)));
+        assertEquals("1 kB", plain(PostedDate.fileSizeText(1_499)));
+        assertEquals("999 kB", plain(PostedDate.fileSizeText(999_499)));
+        assertEquals("1.0 MB", plain(PostedDate.fileSizeText(999_500)));
+        assertEquals("12.3 MB", plain(PostedDate.fileSizeText(12_345_678)));
     }
 
     @Test public void aModuleWithoutTheTitleRowGetsNoLine() {

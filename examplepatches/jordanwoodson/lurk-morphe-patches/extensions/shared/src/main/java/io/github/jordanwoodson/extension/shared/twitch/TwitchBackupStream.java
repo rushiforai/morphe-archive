@@ -48,7 +48,7 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * It can't get stuck there: a break that outlasts any Twitch break, or a stream playlist that can't be
  * read, gets a new full-quality session instead, and a picture-by-picture session that stops answering
  * is dropped for the break. When no picture-by-picture session can be had in time, the stream's
- * playlist passes unchanged, with its ad cues, so "Mute stitched ads" still mutes and covers the break.
+ * playlist passes unchanged, with its ad cues, so "Mute live ads" still mutes and covers the break.
  * Streams started while the switch is off are left alone. Turning it off doesn't start new breaks; a
  * stream already switched (on a picture-by-picture session, or renumbered after one) keeps being served
  * until it ends, so the player never sees its media sequence jump back, and a break in progress returns

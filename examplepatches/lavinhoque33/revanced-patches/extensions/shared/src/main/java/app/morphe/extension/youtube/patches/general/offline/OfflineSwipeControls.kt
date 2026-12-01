@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-24.
  * Written by lavinhoque33, 2026-11-24.
  */
@@ -104,11 +105,15 @@ internal class OfflineSwipeControls private constructor(activity: Activity, root
         if (config.hasAssignedZones()) root.addView(overlay, FrameLayout.LayoutParams(-1, -1))
     }
 
-    /** @return Whether the origin is reserved for a vertical action, even before a long press. */
-    fun begin(view: View, event: MotionEvent, fullscreen: Boolean, viewport: Rectangle): Boolean {
+    /**
+     * The player is a screen of its own, so the zones work in portrait and landscape alike.
+     *
+     * @return Whether the origin is reserved for a vertical action, even before a long press.
+     */
+    fun begin(view: View, event: MotionEvent, viewport: Rectangle): Boolean {
         finish(false)
         val current = OfflinePlayer.getCurrent() ?: return false
-        if ((!fullscreen && !config.portraitSwipeEnabled) || !config.hasAssignedZones()) return false
+        if (!config.hasAssignedZones()) return false
         zones.setOfflineViewport(viewport)
 
         val point = event.toPoint()
@@ -218,8 +223,8 @@ internal class OfflineSwipeControls private constructor(activity: Activity, root
         scroller.resetScroller()
     }
 
-    fun restoreBrightness(fullscreen: Boolean) {
-        if (fullscreen && config.shouldSaveAndRestoreBrightness) brightness?.restore()
+    fun restoreBrightness() {
+        if (config.shouldSaveAndRestoreBrightness) brightness?.restore()
     }
 
     fun saveBrightness() {

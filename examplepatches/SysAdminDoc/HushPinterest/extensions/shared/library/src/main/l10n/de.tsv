@@ -764,6 +764,19 @@ A day	Einen Tag
 A week	Eine Woche
 A month	Einen Monat
 Forever	Für immer
+# context: a Feed row under Hide pins you've already seen (#54). Tapping it opens a list of how many seen pins are kept before the oldest are forgotten: counts like 1,000 or 1,000,000, Unlimited, or a number the person types.
+Seen pins to remember	Wie viele gesehene Pins erfasst werden
+# context: Seen pins to remember's row text when Unlimited is chosen. %1$d is 12, the bytes one pin takes; %2$s is a file size like 12 MB.
+No limit, up to about 2 billion pins. Each takes %1$d bytes on the phone, so a million take about %2$s.	Keine Grenze, bis etwa 2 Milliarden Pins. Jeder belegt %1$d Byte auf dem Handy, eine Million also etwa %2$s.
+# context: Seen pins to remember's row text. %1$s is the chosen count, like 50,000; %2$s is the file size that many take, like 600 kB.
+Up to %1$s pins, about %2$s on the phone. Past that, the oldest you've seen go first.	Bis zu %1$s Pins, etwa %2$s auf dem Handy. Danach fallen die ältesten gesehenen Pins zuerst weg.
+# context: choices in Seen pins to remember after the counts: keep every seen pin, or type a number
+Unlimited	Unbegrenzt
+Type a number	Zahl eingeben
+# context: the number box from Seen pins to remember, and its toast when what was typed is out of range. %1$s is 100 and %2$s is 100,000,000, written with the language's digit grouping.
+Type a number from %1$s to %2$s.	Gib eine Zahl von %1$s bis %2$s ein.
+# context: toast when the number box from Seen pins to remember can't open
+Couldn't open the number box. Try again.	Das Zahlenfeld ließ sich nicht öffnen. Versuche es noch einmal.
 # context: a Feed row under Hide pins you've already seen (#52). A tap forgets every pin the person has seen, so they can show again; the next tap brings them back. It acts at once and opens nothing.
 Forget pins you've seen	Gesehene Pins vergessen
 # context: toast after a second tap on Forget pins you've seen puts back the pins the first tap forgot
@@ -843,7 +856,7 @@ Removes the creator's whole row, picture and name included, from under a pin you
 Hide pin title and description	Titel und Beschreibung von Pins ausblenden
 Removes the title and description under a pin you open. The likes and comments bar stays, and so do the posted date and image size when they're on. The change shows on the next pin you open.	Entfernt Titel und Beschreibung unter einem geöffneten Pin. Die Leiste mit Likes und Kommentaren bleibt, ebenso Veröffentlichungsdatum und Bildgröße, wenn sie eingeschaltet sind. Die Änderung zeigt sich beim nächsten Pin, den du öffnest.
 Show image size	Bildgröße anzeigen
-Shows a picture's width and height under it when you open a pin, beside the posted date when that's on. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload. Videos show nothing. The change shows on the next pin you open.	Zeigt beim Öffnen eines Pins Breite und Höhe des Bildes darunter an, neben dem Veröffentlichungsdatum, wenn es eingeschaltet ist. Gelesen wird die größte Kopie, die Pinterest an die App schickt, und die kann kleiner sein als das hochgeladene Original. Bei Videos erscheint nichts. Die Änderung zeigt sich beim nächsten Pin, den du öffnest.
+Shows a picture's size under it when you open a pin, beside the posted date when that's on. Pick width and height, file size or both in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload. Videos show nothing. The change shows on the next pin you open.	Zeigt beim Öffnen eines Pins die Größe des Bildes darunter an, neben dem Veröffentlichungsdatum, wenn es eingeschaltet ist. Wähle in der nächsten Zeile Breite und Höhe, Dateigröße oder beides. Gelesen wird die größte Kopie, die Pinterest an die App schickt, und die kann kleiner sein als das hochgeladene Original. Bei Videos erscheint nichts. Die Änderung zeigt sich beim nächsten Pin, den du öffnest.
 Hide blue highlight ring	Blauen Hinweisring ausblenden
 # context: Pin page switch. Save is Pinterest's own Save button, under its label in this language.
 Stops the thick blue ring Pinterest draws over buttons such as Save to point out a feature.	Verhindert den dicken blauen Ring, den Pinterest über Schaltflächen wie Merken legt, um auf eine Funktion hinzuweisen.
@@ -913,11 +926,47 @@ Black account card in settings	Schwarze Kontokarte in den Einstellungen
 Black Refine your search rows	Schwarze Zeilen bei „Suche verfeinern“
 Font file	Schriftdatei
 Copying the font file	Schriftdatei wird kopiert
-No font picked yet. Pick a .ttf or .otf file.	Noch keine Schrift ausgewählt. Wähle eine .ttf- oder .otf-Datei.
+No font picked yet. Use the system font or pick a .ttf or .otf file.	Noch keine Schrift ausgewählt. Nutze die Systemschrift oder wähle eine .ttf- oder .otf-Datei.
 A font file is picked. Tap to pick another.	Eine Schriftdatei ist ausgewählt. Tippe, um eine andere zu wählen.
 %1$s is picked. Tap to pick another.	%1$s ist ausgewählt. Tippe, um eine andere zu wählen.
 Font file saved. Restart Pinterest to see it.	Schriftdatei gespeichert. Starte Pinterest neu, um sie zu sehen.
+# context: Font file's row text for Custom font (#55) when the phone's own system font is picked in place of a font file. System font means the font the phone uses everywhere, as set in Android's display settings.
+The system font is picked. Tap to pick a font file instead.	Die Systemschrift ist ausgewählt. Tippe, um stattdessen eine Schriftdatei zu wählen.
+# context: the two choices Font file offers for Custom font (#55): the phone's own system font, or a font file the person picks with Android's file picker
+System font	Systemschrift
+Pick a font file	Schriftdatei wählen
+# context: toast after System font is chosen for Custom font (#55)
+System font picked. Restart Pinterest to see it.	Systemschrift gewählt. Starte Pinterest neu, um sie zu sehen.
+# context: toast when the choice of System font for Custom font couldn't be saved
+Couldn't pick the system font. Try again.	Die Systemschrift ließ sich nicht wählen. Versuche es noch einmal.
 That file is too large to be a font. Nothing was changed.	Diese Datei ist zu groß für eine Schriftart. Es wurde nichts geändert.
 That isn't a font file Android can use. Nothing was changed.	Android kann diese Schriftdatei nicht nutzen. Es wurde nichts geändert.
 Custom font	Eigene Schriftart
-Shows Pinterest's text in the font file you pick below. Icons keep their own font. Restart Pinterest to see the change.	Zeigt den Text in Pinterest in der Schriftdatei, die du unten auswählst. Symbole behalten ihre eigene Schrift. Starte Pinterest neu, damit die Änderung greift.
+Shows Pinterest's text in the font you pick below, the system font or a font file. Icons keep their own font. Restart Pinterest to see the change.	Zeigt den Text in Pinterest in der Schrift, die du unten auswählst, der Systemschrift oder einer Schriftdatei. Symbole behalten ihre eigene Schrift. Starte Pinterest neu, damit die Änderung greift.
+# context: a Pin page switch under Hide Remix button on pins. Pinterest's own chip on the picture of a pin made in its Shuffles app reads Made with Shuffles (Pinterest string shuffles_closeup_made_with_shuffles); use that language's label for it.
+Hide Made with Shuffles	Mit Shuffles gemacht ausblenden
+Takes the Made with Shuffles label off the picture of a pin made in Pinterest's Shuffles app. The change shows on the next pin you open.	Entfernt die Kennzeichnung Mit Shuffles gemacht vom Bild eines Pins, der in Pinterests App Shuffles entstanden ist. Die Änderung zeigt sich beim nächsten Pin, den du öffnest.
+# context: an Interface switch under Hide pin title and description. It takes the title off every pin in the grids (Home, search results, boards, related pins), not the pin page.
+Hide titles under grid pins	Titel unter Pins im Raster ausblenden
+Takes the title off the pins in Home, search, boards and related pins, with no space left behind. The change shows the next time a list loads.	Entfernt den Titel von den Pins auf der Startseite, in der Suche, in Pinnwänden und bei ähnlichen Pins, ohne eine Lücke zu lassen. Die Änderung zeigt sich, wenn eine Liste das nächste Mal lädt.
+# context: an Interface switch. The menu button is the three dots under each pin in the grids, which open the pin's menu.
+Hide the menu button under grid pins	Menüschaltfläche unter Pins im Raster ausblenden
+Takes the three dots off the pins in Home, search, boards and related pins. Long-press a pin to open its menu. The change shows the next time a list loads.	Entfernt die drei Punkte von den Pins auf der Startseite, in der Suche, in Pinnwänden und bei ähnlichen Pins. Halte einen Pin gedrückt, um sein Menü zu öffnen. Die Änderung zeigt sich, wenn eine Liste das nächste Mal lädt.
+# context: a Feed row under Pinterest's own AI setting that opens a choice. It picks what the line Pinterest shows on a pin page for an AI-labeled pin says: Pinterest's own text, just the short word for AI, or nothing.
+AI label	KI-Kennzeichnung
+%s. What a pin page shows for a pin Pinterest labels as made or changed with AI. The change shows on the next pin you open.	%s. Was die Seite eines Pins zeigt, den Pinterest als mit KI erstellt oder verändert kennzeichnet. Die Änderung zeigt sich beim nächsten Pin, den du öffnest.
+# context: a choice under AI label: keep the text Pinterest sends for the label.
+Pinterest's label	Pinterests Kennzeichnung
+# context: a choice under AI label, and the text the pin page then shows in place of Pinterest's label. Use the shortest common abbreviation for artificial intelligence in that language.
+AI	KI
+# context: a choice under AI label: the pin page shows no AI label at all.
+No label	Keine Kennzeichnung
+# context: an Interface row under Show image size that opens a choice of what that line shows: the picture's width and height, its file size, or both.
+Image size shows	Angezeigte Bildgröße
+%s. The file size is for the copy Pinterest sends the app, which can be smaller than the original upload. HushPinterest asks Pinterest's image server for it once per pin.	%s. Die Dateigröße gilt für die Kopie, die Pinterest an die App schickt, und die kann kleiner sein als das hochgeladene Original. HushPinterest fragt sie einmal pro Pin beim Bildserver von Pinterest ab.
+# context: a choice under Image size shows, the default.
+Width and height	Breite und Höhe
+# context: a choice under Image size shows: the size in kB or MB of the picture's file.
+File size	Dateigröße
+# context: a choice under Image size shows.
+Width, height and file size	Breite, Höhe und Dateigröße

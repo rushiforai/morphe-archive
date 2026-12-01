@@ -28,9 +28,19 @@ public final class RamblerSwiftKeyStripCase {
     private RamblerSwiftKeyStripCase() {}
 
     public static void setShiftCaseMode(Object service, int mode) {
+        setShiftCaseMode(service, mode, false);
+    }
+
+    /**
+     * @param forceRestore refresh the strip even when the target mode is lowercase. Used once when
+     *     SwiftKey Mode is switched off, so the casings we appended are cleared and Gboard's own
+     *     strip comes back. Not used on the ordinary third Shift tap, where a forced recompute mid
+     *     word left the strip blank.
+     */
+    public static void setShiftCaseMode(Object service, int mode, boolean forceRestore) {
         shiftCaseMode = mode == CASE_TITLE || mode == CASE_UPPER ? mode : CASE_NONE;
         if (service instanceof android.inputmethodservice.InputMethodService ims
-                && shiftCaseMode != CASE_NONE) {
+                && (shiftCaseMode != CASE_NONE || forceRestore)) {
             // Only refresh while a casing is active. Forcing a recompute on the step back to
             // lowercase asked Gboard for predictions mid-word, where it has none, and left the
             // whole strip blank.

@@ -11,14 +11,14 @@ import app.sigstick.patches.shared.resource.removeReceiver
 import app.sigstick.patches.shared.resource.removeService
 import app.sigstick.patches.shared.resource.removeUsesPermission
 
-// ── What SigStick reports (5.25.0) ───────────────────────────────────────────
+// ── What SigStick reports (5.25.0, unchanged in 5.28.1) ──────────────────────
 //
 // Firebase Auth (anonymous account), Remote Config and Messaging are real
 // app dependencies, so ComponentDiscoveryService and the shared registrars stay. Crashlytics
 // also stays registered: the app calls `FirebaseCrashlytics.getInstance()` in 10 places and
 // its registrar requires Sessions, so removing either would crash at startup. Instead:
-//   - Analytics: 112 app call sites all go through `FirebaseAnalytics.logEvent`; stubbing it
-//     (plus user id/properties) covers both the Kotlin UI and the Flutter editor, and the
+//   - Analytics: every app call site goes through `FirebaseAnalytics.logEvent`; stubbing it
+//     covers both the Kotlin UI and the Flutter editor, and the
 //     manifest flags plus the AppMeasurement receivers/services stop the SDK on its own.
 //   - Crashlytics: the manifest ships `firebase_crashlytics_collection_enabled=true` and the
 //     Flutter plugin can re-enable it at runtime, so the flag goes false and
@@ -26,11 +26,30 @@ import app.sigstick.patches.shared.resource.removeUsesPermission
 //   - Sessions, In-App Messaging, FCM delivery metrics: their manifest kill switches.
 //   - Advertising ID / AdServices attribution permissions are dropped.
 
-private const val FIREBASE_ANALYTICS = "Lcom/google/firebase/analytics/FirebaseAnalytics;"
-private const val FIREBASE_CRASHLYTICS = "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;"
+// 5.28.1 is R8-shrunk: setUserId / setUserProperty / setDefaultEventParameters and the
+// `(Z)` Crashlytics overload are gone (nothing called them), leaving one method each.
 
-private class SdkMethodFingerprint(definingClass: String, name: String, parameters: List<String>) :
-    Fingerprint(definingClass = definingClass, name = name, returnType = "V", parameters = parameters)
+/**
+ * `FirebaseAnalytics.logEvent(String, Bundle)` — R8 kept the class name but renamed it to
+ * `a(Bundle, String)V`; it is the only caller of `zzfb.zzh`, so all 109 app call sites pass
+ * through it.
+ */
+private object LogEventFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/analytics/FirebaseAnalytics;",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;", "Ljava/lang/String;"),
+)
+
+/**
+ * `FirebaseCrashlytics.setCrashlyticsCollectionEnabled(Boolean)` (R8: `mh/c.b`), called by the
+ * Flutter Crashlytics plugin. The only `(Boolean)V` method that writes the
+ * `firebase_crashlytics_collection_enabled` pref.
+ */
+private object SetCrashlyticsCollectionEnabledFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Ljava/lang/Boolean;"),
+    strings = listOf("firebase_crashlytics_collection_enabled"),
+)
 
 private val disableTelemetryManifestPatch = resourcePatch {
     execute {
@@ -68,16 +87,7 @@ val disableAllTelemetryPatch = bytecodePatch(
     dependsOn(disableTelemetryManifestPatch)
 
     execute {
-        listOf(
-            SdkMethodFingerprint(FIREBASE_ANALYTICS, "logEvent", listOf("Ljava/lang/String;", "Landroid/os/Bundle;")),
-            SdkMethodFingerprint(FIREBASE_ANALYTICS, "setUserId", listOf("Ljava/lang/String;")),
-            SdkMethodFingerprint(FIREBASE_ANALYTICS, "setUserProperty", listOf("Ljava/lang/String;", "Ljava/lang/String;")),
-            SdkMethodFingerprint(FIREBASE_ANALYTICS, "setDefaultEventParameters", listOf("Landroid/os/Bundle;")),
-        ).forEach { it.method.addInstruction(0, "return-void") }
-
-        listOf("Z", "Ljava/lang/Boolean;").forEach {
-            SdkMethodFingerprint(FIREBASE_CRASHLYTICS, "setCrashlyticsCollectionEnabled", listOf(it))
-                .method.addInstruction(0, "const/4 p1, 0x0")
-        }
+        LogEventFingerprint.method.addInstruction(0, "return-void")
+        SetCrashlyticsCollectionEnabledFingerprint.method.addInstruction(0, "const/4 p1, 0x0")
     }
 }

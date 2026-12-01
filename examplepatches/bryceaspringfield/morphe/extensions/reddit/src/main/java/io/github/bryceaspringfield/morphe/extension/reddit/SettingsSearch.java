@@ -96,7 +96,7 @@ final class SettingsSearch {
                 Log.w(TAG, "settings search: the toolbar has no menu", ex);
             }
             if (menu == null) {
-                if (tries < 5) tryToolbar(shown, activity, decor, root, fallback, tries + 1);
+                if (tries < 25) tryToolbar(shown, activity, decor, root, fallback, tries + 1);
                 else fallback.run();
                 return;
             }
@@ -109,6 +109,8 @@ final class SettingsSearch {
                 show(activity, root, null);
                 return true;
             });
+            android.preference.Preference row = root.findPreference("kwf_settings_search");
+            if (row != null) root.removePreference(row);
             Log.i(TAG, "settings search: toolbar button added to " + toolbar.getClass().getName());
         }, tries == 0 ? 0 : 200);
     }

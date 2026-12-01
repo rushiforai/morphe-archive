@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run production Rumble identity/keyword, Anonymous chat, saved-speed and sleep-timer helpers without an APK or SDK.
+"""Run production Rumble identity/keyword, Guest chat, saved-speed and sleep-timer helpers without an APK or SDK.
 
 sleep: the sleep timer with a stream that buffers. Media3 reports "not playing" for a stall as for a pause; the
 timer must tell them apart by the player's play-when-ready (a bridge the patch fills in, filled in here too).

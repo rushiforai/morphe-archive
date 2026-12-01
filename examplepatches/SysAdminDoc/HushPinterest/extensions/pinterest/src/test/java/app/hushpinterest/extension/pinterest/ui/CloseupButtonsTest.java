@@ -62,6 +62,7 @@ public class CloseupButtonsTest {
         Settings.HIDE_CLOSEUP_SHARE.resetToDefault();
         Settings.HIDE_CLOSEUP_MORE.resetToDefault();
         Settings.HIDE_CLOSEUP_REMIX.resetToDefault();
+        Settings.HIDE_CLOSEUP_SHUFFLES.resetToDefault();
         Settings.HIDE_CLOSEUP_VISIT_SITE.resetToDefault();
         Settings.SMALLER_SAVE_BUTTON.resetToDefault();
         Settings.SAVE_COLOR_ON_RED_BUTTONS.resetToDefault();
@@ -209,6 +210,22 @@ public class CloseupButtonsTest {
 
         PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
         assertTrue("paused, Pinterest's label shows again", CloseupButtons.searchLabel(true));
+    }
+
+    /** #48: Pinterest's own answer for whether a pin was made with Shuffles decides the chip. */
+    @Test public void shufflesKeepsPinterestsAnswerUntilItsSwitchIsOn() {
+        assertEquals("off, a Shuffles pin keeps its chip", 1, CloseupButtons.shuffles(1));
+        assertEquals(0, CloseupButtons.shuffles(0));
+
+        Settings.HIDE_CLOSEUP_SHUFFLES.save(true);
+        assertEquals("on, the chip is left off", 0, CloseupButtons.shuffles(1));
+        assertEquals("a pin that isn't from Shuffles stays without one", 0, CloseupButtons.shuffles(0));
+        String report = String.join(" ", HookStatus.report());
+        assertTrue(report, report.contains("Made with Shuffles left off"));
+        assertFalse("the Remix switch stays off", Settings.HIDE_CLOSEUP_REMIX.savedValue());
+
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertEquals("paused, the chip shows again", 1, CloseupButtons.shuffles(1));
     }
 
     @Test public void eachSwitchUnderThePictureHidesOnlyItsOwnButtonAndHoldsIt() {

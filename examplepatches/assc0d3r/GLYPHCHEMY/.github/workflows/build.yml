@@ -8,6 +8,9 @@ on:
     branches:
       - main
   pull_request:
+  # Manual re-check without an empty commit: the extension-dex job skips until the
+  # MORPHE_GPR_TOKEN secret exists, so adding the secret needs a way to run it again.
+  workflow_dispatch:
 
 concurrency:
   group: build-${{ github.ref }}
@@ -39,6 +42,15 @@ jobs:
       # that flattens a card or reorders a section fails in review instead of after a release.
       - name: Verify the README layout is intact
         run: ./tools/check-readme-layout.sh README.md
+
+      # A patch bundle ships src/main/extensions/*.rve, compiled from extension/ rather than from the
+      # patch sources, so a source edit whose dex was never rebuilt is invisible until a device run.
+      # The extension-dex job below proves that properly, but it needs the Android SDK and GitHub
+      # Packages access to the Morphe Gradle plugin and therefore skips on most pull requests. The
+      # committed fingerprint needs neither: it fails here, on every change, when the sources moved
+      # and the dex did not follow.
+      - name: Verify the committed extension dexes match their sources
+        run: python3 tools/check-extension-fingerprint.py
 
       # build.sh names the bundle from gradle.properties, so the version comes from there
       # instead of a tag. A pull request that forgets to bump it still builds; that is the
@@ -100,3 +112,120 @@ jobs:
             src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/generated/GboardVersionBindings.kt \
             "${APK}" \
             --known-missing tools/bindings/unresolved-baseline.txt
+  # The deeper form of the check the build job runs: tools/build-extension.sh rebuilds both modules
+  # and byte-compares them with the committed copies, which proves the shipped dex really is what
+  # its sources produce, not merely that the sources have not moved. It needs the Android SDK and a
+  # token for the Morphe Gradle plugin, so it runs when it can and warns when it cannot; the
+  # fingerprint gate in the build job covers every pull request either way.
+  extension-dex:
+    name: Build and verify the extension dexes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: gradle
+
+      # The action installs "tools platform-tools" by default, and the `tools` package no longer
+      # exists in the modern SDK repository, so it died with "Failed to find package 'tools'" and an
+      # sdkmanager exit code of 1 before this job's own steps ran. Install only packages that still
+      # exist; the platform and build-tools come from the next step.
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      # The modules take compileSdk/targetSdk 36 from the Morphe Gradle plugin's defaults, so the
+      # platform has to be present before Gradle configures them.
+      - name: Install the Android platform the extension compiles against
+        run: |
+          set -euo pipefail
+          # Not `yes |`: under pipefail, yes being killed by SIGPIPE once sdkmanager exits turns an
+          # accepted-licence run into a failed step.
+          sdkmanager --licenses > /dev/null <<< "$(printf 'y\n%.0s' {1..50})"
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+
+      # The Gradle wrapper is committed from Windows, where the executable bit is not recorded, so
+      # restore it here rather than relying on the checkout to be runnable.
+      - name: Make the extension build scripts executable
+        run: chmod +x ./tools/build-extension.sh ./extension/gradlew
+
+      # The app.morphe.patches plugin is not on the public Gradle plugin portal: it is published to
+      # GitHub Packages under MorpheApp, which the default GITHUB_TOKEN cannot read from this
+      # repository. A PAT with read:packages in MORPHE_GPR_TOKEN is what makes this job real; until
+      # that secret exists (and on every pull request from a fork, which sees no secrets) the job
+      # warns and skips rather than failing a build it cannot run, the same way the bindings audit
+      # handles an unavailable APK.
+      - name: Check access to the Morphe Gradle plugin
+        id: gpr
+        env:
+          GPR_USER: ${{ github.actor }}
+          GPR_TOKEN: ${{ secrets.MORPHE_GPR_TOKEN || secrets.GITHUB_TOKEN }}
+          # Separate names so the probe can tell "no secret" from "secret refused", and which of the
+          # two credentials GPR_TOKEN actually holds.
+          MORPHE_GPR_TOKEN: ${{ secrets.MORPHE_GPR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${MORPHE_GPR_TOKEN:-}" ]]; then
+            echo "::warning::MORPHE_GPR_TOKEN is not set, so this run only has GITHUB_TOKEN."
+          elif [[ "${GPR_TOKEN}" == "${GITHUB_TOKEN:-}" ]]; then
+            echo "MORPHE_GPR_TOKEN is set but is identical to GITHUB_TOKEN; the secret holds the wrong value."
+          else
+            echo "using the MORPHE_GPR_TOKEN secret (not GITHUB_TOKEN)"
+          fi
+          # What the token can do, without printing it: a classic token reports its scopes here, a
+          # fine-grained token reports none and needs the Packages permission instead. Both the user
+          # lookup and the POM probe use the same credential, so a 302 with a valid token means the
+          # token is fine but has no access to the MorpheApp package.
+          WHO="$(curl -s -o /dev/null -w '%{http_code}' -u "${GPR_USER}:${GPR_TOKEN}" https://api.github.com/user)"
+          SCOPES="$(curl -s -o /dev/null -D - -u "${GPR_USER}:${GPR_TOKEN}" https://api.github.com/user \
+            | tr -d '\r' | sed -n 's/^[Xx]-[Oo][Aa]uth-[Ss]copes: //p')"
+          echo "token: user lookup HTTP ${WHO}; scopes: ${SCOPES:-none reported (fine-grained token or invalid credential)}"
+          POM="https://maven.pkg.github.com/MorpheApp/registry/app/morphe/patches/app.morphe.patches.gradle.plugin/2.1.2/app.morphe.patches.gradle.plugin-2.1.2.pom"
+          STATUS="$(curl -s -o /dev/null -w '%{http_code}' -u "${GPR_USER}:${GPR_TOKEN}" "${POM}")"
+          if [[ "${STATUS}" == "200" ]]; then
+            echo "available=true" >> "${GITHUB_OUTPUT}"
+            echo "Morphe Gradle plugin 2.1.2 is readable."
+            exit 0
+          fi
+          echo "available=false" >> "${GITHUB_OUTPUT}"
+          echo "::warning::GitHub Packages returned HTTP ${STATUS} for the Morphe Gradle plugin, so the extension dex check was skipped."
+          # No redirect is followed on purpose: a token without package access is answered with 302
+          # to the sign-in page, and following it would turn that refusal into an HTML 200.
+          case "${STATUS}" in
+            301|302|303|307|308)
+              echo "::warning::GitHub Packages redirected to sign-in: the credential was accepted by the API (HTTP ${WHO}) but cannot read MorpheApp/registry."
+              if [[ -n "${MORPHE_GPR_TOKEN:-}" && "${SCOPES}" != *read:packages* ]]; then
+                echo "::warning::MORPHE_GPR_TOKEN does not carry the read:packages scope (scopes: ${SCOPES:-none})."
+              else
+                echo "::warning::The token carries read:packages, so the account behind it needs read access to the MorpheApp package (org membership or package visibility)."
+              fi
+              ;;
+            401|403|404) echo "::warning::The available token (MORPHE_GPR_TOKEN, else GITHUB_TOKEN) was refused with HTTP ${STATUS}." ;;
+          esac
+          if [[ -z "${MORPHE_GPR_TOKEN:-}" ]]; then
+            echo "::warning::Create the MORPHE_GPR_TOKEN repository secret holding a classic personal access token with the read:packages scope to make this job gate the dexes."
+          elif [[ "${SCOPES}" != *read:packages* ]]; then
+            echo "::warning::Replace the MORPHE_GPR_TOKEN secret with a classic personal access token that carries read:packages; the current one does not."
+          else
+            echo "::warning::The MORPHE_GPR_TOKEN token has read:packages, so the account behind it needs read access to the MorpheApp package itself."
+          fi
+
+      - name: Build and verify both extension dexes
+        if: steps.gpr.outputs.available == 'true'
+        env:
+          # settings.gradle.kts reads the GitHub Packages credentials from these when no gpr.*
+          # Gradle property is set; scoped to this step so the token is not exported to the others.
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.MORPHE_GPR_TOKEN || secrets.GITHUB_TOKEN }}
+        run: ./tools/build-extension.sh

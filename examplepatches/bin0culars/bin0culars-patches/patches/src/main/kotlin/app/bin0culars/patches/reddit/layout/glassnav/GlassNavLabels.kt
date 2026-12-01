@@ -1,6 +1,6 @@
 package app.bin0culars.patches.reddit.layout.glassnav
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -21,17 +21,22 @@ private fun hookButtonMethod(method: MutableMethod) {
     if (indices.isEmpty()) {
         throw PatchException("No IGET_BOOLEAN on $itemType found in ${method.name}")
     }
+    val selectedReg = paramRegisterIndex(method, SELECTED_PARAM_INDEX)
     for (index in indices.reversed()) {
         val vA = (method.instructions[index] as? OneRegisterInstruction)?.registerA
             .orThrow("Could not read register from IGET_BOOLEAN at $index")
         if (vA > 15) {
             throw PatchException("Register out of range for non-range invoke: v$vA")
         }
-        method.addInstructions(
+        val doneLabel = "bin0_label_done_$index"
+        method.addInstructionsWithLabels(
             index + 1,
             """
-                invoke-static { v$vA }, $EXTENSION_CLASS->showLabel(Z)Z
+                if-eqz v$vA, :$doneLabel
+                invoke-static/range { p$selectedReg .. p$selectedReg }, $EXTENSION_CLASS->showLabel(Z)Z
                 move-result v$vA
+                :$doneLabel
+                nop
             """.trimIndent(),
         )
     }

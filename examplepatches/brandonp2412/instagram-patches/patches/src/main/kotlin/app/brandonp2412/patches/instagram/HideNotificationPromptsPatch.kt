@@ -30,7 +30,7 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
  * Suppresses only Instagram's notification opt-in UI, never the Android notification API,
  * actual notification delivery or the per-account notification settings.
  *
- * The fingerprints below are pinned to validated 454.0.0.13.77 and 456.0.0.53.78 APKs.
+ * The fingerprints below are pinned to validated 454.0.0.13.77, 456.0.0.53.78 and 457.0.0.55.73 APKs.
  * A different obfuscation build must be explicitly reviewed and tested before extending
  * the compatibility declaration. All targets are mandatory, so a mismatch fails closed.
  */
@@ -39,7 +39,7 @@ private val instagram = Compatibility(
     packageName = "com.instagram.android",
     apkFileType = ApkFileType.APK,
     appIconColor = 0xDD2A7B,
-    targets = listOf(AppTarget(version = "454.0.0.13.77"), AppTarget(version = "456.0.0.53.78"))
+    targets = listOf(AppTarget(version = "454.0.0.13.77"), AppTarget(version = "456.0.0.53.78"), AppTarget(version = "457.0.0.55.73"))
 )
 
 private val feedUpsell = Fingerprint(
@@ -144,7 +144,113 @@ val hideNotificationPromptsPatch = patch(
     compatibleWith(instagram)
 
     execute {
-        if (Fingerprint(definingClass = "LX/0SQp;", name = "A01", returnType = "Z", parameters = emptyList(), strings = listOf("skip_push_opt_in_already_asked", "skip_push_opt_in_os_version_too_low")).matchOrNull() != null) {
+        if (Fingerprint(definingClass = "LX/0jUd;", name = "A01", returnType = "Z", parameters = emptyList(), strings = listOf("skip_push_opt_in_already_asked", "skip_push_opt_in_os_version_too_low")).matchOrNull() != null) {
+            // Match the exact 457 notification presentation gates before editing.
+            fun fp(owner: String, name: String, type: String, params: List<String>, strings: List<String> = emptyList()) =
+                Fingerprint(definingClass = "LX/$owner;", name = name, returnType = type, parameters = params, strings = strings)
+            fun ref(ins: Instruction) = (ins as? ReferenceInstruction)?.reference?.toString().orEmpty()
+            fun string(ins: Instruction) = ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string
+            val session = "Lcom/instagram/common/session/UserSession;"
+            val context = "Landroid/content/Context;"
+            val feed = fp("02o6", "A00", "Z", listOf(context, session, "Ljava/lang/String;"),
+                listOf("preference_has_allowed_push_system_dialog", "notification_feed", "direct_inbox")).method
+            val delayed = fp("02p0", "A00", "V", listOf("Landroid/app/Activity;", "Landroid/view/View;", session, "Ljava/lang/Integer;"),
+                listOf("notification_feed", "direct_inbox")).method
+            require(delayed.implementation!!.instructions.any { ref(it).contains("LX/0ErM;") })
+            val onboarding = fp("0jUd", "A01", "Z", emptyList(),
+                listOf("skip_push_opt_in_already_asked", "skip_push_opt_in_os_version_too_low")).method
+            val enumInit = fp("04Jk", "<clinit>", "V", emptyList(),
+                listOf("RESHARE_REEL_PROMO_DIALOG", "STORY_REPLY_PROMO_DIALOG", "DIRECT_THREAD_BANNER", "COMMENT_POSTED")).method
+            require(enumInit.implementation != null)
+            val surfaceA = fp("04Jk", "A00", "Z", listOf("LX/02mg;", session, "LX/04Jk;")).method
+            val surfaceB = fp("04Jk", "A01", "Z", listOf(session)).method
+            for ((method, marker) in listOf(surfaceA to "->BNp(LX/02mg;J)Z", surfaceB to "->BNi(J)Z")) {
+                val ins = method.implementation!!.instructions
+                require(ins.any { ref(it).contains("->ordinal()I") } &&
+                    ins.any { ref(it).contains(marker) } && ins.any { it.opcode == Opcode.PACKED_SWITCH })
+            }
+            val controllers = listOf("0S8b", "0JcP", "06WV").flatMap { owner ->
+                listOf("AlR", "AlS").map { name ->
+                    Fingerprint(definingClass = "LX/$owner;", name = name, returnType = "Z",
+                        parameters = emptyList(), interfaces = listOf("LX/0mvr;")).method.also { method ->
+                        val ins = method.implementation!!.instructions
+                        require(ins.any { ref(it).contains("LX/04Jk;") } &&
+                            ins.any { ref(it).contains("LX/03fp;->A01(Landroid/content/Context;)Z") })
+                    }
+                }
+            }
+            val quick = fp("02Ad", "H8B", "V", listOf(context, "LX/09rh;", session, "LX/09sw;",
+                "LX/0epo;", "Lcom/instagram/quickpromotion/intf/QuickPromotionSlot;", "Ljava/util/List;"),
+                listOf("notification_permission_prompt")).method
+            val qi = quick.implementation!!.instructions.toList()
+            val q = qi.indices.single { string(qi[it]) == "notification_permission_prompt" }
+            require(ref(qi[q + 1]) == "Ljava/lang/String;->equals(Ljava/lang/Object;)Z" &&
+                qi[q + 2].opcode == Opcode.MOVE_RESULT && qi[q + 3].opcode == Opcode.IF_EQZ)
+            val qTarget = (q + 4 until qi.size).first { ref(qi[it]) == "LX/03G2;->A04:LX/09Q3;" && qi[it].opcode == Opcode.SPUT_OBJECT }
+            require(qi.subList(q + 4, qTarget).any { ref(it).contains("LX/0bcx;->A00(") })
+
+            val thread = fp("01DP", "A00", "V", listOf(session, "LX/07NF;", "LX/0HlQ;", "LX/01DP;"),
+                listOf("nf_reachability_upsell_limits_direct_thread")).method
+            val ti = thread.implementation!!.instructions.toList()
+            val t = ti.indices.single { ref(ti[it]) == "LX/0mvr;->AlR()Z" }
+            require(ti[t + 1].opcode == Opcode.MOVE_RESULT && ti[t + 2].opcode == Opcode.IF_EQZ &&
+                ref(ti[t + 3]) == "Landroid/view/ViewStub;->inflate()Landroid/view/View;")
+            val threadTarget = (ti[t + 2] as BuilderOffsetInstruction).target
+
+            val empty = fp("0szf", "A03", "V", listOf("LX/1ANm;", "LX/01e1;", "I")).method
+            val ei = empty.implementation!!.instructions.toList()
+            require(empty.implementation!!.registerCount == 45)
+            fun literalCount(instructions: List<Instruction>, value: Int) =
+                instructions.count { (it as? NarrowLiteralInstruction)?.narrowLiteral == value }
+            require(literalCount(ei, 0x7f1330ea) == 1 && literalCount(ei, 0x7f1330e7) == 1)
+            val body = ei.indices.single { ei[it].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (ei[it] as OneRegisterInstruction).registerA == 19 }
+            require(ei[body + 1].opcode == Opcode.CONST_16 &&
+                (ei[body + 1] as OneRegisterInstruction).registerA == 18 &&
+                ei.count { it.opcode == Opcode.MOVE_RESULT_OBJECT && (it as OneRegisterInstruction).registerA == 26 } == 2)
+            val button = ei.indices.single { ref(ei[it]) ==
+                "LX/0X58;->A0L(LX/1ANm;LX/1ADl;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V" }
+            require(button > body)
+            val banner = fp("02m6", "A00", "Landroid/view/ViewGroup;", listOf(context, "Landroid/view/LayoutInflater;",
+                "Landroid/view/View;", session, "LX/0mvr;", "Z")).method
+            val bi = banner.implementation!!.instructions.toList()
+            require(literalCount(bi, 0x7f0b4598) == 1 && literalCount(bi, 0x7f0e1048) == 1)
+            val ret = bi.indices.single { bi[it].opcode == Opcode.RETURN_OBJECT &&
+                (bi[it] as OneRegisterInstruction).registerA == 7 }
+
+            feed.returnEarly(false)
+            delayed.returnEarly()
+            onboarding.returnEarly(false)
+            surfaceA.returnEarly(false)
+            surfaceB.returnEarly(false)
+            controllers.forEach { it.returnEarly(false) }
+            quick.addInstructionsWithLabels(q + 4, "goto/16 :skipPrompt", ExternalLabel("skipPrompt", qTarget))
+            thread.implementation!!.apply {
+                replaceInstruction(t, BuilderInstruction30t(Opcode.GOTO_32, threadTarget))
+                // Remove the original move-result and conditional as well: a
+                // move-result must never survive without its invoke.
+                replaceInstruction(t + 1, BuilderInstruction10x(Opcode.NOP))
+                replaceInstruction(t + 2, BuilderInstruction10x(Opcode.NOP))
+            }
+            // Preserve the non-notification empty-state copy. v40/v41 are scratch
+            // registers here and are initialized again before their original use.
+            empty.addInstructionsWithLabels(button, "if-eqz v19, :skipButton", ExternalLabel("skipButton", button + 1))
+            empty.addInstructionsWithLabels(body + 1, """
+                move-object/from16 v40, v26
+                const-string v41, "Turn on notifications so you don't miss new messages."
+                invoke-static/range {v40 .. v41}, Landroid/text/TextUtils;->equals(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z
+                move-result v40
+                if-eqz v40, :keepCopy
+                const-string v26, ""
+                const/16 v19, 0x0
+                :keepCopy
+                nop
+            """)
+            banner.addInstructions(ret, """
+                const/16 v1, 0x8
+                invoke-virtual {v7, v1}, Landroid/view/View;->setVisibility(I)V
+            """)
+        } else if (Fingerprint(definingClass = "LX/0SQp;", name = "A01", returnType = "Z", parameters = emptyList(), strings = listOf("skip_push_opt_in_already_asked", "skip_push_opt_in_os_version_too_low")).matchOrNull() != null) {
             // Match the exact 456 notification presentation gates before editing.
             fun fp(owner: String, name: String, type: String, params: List<String>, strings: List<String> = emptyList()) =
                 Fingerprint(definingClass = "LX/$owner;", name = name, returnType = type, parameters = params, strings = strings)

@@ -49,6 +49,17 @@ python3 .github/scripts/generate_patches_md.py \
 The script rewrites all of `PATCHES.md`, including the per-app anchors used by the
 app table in `README.md`. Keep those anchors stable when changing the generator.
 
+## Releases
+
+Releases are created manually. Run the [release workflow](.github/workflows/release.yml)
+from the Actions tab (**Run workflow**) on `main`. [`.releaserc`](.releaserc) determines
+the next version from the commit history and publishes the bundle with
+[semantic-release](https://semantic-release.gitbook.io/).
+
+Do not create releases or edit generated files by hand. Do not force-push
+semantic-release commits: if a release is broken, create a new release instead of
+rewriting the old one.
+
 ## Project layout
 
 - `patches/src/main/kotlin/me/toidicakhia/patches/` — patch code, grouped by app.
@@ -56,6 +67,7 @@ app table in `README.md`. Keep those anchors stable when changing the generator.
   and shared patch helpers.
 - `extensions/extension/` — Java code injected into patched apps.
 - `.github/scripts/` — helper script that regenerates `PATCHES.md`.
+- `.github/workflows/` — CI and release automation.
 - `patches-list.json`, `patches-bundle.json`, `PATCHES.md`, `CHANGELOG.md` — generated
   metadata, patch details, and release history. Do not edit them by hand.
 
@@ -67,8 +79,7 @@ app table in `README.md`. Keep those anchors stable when changing the generator.
   - `feat: add a new feature`
   - `fix: fix a problem`
   - `chore: a change that should not appear in the user-facing changelog`
-- Build the bundle locally with `./gradlew :patches:buildAndroid`. No release automation
-  is configured.
+- Build the bundle locally with `./gradlew :patches:buildAndroid`.
 - Do not edit generated files by hand.
 - Write patch names in sentence case: capitalize only the first word, acronyms, and
   proper names (for example `Bypass SSL pinning`, `Unlock Locket Gold`).

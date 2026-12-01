@@ -196,6 +196,12 @@ val binocularsModsSettingsPatch =
                             text = choice.label
                         }
                     }
+                    setting.textChoice?.let { textChoice ->
+                        strings.root.appendChild("string") {
+                            setAttribute("name", "bin0culars_${setting.key}_text_hint")
+                            text = textChoice.hint
+                        }
+                    }
                 }
 
                 val usedSections = registeredSettings.map { it.section }.distinct()
@@ -263,7 +269,7 @@ val binocularsModsSettingsPatch =
                     setting.slider != null -> "${setting.slider.min},${setting.slider.max},${setting.slider.step},${setting.slider.unit}"
                     else -> setting.choices.joinToString(",") { it.value }
                 }
-                "${setting.key}|${setting.section.id}|${setting.parentKey ?: ""}|$type|$defaultValue|$choices|${setting.group?.id ?: ""}"
+                "${setting.key}|${setting.section.id}|${setting.parentKey ?: ""}|$type|$defaultValue|$choices|${setting.group?.id ?: ""}|${setting.textChoice?.value ?: ""}"
             }
 
             val escaped = encoded

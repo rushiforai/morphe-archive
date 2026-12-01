@@ -1,7 +1,8 @@
 package app.danielthemaniel.patches.campfire
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 
 private const val LOCAL_SERVER = "Lcom/getcapacitor/WebViewLocalServer;"
 private const val RESPONSE = "Landroid/webkit/WebResourceResponse;"
@@ -14,7 +15,7 @@ private const val EXT = "Lapp/danielthemaniel/patches/campfire/extension/Externa
  * Works for OTA web bundles too, since the hook is in Capacitor rather than the app's JS.
  */
 @Suppress("unused")
-val skipExternalLinkDialogPatch = bytecodePatch(
+val skipExternalLinkDialogPatch = patch(
     name = "Skip external link dialog",
     description = "Opens external links right away instead of asking for confirmation first.",
     default = true,

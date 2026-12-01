@@ -1,12 +1,12 @@
 /*
  * Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches/pull/4576
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Copyright (C) 2026 lavinhoque33.
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-17.
  * Written by lavinhoque33, 2026-11-17 (adapted port).
- * https://github.com/MorpheApp/morphe-patches/pull/4576
- *
- * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
 
 package app.morphe.extension.youtube.ambientlight;
@@ -25,9 +25,11 @@ import androidx.annotation.NonNull;
 /**
  * A surface underneath the window that shows the light. A light frame only replaces this
  * buffer, so the app window is not redrawn.
+ * <p>
+ * Public so other features that look for the video surface can leave it out.
  */
 @SuppressLint("ViewConstructor")
-final class LightSurface extends SurfaceView implements SurfaceHolder.Callback {
+public final class LightSurface extends SurfaceView implements SurfaceHolder.Callback {
     private final Runnable onReady;
     private volatile boolean ready;
 

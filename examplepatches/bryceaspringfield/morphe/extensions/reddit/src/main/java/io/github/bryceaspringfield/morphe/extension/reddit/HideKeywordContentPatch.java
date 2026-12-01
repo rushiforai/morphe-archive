@@ -544,6 +544,22 @@ public final class HideKeywordContentPatch {
         toast.show();
     }
 
+    public static boolean snackbarsHidden() {
+        try {
+            return getBoolean(HIDE_SNACKBARS);
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    public static boolean crosspostSuggestionsHidden() {
+        try {
+            return getBoolean(HIDE_CROSSPOST_SUGGESTIONS);
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
     public static boolean haptic(android.view.View view, int type) {
         if (noHaptics()) return false;
         return view.performHapticFeedback(type);
@@ -618,6 +634,14 @@ public final class HideKeywordContentPatch {
         } catch (Exception ex) {
             Log.e(TAG, "Could not skip the content warning", ex);
             return false;
+        }
+    }
+
+    public static boolean rollingNumbers(boolean animate) {
+        try {
+            return animate && !getBoolean(NO_ROLLING_NUMBERS);
+        } catch (Exception ex) {
+            return animate;
         }
     }
 

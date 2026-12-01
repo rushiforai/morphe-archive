@@ -27,6 +27,7 @@ val swipeFeedsPatch = bytecodePatch(
     description = "Swipe left and right on the home feed to switch between For you and Network, like on X.",
     default = true
 ) {
+    category("Feed")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch)
 

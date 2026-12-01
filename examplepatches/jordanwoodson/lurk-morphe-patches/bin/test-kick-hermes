@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Kick's structural checks, no device needed: the Hermes edits of a patched APK decoded independently (hermes-dec),
-# executed where they matter (Interface patches, Stay on channel, Anonymous chat, Default video quality), the
+# executed where they matter (Interface patches, Stay on channel, Guest chat, Default video quality), the
 # literal-buffer edits, the JVM Hermes helper probe on the stock bundle, the emitted smali hooks, the player and privacy
-# helpers, Chat keywords and timestamps against Twitch's, and the sources.
+# helpers, Chat filters and timestamps against Twitch's, and the sources.
 # Usage: bin/test-kick-hermes <patched.apk> [stock index.android.bundle]
 # The stock bundle defaults to $MORPHE_WORK/kick/<version>/hermes/index.android.bundle (bin/decompile kick).
 # HERMES_PYTHON names a Python with hermes-dec; by default the mise-installed one (bin/bootstrap) is used.
@@ -45,12 +45,12 @@ fi
 if [[ "$keys" == *" stay_on_host "* ]]; then
     run "$hermes_python" -I "$ROOT/tests/kick/verify_hosting.py" "$stock" "$apk"
 else
-    note "skipped verify_hosting.py: the APK has no Stay on channel when it hosts"
+    note "skipped verify_hosting.py: the APK has no Stop host redirects"
 fi
 if [[ "$keys" == *" chat_anonymous "* ]]; then
     run "$hermes_python" -I "$ROOT/tests/kick/verify_chat_config.py" "$stock" "$apk"
 else
-    note "skipped verify_chat_config.py: the APK has no Anonymous chat"
+    note "skipped verify_chat_config.py: the APK has no Guest chat"
 fi
 if [[ "$keys" == *" default_video_quality "* ]]; then
     run "$hermes_python" -I "$ROOT/tests/kick/verify_quality.py" "$stock" "$apk" --height "${KICK_QUALITY:-1080}"
@@ -61,7 +61,7 @@ run python3 -I "$ROOT/tests/kick/kotlin_probe.py" "$out/hermes-probe" "$ROOT/tes
     io.github.jordanwoodson.patches.kick.shared.HermesProbeKt "$stock" "$out/probe.bundle" "$out/probe-manifest.json"
 run python3 -I "$ROOT/tests/kick/verify_player.py"
 run python3 -I "$ROOT/tests/kick/verify_privacy.py"
-# Chat keywords and Chat timestamps against Twitch's, with the production helpers on the JVM and the page scripts in
+# Chat filters and Chat timestamps against Twitch's, with the production helpers on the JVM and the page scripts in
 # Node; it needs no APK, so it runs whatever the APK holds.
 run python3 -I "$ROOT/tests/kick/test_chat_parity.py"
 

@@ -11,7 +11,7 @@ function execute() {
     var config = {
         prepare_count:{title:'Số chương kế tiếp cần chuẩn bị',subtitle:'1–10, mặc định 3. Dùng trong hành động Chuẩn bị N chương kế tiếp; bắt đầu sau chương đang đọc, chỉ dùng chương đã tải. Không tự chạy nền.',default:'3',mode:'input',format:'number'},
         api_key:{title:'DeepSeek API key',subtitle:'Dùng khi chọn model DeepSeek, và là nguồn dự phòng khi nguồn miễn phí hết hạn mức. Chỉ gọi api.deepseek.com. Không chia sẻ khóa API.',default:'',mode:'input',format:'text'},
-        fallback_deepseek:{title:'Tự chuyển sang DeepSeek khi nguồn free hết hạn mức',subtitle:'Tắt mặc định. Khi bật cùng Cho phép nguồn có thể tính phí và có DeepSeek key: có thể dùng DeepSeek Flash nếu nguồn chính hết hạn mức/quá tải, thiếu cấu hình hoặc trả kết quả lỗi/bị cắt. Lỗi HTTP 401/402/403 báo trực tiếp. Mỗi lượt dự phòng có thể tính phí.',default:'false',mode:'toggle'},
+        fallback_deepseek:{title:'Tự chuyển sang DeepSeek khi nguồn free hết hạn mức',subtitle:'Tắt mặc định. Khi bật cùng Cho phép nguồn có thể tính phí và có DeepSeek key: có thể dùng DeepSeek Flash nếu nguồn chính hết hạn mức ngày/quá tải hoặc trả kết quả lỗi/bị cắt. Giới hạn theo phút được chờ rồi thử lại trên cùng nguồn. Thiếu khóa/endpoint/model và lỗi HTTP 401/402/403 báo trực tiếp, không chuyển DeepSeek. Mỗi lượt dự phòng có thể tính phí.',default:'false',mode:'toggle'},
         allow_paid:{title:'Cho phép nguồn có thể tính phí',subtitle:'Tắt mặc định: chặn DeepSeek, tùy chỉnh và OpenRouter không có đuôi :free. Dự phòng cần bật riêng. Gemini/Groq/Cloudflare phụ thuộc gói tài khoản của bạn; không bảo đảm hóa đơn 0.',default:'false',mode:'toggle'},
         daily_request_limit:{title:'Giới hạn lượt gọi AI mỗi ngày trên máy',subtitle:'0 = không giới hạn. Tính cả thử lại/chia nhỏ/dự phòng, không tính cache. Ngày theo đồng hồ máy. Gọi đồng thời có thể vượt; không phải hạn mức hóa đơn.',default:'0',mode:'input',format:'number'},
         daily_token_limit:{title:'Giới hạn token đã báo mỗi ngày trên máy',subtitle:'0 = không giới hạn. Kiểm tra trước mỗi lượt; một lượt có thể vượt số còn lại. Thiếu usage sẽ dừng lượt tiếp khi bật giới hạn. Không phải hạn mức hóa đơn.',default:'0',mode:'input',format:'number'},
@@ -34,6 +34,8 @@ function execute() {
         lan_json_mode:{title:'Dùng JSON mode cho PC local (LAN)',subtitle:'Mặc định tắt vì llama.cpp thường không theo response_format. Bật nếu server local của bạn hỗ trợ JSON mode (một số bản Ollama).',default:'false',mode:'toggle'},
         lan_api_key:{title:'API key cho PC local (LAN) (nếu có)',subtitle:'Hầu hết server local không cần key, để trống là được. Chỉ nhập nếu bạn đặt API key cho server (vd llama-server --api-key).',default:'',mode:'input',format:'text'},
         request_timeout:{title:'Thời gian chờ mỗi chương (giây)',subtitle:'Để trống dùng mặc định: 600 giây cho PC local, 180 giây cho nguồn trên mạng. Tăng nếu model local chạy chậm trên CPU. Tối đa 1800.',default:'',mode:'input',format:'number'},
+        temperature:{title:'Độ sáng tạo (temperature)',subtitle:'0–2, để trống = 0.2 (bám sát bản gốc). Tăng nhẹ (0.4–0.7) nếu câu văn quá cứng. Đổi giá trị sẽ tạo kết quả mới cho chương chưa lưu với giá trị đó.',default:'',mode:'input',format:'text'},
+        few_shot:{title:'Thêm ví dụ mẫu cho model nhỏ',subtitle:'Gửi kèm 3 cặp câu convert → biên tập cho Groq, Cloudflare, Tùy chỉnh và PC local để model nhỏ hiểu cách sửa. Không áp dụng cho DeepSeek/Gemini/OpenRouter. Không làm mất cache.',default:'true',mode:'toggle'},
         use_memory:{title:'Dùng bộ nhớ cục bộ',subtitle:'Áp dụng tên nhân vật, địa điểm, thuật ngữ đã lưu của từng truyện. Chỉ gửi các mục liên quan trong đoạn.',default:'true',mode:'toggle'},
         auto_memory:{title:'Tự ghi nhớ trong lúc biên tập',subtitle:'Lấy tối đa 8 tên/thuật ngữ từ chính lượt biên tập, không gọi thêm API riêng. Không tự sửa mục đã lưu.',default:'true',mode:'toggle'},
         shared_glossary:{title:'Tên / thuật ngữ dùng chung (mọi truyện)',subtitle:'Áp dụng cho tất cả truyện. Ví dụ: cách xưng hô, tên riêng, thuật ngữ muốn thống nhất. Bản riêng của từng truyện ưu tiên hơn khi khác nhau.',default:'',mode:'input',format:'text'},
@@ -65,7 +67,7 @@ function execute() {
         for (var f=0; f<providerFields[source].length; f++) delete config[providerFields[source][f]];
     }
     if (ceConfig('ce_advanced','false') !== 'true') {
-        var advanced = ['daily_request_limit','daily_token_limit','auto_split','request_timeout','auto_memory','shared_glossary','ce_shared_memory','system_prompt','editing_prompts'];
+        var advanced = ['temperature','few_shot','daily_request_limit','daily_token_limit','auto_split','request_timeout','auto_memory','shared_glossary','ce_shared_memory','system_prompt','editing_prompts'];
         for (var n=0; n<advanced.length; n++) delete config[advanced[n]];
         if (id) {
             delete config.ce_characters; delete config.ce_places; delete config.ce_terms;

@@ -26,14 +26,7 @@ private const val LATENCY = "Lio/github/jordanwoodson/extension/shared/twitch/Tw
 @Suppress("unused")
 val latencyBadgePatch = bytecodePatch(
     name = "Latency badge",
-    description = "Shows how far a live stream plays behind the broadcast on Twitch's native player in the " +
-        "theatre, read from the player itself once a second (the latency the stats panel reports). Tapping it " +
-        "reloads the stream through Twitch's own Retry, a new access token and playlist that start at the live " +
-        "edge: the native player has no seek to live. After a switch between channels the player can lose its " +
-        "measure until the stream reloads; the badge then shows Twitch's own delay behind the broadcast from the " +
-        "stream's timing tags, and reads ? s only until the first tag arrives. " +
-        "Feed previews, videos and clips show nothing. " +
-        "Starts off. Turn it on in Lurk settings > Playback.",
+    description = "Shows the live delay on the player. Tap the badge to jump back to live.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -120,9 +113,7 @@ val latencyBadgePatch = bytecodePatch(
         hookPlayerViewAttach()
 
         twitchSettings.add(SwitchSetting("latency_badge", "Latency badge",
-            "Shows how far a live stream is behind the broadcast on the player. Tap it to reload the stream at " +
-                "the live edge (a new access token and playlist, as Twitch's Retry). When the player loses its measure, it " +
-                "shows Twitch's own delay behind the broadcast instead. Applies to players opened after it's turned on.",
+            "Shows how far the stream is behind live. Tap the badge to jump to live.",
             Section.PLAYBACK, default = false))
     }
 }

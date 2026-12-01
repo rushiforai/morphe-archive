@@ -9,6 +9,9 @@
 
 package app.morphe.extension.youtube.patches;
 
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.view.GestureDetector;
 import android.view.HapticFeedbackConstants;
@@ -26,6 +29,7 @@ import com.google.protobuf.MessageLite;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
+import java.util.Locale;
 
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceType;
@@ -49,6 +53,9 @@ public final class PlaylistPatch {
         MessageLite patch_parsePlaylistEditResponse(byte[] bytes);
     }
 
+    /**
+     * Prefix of the browse id of a playlist page, followed by the playlist id.
+     */
     private static final String PLAYLIST_BROWSE_ID_PREFIX = "VL";
 
     /**
@@ -56,6 +63,9 @@ public final class PlaylistPatch {
      */
     private static final int DRAG_HANDLE_WIDTH_DIP = 32;
 
+    /**
+     * Width of the menu button at the end of a row.
+     */
     private static final int MENU_BUTTON_WIDTH_DIP = 48;
 
     private static final int DRAG_HANDLE_CONTAINER_ID = ResourceUtils.getIdentifier(
@@ -63,11 +73,23 @@ public final class PlaylistPatch {
 
     private static int dragHandleDescriptionId;
 
+    /**
+     * Accessibility text of the drag handle in the default language of the app.
+     */
+    @Nullable
+    private static String defaultDragHandleDescription;
+
     private static volatile boolean playlistShown;
 
+    /**
+     * Long press of the row that is touched now. Used only on the main thread.
+     */
     @Nullable
     private static RowLongPress rowLongPress;
 
+    /**
+     * If a cancel event is given to the children of a row, which the touch hook must ignore.
+     */
     private static boolean dispatchingCancel;
 
     /**
@@ -112,6 +134,7 @@ public final class PlaylistPatch {
     /**
      * @return The drag handle among the children of the row host.
      */
+    @SuppressLint("AppBundleLocaleChanges")
     @Nullable
     private static View findDragHandle(ViewGroup host) {
         if (dragHandleDescriptionId == 0) {
@@ -121,10 +144,24 @@ public final class PlaylistPatch {
         if (dragHandleDescriptionId == 0) return null;
 
         String description = host.getResources().getString(dragHandleDescriptionId);
+
+        // Litho may supply the stock default-language label when the app uses another locale.
+        String defaultDescription = defaultDragHandleDescription;
+        if (defaultDescription == null) {
+            Context context = host.getContext();
+            Configuration configuration = new Configuration(context.getResources().getConfiguration());
+            configuration.setLocale(Locale.ROOT);
+            defaultDescription = context.createConfigurationContext(configuration).getString(dragHandleDescriptionId);
+            defaultDragHandleDescription = defaultDescription;
+        }
+
         for (int i = 0, count = host.getChildCount(); i < count; i++) {
             View child = host.getChildAt(i);
             CharSequence childDescription = child.getContentDescription();
-            if (childDescription != null && description.contentEquals(childDescription)) return child;
+            if (childDescription != null && (description.contentEquals(childDescription)
+                    || defaultDescription.contentEquals(childDescription))) {
+                return child;
+            }
         }
         return null;
     }

@@ -12,7 +12,7 @@ if [ -z "${MPP:-}" ] || [ ! -f "$MPP" ]; then
 fi
 
 entries=$(unzip -Z1 "$MPP")
-for required in extensions/soundcloud.mpe soundcloud/strings-vi.xml soundcloud/plurals-vi.xml; do
+for required in extensions/soundcloud.mpe soundcloud/strings-vi.xml soundcloud/plurals-vi.xml soundcloud/arrays-vi.xml; do
   if ! printf '%s\n' "$entries" | grep -Fxq "$required"; then
     echo "Missing required MPP entry: $required" >&2
     exit 1
@@ -50,4 +50,4 @@ print(f"Verified {len(patches)} patches in patches-list.json (7 default=true, 2 
 PY
 
 echo "Verified MPP bundle entries in $MPP:"
-printf '%s\n' "$entries" | grep -E '^(extensions/soundcloud\.mpe|soundcloud/(strings|plurals)-vi\.xml)$'
+printf '%s\n' "$entries" | grep -E '^(extensions/soundcloud\.mpe|soundcloud/(strings|plurals|arrays)-vi\.xml)$'

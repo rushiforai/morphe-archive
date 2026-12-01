@@ -16,6 +16,7 @@ val postMenuPatch = bytecodePatch(
     description = "Adds Copy text, Download photos and videos, and Save document as PDF to the ⋯ menu of posts.",
     default = true
 ) {
+    category("Feed")
     compatibleWith(COMPATIBILITY_LINKEDIN)
 
     // The menu is edited and the posts are remembered in the SDUI component hook.

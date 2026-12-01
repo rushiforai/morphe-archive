@@ -6,6 +6,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-20.
+ * Modified by lavinhoque33, 2026-11-30.
  * Written by lavinhoque33, 2026-10-24.
  */
 
@@ -22,6 +23,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.Arrays;
 import java.util.Locale;
 
 import app.morphe.extension.shared.utils.Logger;
@@ -67,17 +69,25 @@ final class OfflineThumbnails {
     }
 
     /**
-     * Writes the image to the thumbnail folder as {@code baseName} plus its extension. An image that is
-     * already saved under that name is kept, so a video and its audio download share one thumbnail.
+     * Writes the image to the thumbnail folder as {@code baseName} plus its extension. An image of the same
+     * name with the same bytes is kept, so a video and its audio download share one thumbnail. Another image
+     * of that name, say of a different video with the same title, is never replaced: the image gets the next
+     * free number instead.
      *
      * @return The uri of the saved image.
      */
     static Uri save(Context context, Image image, String baseName) throws IOException {
-        String displayName = baseName + "." + image.extension();
         String folder = OfflineOptions.thumbnailFolder();
-        Uri existing = OfflineMediaStore.find(context, OfflineMediaStore.Collection.IMAGE, folder, displayName);
-        if (existing != null) return existing;
+        for (int number = 1; number <= OfflineFileNames.MAX_NUMBERED_NAMES; number++) {
+            String displayName = OfflineFileNames.numbered(baseName, number) + "." + image.extension();
+            Uri existing = OfflineMediaStore.find(context, OfflineMediaStore.Collection.IMAGE, folder, displayName);
+            if (existing == null) return write(context, image, folder, displayName);
+            if (hasBytes(context, existing, image.bytes())) return existing;
+        }
+        throw new IOException("No free thumbnail name for " + baseName);
+    }
 
+    private static Uri write(Context context, Image image, String folder, String displayName) throws IOException {
         OfflineMediaStore.Pending pending = OfflineMediaStore.create(context, OfflineMediaStore.Collection.IMAGE,
                 folder, displayName);
         try {
@@ -89,6 +99,17 @@ final class OfflineThumbnails {
         } catch (Throwable ex) {
             pending.abort();
             throw ex;
+        }
+    }
+
+    /** An image the app cannot read anymore (e.g. after a reinstall) counts as different. */
+    private static boolean hasBytes(Context context, Uri uri, byte[] expected) {
+        try (InputStream input = context.getContentResolver().openInputStream(uri)) {
+            if (input == null) return false;
+            return Arrays.equals(readAll(input), expected);
+        } catch (IOException | RuntimeException ex) {
+            Logger.printDebug(() -> "Could not compare with the saved thumbnail " + uri, ex);
+            return false;
         }
     }
 

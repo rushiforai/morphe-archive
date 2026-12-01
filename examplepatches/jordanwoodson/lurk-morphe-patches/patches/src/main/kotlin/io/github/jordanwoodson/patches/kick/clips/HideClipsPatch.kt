@@ -18,8 +18,7 @@ private const val KEY = "hide_clips"
 @Suppress("unused")
 val hideClipsPatch = bytecodePatch(
     name = "Hide Clips",
-    description = "Hides Clips tabs in Browse, channels and categories, and the popular-clips row on channels. " +
-        "Shared clip links still open. Starts off. Turn it on in Lurk settings > Interface." + OTA_UPDATES_OFF,
+    description = "Hides Clips tabs and the popular clips row on channels." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickHermesPatch)

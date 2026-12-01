@@ -41,7 +41,8 @@ import app.hushpinterest.extension.shared.Logger;
  * and neither carries a cookie ({@link NoCookies}). Downloads go through Android's DownloadManager,
  * except the ones {@link InAppDownloads} saves itself with a whole-file GET ({@link #fetch}). Media
  * details' Check the file adds one GET for the start of a file, with the same limits and a bounded
- * read ({@link #prefix}).
+ * read ({@link #prefix}). Show image size, set to a file size, adds one HEAD for the picture a pin
+ * page shows ({@link #length}, through {@link FileSizes}).
  */
 public final class PinTransfer {
     private PinTransfer() {}
@@ -125,6 +126,24 @@ public final class PinTransfer {
             if (status != HttpURLConnection.HTTP_OK) return false;
             String type = head.getContentType();
             return type != null && type.split(";", 2)[0].trim().equalsIgnoreCase(source.mime);
+        });
+    }
+
+    /**
+     * The size in bytes the media host gives for the file at [url], from the Content-Length of a
+     * HEAD request (#55). -1 for any answer but a 200, or a 200 without a length. It follows no
+     * redirect and reads no body. A 5xx or 429 throws, like a failed connection.
+     */
+    static long length(String url, Connection factory) throws IOException {
+        return length(url, factory, CLOCK, CLOCK.getAsLong() + OriginalLookup.DEADLINE_MS);
+    }
+
+    static long length(String url, Connection factory, LongSupplier clock, long deadline) throws IOException {
+        URI uri = PinMedia.mediaUri(url);
+        if (uri == null) throw new IOException("Not a public Pinterest media URL");
+        return exchange(uri, factory, clock, deadline, 5000, false, (head, status) -> {
+            if (status >= 500 || status == 429) throw new IOException("The media host couldn't answer now: " + status);
+            return status == HttpURLConnection.HTTP_OK ? Math.max(-1L, head.getContentLengthLong()) : -1L;
         });
     }
 

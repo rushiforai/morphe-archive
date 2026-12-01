@@ -9,6 +9,10 @@ on:
         description: Force a test build (artifacts only; never publishes a release)
         type: boolean
         default: false
+      fixture_version:
+        description: Optional pinned Waze version for forced tests without APKMirror discovery
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -37,10 +41,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force || false }}
+          FIXTURE_VERSION: ${{ inputs.fixture_version || '' }}
         shell: bash
         run: |
           args=()
           if [[ "$FORCE" == "true" ]]; then args+=(--force); fi
+          if [[ -n "$FIXTURE_VERSION" ]]; then args+=(--fixture-version "$FIXTURE_VERSION"); fi
           python ci/upstream.py check "${args[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

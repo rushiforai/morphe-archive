@@ -1,24 +1,48 @@
 #!/usr/bin/env bash
-# Rebuilds src/main/extensions/gboard-patches.rve from the sources in extension/.
+# Builds the prebuilt extension dexes that live in src/main/extensions/ from the sources in
+# extension/, and checks that the committed copies are exactly what those sources produce.
 #
-# The extension dex carries every runtime hook the patches call into, so the sources it is built
-# from must stay in the repository. Prerequisites: Java 21+, the Android SDK, and the
-# app.morphe.patches Gradle plugin 2.1.2 available to Gradle (see extension/README.md).
+#   ./tools/build-extension.sh            build, then fail if a committed .rve differs
+#   ./tools/build-extension.sh --update   build and overwrite the committed .rve files
+#
+# Both modes keep src/main/extensions/*.rve.fingerprint in step with the sources, so
+# tools/check-extension-fingerprint.py can catch an edited source on a pull request that cannot
+# reach the Android toolchain.
+#
+# A patch bundle ships the committed dex, not the Java sources, so a source edit that never
+# reached src/main/extensions/ would otherwise stay invisible until a device run. The
+# Snippets & Scripts / Second Toolbar Row unit tests run first, so a broken entry point fails
+# here instead of on the keyboard.
+# Prerequisites: Java 21+, the Android SDK, and the app.morphe.patches Gradle plugin 2.1.2
+# available to Gradle (see extension/README.md).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 EXT_DIR="${REPO_DIR}/extension"
 
-if [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/java" ]; then
-    :
-elif [ -x "${HOME}/.local/jdk-21/bin/java" ]; then
-    export JAVA_HOME="${HOME}/.local/jdk-21"
-elif command -v java >/dev/null 2>&1; then
-    :
-else
-    echo "Error: Java 21+ is required but not found." >&2
-    exit 1
+UPDATE=0
+for arg in "$@"; do
+    case "${arg}" in
+        --update) UPDATE=1 ;;
+        -h|--help)
+            sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+            exit 0
+            ;;
+        *)
+            echo "Error: unknown argument: ${arg} (try --help)" >&2
+            exit 2
+            ;;
+    esac
+done
+
+if [ -z "${JAVA_HOME:-}" ] || [ ! -x "${JAVA_HOME}/bin/java" ]; then
+    if [ -x "${HOME}/.local/jdk-21/bin/java" ]; then
+        export JAVA_HOME="${HOME}/.local/jdk-21"
+    elif ! command -v java >/dev/null 2>&1; then
+        echo "Error: Java 21+ is required but not found." >&2
+        exit 1
+    fi
 fi
 
 if [ ! -f "${EXT_DIR}/local.properties" ] &&
@@ -28,15 +52,76 @@ if [ ! -f "${EXT_DIR}/local.properties" ] &&
     exit 1
 fi
 
+echo "=== Testing Snippets & Scripts and Second Toolbar Row ==="
+"${EXT_DIR}/gradlew" -p "${EXT_DIR}" :extensions:extension:testDebugUnitTest --console=plain \
+    --tests "*GboardSecondToolbarTest*" \
+    --tests "*GboardSnippetsSecondToolbarFailureBoundaryTest*" \
+    --tests "*GboardQuickJsSlotLaunchFailureBoundaryTest*"
+
+echo "=== Testing Rambler Enhancements ==="
+"${EXT_DIR}/gradlew" -p "${EXT_DIR}" :extensions:rambler-enhancements:testDebugUnitTest --console=plain
+
 echo "=== Building Gboard extension dex ==="
 "${EXT_DIR}/gradlew" -p "${EXT_DIR}" :extensions:extension:syncExtension --console=plain
 
-BUILT="${EXT_DIR}/extensions/extension/build/morphe/extensions/gboard-patches.rve"
-TARGET="${REPO_DIR}/src/main/extensions/gboard-patches.rve"
-if [ ! -f "${BUILT}" ]; then
-    echo "Error: ${BUILT} was not produced." >&2
+echo "=== Building Rambler Enhancements extension dex ==="
+"${EXT_DIR}/gradlew" -p "${EXT_DIR}" :extensions:rambler-enhancements:syncExtension --console=plain
+
+echo "=== Building GinType extension dex ==="
+"${EXT_DIR}/gradlew" -p "${EXT_DIR}" :extensions:gintype:syncExtension --console=plain
+
+# module build output <-> committed dex
+MODULES=(
+    "extensions/extension/build/morphe/extensions/gboard-patches.rve:src/main/extensions/gboard-patches.rve"
+    "extensions/rambler-enhancements/build/morphe/extensions/rambler-enhancements.rve:src/main/extensions/rambler-enhancements.rve"
+    "extensions/gintype/build/morphe/extensions/gintype.rve:src/main/extensions/gintype.rve"
+)
+
+# `python` on Windows may be the Store alias stub, which exists but cannot run.
+PYTHON=""
+for candidate in python3 python; do
+    if command -v "${candidate}" >/dev/null 2>&1 &&
+        "${candidate}" -c 'import sys' >/dev/null 2>&1; then
+        PYTHON="${candidate}"
+        break
+    fi
+done
+if [ -z "${PYTHON}" ]; then
+    echo "Error: Python 3 is required to write the source fingerprints." >&2
     exit 1
 fi
 
-cp "${BUILT}" "${TARGET}"
-echo "Wrote ${TARGET} ($(wc -c < "${TARGET}") bytes)"
+status=0
+for mapping in "${MODULES[@]}"; do
+    built="${EXT_DIR}/${mapping%%:*}"
+    target="${REPO_DIR}/${mapping##*:}"
+    if [ ! -f "${built}" ]; then
+        echo "Error: ${built} was not produced." >&2
+        exit 1
+    fi
+    if [ "${UPDATE}" -eq 1 ]; then
+        cp "${built}" "${target}"
+        echo "Wrote ${target} ($(wc -c < "${target}") bytes)"
+    elif [ ! -f "${target}" ]; then
+        echo "Error: ${target} is missing. Run ./tools/build-extension.sh --update" >&2
+        status=1
+    elif ! cmp -s "${built}" "${target}"; then
+        echo "Error: ${target} does not match a fresh build of its sources." >&2
+        echo "       committed: $(wc -c < "${target}") bytes" >&2
+        echo "       fresh:     $(wc -c < "${built}") bytes" >&2
+        echo "       Run ./tools/build-extension.sh --update to refresh it." >&2
+        status=1
+    else
+        echo "ok: ${target#$REPO_DIR/} matches a fresh build ($(wc -c < "${target}") bytes)"
+    fi
+done
+
+# The fingerprints are what the credential-free build job checks: they let a pull request catch an
+# edited source whose dex was never rebuilt, without Java, the Android SDK or Gradle.
+if [ "${UPDATE}" -eq 1 ]; then
+    "${PYTHON}" "${REPO_DIR}/tools/check-extension-fingerprint.py" --write
+else
+    "${PYTHON}" "${REPO_DIR}/tools/check-extension-fingerprint.py" || status=1
+fi
+
+exit "${status}"

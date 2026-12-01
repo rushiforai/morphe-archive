@@ -50,9 +50,11 @@ val vtvgoVideoQualityButtonPatch = bytecodePatch(
                             reference.name == "<init>"
                     } == true
             }
+            // This constructor keeps "this" (p0) above v15, so only the range
+            // form of invoke-static can encode it.
             addInstruction(
                 superIndex + 1,
-                "invoke-static {p0}, $QUALITY_CONTROL_CLASS->register(Ljava/lang/Object;)V"
+                "invoke-static/range {p0 .. p0}, $QUALITY_CONTROL_CLASS->register(Ljava/lang/Object;)V"
             )
         }
 

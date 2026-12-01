@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30
  * Modified by lavinhoque33, 2026-11-25
  *
  * ------------------------------------------------------------------------
@@ -80,6 +81,7 @@ import app.morphe.patches.shared.misc.settings.SETTINGS_NAME_PREFERENCE_KEY
 import app.morphe.patches.shared.misc.settings.customSettingsNameInstructions
 import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.settings.baseSettingsPatch
+import app.morphe.util.adoptChild
 import app.morphe.util.ResourceGroup
 import app.morphe.util.Utils.printInfo
 import app.morphe.util.addFreeRegisters
@@ -382,6 +384,7 @@ val settingsPatch = resourcePatch(
             ),
             ResourceGroup(
                 "layout",
+                "morphe_icon_list_item.xml",
                 "revanced_color_dot_widget.xml",
                 "revanced_color_picker.xml",
                 "revanced_custom_list_item_checked.xml",
@@ -540,6 +543,29 @@ val settingsPatch = resourcePatch(
             "revanced_app_info"
         )
 
+        // Morphe's dedicated Miniplayer screen is assembled after all patches add their controls.
+        ResourceUtils.editPreferenceCategory(CategoryType.PLAYER.value) {
+            val miniplayerKeys = setOf(
+                "revanced_enable_forced_miniplayer", "revanced_enable_swipe_to_dismiss_miniplayer",
+                "revanced_add_miniplayer_next_button", "revanced_add_miniplayer_previous_button",
+                "revanced_change_miniplayer_color", "revanced_music_change_navigation_bar_color"
+            )
+            val preferences = List(childNodes.length) { childNodes.item(it) }
+                .filterIsInstance<Element>()
+                .filter {
+                    val key = it.getAttribute("android:key")
+                    key in miniplayerKeys || key.startsWith("morphe_music_miniplayer_glass")
+                }
+            if (preferences.isNotEmpty()) {
+                adoptChild("PreferenceScreen") {
+                    setAttribute("android:key", "morphe_music_miniplayer_screen")
+                    setAttribute("android:title", "@string/morphe_music_miniplayer_screen_title")
+                    setAttribute("android:summary", "@string/morphe_music_miniplayer_screen_summary")
+                    preferences.forEach { appendChild(it) }
+                }
+            }
+        }
+
         ResourceUtils.movePreferencesToTop(
             CategoryType.GENERAL.value,
             GENERAL_PREFERENCE_ORDER,
@@ -640,10 +666,19 @@ internal fun addListPreference(
     setSummary: Boolean = true,
     entriesKey: String = "${key}_entries",
     entryValuesKey: String = "${key}_entry_values",
+    tag: String = ResourceUtils.LIST_PREFERENCE_TAG_NAME,
 ) {
     val categoryValue = category.value
     ResourceUtils.addPreferenceCategory(categoryValue)
-    ResourceUtils.addListPreference(categoryValue, key, dependencyKey, setSummary, entriesKey, entryValuesKey)
+    ResourceUtils.addListPreference(
+        categoryValue,
+        key,
+        dependencyKey,
+        setSummary,
+        entriesKey,
+        entryValuesKey,
+        tag,
+    )
 }
 
 /** Adds a text preference that is handled by the current settings fragment. */

@@ -42,6 +42,7 @@ val darkAppIconPatch = resourcePatch(
         "a launcher icon cannot switch with dark mode on its own.",
     default = false
 ) {
+    category("Appearance")
     compatibleWith(COMPATIBILITY_LINKEDIN)
 
     execute {

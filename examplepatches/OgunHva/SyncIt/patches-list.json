@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.3",
+  "version": "1.8.1",
   "patches": [
     {
       "name": "Color comment scores",
@@ -84,7 +84,7 @@
       "options": []
     },
     {
-      "name": "Keep links in post previews",
+      "name": "Make preview links tappable",
       "description": "Keeps links in the text under a post tappable in feed previews, where Sync otherwise drops them. Only the links are restored, so the text keeps the size chosen in the app's settings.",
       "default": true,
       "category": null,
@@ -112,7 +112,7 @@
     },
     {
       "name": "Move the card score to the bottom",
-      "description": "Splits the score line out of the post description in the list, compact and smaller card layouts, then stretches the text over the full row height: the title sits at the top, the points and comments at the bottom, and the author line and flair share the space between them. Full card layouts are unchanged.",
+      "description": "Splits the score line out of the post description in the list, compact and smaller card layouts, then stretches the text over the full row height: the title sits at the top, the points and comments at the bottom, and the author line fills the space between them. The post's flair moves onto the score line, right-aligned after the comments. Full card layouts are unchanged.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -166,7 +166,7 @@
     },
     {
       "name": "Use /user/ for profiles",
-      "description": "Replaces the deprecated /u profile endpoint with /user, which Reddit still serves. User profile requests (about, friend and unfriend) use this path, so profiles fail to load without it.",
+      "description": "Rewrites the deprecated /u profile path to /user when a Reddit request is built, which Reddit still serves. Safe beside another bundle's string-based fix.",
       "default": true,
       "category": null,
       "compatiblePackages": [

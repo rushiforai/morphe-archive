@@ -7,6 +7,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-10-10.
  * Modified by lavinhoque33, 2026-10-24.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 
 package app.morphe.extension.youtube.patches.general.offline;
@@ -101,6 +102,24 @@ final class OfflineMediaStore {
             return descriptor.getFileDescriptor();
         }
 
+        /**
+         * The name the file is published under. MediaStore renames a file whose name is taken, so
+         * companions that follow the name (subtitles, thumbnail) ask for it instead of assuming it.
+         *
+         * @param requested The name the file was created with, used if the provider does not tell.
+         */
+        String displayName(String requested) {
+            if (uri == null) return destination.getName();
+
+            try (Cursor cursor = resolver.query(uri, new String[]{MediaStore.MediaColumns.DISPLAY_NAME},
+                    null, null, null)) {
+                if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) return cursor.getString(0);
+            } catch (RuntimeException ex) {
+                Logger.printDebug(() -> "Could not read the name of " + uri, ex);
+            }
+            return requested;
+        }
+
         /** Size of the video written so far. */
         long length() {
             return descriptor.getStatSize();
@@ -146,6 +165,7 @@ final class OfflineMediaStore {
             case "webm" -> "video/webm";
             case "opus" -> "audio/ogg";
             case "m4a" -> "audio/mp4";
+            case "mp3" -> "audio/mpeg";
             case "jpg" -> "image/jpeg";
             case "webp" -> "image/webp";
             case "png" -> "image/png";

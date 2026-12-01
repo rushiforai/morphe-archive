@@ -87,6 +87,16 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_last_update_check_ms";
     public static final String PREF_KEY_LATEST_SEEN_TAG =
             "pref_rambler_latest_seen_tag";
+    /**
+     * Automatic "learn from my fixes" (opt-in). Off unless the user turns it on: it watches how
+     * dictated text is edited afterwards and, after the same correction is seen twice, seeds the
+     * corrected word into the voice dictionary.
+     */
+    public static final String PREF_KEY_AUTO_LEARN_FIXES =
+            "pref_rambler_auto_learn_fixes";
+    /** Whether a short confirmation toast is shown when a fix is learned. On by default. */
+    public static final String PREF_KEY_AUTO_LEARN_TOAST =
+            "pref_rambler_auto_learn_toast";
     public static final String LAUNCHER_ACTIVITY_CLASS =
             "com.google.android.libraries.inputmethod.launcher.LauncherActivity";
 
@@ -130,6 +140,12 @@ public final class RamblerEnhancementsSettings {
     public static final boolean DEFAULT_CLIPBOARD_DRAG_REORDER = true;
     public static final boolean DEFAULT_HIDE_LAUNCHER_ICON = false;
     public static final boolean DEFAULT_AUTO_CHECK_UPDATES = true;
+    /**
+     * Automatic learning is opt-in and starts OFF. It only ever adds a word after the same
+     * correction has been seen twice, and it is capped per session and by the dictionary ceiling.
+     */
+    public static final boolean DEFAULT_AUTO_LEARN_FIXES = false;
+    public static final boolean DEFAULT_AUTO_LEARN_TOAST = true;
 
     private static final ThreadLocal<Boolean> IN_GBOARD_PREFS_LOOKUP = new ThreadLocal<Boolean>();
     private static volatile GboardPrefsBridge cachedGboardBridge;
@@ -430,6 +446,20 @@ public final class RamblerEnhancementsSettings {
                 context, PREF_KEY_TOOLBAR_BUTTON_ENABLED, DEFAULT_TOOLBAR_BUTTON_ENABLED);
     }
 
+    /**
+     * Whether automatic "learn from my fixes" is enabled. Defaults to {@code false}: nothing is
+     * tracked until the user opts in from Rambler Enhancements settings.
+     */
+    public static boolean readAutoLearnFixesEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_AUTO_LEARN_FIXES, DEFAULT_AUTO_LEARN_FIXES);
+    }
+
+    public static boolean readAutoLearnToastEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_AUTO_LEARN_TOAST, DEFAULT_AUTO_LEARN_TOAST);
+    }
+
     public static boolean readSpacebarLongPressRamblerEnabled(Context context) {
         return readDedicatedBoolean(
                 context,
@@ -581,6 +611,23 @@ public final class RamblerEnhancementsSettings {
 
     public static boolean writeStatsEnabled(Context context, boolean enabled) {
         return writeDedicatedBoolean(context, PREF_KEY_STATS_ENABLED, enabled);
+    }
+
+    /**
+     * Turns automatic "learn from my fixes" on or off. Turning it off stops tracking immediately and
+     * drops any half-observed span; words already learned stay in the voice dictionary until the
+     * user clears them.
+     */
+    public static boolean writeAutoLearnFixesEnabled(Context context, boolean enabled) {
+        boolean ok = writeDedicatedBoolean(context, PREF_KEY_AUTO_LEARN_FIXES, enabled);
+        if (!enabled) {
+            RamblerLearnedFixesTracker.finishTracking();
+        }
+        return ok;
+    }
+
+    public static boolean writeAutoLearnToastEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_AUTO_LEARN_TOAST, enabled);
     }
 
     public static boolean writeToolbarButtonEnabled(Context context, boolean enabled) {

@@ -42,10 +42,7 @@ private fun percents(default: String, values: List<Int>) =
 @Suppress("unused")
 val chatAppearancePatch = bytecodePatch(
     name = "Chat appearance",
-    description = "Adds chat look settings: text, emote and badge size, message spacing, alternating row " +
-        "backgrounds, plain /me messages, and the width and background opacity of the landscape chat panel. Each " +
-        "keeps Twitch's look until changed in Lurk settings. Native live chat, chat history and VOD chat replay; " +
-        "React Native chat gets the text size, row backgrounds, /me style and landscape panel only.",
+    description = "Adjusts text, emote and badge sizes, message spacing, row colors and the landscape chat panel.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchRNChatPatch, twitchSettingsPatch)

@@ -59,7 +59,9 @@ val homeDisplayOptionsPatch = bytecodePatch(
 val hidePageIndicatorsPatch = bytecodePatch(
     name = "글 목록 페이지 표시 설정",
     description = "앱의 Morphe 설정에서 글 목록과 검색 결과의 Page N 표시를 숨길 수 있습니다.",
-    default = true,
+    // Keep this opt-in until the repackaged 5.3.27 gallery-list binding has
+    // been exercised on-device; it replaces the vendor page-row visibility call.
+    default = false,
 ) {
     compatibleWith(legacyFeatureCompatibility)
     dependsOn(dcInsidePersonalPatch)

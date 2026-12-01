@@ -1,3 +1,9 @@
+## [1.22.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.21.0...v1.22.0) (2026-12-01)
+
+### ✨ New Features
+
+* **cricfy:** support 7.5 and fix player channel stepping ([5b0a0d2](https://github.com/callMeBeyonder/morphe-patches/commit/5b0a0d2233507215281e19a23027608e0cbe2d28))
+
 ## [1.21.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.20.1...v1.21.0) (2026-11-28)
 
 ### ✨ New Features

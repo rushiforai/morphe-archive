@@ -11,7 +11,7 @@ import android.view.View;
 import android.widget.Toolbar;
 
 import app.morphe.extension.shared.settings.BaseHostActivity;
-import app.morphe.extension.shared.utils.BaseThemeUtils;
+import app.morphe.extension.youtube.settings.icons.SettingsIcons;
 import app.morphe.extension.youtube.settings.preference.YouTubePreferenceFragment;
 import app.morphe.extension.youtube.settings.search.YouTubeSearchViewController;
 import app.morphe.extension.youtube.utils.ThemeUtils;
@@ -65,7 +65,7 @@ public class YouTubeHostActivity extends BaseHostActivity {
      */
     @Override
     protected Drawable getNavigationIcon() {
-        return BaseThemeUtils.getBackButtonDrawable();
+        return SettingsIcons.getBackButtonDrawable();
     }
 
     /**

@@ -1,0 +1,58 @@
+name: Release X patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew buildAndroid :patches:generatePatchesList --no-daemon --stacktrace
+      - name: Publish release and update patches-bundle.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          VERSION=$(grep -E '^version' gradle.properties | sed -E 's/.*= *//' | tr -d ' \r')
+          MPP=$(find . -name "*.mpp" -path "*build/libs*" | head -n1)
+          test -n "$MPP"
+          ASSET="x-swipe-patches-${VERSION}.mpp"
+          cp "$MPP" "$ASSET"
+          gh release create "$VERSION" "$ASSET" \
+            --title "X swipe patches $VERSION" \
+            --notes "Swipe up/down gestures for the X video viewer (X 12.43.0-prod.01)."
+          URL="https://github.com/${{ github.repository }}/releases/download/${VERSION}/${ASSET}"
+          python3 - "$VERSION" "$URL" <<'PY'
+          import json, sys, datetime
+          v, u = sys.argv[1], sys.argv[2]
+          data = {
+              "created_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": "X swipe patches " + v + ": swipe up/down gestures for the X video viewer.",
+              "download_url": u,
+              "signature_download_url": "",
+              "version": v,
+          }
+          json.dump(data, open("patches-bundle.json", "w"), indent=2); json.dump(data, open("patches-bundle-pre.json", "w"), indent=2)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          LIST=$(find . -name patches-list.json -not -path "./node_modules/*" | head -n1)
+          test -n "$LIST"
+          if [ "$LIST" != "./patches-list.json" ]; then cp "$LIST" patches-list.json; fi
+          git add patches-bundle.json patches-bundle-pre.json patches-list.json
+          git commit -m "Update patches-bundle.json for $VERSION"
+          git push origin HEAD:main

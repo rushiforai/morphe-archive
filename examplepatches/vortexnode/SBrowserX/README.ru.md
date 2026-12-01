@@ -19,7 +19,7 @@
 
 | Способ | Адрес / Ссылка |
 | :--- | :--- |
-| **Boosty (Карты РФ / СБП / PayPal)** | [boosty.to/vortexnode/donate](https://boosty.to/vortexnode/donate) |
+| **Boosty (Visa / Mastercard / Карты РФ / СБП)** | [boosty.to/vortexnode/donate](https://boosty.to/vortexnode/donate) |
 | **USDT (TRC20)** | `TL1dvN9DLJMgo1zoKQ682BoUNr2wVYB6rW` |
 | **USDT (TON)** | `UQBy-hdr5yjVBPV8W4cz-stesuYvvHRghALfqltCEyagM-8N` |
 | **Bitcoin (BTC)** | `17tzAY6JXuy6KzfZcDmb22DiHsxDKiNpx1` |
@@ -402,7 +402,7 @@ SBrowserX развивается как бесплатный открытый п
 
 | Способ | Адрес / Ссылка |
 | :--- | :--- |
-| **Boosty (Карты РФ / СБП / PayPal)** | [boosty.to/vortexnode/donate](https://boosty.to/vortexnode/donate) |
+| **Boosty (Visa / Mastercard / Карты РФ / СБП)** | [boosty.to/vortexnode/donate](https://boosty.to/vortexnode/donate) |
 | **USDT (TRC20)** | `TL1dvN9DLJMgo1zoKQ682BoUNr2wVYB6rW` |
 | **USDT (TON)** | `UQBy-hdr5yjVBPV8W4cz-stesuYvvHRghALfqltCEyagM-8N` |
 | **Bitcoin (BTC)** | `17tzAY6JXuy6KzfZcDmb22DiHsxDKiNpx1` |

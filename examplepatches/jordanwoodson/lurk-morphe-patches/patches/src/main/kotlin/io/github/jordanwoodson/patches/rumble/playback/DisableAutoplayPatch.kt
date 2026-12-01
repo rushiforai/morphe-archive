@@ -33,9 +33,7 @@ private const val FEED_PREVIEWS_KEY = "feed_previews_off"
 @Suppress("unused")
 val disableAutoplayPatch = bytecodePatch(
     name = "Disable autoplay",
-    description = "Stops Rumble from playing the next video when one ends, and from playing muted previews in " +
-        "feeds, including the featured video on Home. Only the defaults change: Settings > Playback can turn " +
-        "either back on. Starts off. Turn them on in Lurk settings > Playback.",
+    description = "Turns off automatic next-video playback and muted feed previews by default.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)
@@ -44,15 +42,13 @@ val disableAutoplayPatch = bytecodePatch(
         key = "nextVideo",
         default = false,
         title = "Next video",
-        description = "Don't play the next video when one ends (Autoplay next video). Can be changed later in " +
-            "Lurk settings > Playback.",
+        description = "Stops the next video from starting automatically.",
     )
     val feedPreviews by booleanOption(
         key = "feedPreviews",
         default = false,
         title = "Feed previews",
-        description = "Don't play muted previews in feeds or the featured video on Home (Playback in feeds: Off). " +
-            "Can be changed later in Lurk settings > Playback.",
+        description = "Turns off muted previews in feeds and on Home.",
     )
 
     execute {

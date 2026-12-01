@@ -13,6 +13,7 @@ package app.morphe.patches.music.utils.gms
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.util.Utils.printWarn
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/music/patches/DeviceFilesSearchPatch;"
 
@@ -22,7 +23,14 @@ private const val EXTENSION_CLASS = "Lapp/morphe/extension/music/patches/DeviceF
  * The app still turns the returned content uris into the search results.
  */
 internal fun BytecodePatchContext.searchDeviceFilesWithMediaProvider() {
-    DeviceFilesSearchFingerprint.let {
+    val search = DeviceFilesSearchFingerprint.matchOrNull()
+    val submitMethod = FuturesSubmitFingerprint.matchOrNull()?.originalMethod
+    if (search == null || submitMethod == null || (search.method.implementation?.registerCount ?: 0) < 5) {
+        printWarn("Device files search: native search executor unavailable on ${packageMetadata.versionName}.")
+        return
+    }
+
+    search.let {
         val executorField = it.instructionMatches[1].getFieldAccessed()
         val searchMethod = "$EXTENSION_CLASS->search(Ljava/lang/String;[Ljava/lang/String;)" +
                 "Ljava/util/concurrent/Callable;"
@@ -35,7 +43,7 @@ internal fun BytecodePatchContext.searchDeviceFilesWithMediaProvider() {
                 move-object/from16 v1, p0
                 iget-object v1, v1, $executorField
                 check-cast v1, Ljava/util/concurrent/Executor;
-                invoke-static { v0, v1 }, ${FuturesSubmitFingerprint.originalMethod}
+                invoke-static { v0, v1 }, $submitMethod
                 move-result-object v0
                 return-object v0
             """

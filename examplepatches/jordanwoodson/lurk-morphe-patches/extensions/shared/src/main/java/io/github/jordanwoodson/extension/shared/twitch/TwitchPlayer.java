@@ -641,7 +641,7 @@ public final class TwitchPlayer {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Normal latency
+    // Disable low latency
 
     /** Players Lurk switched to normal latency, to switch back when the setting is turned off. */
     private static final Map<Object, Boolean> NORMAL_LATENCY = Collections.synchronizedMap(new WeakHashMap<>());

@@ -10,6 +10,18 @@
         <item>ALWAYS</item>
         <item>EXCEPT_WIRELESS_AUDIO</item>
     </string-array>
+    <string-array name="morphe_glass_menus_video_rate_entries">
+        <item>@string/morphe_glass_menus_video_rate_entry_1</item>
+        <item>@string/morphe_glass_menus_video_rate_entry_2</item>
+        <item>@string/morphe_glass_menus_video_rate_entry_3</item>
+        <item>@string/morphe_glass_menus_video_rate_entry_4</item>
+    </string-array>
+    <string-array name="morphe_glass_menus_video_rate_entry_values" translatable="false">
+        <item>REAL_TIME</item>
+        <item>SMOOTH</item>
+        <item>BATTERY_SAVER</item>
+        <item>STATIC</item>
+    </string-array>
     <string-array name="morphe_settings_name_entries">
         <item>@string/morphe_app_refresh_rate_default</item>
         <item>@string/morphe_settings_name_entry_1</item>
@@ -227,45 +239,74 @@
         <item>Seal</item>
         <item>Tubular</item>
         <item>YTDLnis</item>
+        <item>YTindir</item>
     </string-array>
     <string-array name="revanced_external_downloader_video_package_name">
         <item>org.schabi.newpipe</item>
         <item>com.junkfood.seal</item>
         <item>org.polymorphicshade.tubular</item>
         <item>com.deniscerri.ytdl</item>
+        <item>com.rl.ytindr</item>
     </string-array>
     <string-array name="revanced_external_downloader_video_website">
         <item>https://github.com/TeamNewPipe/NewPipe/releases/latest</item>
         <item>https://github.com/JunkFood02/Seal/releases/latest</item>
         <item>https://github.com/polymorphicshade/Tubular/releases/latest</item>
         <item>https://github.com/deniscerri/ytdlnis/releases/latest</item>
+        <item>https://github.com/RAMiK4/ytindir/releases/latest</item>
     </string-array>
     <string-array name="revanced_external_downloader_video_long_press_label">
         <item>NewPipe</item>
         <item>Seal</item>
         <item>Tubular</item>
         <item>YTDLnis</item>
+        <item>YTindir</item>
     </string-array>
     <string-array name="revanced_external_downloader_video_long_press_package_name">
         <item>org.schabi.newpipe</item>
         <item>com.junkfood.seal</item>
         <item>org.polymorphicshade.tubular</item>
         <item>com.deniscerri.ytdl</item>
+        <item>com.rl.ytindr</item>
     </string-array>
     <string-array name="revanced_external_downloader_video_long_press_website">
         <item>https://github.com/TeamNewPipe/NewPipe/releases/latest</item>
         <item>https://github.com/JunkFood02/Seal/releases/latest</item>
         <item>https://github.com/polymorphicshade/Tubular/releases/latest</item>
         <item>https://github.com/deniscerri/ytdlnis/releases/latest</item>
+        <item>https://github.com/RAMiK4/ytindir/releases/latest</item>
     </string-array>
     <string-array name="revanced_external_downloader_playlist_label">
         <item>YTDLnis</item>
+        <item>YTindir</item>
     </string-array>
     <string-array name="revanced_external_downloader_playlist_package_name">
         <item>com.deniscerri.ytdl</item>
+        <item>com.rl.ytindr</item>
     </string-array>
     <string-array name="revanced_external_downloader_playlist_website">
         <item>https://github.com/deniscerri/ytdlnis/releases/latest</item>
+        <item>https://github.com/RAMiK4/ytindir/releases/latest</item>
+    </string-array>
+    <string-array name="revanced_overlay_buttons_icon_type_entries">
+        <item>@string/revanced_overlay_buttons_icon_type_entry_bold</item>
+        <item>@string/revanced_overlay_buttons_icon_type_entry_rounded</item>
+        <item>@string/revanced_overlay_buttons_icon_type_entry_thin</item>
+    </string-array>
+    <string-array name="revanced_overlay_buttons_icon_type_entry_values">
+        <item>BOLD</item>
+        <item>ROUNDED</item>
+        <item>THIN</item>
+    </string-array>
+    <string-array name="revanced_overlay_buttons_margin_entries">
+        <item>@string/revanced_overlay_buttons_margin_entry_default</item>
+        <item>@string/revanced_overlay_buttons_margin_entry_minimum</item>
+        <item>@string/revanced_overlay_buttons_margin_entry_wider</item>
+    </string-array>
+    <string-array name="revanced_overlay_buttons_margin_entry_values">
+        <item>DEFAULT</item>
+        <item>MINIMUM</item>
+        <item>WIDER</item>
     </string-array>
     <string-array name="revanced_overlay_button_play_all_type_entries">
         <item>@string/revanced_overlay_button_play_all_type_entry_0</item>
@@ -451,7 +492,7 @@
     <string-array name="revanced_miniplayer_type_20_37_entry_values">
         <item>DISABLED</item>
         <item>DEFAULT</item>
-        <item>MINIMAL</item>
+        <item>MINIMAL_BAR</item>
         <item>MINIMAL_BAR_2</item>
         <item>MODERN_1</item>
         <item>MODERN_2</item>
@@ -818,6 +859,12 @@
     </string-array>
     <string-array name="morphe_shorts_icon_style_entries">
         <item>@string/morphe_app_refresh_rate_default</item>
+        <item>@string/morphe_shorts_icon_style_entry_original</item>
+        <item>@string/morphe_shorts_icon_style_entry_cairo</item>
+        <item>@string/morphe_shorts_icon_style_entry_outline</item>
+        <item>@string/morphe_shorts_icon_style_entry_outline_circle</item>
+        <item>@string/morphe_shorts_icon_style_entry_round</item>
+        <item>@string/morphe_shorts_icon_style_entry_youtube_outline</item>
         <item>@string/morphe_shorts_icon_style_entry_fluent</item>
         <item>@string/morphe_shorts_icon_style_entry_phosphor</item>
         <item>@string/morphe_shorts_icon_style_entry_phosphor_light</item>
@@ -827,6 +874,12 @@
     </string-array>
     <string-array name="morphe_shorts_icon_style_entry_values">
         <item>AUTO</item>
+        <item>ORIGINAL</item>
+        <item>CAIRO</item>
+        <item>OUTLINE</item>
+        <item>OUTLINE_CIRCLE</item>
+        <item>ROUND</item>
+        <item>YOUTUBE_OUTLINE</item>
         <item>FLUENT</item>
         <item>PHOSPHOR</item>
         <item>PHOSPHOR_LIGHT</item>
@@ -1584,5 +1637,35 @@
         <item>500</item>
         <item>2000</item>
         <item>0</item>
+    </string-array>
+    <string-array name="revanced_settings_menu_icon_entries">
+        <item>@string/revanced_settings_menu_icon_entry_extension</item>
+        <item>@string/revanced_settings_menu_icon_entry_gear</item>
+        <item>@string/revanced_settings_menu_icon_entry_yt_alt</item>
+        <item>@string/revanced_settings_menu_icon_entry_revanced</item>
+        <item>@string/revanced_settings_menu_icon_entry_revanced_colored</item>
+        <item>@string/revanced_settings_menu_icon_entry_rvx_letters</item>
+        <item>@string/revanced_settings_menu_icon_entry_rvx_letters_bold</item>
+    </string-array>
+    <string-array name="revanced_settings_menu_icon_entry_values">
+        <item>EXTENSION</item>
+        <item>GEAR</item>
+        <item>YT_ALT</item>
+        <item>REVANCED</item>
+        <item>REVANCED_COLORED</item>
+        <item>RVX_LETTERS</item>
+        <item>RVX_LETTERS_BOLD</item>
+    </string-array>
+    <string-array name="revanced_settings_icon_style_entries">
+        <item>@string/revanced_settings_icon_style_entry_regular</item>
+        <item>@string/revanced_settings_icon_style_entry_bold</item>
+        <item>@string/revanced_settings_icon_style_entry_bold_stock</item>
+        <item>@string/revanced_settings_icon_style_entry_youtube</item>
+    </string-array>
+    <string-array name="revanced_settings_icon_style_entry_values">
+        <item>REGULAR</item>
+        <item>BOLD</item>
+        <item>BOLD_STOCK</item>
+        <item>YOUTUBE</item>
     </string-array>
 </resources>

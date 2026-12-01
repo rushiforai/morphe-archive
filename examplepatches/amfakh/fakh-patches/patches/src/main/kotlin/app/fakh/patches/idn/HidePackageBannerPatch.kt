@@ -37,8 +37,12 @@ private object SubscriptionBannerFingerprint : Fingerprint(
     },
 )
 
-/** MySubscriptionStatusManager's loading switch: shows or hides the banner's frame and the loading skeleton while the status loads. */
+/**
+ * MySubscriptionStatusManager's loading switch: shows or hides the banner's frame and the loading skeleton while the
+ * status loads. The love letter card has a switch of the same shape, so only the bind's own class counts.
+ */
 private object SubscriptionFrameFingerprint : Fingerprint(
+    classFingerprint = SubscriptionBannerFingerprint,
     returnType = "V",
     parameters = listOf("Z"),
     filters = listOf(checkCast(SKELETON_LAYOUT)),

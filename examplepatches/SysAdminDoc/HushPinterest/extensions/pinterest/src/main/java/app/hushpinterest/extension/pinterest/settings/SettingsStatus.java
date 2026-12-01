@@ -38,6 +38,7 @@ public final class SettingsStatus {
 
     public static boolean hideAiPins() { return false; }
     public static boolean feedAiPins() { return false; }
+    public static boolean aiLabel() { return false; }
 
     public static boolean hideShopping() { return false; }
     public static boolean feedShopping() { return false; }
@@ -122,6 +123,7 @@ public final class SettingsStatus {
     public static boolean closeupSearchLabel() { return false; }
     public static boolean closeupActionBar() { return false; }
     public static boolean closeupRemix() { return false; }
+    public static boolean closeupShuffles() { return false; }
     public static boolean closeupVisitSite() { return false; }
     public static boolean closeupSaveButton() { return false; }
     public static boolean hidePinMenuItems() { return false; }
@@ -150,6 +152,8 @@ public final class SettingsStatus {
     public static boolean pinAuthor() { return false; }
     public static boolean hidePinDescription() { return false; }
     public static boolean pinDescription() { return false; }
+    public static boolean gridTitles() { return false; }
+    public static boolean gridMenuButton() { return false; }
     public static boolean showImageSize() { return false; }
     public static boolean imageSize() { return false; }
     public static boolean swipeToClosePins() { return false; }

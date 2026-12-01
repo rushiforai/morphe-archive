@@ -62,5 +62,13 @@
     "variant_url": "https://www.apkmirror.com/apk/waze/waze-gps-maps-traffic-alerts-live-navigation/waze-navigation-live-traffic-5-28-5-0-release/waze-navigation-live-traffic-5-28-5-0-2-android-apk-download/",
     "sha256": "783fafb93d8c64084c8dcf134b918acda2d979a6002ea3608f2a166a8f1d13dc",
     "url": "https://github.com/aaayd/waze-custom-patches/releases/download/ci-compatibility-fixtures-v1/waze-5.28.5.0-original-arm64.apkm"
+  },
+  {
+    "version": "5.28.90.901",
+    "version_code": 1030756,
+    "extension": ".apkm",
+    "variant_url": "https://www.apkmirror.com/apk/waze/waze-gps-maps-traffic-alerts-live-navigation/waze-navigation-live-traffic-5-28-90-901-release/waze-navigation-live-traffic-5-28-90-901-android-apk-download/",
+    "sha256": "5b7a2ca597f38b4ff9d6021169d7db3a903f887443b17f5dc6752fe88d132c10",
+    "url": "https://github.com/aaayd/waze-custom-patches/releases/download/ci-compatibility-fixtures-v1/waze-5.28.90.901-original-arm64.apkm"
   }
 ]

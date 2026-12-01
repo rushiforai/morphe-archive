@@ -23,6 +23,8 @@ enum class BinocularsModsGroup(val section: BinocularsModsSection, val id: Strin
 
 data class BinocularsModsChoice(val value: String, val label: String)
 
+data class BinocularsModsTextChoice(val value: String, val hint: String)
+
 data class BinocularsModsSlider(
     val min: Int,
     val max: Int,
@@ -40,6 +42,7 @@ data class BinocularsModsSetting(
     val parentKey: String? = null,
     val choices: List<BinocularsModsChoice> = emptyList(),
     val defaultChoice: String? = null,
+    val textChoice: BinocularsModsTextChoice? = null,
     val slider: BinocularsModsSlider? = null,
     val group: BinocularsModsGroup? = null,
     val customRow: String? = null,
@@ -73,6 +76,9 @@ private fun settingError(setting: BinocularsModsSetting): String? = when {
 
     setting.group != null && setting.group.section != setting.section ->
         "Group '${setting.group.id}' belongs to another section: '${setting.key}'"
+
+    setting.textChoice != null && setting.choices.none { it.value == setting.textChoice.value } ->
+        "Text choice must be one of the choices: '${setting.key}'"
 
     else -> setting.customRow?.let { customRowError(it, setting) }?.let { "$it: '${setting.key}'" }
         ?: setting.slider?.let { sliderError(setting, it) }?.let { "$it: '${setting.key}'" }

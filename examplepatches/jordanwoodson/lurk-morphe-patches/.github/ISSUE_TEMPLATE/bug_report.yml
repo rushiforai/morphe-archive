@@ -6,10 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before filing, search [existing reports](https://github.com/jordanwoodson/lurk-morphe-patches/issues?q=is%3Aissue+label%3Abug)
-        and skim the app's page under [docs/](https://github.com/jordanwoodson/lurk-morphe-patches/tree/main/docs):
-        some things that look like bugs are documented limits. Problems inside Morphe Manager itself go to
-        [the Morphe project](https://github.com/MorpheApp/morphe-manager/issues).
+        Check [existing reports](https://github.com/jordanwoodson/lurk-morphe-patches/issues?q=is%3Aissue+label%3Abug) first.
+        Report Manager download and install issues to [Morphe](https://github.com/MorpheApp/morphe-manager/issues).
   - type: dropdown
     id: app
     attributes:

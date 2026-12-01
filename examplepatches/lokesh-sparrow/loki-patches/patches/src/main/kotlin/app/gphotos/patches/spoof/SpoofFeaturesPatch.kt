@@ -89,10 +89,8 @@ private val spoofFlag = resourcePatch {
 @Suppress("unused")
 val spoofFeaturesPatch = bytecodePatch(
     name = "Unlimited backup (Pixel XL)",
-    description = "One switch for the whole Pixel XL entitlement: Photos believes it may back up unlimited original-" +
-        "quality photos, and every upload reports this phone as a Pixel XL so Google marks it free. New photos then " +
-        "read \"doesn't take up space in your account storage\". Google lists the phone as a Pixel XL under your " +
-        "account's devices; creations Google renders on its servers still use your quota.",
+    description = "Backs up original-quality photos for free by reporting the phone as a Pixel XL. Creations " +
+        "Google makes on its servers still use your storage.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)

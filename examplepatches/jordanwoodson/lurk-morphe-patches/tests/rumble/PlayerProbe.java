@@ -1,7 +1,7 @@
 import java.lang.reflect.Method;
 
 /**
- * Remember playback speed, Keep playing during other sounds and Keep screen on while paused: runs Rumble's
+ * Remember playback speed, Audio interruptions and Keep screen on while paused: runs Rumble's
  * speed store and player states through the extension, with each setting on and off.
  */
 public final class PlayerProbe {

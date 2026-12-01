@@ -1,11 +1,12 @@
 package app.adish.patches.jainpanchang
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.adish.patches.shared.Constants.COMPATIBILITY_JAINPANCHANG
 
 @Suppress("unused")
-val removeAdsPatch = bytecodePatch(
+val removeAdsPatch = patch(
     name = "Remove ads",
     description = "Disables banner, interstitial, rewarded, app open, and native ads.",
     default = true

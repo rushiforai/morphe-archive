@@ -181,7 +181,7 @@ public class PlayerProbe {
         check(ceiling(STREAM, null).equals("none") && ceiling(STREAM, size(1280, 720)).equals("1280x720"),
             "unmetered changed a ceiling");
 
-        // Normal latency: off keeps Kick's live configuration; on drops it; a source without one stays as it is.
+        // Disable low latency: off keeps Kick's live configuration; on drops it; a source without one stays as it is.
         Map<String, Object> live = new HashMap<>();
         live.put("live", "configuration");
         KickPlayer.normalLatency(live);

@@ -154,7 +154,7 @@ public final class GboardCustomThemePreviewRepositoryTest {
 
     @Test
     public void publishedV1ArchiveMatchesRuntimeInstallerContract() throws Exception {
-        File archive = new File("../../release-assets/custom-theme-previews/v1/"
+        File archive = new File("../../../release-assets/custom-theme-previews/v1/"
                 + "custom-theme-previews-v1.zip");
         Assert.assertTrue("Published preview archive is missing", archive.isFile());
 

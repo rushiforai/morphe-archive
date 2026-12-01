@@ -70,6 +70,7 @@ final class VideoActionBarButtons {
         CHANNEL_PROFILE(),
         CLIP(),
         COMMENTS(
+                269,
                 "yt_outline_experimental_text_bubble",
                 "yt_outline_message_bubble",
                 "yt_outline_message_bubble_right"
@@ -102,14 +103,17 @@ final class VideoActionBarButtons {
                 "yt_outline_account_link"
         ),
         SHARE(
+                251,
                 "yt_outline_experimental_share",
                 "yt_outline_share"
         ),
         SHOP(
+                109,
                 "yt_outline_experimental_bag",
                 "yt_outline_bag"
         ),
         STOP_ADS(
+                137,
                 "yt_outline_experimental_circle_slash",
                 "yt_outline_slash_circle_left"
         ),
@@ -118,9 +122,15 @@ final class VideoActionBarButtons {
                 "yt_outline_dollar_sign_heart"
         );
 
+        private final int iconNumber;
         private final String[] iconNames;
 
         ActionButton(String... iconNames) {
+            this(0, iconNames);
+        }
+
+        ActionButton(int iconNumber, String... iconNames) {
+            this.iconNumber = iconNumber;
             this.iconNames = iconNames;
         }
     }
@@ -137,7 +147,15 @@ final class VideoActionBarButtons {
 
     static ActionButton classify(VideoActionBarItemContent content) {
         if (content.hasButton()) {
-            String iconName = content.getButton().getIconName();
+            var model = content.getButton();
+            for (var source : model.getYticonImage().getSourcesList()) {
+                int iconNumber = source.getType().getIcon().getNumber().getValue();
+                if (iconNumber == 0) continue;
+                for (ActionButton button : BUTTONS) {
+                    if (iconNumber == button.iconNumber) return button;
+                }
+            }
+            String iconName = model.getIconName();
             for (ActionButton button : BUTTONS) {
                 for (String icon : button.iconNames) {
                     if (iconName.contains(icon)) return button;

@@ -28,8 +28,8 @@ private object PersonalRowsFingerprint : Fingerprint(
 
 @Suppress("unused")
 val hidePersonalPromotionsPatch = bytecodePatch(
-    name = "Ẩn zBusiness, zCloud và zStyle",
-    description = "Ẩn ba mục quảng bá trong tab Cá nhân và thêm lối vào Pro Setting.",
+    name = "Ẩn zBusiness và zStyle",
+    description = "Ẩn zBusiness và zStyle trong tab Cá nhân và thêm lối vào Pro Setting.",
     default = true,
 ) {
     compatibleWith(Compatibility(
@@ -82,8 +82,6 @@ val hidePersonalPromotionsPatch = bytecodePatch(
             check-cast v5, Lqdn;
             iget-object v6, v5, Lqdn;->c:Lk49;
             sget-object v7, Lk49;->PROMOTE_BA:Lk49;
-            if-eq v6, v7, :remove
-            sget-object v7, Lk49;->ZALO_CLOUD:Lk49;
             if-eq v6, v7, :remove
             goto :keep
 

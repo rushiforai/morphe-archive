@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.9.0** (`main`) · **24 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.10.0** (`main`) · **25 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -53,9 +53,10 @@
 | Patch | Details |
 |---|---|
 | **Bypass SSL pinning** | For TLS debugging: trusts user-installed CA certificates, skips OkHttp certificate pinning and accepts any hostname, so a local proxy can inspect HTTPS traffic. Not selected by default. |
+| **Fix reactions in History** | Fixes tapping the reaction icons under History. The History send path builds a reactToMoment payload without from_memory, so the server treats the past moment as a live one and the reaction is not registered for the recipient. Rewrites only the History send generator to send from_memory: true, matching the iOS client and the published SDKs. |
 | **Keep Gold badge toggle state local** | Makes the 'Locket Gold badge' toggle work without a subscription. The last on/off position is stored in Locket's local MMKV state file and restored after a restart, instead of being written to Locket's servers, which reject badge changes from unsubscribed accounts. Client-side only: the badge is not stored on Locket's servers. |
 | **Spoof Firebase signing certificate** | Sends Locket's original signing-certificate SHA-1 to Firebase Installations, Remote Config, App Check and Auth. Required after repackaging: Morphe re-signs the APK, and Google otherwise rejects the requests with HTTP 403.<br><sub>Options: Original Firebase SHA-1</sub> |
-| **Unlock Locket Gold** | Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. Client-side only: features validated by Locket's servers still need a real subscription.<br><sub>Options: Force feature gates</sub> |
+| **Unlock Locket Gold** | Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. The runtime switches live in Locket Extra. Client-side only: features validated by Locket's servers still need a real subscription. |
 
 ---
 
@@ -111,7 +112,7 @@
 
 ## <img src=".github/assets/apps/vn.vtv.vtvgo.png" alt="" height="24"> VTVGo (vn.vtv.vtvgo)
 
-**Supported versions:** `12.11.19`
+**Supported versions:** `12.12.01`
 
 | Patch | Details |
 |---|---|
@@ -129,9 +130,9 @@
 
 ## <img src=".github/assets/apps/com.pioneerdj.WeDJ.png" alt="" height="24"> WeDJ (com.pioneerdj.WeDJ)
 
-**Supported versions:** `1.1.4.5` (Latest release; requires Android 13+.), `1.1.1.3` (Use on Android 9-12.)
+**Supported versions:** `1.1.4.5` (Requires Android 13+.)
 
 | Patch | Details |
 |---|---|
 | **Disable analytics / telemetry** | Stops WeDJ's Mobylog tracking client from uploading playback, device-connection and startup app-check events. |
-| **Unlock unlimited playback** | Makes WeDJ treat the "Unlock Unlimited Playback" in-app purchase as owned. The free-version limit that stops playback after loading a few tracks is removed and the purchase entry disappears from the track browser. Use WeDJ 1.1.1.3 on Android 9-12 and 1.1.4.5 on Android 13+. Client-side only: the Play Store transaction itself is not simulated. |
+| **Unlock unlimited playback** | Makes WeDJ treat the "Unlock Unlimited Playback" in-app purchase as owned. The free-version limit that stops playback after loading a few tracks is removed and the purchase entry disappears from the track browser. Client-side only: the Play Store transaction itself is not simulated. |

@@ -30,9 +30,7 @@ private const val KEY = "show_deleted_messages"
 @Suppress("unused")
 val showDeletedMessagesPatch = bytecodePatch(
     name = "Show deleted messages",
-    description = "Shows the text of live chat messages that moderators remove, or that Rumble hides because " +
-        "the sender was muted, after Rumble's \"Message was removed by moderator\" label. On by default. Turn " +
-        "it off in Lurk settings > Chat.",
+    description = "Keeps the text of removed or muted messages visible in live chat.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, chatEntityPatch)

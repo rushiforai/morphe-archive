@@ -1124,7 +1124,9 @@
     <string name="gboard_patches_swiftkey_section_shift">Shift 與大小寫</string>
     <string name="gboard_patches_swiftkey_section_typing">打字</string>
     <string name="gboard_patches_swiftkey_shift_case_title">Suggestion 列的 SwiftKey 風格 Shift</string>
-    <string name="gboard_patches_swiftkey_shift_case_summary">游標貼緊單字時，單按 Shift 在 suggestion 列切換大小寫（word → Word → WORD），點選單字才會套用 — 與 SwiftKey 完全一致。Gboard 原生 Shift 與連按兩下大寫鎖定不受影響。</string>
+    <string name="gboard_patches_swiftkey_shift_case_summary">實驗功能 — 仍有錯誤。Gboard 並未向鍵盤模組開放自己的建議清單，因此無法像 SwiftKey 那樣改寫 Gboard 的預測字。開啟時，點擊 Shift 只會在 Gboard 的建議後面附加游標所在詞彙的大小寫變化。要保留 Gboard 原始的 Shift 行為請保持關閉；關閉後會立即恢復正常候選列。</string>
+    <string name="gboard_patches_swiftkey_auto_space_title">套用建議後自動加空格</string>
+    <string name="gboard_patches_swiftkey_auto_space_summary">預設開啟，與 Gboard 一致。從候選列選擇改寫大小寫的建議後，會在後面加上空格，除非下一個字元已經是空格，或是不應分開的標點（, . ; : ! ? 等）。關閉後游標會緊貼該詞。</string>
     <string name="gboard_patches_swiftkey_punct_trim_title">標點前智慧移除多餘空白</string>
     <string name="gboard_patches_swiftkey_punct_trim_summary">在尾端空白後輸入 , . ? ! ; : 時自動緊貼前字（與 Gboard 原生標點後自動空白相容）。</string>
     <string name="gboard_patches_swiftkey_section_shortcuts">文字展開捷徑</string>

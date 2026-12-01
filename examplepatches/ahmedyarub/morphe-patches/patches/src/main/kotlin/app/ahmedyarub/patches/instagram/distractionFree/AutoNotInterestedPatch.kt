@@ -25,7 +25,7 @@ private object BottomSheetFragmentFingerprint : Fingerprint(
 @Suppress("unused")
 val autoNotInterestedPatch = bytecodePatch(
     name = "Auto not interested",
-    description = "Skips the reason popup and auto-submits when tapping Not Interested.",
+    description = "Answers the Reels Not Interested popup with \"Not interested in this topic\".",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)

@@ -81,7 +81,7 @@ public final class KickChat {
             selfName = handle.equals(self) ? "" : handle;
         }
     }
-    /** The type of the page script's Chat keywords batches, and the most lines one batch may hold. */
+    /** The type of the page script's Chat filters batches, and the most lines one batch may hold. */
     private static final String KEYWORDS = "lurkKeywords";
     private static final int KEYWORD_BATCH = 200;
     private static String script;
@@ -172,7 +172,7 @@ public final class KickChat {
     }
 
     /**
-     * Consume only our messages (7TV catalogs, Chat keywords batches); every ordinary stock bridge message keeps its
+     * Consume only our messages (7TV catalogs, Chat filters batches); every ordinary stock bridge message keeps its
      * original path. Only Lurk's page script sends ours, so with both switches off nothing is parsed here.
      */
     public static synchronized boolean onMessage(WebView view, String message, String sourceUrl) {
@@ -209,7 +209,7 @@ public final class KickChat {
     }
 
     /**
-     * Chat keywords: classifies a batch of new chat lines from this page with ChatFilter (blocked users, by the
+     * Chat filters: classifies a batch of new chat lines from this page with ChatFilter (blocked users, by the
      * name shown and the kick.com handle; blocked words; mentions of the signed-in account; highlight words),
      * vibrates once per highlighted line when that switch is on, and hands the page its verdicts for those lines:
      * 1 tints one, 2 hides it.

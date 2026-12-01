@@ -31,11 +31,18 @@ internal object Constants {
             "bf4878918606c0d31601400aea006f25ec223ca0eacf219ad5ac67d510d51e93",
         ),
         targets = listOf(
+            // Last version tested in the game.
             AppTarget(
                 version = VERSION,
-                // Native patches target this exact arm64 libil2cpp.so.
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to VERSION_CODE),
                 description = "arm64-v8a only.",
+            ),
+            // Newer versions: the native patches find their targets by name and stop with the
+            // reason if something moved (see docs/UPDATING.md).
+            AppTarget(
+                version = null,
+                isExperimental = true,
+                description = "Untested version: patches check every target and stop if one is missing.",
             ),
         ),
     )

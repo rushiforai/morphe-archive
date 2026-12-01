@@ -11,6 +11,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 |---|---|---|---|
 | Feature | GmsCore support | On | Makes "Log in with Google" work through [microG RE](https://github.com/WSTxda/MicroG-RE) (GmsCore) instead of Google Play services. |
 | Premium | Premium unlock | On | Unlocks client-side Windy Pro features on your phone: deeper map zoom, the premium calendar view, and the rest of the premium screens and settings. The "Go Premium" button disappears. Server-gated features (such as 1-hour and 15-day location forecasts) stay as they are for free accounts. |
+| Privacy | Disable analytics | On | Stops AppsFlyer, Facebook App Events, Firebase uploads and Windy's own usage statistics and error reports. |
 
 ## How the unlock works
 

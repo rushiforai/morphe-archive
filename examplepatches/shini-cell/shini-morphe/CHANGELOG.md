@@ -1,3 +1,20 @@
+## [1.4.1](https://github.com/shini-cell/shini-morphe/compare/v1.4.0...v1.4.1) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **citymapper:** format Live Update status bar chip text across all modes ([5fa5f4c](https://github.com/shini-cell/shini-morphe/commit/5fa5f4ce2d7bbbe83cf6e30386927e51cc8e100e))
+
+## [1.4.0](https://github.com/shini-cell/shini-morphe/compare/v1.3.2...v1.4.0) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **citymapper:** match flag reader via fieldAccess and support all versions ([2a7ea67](https://github.com/shini-cell/shini-morphe/commit/2a7ea678f194bf9974807216a835ef5539b07bef))
+* **citymapper:** restrict target compatibility to 11.63 ([8fc5b6d](https://github.com/shini-cell/shini-morphe/commit/8fc5b6df5b5d98b831cf9941cf3d35810b82b878))
+
+### ✨ New Features
+
+* **citymapper:** add Enable Live Updates patch ([ed0b666](https://github.com/shini-cell/shini-morphe/commit/ed0b66627c4f37961c7c08da9afef4762953b353))
+
 ## [1.3.2](https://github.com/shini-cell/shini-morphe/compare/v1.3.1...v1.3.2) (2026-11-17)
 
 ### 🐛 Bug Fixes

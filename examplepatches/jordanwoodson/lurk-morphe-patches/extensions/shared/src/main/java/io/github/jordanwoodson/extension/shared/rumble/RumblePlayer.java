@@ -203,7 +203,7 @@ public final class RumblePlayer {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Seek interval
+    // Skip interval
 
     /** Injection point: Rumble's 15 s for the rewind and forward buttons, in milliseconds. */
     public static int seekMillis(int millis) {

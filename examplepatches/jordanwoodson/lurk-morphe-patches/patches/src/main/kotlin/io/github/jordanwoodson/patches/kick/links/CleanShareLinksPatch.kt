@@ -20,8 +20,7 @@ private const val PRIVACY = "Lio/github/jordanwoodson/extension/shared/kick/Kick
 @Suppress("unused")
 val cleanShareLinksPatch = bytecodePatch(
     name = "Clean share links",
-    description = "Removes known campaign and advertising click parameters from kick.com links in share sheets. " +
-        "Keeps timestamps, clip IDs, unknown parameters and fragments. Kick's current share links are already clean.",
+    description = "Removes tracking tags from shared Kick links.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickSettingsPatch)

@@ -33,10 +33,8 @@ private const val MOBILE_KEY = "video_quality_mobile"
 @Suppress("unused")
 val defaultVideoQualityPatch = bytecodePatch(
     name = "Default video quality",
-    description = "Starts videos at a chosen quality, or the closest one available, instead of Rumble's Auto. " +
-        "A quality you pick in the player applies to that video. Starting live streams at it too, and a lower " +
-        "cap on mobile data, are separate settings. Starts off (Rumble's default). Choose a quality in Lurk " +
-        "settings > Playback.",
+    description = "Starts videos at your preferred quality or the closest available. Live streams and mobile data " +
+        "have separate settings.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)
@@ -46,24 +44,21 @@ val defaultVideoQualityPatch = bytecodePatch(
         default = "0",
         values = mapOf("Rumble's default" to "0") + QUALITIES.associate { "${it}p" to it.toString() },
         title = "Quality",
-        description = "The video height to start with, such as 1080, or 0 for Rumble's default. Can be changed " +
-            "later in Lurk settings.",
+        description = "Starting video height in pixels. Use 0 for Rumble's default.",
         required = true,
     ) { it?.toIntOrNull()?.let { height -> height == 0 || height in 144..4320 } == true }
     val live by booleanOption(
         key = "live",
         default = false,
         title = "Live streams too",
-        description = "Start live streams at the default quality instead of Auto. Can be changed later in " +
-            "Lurk settings.",
+        description = "Use the selected quality for live streams.",
     )
     val mobileQuality by stringOption(
         key = "mobileQuality",
         default = "0",
         values = mapOf("Same as on Wi-Fi" to "0") + QUALITIES.associate { "${it}p" to it.toString() },
         title = "On mobile data",
-        description = "The highest quality a video starts at on metered networks, or 0 for the same as on " +
-            "Wi-Fi. Can be changed later in Lurk settings.",
+        description = "Maximum starting height on metered networks. Use 0 to match Wi-Fi.",
         required = true,
     ) { it?.toIntOrNull()?.let { height -> height == 0 || height in 144..4320 } == true }
 

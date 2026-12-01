@@ -21,12 +21,13 @@
  * - Francesco Marastoni (https://github.com/Francesco146)
  * - Hoàng Gia Bảo (https://github.com/YT-Advanced)
  * - inotia00 (https://github.com/inotia00)
+ * - lavinhoque33 (https://github.com/lavinhoque33)
  * - MondayNitro (https://github.com/MondayNitro)
  * - rufusin (https://github.com/rufusin)
  *
  * Licensed under the GNU General Public License v3.0.
  *
- * Modified by lavinhoque33, 2026-11-20
+ * Modified by lavinhoque33, 2026-11-30.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -63,10 +64,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.booleanOption
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -88,6 +88,10 @@ import app.morphe.patches.youtube.utils.playercontrols.injectControl
 import app.morphe.patches.youtube.utils.playercontrols.playerControlsPatch
 import app.morphe.patches.youtube.utils.playlist.playlistPatch
 import app.morphe.patches.youtube.utils.playservice.is_21_13_or_greater
+import app.morphe.patches.youtube.utils.resource.ORIGINAL_ICON_PREFIX
+import app.morphe.patches.youtube.utils.resource.copyBundledFileAs
+import app.morphe.patches.youtube.utils.resource.hasAppIcon
+import app.morphe.patches.youtube.utils.resource.replaceAppIcon
 import app.morphe.patches.youtube.utils.resourceid.sharedResourceIdPatch
 import app.morphe.patches.youtube.utils.seekbarFingerprint
 import app.morphe.patches.youtube.utils.seekbarOnDrawFingerprint
@@ -111,7 +115,6 @@ import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstInstructionReversed
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import app.morphe.util.inputStreamFromBundledResourceOrThrow
-import app.morphe.util.lowerCaseOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -233,11 +236,68 @@ private fun MutableMethod.addHandleIntentHook() {
     )
 }
 
-private const val MARGIN_MINIMUM = "0.1dip"
-private const val MARGIN_DEFAULT = "2.5dip"
-private const val MARGIN_WIDER = "5.0dip"
+// The layouts have the default size of the buttons and the default space below them,
+// which the settings of the overlay buttons change when the player controls are inflated.
+private const val DEFAULT_BOTTOM_MARGIN = "2.5dip"
+private const val DEFAULT_BUTTON_SIZE = "48.0dip"
 
-private const val DEFAULT_ICON = "rounded"
+private const val ICON_WRAPPER_CLASS = "app.morphe.extension.youtube.patches.overlaybutton.OverlayIconDrawable"
+private const val TOP_BUTTON_WRAPPER_CLASS = "$ICON_WRAPPER_CLASS\$TopButton"
+
+private const val BUNDLED_ICONS_DIRECTORY = "youtube/overlaybuttons"
+
+// The icon types, by the name of their folder. The drawables of a type end with this name, like ic_vr_thin.
+private val iconTypes = listOf("bold", "rounded", "thin")
+
+private val iconDensities = listOf("xxxhdpi", "xxhdpi", "xhdpi", "hdpi", "mdpi")
+
+// Icons of the app that the icon type replaces, which the app's own icon stands in for when a type has no such icon.
+private val appIcons = listOf(
+    "ic_vr",
+    "quantum_ic_fullscreen_exit_white_24",
+    "quantum_ic_fullscreen_white_24",
+    "yt_fill_arrow_repeat_white_24",
+    "yt_outline_arrow_shuffle_black_24",
+    "yt_outline_list_play_arrow_black_24",
+    "yt_outline_list_play_arrow_white_24",
+    "yt_outline_screen_full_exit_white_24",
+    "yt_outline_screen_full_vd_theme_24",
+    "yt_outline_screen_full_white_24",
+    "yt_outline_screen_vertical_vd_theme_24",
+)
+
+// The icons above the player, which the icon type only replaces when the setting for it is on.
+private val topButtonIcons = listOf(
+    "quantum_ic_closed_caption_off_grey600_24",
+    "quantum_ic_closed_caption_off_white_24",
+    "quantum_ic_closed_caption_white_24",
+    "yt_outline_chevron_down_white_24",
+    "yt_outline_gear_white_24",
+)
+
+// Icons that only the buttons of this patch have, where the rounded icon stands in for a type without it.
+private val buttonIcons = listOf(
+    "revanced_copy_button",
+    "revanced_copy_timestamp_button",
+    "revanced_external_download_button",
+    "revanced_fullscreen_video_scale_fit",
+    "revanced_fullscreen_video_scale_stretch",
+    "revanced_fullscreen_video_scale_zoom",
+    "revanced_google_vot_button_activated_icon",
+    "revanced_google_vot_button_icon",
+    "revanced_loop_segment_button_active_icon",
+    "revanced_loop_segment_button_icon",
+    "revanced_loop_segment_button_start_icon",
+    "revanced_play_all_button",
+    "revanced_playback_speed_dialog_button",
+    "revanced_volume_muted_button",
+    "revanced_volume_unmuted_button",
+    "revanced_vot_button_activated_icon",
+    "revanced_vot_button_icon",
+    "revanced_whitelist_button",
+    "yt_outline_arrow_repeat_1_white_24",
+    "yt_outline_arrow_shuffle_1_white_24",
+)
 
 @Suppress("unused")
 val overlayButtonsPatch = resourcePatch(
@@ -260,69 +320,9 @@ val overlayButtonsPatch = resourcePatch(
         shortsClearScreenIconResourcePatch,
     )
 
-    val iconTypeOption = stringOption(
-        key = "iconType",
-        default = DEFAULT_ICON,
-        values = mapOf(
-            "Bold" to "bold",
-            "Rounded" to DEFAULT_ICON,
-            "Thin" to "thin"
-        ),
-        title = "Icon type",
-        description = "The icon type.",
-        required = true
-    )
-
-    val bottomMarginOption = stringOption(
-        key = "bottomMargin",
-        default = MARGIN_DEFAULT,
-        values = mapOf(
-            "Default" to MARGIN_DEFAULT,
-            "Minimum" to MARGIN_MINIMUM,
-            "Wider" to MARGIN_WIDER,
-        ),
-        title = "Bottom margin",
-        description = "The bottom margin for the overlay buttons and timestamp.",
-        required = true
-    )
-
-    val widerButtonsSpace by booleanOption(
-        key = "widerButtonsSpace",
-        default = false,
-        title = "Wider between-buttons space",
-        description = "Prevent adjacent button presses by increasing the horizontal spacing between buttons.",
-        required = true
-    )
-
-    val changeTopButtons by booleanOption(
-        key = "changeTopButtons",
-        default = true,
-        title = "Change top buttons",
-        description = "Change the icons at the top of the player.",
-        required = true
-    )
-
+    // The icon type, the space below and between the buttons, and the top buttons are settings of the app.
+    // Only the default layout and the icons of every type are added here.
     execute {
-
-        // Check patch options first.
-        val iconType = iconTypeOption
-            .lowerCaseOrThrow()
-
-        var marginBottom = bottomMarginOption
-            .lowerCaseOrThrow()
-
-        try {
-            val marginBottomFloat = marginBottom.split("dip")[0].toFloat()
-            if (marginBottomFloat <= 0f) {
-                printWarn("Patch option \"Bottom margin\" must be greater than 0, fallback to minimum.")
-                marginBottom = MARGIN_MINIMUM
-            }
-        } catch (_: Exception) {
-            printWarn("Patch option \"Bottom margin\" failed validation, fallback to default.")
-            marginBottom = MARGIN_DEFAULT
-        }
-
-        val useWiderButtonsSpace = widerButtonsSpace == true
 
         // Inject hooks for overlay buttons.
         setOf(
@@ -341,6 +341,9 @@ val overlayButtonsPatch = resourcePatch(
         ).forEach { className ->
             injectControl("$OVERLAY_BUTTONS_PATH/${className};", false)
         }
+
+        // Sizes the buttons and the space below them once the bottom controls are inflated.
+        injectControl("$OVERLAY_BUTTONS_PATH/OverlayButtonsLayout;", false)
 
         // Copy necessary resources for the overlay buttons.
         copyResources(
@@ -387,58 +390,8 @@ val overlayButtonsPatch = resourcePatch(
             "morphe_loop_video_button_on",
         )
 
-        // Apply the selected icon type to the overlay buttons.
-        arrayOf(
-            "xxxhdpi",
-            "xxhdpi",
-            "xhdpi",
-            "hdpi",
-            "mdpi"
-        ).forEach { dpi ->
-            copyResources(
-                "youtube/overlaybuttons/$iconType",
-                ResourceGroup(
-                    "drawable-$dpi",
-                    "ic_vr.png",
-                    "quantum_ic_fullscreen_exit_grey600_24.png",
-                    "quantum_ic_fullscreen_exit_white_24.png",
-                    "quantum_ic_fullscreen_grey600_24.png",
-                    "quantum_ic_fullscreen_white_24.png",
-                    "revanced_copy_button.png",
-                    "revanced_copy_timestamp_button.png",
-                    "revanced_external_download_button.png",
-                    "revanced_play_all_button.png",
-                    "revanced_playback_speed_dialog_button.png",
-                    "revanced_volume_muted_button.png",
-                    "revanced_volume_unmuted_button.png",
-                    "revanced_whitelist_button.png",
-                    "yt_fill_arrow_repeat_white_24.png",
-                    "yt_outline_arrow_repeat_1_white_24.png",
-                    "yt_outline_arrow_shuffle_1_white_24.png",
-                    "yt_outline_arrow_shuffle_black_24.png",
-                    "yt_outline_list_play_arrow_black_24.png",
-                    "yt_outline_list_play_arrow_white_24.png",
-                    "yt_outline_screen_full_exit_white_24.png",
-                    "yt_outline_screen_full_vd_theme_24.png",
-                    "yt_outline_screen_full_white_24.png",
-                    "yt_outline_screen_vertical_vd_theme_24.png",
-                ),
-                ResourceGroup(
-                    "drawable",
-                    "revanced_fullscreen_video_scale_fit.xml",
-                    "revanced_fullscreen_video_scale_stretch.xml",
-                    "revanced_fullscreen_video_scale_zoom.xml",
-                    "revanced_google_vot_button_icon.xml",
-                    "revanced_google_vot_button_activated_icon.xml",
-                    "revanced_loop_segment_button_icon.xml",
-                    "revanced_loop_segment_button_start_icon.xml",
-                    "revanced_loop_segment_button_active_icon.xml",
-                    "revanced_vot_button_icon.xml",
-                    "revanced_vot_button_activated_icon.xml",
-                    "yt_outline_screen_vertical_vd_theme_24.xml",
-                )
-            )
-        }
+        // The icons of every type, which the app picks from when it loads an icon.
+        copyIconTypes()
 
         // Subtitle overlay layout for Gemini and Yandex transcription
         copyResources(
@@ -557,21 +510,10 @@ val overlayButtonsPatch = resourcePatch(
                             node.setAttribute("android:background", "@null")
                         }
 
-                        // Adjust TimeBar and Chapter bottom padding
-                        val timBarItem = mutableMapOf(
-                            "@id/time_bar_chapter_title" to "16.0dip",
-                            "@id/timestamps_container" to "14.0dip"
-                        )
-
-                        val layoutHeightWidth = if (useWiderButtonsSpace)
-                            "56.0dip"
-                        else
-                            "48.0dip"
-
-                        // The old layout uses the configured spacer and button height. Sharing
-                        // the scroll container also preserves portrait/landscape button limits.
+                        // The old layout uses its own row of buttons. Sharing the scroll container
+                        // also preserves portrait/landscape button limits.
                         if (!isExploderLayout && id == "@+id/revanced_overlay_buttons_scroll_view") {
-                            node.setAttribute("android:layout_height", layoutHeightWidth)
+                            node.setAttribute("android:layout_height", DEFAULT_BUTTON_SIZE)
                             node.setAttribute("android:tag", "morphe_legacy_overlay")
                         }
 
@@ -579,12 +521,8 @@ val overlayButtonsPatch = resourcePatch(
                             node.setAttribute("android:paddingBottom", "12.0dip")
                             node.setAttribute("android:paddingTop", "12.0dip")
                             if (heightIsNotZero && widthIsNotZero) {
-                                node.setAttribute("android:layout_height", layoutHeightWidth)
-                                node.setAttribute("android:layout_width", layoutHeightWidth)
-                            }
-                        } else if (!isExploderLayout && timBarItem.containsKey(id)) {
-                            if (!useWiderButtonsSpace) {
-                                node.setAttribute("android:paddingBottom", timBarItem.getValue(id))
+                                node.setAttribute("android:layout_height", DEFAULT_BUTTON_SIZE)
+                                node.setAttribute("android:layout_width", DEFAULT_BUTTON_SIZE)
                             }
                         }
 
@@ -611,13 +549,8 @@ val overlayButtonsPatch = resourcePatch(
                             }
                         }
 
-                        if (useWiderButtonsSpace && id.endsWith("_placeholder")) {
-                            node.setAttribute("android:layout_height", "56.0dip")
-                            node.setAttribute("android:layout_width", "56.0dip")
-                        }
-
                         if (id.equals("@+id/revanced_overlay_buttons_bottom_margin")) {
-                            node.setAttribute("android:layout_height", marginBottom)
+                            node.setAttribute("android:layout_height", DEFAULT_BOTTOM_MARGIN)
                         } else if (id.equals("@id/time_bar_reference_view")) {
                             node.setAttribute(
                                 "yt:layout_constraintBottom_toTopOf",
@@ -641,29 +574,6 @@ val overlayButtonsPatch = resourcePatch(
             }
         }
 
-        if (changeTopButtons == true) {
-            // Apply the selected icon type to the top buttons.
-            arrayOf(
-                "xxxhdpi",
-                "xxhdpi",
-                "xhdpi",
-                "hdpi",
-                "mdpi"
-            ).forEach { dpi ->
-                copyResources(
-                    "youtube/overlaybuttons/$iconType",
-                    ResourceGroup(
-                        "drawable-$dpi",
-                        "yt_outline_gear_white_24.png",
-                        "yt_outline_chevron_down_white_24.png",
-                        "quantum_ic_closed_caption_off_grey600_24.png",
-                        "quantum_ic_closed_caption_off_white_24.png",
-                        "quantum_ic_closed_caption_white_24.png"
-                    )
-                )
-            }
-        }
-
         // region add settings
 
         addPreference(
@@ -682,4 +592,52 @@ val overlayButtonsPatch = resourcePatch(
         // endregion
 
     }
+
+    // The wrappers go in last, in place of every icon that another patch copied meanwhile.
+    finalize {
+        wrapIcons()
+    }
 }
+
+/**
+ * Copies the icons of every icon type, as drawables with the name of the type at the end.
+ */
+private fun ResourcePatchContext.copyIconTypes() {
+    val topIcons = topButtonIcons.filter { hasAppIcon(it) }
+
+    (appIcons + topIcons + buttonIcons).forEach { iconName ->
+        iconTypes.forEach { type ->
+            val directory = "$BUNDLED_ICONS_DIRECTORY/$type"
+
+            copyBundledFileAs(directory, "drawable/$iconName.xml", "res/drawable/${iconName}_$type.xml")
+            iconDensities.forEach { density ->
+                copyBundledFileAs(
+                    directory,
+                    "drawable-$density/$iconName.png",
+                    "res/drawable-$density/${iconName}_$type.png",
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Replaces the icons of the app and of the buttons with wrappers that load the icon of the selected icon type.
+ * An icon of the app is kept for the types that do not have it, and so is the rounded icon of a button.
+ */
+private fun ResourcePatchContext.wrapIcons() {
+    appIcons.forEach { replaceAppIcon(it, iconWrapper(it, "$ORIGINAL_ICON_PREFIX$it", ICON_WRAPPER_CLASS)) }
+    topButtonIcons.forEach {
+        replaceAppIcon(it, iconWrapper(it, "$ORIGINAL_ICON_PREFIX$it", TOP_BUTTON_WRAPPER_CLASS))
+    }
+
+    buttonIcons.forEach { get("res/drawable/$it.xml").writeText(iconWrapper(it, "${it}_rounded", ICON_WRAPPER_CLASS)) }
+}
+
+private fun iconWrapper(iconName: String, fallbackName: String, wrapperClass: String) = """
+    <?xml version="1.0" encoding="utf-8"?>
+    <drawable xmlns:android="http://schemas.android.com/apk/res/android"
+        class="$wrapperClass"
+        android:name="$iconName"
+        android:drawable="@drawable/$fallbackName" />
+""".trimIndent()

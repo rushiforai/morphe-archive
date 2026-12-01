@@ -78,7 +78,7 @@ final class HardwareBackdropBlur {
         glass.getLocationOnScreen(location);
         source.getLocationOnScreen(parentLocation);
         float offsetX = location[0] - parentLocation[0];
-        float offsetY = location[1] - parentLocation[1];
+        float offsetY = glass.backdropOffsetY(location[1] - parentLocation[1]);
 
         renderNode.setPosition(0, 0, width, height);
         Canvas recording = renderNode.beginRecording(width, height);

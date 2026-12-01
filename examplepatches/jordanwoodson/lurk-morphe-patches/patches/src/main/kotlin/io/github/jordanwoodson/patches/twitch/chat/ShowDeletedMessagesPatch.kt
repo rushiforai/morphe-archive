@@ -36,9 +36,8 @@ private const val BUILDER = "Landroid/text/SpannableStringBuilder;"
 @Suppress("unused")
 val showDeletedMessagesPatch = bytecodePatch(
     name = "Show deleted messages",
-    description = "Keeps the text of chat messages that moderators delete, or remove with a timeout or ban, " +
-        "struck through and dimmed instead of Twitch's \"message deleted\" placeholder. A second switch keeps " +
-        "the messages when a moderator clears the whole chat.",
+    description = "Keeps moderated messages visible with a strikethrough and can preserve chat after a moderator " +
+        "clears it.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchRNChatPatch, twitchSettingsPatch, twitchHermesPatch)

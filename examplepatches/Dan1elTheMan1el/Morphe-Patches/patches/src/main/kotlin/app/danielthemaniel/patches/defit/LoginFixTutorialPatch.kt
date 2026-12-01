@@ -1,11 +1,15 @@
 package app.danielthemaniel.patches.defit
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
@@ -15,10 +19,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.value.IntEncodedValue
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import org.w3c.dom.Element
 
 
@@ -47,7 +50,7 @@ private val LOGIN_TUTORIAL_ASSETS = listOf(
  * - patch_loginFixTutorial(View)
  * - patch_copySha1(View)
  */
-private val loginFixTutorialBytecodePatch = bytecodePatch {
+private val loginFixTutorialBytecodePatch = patch {
     compatibleWith(COMPATIBILITY_DEFIT)
 
     execute {
@@ -1056,7 +1059,7 @@ private val loginFixTutorialBytecodePatch = bytecodePatch {
 }
 
 @Suppress("unused")
-val loginFixTutorialPatch = resourcePatch(
+val loginFixTutorialPatch = patch(
     name = "Login Fix Tutorial",
     description = "Adds an in-app Google Fit login setup guide and a button to copy the installed APK's signing SHA-1.",
     default = true,
@@ -1077,7 +1080,7 @@ val loginFixTutorialPatch = resourcePatch(
                 .getResourceAsStream(sourcePath)
                 ?: error("Missing bundled login tutorial asset: $sourcePath")
 
-            val target = get(
+            val target = resourceFile(
                 "assets/defit_login_tutorial/$asset",
                 copy = false,
             )

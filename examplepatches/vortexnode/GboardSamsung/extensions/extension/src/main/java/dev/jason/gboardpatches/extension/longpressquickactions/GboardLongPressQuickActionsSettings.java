@@ -14,6 +14,9 @@ public final class GboardLongPressQuickActionsSettings {
             "pref_long_press_quick_actions_select_all_when_unselected";
     public static final String PREF_KEY_DISABLE_ENTER_ONE_HANDED =
             "pref_long_press_quick_actions_disable_enter_one_handed";
+    public static final String PREF_KEY_WHATSAPP_ENTER_KEY =
+            "pref_long_press_quick_actions_whatsapp_enter_key";
+    public static final boolean DEFAULT_WHATSAPP_ENTER_KEY = false;
     public static final boolean DEFAULT_ENABLED = true;
     public static final boolean DEFAULT_GLOBE_DRAG_ENABLED = false;
     public static final boolean DEFAULT_SELECT_ALL_WHEN_UNSELECTED = false;
@@ -155,5 +158,31 @@ public final class GboardLongPressQuickActionsSettings {
         return preferences != null && preferences.edit()
                 .putBoolean(PREF_KEY_DISABLE_ENTER_ONE_HANDED, disabled)
                 .commit();
+    }
+
+    public static boolean isWhatsAppEnterKeyEnabled(Context context) {
+        return GboardPatchesSettings.readRuntimeSetting(
+                context,
+                GboardLongPressQuickActionsSettings::readWhatsAppEnterKey,
+                DEFAULT_WHATSAPP_ENTER_KEY);
+    }
+
+    public static boolean readWhatsAppEnterKey(SharedPreferences preferences) {
+        return preferences != null
+                && preferences.getBoolean(PREF_KEY_WHATSAPP_ENTER_KEY, DEFAULT_WHATSAPP_ENTER_KEY);
+    }
+
+    public static boolean writeWhatsAppEnterKey(Context context, boolean enabled) {
+        if (context == null) {
+            return false;
+        }
+        return writeWhatsAppEnterKey(GboardPatchesSettings.preferences(context), enabled);
+    }
+
+    public static boolean writeWhatsAppEnterKey(SharedPreferences preferences, boolean enabled) {
+        if (preferences == null) {
+            return false;
+        }
+        return preferences.edit().putBoolean(PREF_KEY_WHATSAPP_ENTER_KEY, enabled).commit();
     }
 }

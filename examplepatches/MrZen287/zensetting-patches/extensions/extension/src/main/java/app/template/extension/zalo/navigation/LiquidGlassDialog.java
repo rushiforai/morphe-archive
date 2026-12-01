@@ -200,6 +200,7 @@ public final class LiquidGlassDialog {
         pill.setBackdropSource(backdrop);
         pill.setBackdropBaseColor(section);
         pill.setDynamicBackground(true);
+        pill.setTag("zen_blue_dock");
         LiquidGlassNav.applyLook(pill, context, draft, dark);
         LiquidGlassNav.applyThemeEdge(pill, dark);
 
@@ -367,7 +368,8 @@ public final class LiquidGlassDialog {
     private void refresh(boolean controls) {
         binding = true;
         try {
-            LiquidGlassNav.applyLook(pill, context, draft, dark);
+            pill.setTag("zen_blue_dock");
+        LiquidGlassNav.applyLook(pill, context, draft, dark);
             if (indicator != null) indicator.applyConfig(draft);
             int preset = draft.preset();
             styleHeader.setText(preset >= 0 ? s.style : s.style + " · " + s.custom);

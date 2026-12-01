@@ -9,6 +9,8 @@
 
 package app.morphe.extension.youtube.patches.components;
 
+import android.net.Uri;
+
 import androidx.annotation.Nullable;
 
 import java.nio.charset.StandardCharsets;
@@ -53,8 +55,27 @@ public final class AiSListFilter extends BufferPhraseFilter {
         return true;
     }
 
+    /**
+     * @return A copy of the bytes with the ASCII upper case letters in lower case.
+     *         Handles are matched without case, as YouTube resolves them that way and the list
+     *         does not always have the case the channel shows, such as @thecatfamilyworld
+     *         for @TheCatFamilyWorld.
+     */
+    private static byte[] toLowerCaseAscii(byte[] bytes) {
+        byte[] lowerCase = new byte[bytes.length];
+        for (int i = 0; i < bytes.length; i++) {
+            final byte b = bytes[i];
+            lowerCase[i] = b >= 'A' && b <= 'Z'
+                    ? (byte) (b + ('a' - 'A'))
+                    : b;
+        }
+        return lowerCase;
+    }
+
     private static boolean isHandleCharacter(int codePoint) {
-        return Character.isLetter(codePoint) ||
+        // A URL encoded character, such as of a handle that only starts with a handle of the list.
+        return codePoint == '%' ||
+                Character.isLetter(codePoint) ||
                 Character.isDigit(codePoint) ||
                 codePoint == '_' ||
                 codePoint == '-' ||
@@ -186,7 +207,14 @@ public final class AiSListFilter extends BufferPhraseFilter {
                         ((MutableReference<String>) callbackParam).value = handle;
                         return true;
                     };
-            search.addPattern(handle.getBytes(StandardCharsets.UTF_8), callback);
+            search.addPattern(toLowerCaseAscii(handle.getBytes(StandardCharsets.UTF_8)), callback);
+
+            // The buffer has the characters of a handle that are not ASCII URL encoded, such as
+            // %C3%B3 for an o with an accent, but the list has some of them as they are.
+            String encodedHandle = Uri.encode(handle, "@");
+            if (!encodedHandle.equals(handle) && handle.indexOf('%') < 0) {
+                search.addPattern(toLowerCaseAscii(encodedHandle.getBytes(StandardCharsets.US_ASCII)), callback);
+            }
             count++;
         }
 
@@ -228,22 +256,28 @@ public final class AiSListFilter extends BufferPhraseFilter {
     @Nullable
     protected String matchBuffer(Buffer buffer, StringFilterGroup matchedGroup) {
         ByteTrieSearch bl = blocklistSearch;
-        final boolean blActive = blocklistActiveForFeedContext();
-        if (bl != null && blActive) {
-            byte[] bytes = buffer.get();
+        final boolean blActive = bl != null && blocklistActiveForFeedContext();
+        ByteTrieSearch wl = warnlistSearch;
+        final boolean wlActive = wl != null && warnlistActiveForFeedContext();
+        if (!blActive && !wlActive) {
+            return null;
+        }
+
+        // The handles of the lists are in lower case.
+        byte[] bytes = buffer.get();
+        byte[] lowerCaseBuffer = toLowerCaseAscii(bytes);
+
+        if (blActive) {
             MutableReference<String> ref = new MutableReference<>();
-            if (bl.matches(bytes, ref)) {
+            if (bl.matches(lowerCaseBuffer, ref)) {
                 recordHide(matchedGroup, bytes);
                 return ref.value;
             }
         }
 
-        ByteTrieSearch wl = warnlistSearch;
-        final boolean wlActive = warnlistActiveForFeedContext();
-        if (wl != null && wlActive) {
-            byte[] bytes = buffer.get();
+        if (wlActive) {
             MutableReference<String> ref = new MutableReference<>();
-            if (wl.matches(bytes, ref)) {
+            if (wl.matches(lowerCaseBuffer, ref)) {
                 recordHide(matchedGroup, bytes);
                 return ref.value;
             }

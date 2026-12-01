@@ -143,11 +143,16 @@ public final class ZaloUi {
     }
 
     private static int textColor(Context context, boolean darkMode) {
-        return darkMode ? 0xFFFFFFFF
-                : resourceColor(context, "list_item_title",
-                themeColor(context, android.R.attr.textColorPrimary, 0xFF222222));
+        int preferred = darkMode ? 0xFFFFFFFF : resourceColor(context, "list_item_title",
+            themeColor(context, android.R.attr.textColorPrimary, 0xFF222222));
+        int surface = surfaceColor(context, darkMode);
+        float background = android.graphics.Color.luminance(surface);
+        float foreground = android.graphics.Color.luminance(preferred);
+        float contrast = (Math.max(background, foreground) + 0.05f)
+            / (Math.min(background, foreground) + 0.05f);
+        if (android.graphics.Color.alpha(preferred) == 255 && contrast >= 4.5f) return preferred;
+        return background >= 0.179f ? 0xFF000000 : 0xFFFFFFFF;
     }
-
     private static TextView label(Context context, String value, boolean darkMode) {
         TextView text;
         try {

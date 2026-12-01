@@ -1,0 +1,105 @@
+name: Sync README feature inventory
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'patches-list.json'
+      - 'README.md'
+      - 'tools/update-readme-features.py'
+      - 'tools/check-readme-layout.sh'
+      - '.github/workflows/readme-features.yml'
+  pull_request:
+    paths:
+      - 'patches-list.json'
+      - 'README.md'
+      - 'tools/update-readme-features.py'
+      - 'tools/check-readme-layout.sh'
+      - '.github/workflows/readme-features.yml'
+  workflow_dispatch:
+
+# GITHUB_TOKEN pushes do not trigger another workflow run, which prevents an update loop.
+permissions:
+  contents: read
+
+concurrency:
+  group: readme-features-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Generate and validate README
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out the triggering revision
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          # No cache input: this workflow has no Python dependency cache to configure.
+
+      - name: Regenerate feature inventory from patches-list.json
+        run: python3 tools/update-readme-features.py
+
+      - name: Verify generated README matches the manifest
+        run: python3 tools/update-readme-features.py --check
+
+      - name: Verify README structure and required project details
+        run: bash tools/check-readme-layout.sh README.md
+
+      - name: Check patch whitespace and formatting
+        run: git diff --check
+
+  commit:
+    name: Commit synchronized README on main
+    needs: validate
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          # No cache input: this workflow has no Python dependency cache to configure.
+
+      - name: Regenerate README from the latest main manifest
+        run: python3 tools/update-readme-features.py
+
+      - name: Verify generated README matches the manifest
+        run: python3 tools/update-readme-features.py --check
+
+      - name: Verify README structure
+        run: bash tools/check-readme-layout.sh README.md
+
+      - name: Commit README changes when needed
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- README.md; then
+            echo 'README is already synchronized; no commit is necessary.'
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md
+          git commit -m 'docs(readme): sync patch feature inventory'
+          git push origin HEAD:main

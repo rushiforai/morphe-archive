@@ -24,7 +24,7 @@ import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
- * Chat keywords: highlights native chat lines that mention you, contain a highlight word or come from a highlighted
+ * Chat filters: highlights native chat lines that mention you, contain a highlight word or come from a highlighted
  * user or role (with that entry's own color, if it has one), and hides lines with a blocked word or from a blocked
  * user. The line builder marks each line's sender span with its verdict; the row
  * binders read the mark and tint or collapse the row. Live messages are also checked as they arrive, so blocked

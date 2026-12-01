@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Written by lavinhoque33, 2026-11-24.
  */
 package app.morphe.extension.youtube.patches.general.offline;
@@ -114,5 +115,24 @@ public class OfflinePlaybackOptionsTest {
         steps.add(3);
         steps.add(-6);
         assertEquals(List.of(1, -1, -1), directions);
+    }
+
+    @Test
+    public void speedLongPressGoesToTheRememberedSpeedThenToNormal() {
+        assertEquals(1f, OfflinePlaybackOptions.resetSpeed(false, 1.5f, 2f), 0f);
+        assertEquals(1.5f, OfflinePlaybackOptions.resetSpeed(true, 1.5f, 2f), 0f);
+        assertEquals(1f, OfflinePlaybackOptions.resetSpeed(true, 1.5f, 1.5f), 0f);
+        assertEquals(1f, OfflinePlaybackOptions.resetSpeed(true, 1f, 2f), 0f);
+        assertEquals(1f, OfflinePlaybackOptions.resetSpeed(true, -2f, 2f), 0f);
+        assertEquals(1f, OfflinePlaybackOptions.resetSpeed(true, 8.01f, 2f), 0f);
+    }
+
+    @Test
+    public void timeLeftAddsUpToTheTotalOfTheShownTimes() {
+        assertEquals(83_000L, OfflinePlaybackOptions.remainingMillis(10_900, 93_400));
+        assertEquals(93_000L, OfflinePlaybackOptions.remainingMillis(0, 93_999));
+        assertEquals(0L, OfflinePlaybackOptions.remainingMillis(93_400, 93_400));
+        assertEquals(0L, OfflinePlaybackOptions.remainingMillis(95_000, 93_400));
+        assertEquals(0L, OfflinePlaybackOptions.remainingMillis(0, 0));
     }
 }

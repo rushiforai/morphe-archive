@@ -32,6 +32,7 @@ val hideTabsPatch = bytecodePatch(
     description = "Adds switches to take My Network, Jobs and More out of the bottom bar (More is hidden by default).",
     default = true
 ) {
+    category("Appearance")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch, sduiComponentFilterPatch)
 

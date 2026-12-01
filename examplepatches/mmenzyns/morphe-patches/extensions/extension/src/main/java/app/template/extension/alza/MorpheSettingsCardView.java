@@ -317,8 +317,8 @@ public class MorpheSettingsCardView extends LinearLayout {
 
             TextView fxDesc = new TextView(context);
             fxDesc.setText(sk
-                    ? "Pri zdieľaní a kopírovaní prevedie alza.sk na sk.fxalza.cz (pre bohaté náhľady na Discorde a sieťach)."
-                    : "Při sdílení a kopírování převede alza.cz na fxalza.cz (pro bohaté náhledy na Discordu a sítích).");
+                    ? "Pri zdieľaní a kopírovaní prevedie odkazy na produkty z alza.sk na sk.fxalza.cz (pre bohaté náhľady na Discorde a sieťach)."
+                    : "Při sdílení a kopírování převede odkazy na produkty z alza.cz na fxalza.cz (pro bohaté náhledy na Discordu a sítích).");
             fxDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
             fxDesc.setTextColor(textMutedColor);
             fxDesc.setPadding(0, (int) dpToPx(context, 2f), 0, 0);

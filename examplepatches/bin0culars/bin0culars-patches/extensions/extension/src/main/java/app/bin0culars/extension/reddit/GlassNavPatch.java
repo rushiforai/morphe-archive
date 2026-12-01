@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import app.bin0culars.extension.reddit.settings.BinocularsMods;
+import java.lang.reflect.Method;
 import java.util.List;
 import kotlin.jvm.functions.Function1;
 
@@ -16,6 +17,8 @@ public final class GlassNavPatch {
     private static final float RAIL_HEADER_HEIGHT_DP = 60f;
     private static final float RAIL_TAB_HEIGHT_DP = 64f;
     private static final float RAIL_GAP_DP = 12f;
+    private static final String LABEL_MODE_BESIDE = "selected_inline";
+    private static final float LABEL_GAP_DP = 6f;
 
     private static volatile Context appContext;
     private static volatile float cachedDensity = -1f;
@@ -23,6 +26,13 @@ public final class GlassNavPatch {
     private static volatile int railTabCount;
     static volatile boolean railInUse;
     static volatile long lastPageColor;
+    private static volatile Object navState;
+    private static volatile Method navStateGetValue;
+    private static volatile Method navStateSetValue;
+    private static volatile boolean navStateInitialized;
+    private static volatile Object cachedRowPolicy;
+    private static volatile int[] itemWidths;
+    private static volatile String lastSelectedLabel;
 
     private static final Function1<Object, Object> BAR_DRAW =
             new Function1<Object, Object>() {
@@ -177,11 +187,154 @@ public final class GlassNavPatch {
         }
     }
 
-    public static boolean showLabel(boolean original) {
+    public static boolean showLabel(boolean selected) {
         try {
-            return original
-                    && !(BinocularsMods.isEnabled("glass_navigation")
-                            && !BinocularsMods.isEnabled("glass_navigation_labels"));
+            if (!BinocularsMods.isEnabled("glass_navigation")) {
+                return true;
+            }
+            String mode = BinocularsMods.getChoice("glass_navigation_label_mode");
+            if ("selected".equals(mode) || LABEL_MODE_BESIDE.equals(mode)) {
+                return selected;
+            }
+            return !"never".equals(mode);
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    static boolean labelBesideIcon() {
+        try {
+            return GlassPill.isActive()
+                    && LABEL_MODE_BESIDE.equals(BinocularsMods.getChoice("glass_navigation_label_mode"));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static Object ensureNavState() {
+        if (navStateInitialized) {
+            return navState;
+        }
+        synchronized (GlassNavPatch.class) {
+            if (!navStateInitialized) {
+                try {
+                    Object state = createNavState(null);
+                    if (state != null) {
+                        Class<?> cls = state.getClass();
+                        Method getter = cls.getMethod("getValue");
+                        Method setter = cls.getMethod("setValue", Object.class);
+                        getter.setAccessible(true);
+                        setter.setAccessible(true);
+                        navStateGetValue = getter;
+                        navStateSetValue = setter;
+                        navState = state;
+                    }
+                } catch (Throwable ignored) {
+                    navState = null;
+                    navStateGetValue = null;
+                    navStateSetValue = null;
+                } finally {
+                    navStateInitialized = true;
+                }
+            }
+            return navState;
+        }
+    }
+
+    public static void onNavButton(Object item, boolean selected) {
+        try {
+            if (!selected || !labelBesideIcon() || item == null) {
+                return;
+            }
+            String label = navItemLabel(item);
+            if (label == null || label.equals(lastSelectedLabel)) {
+                return;
+            }
+            Object state = ensureNavState();
+            Method setter = navStateSetValue;
+            if (state != null && setter != null) {
+                setter.invoke(state, label);
+                lastSelectedLabel = label;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static Object navButtonPolicy(Object columnPolicy, boolean selected) {
+        try {
+            if (!selected || !labelBesideIcon()) {
+                return columnPolicy;
+            }
+            Object policy = cachedRowPolicy;
+            if (policy == null) {
+                policy = newRowPolicy(null, null, null);
+                if (policy != null) {
+                    cachedRowPolicy = policy;
+                }
+            }
+            return policy != null ? policy : columnPolicy;
+        } catch (Throwable ignored) {
+            return columnPolicy;
+        }
+    }
+
+    public static Object labelGap(Object spacerModifier) {
+        try {
+            if (spacerModifier != null && labelBesideIcon()) {
+                return padding(spacerModifier, LABEL_GAP_DP, 0f, 0f, 0f, 0);
+            }
+            return spacerModifier;
+        } catch (Throwable ignored) {
+            return spacerModifier;
+        }
+    }
+
+    public static void navItemWidths(int[] widths, int total, List<?> items) {
+        itemWidths = null;
+        try {
+            if (!labelBesideIcon() || widths == null || items == null) {
+                return;
+            }
+            int n = widths.length;
+            if (n < 2 || n != items.size()) {
+                return;
+            }
+            Object state = ensureNavState();
+            Method getter = navStateGetValue;
+            // Always read snapshot state while active so Compose re-measures when selection moves.
+            Object selectedLabel = (state != null && getter != null) ? getter.invoke(state) : null;
+            if (!(selectedLabel instanceof String)) {
+                return;
+            }
+            int selectedIndex = -1;
+            for (int i = 0; i < n; i++) {
+                Object item = items.get(i);
+                if (item != null && selectedLabel.equals(tabLabel(item))) {
+                    selectedIndex = i;
+                    break;
+                }
+            }
+            if (selectedIndex < 0) {
+                return;
+            }
+            int unit = total / (n + 1);
+            for (int i = 0; i < n; i++) {
+                widths[i] = unit;
+            }
+            widths[selectedIndex] = total - unit * (n - 1);
+            itemWidths = widths;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static int navItemWidth(int original, List<?> measured) {
+        try {
+            int[] w = itemWidths;
+            if (w == null || measured == null) {
+                return original;
+            }
+            int i = measured.size();
+            return i < w.length ? w[i] : original;
         } catch (Throwable ignored) {
             return original;
         }
@@ -232,7 +385,7 @@ public final class GlassNavPatch {
             float pad = (width == 100 ? 0f : screenWidthDp * (100 - width) / 200f)
                     + capsuleInsetDp(width);
             float endPad = pad;
-            if (GlassSearch.isSearchButtonActive()) {
+            if (GlassSearch.isSearchButtonActive() && !GlassSearch.isSearchInBar()) {
                 endPad += GlassSearch.buttonDiameterDp() + GlassSearch.BUTTON_GAP_DP;
             }
             if (pad <= 0f && endPad <= 0f) {
@@ -357,7 +510,7 @@ public final class GlassNavPatch {
         float density = getDensity();
         float left = capsuleSideGapPx(width);
         float capsuleWidth = width - (2f * left);
-        if (GlassSearch.isSearchButtonActive()) {
+        if (GlassSearch.isSearchButtonActive() && !GlassSearch.isSearchInBar()) {
             capsuleWidth -= (GlassSearch.buttonDiameterDp() + GlassSearch.BUTTON_GAP_DP) * density;
         }
 
@@ -459,5 +612,22 @@ public final class GlassNavPatch {
 
     private static long stripColor(Object colors) {
         return 0L;
+    }
+
+    static Object createNavState(Object initial) {
+        return null;
+    }
+
+    static String navItemLabel(Object item) {
+        return null;
+    }
+
+    static String tabLabel(Object item) {
+        return null;
+    }
+
+    // Parameters are scratch registers for the bridge.
+    static Object newRowPolicy(Object scratch0, Object scratch1, Object scratch2) {
+        return null;
     }
 }

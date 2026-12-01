@@ -25,6 +25,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -330,6 +331,98 @@ public class CustomFontTest {
         File kept = new File(context.getFilesDir(), CustomFont.KEPT);
         assertEquals(CustomFontForTests.FONT + " kept", new String(Files.readAllBytes(kept.toPath()), StandardCharsets.US_ASCII));
         assertFalse(new File(context.getFilesDir(), CustomFont.PART).exists());
+    }
+
+    /** The system font (#55) needs no file: Pin Sans comes back as Android's default, made once per weight. */
+    @Test public void theSystemFontNeedsNoFile() {
+        assertFalse(CustomFont.systemPicked(context));
+        assertTrue(CustomFont.useSystem(context));
+        assertTrue(CustomFont.systemPicked(context));
+        assertNull("no file is kept for the system font", CustomFont.keptName(context));
+
+        Typeface system = CustomFont.swap(pinterest, "pin_sans_regular");
+        assertNotSame(pinterest, system);
+        assertFalse(loader.made(system));
+        assertSame(system, CustomFont.swap(pinterest, "raw_pin_sans_regular"));
+        assertTrue("no file was loaded", loader.asked.isEmpty());
+        assertTrue(report(), report().contains(CustomFont.SWAPPED + " 2"));
+        assertSame("other fonts stay Pinterest's", pinterest, CustomFont.swap(pinterest, "video_digits"));
+    }
+
+    /** With the system font, Pin Sans keeps the weight and slant Pinterest loaded, in Android's default. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theSystemFontKeepsPinSansWeightAndSlant() {
+        CustomFont.useSystem(context);
+        Typeface bold = CustomFont.swap(Typeface.create(Typeface.MONOSPACE, 700, false), "pin_sans_bold");
+        Typeface italic = CustomFont.swap(Typeface.create(Typeface.MONOSPACE, 400, true), "pin_sans_italic");
+        assertSame(Typeface.create(Typeface.DEFAULT, 700, false), bold);
+        assertEquals(700, bold.getWeight());
+        assertFalse(bold.isItalic());
+        assertSame(Typeface.create(Typeface.DEFAULT, 400, true), italic);
+        assertEquals(400, italic.getWeight());
+        assertTrue(italic.isItalic());
+    }
+
+    /**
+     * At Pinterest's start the system font leaves Android's own fonts and Pinterest's reads of its
+     * default as they are, since they already are the system font.
+     */
+    @Test public void atStartTheSystemFontLeavesAndroidsFonts() {
+        CustomFont.useSystem(context);
+        CustomFontForTests.AndroidFonts android = CustomFontForTests.installAndroidFonts();
+        android.families.put("sans-serif", Typeface.SANS_SERIF);
+
+        CustomFont.start(context);
+
+        assertSame(Typeface.SANS_SERIF, android.families.get("sans-serif"));
+        assertTrue(android.defaults.isEmpty());
+        assertAndroidsOwn("system font");
+        assertTrue(loader.asked.isEmpty());
+        assertTrue(report(), report().contains(CustomFont.SYSTEM_KEPT + " 1"));
+        assertFalse(report(), report().contains(CustomFont.DEFAULT_READS));
+        assertTrue(HookStatus.missing(FamilyNames.CUSTOM_FONT).isEmpty());
+
+        Settings.CUSTOM_FONT.save(false);
+        CustomFont.start(context);
+        assertTrue(report(), report().contains(CustomFont.LEFT_TO_PINTEREST + "switch off 1"));
+    }
+
+    /** Off or paused, the system font leaves Pin Sans too. */
+    @Test public void offOrPausedTheSystemFontLeavesPinSans() {
+        CustomFont.useSystem(context);
+        Settings.CUSTOM_FONT.save(false);
+        assertSame(pinterest, CustomFont.swap(pinterest, "pin_sans_regular"));
+        Settings.CUSTOM_FONT.save(true);
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertSame(pinterest, CustomFont.swap(pinterest, "pin_sans_regular"));
+        assertTrue(report(), report().contains(CustomFont.LEFT_TO_PINTEREST + "switch off 1"));
+        assertTrue(report(), report().contains(CustomFont.LEFT_TO_PINTEREST + "HushPinterest paused 1"));
+    }
+
+    /** The system font and a font file take each other's place, and a file that wouldn't load doesn't linger. */
+    @Test public void theSystemFontAndAFileReplaceEachOther() throws IOException {
+        CustomFont.keep(context, bytes(CustomFontForTests.FONT + " kept"), "Kept.ttf", new CancellationSignal());
+        assertTrue(loader.made(CustomFont.swap(pinterest, "pin_sans_regular")));
+
+        assertTrue(CustomFont.useSystem(context));
+        assertNull(CustomFont.keptName(context));
+        assertFalse(new File(context.getFilesDir(), CustomFont.KEPT).exists());
+        assertFalse(new File(context.getFilesDir(), CustomFont.KEPT_NAME).exists());
+        assertFalse("the file's font is still in use", loader.made(CustomFont.swap(pinterest, "pin_sans_regular")));
+
+        assertEquals(CustomFont.Outcome.KEPT, CustomFont.keep(context, bytes(CustomFontForTests.FONT + " again"),
+                "Again.ttf", new CancellationSignal()));
+        assertFalse(CustomFont.systemPicked(context));
+        assertEquals("Again.ttf", CustomFont.keptName(context));
+        assertTrue("the system font is still in use", loader.made(CustomFont.swap(pinterest, "pin_sans_regular")));
+
+        // A kept file Android won't load stops the swaps; picking the system font starts them again.
+        CustomFontForTests.reset();
+        CustomFontForTests.install();
+        CustomFontForTests.keep(context, "JUNK");
+        assertSame(pinterest, CustomFont.swap(pinterest, "pin_sans_regular"));
+        CustomFont.useSystem(context);
+        assertNotSame(pinterest, CustomFont.swap(pinterest, "pin_sans_regular"));
     }
 
     /** A font with an "fvar" table is variable, in a collection too; one without isn't. */

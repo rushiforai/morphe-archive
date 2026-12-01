@@ -23,11 +23,8 @@ private const val NEAR_BLACK_KEY = "amoled_near_black"
 
 @Suppress("unused")
 val amoledBlackPatch = bytecodePatch(
-    name = "AMOLED black",
-    description = "Turns the dark grey of Rumble's raised surfaces (the bottom bar, search fields, cards, chips and " +
-        "tags) pure black for OLED screens, optionally near-black so their edges still show. Rumble's dark theme " +
-        "already draws pages, sheets and dialogs black; dividers and buttons keep their grey. Applies after a " +
-        "restart. Starts off. Turn it on in Lurk settings > Interface.",
+    name = "Black theme",
+    description = "Makes cards, search fields and the bottom bar black or near-black in dark mode.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)
@@ -67,7 +64,7 @@ val amoledBlackPatch = bytecodePatch(
         rumbleSettings.add(
             SwitchSetting(
                 KEY,
-                "AMOLED black",
+                "Black theme",
                 "Black instead of dark grey for the bottom bar, search fields, cards, chips and tags. Pages, sheets " +
                     "and dialogs are already black; dividers and buttons keep their grey.",
                 Section.INTERFACE,

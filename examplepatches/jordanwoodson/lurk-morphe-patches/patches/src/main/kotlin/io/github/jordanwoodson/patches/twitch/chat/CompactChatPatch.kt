@@ -30,9 +30,7 @@ private const val SPANNABLE = "Landroid/text/SpannableString;"
 @Suppress("unused")
 val compactChatPatch = bytecodePatch(
     name = "Compact chat",
-    description = "Adds switches that leave chatters' badges out of native chat lines (Twitch's and third-party " +
-        "ones) and show emotes as their text, so no emote images load. Native live chat, chat history and VOD " +
-        "chat replay; React Native chat is unchanged. Starts off. Turn it on in Lurk settings > Chat.",
+    description = "Hides badges and shows emotes as text in native chat.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -84,9 +82,7 @@ val compactChatPatch = bytecodePatch(
 @Suppress("unused")
 val firstTimeChattersPatch = bytecodePatch(
     name = "Highlight first-time chatters",
-    description = "Tints a chatter's first message in a channel in native live chat, using the first-msg tag " +
-        "Twitch's chat server puts on it. Chat history, VOD replay and React Native chat carry no such tag. " +
-        "Starts off. Turn it on in Lurk settings > Chat.",
+    description = "Highlights each person's first message in a channel's native live chat.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

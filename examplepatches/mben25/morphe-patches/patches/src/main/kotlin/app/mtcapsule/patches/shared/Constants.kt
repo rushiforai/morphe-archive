@@ -11,7 +11,11 @@ object Constants {
         apkFileType = ApkFileType.APK, // Preferred or recommended file type.
         appIconColor = 0xFF0045, // Icon color in Morphe Manager. Usually the same color as the icon background.
         targets = listOf(
-            // Version the patches were developed and verified against.
+            // Versions the patches were developed and verified against.
+            AppTarget(
+                version = "20.0",
+                minSdk = 32
+            ),
             AppTarget(
                 version = "17.3",
                 minSdk = 32

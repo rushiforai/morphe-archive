@@ -13,7 +13,7 @@
  * (inlined Cairo fragment flag).
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-11-30.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -56,7 +56,6 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.cloneParameters
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.getReference
@@ -79,6 +78,7 @@ import app.morphe.patches.youtube.utils.extension.Constants.UTILS_PATH
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.fix.attributes.themeAttributesPatch
 import app.morphe.patches.youtube.utils.fix.contentprovider.fixContentProviderPatch
+import app.morphe.patches.youtube.utils.fix.mediasession.fixMediaSessionStopPatch
 import app.morphe.patches.youtube.utils.fix.padding.fixPagePaddingPatch
 import app.morphe.patches.youtube.utils.fix.playbackspeed.playbackSpeedWhilePlayingPatch
 import app.morphe.patches.youtube.utils.fix.preference.fixPreferenceIconPatch
@@ -93,10 +93,10 @@ import app.morphe.patches.youtube.utils.resourceid.settingsFragment
 import app.morphe.patches.youtube.utils.resourceid.settingsFragmentCairo
 import app.morphe.patches.youtube.utils.resourceid.sharedResourceIdPatch
 import app.morphe.patches.youtube.utils.settingsFragmentSyntheticFingerprint
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.FilesCompat
 import app.morphe.util.ResourceGroup
 import app.morphe.util.Utils.printWarn
-import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.copyResources
 import app.morphe.util.copyXmlNode
 import app.morphe.util.findElementByAttributeValueOrThrow
@@ -108,7 +108,6 @@ import app.morphe.util.indexOfFirstLiteralInstructionOrThrow
 import app.morphe.util.insertLiteralOverride
 import app.morphe.util.insertNode
 import app.morphe.util.removeStringsElements
-import app.morphe.util.valueOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -424,10 +423,6 @@ internal val settingsBytecodePatch = bytecodePatch(
     }
 }
 
-private const val DEFAULT_LABEL = "RVX"
-
-private lateinit var settingsLabel: String
-
 val settingsPatch = resourcePatch(
     SETTINGS_FOR_YOUTUBE.title,
     SETTINGS_FOR_YOUTUBE.summary,
@@ -449,27 +444,10 @@ val settingsPatch = resourcePatch(
         // contentProviderNullMapEntryReproPatch,
         fixContentProviderPatch,
         fixPagePaddingPatch,
-    )
-
-    val rvxSettingsLabel = stringOption(
-        key = "rvxSettingsLabel",
-        default = DEFAULT_LABEL,
-        values = mapOf(
-            "ReVanced Extended" to "ReVanced Extended",
-            "RVX" to DEFAULT_LABEL,
-        ),
-        title = "RVX settings label",
-        description = "The name of the RVX settings menu.",
-        required = true,
+        fixMediaSessionStopPatch,
     )
 
     execute {
-        /**
-         * check patch options
-         */
-        settingsLabel = rvxSettingsLabel
-            .valueOrThrow()
-
         ResourceUtils.setContext(this)
 
         /**
@@ -550,6 +528,7 @@ val settingsPatch = resourcePatch(
                 "revanced_settings_cursor.xml",
                 "revanced_settings_custom_checkmark.xml",
                 "revanced_offline_aspect.xml",
+                "revanced_offline_audio_track.xml",
                 "revanced_offline_back.xml",
                 "revanced_offline_check.xml",
                 "revanced_offline_close.xml",
@@ -564,6 +543,7 @@ val settingsPatch = resourcePatch(
                 "revanced_offline_sort.xml",
                 "revanced_offline_speed.xml",
                 "revanced_offline_sponsorblock.xml",
+                "revanced_offline_voice_over.xml",
                 "revanced_settings_icon.xml",
                 "revanced_settings_rounded_corners_background.xml",
                 "revanced_settings_search_icon.xml",
@@ -572,6 +552,7 @@ val settingsPatch = resourcePatch(
             ),
             ResourceGroup(
                 "layout",
+                "morphe_icon_list_item.xml",
                 "revanced_color_dot_widget.xml",
                 "revanced_color_picker.xml",
                 "revanced_custom_list_item_checked.xml",
@@ -611,6 +592,7 @@ val settingsPatch = resourcePatch(
         val generalExperimentalSettings = mutableListOf(
             "PREFERENCE_SCREEN: GENERAL",
             "SETTINGS: THEME_SETTINGS",
+            "SETTINGS: SETTINGS_NAME",
             "PREFERENCE_CATEGORY: GENERAL_EXPERIMENTAL_FLAGS",
         )
         if (legacySettingsMenusSupported) {
@@ -695,29 +677,5 @@ val settingsPatch = resourcePatch(
     finalize {
         ResourceUtils.writeUnsupportedSettings()
         ResourceUtils.writePatchInformation()
-
-        /**
-         * change RVX settings menu name
-         * since it must be invoked after the Translations patch, it must be the last in the order.
-         */
-        if (settingsLabel != DEFAULT_LABEL) {
-            removeStringsElements(
-                arrayOf("revanced_settings_title")
-            )
-            document("res/values/strings.xml").use { document ->
-                mapOf(
-                    "revanced_settings_title" to settingsLabel
-                ).forEach { (k, v) ->
-                    val stringElement = document.createElement("string")
-
-                    stringElement.setAttribute("name", k)
-                    stringElement.textContent = v
-
-                    document.getElementsByTagName("resources").item(0)
-                        .appendChild(stringElement)
-                }
-            }
-        }
-
     }
 }

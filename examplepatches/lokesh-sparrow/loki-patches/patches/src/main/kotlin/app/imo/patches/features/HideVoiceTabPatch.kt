@@ -44,6 +44,7 @@ val hideVoiceTabPatch = bytecodePatch(
     description = "Removes the voice rooms tab (Room and Explore) from the top bar of IMO, so only Chats and Contacts are left.",
     default = true,
 ) {
+    category("Declutter")
     compatibleWith(COMPATIBILITY_IMO)
     dependsOn(imoSignaturePatch)
     dependsOn(menuFlagPatch("app.loki.menu.hidevoice"))

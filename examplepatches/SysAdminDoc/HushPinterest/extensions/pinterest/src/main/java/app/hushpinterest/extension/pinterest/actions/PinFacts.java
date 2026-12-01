@@ -30,6 +30,17 @@ public final class PinFacts {
         return new int[] {media.width, media.height};
     }
 
+    /**
+     * The media host's address for the copy {@link #imageSize} measures. Null whenever that is, and
+     * for an address off Pinterest's media host.
+     */
+    @Nullable
+    public static String imageUrl(@Nullable Object pin) {
+        if (imageSize(pin) == null) return null;
+        PinMedia.Source source = PinMedia.source(pin);
+        return source == null || PinMedia.mediaUri(source.url) == null ? null : source.url;
+    }
+
     /** The pin's title as Pinterest sent it, else its grid title, trimmed. Null when it has neither. */
     @Nullable
     public static String title(@Nullable Object pin) {

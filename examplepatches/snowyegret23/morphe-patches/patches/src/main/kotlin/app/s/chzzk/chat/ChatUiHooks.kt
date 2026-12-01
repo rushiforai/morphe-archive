@@ -45,10 +45,10 @@ internal fun BytecodePatchContext.uiBridge(name: String, registers: Int, body: S
 }
 
 internal fun BytecodePatchContext.addChatUiHooks() {
-    val current = packageMetadata.versionName in setOf("3.16.0", "3.17.0", "3.18.0")
-    val latest = packageMetadata.versionName in setOf("3.17.0", "3.18.0")
+    val current = packageMetadata.versionName in setOf("3.16.0", "3.17.0", "3.18.0", "3.18.1")
+    val latest = packageMetadata.versionName in setOf("3.17.0", "3.18.0", "3.18.1")
     val layoutOwner = when (packageMetadata.versionName) {
-        "3.18.0" -> "Lh14;"
+        "3.18.0", "3.18.1" -> chzzkType("Lh14;")
         "3.17.0" -> "Lvo0;"
         "3.16.0" -> "Lo7;"
         "3.15.0", "3.15.2" -> "Lj7;"
@@ -236,13 +236,17 @@ internal fun BytecodePatchContext.addChatUiHooks() {
     val attached = classDefBy("Landroidx/compose/ui/layout/LayoutCoordinates;").methods.single {
         it.parameterTypes.isEmpty() && it.returnType == "Z"
     }
+    val bounds = classDefBy("Landroidx/compose/ui/layout/LayoutCoordinatesKt;").methods.single {
+        it.parameterTypeNames == listOf("Landroidx/compose/ui/layout/LayoutCoordinates;", "Z") &&
+            it.returnType == "Landroidx/compose/ui/geometry/Rect;"
+    }
     uiBridge("chatBounds", 8, """
         check-cast p0, Landroidx/compose/ui/layout/LayoutCoordinates;
         invoke-interface {p0}, ${attached.smaliReference}
         move-result v0
         if-eqz v0, :detached
         const/4 v0, 0x1
-        invoke-static {p0, v0}, Landroidx/compose/ui/layout/LayoutCoordinatesKt;->${if (latest) "c" else "b"}(Landroidx/compose/ui/layout/LayoutCoordinates;Z)Landroidx/compose/ui/geometry/Rect;
+        invoke-static {p0, v0}, ${bounds.smaliReference}
         move-result-object v0
         const/4 v1, 0x4
         new-array v1, v1, [F

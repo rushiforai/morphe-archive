@@ -22,16 +22,16 @@ public final class RumblePrivacy {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Block cookie notice
+    // Hide cookie notice
 
-    /** Injection point: Block cookie notice is starting Airship, Rumble's push service, with essential_services only. */
+    /** Injection point: Hide cookie notice is starting Airship, Rumble's push service, with essential_services only. */
     public static void startingAirship() {
         Logger.d("consent: starting Airship with essential_services only");
     }
 
     /**
      * Injection point: the Airship features Rumble enables for the essential_services purpose (push, contacts,
-     * tags, in-app messages and Airship's own analytics). While Block cookie notice is on, analytics is left out.
+     * tags, in-app messages and Airship's own analytics). While Hide cookie notice is on, analytics is left out.
      * The array keeps its element type, so it can go back to Airship.
      */
     public static Object[] airshipFeatures(Object[] features) {

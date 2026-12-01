@@ -165,6 +165,31 @@ public final class GboardPatchesSettings {
     }
 
     /** Use this for new runtime settings; neither lookup nor value reads escape the guard. */
+    /** Opens a named SharedPreferences store with Direct Boot fallback for patch modules. */
+    public static SharedPreferences openPreferences(Context context, String prefsName) {
+        if (context == null || prefsName == null || prefsName.isEmpty()) {
+            return null;
+        }
+        Context app = context.getApplicationContext();
+        Context base = app != null ? app : context;
+        try {
+            Context de = base.createDeviceProtectedStorageContext();
+            if (de != null) {
+                SharedPreferences prefs = de.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
+                if (prefs != null && !prefs.getAll().isEmpty()) {
+                    return prefs;
+                }
+            }
+        } catch (Throwable ignored) {
+            // Fall back to credential-encrypted storage.
+        }
+        try {
+            return base.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     public static <T> T readRuntimeSetting(Context context,
             Function<SharedPreferences, T> reader, T fallback) {
         try {

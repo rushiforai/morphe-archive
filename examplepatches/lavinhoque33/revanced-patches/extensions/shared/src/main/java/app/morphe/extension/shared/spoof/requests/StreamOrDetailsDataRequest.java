@@ -14,6 +14,7 @@
  * Modified by lavinhoque33, 2026-11-13
  * Modified by lavinhoque33, 2026-11-17.
  * Modified by lavinhoque33, 2026-11-19.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 
 package app.morphe.extension.shared.spoof.requests;
@@ -28,6 +29,9 @@ import app.morphe.extension.shared.spoof.js.JavaScriptManager;
 import app.morphe.extension.music.patches.CrossfadeTrace;
 
 import android.net.Uri;
+import android.util.Base64;
+import android.util.Base64InputStream;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.google.protobuf.InvalidProtocolBufferException;
@@ -56,6 +60,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
+import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.AndroidMedialibConfig;
+import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.ExoPlayerConfig;
+import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.MediaCommonConfig;
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.AudioConfig;
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.Format;
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.InlinePlaybackConfig;
@@ -71,6 +78,7 @@ import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.requests.Route;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.spoof.ClientType;
+import app.morphe.extension.shared.spoof.MwebSignIn;
 import app.morphe.extension.shared.spoof.MwebSiteSession;
 import app.morphe.extension.shared.spoof.MwebStream;
 import app.morphe.extension.shared.spoof.PreferredClientCheck;
@@ -114,6 +122,51 @@ public class StreamOrDetailsDataRequest {
         };
     }
 
+    /**
+     * Prepares what a fetch of each client waits for, so the first videos do not wait for it:
+     * the JavaScript engine, the access token of a client the user signed in to, and the visitor id.
+     * The clients after the first one are prepared as well, because a video that the first client
+     * cannot play waits for the next client.
+     */
+    public static void prepareClients() {
+        ClientType[] clientOrder = clientStreamOrderToUse;
+        // The engine starts on its own thread, and the requests below do not delay it.
+        for (ClientType client : clientOrder) {
+            if (client.requireJS && !skipClient(client)) {
+                JavaScriptManager.warmUpInBackground();
+                break;
+            }
+        }
+
+        // Without a network, the fetch of a video gets the token and the visitor ids.
+        if (!Utils.isNetworkConnected()) {
+            return;
+        }
+
+        for (ClientType client : clientOrder) {
+            // Mobile Web does not read or persist a visitor ID in the shared requester.
+            if (client == ClientType.MWEB || skipClient(client)) {
+                continue;
+            }
+            // Without an access token, the client is skipped.
+            // A connection error is not shown here, because the network may not be ready yet
+            // when the app starts, and the fetch of a video gets the token again.
+            if (client.supportsOAuth2 && client.requireLogin
+                    && !Utils.isNotEmpty(OAuth2Requester.getAndUpdateAccessTokenIfNeeded(false))) {
+                continue;
+            }
+            VisitorIdRequester.getVisitorId(client);
+        }
+    }
+
+    private static boolean skipClient(ClientType client) {
+        if (client.requireJS && !supportsJavaScriptEngine()) {
+            Logger.printDebug(() -> "Skipping JavaScript client: " + client.name());
+            return true;
+        }
+        return false;
+    }
+
     public static List<ClientType> buildClientOrder(List<ClientType> availableClients,
                                                     ClientType preferredClient) {
         Objects.requireNonNull(preferredClient);
@@ -153,6 +206,13 @@ public class StreamOrDetailsDataRequest {
     private static final String PAGE_ID_HEADER = "X-Goog-PageId";
     private static final String API_FORMAT_VERSION_HEADER = "X-GOOG-API-FORMAT-VERSION";
     private static final String VISITOR_ID_HEADER = "X-Goog-Visitor-Id";
+    /**
+     * Asks the website host to encode a response that a browser could run as a script, such as a proto response.
+     * The response then has {@link #SAFETY_ENCODING_HEADER}.
+     */
+    private static final String ENCODE_RESPONSE_HEADER = "X-Goog-Encode-Response-If-Executable";
+    private static final String SAFETY_ENCODING_HEADER = "X-Goog-Safety-Encoding";
+    private static final String BASE64_ENCODING = "base64";
     private static final int MWEB_METADATA_TIMEOUT_MILLISECONDS = 3_000;
 
     private static final int HTTP_TIMEOUT_MILLISECONDS = 10 * 1000;
@@ -185,8 +245,16 @@ public class StreamOrDetailsDataRequest {
      */
     private static final ThreadLocal<Boolean> fallbackWithTVDashOnThread = ThreadLocal.withInitial(() -> false);
 
-    // Fetches run concurrently; only the thread that received an attested response retries.
+    /**
+     * If the last visionOS response built on the thread is of a visitor id in the attestation A/B test,
+     * so the client is fetched again with another visitor id.
+     * A fetch runs on a single thread, and other fetches running at the same time must not see this.
+     */
     private static final ThreadLocal<Boolean> newVisitorIdOnThread = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * Fetches of a visionOS client, each with another visitor id, before the next client is used.
+     */
     private static final int VISITOR_ID_ATTEMPTS = 3;
     private static volatile boolean authHeadersOverrides;
     private static volatile Map<String, String> lastPlayerHeaders = Collections.emptyMap();
@@ -364,9 +432,18 @@ public class StreamOrDetailsDataRequest {
                                                  Map<String, String> playerHeaders) {
         HttpURLConnection connection = send(clientType, videoId, playerHeaders, false, true);
         try {
+            newVisitorIdOnThread.set(false);
             Object response = buildPlayerStreamOrDetailsResponse(clientType, connection, videoId, false, true);
+            for (int attempt = 1; attempt < VISITOR_ID_ATTEMPTS
+                    && Boolean.TRUE.equals(newVisitorIdOnThread.get()); attempt++) {
+                newVisitorIdOnThread.set(false);
+                if (connection != null) connection.disconnect();
+                connection = send(clientType, videoId, playerHeaders, false, true);
+                response = buildPlayerStreamOrDetailsResponse(clientType, connection, videoId, false, true);
+            }
             return response instanceof StreamData ? (StreamData) response : null;
         } finally {
+            newVisitorIdOnThread.set(false);
             if (connection != null) connection.disconnect();
         }
     }
@@ -412,12 +489,17 @@ public class StreamOrDetailsDataRequest {
      * <p>
      * The clients are given by the caller instead of taken from the playback order, which stays at
      * the enum default while spoofing is off and then begins with a SABR client that has no urls.
+     *
+     * @param preferredClient Tried first, unless it is a SABR client.
      */
     public static StreamOrDetailsDataRequest fetchRequestForDownload(String videoId,
                                                                      List<ClientType> downloadClients,
                                                                      ClientType preferredClient) {
-        ClientType[] clientOrder = buildClientOrder(downloadClients, preferredClient)
-                .toArray(new ClientType[0]);
+        List<ClientType> clients = buildClientOrder(downloadClients, preferredClient);
+        // SABR clients answer without the format URLs a download needs,
+        // so the next client would never be tried.
+        clients.removeIf(client -> client.requireSABR);
+        ClientType[] clientOrder = clients.toArray(new ClientType[0]);
         // The video details name the saved file, so the download asks for them as well.
         // The auth hook keeps the headers even if spoofing is off, but it is not used by all apps.
         Map<String, String> headers = AuthUtils.getAuthorization().isEmpty()
@@ -603,10 +685,23 @@ public class StreamOrDetailsDataRequest {
         authHeadersOverrides = false;
         HttpURLConnection connection = null;
         try {
-            connection = PlayerRoutes.getPlayerResponseConnectionFromRoute(ClientType.MWEB, false);
+            // With the web sign in, the request is made to the website host with the cookies of the sign in,
+            // as the website makes it. Signed out, the request carries no cookies.
+            Map<String, String> signInHeaders = MwebSignIn.getRequestHeaders();
+            final boolean signedIn = signInHeaders != null;
+
+            connection = PlayerRoutes.getPlayerResponseConnectionFromRoute(ClientType.MWEB, false, signedIn);
             connection.setConnectTimeout(MWEB_METADATA_TIMEOUT_MILLISECONDS);
             connection.setReadTimeout(MWEB_METADATA_TIMEOUT_MILLISECONDS);
             connection.setRequestProperty(API_FORMAT_VERSION_HEADER, "2");
+            if (signedIn) {
+                for (Map.Entry<String, String> header : signInHeaders.entrySet()) {
+                    connection.setRequestProperty(header.getKey(), header.getValue());
+                }
+                // The website host refuses a proto response, which a browser could run as a script,
+                // unless it is encoded. See buildPlayerStreamOrDetailsResponse.
+                connection.setRequestProperty(ENCODE_RESPONSE_HEADER, BASE64_ENCODING);
+            }
             if (!visitorData.isEmpty()) {
                 connection.setRequestProperty(VISITOR_ID_HEADER, visitorData);
             }
@@ -620,7 +715,16 @@ public class StreamOrDetailsDataRequest {
             }
 
             final int status = connection.getResponseCode();
+            if (signedIn) {
+                // The website session renews some of its cookies with each response.
+                MwebSignIn.saveResponseCookies(connection);
+            }
             if (status != HttpURLConnection.HTTP_OK) {
+                if (signedIn && (status == HttpURLConnection.HTTP_UNAUTHORIZED
+                        || status == HttpURLConnection.HTTP_FORBIDDEN)) {
+                    // The sign in is checked again with the next fetch.
+                    MwebSignIn.onSignInRefused();
+                }
                 Logger.printDebug(() -> "Mobile Web: metadata HTTP " + status + " for " + videoId);
                 return null;
             }
@@ -674,7 +778,9 @@ public class StreamOrDetailsDataRequest {
             return null;
         }
 
-        try (InputStream inputStream = connection.getInputStream()) {
+        try (InputStream inputStream = BASE64_ENCODING.equals(connection.getHeaderField(SAFETY_ENCODING_HEADER))
+                ? new Base64InputStream(connection.getInputStream(), Base64.DEFAULT)
+                : connection.getInputStream()) {
             if (returnStreamObject) {
                 PlayerResponse playerResponse;
                 if (clientType.usePlayerEndpoint) {
@@ -752,7 +858,10 @@ public class StreamOrDetailsDataRequest {
                     return null;
                 }
 
-                // visionOS cannot answer attestation challenges. These signed URLs require a fresh visitor ID.
+                // Every response of visionOS has an attestation challenge, which the app answers on the device
+                // and the spoofed client cannot. The server puts some visitor ids in an A/B test whose streams
+                // need the answer, and playback can then stop after about a minute. The urls of their streams
+                // have 'pcm2=yes', which is signed and cannot be changed, so another visitor id is used instead.
                 if (clientType.clientName.equals(ClientType.VISIONOS_1_02.clientName)) {
                     for (Format format : streamingData.getAdaptiveFormatsList()) {
                         if ("yes".equals(Uri.parse(format.getUrl()).getQueryParameter("pcm2"))) {
@@ -819,11 +928,12 @@ public class StreamOrDetailsDataRequest {
                 if (clientType.requireSABR && playerResponse.hasPlayerConfig()) {
                     PlayerConfig.Builder playerConfigBuilder = playerResponse.getPlayerConfig().toBuilder();
 
-                    if (!forDownload && (clientType == ClientType.ANDROID_VR_EXPERIMENTAL
-                            || clientType == ClientType.ANDROID_XR_EXPERIMENTAL || webSession != null)) {
-                        // Dynamic ad handling with these SABR sessions can cause a playback reload loop.
-                        playerConfigBuilder.clearDaiConfig();
-                    }
+                    // Newer client versions, such as the Android VR version of ANDROID_VR_EXPERIMENTAL,
+                    // turn on how the player handles ads the server inserts into the SABR stream.
+                    // Some videos can then load again in a loop and never start, so the config is removed,
+                    // as the client versions without it do not send it.
+                    // See: https://github.com/MorpheApp/morphe-patches/issues/4791.
+                    playerConfigBuilder.clearDaiConfig();
 
                     // If 'androidMedialibConfig' exists in the response, all playerConfigs are compatible.
                     // Override all playerConfigs.
@@ -846,7 +956,7 @@ public class StreamOrDetailsDataRequest {
 
                 noteDownloadOutcome(forDownload, clientType, videoId, "OK");
                 MwebStream webStream = webSession == null ? null : MwebStream.register(videoId, webSession);
-                if (webStream != null && !webStream.isUsable()) {
+                if (webSession != null && (webStream == null || !webStream.isUsable())) {
                     Logger.printDebug(() -> "Mobile Web: unusable SABR session for " + videoId);
                     return null;
                 }
@@ -934,6 +1044,9 @@ public class StreamOrDetailsDataRequest {
                     : clientStreamOrderOverride;
             int i = 0;
             for (ClientType clientTypeStream : clientOrderToUse) {
+                if (skipClient(clientTypeStream)) {
+                    continue;
+                }
                 final boolean showErrorToast = ((++i == clientOrderToUse.length) || debugEnabled) && !isDownload;
                 if (clientTypeStream == ClientType.MWEB) {
                     if (!isDownload) {
@@ -974,10 +1087,9 @@ public class StreamOrDetailsDataRequest {
                 }
 
                 if (playerResponseBuffer != null) {
+                    // Stats for nerds and the SABR choice describe what is playing,
+                    // so the client is set when the streams are given to the player, and not here.
                     if (!isDownload) {
-                        // Stats for nerds and the SABR choice describe what is playing,
-                        // so the client is set when the streams are given to the player, and not here.
-                        // The first attempt is with the default client.
                         PreferredClientCheck.onStreamsFetched(videoId, i == 1, clientTypeStream);
                     }
                     return playerResponseBuffer;
@@ -1120,32 +1232,106 @@ public class StreamOrDetailsDataRequest {
     }
 
     /**
-     * The player config of the client replaces the whole player config of the app, and it does not
-     * tell how the video is played inline. The app player config does, such as for a muted preview in the feed.
+     * The player config of the client replaces the whole player config of the app.
+     * It does not tell how the video is played inline, such as a muted preview in the feed,
+     * and it buffers as the player of the client app does, which can start a video later
+     * (such as after 2.5 seconds of media, instead of 1.6 seconds with the app player config).
      *
-     * @return The player config with how the app player config plays the video inline.
+     * The quality menu belongs to the app, so the app player config also tells if the quality selected
+     * in the quality menu is used only for the video it was selected for. Without it, the quality selected
+     * is also used for the next videos.
+     *
+     * @param hasAndroidMedia If the streams are the streams of an Android client,
+     *                        so the app player config tells how to play them inline and how to buffer them.
+     * @return The player config with how the app player config plays the video inline, buffers it,
+     *         and uses the quality selected in the quality menu.
      */
-    public static byte[] addInlinePlayback(byte[] playerConfig, byte[] appPlayerConfig) {
+    public static byte[] addAppPlayerConfig(byte[] playerConfig, byte[] appPlayerConfig, boolean hasAndroidMedia) {
         try {
             PlayerConfig appConfig = PlayerConfig.parseFrom(appPlayerConfig);
-            final boolean muteOnStart = appConfig.getAudioConfig().getMuteOnStart();
-            final boolean hasInlinePlaybackConfig = appConfig.hasInlinePlaybackConfig();
-            if (!muteOnStart && !hasInlinePlaybackConfig) {
-                return playerConfig;
-            }
-            Logger.printDebug(() -> "Adding inline playback of the app player config, muteOnStart: "
-                    + muteOnStart + ", inlinePlaybackConfig: " + hasInlinePlaybackConfig);
-
             PlayerConfig.Builder builder = PlayerConfig.parseFrom(playerConfig).toBuilder();
-            if (muteOnStart) {
+
+            if (appConfig.hasStickyQualitySelectionConfig()) {
+                builder.setStickyQualitySelectionConfig(appConfig.getStickyQualitySelectionConfig());
+            } else {
+                builder.clearStickyQualitySelectionConfig();
+            }
+            if (!hasAndroidMedia) {
+                return builder.build().toByteArray();
+            }
+
+            if (appConfig.getAudioConfig().getMuteOnStart()) {
                 builder.setAudioConfig(builder.getAudioConfig().toBuilder().setMuteOnStart(true));
             }
-            if (hasInlinePlaybackConfig) {
+            if (appConfig.hasInlinePlaybackConfig()) {
                 builder.setInlinePlaybackConfig(appConfig.getInlinePlaybackConfig());
             }
+
+            // Only the buffering fields are copied, the other fields of the client config are kept.
+            if (builder.hasExoPlayerConfig()) {
+                ExoPlayerConfig appExoConfig = appConfig.getExoPlayerConfig();
+                ExoPlayerConfig.Builder exoConfig = builder.getExoPlayerConfig().toBuilder();
+                if (appExoConfig.hasLowWatermarkMs()) {
+                    exoConfig.setLowWatermarkMs(appExoConfig.getLowWatermarkMs());
+                }
+                if (appExoConfig.hasHighWatermarkMs()) {
+                    exoConfig.setHighWatermarkMs(appExoConfig.getHighWatermarkMs());
+                }
+                if (appExoConfig.hasMinDurationForPlaybackStartMs()) {
+                    exoConfig.setMinDurationForPlaybackStartMs(appExoConfig.getMinDurationForPlaybackStartMs());
+                }
+                if (appExoConfig.hasMinDurationForPlaybackRestartMs()) {
+                    exoConfig.setMinDurationForPlaybackRestartMs(appExoConfig.getMinDurationForPlaybackRestartMs());
+                }
+                if (appExoConfig.hasUsePredictedBuffer()) {
+                    exoConfig.setUsePredictedBuffer(appExoConfig.getUsePredictedBuffer());
+                }
+                if (appExoConfig.hasMaxReadAheadMediaTimeMs()) {
+                    exoConfig.setMaxReadAheadMediaTimeMs(appExoConfig.getMaxReadAheadMediaTimeMs());
+                }
+                if (appExoConfig.hasUseMediaTimeCappedLoadControl()) {
+                    exoConfig.setUseMediaTimeCappedLoadControl(appExoConfig.getUseMediaTimeCappedLoadControl());
+                }
+                builder.setExoPlayerConfig(exoConfig);
+            }
+
+            if (builder.hasAndroidMedialibConfig()) {
+                AndroidMedialibConfig appMedialibConfig = appConfig.getAndroidMedialibConfig();
+                AndroidMedialibConfig.Builder medialibConfig = builder.getAndroidMedialibConfig().toBuilder();
+                if (appMedialibConfig.hasEnablePrerollPrebuffer()) {
+                    medialibConfig.setEnablePrerollPrebuffer(appMedialibConfig.getEnablePrerollPrebuffer());
+                }
+                if (appMedialibConfig.hasPrebufferOptimizeForViewportSize()) {
+                    medialibConfig.setPrebufferOptimizeForViewportSize(appMedialibConfig.getPrebufferOptimizeForViewportSize());
+                }
+                builder.setAndroidMedialibConfig(medialibConfig);
+            }
+
+            // The media uStreamer request config of the client is kept, it belongs to the streams of the client.
+            if (builder.hasMediaCommonConfig()) {
+                MediaCommonConfig appMediaConfig = appConfig.getMediaCommonConfig();
+                MediaCommonConfig.Builder mediaConfig = builder.getMediaCommonConfig().toBuilder();
+                if (appMediaConfig.hasDynamicReadaheadConfig()) {
+                    mediaConfig.setDynamicReadaheadConfig(appMediaConfig.getDynamicReadaheadConfig());
+                }
+                if (appMediaConfig.hasServerPlaybackStartConfig()) {
+                    mediaConfig.setServerPlaybackStartConfig(appMediaConfig.getServerPlaybackStartConfig());
+                }
+                if (appMediaConfig.getMediaCacheConfig().hasCacheLoadPolicy()) {
+                    mediaConfig.setMediaCacheConfig(mediaConfig.getMediaCacheConfig().toBuilder()
+                            .setCacheLoadPolicy(appMediaConfig.getMediaCacheConfig().getCacheLoadPolicy()));
+                }
+                builder.setMediaCommonConfig(mediaConfig);
+            }
+
+            // When the next video is prefetched, which waits for the current video to be buffered.
+            if (appConfig.hasTaskCoordinatorConfig()) {
+                builder.setTaskCoordinatorConfig(appConfig.getTaskCoordinatorConfig());
+            }
+
             return builder.build().toByteArray();
         } catch (InvalidProtocolBufferException ex) {
-            Logger.printException(() -> "addInlinePlayback failure", ex);
+            Logger.printException(() -> "addAppPlayerConfig failure", ex);
             return playerConfig;
         }
     }

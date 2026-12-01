@@ -1,3 +1,32 @@
+## [1.7.0](https://github.com/kyurem39/mpvEx-patches/compare/v1.6.0...v1.7.0) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* Dim the fill-style choice when auto fill is off ([19f6be8](https://github.com/kyurem39/mpvEx-patches/commit/19f6be87f827d2b5b4e5682403cda15cfce29085))
+* Match the dimmed look of the fill-style choice with the language choice ([b095305](https://github.com/kyurem39/mpvEx-patches/commit/b095305f94f9d80e716326c9799f75eeef7e57a4))
+
+### ✨ New Features
+
+* Add auto fill screen patch ([f69b9cb](https://github.com/kyurem39/mpvEx-patches/commit/f69b9cb5c7a31f208d2bdbada6d7bec445baa80c))
+
+## [1.7.0-dev.3](https://github.com/kyurem39/mpvEx-patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* Match the dimmed look of the fill-style choice with the language choice ([b095305](https://github.com/kyurem39/mpvEx-patches/commit/b095305f94f9d80e716326c9799f75eeef7e57a4))
+
+## [1.7.0-dev.2](https://github.com/kyurem39/mpvEx-patches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* Dim the fill-style choice when auto fill is off ([19f6be8](https://github.com/kyurem39/mpvEx-patches/commit/19f6be87f827d2b5b4e5682403cda15cfce29085))
+
+## [1.7.0-dev.1](https://github.com/kyurem39/mpvEx-patches/compare/v1.6.0...v1.7.0-dev.1) (2026-12-01)
+
+### ✨ New Features
+
+* Add auto fill screen patch ([f69b9cb](https://github.com/kyurem39/mpvEx-patches/commit/f69b9cb5c7a31f208d2bdbada6d7bec445baa80c))
+
 ## [1.6.0](https://github.com/kyurem39/mpvEx-patches/compare/v1.5.0...v1.6.0) (2026-11-08)
 
 ### 🐛 Bug Fixes

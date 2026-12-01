@@ -3,7 +3,7 @@ package app.danielthemaniel.patches.campfire
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -14,7 +14,7 @@ internal const val JS_INJECTOR = "Lcom/getcapacitor/JSInjector;"
 internal const val STRING = "Ljava/lang/String;"
 
 /** Loads extensions/campfire.dex once, however many Campfire patches are selected. */
-internal val campfireExtensionPatch = bytecodePatch {
+internal val campfireExtensionPatch = patch {
     compatibleWith(COMPATIBILITY_CAMPFIRE)
     extendWith("extensions/campfire.dex")
     execute { }

@@ -132,3 +132,7 @@ node_modules/
 # Ignore IDEA files
 .idea/
 local.properties
+
+# Python
+__pycache__/
+*.pyc

@@ -23,7 +23,7 @@ DMM VR動画プレイヤー（Meta Quest 上的 DMM VR 影片播放器）。
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v1.8.0](https://github.com/lchanc3/morphe-patches/releases/tag/v1.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;18 patches&nbsp;&nbsp;•&nbsp;&nbsp;3 apps
+> **[v1.9.0](https://github.com/lchanc3/morphe-patches/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;18 patches&nbsp;&nbsp;•&nbsp;&nbsp;3 apps
 
 <details open>
 <summary>📦 DMM VR動画プレイヤー&nbsp;&nbsp;•&nbsp;&nbsp;1 patches</summary>
@@ -46,11 +46,12 @@ DMM VR動画プレイヤー（Meta Quest 上的 DMM VR 影片播放器）。
 
 **Supported versions:**
 
-| 3.9.6 | 3.9.4 | 3.9.2 | 🧪&nbsp;any |
-| :---: | :---: | :---: | :---: |
+| 3.9.8 | 🧪&nbsp;any |
+| :---: | :---: |
 
 | Patch | Description | Options |
 |---|---|---|
+| **Disable Facebook tracking** | Stops the Facebook SDK the app carries from reporting each time the app is opened and used, from collecting the advertising ID, and from sending its own diagnostics. Logging in to JCloud with Facebook still works. |  |
 | **Disable Play license check** | Disables the Play Store license check, which a patched app always fails and which closes the app on launch. Needed by every patched build. |  |
 | **Fix article list loading** | Drops the ANSI escape sequences JPTT's terminal emulator cannot parse, which otherwise swallow the screen content that follows them. Fixes the article list being stuck at 載入中, and keeps the next sequence PTT adds from breaking the app again. |  |
 | **Fix image links** | Shows the picture for links an image host answers with a web page: an imgur album or .mp4, an address missing the i. subdomain, a meee.com.tw page. Only the preview and the full size image change, not the article text. |  |
@@ -58,7 +59,6 @@ DMM VR動画プレイヤー（Meta Quest 上的 DMM VR 影片播放器）。
 | **Increase image cache size** | Keeps the images of the article you are reading in memory, so they are not read again when you scroll back, and gives the memory back once the app has been in the background for a while. A disk cache behind it covers coming back after that. | `memoryCacheSizeMb`<br>`releaseAfterMinutes`<br>`cacheSizeMb` |
 | **More recent searches** | Shows more of your recent search keywords in the article search dialog. | `boardKeywordCount`<br>`allKeywordCount` |
 | **Patch settings** | Adds a tab to JPTT's own settings where the options these patches add can be changed without patching the app again, and where every setting can be exported to a file and read back. |  |
-| **Play GIFs** | Plays animated GIFs and WebPs in articles, which the app shows as their first frame. Needs Android 9 or later; the full size viewer still shows the first frame. |  |
 | **Preload article images** | Downloads an article's images as soon as you open it instead of when you scroll to each one. Respects the app's own image loading settings. | `preloadLimit`<br>`concurrency` |
 | **Reconnect on return** | Reconnects the moment you come back to the app, instead of leaving you on a countdown that grows to eight seconds. While an article is open it waits until you leave it or do something that needs PTT, so opening links does not log you in again every time. |  |
 | **Remove ads** | Stops the banner, the rows inside articles and lists, and the ad the app falls back to when it thinks AdMob is blocked. No ad is requested at all, so nothing is downloaded and nothing is reported. |  |

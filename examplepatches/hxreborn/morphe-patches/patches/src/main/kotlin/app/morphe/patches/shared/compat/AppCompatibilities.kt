@@ -188,7 +188,10 @@ internal object AppCompatibilities {
         packageName = "dev.vodik7.atvtools",
         apkFileType = ApkFileType.XAPK_REQUIRED,
         appIconColor = 0x2F2F2F,
-        targets = listOf(AppTarget(version = "1.3.2", versionCode = 49, minSdk = 26)),
+        targets = listOf(
+            AppTarget(version = "1.3.2", versionCode = 49, minSdk = 26),
+            AppTarget(version = "2.0.0", versionCode = 53, minSdk = 26),
+        ),
     )
 
     val AUDIBLE = Compatibility(
@@ -223,7 +226,10 @@ internal object AppCompatibilities {
         apkFileType = ApkFileType.APK,
         appIconColor = 0xFFA200,
         signatures = setOf("3562a57fd9e67dc1ef9f3c35a2c5448069a1b4534b91a8c8f9fd8342fcc9fcd4"),
-        targets = listOf(AppTarget(version = "8.11.4", versionCode = 33762, minSdk = 24)),
+        targets = listOf(
+            AppTarget(version = "8.11.4", versionCode = 33762, minSdk = 24),
+            AppTarget(version = "8.12.1", versionCode = 33943, minSdk = 24),
+        ),
     )
 
     val AUDIOLAB = Compatibility(
@@ -268,6 +274,7 @@ internal object AppCompatibilities {
         ),
         targets = listOf(
             AppTarget(version = "3.98.0", versionCode = 3600852, minSdk = 26),
+            AppTarget(version = "3.101.1", versionCode = 3606462, minSdk = 26),
         ),
     )
 
@@ -344,7 +351,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "ac7f3b3537e8e6797be7270fa4f9f6a2414e660f51a86efd47c75f00603bc328",
         ),
-        targets = listOf(AppTarget(version = "100.234.0.1", versionCode = 625, minSdk = 24)),
+        targets = listOf(
+            AppTarget(version = "100.234.0.1", versionCode = 625, minSdk = 24),
+            AppTarget(version = "100.235.1.0", versionCode = 627, minSdk = 24),
+        ),
     )
 
     val BLURWALL = Compatibility(
@@ -399,7 +409,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "ac7f3b3537e8e6797be7270fa4f9f6a2414e660f51a86efd47c75f00603bc328",
         ),
-        targets = listOf(AppTarget(version = "1.340.0.1", versionCode = 13400010, minSdk = 24)),
+        targets = listOf(
+            AppTarget(version = "1.340.0.1", versionCode = 13400010, minSdk = 24),
+            AppTarget(version = "1.341.2.1", versionCode = 13412010, minSdk = 24),
+        ),
     )
 
     val CANDY_CRUSH_SODA_SAGA = Compatibility(
@@ -410,7 +423,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "ac7f3b3537e8e6797be7270fa4f9f6a2414e660f51a86efd47c75f00603bc328",
         ),
-        targets = listOf(AppTarget(version = "1.331.3", versionCode = 13310030, minSdk = 24)),
+        targets = listOf(
+            AppTarget(version = "1.331.3", versionCode = 13310030, minSdk = 24),
+            AppTarget(version = "1.332.6", versionCode = 13320060, minSdk = 24),
+        ),
     )
 
     val CASTLE = Compatibility(
@@ -475,7 +491,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "75b2ee12df7f528ca9aa9f327ee5f86c862387c6c4ba421130029cda4c532769",
         ),
-        targets = listOf(AppTarget(version = "8.22.04", versionCode = 82204, minSdk = 26)),
+        targets = listOf(
+            AppTarget(version = "8.22.04", versionCode = 82204, minSdk = 26),
+            AppTarget(version = "8.22.05", versionCode = 82205, minSdk = 32),
+        ),
     )
 
     val CLASSDOJO = Compatibility(
@@ -486,7 +505,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "7c05f9ed40aff35f7e5601281fa344ef5a2e19c535197946d8221cf987b349d9",
         ),
-        targets = listOf(AppTarget(version = "9.12.0", versionCode = 260091200, minSdk = 26)),
+        targets = listOf(
+            AppTarget(version = "9.12.0", versionCode = 260091200, minSdk = 26),
+            AppTarget(version = "9.16.0", versionCode = 260091600, minSdk = 29),
+        ),
     )
 
     val CITRA = Compatibility(
@@ -508,6 +530,7 @@ internal object AppCompatibilities {
         targets = listOf(
             AppTarget(version = "1.9.2", versionCode = 194, minSdk = 28),
             AppTarget(version = "2.0.2", versionCode = 202, minSdk = 28),
+            AppTarget(version = "2.1.2", versionCode = 213, minSdk = 28),
         ),
     )
 
@@ -556,7 +579,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "f264ad5badb9510986215aea993d48b47399e2d516f014f71ea04551303df459",
         ),
-        targets = listOf(AppTarget(version = "3.396", versionCode = 1822300993, minSdk = 24)),
+        targets = listOf(
+            AppTarget(version = "3.396", versionCode = 1822300993, minSdk = 24),
+            AppTarget(version = "3.397", versionCode = 1822301003, minSdk = 24),
+        ),
     )
 
     val CUBASIS_LE_3 = Compatibility(
@@ -617,6 +643,7 @@ internal object AppCompatibilities {
         targets = listOf(
             AppTarget(version = "17.7.1", versionCode = 11771, minSdk = 23),
             AppTarget(version = "17.7.3", versionCode = 11773, minSdk = 23),
+            AppTarget(version = "17.7.5", versionCode = 11775, minSdk = 23),
         ),
     )
 
@@ -630,6 +657,7 @@ internal object AppCompatibilities {
         ),
         targets = listOf(
             AppTarget(version = "6.63", versionCode = 663, minSdk = 24),
+            AppTarget(version = "6.68", versionCode = 668, minSdk = 24),
         ),
     )
 
@@ -697,7 +725,10 @@ internal object AppCompatibilities {
         packageName = "com.etsy.android",
         apkFileType = ApkFileType.APKS,
         appIconColor = 0xF1641E,
-        targets = listOf(AppTarget(version = "8.3.0", versionCode = 80300148, minSdk = 29)),
+        targets = listOf(
+            AppTarget(version = "8.3.0", versionCode = 80300148, minSdk = 29),
+            AppTarget(version = "8.4.0", versionCode = 80400152, minSdk = 29),
+        ),
     )
 
     val EXIFTOOL = Compatibility(
@@ -705,7 +736,10 @@ internal object AppCompatibilities {
         packageName = "com.exiftool.free",
         apkFileType = ApkFileType.XAPK_REQUIRED,
         signatures = setOf("583d9482b1cf2601f1b80f1efd822d37b78b70c885d147acfb795d0be86847ae"),
-        targets = listOf(AppTarget(version = "5.1.1-gms", versionCode = 88, minSdk = 24)),
+        targets = listOf(
+            AppTarget(version = "5.1.1-gms", versionCode = 88, minSdk = 24),
+            AppTarget(version = "5.1.2-gms", versionCode = 89, minSdk = 24),
+        ),
     )
 
     val FAST_STL_VIEWER = Compatibility(
@@ -747,6 +781,7 @@ internal object AppCompatibilities {
         targets = listOf(
             AppTarget(version = "1.1.1", versionCode = 16, minSdk = 26),
             AppTarget(version = "1.2", versionCode = 18, minSdk = 32),
+            AppTarget(version = "1.2.1", versionCode = 19, minSdk = 32),
         ),
     )
 
@@ -813,7 +848,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "b279c5ef7c476e8ac4f6c4acf5dca4ada9b0375da328dc98400745300080c536",
         ),
-        targets = listOf(AppTarget(version = "7.18.2", versionCode = 9634, minSdk = 25)),
+        targets = listOf(
+            AppTarget(version = "7.18.2", versionCode = 9634, minSdk = 25),
+            AppTarget(version = "7.20.0", versionCode = 9641, minSdk = 25),
+        ),
     )
 
     val FV_FILE_EXPLORER = Compatibility(
@@ -957,6 +995,7 @@ internal object AppCompatibilities {
         ),
         targets = listOf(
             AppTarget(version = "2026.10.1031", versionCode = 26101031, minSdk = 23),
+            AppTarget(version = "2026.11.1021", versionCode = 26111021, minSdk = 23),
         ),
     )
 
@@ -1001,7 +1040,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "abf5cdd2d0f7377cb763ddee219d3cb282492fec262e43bc50b638b2d5e7555e",
         ),
-        targets = listOf(AppTarget(version = "2.4041", versionCode = 621, minSdk = 23)),
+        targets = listOf(
+            AppTarget(version = "2.4041", versionCode = 621, minSdk = 23),
+            AppTarget(version = "2.4060", versionCode = 625, minSdk = 23),
+        ),
     )
 
     val JUJO = Compatibility(
@@ -1015,6 +1057,7 @@ internal object AppCompatibilities {
         targets = listOf(
             AppTarget(version = "1.2.5", versionCode = 104, minSdk = 24),
             AppTarget(version = "1.2.6", versionCode = 106, minSdk = 24),
+            AppTarget(version = "1.3.0", versionCode = 115, minSdk = 24),
         ),
     )
 
@@ -1023,7 +1066,10 @@ internal object AppCompatibilities {
         packageName = "ru.iiec.jvdroid",
         apkFileType = ApkFileType.APK,
         appIconColor = 0xE76F00,
-        targets = listOf(AppTarget(version = "2.8", versionCode = 1041, minSdk = 21)),
+        targets = listOf(
+            AppTarget(version = "2.8", versionCode = 1041, minSdk = 21),
+            AppTarget(version = "2.9", versionCode = 1042, minSdk = 21),
+        ),
     )
 
     val JOYN = Compatibility(
@@ -1032,7 +1078,10 @@ internal object AppCompatibilities {
         apkFileType = ApkFileType.APKS,
         appIconColor = 0x000F15,
         signatures = setOf("71733196d1b3d681ee981cb02563e6778585f1891ed74b1d31604c1444c6b10a"),
-        targets = listOf(AppTarget(version = "6.9.2-AOS-609282180", versionCode = 609282180, minSdk = 24)),
+        targets = listOf(
+            AppTarget(version = "6.9.2-AOS-609282180", versionCode = 609282180, minSdk = 24),
+            AppTarget(version = "6.10.0-AOS-610020444", versionCode = 610020444, minSdk = 32),
+        ),
     )
 
     val JOYN_AT = Compatibility(
@@ -1062,7 +1111,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "43329e3a67415def40f307e5a7b3343498db9a821f436785d0a5487c636b9bcd",
         ),
-        targets = listOf(AppTarget(version = "6.7.0", versionCode = 58741, minSdk = 30)),
+        targets = listOf(
+            AppTarget(version = "6.7.0", versionCode = 58741, minSdk = 30),
+            AppTarget(version = "6.9.0", versionCode = 60320, minSdk = 30),
+        ),
     )
 
     val KLASSIK_RADIO = Compatibility(
@@ -1199,6 +1251,7 @@ internal object AppCompatibilities {
         targets = listOf(
             AppTarget(version = "1.24.5", versionCode = 219, minSdk = 24),
             AppTarget(version = "1.25.3", versionCode = 223, minSdk = 24),
+            AppTarget(version = "1.26.4", versionCode = 235, minSdk = 24),
         ),
     )
 
@@ -1265,6 +1318,7 @@ internal object AppCompatibilities {
         ),
         targets = listOf(
             AppTarget(version = "4.0.03.1020.03", versionCode = 50020133, minSdk = 29),
+            AppTarget(version = "4.0.04.1127.03", versionCode = 50020139, minSdk = 29),
         ),
     )
 
@@ -1309,7 +1363,10 @@ internal object AppCompatibilities {
         apkFileType = ApkFileType.APKS_REQUIRED,
         appIconColor = 0x264294,
         signatures = setOf("349b485d627caaf4498794ec066b43928bf8b8cc6c9de6410b2b5ba5643c6f93"),
-        targets = listOf(AppTarget(version = "3.2.7", versionCode = 327001, minSdk = 26)),
+        targets = listOf(
+            AppTarget(version = "3.2.7", versionCode = 327001, minSdk = 26),
+            AppTarget(version = "3.2.8", versionCode = 328001, minSdk = 26),
+        ),
     )
 
     val MUSIXMATCH = Compatibility(
@@ -1429,6 +1486,17 @@ internal object AppCompatibilities {
         targets = listOf(AppTarget(version = "5.1", versionCode = 19502, minSdk = 29)),
     )
 
+    val NETWORK_MANAGER = Compatibility(
+        name = "Network Manager",
+        packageName = "com.eakteam.networkmanager.pro",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFFE105,
+        signatures = setOf(
+            "1cc857da28741d2960a535d146df3967dc60854cd21d1635d024850c17a2184f",
+        ),
+        targets = listOf(AppTarget(version = "32.0.1-PRO", versionCode = 3201, minSdk = 23)),
+    )
+
     val NETWORKFLOW = Compatibility(
         name = "NetworkFlow",
         packageName = "com.evozi.network",
@@ -1532,6 +1600,16 @@ internal object AppCompatibilities {
         ),
     )
 
+    val OTO_MUSIC = Compatibility(
+        name = "Oto Music",
+        packageName = "com.piyush.music",
+        apkFileType = ApkFileType.APKS,
+        signatures = setOf(
+            "4ed5c1eb146b2bdd01675d4ab73321159b810ef1825bc5459e315de8c20f2eeb",
+        ),
+        targets = listOf(AppTarget(version = "5.1.8", versionCode = 280050108, minSdk = 28)),
+    )
+
     val OUTLOOK = Compatibility(
         name = "Outlook",
         packageName = "com.microsoft.office.outlook",
@@ -1551,7 +1629,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "58474964025470a3b95e2a1e319079a787180878af8915f81a2d1e77683ae23a",
         ),
-        targets = listOf(AppTarget(version = "126.46.0.14", versionCode = 246014, minSdk = 26)),
+        targets = listOf(
+            AppTarget(version = "126.46.0.14", versionCode = 246014, minSdk = 26),
+            AppTarget(version = "126.48.0.15", versionCode = 248015, minSdk = 29),
+        ),
     )
 
     val PCAPDROID = Compatibility(
@@ -1674,7 +1755,10 @@ internal object AppCompatibilities {
         packageName = "ai.perplexity.app.android",
         apkFileType = ApkFileType.APKS,
         appIconColor = 0x20808D,
-        targets = listOf(AppTarget(version = "2.104.0", versionCode = 260675, minSdk = 26)),
+        targets = listOf(
+            AppTarget(version = "2.104.0", versionCode = 260675, minSdk = 26),
+            AppTarget(version = "2.106.0", versionCode = 260682, minSdk = 26),
+        ),
     )
 
     val PHOTONE = Compatibility(
@@ -1712,7 +1796,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "626c56a43dab2f279a257008783c7e752d1ad9ad46cfff9fd858ce68d3ff10ab",
         ),
-        targets = listOf(AppTarget(version = "13.6.0", versionCode = 21306000, minSdk = 24)),
+        targets = listOf(
+            AppTarget(version = "13.6.0", versionCode = 21306000, minSdk = 24),
+            AppTarget(version = "13.7.0", versionCode = 21307000, minSdk = 24),
+        ),
     )
 
     val PIXLR = Compatibility(
@@ -1737,7 +1824,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "780a2a639a3ccb65621e0caccf18fa38c91f6cbf351d453742ebe2a114b09624",
         ),
-        targets = listOf(AppTarget(version = "3.2.101", versionCode = 3460, minSdk = 28)),
+        targets = listOf(
+            AppTarget(version = "3.2.101", versionCode = 3460, minSdk = 28),
+            AppTarget(version = "3.2.102", versionCode = 3468, minSdk = 28),
+        ),
     )
 
     val POCKET_WHIP = Compatibility(
@@ -1759,7 +1849,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "d60c533725fa7d24d82e34977e2b54a62255eee11975b7594c78a878bcca4f53",
         ),
-        targets = listOf(AppTarget(version = "26.11.4R", versionCode = 25146920, minSdk = 31)),
+        targets = listOf(
+            AppTarget(version = "26.11.4R", versionCode = 25146920, minSdk = 31),
+            AppTarget(version = "26.11.28R", versionCode = 25146925, minSdk = 31),
+        ),
     )
 
     val POE = Compatibility(
@@ -1891,6 +1984,7 @@ internal object AppCompatibilities {
         ),
         targets = listOf(
             AppTarget(version = "5.21.57.0", versionCode = 605215700, minSdk = 26),
+            AppTarget(version = "5.22.3.0", versionCode = 605220300, minSdk = 26),
         ),
     )
 
@@ -1934,7 +2028,10 @@ internal object AppCompatibilities {
         packageName = "ru.iiec.pydroid3",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x3776AB,
-        targets = listOf(AppTarget(version = "8.6_arm64", versionCode = 1133, minSdk = 23)),
+        targets = listOf(
+            AppTarget(version = "8.6_arm64", versionCode = 1133, minSdk = 23),
+            AppTarget(version = "8.72_arm64", versionCode = 1136, minSdk = 23),
+        ),
     )
 
     val IIEC_APPS = arrayOf(CXXDROID, JVDROID, PYDROID)
@@ -1962,7 +2059,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "6832f51be89158c630aa9a166c10781f2f68fc3bf1ef1e776e4fa2c218f0010d",
         ),
-        targets = listOf(AppTarget(version = "2.4.0", versionCode = 85, minSdk = 33)),
+        targets = listOf(
+            AppTarget(version = "2.4.0", versionCode = 85, minSdk = 33),
+            AppTarget(version = "2.4.1", versionCode = 92, minSdk = 33),
+        ),
     )
 
     val RATEGLANCE = Compatibility(
@@ -1973,6 +2073,7 @@ internal object AppCompatibilities {
         targets = listOf(
             AppTarget(version = "1.17.6", versionCode = 304, minSdk = 26),
             AppTarget(version = "1.18.6", versionCode = 318, minSdk = 26),
+            AppTarget(version = "1.19.3", versionCode = 328, minSdk = 26),
         ),
     )
 
@@ -2085,7 +2186,10 @@ internal object AppCompatibilities {
         packageName = "app.rubberbands.fit",
         apkFileType = ApkFileType.APKS,
         appIconColor = 0xFD8700,
-        targets = listOf(AppTarget(version = "3.19", versionCode = 306, minSdk = 29)),
+        targets = listOf(
+            AppTarget(version = "3.19", versionCode = 306, minSdk = 29),
+            AppTarget(version = "3.22", versionCode = 309, minSdk = 29),
+        ),
     )
 
     val SERIALIZD = Compatibility(
@@ -2144,7 +2248,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "872a79aa71a501d4ca5be37addba5b6f8f958d58220b74799151df424ae831f0",
         ),
-        targets = listOf(AppTarget(version = "3.4.7", versionCode = 84, minSdk = 26)),
+        targets = listOf(
+            AppTarget(version = "3.4.7", versionCode = 84, minSdk = 26),
+            AppTarget(version = "3.5.0", versionCode = 86, minSdk = 26),
+        ),
     )
 
     val SPIKE_STATS = Compatibility(
@@ -2229,7 +2336,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "b75fd2b70084d7e0813b8f74dd74b62ab79b2aa0ce1372331a1841bd88eed993",
         ),
-        targets = listOf(AppTarget(version = "4.29.0", versionCode = 710, minSdk = 23)),
+        targets = listOf(
+            AppTarget(version = "4.29.0", versionCode = 710, minSdk = 23),
+            AppTarget(version = "4.30.0", versionCode = 712, minSdk = 23),
+        ),
     )
 
     val THREEWAY = Compatibility(
@@ -2254,7 +2364,10 @@ internal object AppCompatibilities {
         signatures = setOf(
             "44f047fc6b34b0ba0c491f825bb4e43770d2bc941220d290a70f3a8467aed601",
         ),
-        targets = listOf(AppTarget(version = "1.20.86.0.1002565", versionCode = 1002565, minSdk = 26)),
+        targets = listOf(
+            AppTarget(version = "1.20.86.0.1002565", versionCode = 1002565, minSdk = 26),
+            AppTarget(version = "1.20.87.2.1002610", versionCode = 1002610, minSdk = 26),
+        ),
     )
 
     val TRAINLINE = Compatibility(
@@ -2393,7 +2506,10 @@ internal object AppCompatibilities {
         apkFileType = ApkFileType.XAPK_REQUIRED,
         appIconColor = 0x2D363F,
         signatures = setOf("a0e89e1d2a45c1897186beccee98a7e6a9a1aaae335e20d97b80ad3f208b2820"),
-        targets = listOf(AppTarget(version = "5.2.1", versionCode = 336, minSdk = 24)),
+        targets = listOf(
+            AppTarget(version = "5.2.1", versionCode = 336, minSdk = 24),
+            AppTarget(version = "5.2.2", versionCode = 337, minSdk = 24),
+        ),
     )
 
     val VPNIFY = Compatibility(

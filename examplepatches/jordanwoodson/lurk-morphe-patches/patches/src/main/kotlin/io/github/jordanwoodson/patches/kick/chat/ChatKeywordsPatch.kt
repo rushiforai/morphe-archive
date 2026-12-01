@@ -12,12 +12,8 @@ private const val KEY = "chat_keywords"
 
 @Suppress("unused")
 val chatKeywordsPatch = bytecodePatch(
-    name = "Chat keywords",
-    description = "Highlights chat messages that mention you or contain your highlight words with a tinted " +
-        "background, optionally with a vibration, and hides messages with blocked words or from blocked users. " +
-        "Matching happens on your phone; nothing is sent anywhere. Mentions need a signed-in account; the word and " +
-        "user lists start empty. A hidden message can show for a moment before it disappears. Starts off. Turn it " +
-        "on in Lurk settings > Chat.",
+    name = "Chat filters",
+    description = "Highlights mentions and words you choose. Hides messages by word or sender.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickChatBridgePatch)
@@ -27,7 +23,7 @@ val chatKeywordsPatch = bytecodePatch(
         // text) to the app through react-native-webview's bridge; KickChat matches it with the shared ChatFilter and
         // answers with the lines to tint or hide (kickChatBridgePatch, chat-page.js).
         kickSettings.add(
-            SwitchSetting(KEY, "Chat keywords",
+            SwitchSetting(KEY, "Chat filters",
                 "Highlight and hide chat messages by the words and users below. Whole words, any case. Applies to " +
                     "chats opened afterwards.",
                 Section.CHAT, default = false),

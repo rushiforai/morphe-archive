@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-19.
@@ -342,7 +343,7 @@ public final class PlaylistSync {
 
         int saved = -1;
         try {
-            PlaylistSyncPage.Snapshot fresh = fetchPage(source.id(), allowed);
+            PlaylistSyncPage.Snapshot fresh = fetchPage(source, allowed);
             if (source.videoIds().equals(fresh.tracks())) {
                 saved = OfflineBrowsePages.publishCapture(source, fresh.browseBytes(), allowed);
             }
@@ -354,11 +355,12 @@ public final class PlaylistSync {
         }
     }
 
-    private static PlaylistSyncPage.Snapshot fetchPage(String id, BooleanSupplier allowed) throws Exception {
-        return PlaylistSyncPage.fetch(id, token -> {
+    private static PlaylistSyncPage.Snapshot fetchPage(OfflineSourceStore.Source source, BooleanSupplier allowed)
+            throws Exception {
+        return PlaylistSyncPage.fetch(source.id(), token -> {
             if (!allowed.getAsBoolean()) throw new IOException("Playlist browse was stopped");
-            return MusicBrowseRequest.browseNative(Utils.getContext(), "VL" + id, token);
-        });
+            return MusicBrowseRequest.browseNative(Utils.getContext(), "VL" + source.id(), token);
+        }, source.videoIds());
     }
 
     private static boolean enabled() {
@@ -529,7 +531,7 @@ public final class PlaylistSync {
             return;
         }
 
-        PlaylistSyncPage.Snapshot fresh = fetchPage(id, run::allowed);
+        PlaylistSyncPage.Snapshot fresh = fetchPage(source, run::allowed);
         run.check();
         byte[] response = fresh.browseBytes();
         SourceHeader header = PlaylistSyncPage.headerOf(response);

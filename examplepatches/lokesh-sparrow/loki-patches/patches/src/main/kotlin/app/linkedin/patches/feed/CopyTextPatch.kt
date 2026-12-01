@@ -31,6 +31,7 @@ val copyTextPatch = bytecodePatch(
     description = "Long press a post, comment or any other text to select and copy it in place, like on Reddit.",
     default = true
 ) {
+    category("Feed")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch)
 

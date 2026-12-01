@@ -13,7 +13,7 @@
  * This file is the product of multiple backports between ReVanced and RVX.
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-18
+ * Modified by lavinhoque33, 2026-11-30
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -49,6 +49,7 @@ package app.morphe.extension.youtube.settings.search;
 import static app.morphe.extension.shared.utils.StringRef.str;
 
 import android.app.Activity;
+import android.graphics.drawable.Drawable;
 import android.preference.Preference;
 import android.preference.PreferenceScreen;
 import android.view.View;
@@ -71,6 +72,8 @@ import app.morphe.extension.shared.settings.search.BaseSearchViewController;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.youtube.patches.utils.PatchStatus;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.settings.icons.SettingsIcons;
+import app.morphe.extension.youtube.settings.icons.SettingsIconStyle;
 import app.morphe.extension.youtube.settings.preference.AboutPreference;
 import app.morphe.extension.youtube.settings.preference.YouTubePreferenceFragment;
 import app.morphe.extension.youtube.sponsorblock.ui.SponsorBlockPreferenceGroup;
@@ -95,6 +98,20 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
 
     private YouTubeSearchViewController(Activity activity, Toolbar toolbar, YouTubePreferenceFragment fragment) {
         super(activity, toolbar, new PreferenceFragmentAdapter(fragment));
+    }
+
+    // The YouTube icon style has icons on the rows that open a screen only.
+    @Override
+    protected int getStatusIconIdentifier() {
+        if (Settings.SETTINGS_ICON_STYLE.get() == SettingsIconStyle.YOUTUBE) return 0;
+
+        return SettingsIcons.getSearchIconIdentifier();
+    }
+
+    // The search icon of the toolbar is the one of the selected style.
+    @Override
+    protected Drawable createSearchIcon() {
+        return SettingsIcons.getSearchIconDrawable();
     }
 
     @Override

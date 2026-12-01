@@ -2,6 +2,18 @@
 
 Every HushPinterest release, newest first.
 
+## Unreleased
+
+* The patches are now built on Morphe patcher 2.7.0, so you'll need Morphe Manager 2.9.0 or newer to apply them. Desktop patching needs morphe-desktop 2.5.0.
+* `Pick pin menu rows` now lists the rows Pinterest 14.45.0 added, so Follow and Unfollow can be hidden like the rest. The new hide-reason and ad rows are there too. (#43)
+* `Hide ads` and `Hide shopping and product pins` now catch the ad and product blocks in search results, so a wall of products can't fill a search page. No gap is left where they were. (#48)
+* Two new switches under Interface for the pin grids: `Hide titles under grid pins` and `Hide the menu button under grid pins`. They cover Home, search, boards and related pins, and a long press still opens a pin's menu. Both start off. (#57)
+* New `Hide Made with Shuffles` switch under Pin page, next to Hide Remix button on pins. It starts off. (#48)
+* New `AI label` choice under Feed. It keeps Pinterest's wording, shortens the label to AI, or shows no label on the pin page. (#48)
+* New `Image size shows` choice under `Show image size`: width and height, the file size, or both. The file size is for the copy Pinterest sends the app, which can be smaller than the original upload. (#55)
+* `Custom font` can use your phone's system font now. `Font file` opens a choice between System font and picking a file. (#55)
+* New `Seen pins to remember` row under Feed for `Hide pins you've already seen`. Pick anywhere from 1,000 to 1,000,000, go Unlimited, or type your own number. It was fixed at 50,000 before. (#54)
+
 ## 0.0.15 (2026-11-25)
 
 * New `Hide pins you've already seen` switch under Feed, part of Filter feed. Pins you scroll past or open on Home stay out of your home feed after that. `Hide seen pins for` picks how long they stay out: a day, a week, a month, or forever (the newest 50,000 pins). `Hide seen pins in search` does the same for search results, and `Forget pins you've seen` lets them all show again, with a second tap to undo it. Both switches start off. (#52)

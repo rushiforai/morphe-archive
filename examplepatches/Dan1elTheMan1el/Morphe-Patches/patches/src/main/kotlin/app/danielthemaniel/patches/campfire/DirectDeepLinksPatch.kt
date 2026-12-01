@@ -3,7 +3,8 @@ package app.danielthemaniel.patches.campfire
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 
@@ -42,7 +43,7 @@ private fun MutableMethod.openDirectFirst(skip: String) {
  * directly. Falls back to the OneLink (and so the store) when the game isn't installed.
  */
 @Suppress("unused")
-val directDeepLinksPatch = bytecodePatch(
+val directDeepLinksPatch = patch(
     name = "Open game links directly",
     description = "Opens Pokémon GO (and other game) links straight in the game instead of going " +
         "through the AppsFlyer OneLink redirect page.",

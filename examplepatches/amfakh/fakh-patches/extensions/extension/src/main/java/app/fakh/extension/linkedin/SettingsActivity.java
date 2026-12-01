@@ -22,7 +22,6 @@ import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Process;
 import android.text.Editable;
@@ -52,6 +51,7 @@ import java.util.Locale;
 
 import app.fakh.extension.shared.Features;
 import app.fakh.extension.shared.RowDrag;
+import app.fakh.extension.shared.SettingsBackup;
 import app.fakh.extension.shared.TabSheet;
 
 /**
@@ -439,7 +439,11 @@ public final class SettingsActivity extends Activity {
         chat.header("Privacy");
         if (Settings.isBlockTrackingIncluded()) {
             chat.toggle(Settings.BLOCK_TRACKING, true, "Disable analytics",
-                    "Stop most analytics events. Turn off if something breaks.");
+                    "Stop most analytics events, video analytics, ad conversion tracking and the advertising ID. Turn off if something breaks.");
+        }
+        if (Settings.isBlockFingerprintingIncluded()) {
+            chat.toggle(Settings.BLOCK_FINGERPRINTING, true, "Block device fingerprinting",
+                    "Stop the Microsoft device fingerprint. Turn off if LinkedIn keeps asking you to verify.");
         }
         if (Settings.isAnonymousProfileViewingIncluded()) {
             chat.toggle(Settings.ANONYMOUS_PROFILE_VIEWING, true, "Anonymous profile viewing",
@@ -920,61 +924,23 @@ public final class SettingsActivity extends Activity {
         Downloads.toast(this, "Diagnostic log cleared");
     }
 
-    private static final int REQUEST_EXPORT = 7101;
-    private static final int REQUEST_IMPORT = 7102;
-
     private void exportSettings() {
-        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("application/json")
-                .putExtra(Intent.EXTRA_TITLE, "fakh-linkedin-patches.json"), REQUEST_EXPORT);
+        SettingsBackup.exportTo(this, Settings.PREFS, "", "fakh-linkedin-patches.json");
     }
 
     private void importSettings() {
-        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("*/*"), REQUEST_IMPORT);
-    }
-
-    @Override
-    protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
-        if (result != RESULT_OK || data == null || data.getData() == null) return;
-        Uri uri = data.getData();
-        if (request == REQUEST_EXPORT) {
-            try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
-                out.write(Settings.exportJson().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                Downloads.toast(this, "Settings saved");
-            } catch (Exception e) {
-                Downloads.toast(this, I18n.f("Export failed: %1$s", e.getMessage()));
-            }
-        } else if (request == REQUEST_IMPORT) {
-            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-                byte[] buffer = new byte[8192];
-                for (int n; (n = in.read(buffer)) > 0; ) bytes.write(buffer, 0, n);
-                String text = bytes.toString("UTF-8");
-                Downloads.toast(this, I18n.f("%1$s settings imported", Settings.importJson(text)));
-                refresh();
-                showRestartBanner();
-            } catch (Exception e) {
-                Downloads.toast(this, "Invalid backup");
-            }
-        }
+        SettingsBackup.importFrom(this, Settings.PREFS, "", SettingsActivity::showChanged);
     }
 
     private void resetSettings() {
-        new AlertDialog.Builder(this, dialogTheme())
-                .setTitle(I18n.tr("Reset to defaults?"))
-                .setMessage(I18n.f("All %1$s settings will be reset, including the download location.", BRAND))
-                .setPositiveButton(I18n.tr("Reset"), (dialog, which) -> {
-                    Settings.resetAll();
-                    Downloads.toast(this, "Settings reset to defaults");
-                    refresh();
-                    showRestartBanner();
-                })
-                .setNegativeButton(I18n.tr("Cancel"), null)
-                .show();
+        SettingsBackup.reset(this, dialogTheme(), Settings.PREFS, "", SettingsActivity::showChanged);
+    }
+
+    /** Shows the values an import or a reset saved, with the restart banner. */
+    private static void showChanged(Activity activity) {
+        SettingsActivity settings = (SettingsActivity) activity;
+        settings.refresh();
+        settings.showRestartBanner();
     }
 
     // endregion

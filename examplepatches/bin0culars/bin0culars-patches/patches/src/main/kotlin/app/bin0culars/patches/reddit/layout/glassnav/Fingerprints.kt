@@ -201,3 +201,16 @@ object HomeTabBarFingerprint : Fingerprint(
         method.parameterTypes.any { it.toString() == "Lcom/reddit/listing/model/sort/SortType;" }
     },
 )
+
+object BottomNavPlainBarFingerprint : Fingerprint(
+    definingClass = "Lcom/reddit/launch/bottomnav/BottomNavScreen;",
+    returnType = "V",
+    parameters = listOf("L", "L", "I"),
+    filters = listOf(
+        opcode(Opcode.IGET_OBJECT),
+        opcode(Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
+        opcode(Opcode.SGET_OBJECT, location = MatchAfterImmediately()),
+        methodCall(definingClass = "Ljava/lang/Long;", name = "hashCode"),
+        literal(8.0f),
+    ),
+)

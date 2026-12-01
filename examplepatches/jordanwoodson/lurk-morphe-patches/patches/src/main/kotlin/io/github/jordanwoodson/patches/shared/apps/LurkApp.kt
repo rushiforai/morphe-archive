@@ -10,7 +10,7 @@ import io.github.jordanwoodson.patches.shared.settings.SettingsScreen
 
 /**
  * One app of the bundle, as the patches every app has see it: the hidden settings patch (and a React Native
- * app's bundle loader), Lurk icon, Clone app, Change app name and Remove tracking permissions. Each app's
+ * app's bundle loader), Lurk icon, Clone app, Rename app and Remove tracking permissions. Each app's
  * folder declares those patches (name, description, whether selected by default) and builds their body
  * from here with the app's description in Apps.kt. What differs between the apps is a parameter of this
  * class or of the builder, never a check on which app it is.

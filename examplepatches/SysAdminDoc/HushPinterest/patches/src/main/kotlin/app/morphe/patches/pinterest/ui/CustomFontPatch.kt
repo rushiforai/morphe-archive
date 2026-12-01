@@ -84,9 +84,9 @@ internal class DefaultReads(val method: Method, val at: List<DefaultRead>)
 @Suppress("unused")
 val customFontPatch = bytecodePatch(
     name = CUSTOM_FONT_PATCH,
-    description = "Shows Pinterest's text in a font file you pick, a .ttf or .otf. Icons keep their own look. " +
-        "Starts off. Pick the file with Font file in HushPinterest settings > Interface, which turns the " +
-        "switch on for you, then restart Pinterest.",
+    description = "Shows Pinterest's text in a font file you pick, a .ttf or .otf, or in the phone's system font. " +
+        "Icons keep their own look. Starts off. Pick one with Font file in HushPinterest settings > Interface, " +
+        "which turns the switch on for you, then restart Pinterest.",
 ) {
     category("Theme")
     dependsOn(settingsPatch, pinterestExtensionPatch)

@@ -8,11 +8,14 @@ package app.fakh.patches.github
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.fakh.patches.github.shared.Constants.PIN_IMPORTANT_BRANCHES
 import app.fakh.patches.github.shared.Constants.PIN_RECENT_BRANCHES
+import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.newInstance
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
@@ -144,20 +147,22 @@ private fun hookPicker() {
     class Publish(val owner: String, val method: Method, val at: Int, val flow: FieldReference)
 
     val publishes = mutableListOf<Publish>()
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
-            val body = method.instructions
-            body.forEachIndexed { at, instruction ->
-                if (instruction.opcode != Opcode.INVOKE_STATIC) return@forEachIndexed
-                val called = instruction.method ?: return@forEachIndexed
-                if (called.returnType != "V" || called.types.size != 2 || called.types[1] != OBJECT) return@forEachIndexed
-                val register = (instruction as FiveRegisterInstruction).registerC
-                val flow = body.take(at).lastOrNull {
-                    it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerA == register
-                }?.field ?: return@forEachIndexed
-                if (flow.type == called.types[0] && found.any { it.type == flow.definingClass }) {
-                    publishes += Publish(classDef.type, method, at, flow)
-                }
+    // The flow is a field of the view model, so only the methods that read one of its fields are looked at.
+    val readers = found.flatMap {
+        methodsWith(fieldAccess(definingClass = it.type, opcode = Opcode.IGET_OBJECT))
+    }.distinct()
+    readers.forEach { (classDef, method) ->
+        val body = method.instructions
+        body.forEachIndexed { at, instruction ->
+            if (instruction.opcode != Opcode.INVOKE_STATIC) return@forEachIndexed
+            val called = instruction.method ?: return@forEachIndexed
+            if (called.returnType != "V" || called.types.size != 2 || called.types[1] != OBJECT) return@forEachIndexed
+            val register = (instruction as FiveRegisterInstruction).registerC
+            val flow = body.take(at).lastOrNull {
+                it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerA == register
+            }?.field ?: return@forEachIndexed
+            if (flow.type == called.types[0] && found.any { it.type == flow.definingClass }) {
+                publishes += Publish(classDef.type, method, at, flow)
             }
         }
     }
@@ -259,16 +264,8 @@ private fun hookPicker() {
 private fun hookRowIds(branch: ClassDef, row: ClassDef) {
     val name = branch.fieldOfParameter(3)
     val found = mutableListOf<Pair<String, Method>>()
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
-            val body = method.instructions
-            if (body.any { it.opcode == Opcode.NEW_INSTANCE && it.typeReference == row.type } &&
-                body.any { it.field == name }
-            ) {
-                found += classDef.type to method
-            }
-        }
-    }
+    methodsWith(newInstance(row.type)) { method, _ -> method.instructions.any { it.field == name } }
+        .forEach { (classDef, method) -> found += classDef.type to method }
     val (owner, target) = found.singleOrNull()
         ?: throw PatchException("Expected one branch row builder, found ${found.map { it.first }}")
     val method = mutableClassDefBy(owner).methods.first {

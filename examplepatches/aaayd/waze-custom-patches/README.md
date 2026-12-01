@@ -93,17 +93,18 @@ repatch with **Android Auto setup** enabled. Themes are optional.
 
 ## Supported Waze versions
 
-The bundle supports **5.24.90.901**, **5.24.5.0**, **5.24.0.2**, **5.21.0.0** and
-**5.18.5.0**, ARM64. All eight patches are build-tested on these versions. Use
-the original package provided with the latest release.
+The current [pinned compatibility matrix](ci/compatibility_fixtures.json) covers
+**4.100.1.0, 5.15.5.0, 5.18.5.0, 5.21.0.0, 5.24.0.2, 5.24.5.0, 5.26.0.0,
+5.28.5.0 and 5.28.90.901**, ARM64. All eight patches are build-tested except
+**Detailed report icons at normal sizes** on 4.100.1.0 and 5.15.5.0, whose older
+inlined renderer remains unsupported.
 
-Nightly builds discover internal hooks and native icon offsets automatically,
-including renamed classes, moved helper methods and older report-table layouts.
-[Ten-version compatibility results](reports/compatibility-2026-10-04/README.md). Refresh the Morphe source and use the
-new release's original APK when an update is available. If Waze changes a feature's
-structure enough that it cannot be identified reliably, publication stops and
-the previous release remains available. Phone and Android Auto behaviour still
-needs testing.
+Every push and pull request tests runtime discovery across these versions,
+including deliberately renamed methods, fields and base classes. Nightly builds
+also rebuild the APKs and validate each patch selection. Hooks use signatures,
+call relationships and data flow; uncertain or ambiguous matches stop publication.
+Use the original package provided with the latest release. Phone and Android Auto
+behaviour still needs device testing.
 
 ## Updates
 

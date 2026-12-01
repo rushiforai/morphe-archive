@@ -1,3 +1,9 @@
+## [1.9.1](https://github.com/mmenzyns/morphe-patches/compare/v1.9.0...v1.9.1) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **alza:** rewrite only product links to fxalza.cz ([292a7a5](https://github.com/mmenzyns/morphe-patches/commit/292a7a5a38287b06872d6423a8b0204119f719c4))
+
 ## [1.9.0](https://github.com/mmenzyns/morphe-patches/compare/v1.8.0...v1.9.0) (2026-11-06)
 
 ### ✨ New Features

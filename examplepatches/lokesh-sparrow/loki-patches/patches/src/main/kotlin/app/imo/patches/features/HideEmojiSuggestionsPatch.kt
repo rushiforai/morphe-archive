@@ -37,6 +37,7 @@ val hideEmojiSuggestionsPatch = bytecodePatch(
     description = "Removes the row of emojis above the chat box in IMO, where one tap sends the emoji straight away.",
     default = true,
 ) {
+    category("Declutter")
     compatibleWith(COMPATIBILITY_IMO)
     dependsOn(imoSignaturePatch)
     dependsOn(menuFlagPatch("app.loki.menu.hidesuggest"))

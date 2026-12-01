@@ -32,6 +32,11 @@ public final class Unclutter {
     public static boolean hideNavTabs() { return false; }
     public static boolean hideReferEarn() { return false; }
     public static boolean blockTelemetry() { return false; }
+    public static boolean tapToPlay() { return false; }
+    public static boolean hideScreenshotNudges() { return false; }
+    public static boolean hideUrgency() { return false; }
+    public static boolean quietVoiceNudges() { return false; }
+    public static boolean ratingFilter() { return false; }
 
     public static Response filter(Response response) {
         Filters flags = new Filters(Settings.enabled(Settings.Feature.SPONSORED),
@@ -47,12 +52,19 @@ public final class Unclutter {
         flags.suggestionTray = Settings.enabled(Settings.Feature.SUGGESTION_TRAY);
         flags.relatedTray = Settings.enabled(Settings.Feature.RELATED_TRAY);
         flags.recentShelf = Settings.enabled(Settings.Feature.RECENT_SHELF);
+        flags.ratingFilter = Settings.enabled(Settings.Feature.RATING_FILTER);
+        flags.minRating = Settings.minRating();
+        flags.minRatingCount = Settings.minRatingCount();
+        flags.keepUnrated = Settings.keepUnrated();
         return filter(response, flags);
     }
 
     static final class Filters {
         final boolean ads, ratings, sort, videos, hidePrice;
         boolean orderAds, orderFinance, confirmationAd, wishlistAd, promoPopup, referEarn, goldTray, suggestionTray, relatedTray, recentShelf;
+        boolean ratingFilter, keepUnrated = true;
+        double minRating;
+        int minRatingCount;
 
         Filters(boolean ads, boolean ratings, boolean sort, boolean videos, boolean hidePrice) {
             this.ads = ads;
@@ -200,13 +212,17 @@ public final class Unclutter {
 
     static String transform(String text, String path, Filters flags) throws JSONException {
         if (!flags.ads && !flags.ratings && !flags.sort && !flags.videos && !flags.hidePrice
-                && !flags.orderAds && !flags.confirmationAd && !flags.referEarn) return text;
+                && !flags.orderAds && !flags.confirmationAd && !flags.referEarn && !flags.ratingFilter) return text;
         JSONObject root = new JSONObject(text);
         boolean feed = path.matches("/api/[0-9.]+/(?:anonymous/)?(?:for-you|feed(?:/.*)?|"
             + "clp|plp|dynamic-filters-feed|meri-shop/feed)");
         boolean listing = feed || path.matches("/api/[0-9.]+/(?:anonymous/)?(?:search/products|"
             + "catalogs(?:/.*)?|catalog/products|collections/[^/]+|reco(?:/.*)?|deals-for-you)");
         clean(root, flags, flags.videos && feed, flags.hidePrice && listing);
+        if (flags.ratingFilter && path.matches("/api/[0-9.]+/(?:anonymous/)?(?:search/products|"
+                + "feed/search/data|clp|plp|dynamic-filters-feed|catalogs)")) {
+            filterRatings(root, flags);
+        }
         if (flags.sort && (path.endsWith("/search/products") || path.endsWith("/feed/search/data")
                 || (path.endsWith("/catalogs") && !root.optString("search_id", "").isEmpty()))) {
             sortProducts(root);
@@ -326,6 +342,11 @@ public final class Unclutter {
     }
 
     private static long ratingCount(JSONObject entry) {
+        JSONObject summary = ratingSummary(entry);
+        return summary == null ? -1 : Math.max(-1, summary.optLong("rating_count", -1));
+    }
+
+    private static JSONObject ratingSummary(JSONObject entry) {
         JSONObject product = listing(entry);
         if (product == null) product = entry;
         JSONObject summary = product.optJSONObject("catalog_reviews_summary");
@@ -333,7 +354,39 @@ public final class Unclutter {
             JSONObject catalog = entry.optJSONObject("catalog");
             if (catalog != null) summary = catalog.optJSONObject("catalog_reviews_summary");
         }
-        if (summary == null || "supplier".equalsIgnoreCase(summary.optString("type"))) return -1;
-        return Math.max(-1, summary.optLong("rating_count", -1));
+        return summary == null || "supplier".equalsIgnoreCase(summary.optString("type")) ? null : summary;
+    }
+
+    private static void filterRatings(JSONObject object, Filters flags) throws JSONException {
+        Iterator<String> keys = object.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            Object value = object.get(key);
+            if (value instanceof JSONObject) filterRatings((JSONObject) value, flags);
+            else if (value instanceof JSONArray) {
+                JSONArray array = (JSONArray) value;
+                for (int i = array.length() - 1; i >= 0; i--) {
+                    JSONObject entry = array.optJSONObject(i);
+                    if (entry == null) continue;
+                    JSONObject product = listing(entry);
+                    boolean card = product != null && ("products".equals(key) || "catalogs".equals(key)
+                        || "dynamic_components".equals(key) && (product.has("catalog_reviews_summary")
+                            || product.has("min_product_price")));
+                    if (card) {
+                        if (!matchesRatings(entry, flags)) array.remove(i);
+                    } else filterRatings(entry, flags);
+                }
+            }
+        }
+    }
+
+    private static boolean matchesRatings(JSONObject entry, Filters flags) {
+        JSONObject summary = ratingSummary(entry);
+        long count = summary == null ? -1 : summary.optLong("rating_count", -1);
+        double rating = summary == null ? Double.NaN : summary.optDouble("average_rating", Double.NaN);
+        if (count <= 0 || Double.isNaN(rating) || Double.isInfinite(rating) || rating <= 0 || rating > 5) {
+            return flags.keepUnrated;
+        }
+        return count >= flags.minRatingCount && rating >= flags.minRating;
     }
 }

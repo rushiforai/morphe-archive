@@ -243,6 +243,18 @@ public final class CloseupButtons {
     }
 
     /**
+     * A pin you open has just asked whether it was made with Shuffles, non-zero for yes, and adds
+     * its Made with Shuffles chip to the picture only on a yes. With Hide Made with Shuffles on the
+     * answer is no, so the chip is never added and leaves no space behind. Off or paused,
+     * Pinterest's answer goes through. Never throws.
+     */
+    public static int shuffles(int made) {
+        if (!UiHooks.enabled(FamilyNames.HIDE_CLOSEUP_BUTTONS, Settings.HIDE_CLOSEUP_SHUFFLES) || made == 0) return made;
+        HookStatus.counted(FamilyNames.HIDE_CLOSEUP_BUTTONS, "Made with Shuffles left off");
+        return 0;
+    }
+
+    /**
      * Every Gestalt button, right after Pinterest applies a new look to it: its colors, text and
      * icon. Only the closeup's Save button is changed. With its switch on it's drawn at
      * {@link #SMALLER} of its size, anchored at the end of its row, and a color saved for it

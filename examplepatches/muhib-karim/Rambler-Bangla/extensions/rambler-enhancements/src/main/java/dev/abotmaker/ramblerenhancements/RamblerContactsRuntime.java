@@ -25,7 +25,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class RamblerContactsRuntime {
     private static final String TAG = "RamblerContacts";
     static final int MAX_NAME_LENGTH = RamblerMuseStatsBridge.MAX_WORD_LENGTH;
-    static final int MAX_NAMES = 1000;
+    /**
+     * Upper bound on contact names seeded into Rambler's biasing dictionary.
+     *
+     * <p>Was 1000, which on a large address book seeded every contact: a thousand names then
+     * compete with every word the speaker says, and dictation starts returning them instead of the
+     * intended word. A hundred covers the people anyone actually dictates about.</p>
+     */
+    static final int MAX_NAMES = 100;
     static final int READY_ATTEMPTS = 60;
     static final long READY_INTERVAL_MS = 2000L;
     private static final int MANUAL_SYNC_ATTEMPTS = 5;

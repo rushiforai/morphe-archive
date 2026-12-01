@@ -20,8 +20,7 @@ private const val KEY = "fill_screen"
 @Suppress("unused")
 val fillScreenPatch = bytecodePatch(
     name = "Fill screen",
-    description = "Zooms videos to fill the screen in landscape, cropping the edges instead of showing black " +
-        "bars, on phones taller than 16:9. Starts off. Turn it on in Lurk settings > Playback.",
+    description = "Zooms video to fill the screen in landscape, cropping the edges.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

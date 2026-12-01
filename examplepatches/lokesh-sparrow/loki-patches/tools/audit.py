@@ -251,6 +251,61 @@ def check_private():
             fail("private", os.path.relpath(path, ROOT), "names a private app")
 
 
+# Apps big enough for headings in Morphe Manager. Every other app, and every universal patch, has none: Manager then
+# shows a plain list, and universal patches stay in its own folded "Universal patches" block.
+GROUPED_APPS = {"linkedin", "chatgpt", "imo", "gboard"}
+
+
+def check_categories():
+    """Headings in Manager: all patches of a grouped app have one and no heading holds a single patch; others none."""
+    import re
+    base = os.path.join(ROOT, "patches", "src", "main", "kotlin", "app")
+    for app in sorted(os.listdir(base)):
+        grouped = app in GROUPED_APPS
+        used = {}
+        for path in walk(os.path.join(base, app), ".kt"):
+            text = read(path)
+            where = os.path.relpath(path, ROOT)
+            for name in re.findall(r'\bcategory(?:\(|\s*=\s*)"([^"]*)"', text):
+                used[name] = used.get(name, 0) + 1
+                if not grouped:
+                    fail("category", where, f'"{name}": {app} is shown as a plain list, so its patches take no category')
+            if not grouped:
+                continue
+            for m in re.finditer(r"\b(?:bytecodePatch|resourcePatch|rawResourcePatch|appGmsCoreSupportPatch)\(", text):
+                depth, i = 1, m.end()
+                while depth and i < len(text):
+                    depth += {"(": 1, ")": -1}.get(text[i], 0)
+                    i += 1
+                args = text[m.end():i]
+                if not re.search(r'\bname\s*=\s*"', args):
+                    continue  # internal patch or the helper's own body
+                body = text[i:i + 2500]
+                end = body.find("\n}")
+                if "category" not in args and "category(" not in (body if end < 0 else body[:end]):
+                    line = text.count("\n", 0, m.start()) + 1
+                    fail("category", f"{where}:{line}", "patch of a grouped app has no category; Manager shows it under no header")
+        for name, count in used.items():
+            if grouped and count < 2 and name:
+                fail("category", app, f'heading "{name}" holds a single patch; merge it into another')
+
+
+DESCRIPTION_MAX = 150  # about three lines under a patch in Morphe Manager
+
+
+def check_descriptions():
+    """Manager prints the whole description under every patch; long ones turn the list into a wall of text."""
+    import re
+    lit = r'"(?:[^"\\]|\\.)*"'
+    pattern = re.compile(r'\bname\s*=\s*"([^"]+)"\s*,\s*description\s*=\s*(' + lit + r'(?:\s*\+\s*' + lit + r')*)', re.S)
+    for path in walk(os.path.join(ROOT, "patches", "src", "main", "kotlin"), ".kt"):
+        for name, value in pattern.findall(read(path)):
+            text = "".join(re.findall(lit, value)).replace('""', "")
+            length = len(re.sub(r'\\(.)', r"\1", text)) - 2
+            if length > DESCRIPTION_MAX:
+                fail("description", os.path.relpath(path, ROOT), f"{name}: {length} characters (max {DESCRIPTION_MAX})")
+
+
 def main():
     check_menu_flags()
     check_apps()
@@ -263,6 +318,8 @@ def main():
     check_docs_claims()
     check_brand()
     check_private()
+    check_categories()
+    check_descriptions()
     if not failures:
         print("audit: clean")
         return 0

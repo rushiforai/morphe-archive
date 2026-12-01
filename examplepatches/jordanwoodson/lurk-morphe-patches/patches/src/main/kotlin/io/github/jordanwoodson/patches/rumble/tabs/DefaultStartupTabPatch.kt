@@ -18,9 +18,8 @@ private const val KEY = "startup_tab"
 
 @Suppress("unused")
 val defaultStartupTabPatch = bytecodePatch(
-    name = "Default startup tab",
-    description = "Opens Rumble on Home or My Feed every time, instead of the one you last chose. Starts off. " +
-        "Choose a tab in Lurk settings > Interface.",
+    name = "Startup tab",
+    description = "Opens Rumble on Home or My Feed.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)
@@ -45,7 +44,7 @@ val defaultStartupTabPatch = bytecodePatch(
         rumbleSettings.add(
             ChoiceSetting(
                 KEY,
-                "Default startup tab",
+                "Startup tab",
                 "The tab Rumble opens on.",
                 Section.INTERFACE,
                 default = "-1",

@@ -8,6 +8,7 @@
  * Modified by lavinhoque33, 2026-11-25.
  * Written by lavinhoque33, 2026-10-10.
  * Modified by lavinhoque33, 2026-10-24.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 
 package app.morphe.extension.youtube.patches.general.offline;
@@ -128,36 +129,90 @@ final class OfflineFormats {
     }
 
     /**
+     * One language of a video that has more than one audio track. Either stream is null if the track
+     * has no stream of that codec.
+     *
+     * @param original  The track in the language the video was made in.
+     * @param isDefault The track YouTube plays first.
+     */
+    record AudioTrack(String id, String name, boolean original, boolean isDefault,
+                      @Nullable Stream aac, @Nullable Stream opus) {
+    }
+
+    /**
      * The streams of one video as answered by one client.
      *
      * @param hlsUserAgent The user agent the HLS stream of {@link #videos} has to be fetched with.
      * @param audio        The AAC stream, null if the client has none (then no MP4 video is listed).
      * @param webmAudio    The Opus stream, null if the client has none (then no VP9 video is listed).
+     * @param audioTracks  Every audio track, best original first. Empty unless the video has at least two.
      */
     record Resolved(String videoId, int clientIndex, @Nullable String userAgent, @Nullable String hlsUserAgent,
                     String title, String author, String channelId, long lengthMs,
                     @Nullable String thumbnailUrl, List<Stream> videos, @Nullable Stream audio,
-                    @Nullable Stream webmAudio, OfflineCaptions.Catalog captions) {
-        /** The audio stream that goes with {@code video}: Opus for WebM, AAC for MP4. */
-        Stream audioFor(Stream video) {
-            return video.isVp9() ? webmAudio : audio;
+                    @Nullable Stream webmAudio, OfflineCaptions.Catalog captions, List<AudioTrack> audioTracks) {
+        /**
+         * The audio stream that goes with {@code video}: Opus for WebM, AAC for MP4.
+         *
+         * @param trackId {@link AudioTrack#id()}, or null for the default track.
+         * @return Null if the track has no stream of that codec.
+         */
+        @Nullable
+        Stream audioFor(Stream video, @Nullable String trackId) {
+            return audioOfCodec(video.isVp9() ? CODEC_OPUS : CODEC_AAC, trackId);
         }
 
         /** The audio streams that can be downloaded on their own, Opus first. */
-        List<Stream> audioOnly() {
+        List<Stream> audioOnly(@Nullable String trackId) {
             List<Stream> streams = new ArrayList<>(2);
-            if (webmAudio != null) streams.add(webmAudio);
-            if (audio != null) streams.add(audio);
+            Stream opus = audioOfCodec(CODEC_OPUS, trackId);
+            Stream aac = audioOfCodec(CODEC_AAC, trackId);
+            if (opus != null) streams.add(opus);
+            if (aac != null) streams.add(aac);
             return streams;
         }
 
-        /** @return The video or audio-only stream with this {@link Stream#key()}, or null. */
+        /** The videos whose container has audio in this track, so every one of them can be downloaded. */
+        List<Stream> videosWithAudio(@Nullable String trackId) {
+            if (trackId == null) return videos;
+
+            List<Stream> playable = new ArrayList<>(videos.size());
+            for (Stream video : videos) {
+                if (audioFor(video, trackId) != null) playable.add(video);
+            }
+            return playable;
+        }
+
         @Nullable
-        Stream find(String key) {
+        private Stream audioOfCodec(String codec, @Nullable String trackId) {
+            if (trackId == null) return CODEC_OPUS.equals(codec) ? webmAudio : audio;
+
+            for (AudioTrack track : audioTracks) {
+                if (track.id().equals(trackId)) return CODEC_OPUS.equals(codec) ? track.opus() : track.aac();
+            }
+            return null;
+        }
+
+        /** @return The track the picker starts on: the one of the default streams, which is a plain download's. */
+        @Nullable
+        AudioTrack defaultTrack() {
+            String id = audio != null ? audio.audioTrack() : webmAudio != null ? webmAudio.audioTrack() : "";
+            for (AudioTrack track : audioTracks) {
+                if (track.id().equals(id)) return track;
+            }
+            return audioTracks.isEmpty() ? null : audioTracks.get(0);
+        }
+
+        /**
+         * @param audioTrackId The track an audio-only stream has to be of, null for the default track.
+         * @return The video or audio-only stream with this {@link Stream#key()}, or null.
+         */
+        @Nullable
+        Stream find(String key, @Nullable String audioTrackId) {
             for (Stream video : videos) {
                 if (video.key().equals(key)) return video;
             }
-            for (Stream stream : audioOnly()) {
+            for (Stream stream : audioOnly(audioTrackId)) {
                 if (stream.key().equals(key)) return stream;
             }
             return null;
@@ -167,7 +222,7 @@ final class OfflineFormats {
             List<Stream> all = new ArrayList<>(videos);
             all.add(premium);
             return new Resolved(videoId, clientIndex, userAgent, premiumUserAgent, title, author, channelId,
-                    lengthMs, thumbnailUrl, sorted(all), audio, webmAudio, captions);
+                    lengthMs, thumbnailUrl, sorted(all), audio, webmAudio, captions, audioTracks);
         }
     }
 
@@ -252,12 +307,13 @@ final class OfflineFormats {
     }
 
     @Nullable
-    private static Resolved parse(String videoId, int clientIndex, @Nullable String userAgent,
-                                  PlayerResponse response, boolean withCaptions) {
+    static Resolved parse(String videoId, int clientIndex, @Nullable String userAgent,
+                          PlayerResponse response, boolean withCaptions) {
         // One stream per quality and codec. The largest file of a quality is the best encode.
         Map<String, Stream> videos = new LinkedHashMap<>();
         BestAudio aac = new BestAudio();
         BestAudio opus = new BestAudio();
+        AudioTracks tracks = new AudioTracks();
 
         for (Format format : response.getStreamingData().getAdaptiveFormatsList()) {
             String url = format.getUrl();
@@ -269,9 +325,13 @@ final class OfflineFormats {
                 Stream candidate = videoStream(format, url, mimeType, length);
                 if (candidate != null) keepLargest(videos, candidate);
             } else if (mimeType.startsWith("audio/webm") && mimeType.contains("opus")) {
-                opus.offer(audioStream(format, url, length, CODEC_OPUS), url);
+                Stream candidate = audioStream(format, url, length, CODEC_OPUS);
+                opus.offer(candidate, url);
+                tracks.offer(format, candidate, url);
             } else if (mimeType.startsWith("audio/mp4") && mimeType.contains("mp4a")) {
-                aac.offer(audioStream(format, url, length, CODEC_AAC), url);
+                Stream candidate = audioStream(format, url, length, CODEC_AAC);
+                aac.offer(candidate, url);
+                tracks.offer(format, candidate, url);
             }
         }
 
@@ -286,7 +346,7 @@ final class OfflineFormats {
 
         return new Resolved(videoId, clientIndex, userAgent, null, title, details.getOwnerChannelName(),
                 details.getChannelId(), lengthMs, largestThumbnail(details), sorted(videos.values()),
-                aac.best, opus.best, OfflineCaptions.resolve(videoId, response, withCaptions));
+                aac.best, opus.best, OfflineCaptions.resolve(videoId, response, withCaptions), tracks.build());
     }
 
     /** @return Null for codecs and containers the downloader does not save, and for HDR VP9. */
@@ -337,6 +397,19 @@ final class OfflineFormats {
         }
     }
 
+    private static boolean isOriginalTrack(String url) {
+        return url.contains("acont%3Doriginal") || url.contains("acont=original");
+    }
+
+    private static boolean isDubbedTrack(String url) {
+        return url.contains("acont%3Ddubbed") || url.contains("acont=dubbed");
+    }
+
+    /** The loudness-normalized copy of a track, which is not what the user means by a language. */
+    private static boolean isNormalizedAudio(String url) {
+        return url.contains("drc%3D1") || url.contains("drc=1");
+    }
+
     /** The original-language track with the highest bitrate. Dubbed and loudness-normalized tracks are skipped. */
     private static final class BestAudio {
         @Nullable
@@ -344,10 +417,8 @@ final class OfflineFormats {
         boolean bestIsOriginal;
 
         void offer(Stream candidate, String url) {
-            boolean original = url.contains("acont%3Doriginal") || url.contains("acont=original");
-            boolean dubbed = url.contains("acont%3Ddubbed") || url.contains("acont=dubbed");
-            boolean drc = url.contains("drc%3D1") || url.contains("drc=1");
-            if (dubbed || drc) return;
+            boolean original = isOriginalTrack(url);
+            if (isDubbedTrack(url) || isNormalizedAudio(url)) return;
 
             if (best == null
                     || (original && !bestIsOriginal)
@@ -355,6 +426,62 @@ final class OfflineFormats {
                 best = candidate;
                 bestIsOriginal = original;
             }
+        }
+    }
+
+    /** Groups the audio streams by language track, keeping the highest bitrate of each codec. */
+    private static final class AudioTracks {
+        private final Map<String, TrackDraft> drafts = new LinkedHashMap<>();
+
+        void offer(Format format, Stream candidate, String url) {
+            String id = format.getAudioTrack().getId();
+            if (id.isEmpty() || isNormalizedAudio(url)) return;
+
+            TrackDraft draft = drafts.computeIfAbsent(id, key -> new TrackDraft(id));
+            draft.offer(format, candidate, isOriginalTrack(url));
+        }
+
+        /** @return The tracks, or none at all when there is only one language to choose from. */
+        List<AudioTrack> build() {
+            if (drafts.size() < 2) return List.of();
+
+            List<AudioTrack> tracks = new ArrayList<>(drafts.size());
+            for (TrackDraft draft : drafts.values()) tracks.add(draft.toTrack());
+            tracks.sort(Comparator.comparing(AudioTrack::original, Comparator.reverseOrder())
+                    .thenComparing(AudioTrack::isDefault, Comparator.reverseOrder())
+                    .thenComparing(AudioTrack::name, String.CASE_INSENSITIVE_ORDER));
+            return Collections.unmodifiableList(tracks);
+        }
+    }
+
+    private static final class TrackDraft {
+        private final String id;
+        private String name = "";
+        private boolean original;
+        private boolean isDefault;
+        @Nullable
+        private Stream aac;
+        @Nullable
+        private Stream opus;
+
+        TrackDraft(String id) {
+            this.id = id;
+        }
+
+        void offer(Format format, Stream candidate, boolean originalUrl) {
+            if (name.isEmpty()) name = format.getAudioTrack().getDisplayName();
+            original |= originalUrl;
+            isDefault |= format.getAudioTrack().getAudioIsDefault();
+
+            if (CODEC_OPUS.equals(candidate.codec())) {
+                if (opus == null || candidate.bitrate() > opus.bitrate()) opus = candidate;
+            } else if (aac == null || candidate.bitrate() > aac.bitrate()) {
+                aac = candidate;
+            }
+        }
+
+        AudioTrack toTrack() {
+            return new AudioTrack(id, name.isEmpty() ? id : name, original, isDefault, aac, opus);
         }
     }
 

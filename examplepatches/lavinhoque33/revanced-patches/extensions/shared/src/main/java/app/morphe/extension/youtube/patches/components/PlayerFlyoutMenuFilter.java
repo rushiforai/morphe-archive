@@ -12,7 +12,7 @@
 package app.morphe.extension.youtube.patches.components;
 
 import static app.morphe.extension.youtube.utils.ExtendedUtils.IS_20_31_OR_GREATER;
-import static app.morphe.extension.youtube.utils.ExtendedUtils.isSpoofingToLessThan;
+import static app.morphe.extension.youtube.utils.ExtendedUtils.shouldHideAdditionalPlayerSettings;
 
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroup;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroupList;
@@ -41,7 +41,8 @@ public final class PlayerFlyoutMenuFilter extends LazyBufferFilter {
 
     private final ByteArrayFilterGroup videoPlayerSettingsQualityButton = new ByteArrayFilterGroup(
             null,
-            "quality_sheet_header.e"
+            "quality_sheet_header",
+            "quick_quality_sheet_content"
     );
     private final ByteArrayFilterGroup shortsPlayerSettingsCaptionsButton = new ByteArrayFilterGroup(
             null,
@@ -72,14 +73,17 @@ public final class PlayerFlyoutMenuFilter extends LazyBufferFilter {
                 "yt_outline_arrow_repeat_1_",
                 "yt_fill_arrow_repeat_1_",
                 "yt_outline_experimental_repeat1_",
-                "yt_outline_experimental_play_circle_black_"
+                "yt_outline_experimental_play_circle_black_",
+                // 21.x: Base64-encoded Protobuf entity key fragment for "_video_loop_entity"
+                "X3ZpZGVvX2xvb3BfZW50aXR5"
         );
 
         qualityMenuButton = menuItemGroup(
                 null,
                 new int[]{89}, // ADJUST.
                 "yt_outline_adjust_",
-                "quality_sheet_header.e",
+                "quality_sheet_header",
+                "quick_quality_sheet_content",
                 "yt_outline_experimental_adjust_"
         );
 
@@ -131,20 +135,23 @@ public final class PlayerFlyoutMenuFilter extends LazyBufferFilter {
                         Settings.HIDE_PLAYER_FLYOUT_MENU_AUDIO_TRACK,
                         new int[]{322, 527}, // PERSON_AUDIO outline / fill.
                         "yt_outline_experimental_person_",
-                        "yt_outline_person_"
+                        "yt_outline_person_",
+                        "audio_track_sheet_content"
                 ),
                 menuItemGroup(
                         Settings.HIDE_PLAYER_FLYOUT_MENU_CAPTIONS,
                         new int[]{314, 20}, // CLOSED_CAPTIONS outline / fill.
                         "closed_caption_",
                         "closed_captions_",
-                        "yt_outline_experimental_closed_captions_"
+                        "yt_outline_experimental_closed_captions_",
+                        "captions_sheet_content"
                 ),
                 menuItemGroup(
                         Settings.HIDE_PLAYER_FLYOUT_MENU_HELP,
                         new int[]{181}, // HELP_CIRCLE.
                         "yt_outline_experimental_help_circle_",
-                        "yt_outline_question_circle_"
+                        "yt_outline_question_circle_",
+                        "yt_android_watch"
                 ),
                 menuItemGroup(
                         Settings.HIDE_PLAYER_FLYOUT_MENU_LOCK_SCREEN,
@@ -152,13 +159,17 @@ public final class PlayerFlyoutMenuFilter extends LazyBufferFilter {
                         // Encoded /youtube/app/watch/lock_mode_state_entity_key in the root-row command.
                         "bG9ja19tb2RlX3N0YXRlX2VudGl0eV9rZXk",
                         "yt_outline_experimental_lock_",
-                        "yt_outline_lock_"
+                        // 21.x: Base64-encoded Protobuf entity key fragment for "lock_mode_state_entity_key"
+                        "bG9ja19tb2RlX3N0YXRlX2VudGl0eV9rZXkg"
                 ),
                 menuItemGroup(
                         Settings.HIDE_PLAYER_FLYOUT_ON_THE_GO,
                         new int[]{179, 630}, // HEADSET outline / fill.
                         "yt_outline_headset_",
-                        "yt_outline_experimental_headset_"
+                        "yt_outline_experimental_headset_",
+                        // 21.x: Premium upsell parameters of the item, when the icon has no name
+                        // in the buffer. Each Premium feature has its own parameters.
+                        "igkCCA8%3D"
                 ),
                 menuItemGroup(
                         Settings.HIDE_PLAYER_FLYOUT_MENU_MORE,
@@ -215,35 +226,14 @@ public final class PlayerFlyoutMenuFilter extends LazyBufferFilter {
                         Settings.HIDE_PLAYER_FLYOUT_MENU_YT_MUSIC,
                         new int[]{292}, // YOUTUBE_MUSIC.
                         "yt_outline_experimental_youtube_music_",
-                        "yt_outline_youtube_music_"
+                        "yt_outline_youtube_music_",
+                        "vnd.youtube.music://music.youtube.com/watch?v="
                 ),
                 new ByteArrayFilterGroup(
                         Settings.HIDE_PLAYER_FLYOUT_MENU_PREMIUM_CONTROLS,
                         "listen-first"
                 )
         );
-    }
-
-    private static boolean shouldHideAdditionalSettings() {
-        if (Settings.HIDE_PLAYER_FLYOUT_MENU_ADDITIONAL_SETTINGS.get()) {
-            return true;
-        }
-
-        // Older spoofed flyouts share the quality and Additional settings icons.
-        if (isSpoofingToLessThan("18.22.00")) {
-            return false;
-        }
-
-        return Settings.HIDE_PLAYER_FLYOUT_MENU_LOOP.get()
-                && Settings.HIDE_PLAYER_FLYOUT_MENU_AMBIENT.get()
-                && Settings.HIDE_PLAYER_FLYOUT_MENU_STABLE_VOLUME.get()
-                && Settings.HIDE_PLAYER_FLYOUT_MENU_SLEEP_TIMER.get()
-                && Settings.HIDE_PLAYER_FLYOUT_MENU_YT_MUSIC.get()
-                && Settings.HIDE_PLAYER_FLYOUT_MENU_WATCH_IN_VR.get()
-                && Settings.HIDE_PLAYER_FLYOUT_MENU_HELP.get()
-                && Settings.HIDE_PLAYER_FLYOUT_MENU_STATS_FOR_NERDS.get()
-                && Settings.HIDE_PLAYER_FLYOUT_MENU_PIP.get()
-                && Settings.HIDE_PLAYER_FLYOUT_MENU_PREMIUM_CONTROLS.get();
     }
 
     public static boolean hidePremiumControlsMenu(boolean original) {
@@ -328,7 +318,7 @@ public final class PlayerFlyoutMenuFilter extends LazyBufferFilter {
                 return false;
             }
 
-            if (additionalSettingsMenu.check(buffer.get()).isFiltered() && shouldHideAdditionalSettings()) {
+            if (additionalSettingsMenu.check(buffer.get()).isFiltered() && shouldHideAdditionalPlayerSettings()) {
                 return true;
             }
 

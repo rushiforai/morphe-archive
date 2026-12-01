@@ -102,7 +102,12 @@ public final class VisitorIdRequester {
         }
     }
 
+    /**
+     * Removes the visitor id of a client, so a new one is fetched for its next request.
+     */
     public static void discardVisitorId(ClientType clientType) {
+        Logger.printDebug(() -> "Discard visitorId for clientType: " + clientType);
+
         synchronized (cache) {
             cache.remove(clientType);
             saveCache();
@@ -219,7 +224,7 @@ public final class VisitorIdRequester {
                     connection.setRequestProperty("Authorization", oauth2Authorization);
                 }
             }
-            connection.setRequestProperty("User-Agent", clientType.userAgent);
+            connection.setRequestProperty("User-Agent", clientType.getUserAgent());
             connection.setRequestProperty("X-YouTube-Client-Name", String.valueOf(clientType.id));
             connection.setRequestProperty("X-YouTube-Client-Version", clientType.clientVersion);
             connection.setConnectTimeout(connectionTimeoutMillis);
@@ -256,7 +261,13 @@ public final class VisitorIdRequester {
                 Logger.printInfo(message, ex);
             }
         } catch (IOException ex) {
-            Logger.printException(() -> "Failed to fetch visitor data", ex);
+            // A slow or broken connection, which is not an error of the patch.
+            Logger.LogMessage message = () -> "Failed to fetch visitor data";
+            if (BaseSettings.DEBUG.get()) {
+                Logger.printException(message, ex);
+            } else {
+                Logger.printInfo(message, ex);
+            }
         } catch (JSONException ex) {
             Logger.printException(() -> "Failed to parse visitor data", ex);
         } catch (Exception ex) {

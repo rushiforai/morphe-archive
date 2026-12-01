@@ -1,0 +1,45 @@
+# Build output
+/build/
+/dist/
+/extension/classes/
+/extension/dex/
+/extension/generated/
+/patch-classes/
+/patch-dex/
+/mpp-stage/
+/patcher/
+/template/
+/remote/
+/tools/
+
+# Local reverse-engineering / working folders
+/apkm/
+/backup/
+/decoded/
+/jadx-*/
+/morphe-patches/
+
+# Local APKs and screenshots
+*.apk
+*.apkm
+*.xapk
+/shot_*.png
+/shot_*.jpg
+
+# Signing material
+*.keystore
+*.jks
+
+# Local build logs (contain machine-specific absolute paths)
+/buildout.txt
+/twitchbuild.txt
+
+# Local agent docs and personal reference screenshots
+/SKILLS.md
+/compare.png
+/refference-tv-photo.png
+
+# IDE files
+.idea/
+*.iml
+.vscode/

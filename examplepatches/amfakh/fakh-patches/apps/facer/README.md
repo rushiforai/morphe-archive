@@ -19,7 +19,7 @@ Every patch is on by default. Morphe Manager groups them by category. `Premium u
 | Home | Hide welcome card | Phone | Removes the "Welcome to Facer" promo card on Home. |
 | Layout | Hide Looks like tip | Phone | Removes the "See a Look you like?" onboarding banner from the Looks tab. |
 | Premium | Premium unlock | Phone, Watch | Unlocks Facer Premium, Facer Plus, and removes ads. |
-| Privacy | Disable analytics | Phone, Watch | Turns off Firebase Analytics, Crashlytics, Performance and Sessions, plus AppsFlyer. |
+| Privacy | Disable analytics | Phone, Watch | Turns off Firebase Analytics, Crashlytics, Performance and Sessions, plus AppsFlyer and Google Analytics. |
 | Theme | Dark mode | Phone | Follows the system dark theme across XML and Compose screens, including shimmers, headers, toolbars, Explore, Collection Detail, Watchbox, Settings, and Onboarding. |
 | Theme | Themed icon | Phone | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 

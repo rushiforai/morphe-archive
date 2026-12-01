@@ -48,6 +48,10 @@ No. This project does not take requests to bypass subscription paywalls. Virtual
 
 Open an issue with one of the [forms in this repository](https://github.com/semicoloncolonel/tv-morphe-patches/issues/new/choose). For a security problem, follow the [security policy](SECURITY.md) instead.
 
+## Support
+
+These patches are free and will stay free. If they save you time and you would like to support the work, you can [buy me a coffee](https://buymeacoffee.com/steven). It is optional, and it unlocks nothing.
+
 ## Credits
 
 Some patches are based on [ajstrick81's Android TV patches](https://github.com/ajstrick81/morphe-androidtv-patches), and the original hook designs are their work. [NOTICE](NOTICE) lists every project these patches build on.

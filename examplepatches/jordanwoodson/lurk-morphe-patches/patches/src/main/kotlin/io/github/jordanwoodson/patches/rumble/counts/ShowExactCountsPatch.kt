@@ -17,8 +17,7 @@ private const val KEY = "exact_counts"
 @Suppress("unused")
 val showExactCountsPatch = bytecodePatch(
     name = "Show exact counts",
-    description = "Shows view, like, comment, follower and \"watching now\" counts in full (12,345 instead of " +
-        "12K). Starts off. Turn it on in Lurk settings > Interface.",
+    description = "Shows full view, like, comment, follower and live viewer counts.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

@@ -1,7 +1,8 @@
 package app.danielthemaniel.patches.pokegenie
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 
 private const val DATA_MANAGER = "Lcom/canjin/pokegenie/pokegenie/DataManager;"
 private const val POKE_GENIE_USER = "Lcom/canjin/pokegenie/signIn/PokeGenieUser;"
@@ -14,7 +15,7 @@ private const val POKE_GENIE_USER = "Lcom/canjin/pokegenie/signIn/PokeGenieUser;
  * local file reading and forces the app to read our hardcoded 'true' / max-tier values.
  */
 @Suppress("unused")
-val unlockAllIapPatch = bytecodePatch(
+val unlockAllIapPatch = patch(
     name = "Unlock All IAPs",
     description = "Forces premium flags and server getters to true/max by short-circuiting their methods.",
     default = true,

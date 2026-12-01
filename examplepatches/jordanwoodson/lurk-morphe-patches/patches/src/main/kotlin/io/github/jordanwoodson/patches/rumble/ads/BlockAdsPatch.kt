@@ -27,10 +27,7 @@ private const val KEY = "block_ads"
 @Suppress("unused")
 val blockAdsPatch = bytecodePatch(
     name = "Block ads",
-    description = "Removes video ads (before and during videos and live streams), the ads in feeds and under " +
-        "videos and Home's ad sections, signed in or not. The app never requests them, so it never sends the ad " +
-        "server your advertising ID. Boosted (paid) videos are left out of Home, related videos, search and " +
-        "categories, and no ad or Boosted video impressions or clicks are reported.",
+    description = "Blocks video and feed ads, filters boosted videos and stops ad impression and click reports.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, videoListsPatch)

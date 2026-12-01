@@ -15,9 +15,9 @@ This repository is a fork of [Morphe Patches](https://github.com/MorpheApp/morph
 
 ## Supported
 
-| App | Version | Package | Tested device |
-|---|---|---|---|
-| Samsung Expert RAW | 6.0.02.8 (arm64) | `com.samsung.android.app.galaxyraw` | Galaxy S23 (SM-S911B), stock firmware, locked bootloader, no root |
+| App | Version | Package | Tested device | Android Version |
+|---|---|---|---|---|
+| Samsung Expert RAW | 6.0.02.8 (arm64) | `com.samsung.android.app.galaxyraw` | Galaxy S23 (SM-S911B), stock firmware, locked bootloader, no root | Android 17 |
 
 Other versions are rejected. Each patch checks the code it modifies and stops instead of producing a broken APK.
 
@@ -43,7 +43,7 @@ The Galaxy Store build is signed with Samsung's platform key, which grants it ab
 ## Morphe patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.1.0](https://github.com/ShortEnigma0/expertraw-morphe-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v1.1.1](https://github.com/ShortEnigma0/expertraw-morphe-patches/releases/tag/v1.1.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
 <details open>
 <summary>📦 Expert RAW&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>

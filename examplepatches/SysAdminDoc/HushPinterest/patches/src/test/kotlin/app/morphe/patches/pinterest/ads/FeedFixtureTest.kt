@@ -43,6 +43,10 @@ import org.junit.experimental.categories.Category
 private const val ELSEWHERE_SEARCH_SET = "SEARCH_PIN_FEED"
 private const val ELSEWHERE_RELATED_FILTER = "Lcom/pinterest/feature/pin/closeup/datasource/RelatedModulesModelFilter;"
 
+/** #48: the pin's JSON name for its AI label, and the hook its getter hands the label to. */
+private const val AI_LABEL_JSON = "digital_media_source_type_label"
+private const val AI_LABEL_HOOK = "Lapp/hushpinterest/extension/pinterest/ads/AiPins;->label(Ljava/lang/String;)Ljava/lang/String;"
+
 /**
  * Hide ads and Hide AI-labeled pins against the Pinterest builds the bundle declares: each list
  * holder text names exactly one class, all three holders and all four ad-only views are hooked,
@@ -76,7 +80,7 @@ class FeedFixtureTest {
             assertEquals(build.name, 3, feedListHoldersHooked)
             for (flag in listOf("hideAds", "feedAds", "adViews", "googleAds", "metaAds", "interstitialAds", "hideAiPins", "feedAiPins", "hideShopping", "feedShopping", "closeupShopping",
                     "filterFeed", "feedVideoPins", "feedMutedWords", "feedSavedPins", "feedSavedSearch", "feedSavedRelated", "feedSeenPins", "feedHomeSuggestions",
-                    "feedbackFlyout")) assertFlag(context, flag)
+                    "feedbackFlyout", "aiLabel")) assertFlag(context, flag)
             // #6: Shop the look under a pin is a closeup module of its own, and Hide shopping folds it.
             val shopTheLook = classes.filter { it.isShopTheLookModule() }
             assertEquals("${build.name}: $SHOP_THE_LOOK_COMPONENT modules", 1, shopTheLook.size)
@@ -100,6 +104,26 @@ class FeedFixtureTest {
                 assertTrue("${build.name}: a branch in the flyout getter skips the hook",
                     asks.indexOf(branch.target.location.instruction) <= flyoutHooks.single())
             }
+            // #48: the pin's AI label getter hands Pinterest's text through the hook on its way out, once.
+            val labelField = classes.flatMap { it.fields }.single { it.type == "Ljava/lang/String;" && it.isJson(AI_LABEL_JSON) }
+            val labelGetter = classes.single { it.type == labelField.definingClass }.methods.single { method ->
+                !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() &&
+                    method.returnType == "Ljava/lang/String;" && method.implementation?.instructions?.any {
+                        val read = (it as? ReferenceInstruction)?.reference as? FieldReference
+                        it.opcode == Opcode.IGET_OBJECT && read?.name == labelField.name && read.definingClass == labelField.definingClass
+                    } == true
+            }
+            val stockLabel = labelGetter.implementation!!.instructions.toList()
+            val label = context.mutable(labelGetter).implementation!!.instructions.toList()
+            val labelHooks = label.indices.filter { (label[it] as? ReferenceInstruction)?.reference?.toString() == AI_LABEL_HOOK }
+            assertEquals("${build.name}: AI label hooks", 1, labelHooks.size)
+            assertEquals(build.name, listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+                label.subList(labelHooks.single(), label.size).map { it.opcode })
+            assertEquals("${build.name}: the getter reads its field as before", stockLabel.dropLast(1).map { it.opcode },
+                label.take(labelHooks.single()).map { it.opcode })
+            val returned = (stockLabel.last() as OneRegisterInstruction).registerA
+            assertEquals(build.name, returned, (label.last() as OneRegisterInstruction).registerA)
+            assertEquals(build.name, returned, (label[labelHooks.single() + 1] as OneRegisterInstruction).registerA)
             // Home's request and page each carry one hook, and Download pins asking for the first adds no second.
             val homeFields = context.homeFieldsOrNull()!!
             context.installHomeFields(homeFields)

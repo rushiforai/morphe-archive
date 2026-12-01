@@ -230,15 +230,15 @@ DeArrow.ajay.app を開くには、ここをタップしてください。"</str
     <string name="morphe_live_chat_translate_copied">メッセージをクリップボードにコピーしました</string>
     <string name="morphe_live_chat_translate_copy_button_summary">すべてのチャットメッセージに小さなコピーボタンを追加します</string>
     <string name="morphe_live_chat_translate_copy_button_title">メッセージのコピーボタンを表示</string>
-    <string name="morphe_live_chat_translate_deepl_api_key_summary">DeepL APIキー。キーの月間制限に達した場合など、DeepLで失敗した場合はGoogle翻訳が使用されます</string>
-    <string name="morphe_live_chat_translate_deepl_api_key_title">DeepL APIキー</string>
+    <string name="morphe_live_chat_translate_deepl_api_key_summary">DeepL API キーを入力してください。キーの月間利用制限に達した場合など、DeepL 翻訳が利用できないときは Google 翻訳が使用されます</string>
+    <string name="morphe_live_chat_translate_deepl_api_key_title">DeepL API キー</string>
     <string name="morphe_live_chat_translate_exclude_summary">id、en のようにカンマで区切った言語コードを入力してください。これらの言語のメッセージは翻訳されません</string>
     <string name="morphe_live_chat_translate_exclude_title">除外する言語</string>
     <string name="morphe_live_chat_translate_language_title">翻訳言語</string>
     <string name="morphe_live_chat_translate_max_length_no_limit">上限なし</string>
     <string name="morphe_live_chat_translate_max_length_summary">長いメッセージは翻訳されずに表示されます</string>
     <string name="morphe_live_chat_translate_max_length_title">最大メッセージ長</string>
-    <string name="morphe_live_chat_translate_provider_deepl">DeepL</string>
+    <string name="morphe_live_chat_translate_provider_deepl">DeepL 翻訳</string>
     <string name="morphe_live_chat_translate_screen_summary">ライブチャットとライブチャットのリプレイメッセージを翻訳します</string>
     <string name="morphe_live_chat_translate_screen_title">ライブチャット翻訳</string>
     <string name="morphe_live_chat_translate_style_original_and_translated">原文 (翻訳後)</string>
@@ -261,8 +261,8 @@ DeArrow.ajay.app を開くには、ここをタップしてください。"</str
     <string name="morphe_navigation_bar_glass_size_button_spacing">ボタンの間隔</string>
     <string name="morphe_navigation_bar_glass_size_buttons_shown">表示ボタン: %2$s 個中 %1$s 個</string>
     <string name="morphe_navigation_bar_glass_size_height">高さ</string>
-    <string name="morphe_navigation_bar_glass_size_summary">グラスナビゲーションバーの高さ、幅、ボタンの間隔をプレビューしながら調整します。画面幅に収まらないボタンは非表示になります</string>
-    <string name="morphe_navigation_bar_glass_size_title">グラスナビゲーションバーのサイズ</string>
+    <string name="morphe_navigation_bar_glass_size_summary">プレビューを見ながら、ガラス風ナビゲーション バーの高さ、幅、ボタンの間隔を調整します。画面幅に収まらないボタンは非表示になります</string>
+    <string name="morphe_navigation_bar_glass_size_title">ガラス風ナビゲーション バーのサイズ</string>
     <string name="morphe_navigation_bar_glass_size_width">最大幅</string>
     <string name="morphe_navigation_bar_glass_summary">ナビゲーション バーを、フローティングで角が丸い半透明のカプセル状に表示します。不透明なナビゲーション バーのスタイルでは利用できません</string>
     <string name="morphe_navigation_bar_glass_title">ガラス風ナビゲーション バーを有効にする</string>
@@ -3074,4 +3074,92 @@ JavaScript クライアントの中では、「TV Simply」が推奨されます
     <string name="revanced_copy_select_text_success">テキストをクリップボードにコピーしました</string>
     <string name="revanced_copy_select_text_summary">動画の説明文または投稿を長押しして、任意の部分を選択してコピーします</string>
     <string name="revanced_copy_select_text_title">説明文と投稿のテキストを選択</string>
+    <string name="morphe_dearrow_account_connection_failure">アカウントの詳細を一時的に利用できません</string>
+    <string name="morphe_dearrow_account_thumbnails">合計で &lt;b&gt;%s&lt;/b&gt; 個のサムネイルを送信しました</string>
+    <string name="morphe_dearrow_account_thumbnails_summary">作成したサムネイルを表示するには、ここをタップしてください</string>
+    <string name="morphe_dearrow_account_titles">合計で &lt;b&gt;%s&lt;/b&gt; 個のタイトルを送信しました</string>
+    <string name="morphe_dearrow_account_titles_summary">作成したタイトルを表示するには、ここをタップしてください</string>
+    <string name="morphe_dearrow_account_username_change">ここをタップしてユーザー名を変更してください。ユーザー名は SponsorBlock と同じです</string>
+    <string name="morphe_dearrow_account_username_change_error">ユーザー名の変更に失敗しました (status: %1$s %2$s)</string>
+    <string name="morphe_dearrow_clean_up_titles_summary">DeArrowのタイトルがないビデオのタイトルをクリーンアップします。大文字の単語は通常のケースに変更され、絵文字、特殊文字、および繰り返しの感嘆符は削除されます</string>
+    <string name="morphe_dearrow_clean_up_titles_title">タイトルのクリーンアップ</string>
+    <string name="morphe_dearrow_guidelines_summary">ガイドラインには、タイトルやサムネイルの送信および投票に関するルールとヒントが含まれています</string>
+    <string name="morphe_dearrow_guidelines_title">ガイドライン</string>
+    <string name="morphe_dearrow_private_user_id_invalid">非公開ユーザー ID は最低 30 文字必要です</string>
+    <string name="morphe_dearrow_private_user_id_summary">SponsorBlock と同じユーザー ID です。これは非公開にしてください。パスワードのようなものであり、誰とも共有すべきではありません。もし誰かがこの ID を手に入れた場合、あなたになりすますことができます</string>
+    <string name="morphe_dearrow_private_user_id_title">非公開ユーザー ID</string>
+    <string name="morphe_dearrow_submitting_title">タイトルとサムネイルを送信中</string>
+    <string name="morphe_dearrow_vote_button_summary">ビデオプレーヤーの上部に、DeArrow のタイトルやサムネイルに投票したり、新しいものを送信したりするためのボタンを追加します</string>
+    <string name="morphe_dearrow_vote_button_title">DeArrow ボタンを表示</string>
+    <string name="morphe_dearrow_vote_current_frame_content">%s のフレームをサムネイルとして送信しますか？</string>
+    <string name="morphe_dearrow_vote_current_frame_playing">ビデオが再生中です。表示されているフレームを送信するには、まずビデオを一時停止してください</string>
+    <string name="morphe_dearrow_vote_downvoted">DeArrow に反対票を送信しました</string>
+    <string name="morphe_dearrow_vote_failed_code">投票を送信できませんでした (ステータスコード: %s)</string>
+    <string name="morphe_dearrow_vote_failed_connection">投票を送信できませんでした。接続を確認して、もう一度お試しください</string>
+    <string name="morphe_dearrow_vote_failed_locked">これはロックされており、VIPユーザーのみが低評価を付けることができます</string>
+    <string name="morphe_dearrow_vote_failed_rate_limit">このビデオへの投票はまだ進行中です。しばらくしてからもう一度お試しください</string>
+    <string name="morphe_dearrow_vote_failed_reason">DeArrow が投票を受け付けませんでした: %s</string>
+    <string name="morphe_dearrow_vote_fetch_failed">この動画のタイトルとサムネイルを読み込めませんでした</string>
+    <string name="morphe_dearrow_vote_frame_step">%s 秒</string>
+    <string name="morphe_dearrow_vote_loading">読み込み中…</string>
+    <string name="morphe_dearrow_vote_locked">ロック済み</string>
+    <string name="morphe_dearrow_vote_new_thumbnail">新しいサムネイル</string>
+    <string name="morphe_dearrow_vote_new_title">新しいタイトル</string>
+    <string name="morphe_dearrow_vote_new_title_hint">タイトルを入力してください</string>
+    <string name="morphe_dearrow_vote_no_titles">タイトルはまだありません。最初のタイトルを送信してください</string>
+    <string name="morphe_dearrow_vote_original_thumbnail">デフォルトのサムネイル</string>
+    <string name="morphe_dearrow_vote_original_title">元のタイトル</string>
+    <string name="morphe_dearrow_vote_score">スコア: %s</string>
+    <string name="morphe_dearrow_vote_submit">送信</string>
+    <string name="morphe_dearrow_vote_thumbnail_time">%s のフレーム</string>
+    <string name="morphe_dearrow_vote_thumbnails">サムネイル</string>
+    <string name="morphe_dearrow_vote_time_step_summary">サムネイル送信時の微調整ボタンで移動する時間 (ミリ秒)</string>
+    <string name="morphe_dearrow_vote_time_step_title">セグメントの位置調整幅</string>
+    <string name="morphe_dearrow_vote_title">DeArrow</string>
+    <string name="morphe_dearrow_vote_titles">タイトル</string>
+    <string name="morphe_dearrow_vote_unverified">未検証</string>
+    <string name="morphe_dearrow_vote_upvoted">DeArrow に投票を送信しました</string>
+    <string name="morphe_debug_save_push_notifications_summary">受信したプッシュ通知をアプリデータのファイルに保存します。このファイルには、通知テキストやチャネル名などの個人情報が含まれる場合があります</string>
+    <string name="morphe_debug_save_push_notifications_title">プッシュ通知を保存</string>
+    <string name="morphe_debug_saved_push_notifications_cleared">保存済みプッシュ通知を消去しました</string>
+    <string name="morphe_debug_saved_push_notifications_count">保存済みプッシュ通知: %s</string>
+    <string name="morphe_debug_saved_push_notifications_export_failed">プッシュ通知のファイル出力に失敗しました</string>
+    <string name="morphe_debug_saved_push_notifications_export_success">プッシュ通知のファイル出力に成功しました</string>
+    <string name="morphe_debug_saved_push_notifications_none_found">保存済みプッシュ通知は見つかりませんでした</string>
+    <string name="morphe_debug_saved_push_notifications_summary">保存済みプッシュ通知のエクスポートまたは消去</string>
+    <string name="morphe_debug_saved_push_notifications_title">保存済みプッシュ通知をエクスポート</string>
+    <string name="morphe_enhanced_ambient_mode_blur_summary">ビデオの横のライトをどの程度ぼかすか設定します。0に設定すると、ビデオの形状が保持されます</string>
+    <string name="morphe_enhanced_ambient_mode_blur_title">ライトのぼかし</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_summary">ライトがビデオに追従するまでの時間です。0に設定すると、ビデオに密接に追従します</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_title">ライトのスムージング</string>
+    <string name="morphe_enhanced_ambient_mode_strength_summary">ウォッチフェイスと黒いバーの光の強さを設定します</string>
+    <string name="morphe_enhanced_ambient_mode_strength_title">光の強さ</string>
+    <string name="morphe_fix_status_bar_layout_summary">ステータスバーのレイアウトを統一し、上部のバーが覆われないようにして、プレイヤーの上に空白ができないようにします。アプリがクラッシュしたり、上部のバーの表示がおかしい場合は、これをオフにしてください</string>
+    <string name="morphe_fix_status_bar_layout_title">ステータスバーが上部のバーを覆っている問題を修正</string>
+    <string name="morphe_offline_video_quality_1440p">Quad HD（1440p）</string>
+    <string name="morphe_shorts_download_flyout_title">ダウンロード</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">オプション：YouTube ウェブサイトにログインすると、アカウントを使用して動画を再生できます。続行するにはここをタップしてください</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">この機能を使用するには、[デフォルトのクライアント] を \"Mobile Web\" に変更してください</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">現在 \"Mobile Web\" にログインしています</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">モバイルウェブでのログイン</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"\"Mobile Web\" では、サインアウトした状態、または YouTube ウェブサイトにサインインした状態で動画を再生します
+
+• サインインすると、年齢制限のある動画など、アカウントが必要な動画を再生できます
+• このアプリ内で Google サインイン ページが開きます
+• サインインは、再生する動画を取得するためだけに使用されます
+• サインイン情報は、このデバイスにのみ保存されます
+
+サインインするには、下の [続行] を押してください"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">\"Mobile Web\" にサインイン</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"サインインが保存されました
+
+• RVX の設定では「モバイルウェブ」のサインインはインポート/エクスポートされません
+• Google がサインインを終了した場合、再度サインインするまでビデオはサインアウト状態で再生されます
+• サインアウトすると、このデバイスの YouTube ウェブサイトからもサインアウトされます"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">モバイルウェブのサインインが期限切れです。再度「モバイルウェブ」にサインインしてください</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">「モバイルウェブ」からサインアウトしました</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">「Android System WebView」が利用できません。サインインするには、インストールまたは有効にしてください</string>
+    <string name="morphe_ungroup_notifications_title">通知のグループ化を解除</string>
+    <string name="morphe_video_action_bar_layout_entry_2">クラシック（1 行）</string>
+    <string name="morphe_video_action_bar_layout_title">動画アクションバーのレイアウト</string>
 </resources>

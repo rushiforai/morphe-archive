@@ -51,9 +51,7 @@ private const val KEY = "hide_subscription_upsells"
 @Suppress("unused")
 val hideSubscriptionUpsellsPatch = bytecodePatch(
     name = "Hide subscription upsells",
-    description = "Hides Subscribe, Gift a Sub and Upgrade prompts (in chat, under the stream title and on channel " +
-        "pages), Turbo promotions such as Try Ad-Free on your channel page, and the native Turbo signup/startup " +
-        "offer. Keeps the existing subscribed indicator and legitimate account entitlements.",
+    description = "Hides Subscribe, Gift a Sub, upgrade and Turbo offers.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)

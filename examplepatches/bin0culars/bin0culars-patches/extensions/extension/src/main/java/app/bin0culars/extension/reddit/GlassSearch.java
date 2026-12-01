@@ -90,6 +90,10 @@ public final class GlassSearch {
         }
     }
 
+    static boolean isSearchInBar() {
+        return NavigationBarEditorPatch.isSearchTabInBar();
+    }
+
     static boolean isTablet(Context context) {
         try {
             if (GlassNavPatch.railInUse) {
@@ -103,7 +107,7 @@ public final class GlassSearch {
         }
     }
 
-    private static Function0<?> getSearchAction() {
+    static Function0<?> getSearchAction() {
         return searchAction;
     }
 
@@ -513,13 +517,14 @@ public final class GlassSearch {
                 return;
             }
             Context context = button != null ? button.getContext() : fade.getContext();
-            boolean shouldShow = isSearchButtonActive()
+            boolean showFade = isSearchButtonActive()
                     && !isTablet(context)
                     && getSearchAction() != null
                     && bottomNavAttached
                     && showBottomNav
                     && OVERLAY_SCREENS.isEmpty();
-            if (!shouldShow) {
+            boolean shouldShow = showFade && !isSearchInBar();
+            if (!showFade) {
                 if (button != null && button.getVisibility() != View.GONE) {
                     button.setVisibility(View.GONE);
                 }
@@ -536,17 +541,23 @@ public final class GlassSearch {
                 fade.invalidate();
             }
             if (button != null) {
-                button.setTranslationY(lastSlideDownPx);
-                if (barAutoHidden || !OPEN_SHEETS.isEmpty()) {
-                    if (button.getVisibility() != View.INVISIBLE) {
-                        button.setVisibility(View.INVISIBLE);
+                if (!shouldShow) {
+                    if (button.getVisibility() != View.GONE) {
+                        button.setVisibility(View.GONE);
                     }
                 } else {
-                    if (button.getVisibility() != View.VISIBLE) {
-                        button.setVisibility(View.VISIBLE);
+                    button.setTranslationY(lastSlideDownPx);
+                    if (barAutoHidden || !OPEN_SHEETS.isEmpty()) {
+                        if (button.getVisibility() != View.INVISIBLE) {
+                            button.setVisibility(View.INVISIBLE);
+                        }
+                    } else {
+                        if (button.getVisibility() != View.VISIBLE) {
+                            button.setVisibility(View.VISIBLE);
+                        }
+                        button.updateLayoutParams();
+                        button.invalidate();
                     }
-                    button.updateLayoutParams();
-                    button.invalidate();
                 }
             }
         } catch (Throwable ignored) {

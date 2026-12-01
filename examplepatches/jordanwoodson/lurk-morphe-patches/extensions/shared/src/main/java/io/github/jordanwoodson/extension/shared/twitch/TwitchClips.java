@@ -25,7 +25,7 @@ import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
- * Clip download: a "Download clip" row in the menu (⋮) of a clip in Twitch's clips feed. The clip's MP4 addresses
+ * Download clips: a "Download clip" row in the menu (⋮) of a clip in Twitch's clips feed. The clip's MP4 addresses
  * and their signed access token come from gql.twitch.tv with the app's Client-ID only; the best quality goes to
  * Android's DownloadManager, which saves it to Downloads/Twitch and shows its progress.
  */

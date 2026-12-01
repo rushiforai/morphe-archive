@@ -15,9 +15,6 @@
     <plurals name="artist_studio_get_heard_days_left">
         <item quantity="other">Còn %1$d ngày</item>
     </plurals>
-    <plurals name="artist_studio_latest_uploads_count">
-        <item quantity="other">%1$d bản tải lên</item>
-    </plurals>
     <plurals name="artist_studio_top_listener_plays">
         <item quantity="other">%1$s lượt nghe</item>
     </plurals>
@@ -29,9 +26,6 @@
     </plurals>
     <plurals name="collections_albums_search_hint">
         <item quantity="other">Tìm trong %d album</item>
-    </plurals>
-    <plurals name="collections_playlists_and_albums_header_plural">
-        <item quantity="other">%d Danh sách phát &amp; album</item>
     </plurals>
     <plurals name="collections_playlists_header_plural">
         <item quantity="other">%d Danh sách phát</item>
@@ -51,9 +45,6 @@
     <plurals name="comment_count">
         <item quantity="other">%s bình luận</item>
     </plurals>
-    <plurals name="comment_likes">
-        <item quantity="other">%s lượt thích</item>
-    </plurals>
     <plurals name="downloading_track_of_tracks">
         <item quantity="other">%1$d / %2$d bài hát</item>
     </plurals>
@@ -63,14 +54,8 @@
     <plurals name="elapsed_days_ago">
         <item quantity="other">%d ngày trước</item>
     </plurals>
-    <plurals name="elapsed_hours">
-        <item quantity="other">%d giờ</item>
-    </plurals>
     <plurals name="elapsed_hours_ago">
         <item quantity="other">%d giờ trước</item>
-    </plurals>
-    <plurals name="elapsed_minutes">
-        <item quantity="other">%d phút</item>
     </plurals>
     <plurals name="elapsed_minutes_ago">
         <item quantity="other">%d phút trước</item>
@@ -80,9 +65,6 @@
     </plurals>
     <plurals name="elapsed_months_ago">
         <item quantity="other">%d tháng trước</item>
-    </plurals>
-    <plurals name="elapsed_seconds">
-        <item quantity="other">%d giây</item>
     </plurals>
     <plurals name="elapsed_seconds_ago">
         <item quantity="other">%d giây trước</item>
@@ -185,9 +167,6 @@
     </plurals>
     <plurals name="x_liked_tracks">
         <item quantity="other">%d bài hát đã thích</item>
-    </plurals>
-    <plurals name="x_likes_to_revert">
-        <item quantity="other">Có thể hoàn tác %d lượt thích</item>
     </plurals>
     <plurals name="x_playlists_transferred">
         <item quantity="other">Đã chuyển %d danh sách phát</item>

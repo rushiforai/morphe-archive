@@ -14,8 +14,7 @@ private const val KEY = "block_update_prompts"
 @Suppress("unused")
 val blockUpdatePromptsPatch = bytecodePatch(
     name = "Block update prompts",
-    description = "Stops Kick from asking for or forcing an app update. A patched Kick can't be updated from " +
-        "Google Play, so update by patching a newer version. On by default. Turn it off in Lurk settings > Interface." + OTA_UPDATES_OFF,
+    description = "Hides optional and required app update prompts." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickHermesPatch)

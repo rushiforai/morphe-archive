@@ -23,9 +23,7 @@ private val CommentsDisabledFingerprint =
 @Suppress("unused")
 val hideCommentsRelatedPatch = bytecodePatch(
     name = "Hide comments and related videos",
-    description = "Hides the comments under videos, and the related videos the video page lists, each with its own " +
-        "switch. Without related videos, Autoplay next video has nothing to play. Starts off. Turn them on in " +
-        "Lurk settings > Interface.",
+    description = "Hides comments, related videos or both on video pages.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, videoListsPatch)

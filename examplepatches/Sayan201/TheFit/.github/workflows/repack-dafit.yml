@@ -2,6 +2,11 @@ name: Repack Da Fit APK (Ad-Free)
 
 on:
   workflow_dispatch:
+    inputs:
+      apk:
+        description: "APK to patch (path under input/, e.g. input/dafit-v2.9.26.apk)"
+        required: false
+        default: "input/dafit-v2.8.4.apk"
   push:
     branches: [main]
     paths:
@@ -11,6 +16,9 @@ on:
 
 permissions:
   contents: write
+
+env:
+  APK_PATH: ${{ inputs.apk || 'input/dafit-v2.8.4.apk' }}
 
 jobs:
   repack:
@@ -39,16 +47,29 @@ jobs:
           npm install -g rea-agents || true
           rea doctor || true
 
+      - name: Resolve input APK and version
+        run: |
+          test -f "$APK_PATH" || { echo "Input APK not found: $APK_PATH"; ls -l input; exit 1; }
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+          VERSION_NAME=$("$BUILD_TOOLS_DIR/aapt" dump badging "$APK_PATH" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -n 1)
+          # strip a leading "v", keep only filename-safe chars, drop trailing dashes
+          # (the newline from aapt would otherwise become a trailing dash)
+          SAFE_VERSION=$(printf '%s' "$VERSION_NAME" | sed 's/^[vV]//' | tr -c 'A-Za-z0-9._-' '-' | sed 's/-\{1,\}$//')
+          echo "BUILD_TOOLS_DIR=$BUILD_TOOLS_DIR" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "SAFE_VERSION=$SAFE_VERSION" >> "$GITHUB_ENV"
+          echo "Patching $APK_PATH (versionName=$VERSION_NAME)"
+
       - name: Decompile, Patch Ads, and Rebuild APK
         run: |
           mkdir -p build
           echo "[*] Attempting full decompile (smali + resources + manifest)..."
-          apktool d -f input/dafit-v2.8.4.apk -o build/dafit_decompiled
+          apktool d -f "$APK_PATH" -o build/dafit_decompiled
           python3 scripts/patch_dafit.py build/dafit_decompiled
           if ! apktool b --use-aapt2 build/dafit_decompiled -o build/dafit-unsigned.apk; then
             echo "[!] Full resource rebuild encountered vendor resource conflicts; falling back to raw-resource smali decompile (-r)..."
             rm -rf build/dafit_decompiled
-            apktool d -f -r input/dafit-v2.8.4.apk -o build/dafit_decompiled
+            apktool d -f -r "$APK_PATH" -o build/dafit_decompiled
             python3 scripts/patch_dafit.py build/dafit_decompiled
             apktool b build/dafit_decompiled -o build/dafit-unsigned.apk
           fi
@@ -56,8 +77,8 @@ jobs:
 
       - name: Zipalign and Sign Patched APK
         run: |
-          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
-          echo "Using Android build-tools: $BUILD_TOOLS_DIR"
+          OUTPUT="build/DaFit-v${SAFE_VERSION}-NoAds-signed.apk"
+          echo "OUTPUT_APK=$OUTPUT" >> "$GITHUB_ENV"
 
           "$BUILD_TOOLS_DIR/zipalign" -p -f -v 4 build/dafit-unsigned.apk build/dafit-aligned.apk > /dev/null
 
@@ -79,15 +100,15 @@ jobs:
             --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
-            --out build/DaFit-v2.8.4-NoAds-arm64-v8a-signed.apk \
+            --out "$OUTPUT" \
             build/dafit-aligned.apk
 
-          "$BUILD_TOOLS_DIR/apksigner" verify --verbose build/DaFit-v2.8.4-NoAds-arm64-v8a-signed.apk
-          ls -lh build/DaFit-v2.8.4-NoAds-arm64-v8a-signed.apk
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose "$OUTPUT"
+          ls -lh "$OUTPUT"
 
       - name: Upload Ad-Free Signed APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DaFit-v2.8.4-NoAds-APK
-          path: build/DaFit-v2.8.4-NoAds-arm64-v8a-signed.apk
+          name: DaFit-${{ env.SAFE_VERSION }}-NoAds-APK
+          path: ${{ env.OUTPUT_APK }}
           if-no-files-found: error

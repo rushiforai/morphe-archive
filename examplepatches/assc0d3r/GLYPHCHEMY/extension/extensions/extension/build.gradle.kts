@@ -189,6 +189,9 @@ dependencies {
     implementation(libs.hidden.api.bypass)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // The SwiftKey switches are stored where the Rambler Enhancements runtime reads them; the
+    // test asserts that agreement instead of trusting two copies of a key name.
+    testImplementation(project(":extensions:rambler-enhancements"))
 }
 
 val generateSpacebarImage = tasks.register("generateSpacebarImage") {

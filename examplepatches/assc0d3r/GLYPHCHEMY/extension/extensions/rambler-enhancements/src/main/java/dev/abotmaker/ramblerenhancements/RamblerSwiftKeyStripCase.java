@@ -1,0 +1,155 @@
+package dev.abotmaker.ramblerenhancements;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * SwiftKey-style case handling for Gboard's native suggestion strip.
+ *
+ * <p>Gboard's Shift key is never intercepted. The SwiftKey runtime mirrors Gboard's Shift state
+ * and calls {@link #setShiftCaseMode(Object, int)}; this class supplies re-cased suggestions to
+ * the strip runtime. The text is never modified here: exactly like SwiftKey, the word changes
+ * only when the user taps a suggestion.</p>
+ */
+public final class RamblerSwiftKeyStripCase {
+    public static final int CASE_NONE = 0;
+    public static final int CASE_TITLE = 1;
+    public static final int CASE_UPPER = 2;
+
+    private static final int MAX_WORD_LEN = 48;
+    private static volatile int shiftCaseMode = CASE_NONE;
+
+    private RamblerSwiftKeyStripCase() {}
+
+    public static void setShiftCaseMode(Object service, int mode) {
+        shiftCaseMode = mode == CASE_TITLE || mode == CASE_UPPER ? mode : CASE_NONE;
+        if (service instanceof android.inputmethodservice.InputMethodService ims) {
+            // Refresh on EVERY step, including back to lowercase. Skipping the CASE_NONE refresh
+            // left the previous (upper-case) candidate on the strip, so the cycle appeared to stop
+            // after the second tap.
+            RamblerAtMentionStripRuntime.refreshForStripCaseChange(ims);
+        }
+    }
+
+    public static int currentShiftCaseMode() {
+        return shiftCaseMode;
+    }
+
+    public static void resetForTesting() {
+        shiftCaseMode = CASE_NONE;
+    }
+
+    /**
+     * Re-cased suggestions for the word touching the cursor, or {@code null} if nothing should be
+     * re-cased (non-cased script, mentions, emails, digit IDs, passwords).
+     */
+    public static List<String> buildCaseCandidates(
+            CharSequence before, CharSequence after, int limit) {
+        int mode = shiftCaseMode;
+        if (mode == CASE_NONE || limit <= 0) return null;
+        Word word = touchingWord(before, after);
+        if (word == null || !isRecasable(word.text)) return null;
+        Set<String> out = new LinkedHashSet<String>();
+        String current = applyCase(word.text, mode);
+        if (!current.equals(word.text)) out.add(current);
+        List<String> result = new ArrayList<String>(Math.min(out.size(), limit));
+        for (String candidate : out) {
+            if (result.size() >= limit) break;
+            result.add(candidate);
+        }
+        return result.isEmpty() ? null : result;
+    }
+
+    public static String applyCase(String word, int mode) {
+        if (word == null || word.isEmpty() || !isRecasable(word)) return word;
+        if (mode == CASE_UPPER) return word.toUpperCase(Locale.ROOT);
+        if (mode == CASE_TITLE) return toTitleCase(word);
+        return word;
+    }
+
+    /** Mentions, emails, digit IDs, Bangla script, emoji and long tokens are never re-cased. */
+    public static boolean isRecasable(String word) {
+        if (word == null || word.isEmpty() || word.length() > MAX_WORD_LEN) return false;
+        if (!hasCasedLetter(word)) return false;
+        if (word.indexOf('@') >= 0) return false;
+        for (int i = 0; i < word.length(); i++) {
+            char c = word.charAt(i);
+            if (c >= '\u0980' && c <= '\u09ff') return false;
+            if (c == '.' || c == '_' || c == '+' || c == '/' || c == ':' || c == '#') return false;
+            int type = Character.getType(c);
+            if (type == Character.OTHER_SYMBOL || type == Character.SURROGATE
+                    || type == Character.MATH_SYMBOL || type == Character.MODIFIER_SYMBOL
+                    || type == Character.INITIAL_QUOTE_PUNCTUATION
+                    || type == Character.FINAL_QUOTE_PUNCTUATION) {
+                // Emoji, emoji modifiers and other non-text symbols are never re-cased.
+                return false;
+            }
+            if (Character.isIdeographic(c)) return false;
+        }
+        char first = word.charAt(0);
+        return !(first >= '0' && first <= '9');
+    }
+
+    /** Lengths of the word touching the cursor: {@code [leftLen, rightLen]}, or null. */
+    public static int[] touchingWordLengths(CharSequence before, CharSequence after) {
+        Word word = touchingWord(before, after);
+        return word == null ? null : new int[] {word.leftLen, word.rightLen};
+    }
+
+    private static final class Word {
+        final String text;
+        final int leftLen;
+        final int rightLen;
+        Word(String text, int leftLen, int rightLen) {
+            this.text = text;
+            this.leftLen = leftLen;
+            this.rightLen = rightLen;
+        }
+    }
+
+    private static Word touchingWord(CharSequence before, CharSequence after) {
+        if (before == null || before.length() == 0) return null;
+        int end = before.length();
+        if (!isWordChar(before.charAt(end - 1))) return null;
+        int start = end - 1;
+        while (start > 0 && isWordChar(before.charAt(start - 1))) start--;
+        int rightEnd = 0;
+        if (after != null) {
+            while (rightEnd < after.length() && isWordChar(after.charAt(rightEnd))) rightEnd++;
+        }
+        String text = before.subSequence(start, end).toString()
+                + (rightEnd > 0 ? after.subSequence(0, rightEnd).toString() : "");
+        return new Word(text, end - start, rightEnd);
+    }
+
+    private static boolean isWordChar(char c) {
+        return Character.isLetterOrDigit(c) || c == '\'' || c == '\u2019';
+    }
+
+    private static boolean hasCasedLetter(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.toLowerCase(c) != Character.toUpperCase(c)) return true;
+        }
+        return false;
+    }
+
+    private static String toTitleCase(String s) {
+        String lower = s.toLowerCase(Locale.ROOT);
+        StringBuilder sb = new StringBuilder(lower.length());
+        boolean uppered = false;
+        for (int i = 0; i < lower.length(); i++) {
+            char c = lower.charAt(i);
+            if (!uppered && Character.toLowerCase(c) != Character.toUpperCase(c)) {
+                sb.append(Character.toUpperCase(c));
+                uppered = true;
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+}

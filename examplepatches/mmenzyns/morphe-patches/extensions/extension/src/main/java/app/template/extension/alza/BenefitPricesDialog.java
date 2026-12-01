@@ -646,7 +646,8 @@ public class BenefitPricesDialog {
 
                 // Button 2: Kopírovat odkaz
                 TextView copyLinkBtn = new TextView(context);
-                boolean fx = AlzaPriceChartInjector.isFxAlzaLinksEnabled();
+                String sampleUrl = "https://" + (sk ? "www.alza.sk" : "www.alza.cz") + "/a-d" + effectiveCommodityId + ".htm";
+                boolean fx = !sampleUrl.equals(AlzaPriceChartInjector.rewriteUrlToFxAlzaIfEnabled(sampleUrl));
                 copyLinkBtn.setText(fx ? "FxAlza odkaz" : (sk ? "Kopírovať odkaz" : "Kopírovat odkaz"));
                 copyLinkBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
                 copyLinkBtn.setTypeface(Typeface.DEFAULT_BOLD);
@@ -792,10 +793,7 @@ public class BenefitPricesDialog {
         }
 
         String linkUrl = "https://" + (sk ? "www.alza.sk" : "www.alza.cz") + "/a-d" + commodityId + ".htm";
-        if (AlzaPriceChartInjector.isFxAlzaLinksEnabled()) {
-            linkUrl = AlzaPriceChartInjector.rewriteUrlToFxAlzaIfEnabled(linkUrl);
-        }
-        sb.append(linkUrl);
+        sb.append(AlzaPriceChartInjector.rewriteUrlToFxAlzaIfEnabled(linkUrl));
 
         try {
             ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -814,14 +812,14 @@ public class BenefitPricesDialog {
             boolean sk
     ) {
         String linkUrl = "https://" + (sk ? "www.alza.sk" : "www.alza.cz") + "/a-d" + commodityId + ".htm";
-        if (AlzaPriceChartInjector.isFxAlzaLinksEnabled()) {
-            linkUrl = AlzaPriceChartInjector.rewriteUrlToFxAlzaIfEnabled(linkUrl);
-        }
+        String originalUrl = linkUrl;
+        linkUrl = AlzaPriceChartInjector.rewriteUrlToFxAlzaIfEnabled(linkUrl);
+        boolean rewritten = !linkUrl.equals(originalUrl);
         try {
             ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("Alza Link", linkUrl));
-                String label = AlzaPriceChartInjector.isFxAlzaLinksEnabled()
+                String label = rewritten
                         ? (sk ? "FxAlza odkaz skopírovaný do schránky" : "FxAlza odkaz zkopírován do schránky")
                         : (sk ? "Odkaz skopírovaný do schránky" : "Odkaz zkopírován do schránky");
                 Toast.makeText(context, label, Toast.LENGTH_SHORT).show();

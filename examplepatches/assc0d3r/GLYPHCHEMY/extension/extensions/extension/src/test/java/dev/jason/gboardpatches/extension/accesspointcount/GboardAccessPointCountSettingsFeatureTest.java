@@ -53,7 +53,7 @@ public final class GboardAccessPointCountSettingsFeatureTest {
                 image.getAssetPath());
         Assert.assertEquals("", image.getCaption());
         Assert.assertTrue(Files.exists(Path.of(
-                "..", "..", "patches", "src", "main", "resources",
+                "..", "..", "..", "src", "main", "resources",
                 image.getAssetPath())));
     }
 

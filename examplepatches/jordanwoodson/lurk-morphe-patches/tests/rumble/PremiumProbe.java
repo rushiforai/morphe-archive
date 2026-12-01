@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.zip.ZipFile;
 
 /**
- * Unlock Premium: runs the real profile getter and profile mapper on Android, without an account or network
+ * Local Premium features: runs the real profile getter and profile mapper on Android, without an account or network
  * requests, with free and paid fixtures and absent subscription metadata. The getter is the one the patch
  * recorded; the mapper, which no patch touches, is found by its signature.
  */
@@ -36,13 +36,13 @@ public final class PremiumProbe {
         // UserProfile is a Gson DTO that keeps its name; is_premium is its one boolean, so its one boolean getter.
         Method premiumGetter = ProbeSupport.bySignature(profileClass, boolean.class);
         if (lurkBuild()) {
-            // In a patched APK that getter must be the method Unlock Premium matched. No name is written here to
+            // In a patched APK that getter must be the method Local Premium features matched. No name is written here to
             // fall back on: without the locator the probe stops.
             String recorded = ProbeSupport.locate("rumble.unlock_premium.profile_premium", null);
             ProbeSupport.check(recorded != null, "No locator rumble.unlock_premium.profile_premium: the APK lacks "
-                    + "Unlock Premium, or the patch no longer records the getter it changes");
+                    + "Local Premium features, or the patch no longer records the getter it changes");
             ProbeSupport.check(premiumGetter.equals(ProbeSupport.method("rumble.unlock_premium.profile_premium", recorded)),
-                    "Unlock Premium matched " + recorded + ", which is not UserProfile's boolean getter " + premiumGetter);
+                    "Local Premium features matched " + recorded + ", which is not UserProfile's boolean getter " + premiumGetter);
         }
         // No patch touches the mapper, so no locator names it: it is found by what it is. So are the two DTOs'
         // boolean getters, one each. The entity has three, which only their names tell apart: x (premium) and w

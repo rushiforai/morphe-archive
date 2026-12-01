@@ -20,7 +20,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Hold to delete in emote picker, on ART with Twitch's real emote picker view delegate. Signed out, Twitch asks
+ * Hold backspace, on ART with Twitch's real emote picker view delegate. Signed out, Twitch asks
  * to log in instead of opening the picker, so this makes the delegate itself: its patched constructor gets a
  * picker made of framework views with the layout's IDs, finds its backspace button, hands it to Lurk and sets
  * Twitch's own click listener, which sends the delegate's delete event. Then the button is pressed and held:

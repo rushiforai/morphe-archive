@@ -23,7 +23,7 @@ import java.util.Locale;
  * even when it plays the streams of another client.
  */
 public final class SabrRequestBody {
-    // VideoPlaybackAbrRequest.streamerContext.
+    // VideoPlaybackAbrRequest.videoPlaybackUstreamerConfig and VideoPlaybackAbrRequest.streamerContext.
     static final int REQUEST_USTREAMER_CONFIG_FIELD = 5;
     static final int REQUEST_STREAMER_CONTEXT_FIELD = 19;
     // StreamerContext.clientInfo and StreamerContext.poToken.
@@ -72,6 +72,14 @@ public final class SabrRequestBody {
         return replaceClientInfo(body, clientInfo, null, null, null);
     }
 
+    /**
+     * Replaces the client of the request, and the PoToken of the app with the PoToken of the client.
+     * The other fields are kept as they are, and a streaming config or streamer context the request lacks is added.
+     *
+     * @param poToken         PoToken of the client, or null if the client has none.
+     * @param contexts        SABR contexts the request must send back, or null if the client has none.
+     * @param ustreamerConfig Streaming config of the session of the client, or null to keep the one of the app.
+     */
     static byte[] replaceClientInfo(byte[] body, byte[] clientInfo, @Nullable byte[] poToken,
                                     @Nullable SabrContexts.ToSend contexts,
                                     @Nullable byte[] ustreamerConfig) throws IOException {

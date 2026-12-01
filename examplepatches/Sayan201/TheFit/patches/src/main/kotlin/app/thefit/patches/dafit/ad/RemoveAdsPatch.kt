@@ -14,6 +14,7 @@ val removeAdsPatch = patch(
 
     execute {
         // 1. Prevent BandExtendProvider from returning any ExtendMenuModel ad/promotional items (v2.8.4 & v2.9.25+).
+        //    Callers null-check the result (C0514gD.b, LZ2.getExtendItemList), so returning null is safe.
         BandExtendListFingerprint.method.addInstructions(
             0,
             """
@@ -22,7 +23,7 @@ val removeAdsPatch = patch(
             """
         )
 
-        // 2. Disable centralized AdConfig flags and open-ad preparation (v2.9.25+).
+        // 2. Disable centralized AdConfig flags, open-ad preparation and ad config fetches (v2.9.25+).
         listOf(
             AdConfigIsShowAdFingerprint,
             AdConfigShowOpenAdFingerprint,
@@ -42,7 +43,7 @@ val removeAdsPatch = patch(
             )
         }
 
-        // 3. Disable Google MobileAds & mediation SDK initialization and ad config network fetches (v2.9.25+).
+        // 3. Disable Google MobileAds & mediation SDK initialization and keep ad config offline (v2.9.25+).
         listOf(
             AdConfigPrepareOpenAdFingerprint,
             AdConfigUpdateConfigFingerprint,
@@ -87,6 +88,19 @@ val removeAdsPatch = patch(
                 iget-object v0, p0, Lcom/crrepa/band/my/home/device/BandSettingFragment;->ivAdPreview:Landroid/widget/ImageView;
                 const/16 v1, 0x8
                 invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setVisibility(I)V
+                return-void
+            """
+        )
+
+        // 6. Stop the shared BannerView loader used by Home > Training, User Settings and the watch
+        //    face list (v2.9.26+, classes12.dex). The view is collapsed explicitly because some
+        //    layouts declare it with no visibility of their own.
+        BannerAdLoaderLoadIntoFingerprint.methodOrNull?.addInstructions(
+            0,
+            """
+                if-eqz p2, :thefit_no_banner
+                invoke-virtual {p2}, Lcom/moyoung/dafit/module/common/adbanner/BannerView;->hide()V
+                :thefit_no_banner
                 return-void
             """
         )

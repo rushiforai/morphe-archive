@@ -19,7 +19,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val RUNTIME = "Lapp/geminipatch/extension/GeminiHaptics;"
 private const val PREFERENCE = "Landroidx/preference/Preference;"
-private const val GOOGLE_APPLICATION = "Lcom/google/android/apps/gsa/binaries/velvet/app/VelvetMultiprocessRoot_Application;"
+private const val VELVET_APPLICATION = "Lcom/google/android/apps/gsa/binaries/velvet/app/VelvetMultiprocessRoot_Application;"
 private const val WAVEFORM_ARGS = "(Landroid/os/Vibrator;Landroid/os/VibrationEffect;)V"
 
 val geminiHapticsPatch = bytecodePatch(
@@ -153,7 +153,7 @@ val geminiHapticsPatch = bytecodePatch(
         }
         check(wrapped == spec.expectedMatches) { "Expected ${spec.expectedMatches} Gemini haptic calls, wrapped $wrapped" }
 
-        val application = mutableClassDefBy(classDefBy(GOOGLE_APPLICATION))
+        val application = mutableClassDefBy(classDefBy(spec.values["applicationClass"] ?: VELVET_APPLICATION))
         val constructor = application.methods.single { it.shortDescriptor() == "<init>()V" }
         val superConstructor = constructor.instructions.withIndex().single { (_, instruction) ->
             (instruction as? ReferenceInstruction)?.reference?.toString() == "${application.superclass}-><init>()V"

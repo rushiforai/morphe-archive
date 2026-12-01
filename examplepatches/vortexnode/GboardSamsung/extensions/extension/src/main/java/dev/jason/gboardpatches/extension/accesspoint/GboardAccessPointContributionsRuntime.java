@@ -9,6 +9,7 @@ import java.util.Set;
 
 import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
+import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsAccessPointContribution;
 import dev.jason.gboardpatches.extension.websearch.GboardFloatingWebSearchAccessPointContribution;
 
 public final class GboardAccessPointContributionsRuntime {
@@ -44,6 +45,14 @@ public final class GboardAccessPointContributionsRuntime {
         } catch (Throwable failure) {
             logFailure("Editing buttons catalog contribution failed", failure);
         }
+        try {
+            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_TEXT_SHORTCUTS)) {
+                result = GboardTextShortcutsAccessPointContribution.INSTANCE
+                        .extendOrderCatalog(context, result);
+            }
+        } catch (Throwable failure) {
+            logFailure("Text shortcuts catalog contribution failed", failure);
+        }
         return result;
     }
 
@@ -77,6 +86,13 @@ public final class GboardAccessPointContributionsRuntime {
             }
         } catch (Throwable failure) {
             logFailure("Editing buttons controller contribution failed", failure);
+        }
+        try {
+            if (hasFeature(context, GboardPatchesFeatureAvailability.FEATURE_TEXT_SHORTCUTS)) {
+                GboardTextShortcutsAccessPointContribution.INSTANCE.register(controller, context);
+            }
+        } catch (Throwable failure) {
+            logFailure("Text shortcuts controller contribution failed", failure);
         }
     }
 

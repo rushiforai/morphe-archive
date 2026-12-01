@@ -8,7 +8,7 @@ import android.os.Bundle;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
-/** Default startup tab: a launcher start opens Browse or Following through Kick's own link handling. */
+/** Startup tab: a launcher start opens Browse or Following through Kick's own link handling. */
 @SuppressWarnings("unused")
 public final class KickStartup {
     private static final String KEY = "default_tab";

@@ -21,7 +21,7 @@ public class GboardDictionaryLanguagesFeatureTest {
 
     @Before public void prepare() throws Exception {
         entries = new JSONArray(new String(java.nio.file.Files.readAllBytes(
-                java.nio.file.Path.of("../../patches/src/main/resources/language-models/delight-versions.json")), java.nio.charset.StandardCharsets.UTF_8));
+                java.nio.file.Path.of("../../../src/main/resources/language-models/delight-versions.json")), java.nio.charset.StandardCharsets.UTF_8));
         ReflectionHelpers.setStaticField(GboardLanguageModelContentVersions.class, "dictionaries", entries);
         Context app = RuntimeEnvironment.getApplication();
         var real = app.getResources();

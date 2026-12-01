@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-29.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -15,7 +16,6 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Point;
 import android.graphics.PorterDuff;
 import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
@@ -40,6 +40,7 @@ import androidx.annotation.RequiresApi;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 import app.morphe.extension.shared.patches.AppCheckPatch;
 import app.morphe.extension.shared.ui.glass.GlassBackdrop;
@@ -50,14 +51,21 @@ import app.morphe.extension.shared.utils.Utils;
  * Renders a bounded backdrop inside a panel that cannot use Android's whole-window blur. On Android
  * 14+ ordinary view hierarchies can be recorded on the menu's first traversal. Separate windows
  * can also sample the activity buffer with PixelCopy, which excludes pixels in a SurfaceView layer.
- * On YouTube the player's SurfaceView is copied as well, so a menu over the video frosts the picture.
+ * That copy takes the whole activity window, so a panel that grows or moves afterwards (a menu that gains rows
+ * while it opens) still lies inside it, and the previous snapshot keeps drawing until a fresh one lands: the
+ * panel is never left without its blur.
+ * On YouTube the player's video is copied as well, so a menu over the video, a Short included, frosts the picture.
+ * Over a playing video the snapshot is taken again at the interval of the video update rate setting, fading from
+ * one to the next, and its colors are sampled so the glass can follow them.
  */
 @RequiresApi(Build.VERSION_CODES.S)
 final class BlurRegion {
     private static final int MAX_COPY_EDGE = 768;
     private static final int MAX_LOCAL_EDGE = 4096;
     /** A copy that has not landed by then is treated as lost and the stock fill returns. */
-    private static final long MAX_SNAPSHOT_WAIT_MS = 1500;
+    static final long MAX_SNAPSHOT_WAIT_MS = 1500;
+    /** A menu over a video logs its first few snapshots, enough to show what the glass sampled. */
+    private static final int VIDEO_TRACE_LIMIT = 8;
 
     private final View target;
     private final View foreground;
@@ -83,10 +91,22 @@ final class BlurRegion {
     private long requestedAt;
     private int renderVersion;
     private boolean refreshRequested;
+    private GlassVideoRate rate = GlassVideoRate.SMOOTH;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    @Nullable private int[] playerViewIds;
     private int offsetX;
     private int offsetY;
     @Nullable private RenderNode recorded;
     @Nullable private GlassBackdrop localBackdrop;
+    @Nullable private RenderNode fadingOut;
+    private long fadeStartedAt;
+    private long fadeDurationMs;
+    /** Where the player's video shows in the window, when the snapshot includes its picture. */
+    @Nullable private Rect playerArea;
+    @Nullable private GlassVideoTone.VideoSample videoSample;
+    /** True while the last snapshot of the video differed from the one before it. */
+    private boolean videoMoving;
+    private int videoTraceLines;
 
     @Nullable
     static Window sourceWindow(View target, @Nullable Activity owner) {
@@ -152,7 +172,8 @@ final class BlurRegion {
     }
 
     /** False means no real backdrop is ready yet, so the caller must keep every stock fill. */
-    boolean prepare(Rect panel, int blurRadius, boolean layoutChanged) {
+    boolean prepare(Rect panel, int blurRadius, boolean layoutChanged, GlassVideoRate rate) {
+        this.rate = rate;
         if (!canSample(source)) {
             if (recorded != null || pending) clear();
             return false;
@@ -197,7 +218,7 @@ final class BlurRegion {
                 recordWindow();
             }
         }
-        if (hasBackdrop() && copiedArea.contains(requestedPanel)) {
+        if (hasBackdrop()) {
             int left = relativeX + copiedArea.left;
             int top = relativeY + copiedArea.top;
             if (visiblePanelChanged || offsetX != left || offsetY != top) {
@@ -205,9 +226,11 @@ final class BlurRegion {
                 offsetY = top;
                 renderVersion++;
             }
-            // The old snapshot stays on screen until the fresh copy replaces it.
-            if (refreshRequested && !pending) requestCopy();
-            return true;
+            if (copiedArea.contains(requestedPanel)) {
+                // The old snapshot stays on screen until the fresh copy replaces it.
+                if (refreshRequested && !pending) requestCopy();
+                return true;
+            }
         }
 
         if (useWindowSnapshot && !pending) {
@@ -217,7 +240,15 @@ final class BlurRegion {
             }
             if (!attemptedPanel.equals(requestedPanel)) requestCopy();
         }
-        return false;
+        return keepsPreviousSnapshot(useWindowSnapshot, pending, hasBackdrop());
+    }
+
+    /**
+     * A snapshot that no longer covers the whole panel (the window changed size) keeps drawing, as far as it
+     * reaches, while the copy that replaces it is in flight; dropping it would show the unblurred tint meanwhile.
+     */
+    static boolean keepsPreviousSnapshot(boolean windowSnapshot, boolean replacementInFlight, boolean hasSnapshot) {
+        return windowSnapshot && replacementInFlight && hasSnapshot;
     }
 
     /**
@@ -230,6 +261,14 @@ final class BlurRegion {
 
         refreshRequested = true;
         return true;
+    }
+
+    /**
+     * Asks for the next snapshot as soon as the last one has landed on a video that changed, so exactly one copy is
+     * in flight while the video moves. A video that stands still ends the chain, and the refresh timer resumes it.
+     */
+    void followVideo() {
+        if (useWindowSnapshot && videoMoving && !pending && hasLiveVideo()) refreshRequested = true;
     }
 
     /**
@@ -276,7 +315,7 @@ final class BlurRegion {
             return;
         }
 
-        float scale = copyScale(copiedArea);
+        float scale = copyScale(copiedArea, MAX_COPY_EDGE);
         int width = Math.max(1, Math.round(copiedArea.width() * scale));
         int height = Math.max(1, Math.round(copiedArea.height() * scale));
         RenderNode node = newSampleNode("Glass menu window backdrop", copiedArea, width, height);
@@ -295,24 +334,23 @@ final class BlurRegion {
         renderVersion++;
     }
 
-    private static float copyScale(Rect sample) {
-        return Math.min(0.5f, (float) MAX_COPY_EDGE / Math.max(sample.width(), sample.height()));
+    private static float copyScale(Rect sample, int maxEdge) {
+        return Math.min(0.5f, (float) maxEdge / Math.max(sample.width(), sample.height()));
     }
 
     private void requestCopy() {
         attemptedPanel.set(requestedPanel);
         refreshRequested = false;
         Rect sample = new Rect();
-        if (!copyArea(requestedPanel, sourceDecor.getWidth(), sourceDecor.getHeight(), radius * 2, sample)) return;
+        if (!windowArea(sourceDecor.getWidth(), sourceDecor.getHeight(), sample)) return;
 
-        float scale = copyScale(sample);
+        float scale = copyScale(sample, rate.copyEdge);
         int width = Math.max(1, Math.round(sample.width() * scale));
         int height = Math.max(1, Math.round(sample.height() * scale));
         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Snapshot snapshot = new Snapshot(bitmap, sample, generation);
         pending = true;
         requestedAt = SystemClock.uptimeMillis();
-        Handler handler = new Handler(Looper.getMainLooper());
         try {
             // The Window overload offsets its Rect by the window's surface insets in place.
             PixelCopy.request(source, new Rect(sample), bitmap, snapshot::onWindowCopied, handler);
@@ -324,7 +362,7 @@ final class BlurRegion {
         }
 
         // Both copies are in flight together. Callbacks only run after this message, so the join is safe.
-        if (samplePlayerVideo) requestPlayerVideo(snapshot, handler);
+        if (samplePlayerVideo) requestPlayerVideo(snapshot);
     }
 
     private boolean copyIsCurrent(Rect sample, int requestGeneration) {
@@ -332,18 +370,21 @@ final class BlurRegion {
                 && !requestedPanel.isEmpty() && sample.contains(requestedPanel);
     }
 
-    private void finishCopy(int result, Bitmap bitmap, Rect sample, int requestGeneration,
-                            @Nullable Bitmap video, @Nullable Rect videoDestination) {
-        if (generation != requestGeneration) {
+    private void finishCopy(int result, Snapshot copy) {
+        Bitmap bitmap = copy.bitmap;
+        Bitmap video = copy.video;
+        if (generation != copy.requestGeneration) {
             bitmap.recycle();
             if (video != null) video.recycle();
             return;
         }
 
         pending = false;
-        if (result == PixelCopy.SUCCESS && copyIsCurrent(sample, requestGeneration)) {
+        videoMoving = false;
+        if (result == PixelCopy.SUCCESS && copyIsCurrent(copy.sample, copy.requestGeneration)
+                && !dropsPicturelessSnapshot(rate, copy.videoFailed, playerArea != null)) {
             try {
-                recordCopy(bitmap, sample, video, videoDestination);
+                recordCopy(copy);
             } catch (RuntimeException ex) {
                 bitmap.recycle();
                 if (video != null) video.recycle();
@@ -354,69 +395,64 @@ final class BlurRegion {
             if (video != null) video.recycle();
             if (result != PixelCopy.SUCCESS) {
                 Logger.printDebug(() -> "Glass menu backdrop unavailable: PixelCopy result " + result);
+            } else if (dropsPicturelessSnapshot(rate, copy.videoFailed, playerArea != null)) {
+                Logger.printDebug(() -> "Glass menu snapshot dropped: the video picture did not copy");
             }
         }
         target.postInvalidateOnAnimation();
     }
 
-    private void requestPlayerVideo(Snapshot snapshot, Handler handler) {
-        int playerId = Utils.getResourceIdentifier(sourceDecor.getContext(), "player_view", "id");
-        View player = playerId == 0 ? null : sourceDecor.findViewById(playerId);
-        if (player == null || !player.isShown()) return;
+    /**
+     * A snapshot whose video picture failed to copy shows the window over the plain backdrop, which flashes between
+     * two snapshots of a video. In real time the snapshot that already draws stays instead.
+     */
+    static boolean dropsPicturelessSnapshot(GlassVideoRate rate, boolean pictureFailed, boolean hadPicture) {
+        return rate.followsEveryFrame() && pictureFailed && hadPicture;
+    }
 
-        List<SurfaceView> surfaces = new ArrayList<>(2);
-        collectVideoSurfaces(player, surfaces);
-        if (surfaces.size() != 1) return;
+    private void requestPlayerVideo(Snapshot snapshot) {
+        if (playerViewIds == null) playerViewIds = PlayerVideo.playerViewIds(sourceDecor.getContext());
+        PlayerVideo playing = PlayerVideo.find(sourceDecor, playerViewIds, snapshot.sample);
+        if (playing == null) {
+            traceVideo(() -> "no shown player video in " + snapshot.sample.toShortString());
+            return;
+        }
 
-        SurfaceView surface = surfaces.get(0);
-        if (!hasUntransformedSurfaceBounds(surface, sourceDecor)) return;
+        snapshot.videoArea = new Rect(playing.visible);
 
-        Rect frame = surface.getHolder().getSurfaceFrame();
-        if (frame.isEmpty() || surface.getWidth() <= 0 || surface.getHeight() <= 0) return;
+        // A TextureView is part of the window, so the window copy already has its pixels.
+        if (playing.surface == null) {
+            snapshot.videoInWindow = true;
+            return;
+        }
+        requestSurfaceCopy(snapshot, playing);
+    }
 
-        Rect visible = new Rect();
-        Point globalOrigin = new Point();
-        if (!surface.getGlobalVisibleRect(visible, globalOrigin)) return;
-        sourceDecor.getLocationOnScreen(sourceLocation);
-        surface.getLocationOnScreen(targetLocation);
-        int left = targetLocation[0] - sourceLocation[0];
-        int top = targetLocation[1] - sourceLocation[1];
-        Rect viewBounds = new Rect(left, top, left + surface.getWidth(), top + surface.getHeight());
-        visible.offset(left - globalOrigin.x, top - globalOrigin.y);
-        if (!visible.intersect(snapshot.sample) || !visible.intersect(viewBounds)) return;
+    private void requestSurfaceCopy(Snapshot snapshot, PlayerVideo playing) {
+        Rect frame = playing.surface.getHolder().getSurfaceFrame();
+        Rect visible = playing.visible;
+        if (!visible.intersect(snapshot.sample) || !visible.intersect(playing.bounds)) return;
 
         Rect crop = new Rect();
-        mapVideoCrop(visible, viewBounds, frame.width(), frame.height(), crop);
+        mapVideoCrop(visible, playing.bounds, frame.width(), frame.height(), crop);
         Rect destination = new Rect();
         mapVideoCrop(visible, snapshot.sample, snapshot.bitmap.getWidth(), snapshot.bitmap.getHeight(), destination);
         if (crop.isEmpty() || destination.isEmpty()) return;
 
         Bitmap video = Bitmap.createBitmap(destination.width(), destination.height(), Bitmap.Config.ARGB_8888);
         try {
-            PixelCopy.request(surface, crop, video, snapshot::onVideoCopied, handler);
+            PixelCopy.request(playing.surface, crop, video, snapshot::onVideoCopied, handler);
             snapshot.expectVideo(video, destination);
         } catch (IllegalArgumentException ex) {
             video.recycle();
         }
     }
 
-    private static void collectVideoSurfaces(View view, List<SurfaceView> surfaces) {
-        if (surfaces.size() > 1 || view.getVisibility() != View.VISIBLE || view.getAlpha() != 1f) return;
-        if (view instanceof SurfaceView surface && surface.getHolder().getSurface().isValid()) {
-            surfaces.add(surface);
-        } else if (view instanceof ViewGroup group) {
-            for (int index = 0; index < group.getChildCount(); index++) {
-                collectVideoSurfaces(group.getChildAt(index), surfaces);
-            }
-        }
-    }
+    private void traceVideo(Supplier<String> message) {
+        if (videoTraceLines >= VIDEO_TRACE_LIMIT) return;
 
-    private static boolean hasUntransformedSurfaceBounds(SurfaceView surface, View decor) {
-        for (Object node = surface; node instanceof View view; node = view.getParent()) {
-            if (!view.getMatrix().isIdentity()) return false;
-            if (view == decor) return true;
-        }
-        return false;
+        videoTraceLines++;
+        Logger.printDebug(() -> "Glass video: " + message.get());
     }
 
     /** Remaps an in-bounds crop without dropping the outermost fractional pixel. */
@@ -449,6 +485,12 @@ final class BlurRegion {
         return true;
     }
 
+    /** The snapshot covers the whole activity window, so the panel can grow or move inside it without a new copy. */
+    static boolean windowArea(int sourceWidth, int sourceHeight, Rect result) {
+        result.set(0, 0, sourceWidth, sourceHeight);
+        return !result.isEmpty();
+    }
+
     private RenderNode newSampleNode(String name, Rect sample, int width, int height) {
         // Downsample the RenderEffect and its working surface as well as the source.
         RenderNode node = new RenderNode(name);
@@ -459,7 +501,11 @@ final class BlurRegion {
         return node;
     }
 
-    private void recordCopy(Bitmap bitmap, Rect sample, @Nullable Bitmap video, @Nullable Rect videoDestination) {
+    private void recordCopy(Snapshot copy) {
+        Bitmap bitmap = copy.bitmap;
+        Rect sample = copy.sample;
+        Bitmap video = copy.video;
+        Rect videoDestination = copy.videoDestination;
         RenderNode node = newSampleNode("Glass menu snapshot", sample, bitmap.getWidth(), bitmap.getHeight());
         RecordingCanvas canvas = node.beginRecording();
         try {
@@ -470,9 +516,65 @@ final class BlurRegion {
         } finally {
             node.endRecording();
         }
+
+        boolean hasVideo = video != null || copy.videoInWindow;
+        playerArea = samplePlayerVideo && hasVideo ? copy.videoArea : null;
+        boolean live = hasLiveVideo();
+        startCrossfade(node, sample, live);
         recorded = node;
         copiedArea.set(sample);
+        GlassVideoTone.VideoSample sampled = live ? sampleVideo(bitmap, sample, video, videoDestination) : null;
+        videoMoving = sampled != null && !sampled.equals(videoSample);
+        videoSample = sampled;
         renderVersion++;
+    }
+
+    /** The snapshot that a fresh one replaces fades out under it, if both cover the same area of a live video. */
+    private void startCrossfade(RenderNode next, Rect sample, boolean live) {
+        RenderNode previous = recorded;
+        boolean sameArea = previous != null && previous.hasDisplayList() && copiedArea.equals(sample)
+                && previous.getWidth() == next.getWidth() && previous.getHeight() == next.getHeight();
+        fadingOut = live && sameArea && rate.crossfadeMs > 0 ? previous : null;
+        fadeStartedAt = SystemClock.uptimeMillis();
+        fadeDurationMs = rate.crossfadeMs;
+    }
+
+    /** The color and brightness of what lies behind the panel, from a grid of points over the snapshot. */
+    @Nullable
+    private GlassVideoTone.VideoSample sampleVideo(Bitmap window, Rect sample, @Nullable Bitmap video,
+                                                   @Nullable Rect videoDestination) {
+        float scaleX = (float) window.getWidth() / sample.width();
+        float scaleY = (float) window.getHeight() / sample.height();
+        float left = (requestedPanel.left - sample.left) * scaleX;
+        float top = (requestedPanel.top - sample.top) * scaleY;
+        int grid = rate.sampleGrid;
+        float stepX = requestedPanel.width() * scaleX / grid;
+        float stepY = requestedPanel.height() * scaleY / grid;
+
+        GlassVideoTone.Sampler sampler = new GlassVideoTone.Sampler();
+        for (int row = 0; row < grid; row++) {
+            int y = Math.min(window.getHeight() - 1, Math.max(0, Math.round(top + (row + 0.5f) * stepY)));
+            for (int column = 0; column < grid; column++) {
+                int x = Math.min(window.getWidth() - 1, Math.max(0, Math.round(left + (column + 0.5f) * stepX)));
+                sampler.add(compositePixel(window, video, videoDestination, x, y));
+            }
+        }
+
+        GlassVideoTone.VideoSample result = sampler.result();
+        if (result != null) {
+            traceVideo(() -> (video != null ? "surface copy" : "window copy") + " at " + rate + ", color "
+                    + String.format("#%06x", result.color() & 0xFFFFFF) + ", luma " + result.luma()
+                    + ", bright " + result.brightLuma() + ", dark " + result.darkLuma());
+        }
+        return result;
+    }
+
+    private int compositePixel(Bitmap window, @Nullable Bitmap video, @Nullable Rect videoDestination, int x, int y) {
+        int under = backgroundColor;
+        if (video != null && videoDestination != null && videoDestination.contains(x, y)) {
+            under = GlassVideoTone.over(video.getPixel(x - videoDestination.left, y - videoDestination.top), under);
+        }
+        return GlassVideoTone.over(window.getPixel(x, y), under);
     }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
@@ -530,22 +632,59 @@ final class BlurRegion {
         }
     }
 
-    void draw(Canvas canvas) {
+    /** Draws the backdrop. True while a snapshot is still fading in, so the caller must draw another frame. */
+    boolean draw(Canvas canvas) {
         RenderNode node = recorded;
-        if (node == null || !node.hasDisplayList()) return;
+        if (node == null || !node.hasDisplayList()) return false;
+
         if (inWindow) {
             canvas.drawRenderNode(node);
-        } else {
-            int save = canvas.save();
-            int relativeX = offsetX - copiedArea.left;
-            int relativeY = offsetY - copiedArea.top;
-            canvas.clipRect(requestedPanel.left + relativeX, requestedPanel.top + relativeY,
-                    requestedPanel.right + relativeX, requestedPanel.bottom + relativeY);
-            canvas.translate(offsetX, offsetY);
-            canvas.scale((float) copiedArea.width() / node.getWidth(), (float) copiedArea.height() / node.getHeight());
-            canvas.drawRenderNode(node);
-            canvas.restoreToCount(save);
+            return false;
         }
+
+        int save = canvas.save();
+        int relativeX = offsetX - copiedArea.left;
+        int relativeY = offsetY - copiedArea.top;
+        canvas.clipRect(requestedPanel.left + relativeX, requestedPanel.top + relativeY,
+                requestedPanel.right + relativeX, requestedPanel.bottom + relativeY);
+        canvas.translate(offsetX, offsetY);
+        canvas.scale((float) copiedArea.width() / node.getWidth(), (float) copiedArea.height() / node.getHeight());
+        boolean fading = drawCrossfade(canvas, node);
+        canvas.restoreToCount(save);
+        return fading;
+    }
+
+    private boolean drawCrossfade(Canvas canvas, RenderNode node) {
+        RenderNode previous = fadingOut;
+        float progress = previous == null ? 1f : (SystemClock.uptimeMillis() - fadeStartedAt) / (float) fadeDurationMs;
+        if (previous == null || progress >= 1f) {
+            fadingOut = null;
+            canvas.drawRenderNode(node);
+            return false;
+        }
+
+        canvas.drawRenderNode(previous);
+        int layer = canvas.saveLayerAlpha(0, 0, node.getWidth(), node.getHeight(), Math.round(progress * 255f));
+        canvas.drawRenderNode(node);
+        canvas.restoreToCount(layer);
+        return true;
+    }
+
+    /** True while the snapshot includes the video that plays behind the panel, or within the blur's reach of it. */
+    boolean hasLiveVideo() {
+        return playerArea != null && isVideoNearPanel(playerArea, requestedPanel, radius * 2);
+    }
+
+    static boolean isVideoNearPanel(Rect video, Rect panel, int reach) {
+        return !panel.isEmpty()
+                && video.left < panel.right + reach && panel.left - reach < video.right
+                && video.top < panel.bottom + reach && panel.top - reach < video.bottom;
+    }
+
+    /** The colors of that video, or null while there is none. */
+    @Nullable
+    GlassVideoTone.VideoSample videoSample() {
+        return videoSample;
     }
 
     int renderVersion() {
@@ -557,12 +696,16 @@ final class BlurRegion {
         renderVersion++;
         pending = false;
         refreshRequested = false;
+        videoMoving = false;
         requestedPanel.setEmpty();
         attemptedPanel.setEmpty();
         copiedArea.setEmpty();
         localPanel.setEmpty();
         localBackdrop = null;
         recorded = null;
+        fadingOut = null;
+        playerArea = null;
+        videoSample = null;
     }
 
     /** The window's PixelCopy data and the player's SurfaceView data land together, in one frame. */
@@ -572,6 +715,9 @@ final class BlurRegion {
         private final int requestGeneration;
         @Nullable private Bitmap video;
         @Nullable private Rect videoDestination;
+        private boolean videoInWindow;
+        private boolean videoFailed;
+        @Nullable private Rect videoArea;
         private int windowResult = PixelCopy.ERROR_UNKNOWN;
         private int outstanding = 1;
 
@@ -598,6 +744,7 @@ final class BlurRegion {
                 video.recycle();
                 video = null;
                 videoDestination = null;
+                videoFailed = true;
             }
             complete();
         }
@@ -605,7 +752,7 @@ final class BlurRegion {
         private void complete() {
             if (--outstanding > 0) return;
 
-            finishCopy(windowResult, bitmap, sample, requestGeneration, video, videoDestination);
+            finishCopy(windowResult, this);
         }
     }
 }

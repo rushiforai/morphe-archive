@@ -14,9 +14,9 @@ instructions fail the run. Covered, when the APK has them:
   the subscribed icon; the gift and leaderboard prompts return null at entry.
 - Hide KICKs tipping, Hide Home sections, Block update prompts: each component returns null at entry when on, and
   runs its own first instruction when off.
-- AMOLED black: the Colors.surface.default object literal, built by the actual instruction from the edited value
+- Black theme: the Colors.surface.default object literal, built by the actual instruction from the edited value
   buffer, for each choice.
-- Hide mature-content warning: the preferences selector state => state.isOver18 returns true when on, the stored
+- Hide mature content warning: the preferences selector state => state.isOver18 returns true when on, the stored
   value when off.
 - Hide chat highlights' Hide leaderboard: LeaderboardRow, run with its store, queries and jsx as doubles, returns null
   at entry and calls none of its hooks when on; when off Kick's own code draws the row for a channel with gifts, and
@@ -336,14 +336,14 @@ def amoled(bundle):
         _, registers = bundle.run(header, data, start=at, stop={instruction.next_pos})
         surface = registers[instruction.arg1]
         check((surface["highest"], surface["base"], surface["lowest"]) == colours,
-              f"AMOLED black {value}: highest, base, lowest = {', '.join(colours)}")
+              f"Black theme {value}: highest, base, lowest = {', '.join(colours)}")
         rest = {k: v for k, v in surface.items() if k not in ("highest", "base", "lowest")}
         others = rest if others is None else others
-        check(rest == others, f"AMOLED black {value}: the object's other values are unchanged")
+        check(rest == others, f"Black theme {value}: the object's other values are unchanged")
 
 
 def mature(bundle):
-    """Hide mature-content warning: the preferences selector `state => state.isOver18` says true when on."""
+    """Hide mature content warning: the preferences selector `state => state.isOver18` says true when on."""
     key = "hide_mature_warning"
     edit = next(e for e in bundle.manifest["edits"] if e["key"] == key)
     found = [h for h in bundle.reader.function_headers if h.offset <= edit["offset"] < h.offset + h.bytecodeSizeInBytes]
@@ -507,10 +507,10 @@ def main():
             covered.append(what)
     if "amoled_black" in keys:
         amoled(bundle)
-        covered.append("AMOLED black")
+        covered.append("Black theme")
     if "hide_mature_warning" in keys:
         mature(bundle)
-        covered.append("Hide mature-content warning")
+        covered.append("Hide mature content warning")
     if "hide_leaderboard" in keys:
         leaderboard(bundle)
         covered.append("Hide leaderboard")

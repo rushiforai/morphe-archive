@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T20:22:43",
-  "description": "## [2.10.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.9.0...v2.10.0) (2026-11-29)\n\n### ✨ New Features\n\n* Sync upstream v2.5.0-dev.5 (YouTube 21.47.483) ([9cb6c4f](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/9cb6c4fb33d48d241b57e0c10c6cac3b21f25183))",
-  "download_url": "https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/releases/download/v2.10.0/patches-2.10.0.mpp",
+  "created_at": "2026-12-01T12:28:08",
+  "description": "## [2.11.1](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.11.0...v2.11.1) (2026-12-01)\n\n### 🐛 Bug Fixes\n\n* Apply the Watch later feed card layout to the cards YouTube sends and remove the three dot button ([320404e](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/320404ee897060c54b2eff69432e727cf1736fda))",
+  "download_url": "https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/releases/download/v2.11.1/patches-2.11.1.mpp",
   "signature_download_url": "",
-  "version": "2.10.0"
+  "version": "2.11.1"
 }

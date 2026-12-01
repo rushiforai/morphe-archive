@@ -85,7 +85,7 @@ public final class GboardCloseProactiveSuggestionsContractTest {
                         + "01_close_proactive_suggestions.png",
                 preview.getAssetPath());
         Assert.assertTrue(Files.exists(Path.of(
-                "..", "..", "patches", "src", "main", "resources",
+                "..", "..", "..", "src", "main", "resources",
                 preview.getAssetPath())));
     }
 

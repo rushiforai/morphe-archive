@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.16.5** (`main`) · **35 patches** across **20 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.17.0** (`main`) · **36 patches** across **20 apps** · back to [README](README.md)
 
 ---
 
@@ -46,16 +46,6 @@
 
 ---
 
-## BlockerX (io.funswitch.blocker)
-
-**Supported versions:** `5.0.67`
-
-| Patch | Details |
-|---|---|
-| **Unlock Premium** |  |
-
----
-
 ## Cosmic Watch (com.cosmic_watch.cosmicwatch)
 
 **Supported versions:** `3.0.1`
@@ -90,7 +80,7 @@
 
 ## MT Manager (bin.mt.plus)
 
-**Supported versions:** `2.26.11`
+**Supported versions:** `experimental 2.26.11`
 
 | Patch | Details |
 |---|---|
@@ -201,6 +191,17 @@
 | Patch | Details |
 |---|---|
 | **Unlock Premium** |  |
+
+---
+
+## Xodo (com.xodo.pdf.reader)
+
+**Supported versions:** `11.3.2`
+
+| Patch | Details |
+|---|---|
+| **Disable Telemetry** |  |
+| **Unlock Pro** |  |
 
 ---
 

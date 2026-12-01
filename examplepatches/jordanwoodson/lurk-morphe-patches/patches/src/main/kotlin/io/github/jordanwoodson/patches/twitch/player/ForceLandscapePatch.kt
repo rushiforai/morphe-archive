@@ -10,10 +10,7 @@ import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWI
 @Suppress("unused")
 val forceLandscapePatch = bytecodePatch(
     name = "Force landscape",
-    description = "Turns the screen to landscape when a live stream or video opens in Twitch's native theatre, " +
-        "and back to the orientation the app had when the theatre closes. Twitch's rotate button still " +
-        "switches to portrait. Home's feed previews don't rotate. Starts off. Turn it on in Lurk settings > " +
-        "Playback.",
+    description = "Opens streams and videos in landscape and restores the previous orientation when you leave.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

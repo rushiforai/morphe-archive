@@ -3230,11 +3230,6 @@
     "integrations": false,
     "disabled": false
   },
-  "blelle-s-patches": {
-    "patches": "https://github.com/Blelle/Blelle-s-Patches",
-    "integrations": false,
-    "disabled": false
-  },
   "timetree-ads-patch": {
     "patches": "https://github.com/Rico957/timetree-ads-patch",
     "integrations": false,
@@ -4812,11 +4807,6 @@
   },
   "qq-lite-patches-2": {
     "patches": "https://github.com/Critok/qq-lite-patches",
-    "integrations": false,
-    "disabled": false
-  },
-  "lyrics-blur-spotify": {
-    "patches": "https://github.com/RoToR003/lyrics-blur-spotify",
     "integrations": false,
     "disabled": false
   },

@@ -84,10 +84,7 @@ final class NavTapFix {
             View now = page(v.getRootView());
             boolean samePage = before != null && now == before && before.isShown();
             boolean switched = before != null && now != null && now != before;
-            if (switched && v.isSelected()) {
-                if (again) check(b, before, seq, 800, false);
-                return;
-            }
+            if (switched) return;
             if (!v.isSelected() || (samePage && !downSelected)) {
                 Logger.printDebug(() -> "YouTube Extras: bottom bar tap repeated for " + desc(b)
                         + (samePage ? " (same page shown)" : " (button not selected)") + " after " + delay + " ms");

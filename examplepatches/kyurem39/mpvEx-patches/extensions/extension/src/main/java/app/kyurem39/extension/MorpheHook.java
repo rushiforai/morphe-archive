@@ -67,6 +67,14 @@ public final class MorpheHook {
         return independentAudioAvailable;
     }
 
+    public static boolean isAutoFillAvailable() {
+        return false; // Replaced by the Auto fill screen patch.
+    }
+
+    public static void onPlayerEvent(Object observer, int eventId) {
+        // Each installed playback patch adds its callback here.
+    }
+
     public static String getTitleText() {
         Activity act = currentActivity();
         boolean vi = act != null ? isVietnameseUi(act) : vietnameseInterfaceAvailable;

@@ -15,18 +15,6 @@ val UnlimitedPlaybackPurchasedFingerprint = Fingerprint(
 )
 
 /**
- * WeDJ 1.1.1.3 equivalent of [UnlimitedPlaybackPurchasedFingerprint]. The
- * purchase flag lives in the settings class `c.c.a.g1` and is exposed by the
- * no-argument `g()` accessor (`g(I)Z` is a different, indexed getter).
- */
-val LegacyUnlimitedPlaybackPurchasedFingerprint = Fingerprint(
-    definingClass = "Lc/c/a/g1;",
-    name = "g",
-    parameters = emptyList(),
-    returnType = "Z"
-)
-
-/**
  * Mobylog uploader used by the tracking client. Every event is serialized first
  * and then sent through this single HttpURLConnection helper, including the
  * startup `appchk.php` request.

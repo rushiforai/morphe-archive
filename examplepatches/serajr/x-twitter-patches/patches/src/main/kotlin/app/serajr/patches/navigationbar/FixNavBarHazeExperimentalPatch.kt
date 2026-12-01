@@ -70,6 +70,8 @@ private const val TAB_CONTENT = "Lcom/x/main/tabs/x;"
 private const val ENABLE_LEGACY_TAB_PUSH = false
 private const val ENABLE_LEGACY_TAB_CHILD_STACK = false
 private const val ENABLE_LEGACY_ROOT_CONTEXT = false
+private const val ENABLE_LEGACY_BOTTOM_BAR = false
+private const val ENABLE_LEGACY_ROUTE_BAR_DIAGNOSTICS = false
 private const val TAB_NAVIGATOR = "Lcom/x/main/tabs/g;"
 private const val CHILD_STACK = "Lcom/arkivanov/decompose/router/stack/a;"
 private const val TAB_STACK_FIELD = "${TAB_NAVIGATOR}->p:Lcom/arkivanov/decompose/value/operator/a;"
@@ -220,7 +222,7 @@ private fun Method.scaffoldDebugAnchor(): Pair<Int, Int>? {
 @Suppress("unused")
 val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
     name = "Fix Navigation Bar Haze (Experimental)",
-    description = "D3-K1A.11-T5 Global Overlay Fix 3-T3A.3: independent Haze source and optional legacy navigation hooks.",
+    description = "D3-K1A.11-T5 Global Overlay Fix 3-T3A.6: independent Haze source and optional legacy navigation hooks.",
     default = false
 ) {
     compatibleWith(Constants.COMPATIBILITY_X)
@@ -228,7 +230,6 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
 
     execute {
         var originalOnCreate: Method? = null
-        var originalRoot: Method? = null
         var originalBottomBar: Method? = null
         var originalTabContent: Method? = null
         var originalTabPush: Method? = null
@@ -248,35 +249,25 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
             FILL_WIDTH,
             NAV_INSETS_FACTORY,
             INSETS_PADDING,
-            SPACER_CALL,
             STATE_FACTORY,
-            SOURCE_MODIFIER,
-            LAMBDA_FACTORY,
-            WRAPPER_CTOR,
-            MUTABLE_STATE_FACTORY,
-            MUTABLE_STATE_GET,
-            MUTABLE_STATE_SET
-        ) + (if (USE_PROGRESSIVE_HAZE) setOf(PROGRESSIVE_CTOR, PROGRESSIVE_SETTER) else emptySet()) +
+            SOURCE_MODIFIER
+        ) + (if (ENABLE_LEGACY_TAB_CHILD_STACK || ENABLE_LEGACY_BOTTOM_BAR || ENABLE_LEGACY_ROOT_CONTEXT)
+            setOf(MUTABLE_STATE_FACTORY, MUTABLE_STATE_SET) else emptySet()) + (if (USE_PROGRESSIVE_HAZE) setOf(PROGRESSIVE_CTOR, PROGRESSIVE_SETTER) else emptySet()) +
             (if (USE_PROGRESSIVE_HAZE && USE_PROGRESSIVE_MASK)
                 setOf(PROGRESSIVE_MASK_FACTORY, PROGRESSIVE_MASK_SETTER, MASK_COLOR_CTOR)
             else emptySet())
 
         val requiredFields = setOf(
-            BOTTOM_START,
             BOTTOM_CENTER,
             BOX_SCOPE_INSTANCE,
             MODIFIER_SINGLETON,
-            NAV_INSETS_FIELD,
-            "${CHILD_STACK}->a:Lcom/arkivanov/decompose/b;",
-            "Lcom/arkivanov/decompose/b;->b:Ljava/lang/Object;",
-            "Lcom/x/compose/core/s2;->a:Ljava/lang/Object;"
-        ) + (if (ENABLE_LEGACY_ROOT_CONTEXT) setOf(ROOT_STACK_FIELD, ROOT_CONFIG_FIELD, ROOT_CHILDREN_FIELD) else emptySet()) + (if (ENABLE_LEGACY_TAB_CHILD_STACK) setOf(TAB_STACK_FIELD, BACKSTACK_FIELD, "${TAB_CONTENT}->c:Lcom/x/navigation/wd;") else emptySet()) + (if (ENABLE_LEGACY_TAB_PUSH) setOf("${TAB_NAVIGATOR}->h:Lcom/x/navigation/wd;") else emptySet()) + (if (USE_PROGRESSIVE_HAZE) setOf(PROGRESSIVE_EASING) else emptySet()) +
+            NAV_INSETS_FIELD
+        ) + (if (ENABLE_LEGACY_ROOT_CONTEXT) setOf(ROOT_STACK_FIELD, ROOT_CONFIG_FIELD, ROOT_CHILDREN_FIELD, ROOT_CHILD_FIELD) else emptySet()) + (if (ENABLE_LEGACY_TAB_CHILD_STACK) setOf(TAB_STACK_FIELD, BACKSTACK_FIELD, ROOT_CHILD_FIELD, "Lcom/arkivanov/decompose/b;->b:Ljava/lang/Object;", "${TAB_CONTENT}->c:Lcom/x/navigation/wd;", "Lcom/x/compose/core/s2;->a:Ljava/lang/Object;") else emptySet()) + (if (ENABLE_LEGACY_TAB_PUSH) setOf("${TAB_NAVIGATOR}->h:Lcom/x/navigation/wd;") else emptySet()) + (if (USE_PROGRESSIVE_HAZE) setOf(PROGRESSIVE_EASING) else emptySet()) +
             (if (USE_PROGRESSIVE_HAZE && USE_PROGRESSIVE_MASK)
                 setOf(MASK_BLACK, MASK_TRANSPARENT) else emptySet())
 
         val foundMethods = mutableSetOf<String>()
         val foundFields = mutableSetOf<String>()
-        var wrapperVerified = false
         val rootRouteTypes = mutableSetOf<String>()
 
         classDefForEach { classDef ->
@@ -313,30 +304,9 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
                         it.name == "onCreate" && it.returnType == "V" &&
                             it.parameterTypes.map { type -> type.toString() } == listOf("Landroid/os/Bundle;")
                     }
-                    originalRoot = classDef.methods.firstOrNull { method ->
-                        method.name == "P" &&
-                            method.returnType == "V" &&
-                            method.parameterTypes.map { it.toString() } ==
-                            listOf(
-                                "Z",
-                                "Landroidx/compose/runtime/internal/g;",
-                                "Landroidx/compose/runtime/Composer;",
-                                "I"
-                            )
-                    }
                 }
 
-                SOURCE_WRAPPER -> {
-                    wrapperVerified = classDef.methods.any { method ->
-                        method.name == "invoke" &&
-                            method.implementation?.instructions?.any {
-                                (it as? ReferenceInstruction)
-                                    ?.reference?.toString() == SOURCE_MODIFIER
-                            } == true
-                    }
-                }
-
-                BOTTOM_BAR_OWNER -> {
+                BOTTOM_BAR_OWNER -> if (ENABLE_LEGACY_BOTTOM_BAR) {
                     originalBottomBar =
                         classDef.methods.firstOrNull { method ->
                             method.name == "a" &&
@@ -422,8 +392,7 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
         }
 
         require(
-            wrapperVerified &&
-                (!ENABLE_LEGACY_ROOT_CONTEXT || rootRouteTypes.containsAll(setOf(ROOT_LANDING, ROOT_TABS))) &&
+            (!ENABLE_LEGACY_ROOT_CONTEXT || rootRouteTypes.containsAll(setOf(ROOT_LANDING, ROOT_TABS))) &&
                 foundMethods.containsAll(requiredMethods) &&
                 foundFields.containsAll(requiredFields)
         ) {
@@ -445,11 +414,9 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
             mutable to input
         } else null
 
-        val root = originalRoot
-            ?: error("FixNavigationBarHaze: MainActivity.P not found.")
-
-        val bottomBar = originalBottomBar
-            ?: error("FixNavigationBarHaze: t2.a not found.")
+        val bottomBar = if (ENABLE_LEGACY_BOTTOM_BAR) {
+            originalBottomBar ?: error("FixNavigationBarHaze: t2.a not found.")
+        } else null
 
         val tab = if (ENABLE_LEGACY_TAB_CHILD_STACK) {
             originalTabContent ?: error("FixNavigationBarHaze: tabs/x.invoke not found.")
@@ -459,16 +426,13 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
             originalTabPush ?: error("FixNavigationBarHaze: tabs/g.t not found.")
         } else null
 
-        val mutableClass = mutableClassDefBy(root.definingClass)
+        val mutableClass = mutableClassDefBy(MAIN_ACTIVITY)
 
-        val mutableRoot = mutableClass.methods.first {
-            it.toString() == root.toString()
-        }
-
-        val mutableBottomBar =
-            mutableClassDefBy(bottomBar.definingClass).methods.first {
-                it.toString() == bottomBar.toString()
+        val mutableBottomBar = bottomBar?.let { target ->
+            mutableClassDefBy(target.definingClass).methods.first {
+                it.toString() == target.toString()
             }
+        }
 
         val mutableTab = tab?.let { target ->
             mutableClassDefBy(target.definingClass).methods.first {
@@ -482,104 +446,44 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
             }
         }
 
-        val implementation = mutableRoot.implementation
-            ?: error("Missing root implementation")
+        val visibilityIndex = bottomBar?.let { target ->
+            val barIns =
+                requireNotNull(mutableBottomBar).implementation!!.instructions.toList()
 
-        require(implementation.registerCount == 15)
+            val visibilityCandidates = barIns.indices.filter { index ->
+                if (
+                    index == 0 ||
+                    target.refAt(index)
+                        ?.startsWith(ANIMATED_VISIBILITY_PREFIX) != true ||
+                    barIns[index].opcode != Opcode.INVOKE_STATIC_RANGE
+                ) return@filter false
 
-        val instructions = implementation.instructions.toList()
+                val range = barIns[index] as? RegisterRangeInstruction
+                    ?: return@filter false
 
-        val contentCandidates = instructions.indices.filter { index ->
-            if (root.refAt(index) != CONTENT_INVOKE) {
-                return@filter false
+                val previous = barIns[index - 1]
+
+                range.startRegister == 9 &&
+                    range.registerCount == 10 &&
+                    previous.opcode == Opcode.CONST_4 &&
+                    (previous as? OneRegisterInstruction)?.registerA == 5 &&
+                    (previous as? NarrowLiteralInstruction)?.narrowLiteral == 1 &&
+                    (index + 1 until minOf(
+                        index + 32,
+                        barIns.size
+                    )).any {
+                        target.refAt(it)
+                            ?.startsWith(BOTTOM_BAR_STATE_PROVIDER_PREFIX) == true
+                    }
             }
 
-            val call = instructions[index] as? FiveRegisterInstruction
-                ?: return@filter false
+            require(visibilityCandidates.size == 1) {
+                "FixNavigationBarHaze: expected one Bottom Bar visibility anchor."
+            }
 
-            call.registerCount == 3 &&
-                call.registerC == 12 &&
-                call.registerD == 4 &&
-                call.registerE == 13 &&
-                (index + 1 until minOf(
-                    index + 6,
-                    instructions.size
-                )).any {
-                    root.refAt(it) == BOTTOM_CENTER
-                }
+            visibilityCandidates.single()
+
         }
-
-        require(contentCandidates.size == 1) {
-            "FixNavigationBarHaze: expected one root content invocation."
-        }
-
-        val contentIndex = contentCandidates.single()
-
-        val spacerCandidates = instructions.indices.filter { index ->
-            if (
-                root.refAt(index) != SPACER_CALL ||
-                index <= contentIndex
-            ) return@filter false
-
-            val call = instructions[index] as? FiveRegisterInstruction
-                ?: return@filter false
-
-            call.registerCount == 2 &&
-                call.registerC == 4 &&
-                call.registerD == 13 &&
-                (contentIndex + 1 until index).any {
-                    root.refAt(it)?.startsWith(POINTER_INPUT) == true
-                } &&
-                (contentIndex + 1 until index).any {
-                    root.refAt(it)?.contains(NAV_HANDLER) == true
-                }
-        }
-
-        require(spacerCandidates.size == 1)
-
-        val spacerIndex = spacerCandidates.single()
-
-        require(
-            spacerIndex - contentIndex < 55 &&
-                root.refAt(spacerIndex + 1) ==
-                "Landroidx/compose/runtime/o0;->u(Z)V"
-        )
-
-        val barIns =
-            mutableBottomBar.implementation!!.instructions.toList()
-
-        val visibilityCandidates = barIns.indices.filter { index ->
-            if (
-                index == 0 ||
-                bottomBar.refAt(index)
-                    ?.startsWith(ANIMATED_VISIBILITY_PREFIX) != true ||
-                barIns[index].opcode != Opcode.INVOKE_STATIC_RANGE
-            ) return@filter false
-
-            val range = barIns[index] as? RegisterRangeInstruction
-                ?: return@filter false
-
-            val previous = barIns[index - 1]
-
-            range.startRegister == 9 &&
-                range.registerCount == 10 &&
-                previous.opcode == Opcode.CONST_4 &&
-                (previous as? OneRegisterInstruction)?.registerA == 5 &&
-                (previous as? NarrowLiteralInstruction)?.narrowLiteral == 1 &&
-                (index + 1 until minOf(
-                    index + 32,
-                    barIns.size
-                )).any {
-                    bottomBar.refAt(it)
-                        ?.startsWith(BOTTOM_BAR_STATE_PROVIDER_PREFIX) == true
-                }
-        }
-
-        require(visibilityCandidates.size == 1) {
-            "FixNavigationBarHaze: expected one Bottom Bar visibility anchor."
-        }
-
-        val visibilityIndex = visibilityCandidates.single()
 
         // REA verified these register layouts for X 12.40.1.
         require(
@@ -1110,18 +1014,22 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
             )
         }
 
-        addStateBridge(
-            "serajrBottomBarVisibleState",
-            GET_STATE_NAME,
-            WRITE_STATE_NAME
-        )
+        if (ENABLE_LEGACY_BOTTOM_BAR) {
+            addStateBridge(
+                "serajrBottomBarVisibleState",
+                GET_STATE_NAME,
+                WRITE_STATE_NAME
+            )
+        }
 
-        addStateBridge(
-            "serajrFeedActiveState",
-            GET_FEED_NAME,
-            WRITE_FEED_NAME,
-            diagnostic = true
-        )
+        if (ENABLE_LEGACY_TAB_CHILD_STACK) {
+            addStateBridge(
+                "serajrFeedActiveState",
+                GET_FEED_NAME,
+                WRITE_FEED_NAME,
+                diagnostic = true
+            )
+        }
 
         if (ENABLE_LEGACY_ROOT_CONTEXT) {
             // T5: one atomic root context state, initialized to OTHER (0).
@@ -1350,10 +1258,12 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
 
         // Validated Bottom Bar visibility publication.
 
-        mutableBottomBar.addInstructions(
-            visibilityIndex,
-            "invoke-static {v10}, $WRITE_STATE_DESCRIPTOR"
-        )
+        if (ENABLE_LEGACY_BOTTOM_BAR) {
+            requireNotNull(mutableBottomBar).addInstructions(
+                requireNotNull(visibilityIndex),
+                "invoke-static {v10}, $WRITE_STATE_DESCRIPTOR"
+            )
+        }
 
         // Diagnostic A: active per-tab ChildStack.
         // REA verified v6 through v10 are available at this anchor.
@@ -1406,121 +1316,14 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
         // D3-K1A.11-T4 — Route and Bar Host Diagnostics
         // ============================================================
 
-        val routeOwner = "Lcom/x/android/main/helpers/j8;"
-        val barHostOwner = "Lcom/x/main/b0;"
-
-        val routeFactoryDescriptor =
-            "${routeOwner}->a(" +
-                "Lcom/x/navigation/fp;" +
-                "Lcom/arkivanov/decompose/e;" +
-                "Lcom/x/navigation/ip;" +
-                ")Lcom/x/compose/core/s2;"
-
-        val barHostDescriptor =
-            "${barHostOwner}->h(" +
-                "ZZZ" +
-                "Lcom/x/main/api/landing/n;" +
-                "Lcom/x/navigation/wd;" +
-                "Lkotlin/jvm/functions/Function1;" +
-                "Landroidx/compose/runtime/internal/g;" +
-                "Landroidx/compose/runtime/Composer;" +
-                "I)V"
-
-        val diagRouteDescriptor =
-            "${MAIN_ACTIVITY}->serajrRoute(" +
-                "Lcom/x/navigation/fp;" +
-                "Lcom/arkivanov/decompose/e;" +
-                "Lcom/x/navigation/ip;" +
-                ")V"
-
-        val diagBarHostDescriptor =
-            "${MAIN_ACTIVITY}->serajrBarHost(" +
-                "Lcom/x/main/api/landing/n;" +
-                "Lcom/x/navigation/wd;" +
-                ")V"
-
         val diagVersionDescriptor =
             "${MAIN_ACTIVITY}->serajrNavVersion()V"
-
-        val lastBarField =
-            "${MAIN_ACTIVITY}->serajrNavLastBar:I"
-
-        val lastBarValidField =
-            "${MAIN_ACTIVITY}->serajrNavLastBarValid:I"
 
         val versionLoggedField =
             "${MAIN_ACTIVITY}->serajrNavVersionLogged:Z"
 
-        // Resolve both native diagnostic targets.
-
-        val routeCandidates =
-            mutableClassDefBy(routeOwner).methods.filter {
-                it.toString() == routeFactoryDescriptor
-            }
-
-        require(routeCandidates.size == 1) {
-            "FixNavigationBarHaze T4: expected one j8.a route factory."
-        }
-
-        val mutableRoute = routeCandidates.single()
-
-        val barHostCandidates =
-            mutableClassDefBy(barHostOwner).methods.filter {
-                it.toString() == barHostDescriptor
-            }
-
-        require(barHostCandidates.size == 1) {
-            "FixNavigationBarHaze T4: expected one b0.h bar host."
-        }
-
-        val mutableBarHost = barHostCandidates.single()
-
-        // Verify register layouts and method access.
-
-        require(
-            mutableRoute.implementation?.registerCount == 45 &&
-                (mutableRoute.accessFlags and AccessFlags.STATIC.value) == 0
-        ) {
-            "FixNavigationBarHaze T4: unexpected j8.a register layout."
-        }
-
-        require(
-            mutableBarHost.implementation?.registerCount == 33 &&
-                (mutableBarHost.accessFlags and AccessFlags.STATIC.value) != 0
-        ) {
-            "FixNavigationBarHaze T4: unexpected b0.h register layout."
-        }
-
-        val t4MethodNames = setOf(
-            "serajrRoute",
-            "serajrBarHost",
-            "serajrNavVersion"
-        )
-
-        val t4FieldNames = setOf(
-            "serajrNavLastBar",
-            "serajrNavLastBarValid",
-            "serajrNavVersionLogged"
-        )
-
-        require(mutableClass.methods.none {
-            it.name in t4MethodNames
-        }) {
-            "FixNavigationBarHaze T4: diagnostic method already exists."
-        }
-
-        require(mutableClass.fields.none {
-            it.name in t4FieldNames
-        }) {
-            "FixNavigationBarHaze T4: diagnostic field already exists."
-        }
-
-        // ------------------------------------------------------------
-        // T4 diagnostic fields
-        // ------------------------------------------------------------
-
-        addStaticField("serajrNavLastBar", "I")
-        addStaticField("serajrNavLastBarValid", "I")
+        require(mutableClass.methods.none { it.name == "serajrNavVersion" })
+        require(mutableClass.fields.none { it.name == "serajrNavVersionLogged" })
         addStaticField("serajrNavVersionLogged", "Z")
 
         // ------------------------------------------------------------
@@ -1544,7 +1347,7 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
                 sput-boolean v0, $versionLoggedField
 
                 const-string v0, "$DIAG_TAG"
-                const-string v1, "D3-K1A.11-T5 GLOBAL OVERLAY FIX 3-T3A.3 ACTIVE"
+                const-string v1, "D3-K1A.11-T5 GLOBAL OVERLAY FIX 3-T3A.6 ACTIVE"
 
                 invoke-static {v0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
 
@@ -1553,184 +1356,271 @@ val fixNavigationBarHazeExperimentalPatch = bytecodePatch(
             """
         )
 
-        // ------------------------------------------------------------
-        // BAR
-        //
-        // Identify the actual navigation shell.
-        //
-        // p0 = landing host
-        // p1 = active tab
-        //
-        // Deduplicate by host identity and tab ordinal.
-        // ------------------------------------------------------------
+        if (ENABLE_LEGACY_ROUTE_BAR_DIAGNOSTICS) {
+            val routeOwner = "Lcom/x/android/main/helpers/j8;"
+            val barHostOwner = "Lcom/x/main/b0;"
 
-        addStaticMethod(
-            name = "serajrBarHost",
-            parameters = listOf(
-                "Lcom/x/main/api/landing/n;",
-                "Lcom/x/navigation/wd;"
-            ),
-            returnType = "V",
-            registers = 8,
-            public = true,
-            body = """
-                invoke-static {}, $diagVersionDescriptor
+            val routeFactoryDescriptor =
+                "${routeOwner}->a(" +
+                    "Lcom/x/navigation/fp;" +
+                    "Lcom/arkivanov/decompose/e;" +
+                    "Lcom/x/navigation/ip;" +
+                    ")Lcom/x/compose/core/s2;"
 
-                if-eqz p0, :bar_done
-                if-eqz p1, :bar_done
+            val barHostDescriptor =
+                "${barHostOwner}->h(" +
+                    "ZZZ" +
+                    "Lcom/x/main/api/landing/n;" +
+                    "Lcom/x/navigation/wd;" +
+                    "Lkotlin/jvm/functions/Function1;" +
+                    "Landroidx/compose/runtime/internal/g;" +
+                    "Landroidx/compose/runtime/Composer;" +
+                    "I)V"
 
-                invoke-static {p0}, Ljava/lang/System;->identityHashCode(Ljava/lang/Object;)I
-                move-result v0
+            val diagRouteDescriptor =
+                "${MAIN_ACTIVITY}->serajrRoute(" +
+                    "Lcom/x/navigation/fp;" +
+                    "Lcom/arkivanov/decompose/e;" +
+                    "Lcom/x/navigation/ip;" +
+                    ")V"
 
-                invoke-virtual {p1}, Ljava/lang/Enum;->ordinal()I
-                move-result v1
+            val diagBarHostDescriptor =
+                "${MAIN_ACTIVITY}->serajrBarHost(" +
+                    "Lcom/x/main/api/landing/n;" +
+                    "Lcom/x/navigation/wd;" +
+                    ")V"
 
-                add-int/lit8 v1, v1, 0x1
-                xor-int/2addr v0, v1
+            val lastBarField =
+                "${MAIN_ACTIVITY}->serajrNavLastBar:I"
 
-                sget v1, $lastBarValidField
-                if-eqz v1, :bar_changed
+            val lastBarValidField =
+                "${MAIN_ACTIVITY}->serajrNavLastBarValid:I"
 
-                sget v1, $lastBarField
-                if-eq v1, v0, :bar_done
+            // Resolve both native diagnostic targets.
 
-                :bar_changed
+            val routeCandidates =
+                mutableClassDefBy(routeOwner).methods.filter {
+                    it.toString() == routeFactoryDescriptor
+                }
 
-                const/4 v1, 0x1
-                sput v1, $lastBarValidField
+            require(routeCandidates.size == 1) {
+                "FixNavigationBarHaze T4: expected one j8.a route factory."
+            }
 
-                sput v0, $lastBarField
+            val mutableRoute = routeCandidates.single()
 
-                new-instance v1, Ljava/lang/StringBuilder;
-                invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
+            val barHostCandidates =
+                mutableClassDefBy(barHostOwner).methods.filter {
+                    it.toString() == barHostDescriptor
+                }
 
-                const-string v2, "BAR host="
-                invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+            require(barHostCandidates.size == 1) {
+                "FixNavigationBarHaze T4: expected one b0.h bar host."
+            }
 
-                invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
-                move-result-object v0
+            val mutableBarHost = barHostCandidates.single()
 
-                invoke-virtual {v0}, Ljava/lang/Class;->getName()Ljava/lang/String;
-                move-result-object v0
+            // Verify register layouts and method access.
 
-                invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+            require(
+                mutableRoute.implementation?.registerCount == 45 &&
+                    (mutableRoute.accessFlags and AccessFlags.STATIC.value) == 0
+            ) {
+                "FixNavigationBarHaze T4: unexpected j8.a register layout."
+            }
 
-                const-string v2, " tab="
-                invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+            require(
+                mutableBarHost.implementation?.registerCount == 33 &&
+                    (mutableBarHost.accessFlags and AccessFlags.STATIC.value) != 0
+            ) {
+                "FixNavigationBarHaze T4: unexpected b0.h register layout."
+            }
 
-                invoke-virtual {p1}, Ljava/lang/Enum;->ordinal()I
-                move-result v0
+            require(mutableClass.methods.none { it.name in setOf("serajrRoute", "serajrBarHost") })
+            require(mutableClass.fields.none { it.name in setOf("serajrNavLastBar", "serajrNavLastBarValid") })
+            addStaticField("serajrNavLastBar", "I")
+            addStaticField("serajrNavLastBarValid", "I")
 
-                invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+            // ------------------------------------------------------------
+            // BAR
+            //
+            // Identify the actual navigation shell.
+            //
+            // p0 = landing host
+            // p1 = active tab
+            //
+            // Deduplicate by host identity and tab ordinal.
+            // ------------------------------------------------------------
 
-                invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-                move-result-object v1
+            addStaticMethod(
+                name = "serajrBarHost",
+                parameters = listOf(
+                    "Lcom/x/main/api/landing/n;",
+                    "Lcom/x/navigation/wd;"
+                ),
+                returnType = "V",
+                registers = 8,
+                public = true,
+                body = """
+                    invoke-static {}, $diagVersionDescriptor
 
-                const-string v2, "$DIAG_TAG"
+                    if-eqz p0, :bar_done
+                    if-eqz p1, :bar_done
 
-                invoke-static {v2, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+                    invoke-static {p0}, Ljava/lang/System;->identityHashCode(Ljava/lang/Object;)I
+                    move-result v0
 
-                :bar_done
-                return-void
-            """
-        )
+                    invoke-virtual {p1}, Ljava/lang/Enum;->ordinal()I
+                    move-result v1
 
-        // ------------------------------------------------------------
-        // ROUTE
-        //
-        // Observe every native child-component creation.
-        //
-        // p0 = route configuration
-        // p1 = component context (unused)
-        // p2 = navigation host
-        //
-        // Intentionally NOT deduplicated.
-        // No route contents or identifiers are logged.
-        // ------------------------------------------------------------
+                    add-int/lit8 v1, v1, 0x1
+                    xor-int/2addr v0, v1
 
-        addStaticMethod(
-            name = "serajrRoute",
-            parameters = listOf(
-                "Lcom/x/navigation/fp;",
-                "Lcom/arkivanov/decompose/e;",
-                "Lcom/x/navigation/ip;"
-            ),
-            returnType = "V",
-            registers = 9,
-            public = true,
-            body = """
-                invoke-static {}, $diagVersionDescriptor
+                    sget v1, $lastBarValidField
+                    if-eqz v1, :bar_changed
 
-                if-eqz p0, :route_done
-                if-eqz p2, :route_done
+                    sget v1, $lastBarField
+                    if-eq v1, v0, :bar_done
 
-                new-instance v3, Ljava/lang/StringBuilder;
-                invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
+                    :bar_changed
 
-                const-string v1, "ROUTE route="
-                invoke-virtual {v3, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                    const/4 v1, 0x1
+                    sput v1, $lastBarValidField
 
-                invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
-                move-result-object v0
+                    sput v0, $lastBarField
 
-                invoke-virtual {v0}, Ljava/lang/Class;->getName()Ljava/lang/String;
-                move-result-object v0
+                    new-instance v1, Ljava/lang/StringBuilder;
+                    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
 
-                invoke-virtual {v3, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                    const-string v2, "BAR host="
+                    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-                const-string v1, " host="
-                invoke-virtual {v3, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                    invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+                    move-result-object v0
 
-                invoke-virtual {p2}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
-                move-result-object v0
+                    invoke-virtual {v0}, Ljava/lang/Class;->getName()Ljava/lang/String;
+                    move-result-object v0
 
-                invoke-virtual {v0}, Ljava/lang/Class;->getName()Ljava/lang/String;
-                move-result-object v0
+                    invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-                invoke-virtual {v3, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                    const-string v2, " tab="
+                    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-                invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-                move-result-object v3
+                    invoke-virtual {p1}, Ljava/lang/Enum;->ordinal()I
+                    move-result v0
 
-                const-string v1, "$DIAG_TAG"
+                    invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
-                invoke-static {v1, v3}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+                    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+                    move-result-object v1
 
-                :route_done
-                return-void
-            """
-        )
+                    const-string v2, "$DIAG_TAG"
 
-        // ------------------------------------------------------------
-        // Install the ROUTE probe at j8.a entry.
-        //
-        // Instance method:
-        // p1 = v42
-        // p2 = v43
-        // p3 = v44
-        //
-        // Range invocation is required.
-        // ------------------------------------------------------------
+                    invoke-static {v2, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
 
-        mutableRoute.addInstructions(
-            0,
-            "invoke-static/range {p1 .. p3}, $diagRouteDescriptor"
-        )
+                    :bar_done
+                    return-void
+                """
+            )
 
-        // ------------------------------------------------------------
-        // Install the BAR probe at b0.h entry.
-        //
-        // Static method:
-        // p3 = v27
-        // p4 = v28
-        //
-        // Range invocation is required.
-        // ------------------------------------------------------------
+            // ------------------------------------------------------------
+            // ROUTE
+            //
+            // Observe every native child-component creation.
+            //
+            // p0 = route configuration
+            // p1 = component context (unused)
+            // p2 = navigation host
+            //
+            // Intentionally NOT deduplicated.
+            // No route contents or identifiers are logged.
+            // ------------------------------------------------------------
 
-        mutableBarHost.addInstructions(
-            0,
-            "invoke-static/range {p3 .. p4}, $diagBarHostDescriptor"
-        )
+            addStaticMethod(
+                name = "serajrRoute",
+                parameters = listOf(
+                    "Lcom/x/navigation/fp;",
+                    "Lcom/arkivanov/decompose/e;",
+                    "Lcom/x/navigation/ip;"
+                ),
+                returnType = "V",
+                registers = 9,
+                public = true,
+                body = """
+                    invoke-static {}, $diagVersionDescriptor
+
+                    if-eqz p0, :route_done
+                    if-eqz p2, :route_done
+
+                    new-instance v3, Ljava/lang/StringBuilder;
+                    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
+
+                    const-string v1, "ROUTE route="
+                    invoke-virtual {v3, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+                    invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+                    move-result-object v0
+
+                    invoke-virtual {v0}, Ljava/lang/Class;->getName()Ljava/lang/String;
+                    move-result-object v0
+
+                    invoke-virtual {v3, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+                    const-string v1, " host="
+                    invoke-virtual {v3, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+                    invoke-virtual {p2}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+                    move-result-object v0
+
+                    invoke-virtual {v0}, Ljava/lang/Class;->getName()Ljava/lang/String;
+                    move-result-object v0
+
+                    invoke-virtual {v3, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+                    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+                    move-result-object v3
+
+                    const-string v1, "$DIAG_TAG"
+
+                    invoke-static {v1, v3}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+
+                    :route_done
+                    return-void
+                """
+            )
+
+            // ------------------------------------------------------------
+            // Install the ROUTE probe at j8.a entry.
+            //
+            // Instance method:
+            // p1 = v42
+            // p2 = v43
+            // p3 = v44
+            //
+            // Range invocation is required.
+            // ------------------------------------------------------------
+
+            mutableRoute.addInstructions(
+                0,
+                "invoke-static/range {p1 .. p3}, $diagRouteDescriptor"
+            )
+
+            // ------------------------------------------------------------
+            // Install the BAR probe at b0.h entry.
+            //
+            // Static method:
+            // p3 = v27
+            // p4 = v28
+            //
+            // Range invocation is required.
+            // ------------------------------------------------------------
+
+            mutableBarHost.addInstructions(
+                0,
+                "invoke-static/range {p3 .. p4}, $diagBarHostDescriptor"
+            )
+
+        }
 
         // ------------------------------------------------------------
         // Install the version marker at the existing Haze hook.

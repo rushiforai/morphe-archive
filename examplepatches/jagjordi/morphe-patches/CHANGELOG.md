@@ -1,3 +1,15 @@
+## [1.29.0](https://github.com/jagjordi/morphe-patches/compare/v1.28.0...v1.29.0) (2026-12-01)
+
+### ✨ New Features
+
+* **youtube:** add TubeBeam Cast patch ([d39d28c](https://github.com/jagjordi/morphe-patches/commit/d39d28c082c2bf5fd1de01751662fa6e94a4e8c5))
+
+## [1.29.0-dev.1](https://github.com/jagjordi/morphe-patches/compare/v1.28.0...v1.29.0-dev.1) (2026-12-01)
+
+### ✨ New Features
+
+* **youtube:** add TubeBeam Cast patch ([d39d28c](https://github.com/jagjordi/morphe-patches/commit/d39d28c082c2bf5fd1de01751662fa6e94a4e8c5))
+
 ## [1.28.0](https://github.com/jagjordi/morphe-patches/compare/v1.27.0...v1.28.0) (2026-10-29)
 
 ### ✨ New Features

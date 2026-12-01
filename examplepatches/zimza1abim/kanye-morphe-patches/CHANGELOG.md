@@ -1,3 +1,17 @@
+## [0.3.14](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.3.13...v0.3.14) (2026-12-01)
+
+### 🚀 Updated App Support
+
+* support Bare 2.0.10, Notesnook 3.4.18
+
+
+## [0.3.13](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.3.12...v0.3.13) (2026-12-01)
+
+### ✨ New Features
+
+* show each bot's picture in Orca notifications
+
+
 ## [0.3.12](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.3.11...v0.3.12) (2026-11-30)
 
 ### 🚀 Updated App Support

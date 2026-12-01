@@ -29,6 +29,7 @@ val blockTrackingPatch = bytecodePatch(
     description = "Adds a switch (off by default) that stops most of LinkedIn's analytics events from being sent.",
     default = true
 ) {
+    category("Privacy")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch)
 

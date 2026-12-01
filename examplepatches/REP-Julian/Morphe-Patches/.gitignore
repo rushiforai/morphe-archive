@@ -1,0 +1,5 @@
+.gradle/
+patches/build/
+build/
+*.class
+local.properties

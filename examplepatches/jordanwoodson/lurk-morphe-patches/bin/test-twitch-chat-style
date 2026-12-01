@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run Chat keywords, Chat appearance and Emote and badge info on ART: Twitch's real chat line builder, chat image
+# Run Chat filters, Chat appearance and Emote and badge info on ART: Twitch's real chat line builder, chat image
 # box and live message models with the emitted hooks, each setting on and off. ANDROID_SERIAL picks the device
 # (default emulator-5580).
 source "$(dirname "$0")/lib/common.sh"

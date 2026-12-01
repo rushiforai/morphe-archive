@@ -196,12 +196,15 @@ val appProfilePatch = bytecodePatch(
  * too and fails closed: pairing this patch with Frosted Glass (which pulls the carrier) reported
  * `acpq.K` alongside `AtMentionSafety.isSensitiveOrIncognitoField` and
  * `GboardManualIncognitoPolicy.stockRequested`. The predicate this patch wraps has to be Gboard's,
- * so our own code is never a candidate.
+ * so our own code is never a candidate - including the ported extensions, whose
+ * `InputTypes.isSensitive` is the same imeOptions test under another name.
  */
 internal val PATCH_OWNED_PACKAGES = listOf(
     "Ldev/jason/gboardpatches/",
     "Ldev/custom/gboardpatches/",
     "Ldev/srwi/gintype/",
+    "Ldev/zioyre/ramblercustomendpoint/",
+    "Ldev/abotmaker/ramblerenhancements/",
 )
 
 internal fun isPatchOwned(type: String): Boolean =

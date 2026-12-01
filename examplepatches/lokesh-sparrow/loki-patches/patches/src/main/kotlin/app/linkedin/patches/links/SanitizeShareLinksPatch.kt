@@ -56,6 +56,7 @@ val sanitizeShareLinksPatch = bytecodePatch(
     description = "Strips the tracking parameters from LinkedIn links that get copied or shared.",
     default = true
 ) {
+    category("Links")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch)
 

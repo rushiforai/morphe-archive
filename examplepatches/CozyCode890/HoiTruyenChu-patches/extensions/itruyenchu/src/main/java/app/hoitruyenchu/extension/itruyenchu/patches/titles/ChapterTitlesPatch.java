@@ -516,7 +516,7 @@ public final class ChapterTitlesPatch {
         }
     }
 
-    static String titleFrom(String text, String key) {
+    public static String titleFrom(String text, String key) {
         String[] lines = Normalizer.normalize(text, Normalizer.Form.NFC).split("\n");
         int seen = 0;
         double chapter = Double.parseDouble(key);

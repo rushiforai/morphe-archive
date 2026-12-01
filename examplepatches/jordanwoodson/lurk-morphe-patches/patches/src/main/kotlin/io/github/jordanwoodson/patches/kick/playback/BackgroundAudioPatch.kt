@@ -23,9 +23,7 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 @Suppress("unused")
 val backgroundAudioPatch = bytecodePatch(
     name = "Background audio",
-    description = "Keeps live streams and videos playing as audio when you leave Kick, using Kick's own audio " +
-        "notification. A second switch turns off the automatic picture-in-picture window. On by default, as on " +
-        "Twitch. Turn it off in Lurk settings > Playback.",
+    description = "Keeps audio playing when you leave Kick and can turn off automatic picture-in-picture.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickSettingsPatch)

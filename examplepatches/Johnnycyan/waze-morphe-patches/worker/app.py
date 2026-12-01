@@ -44,6 +44,11 @@ POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "600"))
 UI_PASSWORD = os.environ.get("UI_PASSWORD", "")
 # Lets the pipeline announce a new candidate instead of waiting for the next poll; empty disables it.
 NOTIFY_TOKEN = os.environ.get("NOTIFY_TOKEN", "")
+# Gotify server and application token for "APK needed" messages; either empty disables them.
+GOTIFY_URL = os.environ.get("GOTIFY_URL", "").rstrip("/")
+GOTIFY_TOKEN = os.environ.get("GOTIFY_TOKEN", "")
+# This page's address, opened by tapping a notification.
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "").rstrip("/")
 MORPHE_JAR = os.environ.get("MORPHE_JAR", "/opt/morphe/morphe.jar")
 JADX = os.environ.get("JADX", "/opt/jadx/bin/jadx")
 MORPHE_VERSION = os.environ.get("MORPHE_VERSION", "unknown")
@@ -380,7 +385,52 @@ def refresh():
     except Exception as e:
         with lock:
             state.update(error=f"{type(e).__name__}: {e}", checked_at=now())
+    with lock:
+        cand, verified = state["candidate"], state["verified"]
+    if cand and not verified:
+        notify_apks_needed(cand)
     maybe_start()
+
+
+NOTIFIED = DATA / "notified.json"
+# refresh() runs from the poller, /api/notify and /retry; one sender at a time keeps messages single.
+notify_lock = threading.Lock()
+
+
+def notify_apks_needed(cand):
+    """Sends one Gotify message per candidate that waits for uploads. A failed send is retried next poll."""
+    if not (GOTIFY_URL and GOTIFY_TOKEN):
+        return
+    with notify_lock:
+        _notify_apks_needed(cand)
+
+
+def _notify_apks_needed(cand):
+    need = missing(cand)
+    sent = set(json.loads(NOTIFIED.read_text())) if NOTIFIED.exists() else set()
+    if not need or cand["key"] in sent:
+        return
+    names = " and ".join(APPS[a]["name"] for a, _ in need)
+    lines = [f"- **{APPS[a]['name']} {v}**: [APKMirror]({apkmirror_links(a, v)['release']})" for a, v in need]
+    if PUBLIC_URL:
+        lines += ["", f"[Upload it on the worker]({PUBLIC_URL})"]
+    extras = {"client::display": {"contentType": "text/markdown"}}
+    if PUBLIC_URL:
+        extras["client::notification"] = {"click": {"url": PUBLIC_URL}}
+    req = urllib.request.Request(
+        f"{GOTIFY_URL}/message", method="POST",
+        data=json.dumps({"title": f"{names} APK needed", "message": "\n".join(lines),
+                         "priority": 5, "extras": extras}).encode(),
+        headers={"Content-Type": "application/json", "X-Gotify-Key": GOTIFY_TOKEN},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30):
+            pass
+    except Exception as e:
+        print(f"Gotify notification failed: {type(e).__name__}: {e}", flush=True)
+        return
+    sent.add(cand["key"])
+    NOTIFIED.write_text(json.dumps(sorted(sent)))
 
 
 def maybe_start(force=False):

@@ -12,10 +12,11 @@ version `9.0.64`, as an XAPK.
 | Theme | Material You | Recolors the dark theme with the wallpaper colors (Android 12 and later): page background, cards, borders, links and buttons. |
 | Theme | Pitch black | Keeps the page background black, the cards a slightly lighter black and the borders dark gray, instead of the wallpaper tint of Material You. Includes Material You. |
 | Theme | Hide post divider | Removes the gray band between two posts in the feed. Works with or without the other theme patches. |
+| Privacy | Disable analytics | Turns off Firebase Analytics and Firebase uploads. It has no switch in Fakh Patches. |
 
 ## Settings
 
-Every patch adds a **Fakh Patches** row under "Versi aplikasi" in Settings ("Pengaturan"). It opens a dialog with one switch for each patch in the app: Hide ads, Material You, Pitch black, and Hide post divider. A change applies after a restart. Pitch black is off-limits while Material You is off, and the switches use the wallpaper accent while Material You is on, the app's blue while it is off.
+Every patch except Disable analytics adds a **Fakh Patches** row under "Versi aplikasi" in Settings ("Pengaturan"). It opens a dialog with one switch for each patch in the app: Hide ads, Material You, Pitch black, and Hide post divider. A change applies after a restart. Pitch black is off-limits while Material You is off, and the switches use the wallpaper accent while Material You is on, the app's blue while it is off.
 
 Hide ads keeps the original `index.android.bundle` in the app as `index.android.bundle.original`, which loads while the switch is off, so the APK is about 4 MB larger.
 

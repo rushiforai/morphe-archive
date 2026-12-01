@@ -7,14 +7,19 @@ package app.fakh.patches.github
 
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.fakh.patches.github.shared.Constants.SHOW_BASE_BRANCH
+import app.fakh.patches.shared.classesPrinting
+import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -56,27 +61,18 @@ val showBaseBranchPatch = patch(
     execute {
         register(SHOW_BASE_BRANCH)
 
-        val queries = mutableListOf<Pair<String, String>>()
-        val parsers = mutableListOf<String>()
-        var prItemClass: ClassDef? = null
-        var metaItemType: String? = null
         val requiredFields = listOf("pullRequestState", "headRepository", "titleHTMLString", "isDraft")
-
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val read = method.instructions.mapNotNull { it.string }
-                if (read.any { PR_FRAGMENT in it }) queries += classDef.type to method.name
-                if (method.name == "<clinit>" && read.containsAll(requiredFields) &&
-                    classDef.methods.any { other -> other.instructions.any { it.selectsName } }
-                ) {
-                    parsers += classDef.type
-                }
-                if (method.name == "toString" && "ListItemPullRequest(title=" in read) prItemClass = classDef
-                if (method.name == "toString" && "SimpleMetadataItem(text=" in read) metaItemType = classDef.type
-            }
+        val queries = methodsWith(string(PR_FRAGMENT, StringComparisonType.CONTAINS)).map { (classDef, method) ->
+            classDef.type to method.name
         }
-        val prClass = prItemClass ?: throw PatchException("ListItemPullRequest model not found")
-        val itemType = metaItemType ?: throw PatchException("SimpleMetadataItem not found")
+        val parsers = methodsWith(string(requiredFields.first(), StringComparisonType.EQUALS)) { method, classDef ->
+            method.name == "<clinit>" && method.instructions.mapNotNull { it.string }.containsAll(requiredFields) &&
+                classDef.methods.any { other -> other.instructions.any { it.selectsName } }
+        }.map { it.first.type }
+        val prClass = classesPrinting("ListItemPullRequest(title=").lastOrNull()
+            ?: throw PatchException("ListItemPullRequest model not found")
+        val itemType = classesPrinting("SimpleMetadataItem(text=").lastOrNull()?.type
+            ?: throw PatchException("SimpleMetadataItem not found")
         if (queries.isEmpty() || parsers.isEmpty()) {
             throw PatchException("PR list queries or parsers not found: $queries, $parsers")
         }
@@ -115,25 +111,24 @@ val showBaseBranchPatch = patch(
         // Find the PR metadata chips builder (`lrq` case 6): reads `ListItemPullRequest` fields and creates `SimpleMetadataItem`s
         // added to a `ListBuilder` created via a 0-arg static method (`nh9.v()`).
         var target: Triple<String, String, Int>? = null
-        classDefForEach { classDef ->
-            if (target != null) return@classDefForEach
-            classDef.methods.forEach { method ->
-                val body = method.instructions
-                if (body.none { it.field?.definingClass == prClass.type }) return@forEach
-                if (body.none { it.method?.smali == itemInit.smali }) return@forEach
-                val firstPrRead = body.indexOfFirst { it.field?.definingClass == prClass.type }
-                val listInitAt = (firstPrRead until body.size - 1).firstOrNull { i ->
-                    val call = body[i].method ?: return@firstOrNull false
-                    body[i].opcode == Opcode.INVOKE_STATIC && call.types.isEmpty() &&
-                        call.returnType.startsWith("L") &&
-                        body[i + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
-                        classDefByOrNull(call.returnType)?.let { cls ->
-                            cls.interfaces.contains(LIST) || cls.superclass?.contains("AbstractMutableList") == true ||
-                                cls.methods.any { m -> m.name == "add" && m.types == listOf(OBJECT) }
-                        } == true
-                } ?: return@forEach
-                target = Triple(classDef.type, method.name + method.parameterTypes.joinToString(""), listInitAt)
-            }
+        val builders = methodsWith(fieldAccess(definingClass = prClass.type)) { method, _ ->
+            method.instructions.any { it.method == itemInit }
+        }
+        builders.forEach { (classDef, method) ->
+            if (target != null) return@forEach
+            val body = method.instructions
+            val firstPrRead = body.indexOfFirst { it.field?.definingClass == prClass.type }
+            val listInitAt = (firstPrRead until body.size - 1).firstOrNull { i ->
+                val call = body[i].method ?: return@firstOrNull false
+                body[i].opcode == Opcode.INVOKE_STATIC && call.types.isEmpty() &&
+                    call.returnType.startsWith("L") &&
+                    body[i + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                    classDefByOrNull(call.returnType)?.let { cls ->
+                        cls.interfaces.contains(LIST) || cls.superclass?.contains("AbstractMutableList") == true ||
+                            cls.methods.any { m -> m.name == "add" && m.types == listOf(OBJECT) }
+                    } == true
+            } ?: return@forEach
+            target = Triple(classDef.type, method.name + method.parameterTypes.joinToString(""), listInitAt)
         }
         val (ownerType, sig, listInitAt) = target ?: throw PatchException("PR metadata chips builder not found")
         val owner = mutableClassDefBy(ownerType)

@@ -1,10 +1,8 @@
 /*
- * Copyright 2026 Morphe.
- * https://github.com/MorpheApp/morphe-patches
- *
- * Portions of this file are modified by anddea:
  * Copyright (C) 2026 anddea
  * https://github.com/anddea/revanced-patches
+ *
+ * Modified by lavinhoque33, 2026-11-30.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
@@ -71,6 +69,11 @@ public class IconListPreference extends CustomDialogListPreference {
 
     @Nullable
     private Drawable[] iconDrawables;
+
+    /** Makes the next dialog resolve its icons again, for icons that follow a changing setting. */
+    protected final void discardIconDrawables() {
+        iconDrawables = null;
+    }
 
     public IconListPreference(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
@@ -202,12 +205,15 @@ public class IconListPreference extends CustomDialogListPreference {
         }
 
         Context context = getContext();
-        CharSequence[] entries = getEntriesForDialog();
-        CharSequence[] entryValues = getEntryValues();
-        if (entries == null || entryValues == null || entries.length != entryValues.length) {
+        CharSequence[] rawEntries = getEntriesForDialog();
+        CharSequence[] rawEntryValues = getEntryValues();
+        if (rawEntries == null || rawEntryValues == null || rawEntries.length != rawEntryValues.length) {
             super.showDialog(state);
             return;
         }
+
+        CharSequence[] entries = withoutHiddenEntries(rawEntries);
+        CharSequence[] entryValues = withoutHiddenEntries(rawEntryValues);
 
         ListView listView = new ListView(context);
         listView.setId(android.R.id.list);
@@ -271,6 +277,7 @@ public class IconListPreference extends CustomDialogListPreference {
         });
 
         dialog.show();
+        NewSettingsIndicator.watchVisibleEntries(listView, this, entries, entryValues);
     }
 
     /** Adapter that places a rendered icon beside the standard RVX checkmark and label. */

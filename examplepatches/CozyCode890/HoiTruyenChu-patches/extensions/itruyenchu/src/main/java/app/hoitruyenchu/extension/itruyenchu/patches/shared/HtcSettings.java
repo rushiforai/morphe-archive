@@ -152,6 +152,7 @@ public final class HtcSettings {
         DEFAULTS.put(SYNC_ON_RESUME, true);
         DEFAULTS.put(SYNC_RECORD_FREE, true);
         DEFAULTS.put(SYNC_TOASTS, "all");
+        ExtensionHooks.registerSettings(DEFAULTS);
     }
 
     /** Called after a change, on the thread that made it. */
@@ -282,6 +283,7 @@ public final class HtcSettings {
             json.put("applied.tap", HtcPatches.tapToSeek());
             json.put("applied.titles", HtcPatches.chapterTitles());
             json.put("applied.sync", HtcPatches.autoSync());
+            ExtensionHooks.appendSettingsJson(json);
             json.put("patches.version", HtcPatches.version());
         } catch (Throwable ignored) {
         }
@@ -414,7 +416,9 @@ public final class HtcSettings {
         String cmd = command.optString("cmd");
         try {
             if ("open".equals(cmd)) openSettings();
-            else Log.w(TAG, "unknown command " + cmd);
+            else if (!ExtensionHooks.handleCommand(cmd, command.optJSONObject("data"))) {
+                Log.w(TAG, "unknown command " + cmd);
+            }
         } catch (Throwable t) {
             Log.w(TAG, "command " + cmd + " failed", t);
         }

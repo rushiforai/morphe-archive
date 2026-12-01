@@ -34,14 +34,8 @@ private const val METADATA = "Landroidx/media3/common/Metadata;"
 
 @Suppress("unused")
 val muteLiveAdsPatch = bytecodePatch(
-    name = "Mute stitched live ads",
-    description = "Experimental: ads could not be observed signed out. While Kick's player reports an ad break " +
-        "stitched into a live stream, mutes the player and covers the video with black and a small \"Ad break\", " +
-        "then restores both when the break's time is up, it ends, or another stream loads. The ad still plays for " +
-        "its full length and can't be skipped; this only silences and hides it. It acts on the ad signals Kick's " +
-        "player can get: an SCTE-35 ad break in the stream itself, or an ad of a MediaTailor session, which Kick only " +
-        "starts with Disable analytics off. None arrived in signed-out sessions, so this was checked only with " +
-        "made-up ad signals fed to Kick's own player code. Starts off. Turn it on in Lurk settings > Playback.",
+    name = "Mute live ads",
+    description = "Mutes and covers live ads when the player detects a break. Experimental.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickSettingsPatch)
@@ -52,7 +46,7 @@ val muteLiveAdsPatch = bytecodePatch(
         kickSettings.add(
             SwitchSetting(
                 KEY,
-                "Mute stitched live ads",
+                "Mute live ads",
                 "Experimental: ads could not be observed signed out. Mutes and blacks out an ad break Kick's player " +
                     "reports, until it ends. The ad still plays for its full length.",
                 Section.PLAYBACK,

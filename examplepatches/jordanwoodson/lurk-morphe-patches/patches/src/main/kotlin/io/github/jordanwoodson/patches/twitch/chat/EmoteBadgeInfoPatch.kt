@@ -25,11 +25,7 @@ private const val STRING = "Ljava/lang/String;"
 @Suppress("unused")
 val emoteBadgeInfoPatch = bytecodePatch(
     name = "Emote and badge info",
-    description = "Adds a switch that shows a small sheet when you tap an emote or a badge in native chat, chat " +
-        "history or VOD chat replay: the image larger, its name, where it comes from (Twitch, 7TV, BetterTTV, " +
-        "FrankerFaceZ, Chatterino; channel or global; who made it, when the service's list says) and a Copy name " +
-        "button. Signed in, Twitch emotes keep Twitch's own emote card; usernames and long presses keep what Twitch " +
-        "does. Native chat only; React Native chat is unchanged. Starts off. Turn it on in Lurk settings > Chat.",
+    description = "Tap an emote or badge in native chat to see its image, name and source.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -50,8 +46,7 @@ val emoteBadgeInfoPatch = bytecodePatch(
         hookBadgeRegistry()
         twitchSettings.add(
             SwitchSetting("chat_emote_info", "Emote and badge info",
-                "Tap an emote or a badge in chat to see its name, a larger image and where it comes from, with a " +
-                    "button that copies the name. Signed in, Twitch emotes keep Twitch's own emote card.",
+                "Tap an emote or badge to see its image and source or copy its name.",
                 Section.CHAT, default = false),
         )
     }

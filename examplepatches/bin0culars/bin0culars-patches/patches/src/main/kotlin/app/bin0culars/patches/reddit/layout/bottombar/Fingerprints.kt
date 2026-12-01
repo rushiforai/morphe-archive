@@ -48,3 +48,34 @@ internal object BottomNavButtonLabelFingerprint : Fingerprint(
         literal(-0x40550ece, location = MatchAfterImmediately()),
     ),
 )
+
+internal object TopTabContentColorFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf(
+        "Landroidx/compose/runtime/internal/a;",
+        "Lkotlin/jvm/functions/Function0;",
+        "L",
+        "Z",
+        "Z",
+        "Lcom/reddit/ui/compose/ds/TabSize;",
+        "Lkotlin/jvm/functions/Function2;",
+        "Lkotlin/jvm/functions/Function2;",
+        "L",
+        "Ljava/lang/String;",
+        "L",
+        "L",
+        "I",
+        "I",
+    ),
+    filters = listOf(
+        // Disabled, selected, then unselected content colour.
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf(), returnType = "J"),
+        opcode(Opcode.MOVE_RESULT_WIDE, location = MatchAfterImmediately()),
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf(), returnType = "J", location = MatchAfterWithin(6)),
+        opcode(Opcode.MOVE_RESULT_WIDE, location = MatchAfterImmediately()),
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf(), returnType = "J", location = MatchAfterWithin(6)),
+        opcode(Opcode.MOVE_RESULT_WIDE, location = MatchAfterImmediately()),
+        methodCall(definingClass = "Lcom/reddit/ui/compose/ds/TabSize;", returnType = "F"),
+    ),
+)

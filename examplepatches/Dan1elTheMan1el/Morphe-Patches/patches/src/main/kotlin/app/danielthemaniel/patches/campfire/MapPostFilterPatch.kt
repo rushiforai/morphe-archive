@@ -1,7 +1,8 @@
 package app.danielthemaniel.patches.campfire
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 
 private const val LOCAL_SERVER = "Lcom/getcapacitor/WebViewLocalServer;"
 private const val RESPONSE = "Landroid/webkit/WebResourceResponse;"
@@ -20,7 +21,7 @@ private const val EXT = "Lapp/danielthemaniel/patches/campfire/extension/MapPost
  * Works for OTA web bundles too, since both hooks are in Capacitor rather than the app's JS.
  */
 @Suppress("unused")
-val mapPostFilterPatch = bytecodePatch(
+val mapPostFilterPatch = patch(
     name = "Map post age filter",
     description = "Adds a filter button on the map to only show posts from the past 24 hours, " +
         "12 hours, hour or 10 minutes.",

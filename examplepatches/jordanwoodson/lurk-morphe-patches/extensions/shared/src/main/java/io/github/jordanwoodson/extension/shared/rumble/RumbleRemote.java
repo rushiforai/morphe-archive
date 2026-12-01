@@ -26,7 +26,7 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  *
  * <ul>
  *   <li>OK, Enter, Space and A play and pause; the media play, pause and play/pause keys do what they say.</li>
- *   <li>Left and right, rewind and fast forward skip 10 s (or the Seek interval), where the video can seek.</li>
+ *   <li>Left and right, rewind and fast forward skip 10 s (or the Skip interval), where the video can seek.</li>
  *   <li>Back leaves the player as Rumble's Back does (out of full screen, or the page into the mini player),
  *       taken before the views, where Compose could spend it on moving a D-pad focus.</li>
  *   <li>Up, down and every other key go to Rumble as before. The page keeps no D-pad focus of its own: Compose

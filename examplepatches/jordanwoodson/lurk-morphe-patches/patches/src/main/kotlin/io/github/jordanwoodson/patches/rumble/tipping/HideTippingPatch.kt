@@ -14,9 +14,7 @@ private const val KEY = "hide_tipping"
 @Suppress("unused")
 val hideTippingPatch = bytecodePatch(
     name = "Hide tipping and Rants",
-    description = "Hides the Tip buttons on channels, videos and Shorts, Rants (paid live chat messages) and " +
-        "paying with Rumble Wallet. Rants other viewers send still show. Starts off. Turn it on in Lurk " +
-        "settings > Interface.",
+    description = "Hides tipping buttons, paid chat controls and Rumble Wallet payments.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, actionButtonsPatch)

@@ -2,8 +2,10 @@ package app.danielthemaniel.patches.raidparty
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
@@ -314,7 +316,7 @@ private val GMS_AUTHORITIES = setOf(
     "com.google.settings",
 )
 
-private val gmsCoreManifestPatch = resourcePatch {
+private val gmsCoreManifestPatch = patch {
     compatibleWith(COMPATIBILITY_RAIDPARTY)
     execute {
         document("AndroidManifest.xml").use { document ->
@@ -344,7 +346,7 @@ private val gmsCoreManifestPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val googleLoginFixPatch = bytecodePatch(
+val googleLoginFixPatch = patch(
     name = "Google Login Fix (microG-RE)",
     description = "Fixes \"Authentication Failed\" after re-signing by routing Google Play Services " +
         "to MicroG-RE (app.revanced.android.gms), which presents Raid Party's original signing " +

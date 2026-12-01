@@ -1,3 +1,19 @@
+## [1.23.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.23.0...v1.23.1) (2026-11-30)
+
+### Shared
+
+#### 🐛 Bug Fixes
+
+* simplify patch names, descriptions and guides ([2e120c5](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2e120c527bcc1e22756dcba10df8484876d050fa))
+
+## [1.23.1-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.23.0...v1.23.1-dev.1) (2026-11-30)
+
+### Shared
+
+#### 🐛 Bug Fixes
+
+* simplify patch names, descriptions and guides ([2e120c5](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2e120c527bcc1e22756dcba10df8484876d050fa))
+
 ## [1.23.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.22.0...v1.23.0) (2026-11-28)
 
 ### Shared

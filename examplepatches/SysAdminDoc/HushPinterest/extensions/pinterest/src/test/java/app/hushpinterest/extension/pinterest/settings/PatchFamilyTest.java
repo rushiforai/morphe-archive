@@ -127,7 +127,8 @@ public class PatchFamilyTest {
         Set<PatchFamily.Capability> installedAds = EnumSet.of(PatchFamily.Capability.FEED_ADS);
         assertEquals(expectedAds, PatchFamily.HIDE_ADS.expectedCapabilities());
         assertEquals(installedAds, PatchFamily.HIDE_ADS.installedCapabilities());
-        assertEquals(EnumSet.of(PatchFamily.Capability.FEED_AI_PINS), PatchFamily.HIDE_AI_PINS.expectedCapabilities());
+        assertEquals(EnumSet.of(PatchFamily.Capability.FEED_AI_PINS, PatchFamily.Capability.AI_LABEL),
+                PatchFamily.HIDE_AI_PINS.expectedCapabilities());
         assertTrue(PatchFamily.HIDE_AI_PINS.installedCapabilities().isEmpty());
         assertThrows(UnsupportedOperationException.class, () -> PatchFamily.HIDE_ADS.expectedCapabilities().clear());
         assertThrows(UnsupportedOperationException.class, () -> PatchFamily.HIDE_ADS.installedCapabilities().clear());
@@ -356,7 +357,7 @@ public class PatchFamilyTest {
                 running.subList(0, 2));
         assertEquals(Arrays.asList(
                 "Hide ads coverage: promoted pins in lists, ad-only views, Google ad SDK start, Meta ad SDK, full-screen ads when opening a pin",
-                "Hide AI-labeled pins coverage: AI-labeled pins in lists"),
+                "Hide AI-labeled pins coverage: AI-labeled pins in lists, AI label"),
                 coverageLines(running));
         assertTrue(PatchFamily.reportLines(EnumSet.of(PatchFamily.HIDE_ADS), false)
                 .stream().anyMatch(line -> line.startsWith("not in this build: Hide AI-labeled pins")));
@@ -409,7 +410,7 @@ public class PatchFamilyTest {
         PatchFamily.capabilitiesForTests = EnumSet.of(PatchFamily.Capability.FEED_ADS);
         List<String> running = PatchFamily.reportLines(build, false);
         assertTrue(running.toString(), running.contains("Hide ads coverage: promoted pins in lists; missing: ad-only views, Google ad SDK start, Meta ad SDK, full-screen ads when opening a pin"));
-        assertTrue(running.toString(), running.contains("Hide AI-labeled pins coverage: none; missing: AI-labeled pins in lists"));
+        assertTrue(running.toString(), running.contains("Hide AI-labeled pins coverage: none; missing: AI-labeled pins in lists, AI label"));
         Settings.HIDE_ADS.save(false);
         Settings.HIDE_AI_PINS.save(false);
         List<String> disabled = PatchFamily.reportLines(build, false);
@@ -419,7 +420,7 @@ public class PatchFamilyTest {
         PatchFamily.capabilitiesForTests = EnumSet.noneOf(PatchFamily.Capability.class);
         List<String> none = PatchFamily.reportLines(build, false);
         assertTrue(none.toString(), none.contains("Hide ads coverage: none; missing: promoted pins in lists, ad-only views, Google ad SDK start, Meta ad SDK, full-screen ads when opening a pin"));
-        assertTrue(none.toString(), none.contains("Hide AI-labeled pins coverage: none; missing: AI-labeled pins in lists"));
+        assertTrue(none.toString(), none.contains("Hide AI-labeled pins coverage: none; missing: AI-labeled pins in lists, AI label"));
     }
 
     /**

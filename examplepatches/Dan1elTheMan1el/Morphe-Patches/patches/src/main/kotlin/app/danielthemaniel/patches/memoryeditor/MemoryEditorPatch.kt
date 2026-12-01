@@ -1,7 +1,7 @@
 package app.danielthemaniel.patches.memoryeditor
 
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 
 // =====================================================================================
@@ -21,14 +21,14 @@ import org.w3c.dom.Element
 private const val PROVIDER =
     "app.danielthemaniel.patches.memoryeditor.extension.MemoryEditorProvider"
 
-private val memoryEditorExtensionPatch = bytecodePatch {
+private val memoryEditorExtensionPatch = patch {
     extendWith("extensions/memoryeditor.dex")
 
     execute { }
 }
 
 @Suppress("unused")
-val memoryEditorPatch = resourcePatch(
+val memoryEditorPatch = patch(
     name = "Memory editor",
     description = "Adds a floating in-app memory editor (like iGameGod / GameGuardian): scan for " +
         "a value, refine by changed/unchanged/increased/decreased, edit results live, and save or " +

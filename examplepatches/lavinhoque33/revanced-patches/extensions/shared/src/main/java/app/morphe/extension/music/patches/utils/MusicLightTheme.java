@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-28.
  * Written by lavinhoque33, 2026-11-25
  */
@@ -37,6 +38,15 @@ public final class MusicLightTheme {
     private static final int RATING_GLYPH = 2;
     private static final int CARD_GLYPH = 3;
     private static final String CARD_SHELF = "music_container_card_shelf.";
+    private static final String ACTION_CARD_SHELF = "music_action_card_shelf.";
+    private static final String HORIZONTAL_SHELF = "music_horizontal_shelf.";
+    private static final String LIBRARY_CHIP_HEADER_TAG = "morphe_light_library_chip_header";
+    static final String DETAIL_CHIP_HEADER_TAG = "morphe_light_detail_chip_header";
+    static final String DETAIL_BODY_TAG = "morphe_light_detail_body";
+    private static final String ROW_OVERLAY = "|music_overlay.";
+    private static final String ROW_WRAPPER = "music_list_item_wrapper.";
+    private static final int STOCK_BLACK = 0xFF000000;
+    private static final int STOCK_BLACK4 = 0xFF030303;
     public static final String THEME_PREFERENCE_KEY = "morphe_dark_theme";
 
     static final String VALUE = "light";
@@ -91,6 +101,21 @@ public final class MusicLightTheme {
         return isEnabled() ? NativeColors.SECONDARY : stock;
     }
 
+    /** The Explore sub-page header paints a stock black behind its title. Use the Light header surface instead. */
+    public static int exploreHeaderColorResource(int stock) {
+        return isEnabled() && NativeColors.HEADER_SURFACE != 0 ? NativeColors.HEADER_SURFACE : stock;
+    }
+
+    /** The sort/filter pill (Charts country, Library sort) binds a stock white chevron in code. */
+    public static int sortFilterColor(int stock) {
+        return isEnabled() ? FOREGROUND : stock;
+    }
+
+    /** The pill's title appearance is reapplied on each bind and carries a stock white. */
+    public static void styleSortFilterTitle(TextView title) {
+        if (isEnabled()) title.setTextColor(FOREGROUND);
+    }
+
     /** Preserve the stock idle state while adapting the active monochrome glyph. */
     public static int flyoutIconResource(int stock) {
         return isEnabled() && stock == NativeColors.FLYOUT_ACTIVE ? NativeColors.PRIMARY : stock;
@@ -105,6 +130,7 @@ public final class MusicLightTheme {
         private static final int FLYOUT_ACTIVE = ResourceUtils.getColorIdentifier("ytm_icon_color_active");
         private static final int PRIMARY = ResourceUtils.getColorIdentifier("ytm_text_color_primary");
         private static final int SECONDARY = ResourceUtils.getColorIdentifier("ytm_text_color_secondary");
+        private static final int HEADER_SURFACE = ResourceUtils.getColorIdentifier("black_header_color");
     }
 
     /** Adapt only the text leaves that bypass the selected Elements palette. */
@@ -119,11 +145,18 @@ public final class MusicLightTheme {
         if (composer == CommentComposerRole.INLINE) {
             color = ElementTextColors.COMMENT_COMPOSER;
         } else if (MusicLightDetailHeader.isCoverHeader(path)) {
+            MusicLightDetailHeader.fadeCoverHeader(presenter);
             return MusicLightDetailHeader.styleText(original);
-        } else if (isLibraryChipHost(presenter)) {
+        } else if (isChipHeaderHost(presenter)) {
             return styleLibraryChipLabel(original);
         } else if (path != null && isCardRowTitle(path)) {
             color = ElementTextColors.CARD_ROW_TITLE;
+        } else if (path != null && isActionCardText(path)) {
+            return styleActionCardText(original);
+        } else if (path != null && isPhotoCardText(path)) {
+            return MusicLightDetailHeader.styleScrimText(original);
+        } else if (path != null && isRowOrdinal(path, original)) {
+            color = ElementTextColors.ROW_ORDINAL;
         } else if (path != null && isSpeedDialTitle(path)) {
             color = ElementTextColors.SPEED_DIAL_TITLE;
         } else {
@@ -154,11 +187,105 @@ public final class MusicLightTheme {
         return text == null ? original : text;
     }
 
-    static boolean isLibraryChipHost(View presenter) {
+    /** The chip strip of the Library and of playlist and album pages, which sits on the page surface in Light. */
+    static boolean isChipHeaderHost(View presenter) {
         for (Object host = presenter; host instanceof View view; host = view.getParent()) {
-            if ("morphe_light_library_chip_header".equals(view.getTag())) return true;
+            Object tag = view.getTag();
+            if (LIBRARY_CHIP_HEADER_TAG.equals(tag) || DETAIL_CHIP_HEADER_TAG.equals(tag)) return true;
         }
         return false;
+    }
+
+    /** The track list under an album or playlist header, which sits on the page surface in Light. */
+    static boolean isDetailBodyHost(View presenter) {
+        for (Object host = presenter; host instanceof View view; host = view.getParent()) {
+            if (DETAIL_BODY_TAG.equals(view.getTag())) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The stock dark swatches of Elements fills. The chip strip supplies black4 despite the Light key. An album's
+     * swipeable track rows cover the page with opaque black, so under the track list both blacks become the page
+     * surface. The header keeps its black: it sits on artwork, and its pale text and glyphs expect it. Its fills
+     * also tell that a cover header is painting, so the header fades into the surface at its bottom edge.
+     */
+    static int lithoFillColor(Drawable fill, int color) {
+        if (color != STOCK_BLACK4 && color != STOCK_BLACK) return color;
+
+        Drawable.Callback callback = fill.getCallback();
+        for (int depth = 0; depth < 8 && callback instanceof Drawable wrapper; depth++) {
+            callback = wrapper.getCallback();
+        }
+        if (!(callback instanceof View host)) return color;
+
+        if (color == STOCK_BLACK4 && isChipHeaderHost(host) || isDetailBodyHost(host)) return SURFACE;
+
+        MusicLightDetailHeader.fadeCoverHeader(host);
+        return color;
+    }
+
+    /**
+     * The track number an album row draws over its missing artwork: pale in stock, unreadable on the surface. A
+     * list row is not reliably attached to its page while its text is built, so only the path is matched.
+     */
+    private static boolean isRowOrdinal(StringBuilder path, CharSequence original) {
+        if (path.indexOf(ROW_WRAPPER) != 0 || path.indexOf(ROW_OVERLAY) < 0 || !endsWith(path, "|TextType|")) {
+            return false;
+        }
+
+        for (int index = 0, length = original.length(); index < length; index++) {
+            if (!Character.isDigit(original.charAt(index))) return false;
+        }
+        return true;
+    }
+
+    /** The title and subtitle on the dark Home "New from" card, never the shelf's own heading. */
+    private static boolean isActionCardText(StringBuilder path) {
+        return isActionCard(path) && endsWith(path, "|TextType|");
+    }
+
+    /** Only the primary dark text leaves the light palette on the card's dark fill. Other spans stay as they are. */
+    private static CharSequence styleActionCardText(CharSequence original) {
+        if (!(original instanceof Spanned spanned)) return original;
+
+        SpannableString text = null;
+        for (ForegroundColorSpan span : spanned.getSpans(0, spanned.length(), ForegroundColorSpan.class)) {
+            if (span.getForegroundColor() != FOREGROUND) continue;
+
+            if (text == null) text = new SpannableString(original);
+            text.removeSpan(span);
+            text.setSpan(new ForegroundColorSpan(MusicLightDetailHeader.PRIMARY),
+                    spanned.getSpanStart(span), spanned.getSpanEnd(span), spanned.getSpanFlags(span));
+        }
+        return text == null ? original : text;
+    }
+
+    /**
+     * The title and subtitle of a Home photo card ("Your daily discover"), drawn over a dark artwork scrim. Only
+     * the card's own list item: never the shelf heading, the comment teaser or the caption under the artwork.
+     */
+    private static boolean isPhotoCardText(StringBuilder path) {
+        if (path.indexOf(HORIZONTAL_SHELF) != 0 || !endsWith(path, "|TextType|")) return false;
+
+        final int card = path.indexOf("|music_list_item_card.");
+        return card > 0 && path.indexOf("|music_list_item.", card) > card
+                && path.indexOf("music_comment_teaser_card") < 0;
+    }
+
+    /** The card, not the shelf heading above it. */
+    private static boolean isActionCard(StringBuilder path) {
+        return path.indexOf(ACTION_CARD_SHELF) == 0 && path.indexOf("|music_horizontal_action_card.") > 0;
+    }
+
+    /** The play button of the "New from" card. Its artwork and the lavender friends card keep their own glyphs. */
+    private static boolean isActionCardButton(StringBuilder path) {
+        return path != null && isActionCard(path) && path.indexOf("|music_circle_icon_button.") > 0
+                && endsWith(path, "|ImageType|");
+    }
+
+    private static boolean endsWith(StringBuilder path, String suffix) {
+        return path.length() >= suffix.length() && path.lastIndexOf(suffix) == path.length() - suffix.length();
     }
 
     private static CharSequence styleLibraryChipLabel(CharSequence original) {
@@ -180,7 +307,7 @@ public final class MusicLightTheme {
 
     public static int elementsGlyphRole(StringBuilder path) {
         if (MusicLightDetailHeader.isCoverHeader(path)) return COVER_GLYPH;
-        if (isCardAction(path)) return CARD_GLYPH;
+        if (isCardAction(path) || isActionCardButton(path)) return CARD_GLYPH;
         if (path == null || path.indexOf("video_action_bar.") < 0) return 0;
 
         return path.indexOf("segmented_like_dislike_button.") >= 0
@@ -328,6 +455,7 @@ public final class MusicLightTheme {
         private static final ForegroundColorSpan SPEED_DIAL_TITLE = new ForegroundColorSpan(FOREGROUND);
         private static final ForegroundColorSpan CARD_ROW_TITLE =
                 new ForegroundColorSpan(MusicLightDetailHeader.PRIMARY);
+        private static final ForegroundColorSpan ROW_ORDINAL = new ForegroundColorSpan(FOREGROUND);
         private static final ForegroundColorSpan COMMENT_COMPOSER = new ForegroundColorSpan(0xFF41464C);
     }
 

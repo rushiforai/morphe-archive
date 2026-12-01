@@ -1,8 +1,8 @@
 group = "dev.rikunode.hatenabookmark"
 patches {
     about {
-        name = "Hatena Bookmark native ad filter"
-        description = "Remove native PR entries from Hatena Bookmark feeds without hiding normal articles"
+        name = "Hoshiori"
+        description = "Patches for Hatena Bookmark: hide PR entries and ranking announcements, block ads in the in-app browser, preserve logins, in-app settings, PR tab, and hide X app prompts."
         source = "https://github.com/rikunode/hoshiori"
         author = "rikunode"
         contact = "https://github.com/rikunode"

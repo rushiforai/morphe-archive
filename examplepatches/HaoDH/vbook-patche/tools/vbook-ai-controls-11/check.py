@@ -24,6 +24,8 @@ def group(name,sources,classes):
   chunks.append(raw[at:]);(target/'haodh/NativeDbCallback.class').write_bytes(b''.join(chunks))
  for cls in classes:run(java/'java.exe','-cp',str(target)+';'+str(android),cls)
 t=S/'tests';j=S/'java/haodh';common=[t/'android/os/Handler.java',t/'android/os/Looper.java']
+group('speech',[j/'SpeechText.java',t/'SpeechTextTest.java'],['SpeechTextTest'])
+
 group('anchor',[j/'ReaderAnchor.java',j/'ReaderCold.java',t/'AnchorTest.java',t/'ReaderAnchorTest.java'],['AnchorTest','haodh.ReaderAnchorTest'])
 group('ui',[j/'QueueUi.java',t/'haodh/NativeAiQueue.java',t/'haodh/NativeAiActions.java',t/'f5c.java',*common,t/'QueueUiTest.java',t/'StatusTest.java',t/'MenuActionTest.java'],['QueueUiTest','StatusTest','MenuActionTest'])
 group('core',[j/'NativeAiQueue.java',j/'QueueUi.java',j/'NativeAiActions.java',j/'NativeAiStorage.java',j/'NativeAiForeground.java',j/'ReaderReady.java',j/'SavedReader.java',t/'mhc.java',t/'iri.java',t/'bxi.java',t/'TitleRefreshTest.java',t/'ReaderReadyTest.java',S.parent/'vbook-ai-controls-3/java/haodh/BoundedAiQueue.java',*common,*list((t/'cursor').rglob('*.java')),t/'StatusGenerationTest.java',t/'NativeActionTest.java',t/'ForegroundDecisionTest.java',t/'ForegroundScopeTest.java',t/'NativeLoadedStartupTest.java',t/'GateFixtureTest.java',t/'gate-fixtures/id0.java',t/'gate-fixtures/jni.java'],['CursorTest','StatusGenerationTest','GateFixtureTest','haodh.NativeActionTest','haodh.ForegroundDecisionTest','haodh.ForegroundScopeTest','haodh.NativeLoadedStartupTest','ReaderReadyTest','TitleRefreshTest'])

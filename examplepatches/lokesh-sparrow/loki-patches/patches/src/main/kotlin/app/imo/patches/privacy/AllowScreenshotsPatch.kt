@@ -36,6 +36,7 @@ val allowScreenshotsPatch = bytecodePatch(
         "profile photos, calls and protected chats.",
     default = true,
 ) {
+    category("Privacy")
     compatibleWith(COMPATIBILITY_IMO)
     dependsOn(imoSignaturePatch)
     dependsOn(menuFlagPatch("app.loki.menu.screenshots"))

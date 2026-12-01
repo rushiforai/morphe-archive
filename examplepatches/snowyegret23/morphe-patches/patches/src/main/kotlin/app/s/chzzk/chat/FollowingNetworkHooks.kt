@@ -12,6 +12,7 @@ import app.s.chzzk.shared.chzzkType
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 
@@ -147,13 +148,13 @@ internal fun BytecodePatchContext.addFollowingNetworkHooks() {
         return-object p0
     """)
 
-    if (packageMetadata.versionName !in setOf("1.3.0", "1.4.0", "1.5.0")) return
+    if (packageMetadata.versionName !in setOf("1.3.0", "1.4.0", "1.5.0", "1.5.1")) return
     val activityType = chzzkType("Lcom/navercorp/game/android/community/tv/ui/TvActivity;")
     val overlayActivity = chzzkType("Lcom/navercorp/game/android/community/tv/component/activity/OverlayPlayerActivity;")
     val overlayBase = chzzkType("Lcom/navercorp/game/android/community/core/feature/feature/overlayplayer/component/OverlayPlayerViewModelBase;")
     val overlayData = chzzkType("Lcom/navercorp/game/android/community/core/feature/feature/overlayplayer/data/OverlayPlayerData${'$'}Data;")
     val rectType = chzzkType("Lcom/navercorp/game/android/community/core/ui/util/animation/LayoutAnim${'$'}Rect;")
-    val minified = packageMetadata.versionName == "1.5.0"
+    val minified = packageMetadata.versionName in setOf("1.5.0", "1.5.1")
     val factory = classDefBy(chzzkType("Lcom/navercorp/game/android/community/core/feature/feature/overlayplayer/data/OverlayPlayerData${'$'}Data${'$'}Companion;")).methods.single {
         AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.parameterTypeNames == (if (minified) listOf("Ljava/lang/String;", rectType) else listOf("Ljava/lang/String;", rectType, "I")) &&
@@ -201,12 +202,20 @@ internal fun BytecodePatchContext.addFollowingNetworkHooks() {
                 invoke-static {p0, v0}, $FOLLOWING->receiveChannelIntent(Landroid/app/Activity;Landroid/content/Intent;)Z
             """.trimIndent())
         }
-    val newIntent = activity.methods.single { it.name == (if (minified) "v" else "J") && it.parameterTypeNames == listOf("Landroid/content/Intent;") }
+    val inheritedIntent = packageMetadata.versionName == "1.5.1"
+    val intentOwner = if (inheritedIntent) mutableClassDefBy(overlayActivity) else activity
+    val newIntent = intentOwner.methods.single {
+        it.name == (if (inheritedIntent) "onNewIntent" else if (minified) "v" else "J") &&
+            it.parameterTypeNames == listOf("Landroid/content/Intent;")
+    }
     check(newIntent.implementation!!.registerCount in 3..16)
-    newIntent.addInstructionsWithLabels(0, """
+    val intentIndex = if (inheritedIntent) newIntent.implementation!!.instructions.indexOfFirst {
+        it.opcode == Opcode.INVOKE_SUPER && it.getReference<MethodReference>()?.name == "onNewIntent"
+    }.also { check(it >= 0) } + 1 else 0
+    newIntent.addInstructionsWithLabels(intentIndex, """
         invoke-static {p0, p1}, $FOLLOWING->receiveChannelIntent(Landroid/app/Activity;Landroid/content/Intent;)Z
         move-result v0
         if-eqz v0, :original_intent
         return-void
-    """.trimIndent(), ExternalLabel("original_intent", newIntent.implementation!!.instructions[0]))
+    """.trimIndent(), ExternalLabel("original_intent", newIntent.implementation!!.instructions[intentIndex]))
 }

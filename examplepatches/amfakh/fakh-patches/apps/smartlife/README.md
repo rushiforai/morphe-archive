@@ -17,6 +17,7 @@ of them.
 | Layout | Hide Plus button | Smart Life, Tuya Smart | Removes the "Plus" pill from the home header. |
 | Layout | Hide Recommended for you | Smart Life, Tuya Smart | Removes the "Recommended for You" section and its cards from the home screen. |
 | Layout | Hide AI ask bar | Smart Life, Tuya Smart | Removes the "How can I help?" Tuya AI bar above the navigation bar. |
+| Layout | Hide Nearby Devices popup | Smart Life, Tuya Smart | Removes the "Access to Nearby Devices" popup that comes up when you open a device, and opens the panel without asking for the permission. Devices controlled over Bluetooth still ask for it. On by default in Morphe, but it does nothing until its switch on the Fakh Patches page is turned on. |
 | Layout | Hide Explore tab | Smart Life, Tuya Smart | Removes the Explore tab from the navigation bar. |
 | Layout | Hide Rewards Hub | Smart Life, Tuya Smart | Removes the "Rewards Hub" row and its banner from the Me tab. |
 | Layout | Hide My Orders | Smart Life, Tuya Smart | Removes the "My Orders" row from the Me tab. |
@@ -31,13 +32,15 @@ of them.
 | Theme | Hide background image | Krisbow | Removes the picture behind the Home and Scene tabs and leaves the plain theme color. |
 | Theme | Dark device panels | all | Darkens device control panels that have no dark mode of their own while the phone is in dark mode, using Android's automatic dark theme. On by default in Morphe, but it does nothing until the Dark Device Panels switch on the Fakh Patches page is turned on; turn it off again when a panel looks wrong. |
 | Privacy | Hide ads | Smart Life, Tuya Smart | Removes the ad banners and the AdMob ad entry. |
-| Privacy | Disable analytics | Smart Life, Tuya Smart | Stops AppsFlyer from tracking installs and in-app events, and turns off Firebase Analytics, Crashlytics, Performance and Sessions. Tuya's own usage statistics stay on. |
+| Privacy | Disable analytics | Smart Life, Tuya Smart | Stops AppsFlyer from tracking installs and in-app events, turns off Firebase Analytics, Crashlytics, Performance and Sessions, and stops the Tuya SDK's usage, timing, crash statistics and real-time log uploads. |
+| Privacy | Disable analytics | BARDI | Turns off Firebase Analytics, Crashlytics, Performance and Sessions, Facebook App Events, and the Tuya SDK's usage, timing, crash statistics and real-time log uploads. |
+| Privacy | Disable analytics | Krisbow | Turns off Firebase Analytics, Crashlytics, Performance and Sessions, and the Tuya SDK's usage, timing, crash statistics and real-time log uploads. |
 | Feature | Swipe between tabs | all | Swipe sideways to go to the next or previous tab of the navigation bar, with a slide animation. Where Scene shows Automation and Tap-to-Run as tabs (BARDI), it switches between them first. Does not act where something under the finger can scroll sideways. |
 | Feature | Spoof signature | all | Lets the patched app start. Without it the app's integrity check closes it a few seconds after it opens. |
 | Feature | GmsCore support | Smart Life, Tuya Smart, BARDI | Makes "Sign in with Google" and location work by signing in through [microG RE](https://github.com/MorpheApp/microg-RE) instead of Google Play services. Needs microG RE installed and signed in to a Google account. |
 | Theme | Themed icon | all | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
-Settings has a Fakh Patches row above About that opens a page with one switch for each of these patches, in sections by where they act. They are all on until turned off, and a change applies after the app restarts, except Dark Device Panels.
+Settings has a Fakh Patches row above About that opens a page with one switch for each of these patches, in sections by where they act. They are all on until turned off, except Hide tab labels, Hide Nearby Devices popup and Dark Device Panels, which start off. A change applies after the app restarts, except for Hide Nearby Devices popup and Dark Device Panels.
 
 The layout patches, Glass navigation bar, Glass cards, Dark device panels, Swipe between tabs, Hide ads, Disable analytics, Spoof signature and GmsCore support are on by default.
 

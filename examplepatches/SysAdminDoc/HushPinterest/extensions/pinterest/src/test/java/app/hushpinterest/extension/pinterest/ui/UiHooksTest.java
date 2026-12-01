@@ -85,7 +85,8 @@ public class UiHooksTest {
             Settings.BLACK_SHEETS, Settings.BLACK_BOARDS, Settings.BLACK_TOASTS, Settings.BLACK_BUTTONS,
             Settings.HIDE_CLOSEUP_BACK, Settings.HIDE_CLOSEUP_LENS, Settings.HIDE_CLOSEUP_SEARCH_LABEL,
             Settings.HIDE_CLOSEUP_LIKE, Settings.HIDE_CLOSEUP_COMMENTS, Settings.HIDE_CLOSEUP_SHARE,
-            Settings.HIDE_CLOSEUP_MORE, Settings.HIDE_CLOSEUP_REMIX, Settings.HIDE_CLOSEUP_VISIT_SITE,
+            Settings.HIDE_CLOSEUP_MORE, Settings.HIDE_CLOSEUP_REMIX, Settings.HIDE_CLOSEUP_SHUFFLES, Settings.HIDE_CLOSEUP_VISIT_SITE,
+            Settings.HIDE_GRID_TITLES, Settings.HIDE_GRID_MENU_BUTTON,
             Settings.SMALLER_SAVE_BUTTON, Settings.SAVE_COLOR_ON_RED_BUTTONS,
             Settings.HIDE_PIN_MENU_COLLAGE, Settings.HIDE_PIN_MENU_VISUAL_SEARCH, Settings.HIDE_PIN_MENU_PIN_BOOST,
             Settings.HIDE_PIN_MENU_ROWS,
@@ -327,6 +328,36 @@ public class UiHooksTest {
         assertTrue(report, report.contains("highlight ring skipped"));
         PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
         assertFalse(UiHooks.hideHighlightRing());
+        PauseForTests.resume();
+    }
+
+    /** #57: a grid pin's title and its menu button each follow their own switch. */
+    @Test public void gridTitlesAndMenuButtonsLeaveOnlyWhileTheirSwitchIsOn() {
+        assertFalse(UiHooks.hideGridTitles());
+        assertEquals(1, UiHooks.gridMenuButton(1));
+        assertEquals("Pinterest's own hidden button stays hidden", 0, UiHooks.gridMenuButton(0));
+
+        Settings.HIDE_GRID_TITLES.save(true);
+        assertTrue(UiHooks.hideGridTitles());
+        assertEquals("the menu button has its own switch", 1, UiHooks.gridMenuButton(1));
+
+        Settings.HIDE_GRID_TITLES.save(false);
+        Settings.HIDE_GRID_MENU_BUTTON.save(true);
+        assertFalse("the title has its own switch", UiHooks.hideGridTitles());
+        assertEquals(0, UiHooks.gridMenuButton(1));
+        assertEquals(0, UiHooks.gridMenuButton(0));
+        assertFalse("the pin page's own switch stays off", Settings.HIDE_PIN_DESCRIPTION.savedValue());
+
+        Settings.HIDE_GRID_TITLES.save(true);
+        String report = String.join(" ", HookStatus.report());
+        assertTrue(report, report.contains("grid menu button left off"));
+        UiHooks.hideGridTitles();
+        report = String.join(" ", HookStatus.report());
+        assertTrue(report, report.contains("grid title left off"));
+
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertFalse("paused, titles show again", UiHooks.hideGridTitles());
+        assertEquals("paused, the button shows again", 1, UiHooks.gridMenuButton(1));
         PauseForTests.resume();
     }
 

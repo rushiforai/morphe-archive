@@ -73,6 +73,9 @@ import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplit
 import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplitKeyboardModePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureResourcePatch
+import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardWhatsAppEnterFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.textshortcuts.gboardTextShortcutsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardSmoothSuggestionsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.symbolfooter.gboardSymbolFooterOrderBytecodePatch
@@ -287,6 +290,57 @@ val gboardToolbarRoundChipsPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardToolbarRoundChipsFeatureMarkerPatch,
         gboardToolbarRoundChipsSoftKeyPatch,
+    )
+}
+
+
+@Suppress("unused")
+val gboardTextShortcutsPatch = gboardPublicResourcePatch(
+    featureId = "text_shortcuts",
+    name = "Text Shortcuts",
+    description = "Add Samsung Keyboard-style case-sensitive Text Shortcuts with top-bar suggestion pill, optional Space auto-replace, and a quick-access tile in the toolbar grid.\n" +
+        "Добавляет текстовые ярлыки в стиле клавиатуры Samsung с учётом регистра, подсказкой в верхней полосе, опцией автозамены по пробелу и плиткой быстрого доступа в сетке значков.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardTextShortcutsFeatureMarkerPatch,
+        gboardToolbarRoundChipsSoftKeyPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardSmoothSuggestionsPatch = gboardPublicResourcePatch(
+    featureId = "smooth_suggestions",
+    name = "Smooth Suggestion Animations",
+    description = "Add silky smooth animations when predicted words update in Gboard's top suggestion strip.\n" +
+        "Добавляет мягкую плавную анимацию обновления слов в верхней строке подсказок Gboard.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardSmoothSuggestionsFeatureMarkerPatch,
+        gboardToolbarRoundChipsSoftKeyPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardWhatsAppEnterKeyPatch = gboardPublicResourcePatch(
+    featureId = "whatsapp_enter_key",
+    name = "WhatsApp Enter Key",
+    description = "Show the newline Enter key instead of the Send button in WhatsApp chats without affecting Search in other apps.\n" +
+        "Показывает клавишу переноса строки (Enter) вместо кнопки отправки в чатах WhatsApp, не затрагивая поиск в других приложениях.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardWhatsAppEnterFeatureMarkerPatch,
     )
 }
 
@@ -789,6 +843,9 @@ object GboardPublishedPatchCatalog {
         gboardSwipeDismissPatch,
         gboardSamsungSpacebarGesturesPatch,
         gboardToolbarRoundChipsPatch,
+        gboardTextShortcutsPatch,
+        gboardSmoothSuggestionsPatch,
+        gboardWhatsAppEnterKeyPatch,
         gboardCustomAppIconPatch,
         gboardAdvancedVoiceTypingPatch,
         gboardBluetoothMicrophonePatch,

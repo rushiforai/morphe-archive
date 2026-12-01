@@ -27,9 +27,7 @@ private const val PRIVACY = "Lio/github/jordanwoodson/extension/shared/twitch/Tw
 @Suppress("unused")
 val watchWithoutSigningInPatch = bytecodePatch(
     name = "Watch without signing in",
-    description = "Opens Twitch without an account instead of stopping at the Log In / Sign Up screen, using " +
-        "Twitch's own signed-out mode. Streams, videos and chat can be watched; following, chatting and other " +
-        "account actions still ask you to sign in. Signed-in use is unchanged.",
+    description = "Skips the login screen so you can watch streams and read chat as a guest.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

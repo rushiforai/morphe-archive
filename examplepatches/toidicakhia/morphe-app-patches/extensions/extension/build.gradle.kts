@@ -14,6 +14,11 @@ android {
         }
 
         envBuildConfigField("SHARED_MAPS_API_KEY")
+
+        val bundleVersion = rootProject.version.toString()
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+        buildConfigField("String", "BUNDLE_VERSION", "\"$bundleVersion\"")
     }
     lint {
         abortOnError = false

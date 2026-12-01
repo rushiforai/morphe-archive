@@ -10,10 +10,7 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 @Suppress("unused")
 val chatTimestampsPatch = bytecodePatch(
     name = "Chat timestamps",
-    description = "Shows the time next to each chat message, in 24-hour (13:05) or 12-hour (1:05) format as on " +
-        "Twitch. Kick's own chat settings can show times for signed-in accounts; this one also works signed out " +
-        "and, while on, wins over Kick's. Kick's chat page draws the times, so a change to that page can stop it. " +
-        "Starts off. Turn it on in Lurk settings > Chat.",
+    description = "Shows when each chat message was sent.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickChatPagePatch)

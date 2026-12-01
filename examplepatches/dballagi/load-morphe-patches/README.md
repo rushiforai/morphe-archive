@@ -46,10 +46,11 @@ Patches are grouped by app and purpose, matching their categories in Morphe.
 
 | Purpose | Patch | What it does |
 | --- | --- | --- |
-| Compatibility | **64-bit compatibility** | Adds matching upstream ARM64 and x86_64 native libraries for devices that cannot run 32-bit apps. |
+| Compatibility | **64-bit compatibility** | Adds matching upstream ARM64 and x86_64 native libraries for devices that cannot run 32-bit apps and removes an obsolete Recents activity entry. |
+| Optimization | **Optimize resources** | Losslessly recompresses PNG images and removes superseded Android-version resources. Keeps all supported architectures, languages and screen densities. |
 | Backup | **Local backup and restore** | Replaces the retired Google Drive integration with ZIP export/import through Android's system file picker and keeps a recovery snapshot before restoring. |
 | Privacy | **Optional permissions** | Removes blanket permission requests and unused microphone/phone-state permissions. Makes location opt-in and adds a Permissions menu with system-settings shortcuts. |
-| Privacy | **Offline mode** | Removes Evie's network permission and disables telemetry, crash uploads, push, ads and the online feed. Includes Optional permissions and Local backup and restore. |
+| Privacy | **Offline mode** | Removes Evie's network permission and disables telemetry, crash uploads, push, ads and the online feed, including its browser/video components. External browser searches remain available. Includes Optional permissions and Local backup and restore. |
 | Privacy | **Minimal launcher** | Removes optional permissions together with contact search/calling, badges/Gmail, wallpaper picking, lock features and other-launcher imports. Retains notification-shade gestures and Android-confirmed uninstall. Includes Offline mode. |
 | Appearance | **Menu themes** | Adds Material 3-inspired System / Light / Dark menus, smoother settings navigation, and an About dialog. Uses wallpaper colours on Android 12+. |
 | Appearance | **Transparent system bars** | Keeps system bars transparent, removes display-cutout bands, and lets the drawer scroll beneath the navigation bar. |

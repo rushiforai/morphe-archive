@@ -12,7 +12,7 @@ import io.github.jordanwoodson.patches.shared.invokeStatic
 
 /**
  * Passes every live chat message list through the extension before Rumble builds chat rows from it: the
- * live messages of each chat event and the history sent on joining. Hide chat clutter and Chat keywords
+ * live messages of each chat event and the history sent on joining. Hide chat clutter and Chat filters
  * filter there; with none of their switches on, the extension returns the list unchanged.
  */
 internal val liveChatHookPatch = bytecodePatch(

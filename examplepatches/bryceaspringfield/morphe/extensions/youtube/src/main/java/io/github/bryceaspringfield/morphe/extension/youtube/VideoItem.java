@@ -11,6 +11,7 @@ final class VideoItem {
 
     private static final Pattern CHANNEL_ID = Pattern.compile("(?<![\\w-])(UC[\\w-]{22})(?![\\w-])");
     private static final Pattern HANDLE = Pattern.compile("/@([\\w.\\-]{3,30}?)(?=[^\\w.\\-]|.?https?://|$)");
+    private static final Pattern HANDLE_BARE = Pattern.compile("(?<![\\w.\\-/])@([\\w.\\-]{3,30})(?![\\w.\\-])");
     static final Pattern PAST_STREAM = Pattern.compile("(?:^|[\\s•·])(?:streamed|emitido|transmitido|se emitió|se transmitió)"
             + "\\s+(?:\\d|hace|live|en directo|en vivo|el\\s)");
     private static final Pattern LIVE_ICON = Pattern.compile("yt_(?:outline|fill)_[a-z_]*?live_(?:black|white)_\\d+");
@@ -88,6 +89,10 @@ final class VideoItem {
         String channelId = m.find() ? m.group(1) : null;
         m = HANDLE.matcher(text);
         String handle = m.find() ? m.group(1).toLowerCase(Locale.ROOT) : null;
+        if (handle == null) {
+            m = HANDLE_BARE.matcher(text);
+            if (m.find()) handle = m.group(1).toLowerCase(Locale.ROOT);
+        }
         String name = null;
         for (String prefix : GO_TO_CHANNEL) {
             int i = text.indexOf(prefix);

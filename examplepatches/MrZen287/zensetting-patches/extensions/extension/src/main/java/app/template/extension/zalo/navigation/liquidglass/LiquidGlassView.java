@@ -74,6 +74,16 @@ public class LiquidGlassView extends FrameLayout {
 
     private View backdropSource;
     private boolean capturingBackdrop;
+    private boolean sampleBelowSource;
+
+    public void setSampleBelowSource(boolean enabled) {
+        sampleBelowSource = enabled;
+        invalidate();
+    }
+
+    float backdropOffsetY(float offset) {
+        return sampleBelowSource ? Math.max(0f, offset) : offset;
+    }
     private boolean dynamicBackground;
     private boolean pressEffect = true;
 

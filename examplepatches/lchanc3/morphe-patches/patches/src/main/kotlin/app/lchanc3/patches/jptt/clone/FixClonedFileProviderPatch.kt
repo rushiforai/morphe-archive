@@ -3,8 +3,9 @@ package app.lchanc3.patches.jptt.clone
 import app.lchanc3.patches.jptt.shared.Constants.COMPATIBILITY_JPTT
 import app.lchanc3.patches.jptt.shared.Constants.EXTENSION_FILE_PROVIDER_CLASS
 import app.lchanc3.patches.jptt.shared.extensionHookPatch
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
@@ -25,8 +26,14 @@ val fixClonedFileProviderPatch = bytecodePatch(
         val authorityRegister =
             method.getInstruction<OneRegisterInstruction>(authorityIndex).registerA
 
+        // Swap the one const-string for a call and its move-result. Not
+        // replaceInstructions(), which overwrites as many instructions as it is
+        // given: with two it would also take out the getUriForFile() call after
+        // the string, leaving a move-result with no invoke before it, which fails
+        // verification and takes the whole class down with it.
         // p0 is the Activity the intent is built for, which is a Context.
-        method.replaceInstructions(
+        method.removeInstruction(authorityIndex)
+        method.addInstructions(
             authorityIndex,
             """
                 invoke-static { p0 }, $EXTENSION_FILE_PROVIDER_CLASS->getFileProviderAuthority(Landroid/content/Context;)Ljava/lang/String;

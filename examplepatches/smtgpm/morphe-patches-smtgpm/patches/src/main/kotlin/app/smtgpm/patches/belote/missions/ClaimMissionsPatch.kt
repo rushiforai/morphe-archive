@@ -9,8 +9,7 @@ package app.smtgpm.patches.belote.missions
 
 import app.morphe.patcher.patch.rawResourcePatch
 import app.smtgpm.patches.belote.shared.Constants.COMPATIBILITY_BELOTE
-import app.smtgpm.patches.belote.shared.NativeData
-import app.smtgpm.patches.belote.shared.applyNativeEdits
+import app.smtgpm.patches.belote.shared.installHooks
 import app.smtgpm.patches.belote.shared.nativeHookPayloadPatch
 import app.smtgpm.patches.belote.shared.resignFixPatch
 
@@ -32,12 +31,6 @@ val claimMissionsPatch = rawResourcePatch(
     dependsOn(resignFixPatch, nativeHookPayloadPatch)
 
     execute {
-        applyNativeEdits(
-            listOf(
-                NativeData.HOOK_MISSION_NOTIFICATION_A,
-                NativeData.HOOK_MISSION_NOTIFICATION_B,
-                NativeData.HOOK_MISSION_UPDATE_DATA,
-            ),
-        )
+        installHooks(listOf("mission_notification_a", "mission_notification_b", "mission_update_data"))
     }
 }

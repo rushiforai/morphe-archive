@@ -51,7 +51,11 @@ final class Feedback {
     }
 
     private static void send(VideoItem item, Reason reason, String why) {
-        if (item.videoId == null || item.feedbackToken == null || !SENT.add(item.videoId)) return;
+        if (item.videoId == null || item.feedbackToken == null || !SENT.add(item.videoId)) {
+            if (XSettings.DEBUG.get()) Logger.printDebug(() -> "YouTube Extras: Not interested skipped for " + item.videoId
+                    + (item.feedbackToken == null ? " (no feedback token)" : " (already sent)") + " (" + why + ")");
+            return;
+        }
         Utils.runOnBackgroundThread(() -> {
             try {
                 if (!Account.signedIn()) return;

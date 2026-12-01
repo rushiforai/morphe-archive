@@ -1,5 +1,5 @@
 {
-  "version": "1.0.60",
+  "version": "1.0.61",
   "patches": [
     {
       "name": "Glide Trail Customization",
@@ -231,6 +231,20 @@
       "options": []
     },
     {
+      "name": "Rambler Custom Endpoint",
+      "description": "Points Rambler at your own speech server instead of Google's: with the switch on, the mic key and Spacebar long-press stream audio to a Protocol v1 STT + LLM / Voxtral gateway you host, check its health first, and show its transcript and errors in an overlay. Off until you set the endpoint. Port of Zioyre's gboard-rambler-custom-endpoint. Requires Rambler voice typing.",
+      "use": true,
+      "dependencies": [
+        "Rambler voice typing"
+      ],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "AMOLED dark keyboard",
       "description": "Experimental. Turns Gboard's dark keyboard background pure black instead of Google's grey, including the dynamic theme that follows the wallpaper. Light mode and the light theme stay unchanged.",
       "use": false,
@@ -329,6 +343,18 @@
     {
       "name": "Toolbar Editing Buttons",
       "description": "Add Select All, Copy, Cut and Paste to the menu.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Toolbar Round Chips",
+      "description": "Draw adaptive circular backgrounds behind the top toolbar icons and keep a fixed chip behind the menu grid button. Both toggles live in Gboard Patches settings.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -567,8 +593,20 @@
       "options": []
     },
     {
-      "name": "Swipeable Custom Top Row",
-      "description": "滑動鍵盤第一排，在原生列與可自訂文字/JavaScript 列之間切換\nSwipe the keyboard top row to switch between the stock row and a customizable text/JavaScript row.",
+      "name": "Snippets & Scripts",
+      "description": "透過工具列懸浮面板輸入常用文字片段或執行 JavaScript 腳本\nInsert saved text snippets or run JavaScript scripts from the toolbar floating panel.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Second Toolbar Row",
+      "description": "新增常駐的第二排 Gboard 工具列按鈕，打字出現候選字時也不會消失\nKeep a persistent second row of Gboard toolbar buttons visible even while typing.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -750,6 +788,18 @@
       "name": "Remove Translate Limit",
       "description": "Removes the character limit for inline translation.",
       "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Remove Google components",
+      "description": "移除 Play services、Phenotype 與 Pixel 應用會呼叫的 receiver 和 service，以及 Google 套件可見性與 Google metadata。\nRemove the receivers and services that Play services, Phenotype and Pixel apps call into, Google package visibility, and Google metadata.",
+      "use": false,
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
@@ -1001,6 +1051,210 @@
     {
       "name": "At-mention suggestions",
       "description": "Learn the @handles and email domains you type and offer them in Gboard's own suggestion strip. Ported from Rambler Bangla (MIT).",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Gboard Default (Gradient) Listening Bar",
+      "description": "Paints Gboard's own Rambler listening bar with the GLIF colour wheel instead of the flat theme accent: blue, purple, pink, red, orange, yellow, green, teal and blue, faded at both ends. The bar keeps Gboard's own geometry, fade and visibility. Owns the bar exclusively: turn off Rambler Waveform Animation first.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Candidate Emoji Vibrancy",
+      "description": "Draws emoji in the suggestion strip at full opacity with vivid colours instead of inheriting the translucent secondary candidate text colour.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Clear Unpinned Clipboard Button",
+      "description": "Adds a trash button to the clipboard header that deletes every unpinned clipboard item in one tap and keeps pinned items. Off by default.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Clipboard history",
+      "description": "延長剪貼簿歷史保留時間：永久，或指定小時數。\nKeep clipboard history longer: forever, or a chosen number of hours.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Space bar row height",
+      "description": "縮短空白鍵所在的鍵盤底排，讓鍵盤佔用更少螢幕。\nShrink the keyboard row that holds the space bar so the keyboard takes less of the screen.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Spell Checker Chips",
+      "description": "Keeps the inline spell-checker suggestion chips and the add-to-dictionary row enabled, including on builds where Gboard hides them behind a platform check.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "At-Mention & Email Strip Suggestions",
+      "description": "Native Gboard suggestion-strip personalized @handle and email domain suggestions: renders directly inside Gboard's own themed suggestion bar (zero floating overlay; matches AMOLED Dark, Material You, Frosted Glass & Custom Themes), learns typed/sent/dictated @mentions (e.g. @grok, @claude) without fixed standalone defaults, supports native drag-up-to-remove and Settings add/manage, and stays fail-closed in password/incognito fields for Gboard 18.5.4.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Clipboard Drag-to-Reorder",
+      "description": "Enables tap-and-hold drag-to-reorder on Gboard 18.5.4's clipboard grid/list (rearranges within Pinned or Recent and persists across reopens/reboots) while preserving stationary long-press Pin/Delete popup, swipe-to-delete with Undo, and a live Settings toggle.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Hidden Flags Override",
+      "description": "Applies curated Gboard 18.5.4 hidden/beta flags (direct quick-paste chip, Rambler toolbar overflow, preserve rewritten on revert, auto parallel retry, toolbar entry, UI persistence, emoji skin-tone replacement, email provider completion) through Gboard's own OVERRIDE flag store with live toggles inside Settings. Ported from nl-morphe-patches for Gboard 18.5.4.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Bangla Lite Script Policy",
+      "description": "Fail-closed, SHA-256 fingerprint-guarded Bengali Unicode script policy for Gboard Rambler / Jetson Lite cleanup. Replaces the unconditional Hinglish/Banglish Romanization override with native-script preservation for bn-BD, bn-IN, and bn-Beng while preserving explicit bn-Latn Romanization. Verified on Gboard 18.5.4.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Bangla Phonetic & Multilingual Engine",
+      "description": "Adds the full Rambler Bangla V29.3+ post-ASR Bengali phonetic & multilingual dictation engine: one-language-per-sentence AUTO routing, Avro-derived 2,265-pair Tier-1 normalization, CMUdict-derived English loanword transliteration in Bangla (e.g. company -> কোম্পানি), protected spans (#hashtags, @handles, URLs, emails, times), Unicode NFC normalization, fail-closed sensitive-field bypass, and native Settings toggles. Verified on Gboard 18.5.4.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Contact Names",
+      "description": "Seeds up to 1,000 phone contact names into Rambler's MUSE_STATS voice dictionary (credited to nl-morphe-patches) when Contacts permission is granted, plus manual sync and reset controls. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Productivity Tools",
+      "description": "Adds Smart Search Bars (auto-strip trailing period + opt-in per-app Auto-Search on commit for Search & browser address bars), Long-press Spacebar for Rambler (Smart Hybrid / Hold-to-Talk / Toggle modes), a draggable Rambler toolbar quick-access button, 1-Tap Fix & Learn from Dictation History, private On-Device Dictation Stats (words, sessions, avg WPM, cloud latency, time saved vs typing), opt-in hands-free Voice Send & Search suffixes, deterministic Voice Snippets, post-dictation Find & Replace (plain or regex, global or per-app), Strip Trailing Period, private Local Dictation History (last 50 entries), Auto Parallel Retry on flaky networks, configurable Longer Dictation Sessions, and one-tap JSON Settings Backup & Restore. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Toolbar & Revert Extras",
+      "description": "Enables Gboard 18.5.4's floating Rambler toolbar overflow menu, keeps rewritten text when reverting from the full transcript, and activates one-tap direct clipboard quick-paste. Ported from nl-morphe-patches for Gboard 18.5.4.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Waveform Animation",
+      "description": "Replaces Gboard Rambler's light bar with Hex by Anomaly's animations. Listening (while you speak): Hex Dot Scope (braided dot oscilloscope), Hex Android Wave (7-row scrolling sine wave), or Gboard Default. Processing (after you stop speaking while transcribing): Flow, Pulse, or Sweep. Includes independent Listening/Processing colors and minimal Hex tuning (Strip trace vs iOS halo, dot spacing, glow, voice response). Works alongside upstream GboardWu (requires Advanced Voice Typing in GboardWu). Also draws the bar on Android 10-12, where Gboard itself has no Rambler light bar. Owns the bar exclusively: turn off Gboard Default (Gradient) Listening Bar first. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "SwiftKey Mode",
+      "description": "Mirror Gboard's Shift key into the suggestion strip: each tap cycles the predictions for the word at the cursor lower → Title → UPPER, and the text changes only when a suggestion is tapped. Gboard's own Shift and Caps Lock keep their stock behaviour. Also trims the space before punctuation and counts typing stats on the device. Select the At-Mention & Email Strip Suggestions patch with it: this one turns the strip's Shift re-casing on, but the hooks that draw the strip come from that patch, which is not selected for you. Ported from Rambler Bangla (MIT).",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Crash reporter (debug)",
+      "description": "For debugging. After a keyboard crash, the error is saved and copied to your clipboard the next time the keyboard starts, so it can be pasted into a bug report. This replaces whatever was on the clipboard. Off by default.",
       "use": false,
       "dependencies": [],
       "compatiblePackages": {

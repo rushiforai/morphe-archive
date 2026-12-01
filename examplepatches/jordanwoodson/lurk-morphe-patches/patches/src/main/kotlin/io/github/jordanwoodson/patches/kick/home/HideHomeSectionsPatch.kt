@@ -12,8 +12,7 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 @Suppress("unused")
 val hideHomeSectionsPatch = bytecodePatch(
     name = "Hide Home sections",
-    description = "Hides the featured carousel, recommended streams and categories rows on Home, each with its own " +
-        "switch. Starts off. Turn them on in Lurk settings > Interface." + OTA_UPDATES_OFF,
+    description = "Hides the featured carousel, recommended streams or categories on Home." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickHermesPatch)

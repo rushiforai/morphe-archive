@@ -1,7 +1,8 @@
 package app.danielthemaniel.patches.pokeraid
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 
 /**
  * Forces PokeRaid's existing ad strategy resolver to return Disabled.
@@ -16,7 +17,7 @@ import app.morphe.patcher.patch.bytecodePatch
  * AdLoadStrategy.Disabled singleton.
  */
 @Suppress("unused")
-val disableAdsPatch = bytecodePatch(
+val disableAdsPatch = patch(
     name = "Disable Ads",
     description = "Disables ads locally using PokeRaid's built-in Disabled ad strategy.",
     default = true,

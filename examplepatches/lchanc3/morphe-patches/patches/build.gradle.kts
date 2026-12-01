@@ -38,16 +38,21 @@ tasks {
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("util.VerifyAgainstApkKt")
 
-        // -Papk=<path>, then $JPTT_APK, then any APK left in the project root.
-        // The APK is not in the repository, which is why this is never wired into
-        // `build`: not having one must not break an ordinary build. A relative
-        // path is taken from the repository root, not from patches/, where the
-        // task runs.
+        // -Papk=<path>, then $JPTT_APK, then the newest JPTT_<version>.apk left
+        // in the project root. The APK is not in the repository, which is why this
+        // is never wired into `build`: not having one must not break an ordinary
+        // build. A relative path is taken from the repository root, not from
+        // patches/, where the task runs.
+        val jpttApk = Regex("""JPTT_(\d+(?:\.\d+)*)\.apk""")
+        fun versionOf(file: File) = jpttApk.matchEntire(file.name)!!.groupValues[1]
+            .split('.').map(String::toInt)
         val apk = ((findProperty("apk") as String?) ?: System.getenv("JPTT_APK"))
             ?.let { rootDir.resolve(it).absolutePath }
-            ?: rootDir.listFiles { file -> file.extension == "apk" }
-                ?.sortedBy { it.name }
-                ?.firstOrNull()
+            ?: rootDir.listFiles { file -> jpttApk.matches(file.name) }
+                ?.maxWithOrNull { a, b ->
+                    versionOf(a).zip(versionOf(b)).map { (x, y) -> x.compareTo(y) }
+                        .firstOrNull { it != 0 } ?: versionOf(a).size.compareTo(versionOf(b).size)
+                }
                 ?.absolutePath
 
         args = listOf(

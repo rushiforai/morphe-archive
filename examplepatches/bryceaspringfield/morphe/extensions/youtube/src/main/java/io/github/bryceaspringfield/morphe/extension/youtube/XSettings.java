@@ -11,12 +11,8 @@ public final class XSettings {
 
     public static final StringSetting CHANNEL_RULES = new StringSetting("yx_channel_rules", "");
 
-    public static final StringSetting MIN_LENGTH = new StringSetting("yx_min_length", "");
-    public static final StringSetting MAX_LENGTH = new StringSetting("yx_max_length", "");
 
-    public static final StringSetting MIN_VIEWS = new StringSetting("yx_min_views", "");
     public static final StringSetting MAX_AGE = new StringSetting("yx_max_age", "");
-    public static final BooleanSetting VIEWS_KEEP_NEW = new BooleanSetting("yx_views_keep_new", FALSE);
     public static final BooleanSetting HIDE_MEMBERS_ONLY = new BooleanSetting("yx_hide_members_only", FALSE);
     public static final BooleanSetting HIDE_UPCOMING = new BooleanSetting("yx_hide_upcoming", FALSE);
 
@@ -33,9 +29,14 @@ public final class XSettings {
 
     public static final BooleanSetting HIDE_HOME_LIVE = new BooleanSetting("yx_hide_home_live", FALSE);
     public static final BooleanSetting HIDE_HOME_PLAYLISTS = new BooleanSetting("yx_hide_home_playlists", FALSE);
+    public static final BooleanSetting HIDE_HOME_COURSES = new BooleanSetting("yx_hide_home_courses", FALSE);
+    public static final BooleanSetting HIDE_HOME_PODCASTS = new BooleanSetting("yx_hide_home_podcasts", FALSE);
     public static final StringSetting RESUGGESTED_LIMIT = new StringSetting("yx_resuggested_limit", "3");
     public static final StringSetting RESUGGESTED_GAP = new StringSetting("yx_resuggested_gap_s", "600");
     public static final BooleanSetting HIDE_PAST_STREAMS = new BooleanSetting("yx_hide_past_streams", FALSE);
+    public static final BooleanSetting HIDE_DISLIKE_SHARE = new BooleanSetting("yx_hide_dislike_share", FALSE);
+    public static final StringSetting DISLIKE_SHARE_PERCENT = new StringSetting("yx_dislike_share_percent", "30");
+    public static final StringSetting DISLIKE_SHARE_MIN_VOTES = new StringSetting("yx_dislike_share_min_votes", "50");
 
     public static final StringSetting TOPICS = new StringSetting("yx_topics", "");
     public static final StringSetting HIDDEN_CHANNELS = new StringSetting("yx_hidden_channels", "");

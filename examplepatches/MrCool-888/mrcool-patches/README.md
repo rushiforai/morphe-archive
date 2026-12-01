@@ -11,7 +11,7 @@ Get the Morphe patch bundle from the [latest stable release](https://github.com/
 Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe Manager, then select the patches you want for your app.
 
 <!-- PATCHES_START -->
-> **[v1.5.0](https://github.com/MrCool-888/mrcool-patches/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
+> **[v1.6.0](https://github.com/MrCool-888/mrcool-patches/releases/tag/v1.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
 <details open>
 <summary>📦 OpenBubbles&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -40,7 +40,7 @@ Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe M
 
 **🎯 Supported versions:**
 
-| 6.6 build 029 |
+| 6.6 build 030 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -65,6 +65,23 @@ Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe M
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Unlock Pro](#unlock-pro) | Unlocks Pro features and Pro community packs, and removes the Get Pro upsell. |  |
+
+</details>
+
+<details open>
+<summary>📦 Wallpaper Studio&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `net.smartlauncher.wallpaperstudio`
+
+**🎯 Supported versions:**
+
+| 1.0 build 012 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock Pro](#unlock-pro) | Unlocks Pro features, removes the paywall and disables analytics tracking. |  |
 
 </details>
 
@@ -98,6 +115,11 @@ purchase data or Play Billing, so a real subscription is neither required nor si
 XAPK (or a merged APK) and sign the result with a consistent key. The APKPure XAPK ships
 only an `armeabi-v7a` ABI split, so 64-bit-only devices need a matching `arm64_v8a`
 split; see [build 005 validation](docs/VALIDATION-IPS-2.5.0.md).
+
+The Wallpaper Studio patch unlocks Pro on **1.0 build 012** (version code 100120),
+closes the paywall, and disables Firebase Analytics collection. Play Billing and
+stored purchase data are untouched; see
+[build 012 validation](docs/VALIDATION-WALLPAPER-STUDIO-1.0.012.md).
 
 
 ## Build

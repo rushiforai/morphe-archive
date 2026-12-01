@@ -20,7 +20,7 @@ private val BytecodePatchContext.NICK_STYLE get() = chzzkType("${COMMUNITY}ui/co
 private const val INLINE = "${COMMUNITY}core/ui/ui/text/util/InlineTextContentBox"
 
 internal fun BytecodePatchContext.addTvChatUiHooks() {
-    val minified = packageMetadata.versionName == "1.5.0"
+    val minified = packageMetadata.versionName in setOf("1.5.0", "1.5.1")
     val extra = chzzkType("${COMMUNITY}data/core/entity/chat/extra/StreamingChatMessageExtra;")
     check(classDefBy(extra).methods.any { it.name == "g" && it.returnType == "Ljava/lang/String;" })
     uiBridge("deviceType", 1, """

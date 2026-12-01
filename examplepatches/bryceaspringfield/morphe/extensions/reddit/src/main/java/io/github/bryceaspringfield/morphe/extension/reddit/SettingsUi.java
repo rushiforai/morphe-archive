@@ -222,8 +222,36 @@ final class SettingsUi {
             toggle(context, navigation, "Hide prompts to turn on notifications", () -> getBoolean(HIDE_NOTIFICATION_PROMPTS),
                     on -> putBoolean(HIDE_NOTIFICATION_PROMPTS, on))
                     .setSummary(t("Skips Reddit's sheets asking to turn on notifications, such as \"Don't miss a reply\"."));
+            toggle(context, navigation, "Hide snackbars", () -> getBoolean(HIDE_SNACKBARS),
+                    on -> putBoolean(HIDE_SNACKBARS, on))
+                    .setSummary(t("Hides the short bottom messages such as Post hidden, Saved, and Joined. The Hide toasts switch covers only system toasts."));
+            toggle(context, navigation, "Hide crosspost suggestions", () -> getBoolean(HIDE_CROSSPOST_SUGGESTIONS),
+                    on -> putBoolean(HIDE_CROSSPOST_SUGGESTIONS, on))
+                    .setSummary(t("Hides the bottom sheet that offers to crosspost a post right after you submit it."));
             toggle(context, navigation, "Disable haptic feedback", () -> getBoolean(NO_HAPTICS),
                     on -> putBoolean(NO_HAPTICS, on));
+        }
+
+        if (Features.startPage()) {
+            item(context, navigation, "Start page", () -> startPageSummary(), p -> {
+                String[] pages = {START_PAGE_HOME, START_PAGE_POPULAR, START_PAGE_LATEST, START_PAGE_SUBREDDIT};
+                Dialogs.choose(context, t("Start page"), t(new String[]{"Home", "Popular", "Latest", "A community"}),
+                        startPageIndex(pages), which -> {
+                            if (which == pages.length - 1) {
+                                askText(context, t("A community"), t("Community name, without the r/"), name -> {
+                                    String community = name.trim();
+                                    if (community.startsWith("r/")) community = community.substring(2).trim();
+                                    if (community.isEmpty()) return;
+                                    putString(START_PAGE, START_PAGE_SUBREDDIT);
+                                    putString(START_PAGE_SUBREDDIT_NAME, community);
+                                    run(() -> p.setSummary(startPageSummary()));
+                                });
+                                return;
+                            }
+                            putString(START_PAGE, pages[which]);
+                            run(() -> p.setSummary(startPageSummary()));
+                        });
+            }).setSummary(t("The page Reddit opens when it starts. A change takes effect the next time Reddit starts."));
         }
 
         if (Features.media()) {
@@ -250,6 +278,15 @@ final class SettingsUi {
                             + "and restores it when the viewer closes."));
         }
 
+        if (Features.network()) {
+            PreferenceCategory network = newCategory(context, screen, "Network");
+            toggle(context, network, "Disable QUIC", () -> getBoolean(DISABLE_QUIC), on -> {
+                putBoolean(DISABLE_QUIC, on);
+                restartNeeded();
+            })
+                    .setSummary(t("Keeps Reddit's network stack off QUIC (HTTP/3), so its requests go over TCP."));
+        }
+
         // Morphe's own search switches (the Ask button, the Trending shelves) move into a Search screen of their own.
         if (Branding.available()) {
             PreferenceCategory branding = morpheCategory(context, screen, "-", "morphe_screen_layout_title", "Layout");
@@ -267,12 +304,29 @@ final class SettingsUi {
                         .setSummary(t("Shows the Morphe icon for Reddit on the home screen and in the app list."));
             }
         }
+        toggle(context, morpheCategory(context, screen, "-", "morphe_screen_layout_title", "Layout"),
+                "Disable rolling number animation", () -> getBoolean(NO_ROLLING_NUMBERS),
+                on -> putBoolean(NO_ROLLING_NUMBERS, on))
+                .setSummary(t("Shows a new vote or comment count at once, without the animation that rolls the digits."));
         if (Subreddits.available()) {
             PreferenceCategory wording = newCategory(context, screen, "Wording");
             toggle(context, wording, "Say subreddits", () -> getBoolean(SAY_SUBREDDITS), on -> {
                 putBoolean(SAY_SUBREDDITS, on);
                 restartNeeded();
             }).setSummary(t("Uses the word subreddit throughout Reddit's text, in English and Spanish."));
+        }
+
+        PreferenceCategory amoled = morpheCategory(context, screen, "-", "morphe_screen_layout_title", "Layout");
+        toggle(context, amoled, "Pure black background", () -> getBoolean(AMOLED), on -> {
+            putBoolean(AMOLED, on);
+            restartNeeded();
+        }).setSummary(t("Shows a pure black background instead of Reddit's dark gray while a dark theme is on."));
+
+        if (Features.refreshRate()) {
+            PreferenceCategory refreshRate = morpheCategory(context, screen, "-", "morphe_screen_layout_title", "Layout");
+            listRow(context, refreshRate, "Screen refresh rate", REFRESH_RATE_KEYS, REFRESH_RATE_LABELS,
+                    () -> getString(SCREEN_REFRESH_RATE, REFRESH_RATE_DEFAULT),
+                    value -> putString(SCREEN_REFRESH_RATE, value));
         }
 
         PreferenceCategory search = newCategory(context, screen, "Search");
@@ -328,8 +382,11 @@ final class SettingsUi {
         nestCategories(context, manager, screen);
         groupNsfw(context, screen);
         SettingsSearch.toolbarButton(fragment, screen, () ->
-                item(context, screen, "Search settings", () -> null, p -> SettingsSearch.show(context, screen, p))
-                        .setOrder(-1));
+                {
+                    Preference row = item(context, screen, "Search settings", () -> null, p -> SettingsSearch.show(context, screen, p));
+                    row.setOrder(-1);
+                    row.setKey("kwf_settings_search");
+                });
     }
 
     // region 18+
@@ -1160,6 +1217,25 @@ final class SettingsUi {
         return preference;
     }
 
+    private static int startPageIndex(String[] pages) {
+        String page = startPage();
+        for (int i = 0; i < pages.length; i++) {
+            if (pages[i].equals(page)) return i;
+        }
+        return 0;
+    }
+
+    private static String startPageSummary() {
+        String page = startPage();
+        if (page.equals(START_PAGE_POPULAR)) return t("Popular");
+        if (page.equals(START_PAGE_LATEST)) return t("Latest");
+        if (page.equals(START_PAGE_SUBREDDIT)) {
+            String name = getString(START_PAGE_SUBREDDIT_NAME, "");
+            return name.isEmpty() ? t("A community") : Strings.f("r/%s", name);
+        }
+        return t("Home");
+    }
+
     /**
      * A row set Off, On, or Only from Morphe's list dialog, its summary the setting chosen.
      */
@@ -1180,6 +1256,33 @@ final class SettingsUi {
             return true;
         });
         return row;
+    }
+
+    private static Preference listRow(Context context, PreferenceGroup group, String title, String[] keys,
+                                      String[] labels, Supplier<String> get, java.util.function.Consumer<String> set) {
+        Preference row = new Preference(context);
+        wrapTitle(row);
+        row.setPersistent(false);
+        row.setTitle(t(title));
+        group.addPreference(row);
+        row.setSummary(t(labelFor(keys, labels, get.get())));
+        row.setOnPreferenceClickListener(p -> {
+            Dialogs.choose(context, t(title), labels, indexOf(keys, get.get()), which -> {
+                set.accept(keys[which]);
+                row.setSummary(t(labels[which]));
+            });
+            return true;
+        });
+        return row;
+    }
+
+    private static int indexOf(String[] keys, String value) {
+        for (int i = 0; i < keys.length; i++) if (keys[i].equals(value)) return i;
+        return 0;
+    }
+
+    private static String labelFor(String[] keys, String[] labels, String value) {
+        return labels[indexOf(keys, value)];
     }
 
     /**

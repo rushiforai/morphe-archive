@@ -16,11 +16,8 @@ private const val KEY = "hide_mature_warning"
 
 @Suppress("unused")
 val hideMatureWarningPatch = bytecodePatch(
-    name = "Hide mature-content warning",
-    description = "Skips Kick's \"18+ Mature Content Warning\" on mature streams when you're signed out, as if you " +
-        "had tapped \"I am 18+\". Signed in, Kick goes by your account's own age and this changes nothing; age " +
-        "checks Kick runs where the law requires them aren't touched. Starts off. Turn it on in Lurk settings > " +
-        "Interface." + OTA_UPDATES_OFF,
+    name = "Hide mature content warning",
+    description = "Dismisses the mature content prompt for signed-out viewers. Regional age checks still apply." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickHermesPatch)
@@ -36,7 +33,7 @@ val hideMatureWarningPatch = bytecodePatch(
         }
         kickHermes.returnAtEntry(selector, KEY, Constant.TRUE, defaultEnabled = false)
         kickSettings.add(
-            SwitchSetting(KEY, "Hide mature-content warning",
+            SwitchSetting(KEY, "Hide mature content warning",
                 "Skip the 18+ warning on mature streams when signed out. Signed in, your account's age applies.",
                 Section.INTERFACE, default = false, restart = true),
         )

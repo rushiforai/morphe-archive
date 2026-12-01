@@ -31,6 +31,13 @@ Morphe patch for the Android package `dev.orca.app`. Supported versions are list
   that read: the picture the app last drew is kept under the app's cache and drawn on the first
   paint after a launch, so a restart shows the picture instead of the initial, and the file for an
   upload the host replaced is removed rather than kept beside the new one.
+- A notification from a bot's home workspace shows that bot's picture as its large icon, drawn as
+  the app draws it: the kept upload, the mascot's layers (tile color, rim on a dark tile, mascot,
+  outfit cell) for any mascot, color and outfit, or its emoji or initial. Pushes name the workspace
+  only, so each bot listing writes `homes.json` (workspace → bot, bot → face) beside the kept
+  uploads, and `ExpoNotificationBuilder.getLargeIcon()` is wrapped to read it, background pushes
+  included. A changed picture is a changed face: the next notification draws the new one, and a
+  bot that stops showing an upload drops the kept file. Without a listing yet, Expo's icon stays.
 - The web shell — home, bot and worktree chats, review and files — fetches every resource through one
   WebView client. The patch serves the selected face from the shell's own origin under
   `/__morphe-font/` (allowed by its `font-src 'self'`) and writes a stylesheet link into the shell

@@ -43,7 +43,7 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
  * Ads. "Block display ads" answers Twitch's ad requests with the failures Twitch already handles, and
- * "Mute stitched ads" silences and covers ad breaks the server stitches into a stream. Neither changes
+ * "Mute live ads" silences and covers ad breaks the server stitches into a stream. Neither changes
  * anything while its switch is off, and a player is never left muted or covered by Lurk.
  */
 @SuppressWarnings("unused")
@@ -210,7 +210,7 @@ public final class TwitchAds {
         return null;
     }
 
-    // Mute stitched ads ---------------------------------------------------------------------------
+    // Mute live ads ---------------------------------------------------------------------------
 
     private static final double DEFAULT_AD_SECONDS = 30;
     private static final double MAX_BREAK_SECONDS = 240;

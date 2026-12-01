@@ -5,12 +5,15 @@
 
 package app.fakh.patches.github
 
+import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
 import app.fakh.patches.github.shared.Constants.SHOW_LABELS_IN_HEADER
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
@@ -289,29 +292,22 @@ val showLabelsInHeaderPatch = patch(
 
         // The header composable takes the model right before the composer and the changed and default bit masks.
         val headers = mutableListOf<Pair<String, String>>()
-        val rows = mutableListOf<Pair<String, String>>()
-        val builders = mutableListOf<Pair<String, String>>()
         classDefForEach { classDef ->
             classDef.methods.forEach { method ->
-                val instructions = method.implementation?.instructions ?: return@forEach
                 val types = method.parameterTypes.map(CharSequence::toString)
-                val key = classDef.type to method.name
-                if (AccessFlags.STATIC.isSet(method.accessFlags) && types.size > 3 && types.indexOf(model) == types.size - 4) {
-                    headers += key
-                }
-                if (classDef.type != model &&
-                    instructions.any { it.opcode == Opcode.CHECK_CAST && it.typeName == model } &&
-                    instructions.any { it.field?.definingClass == model }
+                if (method.implementation != null && AccessFlags.STATIC.isSet(method.accessFlags) && types.size > 3 &&
+                    types.indexOf(model) == types.size - 4
                 ) {
-                    rows += key
-                }
-                if (instructions.any { it.method?.let { ref -> ref.definingClass == model && ref.name == "<init>" } == true } &&
-                    instructions.any { it.field?.definingClass in issueModels }
-                ) {
-                    builders += key
+                    headers += classDef.type to method.name
                 }
             }
         }
+        val rows = methodsWith(fieldAccess(definingClass = model)) { method, classDef ->
+            classDef.type != model && method.instructions.any { it.opcode == Opcode.CHECK_CAST && it.typeName == model }
+        }.map { (classDef, method) -> classDef.type to method.name }
+        val builders = methodsWith(methodCall(definingClass = model, name = "<init>")) { method, _ ->
+            method.instructions.any { it.field?.definingClass in issueModels }
+        }.map { (classDef, method) -> classDef.type to method.name }
         val header = headers.singleOrNull() ?: throw PatchException("Header composable not found: $headers")
         val row = rows.singleOrNull() ?: throw PatchException("Header chip row not found: $rows")
         if (builders.isEmpty()) throw PatchException("Header model is not built from the issue")

@@ -1,6 +1,7 @@
 package app.lchanc3.extension.jptt;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutInfo;
@@ -16,8 +17,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
-import androidx.appcompat.app.AlertDialog;
 
 import com.joshua.jptt.DBHelper;
 import com.joshua.jptt.FavoriteListFragment;
@@ -41,6 +40,11 @@ import java.util.List;
  * made here, and the one the 最近搜尋 tab makes through {@link #buildShortcut},
  * adds the keyword as an extra, and {@link #passSearchKeyword} copies it into
  * {@code wKeyword} on the way from {@code SplashActivity} to {@code MainActivity}.
+ *
+ * <p>The dialogs are the platform's, not appcompat's like the tab's: from 3.9.8
+ * on JPTT obfuscates appcompat, so its {@code AlertDialog} has no name to call
+ * that holds from one build to the next. Under the app's dark AppCompat theme
+ * the platform's Material dialog looks much the same.
  */
 @SuppressWarnings("unused")
 public final class SearchHistoryActionsPatch {

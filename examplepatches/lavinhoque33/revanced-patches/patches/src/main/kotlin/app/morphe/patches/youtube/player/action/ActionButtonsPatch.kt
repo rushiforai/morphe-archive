@@ -97,6 +97,15 @@ private object BuildInnerTubeProtoRequestBodyFingerprint : Fingerprint(
     )
 )
 
+/** Matches the request bodies of every request class, including the watch-page request. */
+private object InnerTubeRequestBodyFingerprint : Fingerprint(
+    parameters = listOf("L"),
+    returnType = "Lcom/google/protobuf/MessageLite;",
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IPUT_OBJECT, definingClass = CLIENT_INFO_CLASS_DESCRIPTOR)
+    )
+)
+
 private fun getConfigInfoFingerprint(configInfoClass: String) = object : Fingerprint(
     definingClass = configInfoClass,
     name = "<init>",
@@ -155,23 +164,31 @@ internal val restoreOldVideoActionBarPatch = bytecodePatch(
 
             // Comment requests use the same 'next' endpoint as watch page requests.
             // Their config must not be overridden, so find out which requests are for the watch page.
-            BuildInnerTubeProtoRequestUriFingerprint.method.apply {
+            // Some app versions build requests in more than one class (21.16 has two, and the watch
+            // page 'next' request uses the second one), so every request class is hooked.
+            val requestClasses = BuildInnerTubeProtoRequestUriFingerprint.matchAll().distinctBy { it.classDef.type }
+            requestClasses.forEach { uriMatch ->
+                val bodyMatches = InnerTubeRequestBodyFingerprint.matchAllOrNull(uriMatch.classDef) ?: return@forEach
                 // uri.buildUpon().appendEncodedPath("youtubei/v1").appendEncodedPath(this.request.endpoint)
-                val appendEndpointIndex = indexOfFirstInstructionReversedOrThrow {
-                    getReference<MethodReference>()?.name == "appendEncodedPath"
+                val (requestField, endpointField) = uriMatch.method.let { method ->
+                    val appendEndpointIndex = method.indexOfFirstInstructionReversedOrThrow {
+                        getReference<MethodReference>()?.name == "appendEncodedPath"
+                    }
+                    val endpointRegister = method.getInstruction<FiveRegisterInstruction>(appendEndpointIndex).registerD
+                    val endpointIndex = method.indexOfFirstInstructionReversedOrThrow(appendEndpointIndex) {
+                        opcode == Opcode.IGET_OBJECT && (this as TwoRegisterInstruction).registerA == endpointRegister
+                    }
+                    val requestRegister = method.getInstruction<TwoRegisterInstruction>(endpointIndex).registerB
+                    val requestIndex = method.indexOfFirstInstructionReversedOrThrow(endpointIndex) {
+                        opcode == Opcode.IGET_OBJECT && (this as TwoRegisterInstruction).registerA == requestRegister
+                    }
+                    Pair(
+                        method.getInstruction<ReferenceInstruction>(requestIndex).reference as FieldReference,
+                        method.getInstruction<ReferenceInstruction>(endpointIndex).reference as FieldReference
+                    )
                 }
-                val endpointRegister = getInstruction<FiveRegisterInstruction>(appendEndpointIndex).registerD
-                val endpointIndex = indexOfFirstInstructionReversedOrThrow(appendEndpointIndex) {
-                    opcode == Opcode.IGET_OBJECT && (this as TwoRegisterInstruction).registerA == endpointRegister
-                }
-                val endpointField = getInstruction<ReferenceInstruction>(endpointIndex).reference as FieldReference
-                val requestRegister = getInstruction<TwoRegisterInstruction>(endpointIndex).registerB
-                val requestIndex = indexOfFirstInstructionReversedOrThrow(endpointIndex) {
-                    opcode == Opcode.IGET_OBJECT && (this as TwoRegisterInstruction).registerA == requestRegister
-                }
-                val requestField = getInstruction<ReferenceInstruction>(requestIndex).reference as FieldReference
 
-                BuildInnerTubeProtoRequestUriFingerprint.classDef.apply {
+                uriMatch.classDef.apply {
                     interfaces.add(EXTENSION_REQUEST_INTERFACE)
 
                     methods.add(
@@ -196,17 +213,19 @@ internal val restoreOldVideoActionBarPatch = bytecodePatch(
                         }
                     )
                 }
-            }
 
-            BuildInnerTubeProtoRequestBodyFingerprint.method.apply {
-                findInstructionIndicesReversedOrThrow(Opcode.RETURN_OBJECT).forEach { index ->
-                    val register = getInstruction<OneRegisterInstruction>(index).registerA
+                bodyMatches.forEach { bodyMatch ->
+                    bodyMatch.method.apply {
+                        findInstructionIndicesReversedOrThrow(Opcode.RETURN_OBJECT).forEach { index ->
+                            val register = getInstruction<OneRegisterInstruction>(index).registerA
 
-                    addInstruction(
-                        index,
-                        "invoke-static { v$register, p0 }, $GENERAL_CLASS_DESCRIPTOR->" +
-                                "onBuildRequestBody(Lcom/google/protobuf/MessageLite;$EXTENSION_REQUEST_INTERFACE)V"
-                    )
+                            addInstruction(
+                                index,
+                                "invoke-static { v$register, p0 }, $GENERAL_CLASS_DESCRIPTOR->" +
+                                        "onBuildRequestBody(Lcom/google/protobuf/MessageLite;$EXTENSION_REQUEST_INTERFACE)V"
+                            )
+                        }
+                    }
                 }
             }
 

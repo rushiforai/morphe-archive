@@ -15,9 +15,7 @@ private const val KEY = "hide_premium_upsells"
 @Suppress("unused")
 val hidePremiumUpsellsPatch = bytecodePatch(
     name = "Hide Premium upsells",
-    description = "Hides Rumble Premium promotions: the sheet that opens over videos, the Upgrade Now banner on " +
-        "Home and My Feed, the special offer on the account screen, the downloads pitch and Premium gifts in " +
-        "live chat. Premium-only videos still say so.",
+    description = "Hides Premium offers on videos, feeds, the account screen and in chat.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

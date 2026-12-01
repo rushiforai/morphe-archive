@@ -127,6 +127,119 @@ public class ValidatePatchSelection {
             for (var setter : setters) require(actual.contains(setter.getName()), "Runtime settings method was not rebound: " + extension + setter.getName());
         }
     }
+    static Method runtimeApi(Map<String, ClassDef> classes, String type, String name, String result, boolean isStatic, String... params) {
+        ClassDef owner = classes.get(type);
+        while (owner != null) {
+            List<Method> matches = new ArrayList<>();
+            for (var method : owner.getMethods()) if (method.getName().equals(name) &&
+                    method.getReturnType().equals(result) && method.getParameterTypes().equals(List.of(params))) matches.add(method);
+            if (!matches.isEmpty()) {
+                var method = only(matches, "runtime " + type + "->" + name);
+                require(AccessFlags.PUBLIC.isSet(method.getAccessFlags()) && AccessFlags.STATIC.isSet(method.getAccessFlags()) == isStatic,
+                    "Runtime reflection access mismatch: " + method);
+                return method;
+            }
+            owner = classes.get(owner.getSuperclass());
+        }
+        throw new AssertionError("Unresolved runtime reflection: " + type + "->" + name);
+    }
+    static List<Instruction> instructions(Method method) {
+        List<Instruction> result = new ArrayList<>();
+        method.getImplementation().getInstructions().forEach(result::add);
+        return result;
+    }
+    static void runtimeBindings(Map<String, ClassDef> classes, boolean ready, boolean config, boolean account) {
+        String nativeType = "Lcom/waze/NativeManager;";
+        var post = runtimeApi(classes, nativeType, "Post", "Z", true, "Ljava/lang/Runnable;");
+        if (AccessFlags.SYNTHETIC.isSet(post.getAccessFlags())) {
+            var code = instructions(post);
+            if (code.size() == 3 && code.get(0).getOpcode() == Opcode.INVOKE_STATIC) {
+                var call = (FiveRegisterInstruction) code.get(0);
+                var ref = (MethodReference) ((ReferenceInstruction) call).getReference();
+                require(ref.getDefiningClass().equals(nativeType) && !ref.getName().equals("Post") &&
+                    call.getRegisterCount() == 1 && call.getRegisterC() == post.getImplementation().getRegisterCount() - 1 &&
+                    code.get(1).getOpcode() == Opcode.MOVE_RESULT && code.get(2).getOpcode() == Opcode.RETURN &&
+                    ((OneRegisterInstruction) code.get(1)).getRegisterA() == ((OneRegisterInstruction) code.get(2)).getRegisterA(),
+                    "Queue alias changed the runnable or result");
+                post = runtimeApi(classes, nativeType, ref.getName(), "Z", true, "Ljava/lang/Runnable;");
+                code = instructions(post);
+            }
+            require(code.size() == 7 && code.get(0).getOpcode() == Opcode.SGET_OBJECT &&
+                code.get(2).getOpcode() == Opcode.INVOKE_VIRTUAL, "Unexpected native enqueue bridge");
+            var field = (FieldReference) ((ReferenceInstruction) code.get(0)).getReference();
+            require(field.getDefiningClass().equals(nativeType) && field.getType().equals(nativeType), "Queue receiver is not native singleton");
+            var ref = (MethodReference) ((ReferenceInstruction) code.get(2)).getReference();
+            var target = runtimeApi(classes, nativeType, ref.getName(), "Z", false, "Ljava/lang/Runnable;");
+            require(methodCalls(target).stream().anyMatch(call -> {
+                var owner = classes.get(call.getDefiningClass());
+                if (owner == null) return false;
+                boolean dispatcher = false;
+                for (var method : owner.getMethods()) if (method.getName().equals("nativeMsgDispatcherNTV") && AccessFlags.NATIVE.isSet(method.getAccessFlags())) dispatcher = true;
+                return dispatcher && (call.getParameterTypes().equals(List.of("Ljava/lang/Runnable;")) ||
+                    call.getParameterTypes().equals(List.of("Ljava/lang/Runnable;", "Ljava/lang/Runnable;", "J"))) && call.getReturnType().equals("Z");
+            }) || (methodCalls(target).stream().anyMatch(call -> call.getDefiningClass().equals("Landroid/os/Message;") &&
+                call.getName().equals("obtain") && call.getParameterTypes().equals(List.of("Landroid/os/Handler;", "I", "Ljava/lang/Object;"))) &&
+                methodCalls(target).stream().anyMatch(call -> call.getDefiningClass().equals("Landroid/os/Message;") && call.getName().equals("sendToTarget"))),
+                "Queue bridge targets the wrong dispatcher");
+            // Execute the actual emitted bridge: null singleton, queue rejection and acceptance.
+            for (boolean available : List.of(false, true)) for (boolean accepted : List.of(false, true)) {
+                Object receiver = new Object(), runnable = new Object();
+                Object[] registers = new Object[post.getImplementation().getRegisterCount()];
+                registers[registers.length - 1] = runnable;
+                Map<Integer, Integer> addresses = new HashMap<>();
+                int address = 0;
+                for (int i = 0; i < code.size(); i++) { addresses.put(address, i); address += code.get(i).getCodeUnits(); }
+                int pc = 0, offset = 0, calls = 0; Object pending = null, returned = null;
+                for (int steps = 0; steps < 12 && pc < code.size(); steps++) {
+                    var instruction = code.get(pc);
+                    switch (instruction.getOpcode()) {
+                        case SGET_OBJECT -> registers[((OneRegisterInstruction) instruction).getRegisterA()] = available ? receiver : null;
+                        case IF_EQZ -> {
+                            if (registers[((OneRegisterInstruction) instruction).getRegisterA()] == null) {
+                                offset += ((OffsetInstruction) instruction).getCodeOffset(); pc = addresses.get(offset); continue;
+                            }
+                        }
+                        case INVOKE_VIRTUAL -> {
+                            var call = (FiveRegisterInstruction) instruction;
+                            require(registers[call.getRegisterC()] == receiver && registers[call.getRegisterD()] == runnable,
+                                "Native queue bridge changed receiver or runnable");
+                            pending = accepted ? 1 : 0; calls++;
+                        }
+                        case MOVE_RESULT -> registers[((OneRegisterInstruction) instruction).getRegisterA()] = pending;
+                        case CONST_4 -> registers[((OneRegisterInstruction) instruction).getRegisterA()] = ((NarrowLiteralInstruction) instruction).getNarrowLiteral();
+                        case RETURN -> { returned = registers[((OneRegisterInstruction) instruction).getRegisterA()]; pc = code.size(); continue; }
+                        default -> throw new AssertionError("Unexpected enqueue opcode " + instruction.getOpcode());
+                    }
+                    offset += instruction.getCodeUnits(); pc++;
+                }
+                require(Objects.equals(returned, available && accepted ? 1 : 0) && calls == (available ? 1 : 0),
+                    "Native queue bridge loses rejection/null behavior");
+            }
+        }
+        if (ready) {
+            var getter = runtimeApi(classes, nativeType, "isAppStarted", "Z", true);
+            if (AccessFlags.SYNTHETIC.isSet(getter.getAccessFlags())) {
+                var field = ((ReferenceInstruction) instructions(getter).get(0)).getReference();
+                boolean matched = false;
+                for (var method : classes.get(nativeType).getMethods()) if (method.getImplementation() != null) {
+                    var code = instructions(method);
+                    for (int i = 1; i < code.size(); i++) if ((calls(code.get(i - 1), nativeType, "AppInitNTV") ||
+                        (i > 1 && calls(code.get(i - 2), nativeType, "AppInitNTV") && code.get(i - 1).getOpcode() == Opcode.CONST_4 &&
+                            ((NarrowLiteralInstruction) code.get(i - 1)).getNarrowLiteral() == 1)) &&
+                        code.get(i).getOpcode() == Opcode.SPUT_BOOLEAN && ((ReferenceInstruction) code.get(i)).getReference().equals(field)) matched = true;
+                }
+                require(matched, "Readiness bridge reads a different startup flag");
+            }
+            runtimeApi(classes, nativeType, "getInstance", nativeType, true);
+        }
+        if (config) runtimeApi(classes, "Lcom/waze/ConfigManager;", "getInstance", "Lcom/waze/ConfigManager;", true);
+        if (account) {
+            String type = "Lcom/waze/mywaze/MyWazeNativeManager;";
+            runtimeApi(classes, type, "getInstance", type, true);
+            runtimeApi(classes, type, "isGuestUser", "Z", false);
+            runtimeApi(classes, nativeType, "isLoggedInNTV", "Z", false);
+        }
+    }
     public static void main(String[] args) throws Exception {
         File apk = new File(args[0]);
         boolean themes = Boolean.parseBoolean(args[1]), icons = Boolean.parseBoolean(args[2]), auto = Boolean.parseBoolean(args[3]), alerts = Boolean.parseBoolean(args[4]);
@@ -222,13 +335,15 @@ public class ValidatePatchSelection {
                 for (var instruction : method.getImplementation().getInstructions())
                     if (calls(instruction, feature[0], "override")) getterHooks++;
             }
-            for (var method : classes.get("Lcom/waze/NativeManager;").getMethods()) if (method.getName().equals("onlineInit")) {
-                boolean ready = false, appStart = false;
+            for (var method : classes.get("Lcom/waze/NativeManager;").getMethods()) if (methodCalls(method).stream().anyMatch(ref -> ref.getDefiningClass().equals("Lcom/waze/NativeManager;") && ref.getName().equals("AppInitNTV"))) {
+                boolean ready = false, appStart = false, afterInit = false;
                 for (var instruction : method.getImplementation().getInstructions()) {
                     if (instruction.getOpcode() == Opcode.SPUT_BOOLEAN) {
                         var field = (FieldReference) ((ReferenceInstruction) instruction).getReference();
-                        if (field.getDefiningClass().equals("Lcom/waze/NativeManager;") && field.getName().equals("sAppStarted")) ready = true;
+                        if (afterInit && field.getDefiningClass().equals("Lcom/waze/NativeManager;") && field.getType().equals("Z")) ready = true;
                     }
+                    afterInit = calls(instruction, "Lcom/waze/NativeManager;", "AppInitNTV") ||
+                        (afterInit && instruction.getOpcode() == Opcode.CONST_4 && ((NarrowLiteralInstruction) instruction).getNarrowLiteral() == 1);
                     if (calls(instruction, "Lcom/waze/NativeManager;", "AppStartNTV")) appStart = true;
                     if (calls(instruction, feature[0], "applySaved")) {
                         require(ready && !appStart, "Config hook must follow native ready and precede app start");
@@ -236,7 +351,11 @@ public class ValidatePatchSelection {
                     }
                 }
             }
-            for (var method : classes.get("Lcom/waze/ConfigManager;").getMethods()) if (method.getName().equals("onConfigSyncedFromServer") || method.getName().equals("onConfigSynced")) {
+            Set<String> configOwners = new HashSet<>();
+            var configOwner = classes.get("Lcom/waze/ConfigManager;");
+            while (configOwner != null) { configOwners.add(configOwner.getType()); configOwner = classes.get(configOwner.getSuperclass()); }
+            for (var method : methods(classes)) if (configOwners.contains(method.getDefiningClass()) &&
+                    Set.of("onConfigSyncedFromServerJNI", "onConfigSyncedJNI").contains(method.getName())) {
                 for (var instruction : method.getImplementation().getInstructions())
                     if (calls(instruction, feature[0], "scheduleApply")) syncHooks++;
             }
@@ -260,6 +379,7 @@ public class ValidatePatchSelection {
                 require(bindings == 1, "Expected one native config identifier binding");
             }
         }
+        if (themes || icons || alerts || camera || auto) runtimeBindings(classes, alerts || camera || auto, alerts || camera, auto);
         if (themes) bindings(classes, prefix + "ThemeSelector;", true, true);
         if (icons) bindings(classes, prefix + "IconPack;", true, true);
         if (alerts) bindings(classes, alertType, true, true);

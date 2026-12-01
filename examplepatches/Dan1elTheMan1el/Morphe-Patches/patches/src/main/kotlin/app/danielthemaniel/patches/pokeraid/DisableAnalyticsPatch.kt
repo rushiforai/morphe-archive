@@ -1,6 +1,7 @@
 package app.danielthemaniel.patches.pokeraid
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 
 /**
@@ -8,7 +9,7 @@ import org.w3c.dom.Element
  * Firebase Cloud Messaging, authentication, or PokeRaid networking.
  */
 @Suppress("unused")
-val disableAnalyticsPatch = resourcePatch(
+val disableAnalyticsPatch = patch(
     name = "Disable Analytics",
     description = "Disables Firebase Analytics, Crashlytics, Performance Monitoring, and Advertising ID collection while preserving app functionality.",
     default = true,

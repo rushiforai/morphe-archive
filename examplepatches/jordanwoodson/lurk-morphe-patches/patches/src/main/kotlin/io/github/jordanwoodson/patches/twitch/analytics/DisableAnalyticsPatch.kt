@@ -36,14 +36,8 @@ private const val PORTAL_TRACKER =
 @Suppress("unused")
 val disableAnalyticsPatch = bytecodePatch(
     name = "Disable analytics",
-    description = "Stops Twitch's native and React Native Spade event uploads, denies local analytics SDK " +
-        "consent, enables Branch's limited tracking mode, blocks Crashlytics uploads, Nielsen audience pings and Sprig surveys, " +
-        "and prevents Sentry initialization. Twitch's in-app web pages (Create Clip, Report, Sign up) get an empty " +
-        "local answer for their requests to Sentry, Sprig, comScore and Nielsen; their Spade events go through " +
-        "Twitch's GraphQL API like the page's other requests and still go out. Keep watch time (on by default) " +
-        "still sends the minute-watched event that earns channel points and watch streaks and progresses Drops; " +
-        "with it off, those stop unless Auto-claim channel points or Auto-claim Drops is on. Restart Twitch after " +
-        "changing this setting. Playback requests still run.",
+    description = "Blocks app analytics, crash reports and several trackers. Watch-time reporting stays on by " +
+        "default.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchHermesPatch)
@@ -251,10 +245,10 @@ val disableAnalyticsPatch = bytecodePatch(
         }
 
         twitchSettings.add(SwitchSetting(KEY, "Disable analytics",
-            "Stops Spade, Nielsen and Sprig, limits Branch tracking, denies SDK consent, disables Crashlytics uploads and Sentry, and keeps the in-app web pages' Sentry, Sprig, comScore and Nielsen requests on the device.",
+            "Blocks app analytics, crash reports and trackers in embedded pages. Limits Branch tracking.",
             Section.PRIVACY, restart = true))
         twitchSettings.add(SwitchSetting("disable_analytics_watch_time", "Keep watch time",
-            "Still sends the minute-watched event, so channel points, watch streaks and Drops count your watch time. Every other analytics event stays blocked. Off: none of them count, unless an Auto-claim switch is on.",
+            "Sends watch time to Twitch for points, streaks and Drops. Auto-claim also sends watch time.",
             Section.PRIVACY, default = true, parent = KEY))
     }
 }

@@ -5,17 +5,22 @@
 
 package app.fakh.patches.github
 
+import app.fakh.patches.shared.classesPrinting
+import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
 import app.fakh.patches.github.shared.Constants.SHOW_ASSET_DOWNLOAD_COUNT
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -335,24 +340,16 @@ val showAssetDownloadCountPatch = patch(
     execute {
         register(SHOW_ASSET_DOWNLOAD_COUNT)
         val names = setOf("id", "name", "size", "url", "contentType", "__typename")
-        var model: String? = null
-        var metaItem: String? = null
-        val queries = mutableListOf<Pair<String, String>>()
-        val parsers = mutableListOf<String>()
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val read = method.instructions.mapNotNull { it.string }
-                if (read.any { ASSETS in it }) queries += classDef.type to method.name
-                if (method.name == "toString" && "ReleaseAsset(id=" in read) model = classDef.type
-                if (method.name == "toString" && "SimpleMetadataItem(text=" in read) metaItem = classDef.type
-                // The file's parser lists exactly these field names.
-                if (method.name == "<clinit>" && read.toSet() == names &&
-                    classDef.methods.any { other -> other.instructions.any { it.selectsName } }
-                ) {
-                    parsers += classDef.type
-                }
-            }
+        val model = classesPrinting("ReleaseAsset(id=").lastOrNull()?.type
+        val metaItem = classesPrinting("SimpleMetadataItem(text=").lastOrNull()?.type
+        val queries = methodsWith(string(ASSETS, StringComparisonType.CONTAINS)).map { (classDef, method) ->
+            classDef.type to method.name
         }
+        // The file's parser lists exactly these field names.
+        val parsers = methodsWith(string("contentType", StringComparisonType.EQUALS)) { method, classDef ->
+            method.name == "<clinit>" && method.instructions.mapNotNull { it.string }.toSet() == names &&
+                classDef.methods.any { other -> other.instructions.any { it.selectsName } }
+        }.map { it.first.type }
         val asset = model ?: throw PatchException("Release file model not found")
         val item = metaItem ?: throw PatchException("SimpleMetadataItem not found")
         if (queries.isEmpty() || queries.size != parsers.size) {
@@ -361,18 +358,15 @@ val showAssetDownloadCountPatch = patch(
 
         // Find the composable that draws a ReleaseAsset's size using SimpleMetadataItem.
         var target: Triple<String, String, Int>? = null
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val body = method.instructions
-                if (body.none { it.field?.definingClass == asset }) return@forEach
-                val chipAt = body.indices.firstOrNull { i ->
-                    val call = body[i].method ?: return@firstOrNull false
-                    call.returnType == "V" && call.types.size == 6 && call.types[2] == item &&
-                        call.types[4] == "I" && call.types[5] == "I"
-                } ?: return@forEach
-                if (target != null) throw PatchException("More than one release asset row composable")
-                target = Triple(classDef.type, method.name + method.parameterTypes.joinToString(""), chipAt)
-            }
+        methodsWith(fieldAccess(definingClass = asset)).forEach { (classDef, method) ->
+            val body = method.instructions
+            val chipAt = body.indices.firstOrNull { i ->
+                val call = body[i].method ?: return@firstOrNull false
+                call.returnType == "V" && call.types.size == 6 && call.types[2] == item &&
+                    call.types[4] == "I" && call.types[5] == "I"
+            } ?: return@forEach
+            if (target != null) throw PatchException("More than one release asset row composable")
+            target = Triple(classDef.type, method.name + method.parameterTypes.joinToString(""), chipAt)
         }
         val (owner, sig, chipAt) = target ?: throw PatchException("Release asset row composable not found")
         val method = mutableClassDefBy(owner).methods.first {

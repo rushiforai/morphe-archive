@@ -44,4 +44,16 @@ object Constants {
             ),
         ),
     )
+
+    // The Morphe YouTube patches support more versions. This is the one the hooks of the
+    // TubeBeam Cast patch were checked against.
+    val YOUTUBE_COMPATIBILITY = Compatibility(
+        name = "YouTube",
+        packageName = "com.google.android.youtube",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xFF0033,
+        targets = listOf(
+            AppTarget(version = "21.23.492"),
+        ),
+    )
 }

@@ -7,6 +7,7 @@ package app.fakhradio.patches
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.document
 import app.fakhradio.patches.shared.Constants.COMPATIBILITY_RADIO_ID
@@ -33,6 +34,19 @@ private val setCrashlyticsCollectionEnabledFingerprint = Fingerprint(
     name = "setCrashlyticsCollectionEnabled",
     returnType = "V",
     parameters = listOf("Z"),
+)
+
+/**
+ * `com.appgeneration.mytuner.dataprovider.api.a.r()`: uploads the listening statistics (plays, songs, app usage,
+ * volume changes) with the device and user tokens to stats.mytuner-radio.net. The only `void` method that builds the
+ * upload's body from the local database.
+ */
+private val statisticsSyncFingerprint = Fingerprint(
+    returnType = "V",
+    parameters = listOf("L", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;"),
+    filters = listOf(
+        methodCall(definingClass = "Lcom/appgeneration/mytuner/dataprovider/api/APIBody\$SyncStatsBody;", name = "<init>"),
+    ),
 )
 
 /**
@@ -82,5 +96,6 @@ val disableAnalyticsPatch = patch(
             """,
         )
         setCrashlyticsCollectionEnabledFingerprint.method.addInstructions(0, "return-void")
+        statisticsSyncFingerprint.method.addInstructions(0, "return-void")
     }
 }

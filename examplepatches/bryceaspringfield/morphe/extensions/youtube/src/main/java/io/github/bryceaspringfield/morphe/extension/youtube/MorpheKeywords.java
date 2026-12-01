@@ -1,5 +1,6 @@
 package io.github.bryceaspringfield.morphe.extension.youtube;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +31,7 @@ final class MorpheKeywords {
                 boolean whole = p.length() > 2 && p.startsWith("\"") && p.endsWith("\"");
                 if (whole) p = p.substring(1, p.length() - 1);
                 if (p.isEmpty() || (!whole && p.length() < 3)) continue;
-                out.add(new String[]{p.toLowerCase(Locale.ROOT), whole ? "1" : ""});
+                out.add(new String[]{normalize(p), whole ? "1" : ""});
             }
             phrases = out;
             parsed = raw;
@@ -47,11 +48,25 @@ final class MorpheKeywords {
 
     static String match(VideoItem item) {
         usedSignature = signature();
-        List<String[]> list = phrases();
+        return match(item.text, item.channelName, item.handle, phrases());
+    }
+
+    static String normalize(String s) {
+        if (s == null) return "";
+        return Normalizer.normalize(s.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{Mn}", "");
+    }
+
+    static String match(String text, String channelName, String handle, List<String[]> list) {
         if (list.isEmpty()) return null;
-        String text = item.text + "\n" + (item.channelName == null ? "" : item.channelName.toLowerCase(Locale.ROOT));
+        String hay = normalize(text) + "\n" + normalize(channelName);
+        String normHandle = normalize(handle);
         for (String[] p : list) {
-            if (ChannelRules.containsKeyword(text, p[0], !p[1].isEmpty())) return p[0];
+            String phrase = p[0];
+            if (normHandle.length() >= 3) {
+                String bare = phrase.startsWith("@") ? phrase.substring(1) : phrase;
+                if (bare.length() >= 3 && bare.equals(normHandle)) return phrase;
+            }
+            if (ChannelRules.containsKeyword(hay, phrase, !p[1].isEmpty())) return phrase;
         }
         return null;
     }

@@ -1,11 +1,11 @@
 package app.morphe.patches.busuu
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.compatibility.Constants.BUSUU
 
 @Suppress("unused")
-val spoofPremiumStatus = bytecodePatch(
+val spoofPremiumStatus = patch(
     name = "Spoof premium status",
     description = "Spoofs premium status",
 ) {
@@ -23,7 +23,7 @@ val spoofPremiumStatus = bytecodePatch(
 }
 
 @Suppress("unused")
-val spoofPremiumPlus = bytecodePatch(
+val spoofPremiumPlus = patch(
     name = "Spoof premium plus status",
     description = "Spoofs premium plus status",
 ) {

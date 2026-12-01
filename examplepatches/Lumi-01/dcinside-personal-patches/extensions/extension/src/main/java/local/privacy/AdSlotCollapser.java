@@ -23,6 +23,15 @@ public final class AdSlotCollapser {
         }
     }
 
+    /**
+     * The 5.3.27 gallery quick-ad path still constructs an ad controller after
+     * its placement list has been replaced with an empty list. Skip that
+     * gallery-only initialization when app ad loading is disabled.
+     */
+    public static boolean skipGalleryQuickAd() {
+        return SettingsState.get("block_app_ad_loaders");
+    }
+
     public static void collapseReadFooterAds(View root) {
         if (!SettingsState.get("block_app_ad_loaders") || root == null) return;
         collapse(root, "read_footer_ad_container");

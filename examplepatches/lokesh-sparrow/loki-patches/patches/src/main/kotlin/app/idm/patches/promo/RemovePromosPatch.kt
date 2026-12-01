@@ -61,8 +61,8 @@ private val promoLayouts = resourcePatch {
 @Suppress("unused")
 val removePromosPatch = bytecodePatch(
     name = "Remove 1DM+ promotions",
-    description = "Removes the app's own upsell: the \"Install 1DM+\" banner at the bottom, the \"Install Shoppers " +
-        "Search\" button on the empty download list and the offer strip under the tabs.",
+    description = "Removes the Install 1DM+ banner, the Install Shoppers Search button and the offer strip under " +
+        "the tabs.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_IDM)

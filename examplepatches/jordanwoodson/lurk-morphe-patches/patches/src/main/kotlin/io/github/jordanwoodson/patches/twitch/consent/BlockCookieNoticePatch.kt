@@ -13,9 +13,8 @@ import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 
 @Suppress("unused")
 val blockCookieNoticePatch = bytecodePatch(
-    name = "Block cookie notice",
-    description = "Hides Twitch's automatic cookie consent notice without accepting it or changing saved " +
-        "vendor consent. Manual consent settings stay available. Use Disable analytics to block tracking.",
+    name = "Hide cookie notice",
+    description = "Hides the cookie prompt without accepting it.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -34,7 +33,7 @@ val blockCookieNoticePatch = bytecodePatch(
             invoke-static/range { p3 .. p3 }, Lio/github/jordanwoodson/extension/shared/twitch/TwitchPrivacy;->showCookieNotice(Z)Z
             move-result p3
         """)
-        twitchSettings.add(SwitchSetting("block_cookie_notice", "Block cookie notice",
+        twitchSettings.add(SwitchSetting("block_cookie_notice", "Hide cookie notice",
             "Hide the automatic notice without accepting consent. Manual consent settings remain available.", Section.PRIVACY))
     }
 }

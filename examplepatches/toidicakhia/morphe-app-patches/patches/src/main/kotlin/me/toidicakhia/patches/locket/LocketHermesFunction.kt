@@ -8,12 +8,22 @@ private const val HERMES_FILE_HEADER_SIZE = 128
 /** SmallFuncHeader size for Hermes 96. */
 private const val HERMES_FUNCTION_HEADER_SIZE = 16
 
-/**
- * Resolves a string from the Hermes global string table. Using the table
- * instead of a hardcoded string ID keeps the patch readable and makes a future
- * bundle with different IDs fail with a clear error.
- */
-internal fun ByteArray.hermesStringId(value: String): Int {
+private class HermesStringLayout(
+    val stringTableOffset: Int,
+    val overflowTableOffset: Int,
+    val stringStorageOffset: Int,
+    val stringStorageEnd: Int,
+    val stringCount: Int
+)
+
+private class HermesStringEntry(
+    val value: String,
+    val start: Int,
+    val length: Int,
+    val utf16: Boolean
+)
+
+private fun ByteArray.hermesStringLayout(): HermesStringLayout {
     val functionCount = readUInt32(40)
     val stringKindCount = readUInt32(44)
     val identifierCount = readUInt32(48)
@@ -32,48 +42,105 @@ internal fun ByteArray.hermesStringId(value: String): Int {
         throw PatchException("Invalid Hermes string table in $HERMES_BUNDLE_PATH.")
     }
 
-    for (id in 0 until stringCount) {
-        val string = readHermesString(
-            id = id,
-            stringTableOffset = stringTableOffset,
-            overflowTableOffset = overflowTableOffset,
-            stringStorageOffset = stringStorageOffset,
-            stringStorageEnd = stringStorageEnd
-        )
-        if (string == value) return id
+    return HermesStringLayout(
+        stringTableOffset = stringTableOffset,
+        overflowTableOffset = overflowTableOffset,
+        stringStorageOffset = stringStorageOffset,
+        stringStorageEnd = stringStorageEnd,
+        stringCount = stringCount
+    )
+}
+
+/**
+ * Resolves a string from the Hermes global string table. Using the table
+ * instead of a hardcoded string ID keeps the patch readable and makes a future
+ * bundle with different IDs fail with a clear error.
+ */
+internal fun ByteArray.hermesStringId(value: String): Int {
+    val layout = hermesStringLayout()
+    for (id in 0 until layout.stringCount) {
+        if (readHermesString(id, layout).value == value) return id
     }
 
     throw PatchException("Could not find the Hermes string \"$value\" in $HERMES_BUNDLE_PATH.")
 }
 
-private fun ByteArray.readHermesString(
-    id: Int,
-    stringTableOffset: Int,
-    overflowTableOffset: Int,
-    stringStorageOffset: Int,
-    stringStorageEnd: Int
-): String {
-    val entry = readUInt32(stringTableOffset + id * 4)
+/**
+ * Replaces a unique Hermes string in place. The new value must not be longer
+ * than the original, because the string table stores offsets and lengths that
+ * would otherwise have to be rebuilt. Shorter values are padded with spaces to
+ * preserve the original length.
+ */
+internal fun ByteArray.replaceHermesString(
+    oldValue: String,
+    newValue: String,
+    label: String,
+    required: Boolean = true
+) {
+    val layout = hermesStringLayout()
+    var entry: HermesStringEntry? = null
+    for (id in 0 until layout.stringCount) {
+        val candidate = readHermesString(id, layout)
+        if (candidate.value != oldValue) continue
+        if (entry != null) {
+            throw PatchException("$label is not unique in $HERMES_BUNDLE_PATH.")
+        }
+        entry = candidate
+    }
+
+    val match = entry
+    if (match == null) {
+        if (required) {
+            throw PatchException("Could not find $label in $HERMES_BUNDLE_PATH.")
+        }
+        return
+    }
+
+    val byteLength = match.length * if (match.utf16) 2 else 1
+    val replacement = newValue.toByteArray(if (match.utf16) Charsets.UTF_16LE else Charsets.UTF_8)
+    if (newValue.length > match.length || replacement.size > byteLength) {
+        throw PatchException("The replacement for $label is longer than the original Hermes string.")
+    }
+
+    replacement.copyInto(this, match.start)
+    val padding = if (match.utf16) byteArrayOf(0x20, 0x00) else byteArrayOf(0x20)
+    var offset = match.start + replacement.size
+    while (offset < match.start + byteLength) {
+        padding.copyInto(this, offset)
+        offset += padding.size
+    }
+    if (offset != match.start + byteLength) {
+        throw PatchException("The replacement for $label has an incompatible length.")
+    }
+}
+
+private fun ByteArray.readHermesString(id: Int, layout: HermesStringLayout): HermesStringEntry {
+    val entry = readUInt32(layout.stringTableOffset + id * 4)
     val isUtf16 = entry and 1 != 0
     var stringOffset = (entry ushr 1) and 0x1FFFFF
     var length = (entry ushr 24) and 0xFF
 
     if (length == 0xFF) {
         val overflowIndex = stringOffset
-        stringOffset = readUInt32(overflowTableOffset + overflowIndex * 8)
-        length = readUInt32(overflowTableOffset + overflowIndex * 8 + 4)
+        stringOffset = readUInt32(layout.overflowTableOffset + overflowIndex * 8)
+        length = readUInt32(layout.overflowTableOffset + overflowIndex * 8 + 4)
     }
 
     // String offsets are byte offsets for both encodings; length is measured in
     // UTF-16 code units, so only the byte count doubles for UTF-16.
-    val start = stringStorageOffset + stringOffset
+    val start = layout.stringStorageOffset + stringOffset
     val end = start + length * if (isUtf16) 2 else 1
-    if (start < stringStorageOffset || end > stringStorageEnd) {
+    if (start < layout.stringStorageOffset || end > layout.stringStorageEnd) {
         throw PatchException("Invalid Hermes string #$id in $HERMES_BUNDLE_PATH.")
     }
 
     val bytes = copyOfRange(start, end)
-    return if (isUtf16) String(bytes, Charsets.UTF_16LE) else String(bytes, Charsets.UTF_8)
+    return HermesStringEntry(
+        value = if (isUtf16) String(bytes, Charsets.UTF_16LE) else String(bytes, Charsets.UTF_8),
+        start = start,
+        length = length,
+        utf16 = isUtf16
+    )
 }
 
 /**

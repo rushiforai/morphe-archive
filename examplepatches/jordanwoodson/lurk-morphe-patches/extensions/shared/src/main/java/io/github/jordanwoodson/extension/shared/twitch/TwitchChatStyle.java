@@ -87,7 +87,7 @@ public final class TwitchChatStyle {
 
     /**
      * Injection point: a live or history message gets its chat list item, in arrival order, with its sender and
-     * tokens. A message Chat keywords hides takes no place.
+     * tokens. A message Chat filters hides takes no place.
      */
     public static void onMessage(String id, Object sender, List<?> tokens) {
         if (id != null && !TwitchChatKeywords.hiddenLive(sender, tokens)) parity(id);
@@ -115,7 +115,7 @@ public final class TwitchChatStyle {
 
     /**
      * Injection point: the end of the chat line builder, with the line's sender, inline header and message spans.
-     * Marks every other line's sender span; a line Chat keywords hides takes no place.
+     * Marks every other line's sender span; a line Chat filters hides takes no place.
      */
     public static CharSequence markLine(CharSequence sender, CharSequence header, CharSequence message) {
         String id = LINE.get();

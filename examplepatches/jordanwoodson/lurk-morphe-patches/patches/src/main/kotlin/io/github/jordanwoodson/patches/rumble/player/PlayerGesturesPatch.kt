@@ -22,9 +22,7 @@ private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 @Suppress("unused")
 val playerGesturesPatch = bytecodePatch(
     name = "Player gestures",
-    description = "In landscape, swipe up or down on the left of the video to change the brightness, on the right " +
-        "to change the volume. Rumble's own double-tap to skip stays. Starts off. Turn it on in Lurk settings > " +
-        "Playback.",
+    description = "Swipe up or down in landscape to adjust brightness on the left and volume on the right.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

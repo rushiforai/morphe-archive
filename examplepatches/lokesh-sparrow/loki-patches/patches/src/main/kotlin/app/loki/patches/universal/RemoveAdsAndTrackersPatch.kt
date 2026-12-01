@@ -250,6 +250,7 @@ private val APPS_WITH_OWN_AD_REMOVAL = setOf(
     "idm.internet.download.manager",
     "com.dv.adm",
     "com.metalsoft.trackchecker_mobile",
+    "com.openai.chatgpt",
     "com.imo.android.imoimhd",
 )
 

@@ -870,7 +870,7 @@ val seekbarComponentsPatch = bytecodePatch(
             )
         }
 
-        StoryboardFrameRegionFingerprint.let {
+        StoryboardFrameRegionFingerprint.matchOrNull()?.let {
             val rectIndex = it.instructionMatches[1].index
             val rectRegister = it.instructionMatches[1].getInstruction<OneRegisterInstruction>().registerA
             val decoderRegister = it.instructionMatches[2].getInstruction<FiveRegisterInstruction>().registerC
@@ -881,7 +881,7 @@ val seekbarComponentsPatch = bytecodePatch(
                     "Lapp/morphe/extension/youtube/patches/SeekbarThumbnailPreviewPatch;->" +
                     "fixStoryboardFrameRect(Landroid/graphics/Rect;Landroid/graphics/BitmapRegionDecoder;)V"
             )
-        }
+        } ?: printWarn("Storyboard rectangle correction is not supported in this version.")
 
         if (pointWriter != null) {
             val bigBoardsUpdate = if (is_21_12_or_greater) {

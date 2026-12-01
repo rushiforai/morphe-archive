@@ -46,8 +46,8 @@ private val premiumFlag = resourcePatch {
 @Suppress("unused")
 val enablePremiumFeaturesPatch = bytecodePatch(
     name = "Enable premium features (Doc Scanner)",
-    description = "Turns on the app's paid features (unlimited scans, cloud upload, OCR, PDF passwords, compression, " +
-        "signatures, themes). Ads are removed by Hide ads (Doc Scanner).",
+    description = "Turns on the paid features: unlimited scans, cloud upload, OCR, PDF passwords, compression, " +
+        "signatures and themes.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_DOCSCANNER)

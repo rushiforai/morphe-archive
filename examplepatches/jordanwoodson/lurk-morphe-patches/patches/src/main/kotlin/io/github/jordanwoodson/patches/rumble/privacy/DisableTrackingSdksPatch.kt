@@ -29,10 +29,8 @@ private val META_DATA = linkedMapOf(
 @Suppress("unused")
 val disableTrackingSdksPatch = resourcePatch(
     name = "Disable tracking SDKs",
-    description = "Switches Firebase Analytics and Firebase Performance off for good, so recorded consent can't " +
-        "turn them on, and stops the Facebook SDK from initializing itself fully, logging app events or reading " +
-        "the advertising ID by default. Crashlytics and AppsFlyer have no such switch and still follow consent; " +
-        "Block cookie notice keeps them off. Changes the APK when patching, so it has no switch in Lurk settings.",
+    description = "Disables Firebase analytics and performance reporting and restricts Facebook tracking when " +
+        "patching.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
 

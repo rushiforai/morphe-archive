@@ -537,10 +537,9 @@ public final class GboardToolbarRoundChipsRuntime {
     }
 
     private static String readActiveThemeSpec(Context context) {
-        return GboardPatchesSettings.readRuntimeSetting(
-                context,
-                preferences -> preferences.getString(GBOARD_THEME_PREF_KEY, null),
-                null);
+        // Gboard's theme spec lives in Gboard's own preferences, not in the patch settings file.
+        return GboardPatchesSettings.readGboardPreferenceString(
+                context, GBOARD_THEME_PREF_KEY, null);
     }
 
     private static int resolveIconColor(View softKeyView) {

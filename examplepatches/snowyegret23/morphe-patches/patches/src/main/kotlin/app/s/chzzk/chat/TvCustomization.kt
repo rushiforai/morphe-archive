@@ -43,7 +43,7 @@ private fun BytecodePatchContext.bridge(name: String, body: String) {
 }
 
 internal fun BytecodePatchContext.addTvCustomization() {
-    val minified = packageMetadata.versionName == "1.5.0"
+    val minified = packageMetadata.versionName in setOf("1.5.0", "1.5.1")
     addTvSettingsEntry()
     addTvChatUiHooks()
     addSeekHooks()
@@ -182,7 +182,7 @@ internal fun BytecodePatchContext.addTvCustomization() {
             move-result v$register
         """.trimIndent())
     }
-    val layout = mutableClassDefBy(if (minified) "Lcg1;" else if (packageMetadata.versionName == "1.4.0") "Lhv;" else "Ljv;").methods.single { it.name == "invoke" }
+    val layout = mutableClassDefBy(if (minified) chzzkType("Lcg1;") else if (packageMetadata.versionName == "1.4.0") "Lhv;" else "Ljv;").methods.single { it.name == "invoke" }
     val layoutInstructions = layout.implementation!!.instructions
     val expandedWidth = layoutInstructions.withIndex().single {
         (it.value as? NarrowLiteralInstruction)?.narrowLiteral == 330f.toRawBits()
@@ -300,7 +300,7 @@ internal fun BytecodePatchContext.addTvCustomization() {
 
     val userRow = mutableClassDefBy(chzzkType("${COMMUNITY}ui/common/ui/chat/message/streaming/StreamingUserMessageKt;"))
         .methods.single { it.returnType == "V" && MESSAGE in it.parameterTypeNames }
-    val userRows = listOf(userRow) + if (minified) listOf(addGroupedMessageFilter("Ldo0;", "Lru2;")) else emptyList()
+    val userRows = listOf(userRow) + if (minified) listOf(addGroupedMessageFilter("Ldo0;", chzzkType("Lru2;"))) else emptyList()
     for (row in userRows) {
         val contentCalls = row.implementation!!.instructions.withIndex().filter {
             val reference = it.value.getReference<MethodReference>()

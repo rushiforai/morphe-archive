@@ -15,7 +15,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.5.6](https://github.com/dieroboter/morphe-patches/releases/tag/v1.5.6)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;44 patches total
+> **[v1.6.0](https://github.com/dieroboter/morphe-patches/releases/tag/v1.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
 <details>
 <summary>File Manager&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -35,7 +35,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details>
-<summary>Flappy Bird&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<summary>Flappy Bird&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
 <br>
 
 **Supported versions:**
@@ -45,8 +45,13 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
+| [120 Hz rendering](#120-hz-rendering) | Draws at the display's refresh rate (up to 120 Hz) while the game logic keeps running at its original fixed 60 steps per second of real time, so gameplay is identical at 60, 90 or 120 Hz. Bird, pipes and ground are drawn at an exact prediction of their next logic step (no added input delay); menus, the score panel and fades continue their motion between steps. |  |
 | [Adapt to modern displays](#adapt-to-modern-displays) | Adapts the game world to the display: the world height is computed at startup from the screen size, and the scene, pipe and texture geometry follows it, so the game adapts to any screen from 4:3 up through tall phones without bars. On screens shorter than the original 16:9 the background is anchored to the ground, so its skyline and bushes stay sitting on the ground instead of sinking behind it. Also adds display-cutout and immersive window handling and moves the per-frame texture setup to a one-time init call. |  |
+| [Controller and keyboard support](#controller-and-keyboard-support) | Gamepad A, X and Start, keyboard Space and Enter, and D-pad centre and up act as a tap: they press Play on the menus and flap during play. |  |
 | [Convert to 64-bit](#convert-to-64-bit) | Removes the bundled 32-bit native libraries (libandengine.so for armeabi, armeabi-v7a and x86). The engine's native loading is exception-guarded in the stock code and falls back to its Java implementation, so the game becomes ABI-neutral and installs on 64-bit-only devices. |  |
+| [Desktop windowing](#desktop-windowing) | Makes the game resizable in desktop windows, split screen and freeform windows without restarting the current round. The game keeps its aspect ratio inside the window. |  |
+| [Mark as game](#mark-as-game) | Declares the app as a game, so Android lists it with games and can apply its game settings (Game Mode, Game Dashboard). |  |
+| [Modern audio behavior](#modern-audio-behavior) | Tags the sound effects as game audio and plays them at 40% while another app is playing media. |  |
 | [Modernize manifest and resources](#modernize-manifest-and-resources) | Makes the game activity the launcher and removes the splash screen and AdMob activity, drops the INTERNET and ACCESS_NETWORK_STATE permissions, raises the SDK levels to the port's min 14 / target 34 (current Android refuses to install the stock target 15), adds an adaptive launcher icon, removes the dead Google sign-in resources, and replaces the sound effects with re-encoded versions. |  |
 | [Remove ads and Google services hooks](#remove-ads-and-google-services-hooks) | Hides the AdMob banner and removes the ad request so no ad is ever loaded, disconnects the Google Play Games activity hook, and removes the port-removed tap-zone handler and scene trigger tied to the old services UI. |  |
 

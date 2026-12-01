@@ -9,7 +9,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 class RamblerEnhancementsPatchTest {
     @Test
-    fun catalogPublishesAllFourteenSingleAppGboardRamblerPatches() {
+    fun catalogPublishesEverySingleAppGboardRamblerPatch() {
         val patches = PatchCatalog.morpheRegistrations
         assertEquals(14, patches.size)
         val names = patches.mapNotNull { it.name }.toSet()

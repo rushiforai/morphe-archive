@@ -75,7 +75,6 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Channel search` | Adds an option to search inside the channel that is currently open instead of searching all of YouTube. | 21.39.525 ~ 20.05.46 |
 | `Copy text` | Adds options to copy the video title and comments, and to select text of video descriptions and posts, by tapping and holding them. | 21.39.525 ~ 20.05.46 |
 | `Custom DPI` | Forces a higher display density for this app only, so the whole UI scales up without changing system density. | 21.39.525 ~ 20.05.46 |
-| `Custom Shorts action buttons` | Changes, at compile time, the icon of the action buttons of the Shorts player. | 21.39.525 ~ 20.05.46 |
 | `Custom branding for YouTube` | Adds in-app app-name, launcher-icon, header, splash, and settings-icon selection. | 21.39.525 ~ 20.05.46 |
 | `Custom double tap length` | Adds custom seek lengths to YouTube settings and separate backward and forward choices to RVX settings. | 21.39.525 ~ 20.05.46 |
 | `DeArrow` | Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video. | 21.39.525 ~ 20.05.46 |
@@ -126,7 +125,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Network proxy` | Adds options to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices. | 21.39.525 ~ 20.05.46 |
 | `Open channel of live avatar` | Adds an option to prevent a channel's current live video from opening when tapping its avatar. | 21.39.525 ~ 20.05.46 |
 | `Open links externally` | Adds an option to always open links in your browser instead of the in-app browser. | 21.39.525 ~ 20.05.46 |
-| `Overlay buttons` | Adds options to display useful overlay buttons in the video player. | 21.39.525 ~ 20.05.46 |
+| `Overlay buttons` | Adds options to display useful overlay buttons in the video player, and to change their icons and spacing. | 21.39.525 ~ 20.05.46 |
 | `Override YouTube Music buttons` | Overrides YouTube Music buttons to open RVX Music or any compatible third-party client. | 21.39.525 ~ 20.05.46 |
 | `Patches update notice` | Notifies about newer fork patches and opens Manager to re-patch. Does not download APKs. | 21.39.525 ~ 20.05.46 |
 | `Pause on audio interruptions` | Adds an option to pause YouTube instead of lowering the volume during short audio interruptions. | 21.39.525 ~ 20.05.46 |
@@ -171,7 +170,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Unlock queue` | Adds an option to unlock YouTube’s video queue. | 21.39.525 ~ 20.05.46 |
 | `Video delay` | Adds an option to delay the video, to keep it in sync with laggy Bluetooth audio. | 21.39.525 ~ 20.05.46 |
 | `Video playback` | Adds options to customize settings related to video playback, such as default video quality and playback speed. | 21.39.525 ~ 20.05.46 |
-| `Visual preferences icons for YouTube` | Adds icons to specific preferences in the settings. | 21.39.525 ~ 20.05.46 |
+| `Visual preferences icons for YouTube` | Adds icons to the preferences in the settings, with the icon style and the RVX menu icon in the app. | 21.39.525 ~ 20.05.46 |
 | `Voice Over Translation` | Adds an option to enable Yandex voice-over translation of video audio tracks. | 21.39.525 ~ 20.05.46 |
 | `Wide search bar` | Adds a wide search bar to the top of the home and subscription feed. | 21.39.525 ~ 20.05.46 |
 </details>

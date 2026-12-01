@@ -3,13 +3,18 @@ package app.lchanc3.patches.jptt.image
 import app.lchanc3.patches.jptt.shared.Constants.COMPATIBILITY_JPTT
 import app.lchanc3.patches.jptt.shared.Constants.EXTENSION_IMAGE_QUALITY_CLASS
 import app.lchanc3.patches.jptt.shared.extensionHookPatch
+import app.lchanc3.patches.jptt.shared.fillBridge
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
 val sharperImagesPatch = bytecodePatch(
@@ -28,16 +33,41 @@ val sharperImagesPatch = bytecodePatch(
         // that returns the object into the register the constructor filled.
         ShowPictureFingerprint.let {
             val method = it.method
-            val constructorIndex = it.instructionMatches.last().index
+            val constructorIndex = it.instructionMatches[1].index
             val constructor = method.getInstruction<FiveRegisterInstruction>(constructorIndex)
+            val resizeOptions = (method.getInstruction<ReferenceInstruction>(constructorIndex).reference
+                as MethodReference).definingClass
 
+            // The four-argument constructor the extension's sizes go through.
+            if (classDefBy(resizeOptions).methods.none {
+                    it.name == "<init>" && it.parameterTypes.joinToString("") == "IIFF"
+                }
+            ) {
+                throw PatchException("$resizeOptions, Fresco's ResizeOptions, has no (int, int, float, float) constructor.")
+            }
+            fillBridge(
+                EXTENSION_IMAGE_QUALITY_CLASS, "newResizeOptions", 5,
+                """
+                    new-instance v0, $resizeOptions
+                    invoke-direct { v0, p0, p1, p2, p3 }, $resizeOptions-><init>(IIFF)V
+                    return-object v0
+                """,
+            )
+
+            val result = constructor.registerC
             method.removeInstruction(constructorIndex)
             method.replaceInstruction(
                 constructorIndex - 1,
                 "invoke-static { v${constructor.registerD}, v${constructor.registerE} }, " +
-                    "$EXTENSION_IMAGE_QUALITY_CLASS->previewResizeOptions(II)$RESIZE_OPTIONS_CLASS",
+                    "$EXTENSION_IMAGE_QUALITY_CLASS->previewResizeOptions(II)Ljava/lang/Object;",
             )
-            method.addInstruction(constructorIndex, "move-result-object v${constructor.registerC}")
+            method.addInstructions(
+                constructorIndex,
+                """
+                    move-result-object v$result
+                    check-cast v$result, $resizeOptions
+                """,
+            )
         }
 
         // The view is the call's receiver, still in its register right after.

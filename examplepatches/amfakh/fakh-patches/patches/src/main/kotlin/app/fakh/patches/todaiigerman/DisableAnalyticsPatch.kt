@@ -7,6 +7,7 @@ package app.fakh.patches.todaiigerman
 
 import app.fakh.patches.shared.disableFacebookAppEvents
 import app.fakh.patches.shared.disableProviders
+import app.fakh.patches.shared.facebookAppEventsPatch
 import app.fakh.patches.shared.firebase.firebaseManifestPatch
 import app.fakh.patches.todaiigerman.shared.Constants.COMPATIBILITY_TODAII_GERMAN
 import app.morphe.patcher.Fingerprint
@@ -55,7 +56,7 @@ val disableAnalyticsPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_TODAII_GERMAN)
     category("Privacy")
-    dependsOn(firebaseManifestPatch(), analyticsManifestPatch)
+    dependsOn(firebaseManifestPatch(), analyticsManifestPatch, facebookAppEventsPatch)
 
     execute {
         FirebaseLogEventFingerprint.method.addInstructions(0, "return-void")

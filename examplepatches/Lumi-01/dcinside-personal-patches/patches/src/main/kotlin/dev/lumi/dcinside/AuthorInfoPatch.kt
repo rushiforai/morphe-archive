@@ -112,25 +112,51 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.applyRepackagedAuthorI
     postHeader.addInstructions(0,
         "invoke-static/range {p0 .. p1}, Llocal/privacy/AuthorInfo;->applyPostHeader(Landroid/view/View;Ljava/lang/Object;)V")
 
-    val commentRenderer = Fingerprint(
-        definingClass = "Lt12;",
-        name = "i",
-        parameters = listOf("Ljl9;", "Ljava/lang/String;", "Ljava/lang/String;", "Landroid/content/Context;"),
-        returnType = "Landroid/text/SpannableStringBuilder;",
-    ).method
-    val commentInstructions = commentRenderer.implementation?.instructions
-        ?: error("Comment author renderer has no body")
-    val commentReturns = commentInstructions.indices.filter { commentInstructions[it].opcode == Opcode.RETURN_OBJECT }
-    check(commentReturns.isNotEmpty()) { "Comment author renderer return changed" }
-    commentReturns.asReversed().forEach { index ->
-        val result = (commentInstructions[index] as? OneRegisterInstruction)?.registerA
-            ?: error("Unexpected comment renderer return format")
-        check(result <= 15) { "Comment renderer result register changed" }
-        commentRenderer.addInstructions(index, """
-            invoke-static {p0, v$result}, Llocal/privacy/AuthorInfo;->decorateCommentName(Ljava/lang/Object;Landroid/text/SpannableStringBuilder;)Landroid/text/SpannableStringBuilder;
-            move-result-object v$result
-        """.trimIndent())
+    // Decorate at the call sites, where the comment model is still live. The
+    // renderer itself reuses p0 as an int/string temporary, so using p0 at its
+    // return sites produces invalid DEX register types and crashes the post UI.
+    val commentBinders = listOf(
+        Fingerprint(
+            definingClass = "Lt12;",
+            name = "F",
+            parameters = listOf("Lwn9;", "Lv22;", "Ljl9;"),
+            returnType = "V",
+        ).method,
+        Fingerprint(
+            definingClass = "Lyd8;",
+            name = "onBindViewHolder",
+            parameters = listOf("Landroidx/recyclerview/widget/y;", "I"),
+            returnType = "V",
+        ).method,
+    )
+    var decoratedCommentCallSites = 0
+    commentBinders.forEach { binder ->
+        val instructions = binder.implementation?.instructions
+            ?: error("Comment binding method ${binder.name} has no body")
+        val calls = instructions.indices.filter { index ->
+            val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+            reference?.definingClass == "Lt12;" && reference.name == "i" &&
+                reference.parameterTypes == listOf(
+                    "Ljl9;", "Ljava/lang/String;", "Ljava/lang/String;", "Landroid/content/Context;",
+                ) && index + 1 < instructions.size &&
+                instructions[index + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+        }
+        check(calls.isNotEmpty()) { "Comment renderer call changed in ${binder.name}" }
+        calls.asReversed().forEach { index ->
+            val invoke = instructions[index] as? FiveRegisterInstruction
+                ?: error("Unexpected comment renderer invoke in ${binder.name}")
+            val comment = invoke.registerC
+            val result = (instructions[index + 1] as? OneRegisterInstruction)?.registerA
+                ?: error("Unexpected comment renderer result in ${binder.name}")
+            check(comment <= 15 && result <= 15) { "Comment render registers changed in ${binder.name}" }
+            binder.addInstructions(index + 2, """
+                invoke-static {v$comment, v$result}, Llocal/privacy/AuthorInfo;->decorateCommentName(Ljava/lang/Object;Landroid/text/SpannableStringBuilder;)Landroid/text/SpannableStringBuilder;
+                move-result-object v$result
+            """.trimIndent())
+            decoratedCommentCallSites++
+        }
     }
+    check(decoratedCommentCallSites == 2) { "Expected two comment renderer call sites, found $decoratedCommentCallSites" }
 
     val postNames = classDefBy("Lcom/dcinside/app/response/PostItem;").stringGetters("name")
     Fingerprint(

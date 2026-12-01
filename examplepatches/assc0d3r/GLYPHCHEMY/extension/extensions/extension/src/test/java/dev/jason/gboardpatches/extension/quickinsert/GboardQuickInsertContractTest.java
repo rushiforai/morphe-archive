@@ -89,7 +89,7 @@ public final class GboardQuickInsertContractTest {
                 ((GboardPatchesSettingsContract.PreviewImage) media.get(1)).getAssetPath());
         for (GboardPatchesSettingsContract.PreviewMedia item : media) {
             Assert.assertTrue(Files.exists(Path.of(
-                    "..", "..", "patches", "src", "main", "resources",
+                    "..", "..", "..", "src", "main", "resources",
                     ((GboardPatchesSettingsContract.PreviewImage) item).getAssetPath())));
         }
     }

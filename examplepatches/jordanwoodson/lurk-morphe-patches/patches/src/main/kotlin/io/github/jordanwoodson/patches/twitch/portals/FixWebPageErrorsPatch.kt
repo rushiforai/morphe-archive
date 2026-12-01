@@ -18,11 +18,8 @@ private const val SSL_ERROR =
 @Suppress("unused")
 val fixWebPageErrorsPatch = bytecodePatch(
     name = "Fix web page errors",
-    description = "Keeps Twitch's in-app web pages (Create Clip, Report, Sign up and others) open when a request " +
-        "they make to another site fails its certificate check, as it does behind an HTTPS-filtering ad blocker, " +
-        "VPN or DNS block page. Twitch closes the whole page on any such error (Create Clip: \"There was an " +
-        "error, please try again later\"), unpatched Twitch included. The failed request stays blocked; errors " +
-        "on the page's own site still close it. On by default; the switch is in Lurk settings > Interface.",
+    description = "Keeps in-app pages open when a third-party request fails a certificate check. The request stays " +
+        "blocked.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -42,8 +39,8 @@ val fixWebPageErrorsPatch = bytecodePatch(
         }
 
         twitchSettings.add(SwitchSetting("fix_web_pages", "Fix web page errors",
-            "Keep Create Clip, Report and Twitch's other web pages open when a tracker or another site they load fails " +
-                "its certificate check, as behind an HTTPS-filtering ad blocker. That request stays blocked.",
+            "Keeps pages like Create Clip open when a third-party request fails a certificate check. The request " +
+                "stays blocked.",
             Section.INTERFACE))
     }
 }

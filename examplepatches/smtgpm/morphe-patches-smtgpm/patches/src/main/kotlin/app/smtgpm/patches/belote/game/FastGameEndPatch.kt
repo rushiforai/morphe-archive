@@ -9,10 +9,9 @@ package app.smtgpm.patches.belote.game
 
 import app.morphe.patcher.patch.rawResourcePatch
 import app.smtgpm.patches.belote.shared.Constants.COMPATIBILITY_BELOTE
-import app.smtgpm.patches.belote.shared.NativeData
-import app.smtgpm.patches.belote.shared.applyNativeEdits
+import app.smtgpm.patches.belote.shared.applyEditGroup
 import app.smtgpm.patches.belote.shared.resignFixPatch
-import app.smtgpm.patches.belote.shared.verifyNativeLibraryPatch
+import app.smtgpm.patches.belote.shared.resolveTargetsPatch
 
 /**
  * GameViewController.GameEndDelayed waits 1 s before resetting the table, and the game only
@@ -26,9 +25,9 @@ val fastGameEndPatch = rawResourcePatch(
 ) {
     compatibleWith(COMPATIBILITY_BELOTE)
 
-    dependsOn(resignFixPatch, verifyNativeLibraryPatch)
+    dependsOn(resignFixPatch, resolveTargetsPatch)
 
     execute {
-        applyNativeEdits(NativeData.FAST_GAME_END)
+        applyEditGroup("fast_game_end")
     }
 }

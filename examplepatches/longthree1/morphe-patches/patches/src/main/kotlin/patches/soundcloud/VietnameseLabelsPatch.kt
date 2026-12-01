@@ -15,7 +15,7 @@ internal val vietnameseUiLabelsPatch = bytecodePatch {
     extendWith("extensions/soundcloud.mpe")
     execute {
         fun fieldKey(field: FieldReference) = "${field.definingClass}->${field.name}:${field.type}"
-        // Verified display-only fields for SoundCloud 2026.11.02. Never read entity titles,
+        // Verified display-only fields for SoundCloud 2026.11.27. Never read entity titles,
         // identifiers, links or search input. Keep domain/cache values in their original language.
         val fieldsByModel = mapOf(
             "sdui/components/SDUIView\$Header" to listOf("b", "c"),

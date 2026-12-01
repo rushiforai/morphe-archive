@@ -2,13 +2,13 @@ blank_issues_enabled: false
 contact_links:
   - name: Question or help
     url: https://github.com/jordanwoodson/lurk-morphe-patches/discussions/categories/q-a
-    about: Not sure it's a bug, or need help getting set up? Ask in Discussions.
+    about: Questions and setup help.
   - name: Morphe Manager or Morphe Desktop problem
     url: https://github.com/MorpheApp/morphe-manager/issues
-    about: Downloads, installs, crashes in Manager, or patching that fails before Lurk's patches run belong to the Morphe project.
+    about: Manager downloads, installs and crashes.
   - name: Patch notes and known limits
     url: https://github.com/jordanwoodson/lurk-morphe-patches/tree/main/docs
-    about: What each patch hooks, what it can't do and how it was tested. Worth a look before reporting a limit as a bug.
+    about: App-specific privacy, playback and testing notes.
   - name: Morphe documentation
     url: https://github.com/MorpheApp/morphe-documentation
     about: How Manager, patch sources and patching work.

@@ -41,11 +41,7 @@ private const val EVENT_VIDEO_INPUT_FORMAT_CHANGED = 1017
 @Suppress("unused")
 val videoStatsPatch = bytecodePatch(
     name = "Show video stats",
-    description = "Shows a small panel in the corner of the player with what Rumble's video player reports, " +
-        "refreshed every second: bitrate and the network estimate, buffer, dropped frames, resolution, frame " +
-        "rate and codecs, and for live streams that carry wall-clock times the delay behind the broadcast. The " +
-        "numbers come from the player on your phone; nothing is sent anywhere, and the panel never takes a tap. " +
-        "Starts off. Turn it on in Lurk settings > Playback.",
+    description = "Shows bitrate, buffering, dropped frames, resolution and live delay over the video.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

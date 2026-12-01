@@ -1,3 +1,15 @@
+## [1.4.0](https://github.com/logm1lo/logm1lo-patches/compare/v1.3.0...v1.4.0) (2026-12-01)
+
+### New Features
+
+* **calistree:** add 6.1.5 support ([a2ba12a](https://github.com/logm1lo/logm1lo-patches/commit/a2ba12a23c579d3bc07519718545f0b6c384ae01))
+
+## [1.4.0-dev.1](https://github.com/logm1lo/logm1lo-patches/compare/v1.3.0...v1.4.0-dev.1) (2026-12-01)
+
+### New Features
+
+* **calistree:** add 6.1.5 support ([a2ba12a](https://github.com/logm1lo/logm1lo-patches/commit/a2ba12a23c579d3bc07519718545f0b6c384ae01))
+
 ## [1.3.0](https://github.com/logm1lo/logm1lo-patches/compare/v1.2.0...v1.3.0) (2026-10-13)
 
 ### New Features

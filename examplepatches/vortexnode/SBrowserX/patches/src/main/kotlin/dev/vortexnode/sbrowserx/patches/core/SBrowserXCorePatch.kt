@@ -911,5 +911,61 @@ val sbrowserXCorePatch = bytecodePatch(
                 "invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onAboutFragmentViewCreated(Ljava/lang/Object;Landroid/view/View;)V",
             )
         }
+
+        // Native cold-start hook for "Always open clean start page":
+        // 1) MainViewTabManager.onReadyToCreateTab records whether this cold launch is from app icon (no URL, not recreating).
+        // 2) MainViewImpl.onTabStateLoaded fires when async TabSaver.restoreTabs() actually finishes.
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/main_view/tab/MainViewTabManager;",
+            methodName = "onReadyToCreateTab",
+            parameterTypes = listOf("Ljava/lang/String;", "Z", "Landroid/content/Intent;"),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p0, p1, p3}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onReadyToCreateTabStart(Ljava/lang/Object;Ljava/lang/String;Landroid/content/Intent;)V",
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/tab_manager/TabManager;",
+            methodName = "restoreTabs",
+            parameterTypes = listOf("Z"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->shouldSetActiveTabOnRestore(Z)Z
+                move-result p1
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/main_view/MainViewImpl;",
+            methodName = "onTabStateLoaded",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onMainViewTabStateLoaded(Ljava/lang/Object;)V",
+        )
+
+        // Hide stock Samsung promo QuickAccess grid in SearchWindow when SBrowserX Start Page is active.
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/search_window/viewmodel/QuickAccessVisibility;",
+            methodName = "getVisibility",
+            parameterTypes = listOf("Ljava/util/List;", "Ljava/lang/String;"),
+            returnType = "Z",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->shouldHideStockQuickAccessInSearchWindow()Z
+                move-result v0
+                if-eqz v0, :sbrowserx_orig_qa_vis
+                const/4 v0, 0x0
+                return v0
+                :sbrowserx_orig_qa_vis
+                nop
+            """.trimIndent(),
+        )
+
     }
 }

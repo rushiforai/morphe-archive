@@ -38,21 +38,54 @@ final class ElevenLabsClient {
         Choice(String id, String name) { this.id = id; this.name = name; }
     }
 
-    /** Identifies how audio sounds under these settings: voice, model and voice settings. */
+    /** Identifies how audio sounds under these settings: voice, model, voice settings and volume. */
     static String voiceIdentity(ElevenLabsSettings.Config config) {
         return sha256(config.voiceId + '\n' + config.modelId + '\n' + config.stability + '\n'
-                + config.similarity + '\n' + config.speed);
+                + config.similarity + '\n' + config.speed + '\n' + config.volumeSteps);
     }
 
-    /** Cache file for this text under the given settings; it exists only once fully written. */
+    /** Cache file for this text under the given settings, at ElevenLabs' own volume; it exists only once fully written. */
     static File cacheFile(File cacheDir, ElevenLabsSettings.Config config, String text) {
         String identity = config.voiceId + '\n' + config.modelId + '\n' + config.stability + '\n'
                 + config.similarity + '\n' + config.speed + '\n' + text;
         return new File(new File(cacheDir, "elevenlabs"), sha256(identity) + ".mp3");
     }
 
-    /** Returns the cached MP3 for text, synthesizing it first if needed. */
+    /**
+     * Returns the cached MP3 for text at the configured volume, synthesizing it first if needed.
+     * The volume is applied to a copy of the cached audio, so changing it never calls ElevenLabs again.
+     */
     static File speech(File cacheDir, ElevenLabsSettings.Config config, String text) throws IOException {
+        File original = originalSpeech(cacheDir, config, text);
+        if (config.volumeSteps == 0) return original;
+        String name = original.getName();
+        File target = new File(original.getParentFile(),
+                name.substring(0, name.length() - 4) + ".gain" + config.volumeSteps + ".mp3");
+        if (target.length() > 0) {
+            target.setLastModified(System.currentTimeMillis());
+            return target;
+        }
+        byte[] audio = readFile(original);
+        Mp3Gain.apply(audio, config.volumeSteps);
+        File partial = new File(target.getParentFile(), target.getName() + ".part");
+        try (OutputStream out = new FileOutputStream(partial)) { out.write(audio); }
+        if (!partial.renameTo(target)) {
+            partial.delete();
+            throw new IOException("Cannot write " + target);
+        }
+        return target;
+    }
+
+    private static byte[] readFile(File file) throws IOException {
+        try (InputStream in = new java.io.FileInputStream(file)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream((int) file.length());
+            byte[] buffer = new byte[16 * 1024];
+            for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+            return out.toByteArray();
+        }
+    }
+
+    private static File originalSpeech(File cacheDir, ElevenLabsSettings.Config config, String text) throws IOException {
         File target = cacheFile(cacheDir, config, text);
         if (target.length() > 0) {
             target.setLastModified(System.currentTimeMillis());

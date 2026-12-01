@@ -12,18 +12,14 @@ an in-app QR scanner).
 
 | App | Package | Verified version | File type |
 | --- | --- | --- | --- |
-| AliExpress | `com.alibaba.aliexpresshd` | 8.162.8 | APKM (split bundle) |
-| DeviceInfo | `com.ytheekshana.deviceinfo` | 3.4.4.0 | APK |
+| DeviceInfo | `com.ytheekshana.deviceinfo` | 3.4.4.7, 3.4.4.0 | APK |
 | Google Contacts | `com.google.android.contacts` | 4.90.16.998876676 | APK |
-| Infinity for Reddit+ | `ml.docilealligator.infinityforreddit.plus` | 8.3.4 | APK |
-| Infinity for Reddit (Patreon) | `ml.docilealligator.infinityforreddit.patreon` | 8.3.4 | APK |
-| Masareef | `com.appsqueue.masareef` | 2.5.2 | APK |
-| MT Capsule | `com.pryshedko.mtisland` | 17.3 (minSdk 32) | APK |
+| MT Capsule | `com.pryshedko.mtisland` | 20.0, 17.3 (minSdk 32) | APK |
 | Salaat First | `org.hicham.salaat` | 6.4.1 | APK |
-| SigStick | `com.sigstick.myapp` | 5.25.0 | APK |
-| Speedtest by Ookla | `org.zwanoo.android.speedtest` | 7.1.2, 7.1.1 | APK |
+| SigStick | `com.sigstick.myapp` | 5.28.1 | APK |
+| Speedtest by Ookla | `org.zwanoo.android.speedtest` | 7.1.5, 7.1.2, 7.1.1 | APK |
 | StayFree | `com.burockgames.timeclocker` | 20.20.0 | XAPK |
-| Windy | `com.windyty.android` | 51.3.2, 51.2.1, 51.0.1 | APK |
+| Windy | `com.windyty.android` | 51.4.4, 51.3.2, 51.2.1, 51.0.1 | APK |
 
 Any app not listed above is **not** supported by this bundle.
 
@@ -34,7 +30,7 @@ A few targets need the right APK:
   saved original and reuses it on every repatch. If you already patched from a
   merged APK, delete StayFree's saved original in the Manager's APK settings, then
   pick the `.xapk`.
-- **AliExpress** and **StayFree** ship as Play split bundles. Patch the *merged
+- **StayFree** ships as a Play split bundle. Patch the *merged
   universal* APK, never the bare base — StayFree's base alone fails to install on
   Android 14+ with `INSTALL_FAILED_NO_MATCHING_ABIS`. Merge with
   [APKEditor](https://github.com/REAndroid/APKEditor) (`java -jar APKEditor.jar m -i
@@ -49,11 +45,13 @@ A few targets need the right APK:
   `META-INF/services` files. Without them the online city search (the only one that
   understands Arabic) and the official Moroccan timetable silently fail.
   `Neutralize Signature Check` restores those files, so a merged APK is fine.
-- **MT Capsule** accepts versions newer than 17.3 as **experimental** targets. The
+- **SigStick** 5.28.1 is the first R8-obfuscated build, so 5.25.0 is no longer
+  supported. Use a download that carries the `arm64-v8a` libraries: an `.xapk`
+  with only the `config.armeabi_v7a` split installs only on phones that still run
+  32-bit apps.
+- **MT Capsule** accepts versions newer than 20.0 as **experimental** targets. The
   patches are fingerprint based, so they may or may not resolve against a build they
-  were not verified on; if one fails to apply, downgrade to 17.3.
-- **Infinity for Reddit** is not pinned to a version at all — every anchor resolves
-  from a stable literal rather than the version name — but only 8.3.4 is verified.
+  were not verified on; if one fails to apply, downgrade to 20.0.
 
 ### Notable patches
 
@@ -69,14 +67,11 @@ every release. Highlights:
 | Remove Google Login | SigStick | Removes "Sign in with Google" everywhere; the app keeps its anonymous account. Disabled by default. |
 | Remove Settings Links / Disable Send Logs to Developer | SigStick | Drop Follow Us, Email Us, Terms of Service, Privacy Policy and Send Logs from Settings; the log export and in-memory log buffer are stubbed too. Enabled by default. |
 | Unlock Ad-Free | Speedtest | Removes ads and unlocks ad-free status. |
-| Spoof client (Infinity) | Infinity for Reddit | Swaps in your own Reddit OAuth credentials so the app keeps working. Needs a client ID. |
-| Modify login WebView (Infinity) | Infinity for Reddit | Gives Reddit's login page a Chrome user agent and JavaScript so in-app login stops failing (port of Patcheddit's). Enabled by default. |
 | Local data backup | StayFree | Export/restore usage history, limits and settings to a local zip — no Google account. |
 | Local device sync | StayFree | Pairs with the browser extension over your LAN, so nothing goes to StayFree/SensorTower. |
 | In-app QR scanner | StayFree | Scans the extension's pairing QR inside the app, via ZXing (no Play Services). |
-| AMOLED dark mode | AliExpress, Masareef, DeviceInfo, Google Contacts, SigStick | Pure-black backgrounds; on AliExpress it also unblacklists Xiaomi devices, on DeviceInfo and Google Contacts it covers both the default palette and "Use system colors". |
+| AMOLED dark mode | DeviceInfo, Google Contacts, SigStick | Pure-black backgrounds; on DeviceInfo and Google Contacts it covers both the default palette and "Use system colors". |
 | Remove Donate Screen | DeviceInfo | Removes every entry into the Donate screen (Settings, overflow menu, About) and closes it if anything still opens it. |
-| Bypass License Check | Masareef | Stubs the pairip signature/license check that otherwise rejects the re-signed APK. No-op on the verified 2.5.2 target (pairip was added in 2.6.1); kept for later pairip builds. |
 | Neutralize Signature Check | Salaat First | Stubs the anti-tamper check that `System.exit(0)`s a re-signed build, and restores the `META-INF/services` files that merge tools strip. Required by every other Salaat patch. Enabled by default. |
 | Fix Location Detection on microG | Salaat First | Asks for a quick high-accuracy fix so "locating" no longer hangs for 10 minutes on microG devices. Enabled by default. |
 | Add microG support | Google Contacts | Signs in to your Google account through microG instead of Play services, so contacts sync, Phenotype and push work on a de-Googled phone. Enabled by default; needs microG installed, and cannot be used with a root (mount) install. |
@@ -93,16 +88,6 @@ its `AMOLED Dark Theme` and `Remove Google Login` are disabled.
 
 ### ⚠️ Patches that need setup
 
-- **Spoof client (Infinity)** requires an OAuth **client ID** from
-  [reddit.com/prefs/apps](https://www.reddit.com/prefs/apps) (create an *installed
-  app*). Without it the patch fails rather than shipping stock credentials. The
-  **redirect URI** defaults to `redreader://rr_oauth_redir` and the **user agent** to
-  `org.quantumbadger.redreader/1.25.1`; the redirect URI must match what you entered on
-  Reddit *exactly* or login fails at the callback, so change it there or here until the
-  two agree. Blank the user agent to keep the app's own. Both Infinity patches here
-  replace Patcheddit's (`Spoof client` and `Modify login WebView`), so leave the
-  Patcheddit bundle unselected for Infinity: selecting both makes its patches rewrite
-  the same literals and `loadUrl` calls first.
 - **Local device sync** (StayFree) needs the patched browser extension on the other
   end; the app serves sync on port `8787`.
 - **Add microG support** (Google Contacts) needs **microG** already installed —
@@ -127,15 +112,15 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 > Generated by semantic-release on every release — never edit this block by hand.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.20.0](https://github.com/mben25/morphe-patches/releases/tag/v1.20.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;88 patches total
+> **[v1.22.0](https://github.com/mben25/morphe-patches/releases/tag/v1.22.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;60 patches total
 <details open>
 <summary>📦 DeviceInfo&nbsp;&nbsp;•&nbsp;&nbsp;11 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 3.4.4.0 |
-| :---: |
+| 3.4.4.7 | 3.4.4.0 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -170,40 +155,12 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details open>
-<summary>📦 Masareef&nbsp;&nbsp;•&nbsp;&nbsp;14 patches</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 2.5.2 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [AMOLED Dark Theme](#amoled-dark-theme) | Flattens dark theme backgrounds (window, cards, dialogs, toolbar, navigation bar, search, calendar) to pure black instead of the stock dark-gray shades. |  |
-| [Bypass License Check](#bypass-license-check) | Stubs the Google Play Automatic Integrity Protection (pairip) signature and license checks, which otherwise detect the re-signed APK on launch and send the user to the app's Play Store page instead of opening the app. |  |
-| [Deactivate Firebase Analytics](#deactivate-firebase-analytics) | Deactivates Firebase Analytics and removes its associated broadcast receivers and services. |  |
-| [Deactivate Firebase Crashlytics](#deactivate-firebase-crashlytics) | Deactivates Firebase Crashlytics crash reporting and removes associated services. |  |
-| [Deactivate Firebase Performance Monitoring](#deactivate-firebase-performance-monitoring) | Deactivates the collection of performance data on app startup time, network requests, and other related metrics. |  |
-| [Disable All Telemetry](#disable-all-telemetry) | Disables all analytics and telemetry including Firebase, Google Analytics, Facebook, and Google Ads tracking. This is a comprehensive privacy patch that removes all data collection. |  |
-| [Disable Facebook Ads Tracking](#disable-facebook-ads-tracking) | Disables Facebook Audience Network ad tracking and telemetry. |  |
-| [Disable Facebook Analytics](#disable-facebook-analytics) | Disables Facebook App Events tracking and analytics. |  |
-| [Disable Firebase Messaging Analytics](#disable-firebase-messaging-analytics) | Disables Firebase Cloud Messaging analytics and notification tracking. |  |
-| [Disable Firebase Sessions](#disable-firebase-sessions) | Disables Firebase Sessions tracking and telemetry. |  |
-| [Disable Google Ads Tracking](#disable-google-ads-tracking) | Disables Google AdMob tracking and impression reporting. |  |
-| [Fill Adaptive Icon](#fill-adaptive-icon) | Scales the launcher adaptive icon foreground to fill the whole icon shape, removing the empty padding around it. |  |
-| [Remove Ads](#remove-ads) | Stubs out AdsManager so no banner/native ads or consent dialogs are ever loaded, requested, or shown, and the Mobile Ads SDK is never initialized. |  |
-| [Unlock Pro (Masareef)](#unlock-pro-masareef) | Makes UserDataManager.isSubscribed() always return true, unlocking all Pro features. |  |
-
-</details>
-
-<details open>
 <summary>📦 SigStick&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 5.25.0 |
+| 5.28.1 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -214,30 +171,6 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | [Remove Google Login](#remove-google-login) | Removes the "Sign in with Google" button everywhere it appears. The app keeps working with its anonymous account; anything that needs a Google account (publishing under your name, synced collections) is no longer reachable. |  |
 | [Remove Settings Links](#remove-settings-links) | Removes Follow Us, Email Us, Terms of Service and Privacy Policy from Settings. Community and Version stay. |  |
 | [Unlock Premium](#unlock-premium) | Unlocks SigStick Premium client-side: no ads, 60 stickers per pack, unlimited pack creation and the premium editor features. |  |
-
-</details>
-
-<details open>
-<summary>📦 AliExpress&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 8.162.8 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [AMOLED dark mode](#amoled-dark-mode) | Unlocks AliExpress' built-in dark mode on every device (Redmi/Xiaomi/POCO are blacklisted by the app), turns it on by default so the app follows the system theme (it can still be switched off in Settings > Dark mode), and makes dark backgrounds pure black. |  |
-| [Disable analytics](#disable-analytics) | Stops the Alibaba UT analytics SDK from attaching global properties and your account identity (nick, user id, open id) to tracked events. |  |
-| [Disable forced updates](#disable-forced-updates) | Stops the automatic "new version available" and forced update dialogs. |  |
-| [Disable promotions notifications](#disable-promotions-notifications) | Drops promotional push notifications (deals, campaigns, wishlist price drops, trends). Order status and message notifications still come through. |  |
-| [Disable splash screen](#disable-splash-screen) | Skips the full-screen splash advertisement shown on app launch. |  |
-| [Enable image saving](#enable-image-saving) | Always shows the Save button in the full-screen product and review image viewer. |  |
-| [Remove ads](#remove-ads) | Blocks the marketing pop-up layers (campaign interstitials, coupon and gift overlays) shown over the home page, product pages and search. |  |
-| [Remove affiliate tracking](#remove-affiliate-tracking) | Disables the Firebase Analytics events AliExpress logs for attribution and affiliate/marketing tracking. |  |
-| [Remove coupons popup](#remove-coupons-popup) | Hides the coupon floor/popup shown over search results. |  |
-| [Remove sponsored items from search](#remove-sponsored-items-from-search) | Removes sponsored (AD) products from search results. |  |
 
 </details>
 
@@ -302,8 +235,8 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 **🎯 Supported versions:**
 
-| 17.3 |
-| :---: |
+| 20.0 | 17.3 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -322,8 +255,8 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 **🎯 Supported versions:**
 
-| 7.1.2 | 7.1.1 |
-| :---: | :---: |
+| 7.1.5 | 7.1.2 | 7.1.1 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -334,35 +267,13 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details open>
-<summary>📦 Infinity for Reddit+&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
-<br>
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Modify login WebView (Infinity)](#modify-login-webview-infinity) | Modifies the WebView used for logging into Reddit to prevent login issues. |  |
-| [Spoof client (Infinity)](#spoof-client-infinity) | Replaces the bundled Reddit OAuth credentials with your own, so the app keeps working after Reddit's API changes. Requires a client ID from https://www.reddit.com/prefs/apps (create an 'installed app'). | • OAuth client ID<br>• Redirect URI<br>• User agent |
-
-</details>
-
-<details open>
-<summary>📦 Infinity for Reddit (Patreon)&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
-<br>
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Modify login WebView (Infinity)](#modify-login-webview-infinity) | Modifies the WebView used for logging into Reddit to prevent login issues. |  |
-| [Spoof client (Infinity)](#spoof-client-infinity) | Replaces the bundled Reddit OAuth credentials with your own, so the app keeps working after Reddit's API changes. Requires a client ID from https://www.reddit.com/prefs/apps (create an 'installed app'). | • OAuth client ID<br>• Redirect URI<br>• User agent |
-
-</details>
-
-<details open>
 <summary>📦 Windy&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 51.3.2 | 51.2.1 | 51.0.1 |
-| :---: | :---: | :---: |
+| 51.4.4 | 51.3.2 | 51.2.1 | 51.0.1 |
+| :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|

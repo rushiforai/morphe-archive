@@ -9,10 +9,7 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 @Suppress("unused")
 val chatSearchPatch = bytecodePatch(
     name = "Chat search",
-    description = "Adds a search button to the top right of chat. Type a word or a username and only the messages " +
-        "from or containing it stay shown, new ones included, until the box is cleared or closed. It searches the " +
-        "messages the chat still holds, not older ones. Kick's chat page draws chat, so a change to that page can " +
-        "stop it. Starts off. Turn it on in Lurk settings > Chat.",
+    description = "Filters messages in the current chat by word or username.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickChatPagePatch)

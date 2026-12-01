@@ -83,6 +83,14 @@ public final class GboardSwiftKeySettingsFeature
 
         List<GboardPatchesSettingsContract.Row> typingRows = new ArrayList<>();
         typingRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_swiftkey_auto_space_title),
+                text(R.string.gboard_patches_swiftkey_auto_space_summary),
+                enabled, GboardSwiftKeySettings.readAutoSpaceEnabled(ctx),
+                value -> {
+                    GboardSwiftKeySettings.writeAutoSpaceEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                }));
+        typingRows.add(new GboardPatchesSettingsContract.ToggleRow(
                 text(R.string.gboard_patches_swiftkey_punct_trim_title),
                 text(R.string.gboard_patches_swiftkey_punct_trim_summary),
                 enabled, punctTrim,

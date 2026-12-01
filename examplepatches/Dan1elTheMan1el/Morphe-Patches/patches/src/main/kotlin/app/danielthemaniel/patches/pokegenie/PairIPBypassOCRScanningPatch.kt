@@ -1,8 +1,9 @@
 package app.danielthemaniel.patches.pokegenie
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import java.util.zip.GZIPInputStream
 
 // =====================================================================================
@@ -70,7 +71,7 @@ private val OCR_LIBS = mapOf(
 )
 
 // ---- BYTECODE half (unnamed; pulled in by the named patch below) -------------------
-private val pairipBytecodeBypass = bytecodePatch {
+private val pairipBytecodeBypass = patch {
     compatibleWith(COMPATIBILITY_POKEGENIE)
 
     // $c hook classes for the 18 method fields + the table-restore extension. Both land in
@@ -136,7 +137,7 @@ private val pairipBytecodeBypass = bytecodePatch {
 
 // ---- RESOURCE half (the single visible toggle) -------------------------------------
 @Suppress("unused")
-val pairipBypassPatch = rawResourcePatch(
+val pairipBypassPatch = patch(
     name = "PairIP bypass (+ OCR scanning)",
     description = "Neutralizes PairIP for Poke Genie end to end: skips the startup program " +
         "(integrity check + Play-Store paywall) and restores its tables, nukes the Java " +
@@ -154,7 +155,7 @@ val pairipBypassPatch = rawResourcePatch(
             val source = OcrLibAssetMarker::class.java
                 .getResourceAsStream("/pokegenie/$resName")
                 ?: continue
-            val target = get(APK_LIBS + libName, copy = false)
+            val target = resourceFile(APK_LIBS + libName, copy = false)
             GZIPInputStream(source).use { input ->
                 target.outputStream().use(input::copyTo)
             }

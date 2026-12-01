@@ -1,6 +1,10 @@
 {
   "branches": [
-    "main"
+    "main",
+    {
+      "name": "dev",
+      "prerelease": true
+    }
   ],
   "plugins": [
     [
@@ -68,6 +72,20 @@
           }
         ],
         "successComment": false
+      }
+    ],
+    [
+      "@cleyrop-org/semantic-release-backmerge",
+      {
+        "backmergeBranches": [
+          {
+            "from": "main",
+            "to": "dev"
+          }
+        ],
+        "backmergeStrategy": "merge",
+        "clearWorkspace": true,
+        "message": "chore: Merge main into dev [skip ci]"
       }
     ]
   ]

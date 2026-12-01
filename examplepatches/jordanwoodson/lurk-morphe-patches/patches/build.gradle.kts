@@ -3,7 +3,7 @@ group = "io.github.jordanwoodson"
 patches {
     about {
         name = "Lurk"
-        description = "Privacy patches for Twitch, Kick and Rumble. Watch the stream, skip the tracking."
+        description = "Privacy patches for Twitch, Kick and Rumble."
         source = "git@github.com:jordanwoodson/lurk-morphe-patches.git"
         author = "jordanwoodson"
         contact = "https://github.com/jordanwoodson/lurk-morphe-patches/issues"

@@ -1,55 +1,47 @@
 package app.sigstick.patches.settings
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.methodCall
-
-private const val SETTINGS_SCREEN = "Lcom/sigstick/myapp/ui/screen/account/SettingsScreenKt;"
+import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
- * Settings' "About" card body (`SettingsScreen$lambda$10` in 5.25.0). It builds a
- * `List<ListItem>` — [Debug], Terms of Service, Privacy Policy, Send Logs to Developer,
- * Version — each `new ListItem(title, Icons.Outlined.<icon>, onClick)` followed by
- * `List.add`. The icon getters are the stable anchors: R.string ids move between builds.
+ * Settings' "About" card body — one branch of the R8-merged Compose lambda `am/z0.invoke` in
+ * 5.28.1. It builds a list of `ListItem(title, icon, onClick)`: [Debug], Terms of Service,
+ * Privacy Policy, Send Logs to Developer, Version, each followed by `ListBuilder.add`. The
+ * icon getters are inlined, but their vector names ("Outlined.AccountBalance" for Terms,
+ * "Outlined.Adb" for Send Logs) stay as strings and are the anchors; R.string ids move.
+ * Privacy Policy's icon is an out-of-line getter, so its item is "the add after Terms".
  */
 internal object AboutItemsFingerprint : Fingerprint(
-    definingClass = SETTINGS_SCREEN,
-    filters = listOf(
-        methodCall(name = "getAccountBalance"),
-        methodCall(name = "getPrivacyTip"),
-        methodCall(name = "getAdb"),
-    ),
+    strings = listOf("Debug", "Outlined.AccountBalance", "Outlined.Adb"),
 )
 
 /**
- * Settings' "Connect" card body (`SettingsScreen$lambda$10$2$3`): `SectionListItem` Follow Us
- * (Icons.Outlined.Favorite) → `SectionDivider` → `SectionListItem` Community → `SectionDivider`
- * → `EmailUsBtn`.
+ * Settings' "Connect" card body (merged lambda `am/c1.invoke` in 5.28.1):
+ * SectionListItem Follow Us ("Outlined.Favorite") → SectionDivider → SectionListItem
+ * Community ("Outlined.Diversity1") → SectionDivider → EmailUsBtn.
  */
 internal object ConnectItemsFingerprint : Fingerprint(
-    definingClass = SETTINGS_SCREEN,
-    filters = listOf(
-        methodCall(name = "getFavorite"),
-        methodCall(name = "SectionListItem-hGBTI10"),
-        methodCall(name = "getDiversity1"),
-        methodCall(name = "EmailUsBtn"),
-    ),
+    strings = listOf("Outlined.Favorite", "Outlined.Diversity1"),
 )
 
 /**
- * `sendDevLog(Context)V` — writes the file list, the WhatsApp sticker directory tree and the
- * in-memory Timber buffer to `cache/logs/sigstick.log`, then opens an ACTION_SEND email to the
- * support address from Remote Config.
+ * `sendDevLog(Context)V` (R8: `am/z.u`) — writes the file list, the WhatsApp sticker directory
+ * tree and the in-memory Timber buffer to `cache/logs/sigstick.log`, then opens an
+ * ACTION_SEND email to the support address from Remote Config.
  */
 internal object SendDevLogFingerprint : Fingerprint(
-    definingClass = SETTINGS_SCREEN,
-    name = "sendDevLog",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Landroid/content/Context;"),
+    strings = listOf("sigstick.log", "SigStick Log"),
 )
 
-/** `LogTree.log(ILString;String;Throwable)V` — the Timber tree that fills that buffer. */
+/**
+ * `LogTree.log(I, String)V` (R8: `kl/a.d`, the unused Throwable parameter is stripped) —
+ * the Timber tree that fills that buffer with "ERROR:" / "INFO:" … prefixed lines.
+ */
 internal object LogTreeLogFingerprint : Fingerprint(
-    definingClass = "Lcom/sigstick/myapp/log/LogTree;",
-    name = "log",
     returnType = "V",
+    parameters = listOf("I", "Ljava/lang/String;"),
+    strings = listOf("ERROR:", "INFO:"),
 )

@@ -1,11 +1,15 @@
 package app.danielthemaniel.patches.instagram
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.shared.INSTAGRAM_COMPATIBILITY
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -151,7 +155,7 @@ private val applicationAttachBaseContextFingerprint = Fingerprint(
 /** Instagram's TypefaceRepository: builds every app font (system name, file, asset, resource). */
 private val typefaceRepositoryFingerprint = Fingerprint(
     returnType = TYPEFACE,
-    strings = listOf("TypefaceRepository:load_typeface"),
+    strings = listOf(string("TypefaceRepository:load_typeface", StringComparisonType.CONTAINS)),
 )
 
 /** androidx ResourcesCompat.getFont(Context, int): starts with `if (context.isRestricted()) return null`. */
@@ -176,19 +180,22 @@ private val composeParagraphIntrinsicsFingerprint = Fingerprint(
 /** Emoji sprite-sheet renderer: draws `emoji:/` and sprite-sheet URLs into bitmaps (reaction tray, picker). */
 private val emojiSpriteRendererFingerprint = Fingerprint(
     returnType = "V",
-    strings = listOf("Malformed emoji sprite sheet URI: "),
+    strings = listOf(string("Malformed emoji sprite sheet URI: ", StringComparisonType.CONTAINS)),
 )
 
 /** Image pipeline task that renders single `emoji:/` URLs into bitmaps. */
 private val emojiImageTaskFingerprint = Fingerprint(
     returnType = "V",
-    strings = listOf("emoji:/", "Emoji image load failed"),
+    strings = listOf(
+        string("emoji:/", StringComparisonType.CONTAINS),
+        string("Emoji image load failed", StringComparisonType.CONTAINS),
+    ),
 )
 
 /** Pseudo-URL (and image cache key) for a multi-emoji sprite sheet. */
 private val emojiSpriteSheetUrlFingerprint = Fingerprint(
     returnType = SIMPLE_IMAGE_URL,
-    strings = listOf("emoji-sprite-sheet-api"),
+    strings = listOf(string("emoji-sprite-sheet-api", StringComparisonType.CONTAINS)),
 )
 
 /** Pseudo-URL (and image cache key) for a single emoji image. The Emoji class is not obfuscated. */
@@ -196,7 +203,7 @@ private val emojiUrlFingerprint = Fingerprint(
     definingClass = "Lcom/instagram/ui/emoji/Emoji;",
     returnType = SIMPLE_IMAGE_URL,
     parameters = listOf(STRING, STRING),
-    strings = listOf("emoji:/"),
+    strings = listOf(string("emoji:/", StringComparisonType.CONTAINS)),
 )
 
 /** androidx EmojiCompat.process(CharSequence, int, int, int); the other process() overloads call it. */
@@ -209,7 +216,7 @@ private val emojiCompatProcessFingerprint = Fingerprint(
 // ---------------------------------------------------------------------------------------------
 
 @Suppress("unused")
-val appleEmojiPatch = bytecodePatch(
+val appleEmojiPatch = patch(
     name = "Apple emojis everywhere",
     description = "Replaces Instagram's emoji with Apple-style emoji. The emoji font is downloaded " +
         "once, after asking, the first time the app is opened.",

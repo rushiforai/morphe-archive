@@ -1791,8 +1791,39 @@ public final class SBrowserXHooks {
         } catch (Throwable ignored) {}
     }
 
-    private static void applySemBlurInfo(View target, int blurRadius, int tintColor, float cornerPx) {
-        if (target == null || sSemBlurUnsupported) return;
+    private static boolean isOneUiWindowBlurHardwareSupported() {
+        if (sSemBlurUnsupported) return false;
+        try {
+            Class<?> vu = Class.forName("com.sec.android.app.sbrowser.common.utils.ViewUtil");
+            Object sup = vu.getMethod("supportBlurEffect").invoke(null);
+            if (!Boolean.TRUE.equals(sup)) return false;
+        } catch (Throwable t) {
+            return false;
+        }
+        try {
+            Class<?> ff = Class.forName("com.sec.sbrowser.spl.wrapper.FloatingFeature");
+            Object hw = ff.getMethod("getEnableStatus", String.class)
+                    .invoke(null, "SEC_FLOATING_FEATURE_GRAPHICS_SUPPORT_3D_SURFACE_TRANSITION_FLAG");
+            return Boolean.TRUE.equals(hw);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static boolean isAndroidCrossWindowBlurEnabled(Context ctx) {
+        if (ctx == null || android.os.Build.VERSION.SDK_INT < 31) return false;
+        try {
+            Object wm = ctx.getSystemService(Context.WINDOW_SERVICE);
+            if (wm == null) return false;
+            Object res = wm.getClass().getMethod("isCrossWindowBlurEnabled").invoke(wm);
+            return Boolean.TRUE.equals(res);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean applySemBlurInfo(View target, int blurRadius, int tintColor, float cornerPx) {
+        if (target == null || sSemBlurUnsupported) return false;
         try {
             if (!sSemBlurInitDone) {
                 sSemBlurInitDone = true;
@@ -1810,7 +1841,7 @@ public final class SBrowserXHooks {
             }
             if (sSemBlurBuilderCtor == null || sMajoSetBlurInfo == null) {
                 sSemBlurUnsupported = true;
-                return;
+                return false;
             }
             Object builder = sSemBlurBuilderCtor.newInstance(sSemBlurModeWindow);
             sSemBlurSetRadius.invoke(builder, blurRadius);
@@ -1818,8 +1849,10 @@ public final class SBrowserXHooks {
             sSemBlurSetCornerRadius.invoke(builder, cornerPx);
             Object blurInfo = sSemBlurBuild.invoke(builder);
             sMajoSetBlurInfo.invoke(null, target, blurInfo);
+            return true;
         } catch (Throwable t) {
             sSemBlurUnsupported = true;
+            return false;
         }
     }
 
@@ -1852,6 +1885,9 @@ public final class SBrowserXHooks {
             float density = res.getDisplayMetrics().density;
             int radiusId = res.getIdentifier("search_window_popup_radius", "dimen", pkg);
             int cornerPx = radiusId != 0 ? res.getDimensionPixelOffset(radiusId) : Math.round(26f * density);
+            int baseRgb = night ? (isAmoledBlackEnabled() ? 0x000000 : 0x1E1E22) : 0xF6F6F8;
+            int strokePx = Math.max(1, Math.round(density * 0.75f));
+            int strokeColor = night ? 0x26FFFFFF : 0x1A000000;
 
             if (!enabled) {
                 if (outer != null) {
@@ -1865,24 +1901,42 @@ public final class SBrowserXHooks {
 
             int opacity = 100 - transparency; // 15..85
             int alpha = clampByte(Math.round(255f * opacity / 100f));
-            int baseRgb = night ? (isAmoledBlackEnabled() ? 0x000000 : 0x1E1E22) : 0xF6F6F8;
+            boolean windowBlurApplied = false;
+
+            // Tier 1: Native Samsung One UI hardware window blur (flagship Galaxy S/Z/Tab S)
+            if (outer != null && isOneUiWindowBlurHardwareSupported()) {
+                int blurRadius = Math.round(60f + transparency * 1.4f); // 81..179
+                int tintAlpha = clampByte(Math.round(alpha * 0.45f));
+                int tintColor = withAlpha(baseRgb, tintAlpha);
+                windowBlurApplied = applySemBlurInfo(outer, blurRadius, tintColor, (float) cornerPx);
+            }
+
+            // Tier 2: Standard Android 12+ cross-window blur (non-Samsung / supported devices)
+            if (!windowBlurApplied && isAndroidCrossWindowBlurEnabled(ctx)) {
+                try {
+                    int androidBlurPx = Math.round((30f + transparency * 0.5f) * density / 2.5f);
+                    dialog.getWindow().getClass()
+                            .getMethod("setBackgroundBlurRadius", int.class)
+                            .invoke(dialog.getWindow(), Math.max(24, androidBlurPx));
+                    windowBlurApplied = true;
+                } catch (Throwable ignored) {}
+            }
+
+            // Tier 3: If hardware window blur is unavailable or disabled by system settings
+            // (e.g. Galaxy A/M/F without live blur, "Reduce transparency", custom Galaxy Theme),
+            // keep the popup cleanly opaque instead of raw unreadable alpha transparency.
+            int effectiveAlpha = windowBlurApplied ? alpha : 0xFF;
+            if (!windowBlurApplied && outer != null) {
+                clearSemBlurEffect(outer);
+            }
 
             if (container != null) {
                 GradientDrawable gd = new GradientDrawable();
                 gd.setShape(GradientDrawable.RECTANGLE);
                 gd.setCornerRadius(cornerPx);
-                gd.setColor(withAlpha(baseRgb, alpha));
-                int strokePx = Math.max(1, Math.round(density * 0.75f));
-                gd.setStroke(strokePx, night ? 0x26FFFFFF : 0x1A000000);
+                gd.setColor(withAlpha(baseRgb, effectiveAlpha));
+                gd.setStroke(strokePx, strokeColor);
                 container.setBackground(gd);
-            }
-
-            if (outer != null) {
-                // Replace UltraThick opaque blur with controllable One UI window blur matching user slider
-                int blurRadius = Math.round(60f + transparency * 1.4f); // 81..179
-                int tintAlpha = clampByte(Math.round(alpha * 0.45f));
-                int tintColor = withAlpha(baseRgb, tintAlpha);
-                applySemBlurInfo(outer, blurRadius, tintColor, (float) cornerPx);
             }
         } catch (Throwable t) {
             Log.w(TAG, "applyMoreMenuGlassStyle failed", t);
@@ -1924,6 +1978,8 @@ public final class SBrowserXHooks {
             if (radiusId == 0) radiusId = res.getIdentifier("search_window_popup_radius", "dimen", pkg);
             int cornerPx = radiusId != 0 ? res.getDimensionPixelOffset(radiusId) : Math.round(26f * density);
             int baseRgb = night ? (isAmoledBlackEnabled() ? 0x000000 : 0x1E1E22) : 0xF6F6F8;
+            int strokePx = Math.max(1, Math.round(density * 0.75f));
+            int strokeColor = night ? 0x26FFFFFF : 0x1A000000;
 
             if (popup != null) {
                 popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
@@ -1935,29 +1991,116 @@ public final class SBrowserXHooks {
                 solid.setShape(GradientDrawable.RECTANGLE);
                 solid.setCornerRadius(cornerPx);
                 solid.setColor(withAlpha(baseRgb, 0xFF));
-                int strokePx = Math.max(1, Math.round(density * 0.75f));
-                solid.setStroke(strokePx, night ? 0x26FFFFFF : 0x1A000000);
+                solid.setStroke(strokePx, strokeColor);
                 extView.setBackground(solid);
+                applyExtensionsPopupIconContrast(extView, res, pkg, night, density);
                 return;
             }
 
             int opacity = 100 - transparency; // 15..85
             int alpha = clampByte(Math.round(255f * opacity / 100f));
+            boolean windowBlurApplied = false;
+
+            if (isOneUiWindowBlurHardwareSupported()) {
+                int blurRadius = Math.round(60f + transparency * 1.4f); // 81..179
+                int tintAlpha = clampByte(Math.round(alpha * 0.45f));
+                int tintColor = withAlpha(baseRgb, tintAlpha);
+                windowBlurApplied = applySemBlurInfo(extView, blurRadius, tintColor, (float) cornerPx);
+            } else {
+                clearSemBlurEffect(extView);
+            }
+
+            int effectiveAlpha = windowBlurApplied ? alpha : 0xFF;
             GradientDrawable gd = new GradientDrawable();
             gd.setShape(GradientDrawable.RECTANGLE);
             gd.setCornerRadius(cornerPx);
-            gd.setColor(withAlpha(baseRgb, alpha));
-            int strokePx = Math.max(1, Math.round(density * 0.75f));
-            gd.setStroke(strokePx, night ? 0x26FFFFFF : 0x1A000000);
+            gd.setColor(withAlpha(baseRgb, effectiveAlpha));
+            gd.setStroke(strokePx, strokeColor);
             extView.setBackground(gd);
             extView.setClipToOutline(true);
 
-            int blurRadius = Math.round(60f + transparency * 1.4f); // 81..179
-            int tintAlpha = clampByte(Math.round(alpha * 0.45f));
-            int tintColor = withAlpha(baseRgb, tintAlpha);
-            applySemBlurInfo(extView, blurRadius, tintColor, (float) cornerPx);
+            // Ensure header & row action icons (gear, close, pin, overflow) stay high-contrast
+            // in both Dark and Light browser themes over any wallpaper.
+            applyExtensionsPopupIconContrast(extView, res, pkg, night, density);
         } catch (Throwable t) {
             Log.w(TAG, "applyExtensionsPopupGlassStyle failed", t);
+        }
+    }
+
+    private static void tintExtensionActionIcon(View root, int viewId, int tintColor, boolean addPillBg, boolean night, float density) {
+        if (root == null || viewId == 0) return;
+        View v = root.findViewById(viewId);
+        if (v instanceof android.widget.ImageView) {
+            android.widget.ImageView iv = (android.widget.ImageView) v;
+            iv.setImageTintList(android.content.res.ColorStateList.valueOf(tintColor));
+            iv.setAlpha(1.0f);
+            if (addPillBg) {
+                GradientDrawable pill = new GradientDrawable();
+                pill.setShape(GradientDrawable.OVAL);
+                pill.setColor(night ? 0x2EFFFFFF : 0x16000000);
+                iv.setBackground(pill);
+                int pad = Math.round(3f * density);
+                iv.setPadding(pad, pad, pad, pad);
+            }
+        }
+    }
+
+    private static void applyExtensionsPopupIconContrast(
+            final View extView,
+            final android.content.res.Resources res,
+            final String pkg,
+            final boolean night,
+            final float density) {
+        if (extView == null || res == null) return;
+        final int iconColor = night ? 0xFFF2F4F8 : 0xFF1C1E22;
+        final int sectionTitleColor = night ? 0xFFC8CED8 : 0xFF3A3F47;
+        final int manageId = res.getIdentifier("manage_extensions_button", "id", pkg);
+        final int closeId = res.getIdentifier("close_button", "id", pkg);
+        final int pinId = res.getIdentifier("pin_button", "id", pkg);
+        final int overflowId = res.getIdentifier("overflow_button", "id", pkg);
+        final int sectionTitleId = res.getIdentifier("extension_section_title", "id", pkg);
+        final int rvId = res.getIdentifier("extensions_recycler_view", "id", pkg);
+
+        tintExtensionActionIcon(extView, manageId, iconColor, false, night, density);
+        tintExtensionActionIcon(extView, closeId, iconColor, true, night, density);
+
+        if (rvId != 0) {
+            View rvView = extView.findViewById(rvId);
+            if (rvView instanceof ViewGroup) {
+                final ViewGroup rv = (ViewGroup) rvView;
+                final Runnable tintAllRows = () -> {
+                    for (int i = 0; i < rv.getChildCount(); i++) {
+                        View row = rv.getChildAt(i);
+                        tintExtensionActionIcon(row, pinId, iconColor, false, night, density);
+                        tintExtensionActionIcon(row, overflowId, iconColor, false, night, density);
+                        if (sectionTitleId != 0 && row != null) {
+                            View st = row.findViewById(sectionTitleId);
+                            if (st instanceof android.widget.TextView) {
+                                ((android.widget.TextView) st).setTextColor(sectionTitleColor);
+                            }
+                        }
+                    }
+                };
+                tintAllRows.run();
+                rv.post(tintAllRows);
+                rv.postDelayed(tintAllRows, 120L);
+                rv.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+                    @Override
+                    public void onChildViewAdded(View parent, View child) {
+                        tintExtensionActionIcon(child, pinId, iconColor, false, night, density);
+                        tintExtensionActionIcon(child, overflowId, iconColor, false, night, density);
+                        if (sectionTitleId != 0 && child != null) {
+                            View st = child.findViewById(sectionTitleId);
+                            if (st instanceof android.widget.TextView) {
+                                ((android.widget.TextView) st).setTextColor(sectionTitleColor);
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onChildViewRemoved(View parent, View child) {}
+                });
+            }
         }
     }
 
@@ -3681,7 +3824,7 @@ public final class SBrowserXHooks {
     private static volatile String sPendingHomepageNavUrl;
     private static volatile boolean sPendingNavOnlyFromQuickAccess;
     private static volatile boolean sPendingNavOnlyFromStartPage;
-    private static volatile boolean sStartupModeAppliedInProcess;
+    private static volatile boolean sPendingCleanStartTab;
 
     public static String filterHomepageRadioSummary(Object pref, String summary) {
         if (pref == null) return summary;
@@ -3786,18 +3929,6 @@ public final class SBrowserXHooks {
                 }
                 if (isStartPageOmniboxUrl(curUrl)) {
                     tab.getClass().getMethod("loadUrl", String.class).invoke(tab, "internet-native://newtab/");
-                } else if (!sStartupModeAppliedInProcess) {
-                    sStartupModeAppliedInProcess = true;
-                    if ("clean_start_page".equals(SBrowserXPrefs.getStartPageStartupMode(ctx))
-                            && !isTabQuickAccessOrNewTab(tab)) {
-                        try {
-                            act.getClass().getMethod("loadUrlInNewTab", String.class).invoke(act, "internet-native://newtab/");
-                        } catch (Throwable fallback) {
-                            try {
-                                tab.getClass().getMethod("loadUrl", String.class).invoke(tab, "internet-native://newtab/");
-                            } catch (Throwable ignored2) {}
-                        }
-                    }
                 }
             } catch (Throwable t) {
                 Log.w(TAG, "consumePendingHomepageNavigation failed", t);
@@ -3805,11 +3936,160 @@ public final class SBrowserXHooks {
         };
         if (decor != null) {
             decor.postDelayed(task, 180L);
-            // Second pass for cold start when TabManager finishes restoring tabs slightly later
-            decor.postDelayed(task, 750L);
         } else {
             act.runOnUiThread(task);
         }
+    }
+
+    public static void onReadyToCreateTabStart(Object mainViewTabManager, String initialLaunchUrl, Intent intent) {
+        sPendingCleanStartTab = false;
+        if (mainViewTabManager == null) return;
+        try {
+            if (initialLaunchUrl != null && !initialLaunchUrl.trim().isEmpty()) return;
+            if (intent != null) {
+                if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) return;
+                try {
+                    Method isTearing = mainViewTabManager.getClass().getDeclaredMethod("isTabTearingIntent", Intent.class);
+                    isTearing.setAccessible(true);
+                    if (Boolean.TRUE.equals(isTearing.invoke(mainViewTabManager, intent))) return;
+                } catch (Throwable ignored) {}
+            }
+            Field fCtx = mainViewTabManager.getClass().getDeclaredField("mContext");
+            fCtx.setAccessible(true);
+            Object ctxObj = fCtx.get(mainViewTabManager);
+            if (!(ctxObj instanceof Context)) return;
+            Context ctx = (Context) ctxObj;
+            if (!"clean_start_page".equals(SBrowserXPrefs.getStartPageStartupMode(ctx))) return;
+
+            try {
+                Field fAct = mainViewTabManager.getClass().getDeclaredField("mActivity");
+                fAct.setAccessible(true);
+                Object actObj = fAct.get(mainViewTabManager);
+                if (actObj instanceof Activity) {
+                    Class<?> mimCls = Class.forName(
+                            "com.sec.android.app.sbrowser.multi_instance.MultiInstanceManager",
+                            false,
+                            mainViewTabManager.getClass().getClassLoader());
+                    Object mim = mimCls.getMethod("getInstance").invoke(null);
+                    if (mim != null) {
+                        Object rec = mimCls.getMethod("isRecreating", Activity.class).invoke(mim, actObj);
+                        if (Boolean.TRUE.equals(rec)) return;
+                    }
+                }
+            } catch (Throwable ignored) {}
+
+            try {
+                Method isSecret = mainViewTabManager.getClass().getDeclaredMethod("isSecretModeEnabled");
+                isSecret.setAccessible(true);
+                if (Boolean.TRUE.equals(isSecret.invoke(mainViewTabManager))) return;
+            } catch (Throwable ignored) {}
+
+            sPendingCleanStartTab = true;
+        } catch (Throwable t) {
+            sPendingCleanStartTab = false;
+            Log.w(TAG, "onReadyToCreateTabStart failed", t);
+        }
+    }
+
+    public static boolean shouldHideStockQuickAccessInSearchWindow() {
+        try {
+            Context ctx = SBrowserXPrefs.getAppContext();
+            return ctx != null && SBrowserXPrefs.isStartPageEnabled(ctx);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static boolean shouldSetActiveTabOnRestore(boolean setActiveTab) {
+        if (setActiveTab && sPendingCleanStartTab) {
+            return false;
+        }
+        return setActiveTab;
+    }
+
+    private static boolean isExplicitStartPageTab(Object tab) {
+        if (tab == null) return false;
+        try {
+            Method isQa = sTabIsNewQuickAccess;
+            if (isQa == null || !isQa.getDeclaringClass().isInstance(tab)) {
+                isQa = tab.getClass().getMethod("isNewQuickAccessPage");
+                sTabIsNewQuickAccess = isQa;
+            }
+            if (Boolean.TRUE.equals(isQa.invoke(tab))) return true;
+        } catch (Throwable ignored) {}
+        try {
+            Method getUrl = sTabGetUrl;
+            if (getUrl == null || !getUrl.getDeclaringClass().isInstance(tab)) {
+                getUrl = tab.getClass().getMethod("getUrl");
+                sTabGetUrl = getUrl;
+            }
+            Object uObj = getUrl.invoke(tab);
+            if (uObj instanceof String) {
+                String u = ((String) uObj).trim().toLowerCase(java.util.Locale.US);
+                if (u.startsWith("internet-native://")) return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    public static void onMainViewTabStateLoaded(final Object mainViewImpl) {
+        if (!sPendingCleanStartTab) return;
+        sPendingCleanStartTab = false;
+        if (mainViewImpl == null) return;
+        // Post to next UI frame so TabBarController.notifyTabStateLoaded() finishes laying out restored tabs first;
+        // restoreTabs(false) already prevents the previous site tab from flashing.
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            try {
+                try {
+                    Object secret = mainViewImpl.getClass().getMethod("isSecretModeEnabled").invoke(mainViewImpl);
+                    if (Boolean.TRUE.equals(secret)) return;
+                } catch (Throwable ignored) {}
+
+                Object currentTab = mainViewImpl.getClass().getMethod("getCurrentTab").invoke(mainViewImpl);
+                if (currentTab != null && isExplicitStartPageTab(currentTab)) return;
+
+                // If restoreTabs(false) ran and the last restored normal tab is already a Start Page,
+                // reuse it instead of creating a duplicate empty Start Page tab.
+                if (currentTab == null) {
+                    try {
+                        Object tm = null;
+                        Class<?> cls = mainViewImpl.getClass();
+                        while (cls != null && tm == null) {
+                            try {
+                                Field f = cls.getDeclaredField("mTabManager");
+                                f.setAccessible(true);
+                                tm = f.get(mainViewImpl);
+                            } catch (NoSuchFieldException ignored) {
+                                cls = cls.getSuperclass();
+                            }
+                        }
+                        if (tm != null) {
+                            Object listObj = tm.getClass().getMethod("getTabList", boolean.class).invoke(tm, false);
+                            if (listObj instanceof java.util.List) {
+                                java.util.List<?> tabs = (java.util.List<?>) listObj;
+                                if (!tabs.isEmpty()) {
+                                    Object lastTab = tabs.get(tabs.size() - 1);
+                                    if (isExplicitStartPageTab(lastTab)) {
+                                        Class<?> tabClass = Class.forName(
+                                                "com.sec.android.app.sbrowser.sbrowser_tab.SBrowserTab",
+                                                false,
+                                                mainViewImpl.getClass().getClassLoader());
+                                        tm.getClass().getMethod("setCurrentTab", tabClass).invoke(tm, lastTab);
+                                        return;
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+
+                mainViewImpl.getClass()
+                        .getMethod("loadHomePageWithNewTab", boolean.class, int.class)
+                        .invoke(mainViewImpl, false, 0);
+            } catch (Throwable t) {
+                Log.w(TAG, "onMainViewTabStateLoaded failed", t);
+            }
+        });
     }
 
     public static void onHomepageFragmentUpdated(Object fragment) {
@@ -4244,6 +4524,7 @@ public final class SBrowserXHooks {
 
     private static final int CUSTOM_TAB_MENU_TRANSLATE_ID = 0x5B580001;
     private static final int CUSTOM_TAB_MENU_SUMMARIZE_ID = 0x5B580002;
+    private static final int CUSTOM_TAB_MENU_READER_ID = 0x5B580003;
 
     public static void applySettingsSystemBars(Activity act, int bgColor, boolean night) {
         if (act == null || act.getWindow() == null) return;
@@ -4303,11 +4584,15 @@ public final class SBrowserXHooks {
                 String label = SBrowserXStrings.getTranslateMenuLabel();
                 menu.add(0, CUSTOM_TAB_MENU_TRANSLATE_ID, 2, label);
             }
+            String lang = SBrowserXStrings.getAppLang();
+            boolean ru = "ru".equals(lang) || "uk".equals(lang);
             if (menu.findItem(CUSTOM_TAB_MENU_SUMMARIZE_ID) == null) {
-                String lang = SBrowserXStrings.getAppLang();
-                boolean ru = "ru".equals(lang) || "uk".equals(lang);
                 String sumLabel = ru ? "Сводка (Gemini AI)" : "Summarize (Gemini AI)";
                 menu.add(0, CUSTOM_TAB_MENU_SUMMARIZE_ID, 3, sumLabel);
+            }
+            if (menu.findItem(CUSTOM_TAB_MENU_READER_ID) == null) {
+                String readerLabel = ru ? "Режим чтения" : "Reader Mode";
+                menu.add(0, CUSTOM_TAB_MENU_READER_ID, 4, readerLabel);
             }
         } catch (Throwable t) {
             Log.e(TAG, "onCustomTabMenuInitialized failed", t);
@@ -4317,7 +4602,9 @@ public final class SBrowserXHooks {
     public static boolean tryHandleCustomTabMenuItem(Object coordinator, android.view.MenuItem item) {
         if (item == null) return false;
         int id = item.getItemId();
-        if (id != CUSTOM_TAB_MENU_TRANSLATE_ID && id != CUSTOM_TAB_MENU_SUMMARIZE_ID) return false;
+        if (id != CUSTOM_TAB_MENU_TRANSLATE_ID
+                && id != CUSTOM_TAB_MENU_SUMMARIZE_ID
+                && id != CUSTOM_TAB_MENU_READER_ID) return false;
         try {
             Activity ct = null;
             if (coordinator != null) {
@@ -4333,8 +4620,10 @@ public final class SBrowserXHooks {
                 if (id == CUSTOM_TAB_MENU_TRANSLATE_ID) {
                     String tl = SBrowserXPrefs.getTranslateTargetLang(ct);
                     SBrowserXDomTranslator.translateTab(ct, "auto", tl, true);
-                } else {
+                } else if (id == CUSTOM_TAB_MENU_SUMMARIZE_ID) {
                     handleBrowsingAssistForActivity(ct);
+                } else {
+                    SBrowserXReaderMode.toggle(ct);
                 }
             }
             return true;

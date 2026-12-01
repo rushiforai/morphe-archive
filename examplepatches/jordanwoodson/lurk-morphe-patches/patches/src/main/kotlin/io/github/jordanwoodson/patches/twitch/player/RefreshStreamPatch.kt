@@ -29,9 +29,7 @@ private const val VIEW_DELEGATE = "Ltv/twitch/android/core/mvp/viewdelegate/Base
 @Suppress("unused")
 val refreshStreamPatch = bytecodePatch(
     name = "Refresh stream",
-    description = "Long-press the player's settings gear, or the middle of the video, to reload a stuck stream " +
-        "through Twitch's own Retry: a new access token and playlist for live streams, the same position for " +
-        "videos. Covers Twitch's native players.",
+    description = "Hold the video or settings gear to reload a stream or resume a video at the same spot.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

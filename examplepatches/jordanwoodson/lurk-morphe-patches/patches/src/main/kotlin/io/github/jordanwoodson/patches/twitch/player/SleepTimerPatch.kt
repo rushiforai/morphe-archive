@@ -28,10 +28,7 @@ private const val STREAM_SETTINGS = "Lio/github/jordanwoodson/extension/shared/t
 @Suppress("unused")
 val sleepTimerPatch = bytecodePatch(
     name = "Sleep timer",
-    description = "Pauses playback a chosen time after it last started or resumed, through Twitch's own pause " +
-        "for native, portal and React Native players, and says so in a short notice. Choose the time in Lurk " +
-        "settings or in the player's settings sheet (the gear), which gets a Sleep timer row under Background " +
-        "audio; it is off until then.",
+    description = "Pauses playback after a set time, counted from when playback starts or resumes.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

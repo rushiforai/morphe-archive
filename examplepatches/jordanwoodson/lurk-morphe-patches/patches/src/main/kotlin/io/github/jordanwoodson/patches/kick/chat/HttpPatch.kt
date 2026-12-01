@@ -28,7 +28,7 @@ private val OKHTTP_API = mapOf(
 /**
  * Every HTTP client React Native makes for Kick starts from OkHttpClientProvider.createClientBuilder(), so an
  * interceptor added there sees the app's own API requests. KickHttp adds one to the clients built while 7TV emotes
- * (it reads channel responses) or Anonymous chat (it refuses chat sends) is on; both patches depend on this one.
+ * (it reads channel responses) or Guest chat (it refuses chat sends) is on; both patches depend on this one.
  */
 internal val kickHttpPatch = bytecodePatch {
     compatibleWith(COMPATIBILITY_KICK)

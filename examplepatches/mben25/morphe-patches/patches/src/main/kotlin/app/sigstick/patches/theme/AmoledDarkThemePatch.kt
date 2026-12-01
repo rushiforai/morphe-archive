@@ -3,6 +3,7 @@ package app.sigstick.patches.theme
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.literal
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.sigstick.patches.shared.Constants.COMPATIBILITY_SIGSTICK
@@ -23,9 +24,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 
 private val AMOLED_LITERALS = setOf(0xff111111L, 0xff222222L)
 
+/** `ThemeKt.<clinit>` (R8: `jm/g` in 5.28.1) — the only method loading either dark gray. */
 private object ThemeStaticInitFingerprint : Fingerprint(
-    definingClass = "Lcom/sigstick/myapp/ui/theme/ThemeKt;",
     name = "<clinit>",
+    filters = AMOLED_LITERALS.map { literal(it) },
 )
 
 @Suppress("unused")

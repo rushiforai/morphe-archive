@@ -32,10 +32,7 @@ private const val METERED = "quality_metered"
 @Suppress("unused")
 val defaultVideoQualityPatch = bytecodePatch(
     name = "Default video quality",
-    description = "Caps the default adaptive quality at the selected height: the tallest rendition at or below it, " +
-        "or the lowest one when every rendition is taller. Kick can still choose a lower quality. The player's Auto " +
-        "option uses this ceiling. A lower starting ceiling can be set for mobile data in Lurk settings > Playback; " +
-        "it's off until then." + OTA_UPDATES_OFF,
+    description = "Caps automatic video quality, with a separate limit for mobile data." + OTA_UPDATES_OFF,
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
@@ -45,8 +42,7 @@ val defaultVideoQualityPatch = bytecodePatch(
         key = "quality", default = "1080",
         values = heights.associateBy { "${it}p" },
         title = "Default quality ceiling",
-        description = "Adaptive playback ceiling. Without a rendition at this height the next lower one plays (Kick's " +
-            "lowest is 160p). Repatch to change this height.",
+        description = "Maximum height for automatic playback. Kick can choose a lower quality.",
         required = true,
     ) { it in heights }
     execute {

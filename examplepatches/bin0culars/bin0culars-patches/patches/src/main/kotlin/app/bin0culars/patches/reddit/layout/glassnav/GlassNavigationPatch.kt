@@ -161,12 +161,18 @@ val glassNavigationPatch =
             )
             addBinocularsModsSetting(
                 BinocularsModsSetting(
-                    key = "glass_navigation_labels",
+                    key = "glass_navigation_label_mode",
                     section = NAVIGATION,
                     parentKey = "glass_navigation",
-                    title = "Show labels",
-                    summary = "Turn off to show icons only. Lower Height for a slimmer bar.",
-                    default = true,
+                    title = "Labels",
+                    summary = "Which tabs show their name. Selected only shows it under the open tab, Selected, beside icon puts it next to the icon in a wider tab. Lower Height for a slimmer bar.",
+                    choices = listOf(
+                        BinocularsModsChoice("always", "Always"),
+                        BinocularsModsChoice("selected", "Selected only"),
+                        BinocularsModsChoice("selected_inline", "Selected, beside icon"),
+                        BinocularsModsChoice("never", "Never"),
+                    ),
+                    defaultChoice = "always",
                     group = NAV_LOOK,
                 ),
             )
@@ -228,7 +234,8 @@ val glassNavigationPatch =
                     parentKey = "glass_navigation",
                     title = "Search button and Home tabs",
                     summary = "Moves search into a round button next to the bar and the Home tabs into the top bar. " +
-                        "The menu and avatar float as small circles over the feed. Phone only.",
+                        "The menu and avatar float as small circles over the feed. " +
+                        "To put Search inside the bar instead, add it in Edit navigation bar. Phone only.",
                     default = false,
                     group = NAV_SEARCH_TABS,
                 ),
@@ -285,6 +292,8 @@ val glassNavigationPatch =
             hookNavLabels()
 
             hookNavPill()
+
+            hookNavInlineLabel()
 
             hookGlassSearch()
         }

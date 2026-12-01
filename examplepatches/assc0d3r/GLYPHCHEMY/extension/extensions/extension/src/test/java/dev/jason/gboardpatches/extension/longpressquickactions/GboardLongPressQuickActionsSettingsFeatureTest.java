@@ -200,7 +200,7 @@ public final class GboardLongPressQuickActionsSettingsFeatureTest {
     @Test
     public void enabledPreviewVideoAssetExists() {
         Assert.assertTrue(Files.exists(Path.of(
-                "..", "..", "patches", "src", "main", "resources",
+                "..", "..", "..", "src", "main", "resources",
                 "settings-previews", "keyboard",
                 "gboard_long_press_quick_actions_enabled_preview.mp4")));
     }

@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.Collections;
 
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.settings.GboardNewSettingsHighlight;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
@@ -27,6 +28,8 @@ public final class GboardToolbarRoundChipsSettingsFeature
     private final String enabledSummary;
     private final String menuGridTitle;
     private final String menuGridSummary;
+    private final String smoothSuggestionsTitle;
+    private final String smoothSuggestionsSummary;
 
     public GboardToolbarRoundChipsSettingsFeature(Context context) {
         title = text(context, R.string.gboard_patches_toolbar_round_chips_title);
@@ -37,6 +40,8 @@ public final class GboardToolbarRoundChipsSettingsFeature
         enabledSummary = text(context, R.string.gboard_patches_toolbar_round_chips_enabled_summary);
         menuGridTitle = text(context, R.string.gboard_patches_toolbar_round_chips_menu_grid_title);
         menuGridSummary = text(context, R.string.gboard_patches_toolbar_round_chips_menu_grid_summary);
+        smoothSuggestionsTitle = text(context, R.string.gboard_patches_smooth_suggestions_title);
+        smoothSuggestionsSummary = text(context, R.string.gboard_patches_smooth_suggestions_summary);
     }
 
     @Override
@@ -65,11 +70,21 @@ public final class GboardToolbarRoundChipsSettingsFeature
             Context context = host.getContext();
             boolean enabled = GboardToolbarRoundChipsSettings.readEnabled(context);
             boolean menuGridEnabled = GboardToolbarRoundChipsSettings.readMenuGridEnabled(context);
+            boolean smoothEnabled = GboardToolbarRoundChipsSettings.readSmoothSuggestionsEnabled(context);
+            boolean highlightSmooth = GboardNewSettingsHighlight.isItemHighlighted(
+                    context, GboardNewSettingsHighlight.ITEM_SMOOTH_SUGGESTIONS);
             return buildScreenForState(
                     enabled,
                     value -> GboardToolbarRoundChipsSettings.writeEnabled(context, value),
                     menuGridEnabled,
-                    value -> GboardToolbarRoundChipsSettings.writeMenuGridEnabled(context, value));
+                    value -> GboardToolbarRoundChipsSettings.writeMenuGridEnabled(context, value),
+                    smoothEnabled,
+                    highlightSmooth,
+                    value -> {
+                        GboardNewSettingsHighlight.markItemViewed(
+                                context, GboardNewSettingsHighlight.ITEM_SMOOTH_SUGGESTIONS);
+                        GboardToolbarRoundChipsSettings.writeSmoothSuggestionsEnabled(context, value);
+                    });
         } catch (Throwable failure) {
             Log.w(TAG, "Failed to render toolbar round chips settings", failure);
             return errorScreen();
@@ -81,6 +96,29 @@ public final class GboardToolbarRoundChipsSettingsFeature
             GboardPatchesSettingsContract.ToggleAction toggleAction,
             boolean menuGridEnabled,
             GboardPatchesSettingsContract.ToggleAction menuGridToggleAction) {
+        return buildScreenForState(enabled, toggleAction, menuGridEnabled, menuGridToggleAction,
+                GboardToolbarRoundChipsSettings.DEFAULT_SMOOTH_SUGGESTIONS_ENABLED, false, value -> { });
+    }
+
+    GboardPatchesSettingsContract.Screen buildScreenForState(
+            boolean enabled,
+            GboardPatchesSettingsContract.ToggleAction toggleAction,
+            boolean menuGridEnabled,
+            GboardPatchesSettingsContract.ToggleAction menuGridToggleAction,
+            boolean smoothEnabled,
+            boolean highlightSmooth,
+            GboardPatchesSettingsContract.ToggleAction smoothToggleAction) {
+        GboardPatchesSettingsContract.ToggleRow smoothRow =
+                new GboardPatchesSettingsContract.ToggleRow(
+                        smoothSuggestionsTitle,
+                        smoothSuggestionsSummary,
+                        true,
+                        smoothEnabled,
+                        smoothToggleAction);
+        if (highlightSmooth) {
+            smoothRow.setDecoration(
+                    new GboardPatchesSettingsContract.RowDecoration().highlightDot(true));
+        }
         return new GboardPatchesSettingsContract.Screen(
                 title,
                 badge,

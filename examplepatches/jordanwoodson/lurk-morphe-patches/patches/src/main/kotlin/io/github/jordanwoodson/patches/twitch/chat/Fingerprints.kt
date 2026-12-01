@@ -59,7 +59,7 @@ internal object IrcEventParserFingerprint : Fingerprint(
     strings = listOf("target-user-id", "target-msg-id", " but no target-msg-id in tags found"),
 )
 
-// Anonymous chat.
+// Guest chat.
 
 // The IRC login: the nickname and OAuth token the chat client sends after connecting.
 internal object IrcCredentialsFingerprint : Fingerprint(
@@ -127,7 +127,7 @@ internal fun pointsUpdateFingerprint(presenter: String) = Fingerprint(
     custom = { _, classDef -> classDef.fields.count { it.type == presenter } == 1 },
 )
 
-// Chat keywords and Chat appearance.
+// Chat filters and Chat appearance.
 
 // A live chat line's render model: id, type, tags, badges, color, sender, tokens, time, flags, ...
 internal object LiveChatLineFingerprint : Fingerprint(

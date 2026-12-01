@@ -5,7 +5,7 @@ import android.graphics.drawable.ColorDrawable;
 
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
-/** AMOLED black: the window behind Kick's screens, which shows during transitions and at the edges. */
+/** Black theme: the window behind Kick's screens, which shows during transitions and at the edges. */
 @SuppressWarnings("unused")
 public final class KickTheme {
     private static final String KEY = "amoled_black";

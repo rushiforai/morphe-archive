@@ -23,8 +23,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -229,7 +227,7 @@ public final class EvieBackupActivity extends Activity {
             FutureTask<JSONObject> capture = new FutureTask<>(this::preferences);
             runOnUiThread(capture);
             try {
-                Files.write(new File(directory, "prefs.json").toPath(), capture.get().toString().getBytes(StandardCharsets.UTF_8));
+                BackupPreferences.write(new File(directory, "prefs.json"), capture.get().toString());
             } catch (InterruptedException error) {
                 Thread.currentThread().interrupt();
                 throw new IOException("Backup interrupted.", error);
@@ -277,8 +275,7 @@ public final class EvieBackupActivity extends Activity {
         File directory = temporaryDirectory();
         try {
             BackupArchive.stage(archive, directory);
-            JSONObject prefs = new JSONObject(new String(Files.readAllBytes(new File(directory, "prefs.json").toPath()),
-                    StandardCharsets.UTF_8));
+            JSONObject prefs = new JSONObject(BackupPreferences.read(new File(directory, "prefs.json")));
             validatePreferences(prefs);
             for (String name : new String[]{"launcher.db", "apps_info.db"}) {
                 try (SQLiteDatabase database = SQLiteDatabase.openDatabase(new File(directory, name).getPath(), null,

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Patches the newest archived APK of every app with every patch the bundle has for it, and fails when one patch
-# did not apply. APKs come from ~/.morphe/apks/<app>/. Pass app folder names to test only those.
+# did not apply. APKs come from ~/.morphe/apks/<app>/. Pass app folder names to test only those. Each passing app
+# also prints how long patching took, to compare before and after a change.
 #
 #   ./gradlew :patches:buildAndroid && scripts/smoke-test.sh [app ...]
 set -u
@@ -56,7 +57,8 @@ for entry in "${packages[@]}"; do
   missing=$(comm -23 <(echo "$expected") <(echo "$applied"))
 
   if [ $status -eq 0 ] && [ -z "$missing" ]; then
-    printf 'ok    %-12s %s patches on %s\n' "$app" "$(echo "$applied" | wc -l | tr -d ' ')" "$(basename "$apk")"
+    seconds=$(sed -n 's/^INFO: Patching took \([0-9.]*\) seconds.*/\1/p' "$log")
+    printf 'ok    %-12s %s patches on %s in %ss\n' "$app" "$(echo "$applied" | wc -l | tr -d ' ')" "$(basename "$apk")" "$seconds"
   else
     failed=1
     printf 'FAIL  %-12s %s (exit %s, log %s)\n' "$app" "$(basename "$apk")" "$status" "$log"

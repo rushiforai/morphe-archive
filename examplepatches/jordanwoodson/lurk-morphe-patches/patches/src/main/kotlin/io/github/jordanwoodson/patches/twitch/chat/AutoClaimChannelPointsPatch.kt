@@ -31,12 +31,8 @@ private const val CHAT_MODE = "Ltv/twitch/android/shared/one/chat/pub/ChatModeMe
 @Suppress("unused")
 val autoClaimChannelPointsPatch = bytecodePatch(
     name = "Auto-claim channel points",
-    description = "Adds a switch that claims the channel points bonus for your account as soon as its chest " +
-        "appears in a channel's chat, with the same request as tapping the chest. Each bonus is claimed once. " +
-        "Needs a signed-in account. Twitch only offers points and the chest for watch time it is told about, so " +
-        "while Disable analytics is on, this also lets its minute-watched event through; every other analytics " +
-        "event stays blocked. The claim leaves out the chat mode a tap sends, which Twitch only adds to its " +
-        "analytics event. Starts off. Turn it on in Lurk settings > Chat.",
+    description = "Claims bonus channel points when the chest appears in chat and sends the watch time needed to " +
+        "earn them.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

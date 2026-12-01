@@ -5,9 +5,12 @@
 
 package app.fakh.patches.github
 
+import app.fakh.patches.shared.classesPrinting
+import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
 import app.fakh.patches.github.shared.Constants.DIM_BOTS_AND_AGENTS
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -16,6 +19,7 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -154,25 +158,21 @@ val dimBotsAndAgentsPatch = patch(
         val alpha = findAlpha()
         val modifier = alpha.returnType
 
-        val models = mutableMapOf<String, MutableSet<String>>()
         var anyReader: Method? = null
-        val queries = mutableSetOf<Target>()
-        val parsers = mutableSetOf<String>()
         val prints = listOf("ListItemPullRequest(title=", "ListItemIssue(title=", "CommitItem(commit=", "SimpleCommit(id=")
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val read = method.instructions.mapNotNull { it.string }
-                if (method.name == "toString") {
-                    prints.filter { it in read }.forEach { models.getOrPut(it) { mutableSetOf() } += classDef.type }
-                }
-                if (read.any { text -> ROWS.any { it in text } }) queries += Target(classDef.type, method.signature)
-                if (method.name == "<clinit>" && ROW_NAMES.any { read.containsAll(it) } &&
-                    classDef.methods.any { other -> other.instructions.any { it.selectsName } }
-                ) {
-                    parsers += classDef.type
-                }
+        val models = prints.associateWith { print -> classesPrinting(print).map { it.type }.toSet() }
+            .filterValues { it.isNotEmpty() }
+        val queries = ROWS.flatMap { row ->
+            methodsWith(string(row, StringComparisonType.CONTAINS)).map { (classDef, method) ->
+                Target(classDef.type, method.signature)
             }
-        }
+        }.toSet()
+        val parsers = ROW_NAMES.flatMap { names ->
+            methodsWith(string(names.first(), StringComparisonType.EQUALS)) { method, classDef ->
+                method.name == "<clinit>" && method.instructions.mapNotNull { it.string }.containsAll(names) &&
+                    classDef.methods.any { other -> other.instructions.any { it.selectsName } }
+            }.map { it.first.type }
+        }.toSet()
         if (queries.isEmpty() || parsers.isEmpty()) throw PatchException("List queries or parsers not found")
         val reader = mutableClassDefBy(parsers.first()).methods
             .firstNotNullOf { method -> method.instructions.firstOrNull { it.selectsName }?.method?.definingClass }

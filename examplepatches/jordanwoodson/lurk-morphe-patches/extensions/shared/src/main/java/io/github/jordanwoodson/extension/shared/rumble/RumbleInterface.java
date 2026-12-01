@@ -195,18 +195,18 @@ public final class RumbleInterface {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // AMOLED black
+    // Black theme
 
     static final String AMOLED_BLACK = "amoled_black";
     static final String AMOLED_NEAR_BLACK = "amoled_near_black";
     static final long BLACK = 0xFF000000L;
-    /** Near-black surfaces: one step above black, the near-black of Kick's AMOLED black. */
+    /** Near-black surfaces: one step above black, the near-black of Kick's Black theme. */
     static final long NEAR_BLACK = 0xFF0B0B0CL;
 
     /**
      * Injection point: Rumble's dark grey for raised surfaces (ARGB, #1B2127) on its way into Compose's
      * Color(Long), where the theme's color set and the palette are built, once per process. Black while
-     * AMOLED black is on, near-black with Near-black surfaces, else Rumble's grey.
+     * Black theme is on, near-black with Near-black surfaces, else Rumble's grey.
      */
     public static long amoledSurface(long argb) {
         if (!on(AMOLED_BLACK)) return argb;

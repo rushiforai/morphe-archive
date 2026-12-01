@@ -37,10 +37,24 @@ private val offlineResourcesPatch = resourcePatch {
             val application = xml.getElementsByTagName("application").item(0) as Element
             application.setAttributeNS(ANDROID, "android:allowBackup", "false")
             application.removeAttributeNS(ANDROID, "backupAgent")
+            val retiredComponents = setOf(
+                "com.evie.sidescreen.personalize.PersonalizeActivity",
+                "com.evie.sidescreen.personalize.PersonalizeSearchActivity",
+                "com.evie.sidescreen.personalize.onboarding.PersonalizeOnboardingActivity",
+                "com.evie.sidescreen.topicdetail.TopicDetailActivity",
+                "com.evie.sidescreen.relatedcontent.RelatedArticlesActivity",
+                "com.evie.sidescreen.relatedcontent.RelatedVideosActivity",
+                "com.evie.sidescreen.webviewer.WebViewerActivity",
+                "com.evie.sidescreen.webviewer.RelatedTopicsActivity",
+                "com.evie.sidescreen.youtube.YouTubeWarmerIntentService",
+            ).toMutableSet()
             val children = application.childNodes
             for (i in children.length - 1 downTo 0) {
                 val child = children.item(i) as? Element ?: continue
                 val name = child.getAttributeNS(ANDROID, "name")
+                if (retiredComponents.remove(name)) {
+                    child.setAttributeNS(ANDROID, "android:enabled", "false")
+                }
                 if (name.startsWith("com.google.firebase.") ||
                     name.startsWith("com.google.android.gms.measurement.") ||
                     name.startsWith("com.google.android.gms.auth.api.signin.") ||
@@ -54,6 +68,7 @@ private val offlineResourcesPatch = resourcePatch {
                     application.removeChild(child)
                 }
             }
+            check(retiredComponents.isEmpty()) { "Evie's retired feed/browser/video components were not found: $retiredComponents" }
             document("res/values/strings.xml").use { xml ->
                 val labels = mapOf(
                     "app_settings_item_search_engine" to "External search engine",

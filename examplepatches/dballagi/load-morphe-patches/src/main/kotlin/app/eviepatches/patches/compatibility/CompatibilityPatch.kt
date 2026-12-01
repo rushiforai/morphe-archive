@@ -91,6 +91,10 @@ val compatibilityPatch = resourcePatch(
             val launcher = (0 until activities.length).map { activities.item(it) as Element }
                 .single { it.getAttributeNS(ANDROID, "name") == "com.voxel.launcher3.Launcher" }
             launcher.setAttributeNS(ANDROID, "android:excludeFromRecents", "true")
+            val obsoleteRecents = (0 until activities.length).map { activities.item(it) as Element }
+                .single { it.getAttributeNS(ANDROID, "name") ==
+                    "com.voxel.simplesearchlauncher.activity.IncludeRecentsActivity" }
+            obsoleteRecents.parentNode.removeChild(obsoleteRecents)
             val permissions = manifest.getElementsByTagName("permission")
             for (index in 0 until permissions.length) {
                 val permission = permissions.item(index) as Element

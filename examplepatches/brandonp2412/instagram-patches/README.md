@@ -68,7 +68,7 @@ Morphe Desktop applied this patch with `--validate`, modifying one class. Authen
 ## Patch list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.0.1](https://github.com/brandonp2412/instagram-patches/releases/tag/v2.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
+> **[v2.0.2](https://github.com/brandonp2412/instagram-patches/releases/tag/v2.0.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
 <details open>
 <summary>📦 Instagram (FeurStagram)&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>

@@ -27,9 +27,8 @@ import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrFlagValuePat
 import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrRuntimePatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeGesturePatch
-import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipePointerPatch
-import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.secondtoolbar.gboardSecondToolbarLifecyclePatch
+import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowPanelLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlidePointerAnchorPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlideSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleGesturePatch
@@ -154,17 +153,13 @@ internal object GboardContributionWiring {
             },
         ),
         "swipeable_custom_top_row" to listOf(
-            unit(
-                "swipeable_custom_top_row.soft_key",
-                "swipeable_custom_top_row.soft_key_after",
-            ) {
-                arrayOf(gboardTopRowSwipeSoftKeyPatch)
+            unit("swipeable_custom_top_row.panel") {
+                arrayOf(gboardTopRowPanelLifecyclePatch)
             },
-            unit("swipeable_custom_top_row.pointer") {
-                arrayOf(gboardTopRowSwipePointerPatch)
-            },
-            unit("swipeable_custom_top_row.gesture") {
-                arrayOf(gboardTopRowSwipeGesturePatch)
+        ),
+        "second_toolbar_row" to listOf(
+            unit("second_toolbar_row.lifecycle") {
+                arrayOf(gboardSecondToolbarLifecyclePatch)
             },
         ),
         "zhuyin_quick_traditional_simplified_toggle" to listOf(

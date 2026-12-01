@@ -61,6 +61,17 @@ internal fun hookTopTabs(
 private fun addTopTabsSizeSettings() {
     addBinocularsModsSetting(
         BinocularsModsSetting(
+            key = "glass_top_tabs",
+            section = NAVIGATION,
+            parentKey = "glass_navigation_search",
+            title = "Glass tabs",
+            summary = "Draws the Home tabs on a glass capsule with a pill on the selected tab. Off shows plain tabs with an underline.",
+            default = true,
+            group = NAV_SEARCH_TABS,
+        ),
+    )
+    addBinocularsModsSetting(
+        BinocularsModsSetting(
             key = "glass_top_tabs_height",
             section = NAVIGATION,
             parentKey = "glass_navigation_search",

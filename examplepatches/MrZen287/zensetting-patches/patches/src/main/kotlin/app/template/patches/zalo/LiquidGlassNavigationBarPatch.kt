@@ -6,6 +6,7 @@ import app.morphe.patcher.checkCast
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
@@ -78,6 +79,64 @@ private object MainTabCreateViewFingerprint : Fingerprint(
     ),
 )
 
+private object DiscoveryNewBadgeFingerprint : Fingerprint(
+    definingClass = "Lcom/zing/zalo/ui/maintab/widget/CustomMainTab;",
+    returnType = "V",
+    parameters = listOf("I"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.SGET, name = "numnotification", type = "I"),
+        string("N"),
+        methodCall(definingClass = "Landroid/widget/TextView;", name = "setText",
+            location = MatchAfterImmediately()),
+    ),
+)
+
+private object DockOrderFingerprint : Fingerprint(
+    definingClass = "Ly5f;",
+    name = "p",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.SGET_OBJECT, name = "MESSAGE"),
+        methodCall(definingClass = "Ljava/util/ArrayList;", name = "add", location = MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.SGET_OBJECT, name = "PHONEBOOK", location = MatchAfterImmediately()),
+        methodCall(definingClass = "Ljava/util/ArrayList;", name = "add", location = MatchAfterImmediately()),
+    ),
+)
+
+private const val CONTACTS_GLASS = "Lapp/template/extension/zalo/navigation/ContactsGlass;"
+
+private object ContactsCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/zing/zalo/zalocontact/ui/zaloview/ContactTabZaloView;",
+    returnType = "Landroid/view/View;",
+    parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;"),
+    filters = listOf(fieldAccess(opcode = Opcode.SGET, name = "chip_tab_all")),
+)
+
+private object ContactAlphabetFingerprint : Fingerprint(
+    filters = listOf(
+        fieldAccess(opcode = Opcode.SGET, name = "item_contact_tab_alphabet_header"),
+        methodCall(definingClass = "Landroid/view/LayoutInflater;", name = "inflate"),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+    ),
+)
+
+private object StickyAlphabetFillFingerprint : Fingerprint(
+    definingClass = "Lb26;",
+    filters = listOf(
+        fieldAccess(opcode = Opcode.SGET, name = "item_contact_tab_alphabet_header"),
+        methodCall(definingClass = "Landroid/view/View;", name = "setBackgroundColor"),
+    ),
+)
+
+private object StickyAlphabetDrawFingerprint : Fingerprint(
+    definingClass = "Lb26;",
+    filters = listOf(
+        methodCall(definingClass = "Landroid/graphics/Canvas;", name = "translate"),
+        methodCall(definingClass = "Landroid/view/View;", name = "draw", location = MatchAfterImmediately()),
+    ),
+)
+
 @Suppress("unused")
 val liquidGlassNavigationBarPatch = bytecodePatch(
     name = "Thanh điều hướng kính lỏng",
@@ -100,6 +159,33 @@ val liquidGlassNavigationBarPatch = bytecodePatch(
         check(MainTabFrameLayoutMeasureFingerprint.matchAll(1..1).size == 1)
         check(MainTabInsetsFingerprint.matchAll(1..1).size == 1)
         check(MainTabCreateViewFingerprint.matchAll(1..1).size == 1)
+
+        check(DiscoveryNewBadgeFingerprint.matchAll(1..1).size == 1)
+        DiscoveryNewBadgeFingerprint.let { fingerprint ->
+            val badgeText = fingerprint.instructionMatches[1]
+            val setText = fingerprint.instructionMatches[2]
+            val call = setText.getInstruction<FiveRegisterInstruction>()
+            val value = badgeText.getInstruction<OneRegisterInstruction>().registerA
+            check(call.registerCount == 2 && call.registerD == value)
+            fingerprint.method.replaceInstruction(badgeText.index, "const/4 v$value, 0x4")
+            fingerprint.method.replaceInstruction(setText.index,
+                "invoke-virtual {v${call.registerC}, v$value}, Landroid/view/View;->setVisibility(I)V")
+        }
+
+        check(DockOrderFingerprint.matchAll(1..1).size == 1)
+        DockOrderFingerprint.let { fingerprint ->
+            val first = fingerprint.instructionMatches[1]
+            val second = fingerprint.instructionMatches[3]
+            val messageAdd = first.getInstruction<FiveRegisterInstruction>()
+            val contactsAdd = second.getInstruction<FiveRegisterInstruction>()
+            val list = messageAdd.registerC
+            fingerprint.method.replaceInstruction(second.index,
+                "invoke-virtual {v$list, v${messageAdd.registerD}}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z")
+            fingerprint.method.replaceInstruction(first.index,
+                "nop")
+            fingerprint.method.addInstruction(second.index,
+                "invoke-virtual {v$list, v${contactsAdd.registerD}}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z")
+        }
 
         // 1. Pager height: before the pager's makeMeasureSpec(height, EXACTLY), let the extension
         //    give back the bar height and bottom spacing when this screen was wrapped.
@@ -154,6 +240,39 @@ val liquidGlassNavigationBarPatch = bytecodePatch(
             check(root < 16)
             method.addInstruction(returnIndex, "invoke-static {v$root}, $LIQUID_GLASS_NAV->wrap(Landroid/view/View;)V")
             registerHooks(PatchId.LIQUID_GLASS_NAVIGATION_BAR, method)
+        }
+
+        check(ContactsCreateFingerprint.matchAll(1..1).size == 1)
+        val contacts = ContactsCreateFingerprint.method
+        val contactReturns = contacts.implementation!!.instructions.withIndex()
+            .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+        for ((index, instruction) in contactReturns.asReversed()) {
+            val root = (instruction as OneRegisterInstruction).registerA
+            contacts.addInstruction(index, "invoke-static/range {v$root .. v$root}, $CONTACTS_GLASS->attach(Landroid/view/View;)V")
+        }
+        for (match in ContactAlphabetFingerprint.matchAll(2..2)) {
+            val result = match.instructionMatches.last()
+            val header = result.getInstruction<OneRegisterInstruction>().registerA
+            match.method.addInstruction(result.index + 1,
+                "invoke-static/range {v$header .. v$header}, $CONTACTS_GLASS->styleAlphabet(Landroid/view/View;)V")
+        }
+
+        check(StickyAlphabetFillFingerprint.matchAll(1..1).size == 1)
+        StickyAlphabetFillFingerprint.let { fingerprint ->
+            val fill = fingerprint.instructionMatches.last()
+            val title = fill.getInstruction<FiveRegisterInstruction>().registerC
+            fingerprint.method.addInstruction(fill.index + 1,
+                "invoke-static/range {v$title .. v$title}, $CONTACTS_GLASS->clearAlphabetFill(Landroid/view/View;)V")
+        }
+
+        check(StickyAlphabetDrawFingerprint.matchAll(1..1).size == 1)
+        StickyAlphabetDrawFingerprint.let { fingerprint ->
+            val translate = fingerprint.instructionMatches[0].getInstruction<FiveRegisterInstruction>()
+            val draw = fingerprint.instructionMatches[1]
+            val call = draw.getInstruction<FiveRegisterInstruction>()
+            check(translate.registerCount == 3 && call.registerCount == 2 && translate.registerC == call.registerD)
+            fingerprint.method.replaceInstruction(draw.index,
+                "invoke-static {v${call.registerC}, v${call.registerD}, v${translate.registerE}}, $CONTACTS_GLASS->drawStickyAlphabet(Landroid/view/View;Landroid/graphics/Canvas;F)V")
         }
 
         attachNezumiSettings("attachLiquidGlassNav")

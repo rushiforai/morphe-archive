@@ -1,3 +1,45 @@
+## [1.10.0-dev.2](https://github.com/Nezumi-2711/morphe-patches/compare/v1.10.0-dev.1...v1.10.0-dev.2) (2026-12-01)
+
+### ✨ New Features
+
+* **zalo:** add auto-record option for 1-1 calls ([f9e058c](https://github.com/Nezumi-2711/morphe-patches/commit/f9e058c4a014f1776bdc74dd0d783bac14931c4e)), closes [#59](https://github.com/Nezumi-2711/morphe-patches/issues/59)
+
+### 🐛 Bug Fixes
+
+* **zalo:** add Fix video call volume patch for quiet video calls ([cd8005a](https://github.com/Nezumi-2711/morphe-patches/commit/cd8005a4ab3eb9c870685f8c00d83734c4678449)), closes [#62](https://github.com/Nezumi-2711/morphe-patches/issues/62)
+* **zalo:** point clone call sounds at the clone package so incoming calls ring ([92f29ef](https://github.com/Nezumi-2711/morphe-patches/commit/92f29ef7946219b1e3f1bbacea812e3ed3f3d236))
+
+## [1.10.0-dev.1](https://github.com/Nezumi-2711/morphe-patches/compare/v1.9.0...v1.10.0-dev.1) (2026-11-30)
+
+### ✨ New Features
+
+* **zalo:** add Chat File Keeper encrypted chat file backup ([289a7cd](https://github.com/Nezumi-2711/morphe-patches/commit/289a7cd8995a2ebc2630405e8bbfe01295c151ff))
+
+## [1.9.0](https://github.com/Nezumi-2711/morphe-patches/compare/v1.8.1...v1.9.0) (2026-11-30)
+
+### ✨ New Features
+
+* **zalo:** add Custom app icon patch ([f7ff8bf](https://github.com/Nezumi-2711/morphe-patches/commit/f7ff8bf24c3fc76243c42baf3fe463269cde7cdd)), closes [#12](https://github.com/Nezumi-2711/morphe-patches/issues/12)
+* **zalo:** add Hide Zalo Video ads patch ([bd6110f](https://github.com/Nezumi-2711/morphe-patches/commit/bd6110f04f51e6b7526439b02891d89fb94a559b))
+* **zalo:** add Liquid glass navigation bar patch ([af52017](https://github.com/Nezumi-2711/morphe-patches/commit/af52017f91b3f5ff66d1e26b3ad94a32d2cdb71e))
+* **zalo:** add Mute @All notifications patch ([7aa0549](https://github.com/Nezumi-2711/morphe-patches/commit/7aa0549a1d2fc982e098a94d8a1dce146b77c49e)), closes [#49](https://github.com/Nezumi-2711/morphe-patches/issues/49)
+* **zalo:** add patch info row to Nezumi's Settings ([5c6d4f3](https://github.com/Nezumi-2711/morphe-patches/commit/5c6d4f367e87a18b45b6001dc952c8e2837b091e))
+* **zalo:** add rich text formatting toolbar ([b575d1e](https://github.com/Nezumi-2711/morphe-patches/commit/b575d1e8c8246ddb1718f5eb7469df83395c50f4)), closes [#55](https://github.com/Nezumi-2711/morphe-patches/issues/55)
+* **zalo:** let users choose the folder for recorded calls ([321b078](https://github.com/Nezumi-2711/morphe-patches/commit/321b07836aea57d773d71f08260a2db96470c938)), closes [#56](https://github.com/Nezumi-2711/morphe-patches/issues/56)
+* **zalo:** notify about new patch versions from Nezumi's Settings ([803d88d](https://github.com/Nezumi-2711/morphe-patches/commit/803d88dbee34c6a9b1dfb849242608a676becec5))
+* **zalo:** rename the Nezumi's Settings entry ([abf00fc](https://github.com/Nezumi-2711/morphe-patches/commit/abf00fc403eff164878da280e54e1dc0b17aa7c8))
+
+### 🔧 Improvements
+
+* **zalo:** show settings restore rows only when customized ([8adc656](https://github.com/Nezumi-2711/morphe-patches/commit/8adc656c95082932cb8c0ce173c4a2b2a97d4d60))
+
+### 🐛 Bug Fixes
+
+* **zalo:** avoid Java 21 reversed() in bug log registry ([e22fb87](https://github.com/Nezumi-2711/morphe-patches/commit/e22fb8772dba37d590d92669ea5f4d511404054e))
+* **zalo:** cap Liquid glass dialog height so its bottom is not cut off ([ea0aabd](https://github.com/Nezumi-2711/morphe-patches/commit/ea0aabdf5c78f142f1c5d05d3883dd9c0cb9858f))
+* **zalo:** suppress OA notifications that bypass mute ([d836194](https://github.com/Nezumi-2711/morphe-patches/commit/d8361941424aa95a06b96ec13410858a46d9d24a))
+* **zalo:** wake stopped microG before Drive token refresh ([fc0007f](https://github.com/Nezumi-2711/morphe-patches/commit/fc0007fff0558f013217b5ddf8c66d3975971143))
+
 ## [1.9.0-dev.6](https://github.com/Nezumi-2711/morphe-patches/compare/v1.9.0-dev.5...v1.9.0-dev.6) (2026-11-30)
 
 ### ✨ New Features

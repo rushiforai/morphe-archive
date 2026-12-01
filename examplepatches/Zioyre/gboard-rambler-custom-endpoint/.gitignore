@@ -1,0 +1,15 @@
+.gradle/
+.idea/
+.kotlin/
+build/
+*/build/
+*/*/build/
+local.properties
+*.iml
+.DS_Store
+*.apk
+*.apks
+*.keystore
+.test-assets/
+out/
+release-notes.md

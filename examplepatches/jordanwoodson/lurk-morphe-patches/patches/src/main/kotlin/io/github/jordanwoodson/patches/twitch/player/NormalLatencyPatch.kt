@@ -16,10 +16,8 @@ import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 
 @Suppress("unused")
 val normalLatencyPatch = bytecodePatch(
-    name = "Normal latency",
-    description = "Adds a setting that turns off the player's low-latency mode for live streams: a few seconds " +
-        "more delay to the broadcaster, for fewer rebuffers on a weak connection. Starts off. Turn it on in Lurk " +
-        "settings > Playback.",
+    name = "Disable low latency",
+    description = "Turns off low-latency playback to reduce buffering on weak connections.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -40,7 +38,7 @@ val normalLatencyPatch = bytecodePatch(
                 move-result p1
             """)
         }
-        twitchSettings.add(SwitchSetting("normal_latency", "Normal latency",
+        twitchSettings.add(SwitchSetting("normal_latency", "Disable low latency",
             "Turns off low-latency mode for live streams: a few seconds more delay, fewer rebuffers. Applies " +
                 "to streams opened afterwards.", Section.PLAYBACK, default = false))
     }

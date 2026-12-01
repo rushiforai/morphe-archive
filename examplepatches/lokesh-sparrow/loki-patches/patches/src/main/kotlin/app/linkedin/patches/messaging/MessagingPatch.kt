@@ -49,6 +49,7 @@ val messagingPatch = bytecodePatch(
         "typing indicators and no read receipts.",
     default = true
 ) {
+    category("Privacy")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch)
 

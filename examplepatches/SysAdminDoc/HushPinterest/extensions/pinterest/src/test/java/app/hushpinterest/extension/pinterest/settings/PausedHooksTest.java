@@ -620,6 +620,8 @@ public class PausedHooksTest {
             CloseupButtons.remix(remix);
             return CloseupButtons.visibility(remix, View.VISIBLE) != View.VISIBLE;
         }));
+        // #48: a pin made with Shuffles answers that it wasn't, so the chip is never added.
+        probes.put(Settings.HIDE_CLOSEUP_SHUFFLES, Collections.singletonList(() -> CloseupButtons.shuffles(1) == 0));
         probes.put(Settings.HIDE_CLOSEUP_VISIT_SITE, Arrays.asList(
                 () -> UiHooksForTests.hidesVisitSite(false), () -> UiHooksForTests.hidesVisitSite(true)));
         probes.put(Settings.SMALLER_SAVE_BUTTON, Collections.singletonList(UiHooksForTests::shrinksSaveButton));
@@ -651,6 +653,9 @@ public class PausedHooksTest {
         probes.put(Settings.HIDE_CREATOR_NAME, Collections.singletonList(PausedHooksTest::hidesCreatorName));
         probes.put(Settings.HIDE_PIN_AUTHOR, Collections.singletonList(UiHooksForTests::hidesPinAuthor));
         probes.put(Settings.HIDE_PIN_DESCRIPTION, Collections.singletonList(UiHooksForTests::hidesPinDescription));
+        // #57: a grid pin's title comes back blank, and its "..." button isn't picked.
+        probes.put(Settings.HIDE_GRID_TITLES, Collections.singletonList(UiHooks::hideGridTitles));
+        probes.put(Settings.HIDE_GRID_MENU_BUTTON, Collections.singletonList(() -> UiHooks.gridMenuButton(1) == 0));
         probes.put(Settings.SHOW_IMAGE_SIZE, Collections.singletonList(PausedHooksTest::addsImageSize));
         probes.put(Settings.SWIPE_TO_CLOSE_PINS, Collections.singletonList(
                 () -> Experiments.group("android_closeup_pull_to_dismiss") != null));

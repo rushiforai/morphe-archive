@@ -1,4 +1,16 @@
 /*
+ * Portions of this file are ported from Morphe:
+ * Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches
+ * https://github.com/MorpheApp/morphe-patches/pull/2282
+ *
+ * Original hard forked code:
+ * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ */
+
+/*
  * Copyright (C) 2026 anddea
  *
  * This file is part of the revanced-patches project:
@@ -13,6 +25,7 @@
  * Modified by lavinhoque33, 2026-11-25
  * Modified by lavinhoque33, 2026-11-28
  * Modified by lavinhoque33, 2026-11-29
+ * Modified by lavinhoque33, 2026-11-30
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -41,18 +54,6 @@
  *    derived from this material must maintain a visible credit or
  *    acknowledgment to the original author(s) within the application's
  *    user interface (e.g., in an "About" or "Credits" section).
- */
-
-/*
- * Portions of this file are ported from Morphe:
- * Copyright 2026 Morphe.
- * https://github.com/MorpheApp/morphe-patches
- * https://github.com/MorpheApp/morphe-patches/pull/2282
- *
- * Original hard forked code:
- * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
- *
- * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
 
 package app.morphe.extension.youtube.utils;
@@ -678,8 +679,10 @@ public class VideoUtils extends IntentUtils {
                 // Append separator part with adjusted title color.
                 int separatorStart = spannableTitle.length();
                 spannableTitle.append(separatorPart);
+                // The dimmed color of an opaque dark menu vanishes on a bright video behind glass.
+                final float darkThemeFactor = GlassMenusPatch.isActive() ? 0.85f : 0.6f;
                 final int adjustedTitleForegroundColor = ThemeUtils.adjustColorBrightness(
-                        ThemeUtils.getAppForegroundColor(), 1.6f, 0.6f);
+                        ThemeUtils.getAppForegroundColor(), 1.6f, darkThemeFactor);
                 spannableTitle.setSpan(
                         new ForegroundColorSpan(adjustedTitleForegroundColor),
                         separatorStart,

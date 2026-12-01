@@ -42,9 +42,7 @@ private const val CHAT_MODE_POPUP = "hide_chat_mode_popup"
 @Suppress("unused")
 val hidePlayerButtonsPatch = bytecodePatch(
     name = "Hide player buttons",
-    description = "Hides the player's Clip, Cast and Share buttons, the landscape chat mode button and the pop-up " +
-        "after a chat mode change, each with its own switch. Cast and the chat mode button stay visible by default. " +
-        "Other ways to clip and share, such as the channel page, are unchanged.",
+    description = "Hides selected player controls for clips, casting, sharing and chat mode.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)

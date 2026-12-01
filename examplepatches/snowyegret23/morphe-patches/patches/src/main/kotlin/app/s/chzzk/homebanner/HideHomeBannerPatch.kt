@@ -7,6 +7,7 @@ import app.s.chzzk.common.utils.getReference
 import app.s.chzzk.common.utils.localRegisterCount
 import app.s.chzzk.common.utils.parameterTypeNames
 import app.s.chzzk.common.initializeField
+import app.s.chzzk.shared.chzzkType
 import app.s.chzzk.shared.Constants.CHZZK_TV_VERSIONS
 import app.s.chzzk.shared.Constants.COMPATIBILITY_CHZZK_MOBILE
 import app.s.chzzk.shared.nativeKeyboxPatch
@@ -26,15 +27,15 @@ val hideHomeBannerPatch = bytecodePatch(
         if (packageMetadata.versionName in CHZZK_TV_VERSIONS) return@execute
 
         val entities = "Lcom/navercorp/game/android/community/data/"
-        val minified = packageMetadata.versionName == "3.18.0"
-        initializeField(if (minified) "Lmq8;" else "${entities}mobile/entity/home/streaming/StreamingHomeBanners;", "banners", null)
+        val minified = packageMetadata.versionName in setOf("3.18.0", "3.18.1")
+        initializeField(if (minified) chzzkType("Lmq8;") else "${entities}mobile/entity/home/streaming/StreamingHomeBanners;", "banners", null)
         initializeField(if (minified) "Lmc3;" else "${entities}core/entity/football/FootballCampaign;", "exposure", false)
         val component = "Lcom/navercorp/game/android/community/data/mobile/entity/recommendation/TopicSlotComponent"
         if (minified || packageMetadata.versionName == "3.17.0") {
-            val rows = mutableClassDefBy(if (minified) "Ly69;" else "Lcom/navercorp/game/android/community/app/ui/home/streaming/topic/e;")
+            val rows = mutableClassDefBy(if (minified) chzzkType("Ly69;") else "Lcom/navercorp/game/android/community/app/ui/home/streaming/topic/e;")
                 .methods.single { it.name == "invoke" }
             val instructions = rows.implementation!!.instructions
-            val banners = if (minified) setOf("Lts9;", "Lot9;") else
+            val banners = if (minified) setOf(chzzkType("Lts9;"), chzzkType("Lot9;")) else
                 setOf("$component${'$'}ImageBannerComponent;", "$component${'$'}SpecialEventBannerComponent;")
             val checks = instructions.withIndex().filter {
                 it.value.opcode == Opcode.INSTANCE_OF && it.value.getReference<TypeReference>()?.type in banners

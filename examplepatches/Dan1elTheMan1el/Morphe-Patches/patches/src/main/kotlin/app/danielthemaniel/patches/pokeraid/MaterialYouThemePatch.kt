@@ -1,6 +1,7 @@
 package app.danielthemaniel.patches.pokeraid
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 
 /**
@@ -11,7 +12,7 @@ import org.w3c.dom.Element
  * alone so semantic states remain recognizable.
  */
 @Suppress("unused")
-val materialYouThemePatch = resourcePatch(
+val materialYouThemePatch = patch(
     name = "Material You Theme",
     description = "Uses Android 12+ wallpaper-derived Material You colors throughout PokeRaid while preserving semantic status and raid-type colors.",
     default = true,

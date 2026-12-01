@@ -122,6 +122,8 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
     private final StringFilterGroup chipBar;
     private final StringFilterGroup chipsShelf;
     private final StringFilterGroup compactChannel;
+    private final StringFilterGroup compactChannelMusicBanner;
+    private final ByteArrayFilterGroup youtubeMusicChannelLink;
     private final StringFilterGroup communityPosts;
     private final StringFilterGroup communityPostLockup;
     private final ByteArrayFilterGroup communityPostLockupBuffer;
@@ -139,6 +141,7 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
     private final StringFilterGroup liveStream;
     private final ByteArrayFilterGroup liveStreamBuffer;
     private final StringFilterGroup videoLabels;
+    private final StringFilterGroup videoMetadataLabels;
     private final ByteArrayFilterGroupList videoLabelsGroupList = new ByteArrayFilterGroupList();
     private final StringFilterGroup videoRecommendationLabels;
 
@@ -307,6 +310,18 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                 "compact_channel.e"
         );
 
+        // With some device layouts, such as Automotive, the YouTube Music button of a channel
+        // in the search results is a banner below the channel instead of a button of the channel.
+        compactChannelMusicBanner = new StringFilterGroup(
+                Settings.HIDE_CHANNEL_BUTTONS,
+                "button_banner.e"
+        );
+
+        youtubeMusicChannelLink = new ByteArrayFilterGroup(
+                null,
+                "vnd.youtube.music://music.youtube.com/channel/"
+        );
+
         final StringFilterGroup membersShelf = new StringFilterGroup(
                 Settings.HIDE_MEMBERS_SHELF,
                 "member_recognition_shelf"
@@ -411,6 +426,12 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                 null,
                 "|badge.e"
         );
+        // Labels such as 'Auto-dubbed' or 'Hyped' in the metadata of the feed cards of a newer A/B test.
+        videoMetadataLabels = new StringFilterGroup(
+                null,
+                "content_metadata.e"
+        );
+
         videoLabelsGroupList.addAll(
                 new ByteArrayFilterGroup(
                         Settings.HIDE_AUTO_DUBBED_LABEL,
@@ -472,6 +493,7 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                 channelProfileSubscribeButton,
                 chipBar,
                 compactChannel,
+                compactChannelMusicBanner,
                 communityPostLockup,
                 expandableCard,
                 forYouShelf,
@@ -489,6 +511,7 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                 surveys,
                 ticketShelfPath,
                 videoLabels,
+                videoMetadataLabels,
                 videoRecommendationLabels
         );
     }
@@ -572,9 +595,15 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
             return hideSearch;
         }
 
+        final String currentBrowseId = browseId;
+        // The fragment endpoint is updated before its shelves are filtered. The selected
+        // navigation button and RootView browse id can still belong to the previous tab,
+        // especially with the additional Watch later tab. Preserve Library shelves on first open.
+        if (StringUtils.equalsAny(currentBrowseId, BROWSE_ID_LIBRARY, BROWSE_ID_LIBRARY_PLAYLIST)) {
+            return false;
+        }
         // The pages of the Explore menu show their videos in horizontal shelves, so hiding the shelves
         // left them empty (https://github.com/MorpheApp/morphe-patches/issues/1362).
-        final String currentBrowseId = browseId;
         if (EXPLORE_PAGE_BROWSE_IDS.contains(currentBrowseId)
                 || currentBrowseId.endsWith(EXPLORE_PAGE_BROWSE_ID_SUFFIX)) {
             return false;
@@ -705,6 +734,10 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
             return StringUtils.contains(path, "button.e");
         }
 
+        if (matchedGroup == compactChannelMusicBanner) {
+            return youtubeMusicChannelLink.check(buffer.get()).isFiltered();
+        }
+
         if (matchedGroup == communityPosts) {
             return hideCommunityPosts(false);
         }
@@ -781,6 +814,12 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
 
         if (matchedGroup == videoLabels) {
             return ExtendedUtils.IS_20_31_OR_GREATER && videoLabelsGroupList.check(buffer.get()).isFiltered();
+        }
+
+        if (matchedGroup == videoMetadataLabels) {
+            // Only the label itself, and not a larger part of the metadata that contains a label.
+            return new BufferAsciiStrings(buffer.get()).getStrings().startsWith("badge.e")
+                    && videoLabelsGroupList.check(buffer.get()).isFiltered();
         }
 
         if (matchedGroup == videoRecommendationLabels) {

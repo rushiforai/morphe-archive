@@ -33,9 +33,13 @@ internal fun Method.parameterTypeNames() = parameterTypes.map { it.toString() }
 internal fun ClassDef.constructorStrings() =
     methods.filter { it.name == "<init>" }.flatMap { it.strings() }.toSet()
 
+// The shared extension (code for every app) is merged into each patched app, so whole-app lookups skip it.
+// Otherwise a structural match inside another app's extension class breaks "exactly one" lookups.
+private fun ClassDef.isExtensionClass() = type.startsWith("Lapp/polishapps/")
+
 internal fun BytecodePatchContext.findClasses(predicate: (ClassDef) -> Boolean): List<ClassDef> {
     val found = mutableListOf<ClassDef>()
-    classDefForEach { if (predicate(it)) found += it }
+    classDefForEach { if (!it.isExtensionClass() && predicate(it)) found += it }
     return found
 }
 
@@ -44,6 +48,7 @@ internal fun BytecodePatchContext.findMethods(
 ): List<Pair<ClassDef, Method>> {
     val found = mutableListOf<Pair<ClassDef, Method>>()
     classDefForEach { classDef ->
+        if (classDef.isExtensionClass()) return@classDefForEach
         classDef.methods.forEach { method -> if (predicate(classDef, method)) found += classDef to method }
     }
     return found

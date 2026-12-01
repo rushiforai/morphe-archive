@@ -32,7 +32,7 @@ private fun isMutableStateFactory(inst: Instruction): MethodReference? =
             ref.returnType.startsWith("L")
     }
 
-private fun findMutableStateFactory(): MethodReference? {
+internal fun findMutableStateFactory(): MethodReference? {
     val screenClass = classDefByOrNull(HOME_PAGER_SCREEN_CLASS) ?: return null
     return screenClass.methods.firstNotNullOfOrNull { method ->
         method.implementation?.instructions?.firstNotNullOfOrNull(::isMutableStateFactory)

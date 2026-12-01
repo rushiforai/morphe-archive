@@ -11,6 +11,9 @@ internal fun BytecodePatchContext.dcTarget(): DcTarget {
         it.name == "C0" && it.parameterTypes.isEmpty() && it.returnType == "Z"
     } == true
     return when {
+        // The 5.3.27 repackaged build moves RemoteConfig to the default
+        // package while retaining its bit-backed C0() feature accessor.
+        hasConfig("Lcif;") -> DcTarget(true, true)
         hasConfig("Lcom/dcinside/app/util/cs;") -> DcTarget(true, true)
         hasConfig("Lcom/dcinside/app/util/Ur;") -> DcTarget(true, false)
         hasConfig("Lcom/dcinside/app/util/Rr;") -> DcTarget(false, false)

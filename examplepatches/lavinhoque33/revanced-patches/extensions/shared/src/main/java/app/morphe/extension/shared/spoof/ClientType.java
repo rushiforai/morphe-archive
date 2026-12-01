@@ -22,6 +22,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
 @SuppressWarnings({"ConstantLocale"})
@@ -125,7 +126,10 @@ public enum ClientType {
             "Android VR Downgraded"
     ),
     /**
-     * Uses the latest Android VR app version; its player configuration can differ from the stable version.
+     * Same as {@code ANDROID_VR_SABR} but uses the latest app version.
+     * The server can send another player config to a newer app version,
+     * so it is experimental and the version of {@code ANDROID_VR_SABR} is not updated.
+     * AV1 codec not available.
      */
     ANDROID_VR_EXPERIMENTAL(
             ANDROID_VR_SABR.id,
@@ -197,7 +201,8 @@ public enum ClientType {
             "Android XR Downgraded"
     ),
     /**
-     * The experimental VR version on the Galaxy XR device, which receives AV1 formats.
+     * Same as {@code ANDROID_VR_EXPERIMENTAL} but with the device of {@code ANDROID_XR_SABR}.
+     * The server sends AV1 streams only to this device, whatever the app version.
      */
     ANDROID_XR_EXPERIMENTAL(
             ANDROID_XR_SABR.id,
@@ -344,6 +349,33 @@ public enum ClientType {
             "TV Simply"
     ),
     /**
+     * Mobile web (m.youtube.com), as the Chrome browser of the device.
+     * The user agent is of the Chrome version of the WebView, which opens the website (see {@link #getUserAgent()}).
+     * Uses the web sign in if there is one (see {@link MwebSignIn}), and is used signed out otherwise.
+     * Its SABR media requests use the PoToken and the streaming session that the website makes for the video
+     * (see {@link MwebStream}), so the player request has no PoToken and no player JavaScript runs.
+     */
+    MWEB(
+            2,
+            "MWEB",
+            "Google",
+            "K",
+            "Android",
+            "10",
+            "2.20261110.07.00",
+            "MOBILE",
+            String.format(Locale.ENGLISH, ClientType.WEB_USER_AGENT_FORMAT, ClientType.DEFAULT_CHROME_MAJOR_VERSION),
+            // Uses the cookies of the web sign in, and not the access token of the app.
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            true,
+            "Mobile Web"
+    ),
+    /**
      * Video not playable: Kids, Paid, Movie, Private, Age-restricted.
      * AV1 codec available.
      * May stop working at any time.
@@ -392,7 +424,10 @@ public enum ClientType {
             "visionOS 1.02"
     ),
     /**
-     * Uses the latest visionOS app and system version; the stable client remains selectable.
+     * Same as {@code VISIONOS_1_02} but with app version 1.06 and visionOS 27.2.
+     * The server can send other streams to a newer app version,
+     * so the version of {@code VISIONOS_1_02} is not updated.
+     * AV1 codec not available.
      */
     VISIONOS_1_06(
             VISIONOS_1_02.id,
@@ -414,7 +449,9 @@ public enum ClientType {
             "visionOS 1.06"
     ),
     /**
-     * The experimental visionOS version on the device model that receives AV1 formats.
+     * Same as {@code VISIONOS_1_06} but with the device model of {@code VISIONOS_1_03}.
+     * The server sends AV1 streams only to this device model, whatever the app version.
+     * AV1 codec available.
      */
     VISIONOS_1_06_AV1(
             VISIONOS_1_06.id,
@@ -434,29 +471,6 @@ public enum ClientType {
             VISIONOS_1_06.requirePoToken,
             VISIONOS_1_06.requireSABR,
             "visionOS 1.06 AV1"
-    ),
-    /**
-     * Anonymous Mobile Web SABR. The website supplies the decoded URL and media session.
-     */
-    MWEB(
-            2,
-            "MWEB",
-            "Google",
-            "K",
-            "Android",
-            "10",
-            "2.20261110.07.00",
-            "MOBILE",
-            "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko)"
-                    + " Chrome/142.0.0.0 Mobile Safari/537.36",
-            false,
-            false,
-            true,
-            false,
-            false,
-            false,
-            true,
-            "Mobile Web"
     ),
     /**
      * Plain ANDROID client used for caption / transcript fetching.
@@ -550,24 +564,57 @@ public enum ClientType {
     public final boolean usePlayerEndpoint;
     public final String friendlyName;
 
-    private static final Pattern CHROME_MAJOR = Pattern.compile("Chrome/(\\d+)");
+    /**
+     * User agent of Chrome on Android, with the version and the device hidden as Chrome sends it.
+     */
+    private static final String WEB_USER_AGENT_FORMAT = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36"
+            + " (KHTML, like Gecko) Chrome/%s.0.0.0 Mobile Safari/537.36";
+
+    /**
+     * A recent major version of Chrome, used if the version of the WebView is not known.
+     */
+    private static final String DEFAULT_CHROME_MAJOR_VERSION = "142";
+
+    private static final Pattern CHROME_MAJOR_VERSION_PATTERN = Pattern.compile("Chrome/(\\d+)");
+
     @Nullable
     private static volatile String webUserAgent;
 
+    /**
+     * The user agent of the client.
+     * <p>
+     * A web client is the Chrome browser of the device, with the Chrome version of the WebView.
+     * The website opens in the WebView, so the requests name the same browser as the website session.
+     */
     public String getUserAgent() {
-        if (this != MWEB) return userAgent;
-        String cached = webUserAgent;
-        if (cached == null) {
-            cached = userAgent;
-            try {
-                Matcher matcher = CHROME_MAJOR.matcher(WebSettings.getDefaultUserAgent(Utils.getContext()));
-                if (matcher.find()) cached = userAgent.replace("Chrome/142.", "Chrome/" + matcher.group(1) + ".");
-            } catch (RuntimeException ignored) {
-                // A missing provider is handled by the Mobile Web availability check.
-            }
-            webUserAgent = cached;
+        if (!isWebClient()) {
+            return userAgent;
         }
-        return cached;
+        String agent = webUserAgent;
+        if (agent == null) {
+            String version = DEFAULT_CHROME_MAJOR_VERSION;
+            try {
+                Matcher matcher = CHROME_MAJOR_VERSION_PATTERN
+                        .matcher(WebSettings.getDefaultUserAgent(Utils.getContext()));
+                if (matcher.find()) {
+                    version = matcher.group(1);
+                }
+            } catch (Exception ex) {
+                // WebView is missing or broken.
+                Logger.printInfo(() -> "Could not read the WebView user agent", ex);
+            }
+            agent = String.format(Locale.ENGLISH, WEB_USER_AGENT_FORMAT, version);
+            webUserAgent = agent;
+        }
+        return agent;
+    }
+
+    /**
+     * If the client is a client of the YouTube website. A web client signs in with the cookies of the website
+     * (see {@link MwebSignIn}), and its PoTokens are made by the website (see {@link MwebSiteSession}).
+     */
+    public boolean isWebClient() {
+        return this == MWEB;
     }
 
     ClientType(int id,

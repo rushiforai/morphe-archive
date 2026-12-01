@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-26.45.5-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-3-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Profile%20menu%20%C2%B7%20Settings-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.truecaller`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.6.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.6.1)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.truecaller`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.7.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.7.1)
 
 **🎯 Supported versions:** `26.44.6` · `26.45.5`
 <!-- HEADER_END -->
@@ -49,7 +49,7 @@ numbers, fraud insurance) open but stay empty, because their data is not in the 
 <!-- PATCHES_START -->
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |---|---|---|
-| **Enable premium features (Truecaller)** | Makes the premium features the app decides on the device available, the plan read as Gold instead of Free, hides the after-call screen (switch in Loki Patches > Calls) and lets you view profiles and search numbers without the other person being told (switches in Loki Patches > Privacy). Call Assistant and Family Sharing stay off. Who viewed me, who searched for me, caller ID for unknown numbers and fraud insurance show only what Truecaller's servers send to the account. |  |
-| **GmsCore support (Truecaller)** | Routes Google sign-in, the Google Drive backup of contacts and call logs, and Firebase push through MicroG-RE (GmsCore) instead of Google Play services. Signs the FCM registration with Truecaller's original certificate, so notifications still arrive on a re-signed build. MicroG-RE has to be installed and signed in to a Google account. |  |
-| **Hide ads (Truecaller)** | Removes Truecaller's ads: in the call history, the after-call screen, search results and the rest of the app. Works on its own, with or without premium. |  |
+| **Enable premium features (Truecaller)** | Turns on the premium features the app decides on the phone, plus switches to hide the after-call screen and to view profiles and search privately. |  |
+| **GmsCore support (Truecaller)** | Google sign-in, Drive backup and notifications work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in. |  |
+| **Hide ads (Truecaller)** | Removes ads from the call history, the after-call screen, search results and the rest of the app. |  |
 <!-- PATCHES_END -->

@@ -1363,6 +1363,7 @@ To access Settings, enable the Settings button via General → Toolbar → Show 
     <string name="morphe_shorts_player_screen_title">Shorts player</string>
     <string name="morphe_shorts_player_screen_summary">Choose which components appear in the Shorts player</string>
     <string name="morphe_disable_shorts_double_tap_to_like_title">Disable double-tap to like</string>
+    <string name="morphe_disable_shorts_horizontal_swiping_title">Disable horizontal swiping</string>
     <string name="morphe_hide_shorts_ai_button_title">Hide AI button</string>
     <string name="morphe_hide_shorts_auto_dubbed_label_title">Hide \'Auto-dubbed\' label</string>
     <string name="morphe_hide_shorts_effect_button_title">Hide Effect button</string>
@@ -1595,6 +1596,16 @@ Automotive layout
     <string name="morphe_shorts_autoplay_flyout_toast_off">Autoplay Shorts turned off</string>
     <string name="morphe_skip_live_shorts_title">Skip live Shorts</string>
     <string name="morphe_skip_live_shorts_summary">Skips live streams that appear in the Shorts feed</string>
+
+    <!-- layout.shortsactionbuttons.shortsActionButtonsPatch -->
+    <string name="morphe_shorts_clear_screen_button_title">Show clear screen button</string>
+    <string name="morphe_shorts_clear_screen_button_summary">Shows a button below the menu button of the Shorts player that hides everything over the Short, the same as Clear screen in the menu</string>
+    <string name="morphe_shorts_clear_screen_button_label">Clear</string>
+    <string name="morphe_shorts_hide_action_button_labels_title">Hide action button labels</string>
+    <string name="morphe_shorts_hide_action_button_labels_summary_on">Labels of the Shorts action buttons are hidden, like and comment counts are shown</string>
+    <string name="morphe_shorts_hide_action_button_labels_summary_off">Labels of the Shorts action buttons are shown</string>
+    <string name="morphe_shorts_download_action_button_title">Show download button</string>
+    <string name="morphe_shorts_download_action_button_summary">Shows a download button below the menu button of the Shorts player</string>
 
     <!-- layout.playbackinfeeds.playbackInFeedsPatch -->
     <string name="morphe_playback_in_feeds_title">Playback in feeds</string>
@@ -2274,6 +2285,16 @@ Automatic recording is optional. It stops in incognito or when the account chang
     <string name="morphe_ghost_play_auto_shorts_summary">Automatically watches Shorts in Ghost mode so they do not affect your home feed</string>
     <string name="morphe_ghost_play_auto_search_title">Auto-ghost videos from Search</string>
     <string name="morphe_ghost_play_auto_search_summary">Automatically watches videos opened from search results in Ghost mode</string>
+    <string name="morphe_ghost_play_external_links_title">Videos opened from other apps</string>
+    <string name="morphe_ghost_play_external_links_entry_normal">Open normally</string>
+    <string name="morphe_ghost_play_external_links_entry_ask">Ask every time</string>
+    <string name="morphe_ghost_play_external_links_entry_ghost">Always open in Ghost mode</string>
+    <string name="morphe_ghost_play_external_links_open_ghost">Open in Ghost mode</string>
+    <string name="morphe_ghost_play_external_links_open_ghost_hint">Does not affect watch history or recommendations</string>
+    <string name="morphe_ghost_play_external_links_open_normally_hint">Saved to your watch history as usual</string>
+    <string name="morphe_ghost_play_external_links_remember">Remember my choice</string>
+    <string name="morphe_ghost_play_external_links_remembered_toast">Saved. You can change this in the Ghost mode settings</string>
+    <string name="morphe_ghost_play_external_links_no_details">Could not load the video details</string>
     <string name="morphe_ghost_play_manage_channels_title">Auto-ghost channels</string>
     <string name="morphe_ghost_play_manage_channels_summary">Search, add, inspect, and manage channels that always play in Ghost mode</string>
     <string name="morphe_ghost_play_manage_channels_summary_count">%d channels configured — tap to search, inspect, or remove</string>
@@ -2370,4 +2391,26 @@ Automatic recording is optional. It stops in incognito or when the account chang
     <string name="morphe_tablet">Tablet</string>
     <!-- 'Watch later' should be translated using the same localized wording YouTube displays for the playlist. -->
     <string name="morphe_watch_later">Watch later</string>
+    <string name="morphe_watched_marker_screen_title">Watched / liked marker</string>
+    <string name="morphe_watched_marker_screen_summary">Dim the videos you watched or liked</string>
+    <string name="morphe_watched_marker_title">Mark watched and liked videos</string>
+    <string name="morphe_watched_marker_summary">"Dims the thumbnail of videos you watched or liked, and labels them. The watched part comes from the watch progress YouTube shows on a video, the liked videos from your Liked videos playlist. Requires restart."</string>
+    <string name="morphe_watched_marker_watched_enabled_title">Mark watched videos</string>
+    <string name="morphe_watched_marker_liked_enabled_title">Mark liked videos</string>
+    <string name="morphe_watched_marker_liked_needs_watched_title">Liked videos must be watched too</string>
+    <string name="morphe_watched_marker_liked_needs_watched_summary">Mark a liked video only when it was watched past the threshold</string>
+    <string name="morphe_watched_marker_threshold_title">Watched threshold (%)</string>
+    <string name="morphe_watched_marker_threshold_summary">A video is watched when at least this part of it was played. From 1 to 100</string>
+    <string name="morphe_watched_marker_dim_title">Dim strength (%)</string>
+    <string name="morphe_watched_marker_dim_summary">How dark the thumbnail of a marked video is. From 0 to 90</string>
+    <string name="morphe_watched_marker_refresh_minutes_title">Refresh liked videos (minutes)</string>
+    <string name="morphe_watched_marker_refresh_minutes_summary">How often the Liked videos playlist is checked for new videos</string>
+    <string name="morphe_watched_marker_surfaces_category_title">Show in</string>
+    <string name="morphe_watched_marker_home_title">Home</string>
+    <string name="morphe_watched_marker_subscriptions_title">Subscriptions</string>
+    <string name="morphe_watched_marker_search_title">Search</string>
+    <string name="morphe_watched_marker_related_title">Videos below the player</string>
+    <string name="morphe_watched_marker_other_title">Other pages (channels, library, history, playlists)</string>
+    <string name="morphe_watched_marker_watched">Watched</string>
+    <string name="morphe_watched_marker_liked">Liked</string>
 </resources>

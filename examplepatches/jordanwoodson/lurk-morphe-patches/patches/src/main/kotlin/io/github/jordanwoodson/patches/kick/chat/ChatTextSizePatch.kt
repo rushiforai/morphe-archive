@@ -10,10 +10,7 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 @Suppress("unused")
 val chatTextSizePatch = bytecodePatch(
     name = "Chat text size",
-    description = "Sets the chat text size, from 12 to 24 pixels, and can pack chat messages closer together " +
-        "(compact chat). Kick's own chat settings have a text size for signed-in accounts; this one also works signed " +
-        "out and, while set, wins over Kick's. Kick's chat page draws the text, so a change to that page can stop it. " +
-        "Starts at Kick's size with compact chat off. Choose another in Lurk settings > Chat.",
+    description = "Changes chat text size and the space between messages.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickChatPagePatch)

@@ -21,11 +21,8 @@ private const val KEY = "chat_keywords"
 
 @Suppress("unused")
 val chatKeywordsPatch = bytecodePatch(
-    name = "Chat keywords",
-    description = "Highlights live chat messages that mention you or contain your highlight words with a tinted " +
-        "background, optionally with a vibration, and hides messages with blocked words or from blocked users. " +
-        "Mentions are on by default; the word and user lists start empty. On by default. Turn it off in Lurk " +
-        "settings > Chat.",
+    name = "Chat filters",
+    description = "Highlights mentions and words you choose. Hides messages by word or sender.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, liveChatHookPatch, chatEntityPatch)
@@ -88,7 +85,7 @@ val chatKeywordsPatch = bytecodePatch(
         )
 
         rumbleSettings.add(
-            SwitchSetting(KEY, "Chat keywords",
+            SwitchSetting(KEY, "Chat filters",
                 "Highlight and hide live chat messages by the words and users below. Whole words, any case.",
                 Section.CHAT),
             SwitchSetting("chat_highlight_mentions", "Highlight mentions",

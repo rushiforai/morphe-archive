@@ -6,6 +6,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-10-31.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 
 package app.morphe.extension.youtube.patches.general.offline;
@@ -101,15 +102,22 @@ public class OfflineSubtitleTest {
     }
 
     @Test
-    public void filenamesCannotEscapeTheSubtitleDirectoryAndDistinguishKinds() {
-        assertEquals(".._bad_title__ [abc12345678].en.auto.srt",
-                OfflineSubtitle.fileName("../bad:title?* . ", "abc12345678", "en", "asr", "", "srt"));
-        assertEquals("Video [abc12345678].en.fr.vtt",
-                OfflineSubtitle.fileName("Video", "abc12345678", "en", "translated", "fr", "vtt"));
-        String unicode = OfflineSubtitle.fileName("🎬".repeat(200), "abc12345678", "zh-Hant", "", "", "srt");
+    public void filenamesFollowTheVideoFileAndDistinguishKinds() {
+        assertEquals("Video [abc12345678].en.auto.srt",
+                OfflineSubtitle.fileName("Video [abc12345678]", "en", "asr", "", "srt"));
+        assertEquals("Video.en.fr.vtt", OfflineSubtitle.fileName("Video", "en", "translated", "fr", "vtt"));
+        assertEquals("Video.en.srt", OfflineSubtitle.fileName("Video", "en", "", "", "srt"));
+    }
+
+    @Test
+    public void languageCodesCannotEscapeTheSubtitleDirectory() {
+        assertEquals("Video..._evil_.srt", OfflineSubtitle.fileName("Video", "../evil/", "", "", "srt"));
+        String unicode = OfflineSubtitle.fileName(OfflineFileNames.baseName("🎬".repeat(200), "abc12345678", true),
+                "zh-Hant", "", "", "srt");
         assertTrue(unicode.getBytes(StandardCharsets.UTF_8).length <= 255);
         assertFalse(unicode.contains("\uFFFD"));
-        assertFalse(OfflineSubtitle.fileName("\n/", "id", "en", "", "", "srt").contains("/"));
+        assertFalse(OfflineSubtitle.fileName(OfflineFileNames.baseName("\n/", "id", true), "en", "", "", "srt")
+                .contains("/"));
     }
 
     @Test
@@ -128,7 +136,7 @@ public class OfflineSubtitleTest {
 
     @Test
     public void repeatedVideoDownloadsKeepTheExtensionAndUseTheFirstFreeSuffix() {
-        String name = OfflineSubtitle.fileName("Same video", "abcdefghijk", "en", "", "", "vtt");
+        String name = OfflineSubtitle.fileName("Same video [abcdefghijk]", "en", "", "", "vtt");
         Set<String> existing = new LinkedHashSet<>();
         assertEquals("Same video [abcdefghijk].en.vtt", OfflineSubtitle.uniqueName(name, existing::contains));
         existing.add(name);

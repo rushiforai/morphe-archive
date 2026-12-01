@@ -55,6 +55,7 @@ import app.morphe.patches.youtube.utils.extension.Constants.GENERAL_PATH
 import app.morphe.patches.youtube.utils.extension.Constants.PATCHES_PATH
 import app.morphe.patches.youtube.utils.fix.padding.BrowseListBottomPaddingFingerprint
 import app.morphe.patches.youtube.utils.navigation.addBottomBarContainerHook
+import app.morphe.patches.youtube.utils.navigation.hookNavigationIconMap
 import app.morphe.patches.youtube.utils.navigation.hookNavigationButtonCreated
 import app.morphe.patches.youtube.utils.navigation.navigationBarHookPatch
 import app.morphe.patches.youtube.utils.patch.PatchList.NAVIGATION_BAR_COMPONENTS
@@ -297,7 +298,8 @@ val navigationBarComponentsPatch = bytecodePatch(
         var settingArray = arrayOf(
             "PREFERENCE_SCREEN: GENERAL",
             "SETTINGS: HIDE_NAVIGATION_COMPONENTS",
-            "SETTINGS: REORDER_NAVIGATION_BAR"
+            "SETTINGS: REORDER_NAVIGATION_BAR",
+            "SETTINGS: SWIPE_NAVIGATION"
         )
 
         // Show the snackbars right above the navigation bar and the miniplayer. A target without
@@ -328,6 +330,22 @@ val navigationBarComponentsPatch = bytecodePatch(
                     45830993L,
                     "$PATCHES_PATH/theme/StatusBarPatch;->useStatusBarScrollColor(Z)Z"
                 )
+            }
+
+            if (is_20_05_or_greater) {
+                PlayerStableInsetsFingerprint.matchOrNull()?.let { match ->
+                    val index = match.instructionMatches[1].index
+                    val register = match.method.getInstruction<TwoRegisterInstruction>(index).registerA
+                    val insetHook = "$PATCHES_PATH/theme/StatusBarPatch;->" +
+                        "getPlayerStableInsets(Landroid/graphics/Rect;)Landroid/graphics/Rect;"
+                    match.method.addInstructions(
+                        index + 1,
+                        """
+                            invoke-static/range { v$register .. v$register }, $insetHook
+                            move-result-object v$register
+                        """
+                    )
+                } ?: printWarn("Player stable inset correction is not supported in this version.")
             }
 
             SystemWindowInsetsChangedFingerprint.matchOrNull()?.let { match ->
@@ -613,6 +631,8 @@ val navigationBarComponentsPatch = bytecodePatch(
             }
 
             settingArray += "PREFERENCE_CATEGORY: GENERAL_EXPERIMENTAL_FLAGS"
+            settingArray += "SETTINGS: HIDE_STATUS_BAR"
+            settingArray += "SETTINGS: FIX_STATUS_BAR_LAYOUT"
             settingArray += "SETTINGS: STATUS_BAR_TRANSLUCENCY"
             settingArray += "SETTINGS: NAVIGATION_BAR_STYLE"
             if (glassSupported) settingArray += "SETTINGS: NAVIGATION_BAR_GLASS"
@@ -761,6 +781,31 @@ val navigationBarComponentsPatch = bytecodePatch(
                         invoke-static/range { v$messageLiteRegister .. v$messageLiteRegister }, $EXTENSION_CLASS_DESCRIPTOR->setPivotBarWatchLaterRenderer(Lcom/google/protobuf/MessageLite;)V
                         nop
                     """
+                    )
+                }
+            }
+
+            // Create the optional buttons from the icon-only Home renderer too.
+            // The factory has already been modified above, so resolve its constructor again.
+            PivotBarIconOnlyRendererFingerprint.clearMatch()
+            PivotBarIconOnlyRendererFingerprint.matchOrNull()?.let {
+                it.method.apply {
+                    val constructorIndex = it.instructionMatches.last().index
+                    val constructorReference =
+                        getInstruction<ReferenceInstruction>(constructorIndex).reference as MethodReference
+                    val constructorStartRegister =
+                        getInstruction<RegisterRangeInstruction>(constructorIndex).startRegister
+                    val messageLiteIndex = constructorReference.parameterTypes.indexOfFirst { parameterType ->
+                        parameterType == "Lcom/google/protobuf/MessageLite;"
+                    }
+                    if (messageLiteIndex < 0) return@apply
+                    val messageLiteRegister = constructorStartRegister + messageLiteIndex + 1
+
+                    // The return of the button without a label is shared with other kinds of buttons.
+                    addInstruction(
+                        constructorIndex + 1,
+                        "invoke-static/range { v$messageLiteRegister .. v$messageLiteRegister }, " +
+                                "$EXTENSION_CLASS_DESCRIPTOR->createIconOnlyPivotBarItems(Lcom/google/protobuf/MessageLite;)V"
                     )
                 }
             }
@@ -1106,7 +1151,10 @@ val navigationBarComponentsPatch = bytecodePatch(
         if (is_20_05_or_greater) {
             val watchLaterIcon = WatchLaterIconEnumFingerprint.instructionMatches.last().getFieldAccessed()
             SetEnumMapFingerprint.clearMatch()
-            SetEnumMapFingerprint.method.apply {
+            if (SetEnumMapFingerprint.matchOrNull() == null) {
+                hookNavigationIconMap(watchLaterIcon.toString(),
+                    "$EXTENSION_CLASS_DESCRIPTOR->withWatchLaterSelectedIcon")
+            } else SetEnumMapFingerprint.method.apply {
                 val putIndex = SetEnumMapFingerprint.instructionMatches.last().index
                 val mapRegister = getInstruction<FiveRegisterInstruction>(putIndex).registerC
                 val insertIndex = putIndex + 1

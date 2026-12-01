@@ -71,7 +71,7 @@ public final class Features {
      * The settings file the switches are saved in. Rewritten at patch time for an app whose own settings screen saves
      * them, such as GitHub's preferences.
      */
-    static String store() {
+    public static String store() {
         return "fakh_patches";
     }
 

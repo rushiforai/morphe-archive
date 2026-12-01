@@ -376,7 +376,7 @@ private val codecPatch = rawResourcePatch {
 
         for (abi in apkAbis.sorted()) {
             val codec = codecs.getValue(abi)
-            get("lib/$abi/$DECODER_ENTRY", copy = false).writeBytes(codec)
+            get("lib/$abi/$DECODER_ENTRY", copy = true).writeBytes(codec)
             println("Loki Patches: $DECODER_ENTRY $CODEC_VERSION for $abi, ${codec.size / 1024 / 1024} MB")
         }
         document("AndroidManifest.xml").use { it.addMenuFlag("app.loki.menu.codec") }
@@ -386,9 +386,8 @@ private val codecPatch = rawResourcePatch {
 @Suppress("unused")
 val allCodecsPatch = bytecodePatch(
     name = "All codecs",
-    description = "Replaces MX Player's stripped decoder with the custom codec $CODEC_VERSION, so AC3, E-AC3, DTS, " +
-        "DTS-HD, TrueHD and MLP audio play. The codec is downloaded while patching from USBhost's public MX_FFmpeg " +
-        "release and checked against its SHA-256, then written into the app: nothing to set up afterwards.",
+    description = "Adds AC3, E-AC3, DTS, DTS-HD, TrueHD and MLP audio. The codec (MX_FFmpeg 1.87.0) is downloaded " +
+        "and checked while patching.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MXPLAYER_PRO)

@@ -59,6 +59,10 @@ internal object ContentPageSelectedFingerprint : Fingerprint(
  * (J熱門, 我的最愛 and the rest) over the content pane. An article opened from the
  * sidebar is the only page of the content pane, so going back from it slides
  * the sidebar open instead of changing the page.
+ *
+ * Found by the third method of the interface, `onPanelSlide(View, float)`, rather
+ * than by the interface: from 3.9.8 on JPTT obfuscates androidx, which renames
+ * `SlidingPaneLayout.PanelSlideListener` but leaves its methods' names alone.
  */
 private fun sidebarPaneListener(method: String) = object : Fingerprint(
     name = method,
@@ -66,7 +70,11 @@ private fun sidebarPaneListener(method: String) = object : Fingerprint(
     parameters = listOf("Landroid/view/View;"),
     custom = { _, classDef ->
         classDef.type.startsWith(MAIN_ACTIVITY_CLASS.removeSuffix(";") + "\$") &&
-            "Landroidx/slidingpanelayout/widget/SlidingPaneLayout\$PanelSlideListener;" in classDef.interfaces
+            classDef.methods.any { candidate ->
+                candidate.name == "onPanelSlide" &&
+                    candidate.parameterTypes.map(CharSequence::toString) ==
+                    listOf("Landroid/view/View;", "F")
+            }
     },
 ) {}
 

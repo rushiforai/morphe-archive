@@ -244,8 +244,10 @@ def main():
     run(java, "-cp", os.pathsep.join([str(work), str(desktop)]), "ValidateBundleOptions", bundle)
     run(javac, "-cp", discovery_cp, "-d", work, ROOT / "ci/java/ValidateMoodBinding.java")
     mood_cp = os.pathsep.join([str(work), discovery_cp])
+    run(javac, "-cp", discovery_cp, "-d", work, ROOT / "ci/java/ValidateRuntimeBindings.java")
     for mood_source in [source] + [fixture_source for _, fixture_source, _, _ in fixture_inputs]:
         run(java, "-Xmx2g", "-cp", mood_cp, "ValidateMoodBinding", mood_source)
+        run(java, "-Xmx3g", "-cp", mood_cp, "ValidateRuntimeBindings", mood_source)
     unsigned = work / "patched-unsigned.apk"
     report = output / "patch-report.json"
     run(java, "-Xmx4g", "-jar", desktop, "patch", "--unsigned", "--bytecode-mode", "STRIP_SAFE",
@@ -344,7 +346,7 @@ def main():
     shutil.copyfile(source, original)
     metadata.update(bundle_version=bundle_version, patched=identity, changes=RELEASE_NOTES, compatible_versions=verified_versions,
                     source_commit=run("git", "rev-parse", "HEAD", capture=True).strip(),
-                    validation="Semantic bytecode and native resource discovery, direct context bridges, data-flow and palette fixtures, nine-class/twenty-method synthetic obfuscation, ambiguity rejection, native ELF and branch validation, 2023/January seven-patch and April/July/full pinned regressions, missing/mismatched icon fallbacks and schema rejection, all 256 option combinations, independent feature APKs, signatures, package metadata, 16 KiB ZIP alignment. No device runtime test in CI.")
+                    validation="Semantic bytecode and native resource discovery, direct context bridges, data-flow and palette fixtures, full runtime method/base-class/field renaming and behavioral rejection tests across every pinned version, synthetic whole-APK obfuscation, native queue acceptance/rejection and runtime API bridges, ambiguity rejection, native ELF and branch validation, 2023/January seven-patch and April/July/full pinned regressions, missing/mismatched icon fallbacks and schema rejection, all 256 option combinations, independent feature APKs, signatures, package metadata, 16 KiB ZIP alignment. No device runtime test in CI.")
     (output / "build-info.json").write_text(json.dumps(metadata, indent=2) + "\n")
     (output / "SHA256SUMS.txt").write_text("".join(f"{sha(p)}  {p.name}\n" for p in sorted(output.iterdir()) if p.is_file()))
     print(f"Release ready: {output}")

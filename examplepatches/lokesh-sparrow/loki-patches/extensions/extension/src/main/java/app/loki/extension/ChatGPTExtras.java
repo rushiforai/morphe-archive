@@ -1,0 +1,448 @@
+/*
+ * Copyright (C) 2026 Lokesh Sparrow
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package app.loki.extension;
+
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Hooks for the ChatGPT extras: Loki row in Settings, temporary chats by default,
+ * plain-text copy and opening links in the user's own browser.
+ *
+ * The class names below are ChatGPT 1.2026.328's own; the patch checks they exist before it applies,
+ * so a different ChatGPT version fails at patch time, not on the phone.
+ */
+@SuppressWarnings("unused")
+public final class ChatGPTExtras {
+    private static final String ROW_KEY = "loki_patches";
+    private static final String ROW_URL = "loki://patches";
+
+    // ---------------------------------------------------------------- Settings row
+
+    /** Adds a separate "Loki Patches" card to ChatGPT's Settings, right below the Account card. */
+    public static void settingsSection(List<Object> sections) {
+        try {
+            ClassLoader loader = sections.getClass().getClassLoader();
+            Class<?> sectionClass = Class.forName("zw51", false, loader);
+            int at = 0;
+            for (int i = 0; i < sections.size(); i++) {
+                Object section = sections.get(i);
+                if (section == null || section.getClass() != sectionClass) continue;
+                Field key = sectionClass.getDeclaredField("a");
+                key.setAccessible(true);
+                Object name = key.get(section);
+                if (SECTION_KEY.equals(name)) return;
+                if ("account_section".equals(name)) at = i + 1; // own card right below Account
+            }
+            Object row = row(loader);
+            if (row == null) return;
+            Class<?> listType = Class.forName("h0l0", false, loader);
+            Object list = Class.forName("a741", true, loader).getMethod("Y").invoke(null);
+            ((List<Object>) list).add(row);
+            Object section = sectionClass.getConstructor(String.class, Integer.class, Integer.class, listType)
+                    .newInstance(SECTION_KEY, null, null, list);
+            sections.add(at, section);
+        } catch (Throwable t) {
+            LokiLog.note("ChatGPT settings section: " + t);
+        }
+    }
+
+    private static final String SECTION_KEY = "loki_patches_section";
+
+    private static final String PUZZLE_FILE =
+            "composeResources/com.openai.kmp.platform.design.resources/drawable/loki_puzzle_24.xml";
+
+    /** Loki's puzzle-piece icon, wrapped as a ChatGPT Settings row icon. */
+    private static Object puzzleIcon(ClassLoader loader) throws Exception {
+        return icon(loader, "drawable:loki_puzzle_24", PUZZLE_FILE);
+    }
+
+    /** One of ChatGPT's own icon files (or one the patch added) as a ChatGPT icon, for rows and menus. */
+    static Object icon(ClassLoader loader, String drawableName, String drawableFile) throws Exception {
+        Class<?> iconHolder = Class.forName("oke0", true, loader);
+        try {
+            // Loki's own puzzle piece, shipped by the patch as a ChatGPT icon file, in ChatGPT's icon format.
+            Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
+            Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
+            theUnsafe.setAccessible(true);
+            Object unsafe = theUnsafe.get(null);
+            java.lang.reflect.Method allocate = unsafeClass.getMethod("allocateInstance", Class.class);
+
+            Field emptyField = Class.forName("yb70", true, loader).getDeclaredField("a");
+            emptyField.setAccessible(true);
+            Object file = Class.forName("sd21", true, loader)
+                    .getConstructor(java.util.Set.class, String.class, long.class, long.class)
+                    .newInstance(emptyField.get(null), drawableFile, -1L, -1L);
+            Class<?> drawableClass = Class.forName("x760", true, loader);
+            Object drawable = allocate.invoke(unsafe, drawableClass);
+            Field name = drawableClass.getSuperclass().getDeclaredField("a");
+            name.setAccessible(true);
+            name.set(drawable, drawableName);
+            Field files = drawableClass.getSuperclass().getDeclaredField("b");
+            files.setAccessible(true);
+            files.set(drawable, java.util.Collections.singleton(file));
+            Class<?> size = Class.forName("j7e0", true, loader);
+            Object sized = size.getConstructor(drawable.getClass(), float.class, drawable.getClass(), int.class)
+                    .newInstance(drawable, 24.0f, null, 12);
+            List<Object> sizes = java.util.Collections.singletonList(sized);
+            // oke0 has no constructor of its own (the app builds it with k7e0's), so make an empty one and fill
+            // in k7e0's fields: a and b = the sizes, c = false (no filled variant).
+            Object icon = allocate.invoke(unsafe, iconHolder);
+            Class<?> base = iconHolder.getSuperclass();
+            for (String field : new String[] {"a", "b"}) {
+                Field f = base.getDeclaredField(field);
+                f.setAccessible(true);
+                f.set(icon, sizes);
+            }
+            Field filled = base.getDeclaredField("c");
+            filled.setAccessible(true);
+            filled.setBoolean(icon, false);
+            return icon;
+        } catch (Throwable t) {
+            LokiLog.note("ChatGPT icon " + drawableName + ": " + t);
+            Field fallback = iconHolder.getDeclaredField("d");
+            fallback.setAccessible(true);
+            return fallback.get(null);
+        }
+    }
+
+    private static Object row(ClassLoader loader) throws Exception {
+        Class<?> rowClass = Class.forName("lr51", false, loader);
+        Class<?> iconType = Class.forName("k7e0", false, loader);
+        Class<?> actionType = Class.forName("zq51", false, loader);
+        Object icon = puzzleIcon(loader);
+        Object action = Class.forName("vq51", true, loader).getConstructor(String.class).newInstance(ROW_URL);
+        Context context = appContext();
+        int title = context == null ? 0
+                : context.getResources().getIdentifier("loki_patches_row", "string", context.getPackageName());
+        if (title == 0) return null;
+        return rowClass.getConstructor(String.class, iconType, int.class, actionType, int.class, Integer.class,
+                Integer.class, int.class).newInstance(ROW_KEY, icon, title, action, 0, null, null, 192);
+    }
+
+    /** Called first by ChatGPT's settings click handler. True means "ours, handled". */
+    public static boolean settingsAction(Object action) {
+        try {
+            if (action == null || !action.getClass().getName().equals("vq51")) return false;
+            Object url = action.getClass().getMethod("f").invoke(action);
+            if (!ROW_URL.equals(url)) return false;
+            Context context = appContext();
+            if (context == null) return false;
+            Intent intent = new Intent(context, MenuActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+            return true;
+        } catch (Throwable t) {
+            LokiLog.note("ChatGPT settings click: " + t);
+            return false;
+        }
+    }
+
+    // ---------------------------------------------------------------- Temporary chats
+
+    /** A patched ChatGPT behaviour, on until the user turns it off in Loki Patches. */
+    public static boolean on(String key) {
+        return LokiSwitches.imo(key, true);
+    }
+
+    /** New-chat builder: temporary unless the switch is off. */
+    public static boolean temporary(boolean asked) {
+        return asked || on("chatgpt_tempchat");
+    }
+
+    /** New-chat builder: clear the "use default (not temporary)" bit so our flag is used. */
+    public static int temporaryMask(int mask) {
+        return on("chatgpt_tempchat") ? mask & ~1024 : mask;
+    }
+
+    // ---------------------------------------------------------------- Telemetry
+
+    private static final String[][] TELEMETRY = {
+            {"ingest.sentry.io", "loki.invalid"},
+            {"browser-intake-datadoghq.com", "loki.invalid"},
+            {"datadoghq.com", "loki.invalid"},
+            {"datadoghq.eu", "loki.invalid"},
+            {"api.segment.io", "loki.invalid"},
+            {"cdn-settings.segment.com", "loki.invalid"},
+            {"bzr.openai.com", "loki.invalid"},
+            {"android.chat.openai.com/ces/", "loki.invalid/ces/"},
+    };
+
+    /** A tracking address as ChatGPT loads it: sent nowhere while the switch is on. */
+    public static String tele(String address) {
+        if (address == null || !on("chatgpt_telemetry")) return address;
+        String out = address;
+        for (String[] pair : TELEMETRY) out = out.replace(pair[0], pair[1]);
+        return out;
+    }
+
+    // ---------------------------------------------------------------- Ads, prompts, follow-ups
+
+    public static boolean hide(String key) {
+        return on(key);
+    }
+
+    // ---------------------------------------------------------------- Plain-text copy
+
+    public static void setClip(ClipboardManager clipboard, ClipData clip) {
+        try {
+            if (on("chatgpt_plaincopy") && clip != null && clip.getItemCount() == 1) {
+                ClipData.Item item = clip.getItemAt(0);
+                String plain = null;
+                // ChatGPT copies an answer twice: as formatted HTML (what Word or Docs paste) and as a text
+                // fallback full of its own marks. Clean text is built from the HTML; the fallback is only cleaned up.
+                if (item.getHtmlText() != null) plain = fromHtml(item.getHtmlText());
+                else if (item.getText() != null && item.getUri() == null && item.getIntent() == null) plain = plain(item.getText().toString());
+                if (plain != null) {
+                    CharSequence label = clip.getDescription() == null ? null : clip.getDescription().getLabel();
+                    clip = ClipData.newPlainText(label, plain);
+                }
+            }
+        } catch (Throwable t) {
+            LokiLog.note("ChatGPT plain copy: " + t);
+        }
+        clipboard.setPrimaryClip(clip);
+    }
+
+    private static final Pattern TAG = Pattern.compile("<(/?)([a-zA-Z0-9]+)([^>]*)>|([^<]+)");
+
+    /** The formatted copy as clean text: no marks, bullets as •, tasks as ☐/☑, links as "name (link)", tables in tabs. */
+    static String fromHtml(String html) {
+        StringBuilder out = new StringBuilder();
+        java.util.ArrayDeque<int[]> lists = new java.util.ArrayDeque<>(); // {ordered, next number}
+        int pre = 0;
+        String href = null;
+        StringBuilder linkText = null;
+        boolean firstCell = true;
+        boolean marker = false; // just wrote a bullet, number or box: the item's own paragraph goes on the same line
+        Matcher m = TAG.matcher(html);
+        while (m.find()) {
+            if (m.group(4) != null) {
+                String text = unescape(m.group(4));
+                if (pre == 0) text = text.replaceAll("[ \\t\\r\\n]+", " ");
+                if (pre == 0 && (out.length() == 0 || out.charAt(out.length() - 1) == '\n' || out.charAt(out.length() - 1) == ' ')) text = text.replaceAll("^ +", "");
+                if (text.isEmpty()) continue;
+                marker = false;
+                if (linkText != null) linkText.append(text);
+                else out.append(text);
+                continue;
+            }
+            boolean close = !m.group(1).isEmpty();
+            String tag = m.group(2).toLowerCase(java.util.Locale.ROOT);
+            String attrs = m.group(3);
+            switch (tag) {
+                case "br":
+                    out.append('\n');
+                    break;
+                case "p": case "div": case "blockquote": case "h1": case "h2": case "h3": case "h4": case "h5": case "h6":
+                    if (marker) break;
+                    line(out);
+                    if (close && lists.isEmpty()) out.append('\n');
+                    break;
+                case "pre":
+                    line(out);
+                    pre += close ? -1 : 1;
+                    if (close) out.append('\n');
+                    break;
+                case "ul": case "ol":
+                    if (close) {
+                        if (!lists.isEmpty()) lists.pop();
+                        if (lists.isEmpty()) { line(out); out.append('\n'); }
+                    } else {
+                        line(out);
+                        int start = 1;
+                        Matcher s = Pattern.compile("start=\"?(\\d+)").matcher(attrs);
+                        if (s.find()) start = Integer.parseInt(s.group(1));
+                        lists.push(new int[] {tag.equals("ol") ? 1 : 0, start});
+                    }
+                    break;
+                case "li":
+                    if (close) { line(out); break; }
+                    line(out);
+                    for (int i = 1; i < lists.size(); i++) out.append("    ");
+                    int[] list = lists.peek();
+                    if (list != null && list[0] == 1) out.append(list[1]++).append(". ");
+                    else out.append("• ");
+                    marker = true;
+                    break;
+                case "input":
+                    if (attrs.contains("checkbox")) {
+                        int at = out.lastIndexOf("• ");
+                        String box = attrs.contains("checked") ? "☑ " : "☐ ";
+                        if (at >= 0 && at == out.length() - 2) out.replace(at, at + 2, box);
+                        else out.append(box);
+                        marker = true;
+                    }
+                    break;
+                case "tr":
+                    if (close) out.append('\n');
+                    else { line(out); firstCell = true; }
+                    break;
+                case "td": case "th":
+                    if (!close) { if (!firstCell) out.append('\t'); firstCell = false; }
+                    break;
+                case "table":
+                    line(out);
+                    if (close) out.append('\n');
+                    break;
+                case "hr":
+                    line(out);
+                    break;
+                case "a":
+                    if (!close) {
+                        Matcher h = Pattern.compile("href=\"([^\"]*)\"").matcher(attrs);
+                        href = h.find() ? unescape(h.group(1)) : null;
+                        linkText = new StringBuilder();
+                    } else if (linkText != null) {
+                        String name = linkText.toString().trim();
+                        out.append(name);
+                        if (href != null && !href.isEmpty() && !href.equals(name) && !href.startsWith("#")) {
+                            out.append(" (").append(href).append(')');
+                        }
+                        linkText = null;
+                        href = null;
+                    }
+                    break;
+                default:
+                    break; // b, strong, i, em, u, s, del, code, span: the words stay, the formatting goes
+            }
+        }
+        return out.toString().replaceAll("[ \\t]+\n", "\n").replaceAll("\n{3,}", "\n\n").trim();
+    }
+
+    private static void line(StringBuilder out) {
+        if (out.length() > 0 && out.charAt(out.length() - 1) != '\n') out.append('\n');
+    }
+
+    private static String unescape(String s) {
+        if (s.indexOf('&') < 0) return s;
+        Matcher m = Pattern.compile("&(#x?[0-9a-fA-F]+|[a-zA-Z]+);").matcher(s);
+        StringBuffer b = new StringBuffer();
+        while (m.find()) {
+            String e = m.group(1);
+            String r;
+            if (e.startsWith("#x") || e.startsWith("#X")) r = new String(Character.toChars(Integer.parseInt(e.substring(2), 16)));
+            else if (e.startsWith("#")) r = new String(Character.toChars(Integer.parseInt(e.substring(1))));
+            else switch (e) {
+                case "amp": r = "&"; break;
+                case "lt": r = "<"; break;
+                case "gt": r = ">"; break;
+                case "quot": r = "\""; break;
+                case "apos": r = "'"; break;
+                case "nbsp": r = " "; break;
+                default: r = m.group(0);
+            }
+            m.appendReplacement(b, Matcher.quoteReplacement(r));
+        }
+        m.appendTail(b);
+        return b.toString();
+    }
+
+    private static final Pattern MARKDOWN = Pattern.compile(
+            "(?m)^#{1,6} |\\*\\*|__|^```|\\]\\(|^\\s*[-*+] |`[^`\\n]+`");
+    private static final Pattern HEADING = Pattern.compile("^#{1,6}\\s+");
+    private static final Pattern BULLET = Pattern.compile("^(\\s*)[-*+]\\s+");
+    private static final Pattern LINK = Pattern.compile("!?\\[([^\\]\\n]*)\\]\\(([^)\\s]+)\\)");
+    private static final Pattern BOLD = Pattern.compile("(\\*\\*|__)(.+?)\\1");
+    private static final Pattern ITALIC = Pattern.compile("(?<![\\w*])\\*(?!\\s)([^*\\n]+?)(?<!\\s)\\*(?![\\w*])");
+    private static final Pattern CODE = Pattern.compile("`([^`\\n]+)`");
+    private static final Pattern RULE = Pattern.compile("^\\s*([-*_])(\\s*\\1){2,}\\s*$");
+
+    /** Markdown to plain text. Text without markdown comes back unchanged; code inside ``` fences is kept as is. */
+    // Marks ChatGPT itself puts in its text copy.
+    private static final Pattern UNDERLINE = Pattern.compile("</?u>");
+    private static final Pattern STRIKE = Pattern.compile("(^|[\\s(])/([^/\\s][^/\\n]*?[^/\\s]|[^/\\s])/(?=$|[\\s.,;:!?)])");
+    private static final Pattern QUOTED_LINK = Pattern.compile("\"([^\"\\n]+)\" \\((https?://[^)\\s]+)\\)");
+    private static final Pattern GUILLEMETS = Pattern.compile("«([^»]*)»");
+    private static final Pattern TASK = Pattern.compile("^(\\s*)(?:[-*+•] )?\\[( |x|X)\\] ");
+    private static final Pattern TABLE_ROW = Pattern.compile("^[^|\\n]+(\\|[^|\\n]*)+$");
+
+    static String plain(String text) {
+        text = UNDERLINE.matcher(text).replaceAll("");
+        text = GUILLEMETS.matcher(text).replaceAll("$1");
+        text = QUOTED_LINK.matcher(text).replaceAll("$1 ($2)");
+        StringBuilder tidy = new StringBuilder();
+        boolean fence = false;
+        for (String line : text.split("\n", -1)) {
+            if (line.trim().startsWith("```")) fence = !fence;
+            if (!fence) {
+                if (RULE.matcher(line).matches()) continue;
+                line = STRIKE.matcher(line).replaceAll("$1$2");
+                Matcher task = TASK.matcher(line);
+                if (task.find()) line = task.replaceFirst(Matcher.quoteReplacement(task.group(1)) + (task.group(2).equals(" ") ? "☐ " : "☑ "));
+                if (TABLE_ROW.matcher(line).matches() && !line.contains("://")) {
+                    line = line.replaceAll("\\s*\\|\\s*", "\t").replaceAll("^\t|\t$", "");
+                }
+            }
+            tidy.append(line).append('\n');
+        }
+        text = tidy.substring(0, tidy.length() - 1);
+        if (!MARKDOWN.matcher(text).find()) return text.replaceAll("\n{3,}", "\n\n").trim();
+        StringBuilder out = new StringBuilder();
+        boolean inCode = false;
+        String[] lines = text.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            if (line.trim().startsWith("```")) {
+                inCode = !inCode;
+                continue;
+            }
+            if (!inCode) {
+                if (RULE.matcher(line).matches()) continue;
+                line = HEADING.matcher(line).replaceFirst("");
+                if (line.startsWith("> ")) line = line.substring(2);
+                Matcher bullet = BULLET.matcher(line);
+                if (bullet.find()) line = bullet.replaceFirst(Matcher.quoteReplacement(bullet.group(1)) + "• ");
+                line = LINK.matcher(line).replaceAll("$1 ($2)");
+                line = BOLD.matcher(line).replaceAll("$2");
+                line = ITALIC.matcher(line).replaceAll("$1");
+                line = CODE.matcher(line).replaceAll("$1");
+            }
+            out.append(line);
+            if (i < lines.length - 1) out.append('\n');
+        }
+        return out.toString().replaceAll("\n{3,}", "\n\n").trim();
+    }
+
+    // ---------------------------------------------------------------- Own browser
+
+    /** Turns ChatGPT's in-app browser tab into a plain "open this link" for the default browser. */
+    public static void browser(Object launcher) {
+        try {
+            if (launcher == null || !on("chatgpt_browser")) return;
+            for (Field field : launcher.getClass().getDeclaredFields()) {
+                if (field.getType() != Intent.class) continue;
+                field.setAccessible(true);
+                Intent intent = (Intent) field.get(launcher);
+                if (intent == null) continue;
+                intent.removeExtra("android.support.customtabs.extra.SESSION");
+                intent.removeExtra("android.support.customtabs.extra.EXTRA_ENABLE_INSTANT_APPS");
+                intent.removeExtra("androidx.browser.customtabs.extra.SHARE_STATE");
+                intent.setPackage(null);
+                intent.addCategory(Intent.CATEGORY_BROWSABLE);
+            }
+        } catch (Throwable t) {
+            LokiLog.note("ChatGPT browser: " + t);
+        }
+    }
+
+    private static Context appContext() {
+        try {
+            return (Context) Class.forName("android.app.ActivityThread")
+                    .getMethod("currentApplication").invoke(null);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+}

@@ -11,5 +11,5 @@ with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as result:
     assert name not in seen,name
     seen.add(name);result.writestr(name,archive.read(name))
  result.writestr('classes.dex',merged.read_bytes())
- result.writestr('META-INF/MANIFEST.MF','Manifest-Version: 1.0\r\nName: HaoDH vBook Patches\r\nDescription: vBook local patches and native reader AI\r\nVersion: 1.5.0\r\nSource: https://github.com/HaoDH/vbook-patche\r\nAuthor: HaoDH\r\nLicense: GPLv3\r\nPatcher-Version: 2.4.0\r\n\r\n')
+ result.writestr('META-INF/MANIFEST.MF','Manifest-Version: 1.0\r\nName: HaoDH vBook Patches\r\nDescription: vBook local patches and native reader AI\r\nVersion: 1.5.1\r\nSource: https://github.com/HaoDH/vbook-patche\r\nAuthor: HaoDH\r\nLicense: GPLv3\r\nPatcher-Version: 2.4.0\r\n\r\n')
 print('Combined unchanged legacy patches and guarded native AI7:',out)

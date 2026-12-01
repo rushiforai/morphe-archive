@@ -26,6 +26,9 @@ public final class GboardNewSettingsHighlight {
     public static final String ITEM_DISABLE_ENTER_ONE_HANDED = "disable_enter_one_handed_v417";
     public static final String ITEM_CLIPBOARD_BACKSPACE = "clipboard_backspace_v418";
     public static final String ITEM_BUY_ME_A_COFFEE = "buy_me_a_coffee_v418";
+    public static final String ITEM_WHATSAPP_ENTER_KEY = "whatsapp_enter_key_v419";
+    public static final String ITEM_SMOOTH_SUGGESTIONS = "smooth_suggestions_v419";
+    public static final String ITEM_TEXT_SHORTCUTS = "text_shortcuts_v419";
 
     public static final class Item {
         public final String id;
@@ -76,7 +79,22 @@ public final class GboardNewSettingsHighlight {
                     ITEM_BUY_ME_A_COFFEE,
                     GboardSupportCoffeeFeature.class.getName(),
                     "4.18.0",
-                    0)
+                    0),
+            new Item(
+                    ITEM_WHATSAPP_ENTER_KEY,
+                    "dev.jason.gboardpatches.extension.longpressquickactions.GboardWhatsAppEnterSettingsFeature",
+                    "4.19.0",
+                    0),
+            new Item(
+                    ITEM_SMOOTH_SUGGESTIONS,
+                    "dev.jason.gboardpatches.extension.toolbarroundchips.GboardSmoothSuggestionsSettingsFeature",
+                    "4.19.0",
+                    0),
+            new Item(
+                    ITEM_TEXT_SHORTCUTS,
+                    "dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsSettingsFeature",
+                    "4.19.0",
+                    R.string.gboard_text_shortcuts_enable_title)
     ));
 
     private GboardNewSettingsHighlight() {

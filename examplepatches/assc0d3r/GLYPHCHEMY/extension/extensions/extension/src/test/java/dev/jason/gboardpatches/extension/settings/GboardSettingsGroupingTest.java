@@ -167,7 +167,7 @@ public final class GboardSettingsGroupingTest {
                 "src/main/java/dev/jason/gboardpatches/extension/settings/"
                         + "GboardPatchesFeatureAvailability.java");
         String patchSource = readSource(
-                "../../patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/"
+                "../../../src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/"
                         + "GboardPatchRegistry.kt");
 
         Assert.assertTrue(availabilitySource.contains(

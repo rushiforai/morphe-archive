@@ -1,3 +1,11 @@
+## [1.1.1](https://github.com/ShortEnigma0/expertraw-morphe-patches/compare/v1.1.0...v1.1.1) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **expertraw:** exempt hidden APIs so re-signed app does not crash on start ([86e7bcd](https://github.com/ShortEnigma0/expertraw-morphe-patches/commit/86e7bcd442b6f22348d55f798222909af14a71f8))
+* **standalone-patcher:** exempt hidden APIs at app start ([8d9f2cd](https://github.com/ShortEnigma0/expertraw-morphe-patches/commit/8d9f2cd7e4ba4169ad126e51cabfe97206aa519e))
+* **standalone-patcher:** match isExternalStorageManager across .line directives ([e2b3d1d](https://github.com/ShortEnigma0/expertraw-morphe-patches/commit/e2b3d1d227e91d785561c2ceb3437d4468efd9e8))
+
 ## [1.1.0](https://github.com/ShortEnigma0/expertraw-morphe-patches/compare/v1.0.3...v1.1.0) (2026-11-11)
 
 ### ✨ New Features

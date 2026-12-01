@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/banner.svg" alt="Morphe Patches for Android TV: ad-free streaming, patched on your own TV" width="100%">
+  <img src="docs/readme/banner.png" alt="Morphe Patches for Android TV: ad-free streaming for your enjoyment" width="100%">
 </p>
 
 <p align="center">
@@ -40,6 +40,7 @@
 | 🟢 [Fawesome](#fawesome) | Pre/mid-roll, banner + pause ads · update prompt | `19.7` | 10/26/26 |
 | 🟢 [F1 TV](#f1-tv) | No ads involved: unlocks 4K (UHD) · needs F1 TV Premium | `3.0.49.4-SP166.4.1-release-R54.2-tv` | 10/16/26 |
 | 🟡 [YouTube (Android TV)](#youtube) | Video ads + sponsored feed items · needs MicroG RE | [`7.31.300`](https://www.apkmirror.com/apk/google-inc/youtube-for-android-tv/youtube-for-android-tv-7-31-300-release/) ⚠️ experimental · `7.05.301` static only | 11/16/26 |
+| 🟡 [BBC iPlayer](#bbc-iplayer) | TV compatibility · 🇬🇧 UK only | [`1.0.1` (101)](https://www.apkmirror.com/apk/british-broadcasting-corporation/bbc-iplayer-android-tv-2/bbc-iplayer-android-tv-1-0-1-release/bbc-iplayer-android-tv-1-0-1-android-apk-download/) ⚠️ experimental | 11/27/26 |
 
 <sub>🟢 Working &nbsp;·&nbsp; 🟡 Partial / testing &nbsp;·&nbsp; 🔴 Under development / broken &nbsp;·&nbsp; Version links go to the exact Android TV release on APKMirror.</sub>
 
@@ -47,13 +48,16 @@
 
 ## 📥 Install
 
-Every patch uses the same workflow in **Morphe Manager**:
+Every patch uses the same workflow in **Morphe Manager** (version **2.5.0 or newer**):
 
-1. Open the app's **version link** in the table above and download the **`.apkm`** bundle. If a release lists more than one, pick the one whose architecture includes **`armeabi-v7a`**.
+1. Open the app's **version link** in the table above and download the **`.apkm`** bundle (for iPlayer, see its [app notes](#bbc-iplayer)). If a release lists more than one, pick the one whose architecture includes **`armeabi-v7a`**.
 2. In Morphe Manager, check that **Optimize for device architecture** is **off**.
 3. Select the `.apkm` file and apply the patch.
 
 Then read the app's entry under [App notes](#apps). Most apps have one thing that trips people up.
+
+> [!NOTE]
+> **Morphe Manager 2.5.0 or newer is required** since v1.61.3, which moved the bundle to Morphe Patcher 2.3.0. An older Manager will say the bundle needs a newer patcher. Updating Manager fixes it.
 
 > [!WARNING]
 > **Get the Android TV build, at the exact version listed.** Several of these apps ship a separate phone or Fire TV build under the *same* package name, and those patch incorrectly or not at all. Download the `.apkm` (App Bundle), not a single-arch `.apk`.
@@ -307,6 +311,17 @@ Read more: [system design teardown](docs/PLUTO_TV_ATV_SYSTEM_DESIGN.md)
 - **Ads can come back.** The ad logic is JavaScript served from `youtube.com/tv`, so it can change without an app update. If an ad shows up, update to the newest patch first.
 
 </details>
+<a id="bbc-iplayer"></a>
+<details>
+<summary><b>📺 BBC iPlayer</b> · Android TV compatibility</summary>
+
+- **Version:** [Android TV 1.0.1 (build 101)](https://www.apkmirror.com/apk/british-broadcasting-corporation/bbc-iplayer-android-tv-2/bbc-iplayer-android-tv-1-0-1-release/bbc-iplayer-android-tv-1-0-1-android-apk-download/), package `bbc.iplayer.android`, Android 12 or later. APKMirror lists this release but doesn't host a download for it yet.
+- **Getting the APK:** use [Morphe Helper](https://github.com/rushiranpise/helper-for-morphe) 7.2.0 or newer. When Morphe Manager needs the original APK, choose **Use a helper app**. Morphe Helper then fetches the Android TV build of 1.0.1 from Google Play.
+- **Make iPlayer work on more TVs:** optional patch. It lets iPlayer start on TVs without the BBC TV feature and reports a Google TV model in its web player, so iPlayer stops saying the TV is unsupported. The model code is an option (default `X3`, Google TV Streamer). If BBC stops accepting it, try `P1` or `X2`.
+- **Use in the UK.** BBC sign-in, geographic checks and DRM still apply.
+
+</details>
+
 <a id="why"></a>
 
 ## 🧭 Why this exists

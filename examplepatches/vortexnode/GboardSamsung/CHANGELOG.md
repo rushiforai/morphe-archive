@@ -1,3 +1,9 @@
+## [4.19.0](https://github.com/vortexnode/GboardSamsung/compare/v4.18.1...v4.19.0) (2026-11-30)
+
+### ✨ New Features
+
+* текстовые ярлыки в стиле Samsung, Enter в WhatsApp, плавная анимация подсказок и расширенный бэкап (v4.19.0) ([#45](https://github.com/vortexnode/GboardSamsung/issues/45)) ([5ac08fb](https://github.com/vortexnode/GboardSamsung/commit/5ac08fb6fc2fb9a6aa2a676469e09284e6ae0eef)), closes [#41](https://github.com/vortexnode/GboardSamsung/issues/41) [#43](https://github.com/vortexnode/GboardSamsung/issues/43) [#44](https://github.com/vortexnode/GboardSamsung/issues/44)
+
 ## [4.18.1](https://github.com/vortexnode/GboardSamsung/compare/v4.18.0...v4.18.1) (2026-11-28)
 
 ### 🐛 Bug Fixes

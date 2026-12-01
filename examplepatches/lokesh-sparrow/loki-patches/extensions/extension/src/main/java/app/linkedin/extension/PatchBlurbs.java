@@ -7,9 +7,8 @@ final class PatchBlurbs {
     static String of(String name) {
         switch (name) {
             case "Remove ads and trackers":
-                return "Stops the ad and tracking add-ons built into the app.";
-            case "Block advertising ID":
-                return "Stops the app reading your phone's advertising ID.";
+                return "Stops the ad and tracking add-ons built into the app, and can block the advertising ID "
+                        + "and turn off analytics.";
             case "Remove analytics and crash reporting":
                 return "Turns off the usage and crash reports the app sends out.";
             case "Change package name":
@@ -100,6 +99,24 @@ final class PatchBlurbs {
                 return "Hides the 1DM+ upgrade offers.";
             case "Rename to IDM+":
                 return "Shows the app name as IDM+.";
+            case "Remove telemetry (ChatGPT)":
+                return "Stops crash reports, usage tracking and app events being sent.";
+            case "Hide upgrade prompts (ChatGPT)":
+                return "Hides Try Plus and trial pop-ups and upgrade banners.";
+            case "Temporary chats by default (ChatGPT)":
+                return "New chats start as temporary: not saved to history, not used for training.";
+            case "Copy answers as plain text (ChatGPT)":
+                return "Copied answers come without ** stars, # headings or link marks. Code is kept as is.";
+            case "GmsCore support (ChatGPT)":
+                return "Google sign-in and notifications through MicroG-RE instead of Google Play services.";
+            case "Export chats as Markdown (ChatGPT)":
+                return "Export as Markdown in every chat's ⋮ menu saves the chat as a .md file in Downloads.";
+            case "Open links in your browser (ChatGPT)":
+                return "Links open in your own browser app instead of ChatGPT's built-in tab.";
+            case "Hide follow-up suggestions (ChatGPT)":
+                return "Hides the suggested next questions under answers.";
+            case "Hide ads (ChatGPT)":
+                return "Hides the sponsored cards below answers and in search.";
             case "Remove ads (TrackChecker)":
                 return "Removes ads from TrackChecker.";
             case "Remove ads (IMO)":

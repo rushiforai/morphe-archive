@@ -149,8 +149,8 @@ private val appIconSetting
     get() = ChoiceSetting(
         "app_icon",
         "App icon",
-        "The icon the launcher shows for the app. The launcher can take a moment to update, and some launchers " +
-            "remove the app's shortcut from the home screen when it changes. Does nothing on a root mount install.",
+        "Choose Lurk or the app's original launcher icon. Requires a regular install. Some launchers remove the " +
+            "home screen shortcut when you switch.",
         Section.INTERFACE,
         default = "0",
         choices = listOf("Lurk" to "0", "Original" to "1"),
@@ -206,7 +206,7 @@ private fun Document.addLauncherEntries(app: LurkApp, icons: InstalledIcons) {
         }
     }
     listOf(Triple(LURK_ENTRY, icons.lurk, true), Triple(ORIGINAL_ENTRY, icons.original, false)).forEach { (name, icon, enabled) ->
-        // After the activity, as Android requires of an alias. Without a label it shows the app's (Change app name).
+        // After the activity, as Android requires of an alias. Without a label it shows the app's (Rename app).
         application.appendChild(
             createElement("activity-alias").apply {
                 setAttribute("android:name", name)

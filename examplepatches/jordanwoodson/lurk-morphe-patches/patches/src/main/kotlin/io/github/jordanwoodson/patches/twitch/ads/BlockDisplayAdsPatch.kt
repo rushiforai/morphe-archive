@@ -26,11 +26,7 @@ private const val KEY = "block_display_ads"
 @Suppress("unused")
 val blockDisplayAdsPatch = bytecodePatch(
     name = "Block display ads",
-    description = "Blocks the ad requests that Block client ads doesn't cover: stream display ads (squeezeback " +
-        "and lower third), audio ads, multi-format ad pods, the Following headliner, feed display and video " +
-        "ads and brand surveys, in both the native and React Native parts of the app. Each request gets the " +
-        "failure or no-ad answer Twitch already handles. Sponsorship and paid-promotion labels are kept. " +
-        "Ads stitched into the stream by the server still play.",
+    description = "Blocks requests for display, audio and feed ads, ad pods and brand surveys.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch, twitchHermesPatch)

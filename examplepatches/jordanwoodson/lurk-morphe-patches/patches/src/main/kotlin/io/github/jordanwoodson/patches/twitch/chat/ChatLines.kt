@@ -17,7 +17,7 @@ import io.github.jordanwoodson.patches.twitch.shared.requireKept
 import io.github.jordanwoodson.patches.twitch.shared.requireNotBranchTarget
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 
-// Hook points shared by Chat keywords and Chat appearance. Each patch adds its own calls at the same points, so
+// Hook points shared by Chat filters and Chat appearance. Each patch adds its own calls at the same points, so
 // either works alone; their extension classes agree on who paints a row's background.
 
 /** A live chat line's render model and the fields the hooks read: message ID, sender, tokens and the sender's badges. */

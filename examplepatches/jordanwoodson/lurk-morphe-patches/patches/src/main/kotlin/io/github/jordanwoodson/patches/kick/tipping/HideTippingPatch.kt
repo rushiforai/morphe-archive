@@ -14,8 +14,7 @@ private const val KEY = "hide_kicks"
 @Suppress("unused")
 val hideTippingPatch = bytecodePatch(
     name = "Hide KICKs tipping",
-    description = "Hides the chat gift-shop button, KICKs purchase button and leaderboard tipping prompt. Received " +
-        "gifts still show. Starts off. Turn it on in Lurk settings > Interface." + OTA_UPDATES_OFF,
+    description = "Hides the gift shop, KICKs purchase button and tipping prompts." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickHermesPatch)

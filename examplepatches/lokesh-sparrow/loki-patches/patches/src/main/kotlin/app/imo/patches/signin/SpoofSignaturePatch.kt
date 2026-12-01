@@ -67,7 +67,7 @@ internal val imoSignaturePatch = rawResourcePatch {
             )
         }
 
-        val file = get("lib/$ABI/$LIBRARY", copy = false)
+        val file = get("lib/$ABI/$LIBRARY", copy = true)
         val bytes = file.readBytes()
 
         when (val hash = bytes.sha256()) {
@@ -97,11 +97,11 @@ internal val imoSignaturePatch = rawResourcePatch {
 @Suppress("unused")
 val spoofSignaturePatch = bytecodePatch(
     name = "Spoof signature (IMO)",
-    description = "Makes IMO believe it is still the original app after patching, so the phone " +
-        "verification code is sent again and push notifications keep working. Without it the app runs but " +
-        "never receives an SMS.",
+    description = "Makes IMO believe it is the original app, so the verification SMS and notifications keep " +
+        "working.",
     default = true,
 ) {
+    category("Feature")
     compatibleWith(COMPATIBILITY_IMO)
     dependsOn(imoSignaturePatch)
     dependsOn(menuFlagPatch("app.loki.menu.sigspoof"))

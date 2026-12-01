@@ -272,6 +272,46 @@ public final class ZaloUi {
         list.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 48)));
     }
 
+    /**
+     * {@link #addGroup} with a 40dp icon button at the right end of the heading, for example an
+     * info button that explains the group. Falls back to the plain heading when the icon is missing.
+     */
+    public static void addGroup(LinearLayout list, Context context, String title, boolean darkMode, String icon,
+            String description, Runnable onAction) {
+        Drawable drawable = zdsIcon(context, icon, darkMode);
+        if (drawable == null) {
+            addGroup(list, context, title, darkMode);
+            return;
+        }
+        View spacer = new View(context);
+        spacer.setBackgroundColor(sectionColor(context, darkMode));
+        list.addView(spacer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 8)));
+        LinearLayout heading = new LinearLayout(context);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.setPadding(dp(context, 16), 0, dp(context, 4), 0);
+        heading.setBackgroundColor(surfaceColor(context, darkMode));
+        TextView text = label(context, title, darkMode);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        text.setTextColor(groupColor(darkMode));
+        text.setSingleLine(true);
+        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        heading.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        android.widget.ImageView button = new android.widget.ImageView(context);
+        button.setImageDrawable(drawable);
+        button.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        int inset = dp(context, 9);
+        button.setPadding(inset, inset, inset, inset);
+        button.setContentDescription(description);
+        GradientDrawable ripple = new GradientDrawable();
+        ripple.setShape(GradientDrawable.OVAL);
+        ripple.setColor(0x00000000);
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf((accentColor(darkMode) & 0x00FFFFFF) | 0x26000000), ripple, ripple));
+        button.setOnClickListener(view -> onAction.run());
+        heading.addView(button, new LinearLayout.LayoutParams(dp(context, 40), dp(context, 40)));
+        list.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 48)));
+    }
+
     /** Settings row with a leading Zalo icon, a label and a trailing Zalo-style switch. */
     public static View toggleRow(LinearLayout list, Context context, String title, String icon, boolean checked,
             boolean darkMode, CompoundButton.OnCheckedChangeListener listener) {

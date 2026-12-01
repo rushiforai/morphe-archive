@@ -1,0 +1,7 @@
+/.gradle/
+/.kotlin/
+/build/
+*.apk
+*.apkm
+*.apks
+*.xapk

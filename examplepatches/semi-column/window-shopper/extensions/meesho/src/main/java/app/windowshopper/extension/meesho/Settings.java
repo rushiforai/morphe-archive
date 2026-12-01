@@ -30,7 +30,12 @@ public final class Settings {
         SHOP_RATINGS(1, "Hide shop ratings", "Keep product ratings only. Missing ratings stay missing."),
         AUTO_SORT(1, "Automatic page sorting", "Sort each new search page by product rating count.", false),
         FLOATING_SORT(1, "Floating sort button", "Sort all loaded search or category products when you tap.", false),
+        RATING_FILTER(1, "Filter by product ratings", "Filter loaded search and category results using the limits below.", false),
         FEED_VIDEOS(2, "Hide videos in feeds", "Remove reel cards from feeds. Keep the video tab.", false),
+        TAP_TO_PLAY(2, "Tap-to-play product videos", "Start product gallery videos paused. Tap to play them normally.", false),
+        SCREENSHOT_NUDGES(2, "Hide screenshot-sharing prompts", "Hide product screenshot share nudges. Screenshots and manual sharing stay available.", false),
+        URGENCY(2, "Hide promotional countdowns", "Hide product sale and flash-offer timers. Prices, stock and offer expiry are unchanged.", false),
+        VOICE_NUDGES(2, "Quiet voice-assistant nudges", "Stop unsolicited voice-assistant nudges. Keep the assistant button and intentional use.", false),
         PROFILE_LOANS(2, "Hide Loans in profile", "Hide the Loans shortcut without changing payment services.", false),
         REFER_EARN(2, "Hide Refer and Earn", "Remove Refer and Earn from the home header and account screen.", false),
         PROFILE_PAY_LATER(2, "Hide Pay Later in profile", "Hide Pay Later and deferred-payment shortcuts.", false),
@@ -39,7 +44,7 @@ public final class Settings {
         RELATED_TRAY(2, "Hide related category trays", "Remove category rows like Storage Drawer Units from search results.", false),
         RECENT_SHELF(2, "Hide recently viewed categories", "Remove the recently viewed category shelf from the home screen.", false),
         SIMILAR_TRAY(2, "Hide Similar Products", "Remove the row added after returning from a product in search, categories or the home feed.", false),
-        TELEMETRY(3, "Block analytics and telemetry", "Stop Meesho events, SMS inbox upload, AppsFlyer, Facebook and Firebase analytics."),
+        TELEMETRY(3, "Block analytics and telemetry", "Stop session recording/uploads, Meesho events, SMS inbox upload and analytics. Force-stop and reopen after changes."),
         HEADER_ACCOUNT(2, "Hide Account in header", "Remove the profile button from the home header. Add Account to the Tab bar.", false);
 
         final int category;
@@ -70,7 +75,12 @@ public final class Settings {
                 case SHOP_RATINGS: return Unclutter.productRatings();
                 case AUTO_SORT: return Unclutter.sortRatings();
                 case FLOATING_SORT: return Unclutter.loadedSort();
+                case RATING_FILTER: return Unclutter.ratingFilter();
                 case FEED_VIDEOS: return Unclutter.hideFeedVideos();
+                case TAP_TO_PLAY: return Unclutter.tapToPlay();
+                case SCREENSHOT_NUDGES: return Unclutter.hideScreenshotNudges();
+                case URGENCY: return Unclutter.hideUrgency();
+                case VOICE_NUDGES: return Unclutter.quietVoiceNudges();
                 case PROFILE_LOANS:
                 case PROFILE_PAY_LATER: return Unclutter.hideFinanceProfile();
                 case REFER_EARN: return Unclutter.hideReferEarn();
@@ -147,11 +157,36 @@ public final class Settings {
         return preferences != null && preferences.edit().putString("NAV_TABS", String.join(",", tabs)).commit();
     }
 
+    static double minRating() {
+        return preferences == null ? 4.0 : Double.parseDouble(preferences.getString("MIN_RATING", "4.0"));
+    }
+
+    static int minRatingCount() { return preferences == null ? 50 : preferences.getInt("MIN_RATING_COUNT", 50); }
+    static boolean keepUnrated() { return preferences == null || preferences.getBoolean("KEEP_UNRATED", true); }
+
+    private static void validateRatingFilter(double rating, double count) {
+        if (Double.isNaN(rating) || Double.isInfinite(rating) || rating < 0 || rating > 5
+                || Double.isNaN(count) || count < 0 || count > Integer.MAX_VALUE || count != Math.rint(count)) {
+            throw new IllegalArgumentException("Use a rating from 0 to 5 and a whole rating count of 0 or more");
+        }
+    }
+
+    static boolean saveRatingFilter(double rating, int count, boolean unrated) {
+        validateRatingFilter(rating, count);
+        if (preferences == null) throw new IllegalStateException("Morphe settings not initialized");
+        boolean saved = preferences.edit().putString("MIN_RATING", Double.toString(rating))
+            .putInt("MIN_RATING_COUNT", count).putBoolean("KEEP_UNRATED", unrated).commit();
+        if (!saved) Log.e("WindowShopper", "Could not persist rating filter limits");
+        return saved;
+    }
+
     static String exportJson() throws JSONException {
         JSONObject features = new JSONObject();
         for (Feature feature : Feature.values()) features.put(feature.name(), enabled(feature));
         return new JSONObject().put("app", "window-shopper-meesho").put("version", 1)
-            .put("features", features).put("tabs", new JSONArray(tabs())).toString(2);
+            .put("features", features).put("tabs", new JSONArray(tabs()))
+            .put("rating_filter", new JSONObject().put("minimum_rating", minRating())
+                .put("minimum_rating_count", minRatingCount()).put("keep_unrated", keepUnrated())).toString(2);
     }
 
     // Validates everything before writing, so a bad file changes nothing. Returns settings applied.
@@ -167,12 +202,32 @@ public final class Settings {
         JSONArray list = json.optJSONArray("tabs");
         if (list != null) for (int i = 0; i < list.length(); i++) tabs.add(list.getString(i));
         if (tabs.size() > NavTabs.MAX) throw new JSONException("Up to " + NavTabs.MAX + " tabs");
+        JSONObject limits = json.has("rating_filter") ? json.getJSONObject("rating_filter") : null;
+        double rating = 0, count = 0;
+        boolean unrated = true;
+        if (limits != null) {
+            if (!(limits.get("minimum_rating") instanceof Number)
+                    || !(limits.get("minimum_rating_count") instanceof Number)
+                    || !(limits.get("keep_unrated") instanceof Boolean)) {
+                throw new JSONException("Invalid rating filter limits");
+            }
+            rating = limits.getDouble("minimum_rating");
+            count = limits.getDouble("minimum_rating_count");
+            unrated = limits.getBoolean("keep_unrated");
+            try {
+                validateRatingFilter(rating, count);
+            } catch (IllegalArgumentException error) {
+                throw new JSONException(error.getMessage());
+            }
+        }
         if (preferences == null) throw new IllegalStateException("Morphe settings not initialized");
         SharedPreferences.Editor edit = preferences.edit();
         for (Map.Entry<String, Boolean> value : values.entrySet()) edit.putBoolean(value.getKey(), value.getValue());
         if (list != null) edit.putString("NAV_TABS", String.join(",", tabs));
+        if (limits != null) edit.putString("MIN_RATING", Double.toString(rating))
+            .putInt("MIN_RATING_COUNT", (int) count).putBoolean("KEEP_UNRATED", unrated);
         if (!edit.commit()) throw new IllegalStateException("Could not save imported settings");
-        return values.size() + (list != null ? 1 : 0);
+        return values.size() + (list != null ? 1 : 0) + (limits != null ? 1 : 0);
     }
 
     // Tabs seen on the home screen (id name -> title), so the picker can list them.
@@ -207,11 +262,28 @@ public final class Settings {
 
     public static boolean showPayLaterPrice(boolean show) { return show && !enabled(Feature.PAY_LATER_PRICE); }
 
+    public static boolean pauseProductVideo(boolean paused) { return paused || enabled(Feature.TAP_TO_PLAY); }
+    public static boolean hideScreenshotNudge() { return enabled(Feature.SCREENSHOT_NUDGES); }
+    public static boolean showUrgency(boolean show) { return show && !enabled(Feature.URGENCY); }
+    public static boolean allowVoiceNudges(boolean allow) { return allow && !enabled(Feature.VOICE_NUDGES); }
+
+    public static boolean skipTabTransition(android.view.View view) {
+        if (!Unclutter.hideNavTabs() || tabs().isEmpty()) return false;
+        int id = view.getResources().getIdentifier("bottom_navigation", "id", view.getContext().getPackageName());
+        if (id == 0) return false;
+        for (android.view.View parent = view; parent != null;) {
+            if (parent.getId() == id) return true;
+            android.view.ViewParent next = parent.getParent();
+            parent = next instanceof android.view.View ? (android.view.View) next : null;
+        }
+        return false;
+    }
+
     public static boolean profileRow(Object item) {
         if (item == null) return false;
         String type = item.getClass().getName();
-        if ("dng".equals(type) || "vi.m".equals(type)) return true;
-        if (!"b5a".equals(type) && !"vi.i".equals(type)) return false;
+        if ("dng".equals(type) || "vi.m".equals(type) || "ti.m".equals(type)) return true;
+        if (!"b5a".equals(type) && !"vi.i".equals(type) && !"ti.i".equals(type)) return false;
         try {
             Object tag = item.getClass().getField("f").get(item);
             return tag != null && "morphe_settings".equals(tag.getClass().getField("a").get(tag));
@@ -235,9 +307,12 @@ public final class Settings {
             boolean older = Arrays.stream(Class.forName(
                 "com.meesho.account.impl.accountV2.AccountFragmentV2", false, loader).getDeclaredFields())
                 .anyMatch(field -> field.getType().getName().equals("v7"));
-            Class<?> model = Class.forName(older ? "b5a" : "vi.i", true, loader);
-            Class<?> badge = Class.forName(older ? "lw0" : "vi.d", true, loader);
-            Class<?> tag = Class.forName(older ? "rgi" : "vi.q", true, loader);
+            boolean latest = Arrays.stream(Class.forName(
+                "com.meesho.account.impl.accountV2.AccountFragmentV2", false, loader).getDeclaredFields())
+                .anyMatch(field -> field.getType().getName().equals("ri.z"));
+            Class<?> model = Class.forName(older ? "b5a" : latest ? "ti.i" : "vi.i", true, loader);
+            Class<?> badge = Class.forName(older ? "lw0" : latest ? "ti.d" : "vi.d", true, loader);
+            Class<?> tag = Class.forName(older ? "rgi" : latest ? "ti.q" : "vi.q", true, loader);
             Object testTag = tag.getConstructor(String.class, String.class, String.class,
                 String.class, String.class, int.class).newInstance(
                     "morphe_settings", null, null, null, null, 62);
@@ -253,7 +328,7 @@ public final class Settings {
             Object entry = model.getConstructor(String.class, String.class, boolean.class,
                 Function0.class, badge, tag).newInstance("Morphe",
                     PROFILE_ICON, false, click, null, testTag);
-            Class<?> nativeRow = Class.forName(older ? "dng" : "vi.m", true, loader);
+            Class<?> nativeRow = Class.forName(older ? "dng" : latest ? "ti.m" : "vi.m", true, loader);
             for (int i = 0; i < items.size(); i++) {
                 Object item = items.get(i);
                 if (!nativeRow.isInstance(item)) continue;

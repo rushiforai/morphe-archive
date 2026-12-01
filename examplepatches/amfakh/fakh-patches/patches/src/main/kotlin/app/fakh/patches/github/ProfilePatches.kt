@@ -8,10 +8,12 @@ package app.fakh.patches.github
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.fakh.patches.github.shared.Constants.SHOW_FOLLOWS_YOU
 import app.fakh.patches.github.shared.Constants.LINKIFY_LOCATION
+import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
@@ -160,15 +162,10 @@ val showFollowsYouPatch = patch(
 
         // Hook every ProfileHeaderItem constructor call in methods that read UserOrOrganization.
         val builders = mutableListOf<Pair<String, String>>()
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val body = method.instructions
-                if (body.any { it.method?.let { m -> m.definingClass == headerItem.type && m.name == "<init>" } == true } &&
-                    body.any { it.field?.definingClass == user.type }
-                ) {
-                    builders += classDef.type to method.name + method.parameterTypes.joinToString("")
-                }
-            }
+        methodsWith(methodCall(definingClass = headerItem.type, name = "<init>")) { method, _ ->
+            method.instructions.any { it.field?.definingClass == user.type }
+        }.forEach { (classDef, method) ->
+            builders += classDef.type to method.name + method.parameterTypes.joinToString("")
         }
         if (builders.isEmpty()) throw PatchException("ProfileHeaderItem builder not found")
         var hookedBuilders = 0
@@ -375,19 +372,17 @@ val linkifyLocationPatch = patch(
 
         // Find the single call to `bzo.i` outside `bzo` that uses default mask 17 (the location row in `pd1`).
         var locationTarget: Triple<String, String, Int>? = null
-        classDefForEach { classDef ->
-            if (classDef.type == rowRef.definingClass) return@classDefForEach
-            classDef.methods.forEach { method ->
-                val body = method.instructions
-                body.indices.forEach { i ->
-                    if (body[i].method?.smali != rowRef.smali) return@forEach
-                    val maskLoaded = body.subList(maxOf(0, i - 6), i).any {
-                        (it as? NarrowLiteralInstruction)?.narrowLiteral == 17
-                    }
-                    if (maskLoaded) {
-                        if (locationTarget != null) throw PatchException("More than one profile location row found")
-                        locationTarget = Triple(classDef.type, method.name + method.parameterTypes.joinToString(""), i)
-                    }
+        val rowCalls = methodsWith(methodCall(rowRef)) { _, classDef -> classDef.type != rowRef.definingClass }
+        rowCalls.forEach { (classDef, method) ->
+            val body = method.instructions
+            body.indices.forEach { i ->
+                if (body[i].method != rowRef) return@forEach
+                val maskLoaded = body.subList(maxOf(0, i - 6), i).any {
+                    (it as? NarrowLiteralInstruction)?.narrowLiteral == 17
+                }
+                if (maskLoaded) {
+                    if (locationTarget != null) throw PatchException("More than one profile location row found")
+                    locationTarget = Triple(classDef.type, method.name + method.parameterTypes.joinToString(""), i)
                 }
             }
         }

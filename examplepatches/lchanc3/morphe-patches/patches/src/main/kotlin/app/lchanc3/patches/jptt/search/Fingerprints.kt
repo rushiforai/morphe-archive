@@ -18,6 +18,10 @@ internal object ShowSearchDialogFingerprint : Fingerprint(
 /**
  * `BoardFragment.addSearchHistoryListToLayout()`, which inflates one rounded
  * button per keyword into the container it is handed.
+ *
+ * The last parameter is the search dialog, an appcompat `AlertDialog`, which
+ * from 3.9.8 on has an obfuscated name that can change with every build. So it
+ * is only required to be some object; the name already says which method this is.
  */
 internal object AddSearchHistoryListToLayoutFingerprint : Fingerprint(
     definingClass = BOARD_FRAGMENT_CLASS,
@@ -27,7 +31,7 @@ internal object AddSearchHistoryListToLayoutFingerprint : Fingerprint(
         "Landroid/view/ViewGroup;",
         "Ljava/util/ArrayList;",
         "Landroid/view/LayoutInflater;",
-        "Landroidx/appcompat/app/AlertDialog;",
+        "L",
     ),
 )
 

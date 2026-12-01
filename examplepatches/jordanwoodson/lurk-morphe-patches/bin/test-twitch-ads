@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Execute the patched Twitch ad hooks (Block display ads, Mute stitched ads) on Android.
+# Execute the patched Twitch ad hooks (Block display ads, Mute live ads) on Android.
 # The APK must include both patches. ANDROID_SERIAL picks the device (default emulator-5580).
 source "$(dirname "$0")/lib/common.sh"
 [[ $# == 1 && -f "$1" ]] || die "usage: bash bin/test-twitch-ads <patched.apk>"

@@ -2,22 +2,23 @@ package app.sigstick.patches.premium
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.sigstick.patches.shared.Constants.COMPATIBILITY_SIGSTICK
 
-private const val BILLING = "Lcom/sigstick/myapp/Billing;"
-
 /**
- * `Billing.isLite/isPremium/isPro()Z` each compare `productIdExpiry["sigstick.<tier>"]` with now.
- * Every gate goes through them: `isLiteOrHigher` (AdManager, AppOpenAdManager), `isPremiumOrHigher`
- * (sticker limits, PremiumPromptService) and the Flutter editor's `"isPremium"` method-channel
- * call in EditorActivity. Forcing the three leaves the wrappers and the editor consistent.
+ * `Billing.isLite/isPremium/isPro()Z` (R8: `gl/c0.h/j/l` in 5.28.1) each compare
+ * `productIdExpiry["sigstick.<tier>"]` with `System.currentTimeMillis()`. Every gate goes
+ * through them: the `isLiteOrHigher` / `isPremiumOrHigher` wrappers (ads, sticker limits,
+ * PremiumPromptService) and the Flutter editor's `"isPremium"` method-channel call. Forcing
+ * the three leaves the wrappers and the editor consistent. Matched by string, not name:
+ * only these three no-arg `Z` methods load a tier id.
  */
-private class BillingTierFingerprint(name: String) : Fingerprint(
-    definingClass = BILLING,
-    name = name,
+private class BillingTierFingerprint(tier: String) : Fingerprint(
     returnType = "Z",
     parameters = emptyList(),
+    strings = listOf("sigstick.$tier"),
+    filters = listOf(methodCall(smali = "Ljava/lang/System;->currentTimeMillis()J")),
 )
 
 @Suppress("unused")
@@ -30,7 +31,7 @@ val unlockPremiumPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_SIGSTICK)
 
     execute {
-        listOf("isLite", "isPremium", "isPro").forEach {
+        listOf("lite", "premium", "pro").forEach {
             BillingTierFingerprint(it).method.addInstructions(
                 0,
                 """

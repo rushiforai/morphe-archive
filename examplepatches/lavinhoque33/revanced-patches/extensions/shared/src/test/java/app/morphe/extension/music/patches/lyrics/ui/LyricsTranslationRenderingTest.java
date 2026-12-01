@@ -41,8 +41,10 @@ import java.util.List;
 
 import app.morphe.extension.music.patches.lyrics.Lyrics;
 import app.morphe.extension.music.patches.lyrics.LyricsLine;
+import app.morphe.extension.music.patches.lyrics.LyricsManager;
 import app.morphe.extension.music.patches.lyrics.Word;
 import app.morphe.extension.music.settings.Settings;
+import app.morphe.extension.music.shared.VideoInformation;
 import app.morphe.extension.shared.utils.Utils;
 
 @RunWith(RobolectricTestRunner.class)
@@ -98,7 +100,9 @@ public class LyricsTranslationRenderingTest {
         };
         Utils.setContext(context);
         LyricsColors.invalidate();
-        Settings.LYRICS_RUBY.save(false);
+        Settings.LYRICS_OFFSET_MS.save(0);
+        Settings.LYRICS_ROMANIZE.save(false);
+        Settings.LYRICS_ROMANIZE_ONLY.save(false);
         Settings.LYRICS_SWAP_TRANS_ROMA.save(false);
     }
 
@@ -181,7 +185,7 @@ public class LyricsTranslationRenderingTest {
     private final class Fixture {
         private final LyricsPanelView panel = new LyricsPanelView(context);
         private final List<TextView> views = ReflectionHelpers.getField(panel, "lineViews");
-        private final List<List<LyricsSpanBuilder.WordTiming>> spans = ReflectionHelpers.getField(panel,
+        private final List<List<WordTiming>> spans = ReflectionHelpers.getField(panel,
                 "lineWordSpans");
         private final List<Integer> originalStarts = ReflectionHelpers.getField(panel, "lineOriginalStarts");
         private final List<ForegroundColorSpan> unsung = ReflectionHelpers.getField(panel, "lineUnsungSpans");
@@ -205,6 +209,7 @@ public class LyricsTranslationRenderingTest {
                 view.setParentLineIndex(0);
                 view.setIncludeFontPadding(false);
                 view.setTextSize(TypedValue.COMPLEX_UNIT_PX, 48);
+                view.setTextColor(LyricsColors.lineTextColor());
                 view.setTypeface(Typeface.DEFAULT_BOLD);
                 if (grouped[index]) {
                     view.animateSecondaryExpansion(true, true);
@@ -220,10 +225,10 @@ public class LyricsTranslationRenderingTest {
         void bind(int index) {
             LyricsLineView view = row(index);
             boolean only = mode != LyricsPanelView.OnlyMode.NONE;
-            List<LyricsSpanBuilder.WordTiming> timings = LyricsSpanBuilder.computeWordTimings(lyrics.lines(),
-                    index, only);
+            List<WordTiming> timings = LyricsSpanBuilder.computeWordTimings(lyrics.lines(),
+                    index, only || Settings.LYRICS_WORD_SYNC.get());
             LyricsSpanBuilder.BuildResult result = LyricsSpanBuilder.buildLineText(lyrics.lines().get(index),
-                    timings, index, withReading, null, translations, mode, view.getPaint(), false);
+                    timings, index, withReading, null, translations, mode, view.getPaint(), false, withReading);
             LyricsSpanBuilder.PresentedLine presentation = LyricsSpanBuilder.present(result,
                     LyricsViewSupport.wordSpansFor(result, only, timings));
             result = presentation.display();
@@ -243,6 +248,10 @@ public class LyricsTranslationRenderingTest {
         }
 
         void assertRenderedAt(long position, int activeIndex, int idleAlpha) {
+            // The sweep renderer reads the live player clock, not just the panel's update.
+            ReflectionHelpers.callInstanceMethod(LyricsManager.getInstance(), "resetPositionAt",
+                    ClassParameter.from(long.class, android.os.SystemClock.uptimeMillis()));
+            VideoInformation.setVideoTime(position);
             // The repeat group is open; its lead selection must not decide which individual text lights.
             ReflectionHelpers.callInstanceMethod(panel, "updateVocalLines",
                     ClassParameter.from(long.class, position), ClassParameter.from(Lyrics.class, lyrics),
@@ -260,13 +269,12 @@ public class LyricsTranslationRenderingTest {
                 Bitmap bitmap = draw(view);
                 try {
                     int translationTop;
-                    if (view.showSyllableRomanization) {
-                        Object layout = ReflectionHelpers.getField(view, "syllableCache");
-                        assertNotNull("The inline layout must be used", layout);
+                    Object layout = ReflectionHelpers.getField(view, "syllableCache");
+                    if (layout != null && ReflectionHelpers.<Boolean>getField(layout, "active")) {
                         translationTop = ReflectionHelpers.getField(layout, "transTopY");
                     } else {
-                        Layout layout = view.getLayout();
-                        translationTop = layout.getLineTop(layout.getLineForOffset(view.transStart));
+                        Layout baseLayout = view.getLayout();
+                        translationTop = baseLayout.getLineTop(baseLayout.getLineForOffset(view.transStart));
                     }
                     int ink = peakInk(bitmap, translationTop, view.getHeight());
                     int translationAlpha = Color.alpha(ink);

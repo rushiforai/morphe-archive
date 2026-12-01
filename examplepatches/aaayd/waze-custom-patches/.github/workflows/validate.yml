@@ -13,6 +13,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  runtime-bindings:
+    name: Runtime bindings across pinned Waze versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: python -m pip install -r ci/requirements.txt
+      - name: Test original and renamed DEX plus behavioral rejection cases
+        run: python ci/runtime_regression.py
+      - name: Preserve per-version diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime-binding-matrix
+          path: |
+            build/runtime-regression/*.log
+            build/runtime-regression/matrix.json
+
   unit-tests:
     name: Unit tests (${{ matrix.os }})
     strategy:

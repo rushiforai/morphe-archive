@@ -37,34 +37,37 @@
 所以改完一定要跑：
 
 ```bash
-./gradlew verifyAgainstApk -Papk=JPTT_3.9.6.apk
+./gradlew verifyAgainstApk -Papk=JPTT_3.9.8.apk
 ```
 
 它會像 Manager 一樣把 bundle 套到 APK 上（不簽章、不安裝），每個 patch 印 ok 或 FAILED，
-接著檢查 extension 和 app 之間的每一個方法呼叫都真的存在。這一步很重要：extension 是對著
-完整的函式庫編譯的，但 app 裡那份被 R8 剃過，少了方法也編得過、套得上，要到執行時才當掉。
-最後把 patch 過的 dex 寫到 `patches/build/verify/`。
+然後檢查 patch 後的 dex：
 
-沒給 `-Papk` 時，依序找環境變數 `JPTT_APK`、專案根目錄下檔名排序第一個 `.apk`。
+- extension 和 app 之間的每一個方法呼叫都真的存在。extension 是對著完整的函式庫編譯的，但 app
+  裡那份被 R8 剃過、從 3.9.8 起還改了名，少了方法也編得過、套得上，要到執行時才當掉。
+- 注入的程式碼沒有 Android 一定會擋下來的錯：`move-result` 前面不是呼叫，或用到方法沒有的暫存器。
+  這兩種錯會讓整個 class 在載入時 `VerifyError`。
 
-**它檢查不到的：** 暫存器用錯、欄位讀錯。這類錯誤要等 Android 載入那個 class 時才會被擋下來
-（`VerifyError`）。動到暫存器的 patch，請把 patch 後的 class 反組譯出來，確認每個值都從對的
-地方來：
+有 patch 失敗時這兩項還是會檢查，一次就能看到全部要修的東西。最後把 patch 過的 dex 寫到
+`patches/build/verify/`。
+
+沒給 `-Papk` 時，依序找環境變數 `JPTT_APK`、專案根目錄下版本最新的 `JPTT_<版本>.apk`。
+
+**它檢查不到的：** 暫存器裝錯了值、欄位讀錯。動到暫存器的 patch，請把 patch 後的方法反組譯出來，
+確認每個值都從對的地方來（`--orig` 看原版的同一個方法）：
 
 ```bash
-.work/tools/jadx/bin/jadx -m fallback --single-class 'com.joshua.jptt.BoardFragment' \
-  --single-class-output out patches/build/verify/classes*.dex
+python scripts/jptt-update/jptt_update.py disasm 3.9.8 com.joshua.jptt.BoardFragment addSearchHistoryListToLayout
 ```
 
 ### 支援哪些版本
 
-新功能和修正一律只對最新版寫。舊版能不能繼續列，看 app 而定：
+新功能和修正一律只對最新版寫。
 
-- **JPTT：** 盡力支援。版本寫在 `jptt/shared/Constants.kt` 的 `VERIFIED_TARGETS`（新的在前），
-  所有 patch 共用 `COMPATIBILITY_JPTT`。出新版時先對新版跑 `verifyAgainstApk`，全部 ok 就把新版
-  加到最前面，舊版留著，也要對舊版各跑一次。舊版只要還套得上就繼續列，但不會為了舊版另外修；
-  某個 patch 套不上舊版時，給那個 patch 一個不含該版的 `Compatibility`。
-  3.9.2 以前的版本不列，PTT 十月改版後那些版本本身就不能用。
+- **JPTT：** 只支援最新版，版本寫在 `jptt/shared/Constants.kt` 的 `VERIFIED_TARGETS`，所有 patch
+  共用 `COMPATIBILITY_JPTT`。PTT 一改版舊版 JPTT 本身就會壞，3.9.8 起函式庫又每版改名，舊版要另外
+  一套 patch，不值得。出新版的流程見下面的「JPTT 出新版」，全部 ok 之後把 `VERIFIED_TARGETS` 換成
+  新版，`util/VerifyAgainstApk.kt` 的 `KNOWN_VERSION`、`KNOWN_APK_SHA256` 也跟著換。
 - **Local Dream：** 有混淆，每版都要重新驗證，版本寫在 `localdream/shared/Constants.kt`。
 - **DMM VR動画プレイヤー：** Unity IL2CPP，Hand tracking 是把 ARM64 機器碼寫進 `libil2cpp.so` 的固定位置，
   版本寫在 `dmmvr/shared/Constants.kt`。新版的位址全部會變，要重新找 hook 點，改
@@ -76,12 +79,31 @@
 APK 不進版控（`*.apk`、`*.apks`、`*.xapk` 都已被 ignore）。從裝了 JPTT 的手機撈：
 
 ```bash
-adb pull "$(adb shell pm path com.joshua.jptt | grep base.apk | sed 's/package://' | tr -d '\r')" JPTT_3.9.6.apk
+adb pull "$(adb shell pm path com.joshua.jptt | grep base.apk | sed 's/package://' | tr -d '\r')" JPTT_3.9.8.apk
 ```
 
 只需要 `base.apk`，其他 split 只有 native library、圖片資源和語系，patch 用不到。
-APKPure 的 XAPK 裡的 `com.joshua.jptt.apk` 就是同一個 `base.apk`（作者簽章和 Play 的
-source stamp 都在），解出來用也可以。
+`.apks` 裡的 `base.apk`、APKPure 的 XAPK 裡的 `com.joshua.jptt.apk` 都是同一個檔案（作者簽章和
+Play 的 source stamp 都在），用腳本解出來會自動照版本命名：
+
+```bash
+python scripts/jptt-update/jptt_update.py extract JPTT_3.9.8.apks
+```
+
+## JPTT 出新版
+
+`scripts/jptt-update/jptt_update.py` 把機械性的部分做完，只印出要判斷的東西：
+
+```bash
+python scripts/jptt-update/jptt_update.py all <下載的 .apks / .xapk / .apk>
+```
+
+依序做：解出 `JPTT_<版本>.apk`、用 apktool 反組譯到 `.work/smali<版本>`、跟專案根目錄裡上一版
+比較（app 內建的更新說明、函式庫被混淆的比例、app 自己的類別／成員／字串的增減，編譯器產生的
+名字不列）、跑 `verifyAgainstApk` 並把找不到的呼叫依 extension 類別彙整。需要 Java、
+`.work/tools/` 裡的 apktool（或 `$APKTOOL_JAR`），以及 `local.properties` 指到的 SDK 裡的 aapt2。
+
+各步驟也能單獨跑（`extract`、`decode`、`diff`、`verify`、`disasm`），`--help` 有說明。
 手機上的 JPTT 一更新，舊版就撈不回來了。要換到新版之前，舊版最好先留著，新版有問題時才能比對；
 換過去之後就可以刪了。
 
@@ -100,8 +122,32 @@ docs/<App>.md                                              那個 app 的使用�
 
 ### 找方法
 
-JPTT 沒有混淆，fingerprint 用 `definingClass` + `name` 就夠。匿名類別（`$4` 這種）的編號
-可能隨版本變，改用方法裡的字串比對，再用 `custom` 限定在哪個類別底下。
+JPTT 自己的類別（`com.joshua.jptt`）沒有混淆，fingerprint 用 `definingClass` + `name` 就夠。
+匿名類別（`$4` 這種）的編號可能隨版本變，改用方法裡的字串比對，再用 `custom` 限定在哪個類別底下。
+
+### 函式庫被混淆了（3.9.8 起）
+
+3.9.8 起 JPTT 打開了 R8 的混淆：app 自己的類別和方法名稱不變，但 Fresco、androidx 等函式庫大多
+改成 `b`、`tj4` 這種名字，而且每次建置都可能不同。所以：
+
+- **fingerprint 不能寫函式庫的名字**，連參數型別也不行。改用 app 自己的類別和方法名稱、字串、
+  或呼叫的形狀（`methodCall` 只給 `definingClass`、參數和回傳型別，不給 `name`）。參數型別寫
+  `"L"` 代表任何物件。
+- **有些函式庫類別會留下名字**：manifest 或 layout 用到的（`FileProvider`、`SimpleDraweeView`）、
+  app 自己有覆寫的方法（`Fragment.onCreateView`）、廣告 SDK 這類自帶 keep 規則的。留下來的類別，
+  方法還是可能被改名（`FileProvider.getUriForFile` 變成 `h`）。用之前到 `.work/smali<版本>` 確認。
+- **app 覆寫或實作的函式庫方法會留下名字**（例如 `DataSubscriber.onNewResult`），因為 R8 不能改掉
+  被保留的 app 類別所覆寫的東西；只被 app 呼叫的才會改名。
+- **extension 不能呼叫被改名的函式庫。** 能用 Android 內建的就用內建的（對話框用
+  `android.app.AlertDialog`、設定頁用自己畫的 view）。非用不可的用「橋接方法」：extension 宣告一個
+  只收 `Object` 和平台型別、內容是 `throw` 的 static 方法（不要 `private`），patch 套用時用
+  `fillBridge()`（`jptt/shared/Bridges.kt`）把內容換成這一版真正的呼叫。名字從 app 自己用到它的
+  地方讀（`jptt/shared/Fresco.kt` 從 `FrescoRegionDecoder.init()` 讀 Fresco 的），讀不到就用結構找
+  （常數、字串、enum 的名字），找不到或找到不只一個就丟 `PatchException`。
+- 要知道某個函式庫成員這一版叫什麼，先跑 `jptt_update.py map <舊版> <新版> <關鍵字>`：它把兩版
+  app 自己的方法逐一對齊，列出每個被改名的函式庫類別和成員。
+- 每改一個，`verifyAgainstApk` 最後列的「call(s) to a method the patched app does not have」
+  應該少幾行；全部清空才算完成。
 
 ### 不要假設有暫存器可借
 
@@ -117,6 +163,13 @@ R8 常把方法編到只剩剛好夠用的暫存器，同一個方法在 3.8.4 �
   呼叫。Reconnect on return 和 Preload article images 都是這樣做的。新增的方法用 `newMethod(...)`
   建：直接 `"...".toInstructions()` 的話，不管有幾個暫存器 `p0` 都會被編成 `v1`。
 - 真的要借暫存器，先呼叫 `requireFreeLocals(method, n)`，讓它在打包時就失敗。
+
+### 一行換成多行
+
+`replaceInstructions(index, ...)` 給幾行，就從 `index` 起蓋掉幾行舊指令。把一個 `const-string`
+換成呼叫加 `move-result` 會連下一行一起蓋掉，Fix photo upload in clones 就這樣把 `getUriForFile()`
+吃掉，讓拍照上傳閃退了好幾個版本。一換多要先 `removeInstruction` 再 `addInstructions`。
+現在 `verifyAgainstApk` 會抓到留下來的 `move-result`，但被蓋掉的若是不回傳值的呼叫就抓不到。
 
 ### extension 要呼叫 app 的東西
 

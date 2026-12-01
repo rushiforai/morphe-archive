@@ -3,7 +3,10 @@ package app.syncit.extension;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Keeps the spans Sync builds for a post body when it draws a feed preview.
@@ -26,24 +29,38 @@ public final class KeepPreviewLinksPatch {
     private static volatile Field spans;
     private static volatile Field span;
 
+    /** What each builder had before its spans were dropped, between save and restore. */
+    private static final Map<oc.c, List<Object>> saved =
+            Collections.synchronizedMap(new WeakHashMap<oc.c, List<Object>>());
+
     private KeepPreviewLinksPatch() {}
 
     /**
-     * Called where Sync drops the spans, in place of dropping them.
+     * Called before Sync drops the spans, to remember the ones worth keeping.
      *
-     * <p>The dropping still happens: it is what releases the image loads. What survives it is
-     * put back afterwards, so a preview costs what it did and reads as what it says.
+     * <p>The dropping itself is left in place, so another patch that replaces that call still
+     * finds it and can apply. What survives is put back by {@link #restore(oc.c)}.
      */
-    public static void keepDrawing(oc.c builder) {
-        List<Object> kept = null;
-        try {
-            kept = worthKeeping(builder);
-        } catch (Throwable ignored) {
-            // If the spans cannot be told apart, fall back to Sync's own behaviour.
+    public static void save(oc.c builder) {
+        if (builder == null) {
+            return;
         }
 
-        builder.p();
+        try {
+            saved.put(builder, worthKeeping(builder));
+        } catch (Throwable ignored) {
+            // If the spans cannot be told apart, fall back to Sync's own behaviour.
+            saved.remove(builder);
+        }
+    }
 
+    /** Called after Sync dropped the spans, to put the remembered links back. */
+    public static void restore(oc.c builder) {
+        if (builder == null) {
+            return;
+        }
+
+        List<Object> kept = saved.remove(builder);
         if (kept == null || kept.isEmpty()) {
             return;
         }
@@ -51,7 +68,7 @@ public final class KeepPreviewLinksPatch {
         try {
             held(builder).addAll(kept);
         } catch (Throwable ignored) {
-            // Same here: a preview without links is better than a post that does not draw.
+            // A preview without links is better than a post that does not draw.
         }
     }
 

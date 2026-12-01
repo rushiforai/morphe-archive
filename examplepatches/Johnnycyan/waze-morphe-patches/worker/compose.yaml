@@ -15,6 +15,11 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-}
       # Same value as the WORKER_NOTIFY_TOKEN repository secret; lets CI announce new candidates.
       NOTIFY_TOKEN: ${NOTIFY_TOKEN:-}
+      # Gotify server and application token: a message when a candidate needs an APK uploaded.
+      GOTIFY_URL: ${GOTIFY_URL:-}
+      GOTIFY_TOKEN: ${GOTIFY_TOKEN:-}
+      # This page's public address; tapping the notification opens it.
+      PUBLIC_URL: ${PUBLIC_URL:-}
     volumes:
       - waze-worker-data:/data
 

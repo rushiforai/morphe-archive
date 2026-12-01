@@ -4,7 +4,6 @@ import app.morphe.patcher.patch.bytecodePatch
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.rumble.shared.RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_PRIVACY
 import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.shared.invokeStatic
@@ -18,9 +17,7 @@ private const val KEY = "clean_share_links"
 @Suppress("unused")
 val cleanShareLinksPatch = bytecodePatch(
     name = "Clean share links",
-    description = "Removes everything after the ? from Rumble links before they are shared, so tracking tags such " +
-        "as e9s (where you found the video) can't go out with them. Rumble ${RUMBLE.version} shares clean links; " +
-        "this keeps them clean if the server starts adding tags.",
+    description = "Removes everything after the question mark in shared Rumble links.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

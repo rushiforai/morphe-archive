@@ -42,63 +42,22 @@ you stop. Rules live in `AGENTS.md`; history lives in git and
   `tests/python/test_docs_homepage.py` fails if it is wrong. Update the number
   whenever a test is added or removed.
 
-### Status: v32.6.1 released
+### Status: v32.9.0 released (patch suite + signed APK)
 
-Merged #52 (`76ae0e8`) and published
-[v32.6.1](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.1) with
-`patches-32.6.1.mpp`, the maintainer-key signed
-`RamblerBangla-v32.6.1-gboard-18.5.4-arm64-v8a.apk` and a workflow-generated
-`SHA256SUMS.txt`.
+[v32.9.0](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.9.0): `patches-32.9.0.mpp`
+(sha256 `117c716c…`) and signed APK (sha256 `fd2d379a…`), merged via #66 (`073a867`). Updater
+verified, URL 200. 132 Python tests + 13 new Java tests, all green in CI (Robolectric really runs).
 
-v32.6.1 fixes the light bar being completely blank while Rambler+ listens: `maybeDraw`
-returned `true` (suppressing Gboard's own bar) even when the Hex renderers silently painted
-nothing because `sim.getOpacity() * externalOpacity <= 0.002f`. Renderers now report whether
-they painted and `maybeDraw` forwards that, so an empty frame falls back to Gboard's bar.
+**Auto-Learn From My Fixes** ported from abotmaker v1.3.5: a fix is promoted only when the same
+`heard → meant` correction is seen **twice**, with zero contradictions and one intended meaning.
+Hard safety, all enforced in code: opt-in and **default off**; refuses to record at
+`MAX_WORDS = 500` (checked before any write, every write through `RamblerMuseStatsBridge`); **5 words
+per session** (reset on key hide / field switch); never in password/PIN/incognito (existing guard plus
+a defence-in-depth flag); learned words visible under Stored words and cleared by "Clear all voice
+dictionary words". Deliberate deviation from upstream: deletions are not treated as fixes.
 
-Release gotcha also confirmed this round: right after a release is created from a not-yet-existing
-tag, `/releases/download/<tag>/<asset>` returns 404 for a minute or two while GitHub provisions the
-tag. Wait and retry before concluding an asset is broken.
-
-### Status: v32.6.2 released (patch suite)
-
-Published [v32.6.2](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.2) with
-`patches-32.6.2.mpp` (8,218,204 B, sha256 `c5c12e6c…`) and `SHA256SUMS.txt`. 60/60 patches,
-merged via #53 (`e0ac44e`).
-
-**Root cause of the missing waveform on Android 10-12**, verified directly on the reporter's
-Galaxy S10+ (SM-G975F, Android 12) over wireless ADB: the patch *was* installed and bound to the
-right classes (`fkl` drawable, `fkm` AGSL shader — both confirmed present in the installed APK), but
-Gboard's `AbstractRamblerUiController` gates every light-bar call on
-`Build.VERSION.SDK_INT >= 33`, because its bar is an AGSL `RuntimeShader`. Below Android 13 Gboard
-never creates the bar, so `maybeDraw` never ran. This affects every device on Android 10-12, not one
-model. Earlier v32.6.1 opacity work was a real bug but not this one.
-
-Fix: `RamblerLegacyWaveformRuntime` + `RamblerLegacyWaveformDrawable` hook the controller's
-speech-level (`p(I)V`), session-start (`m()V`), processing (`e()V`, identified by `in_noiseRatio`),
-done (`b()V`) and close (`i(Z)V`) and host the Hex bar on the controller's View field (`e`). All
-three concrete controllers (`flv`, `flw`, `flz`) call `super` for those, so hooking the abstract base
-covers them. Every entry point returns immediately on API 33+, leaving stock behaviour untouched.
-Resolution fails closed; injection uses `/range` invokes so it is register-count agnostic.
-Regression tests: `RamblerLegacyWaveformRuntimeTest` (6 cases).
-
-**Outstanding:** the signed APK. Morphe needs the stock `gboard-18.5.4.apks` as input; it is not
-stored locally (it only ever lived on a Colab VM that was recycled), the S10+ is currently off the
-network, and APKPure/APKMirror/divxland all refuse scripted downloads (403 / expired tokens).
-To produce the APK, either re-enable wireless debugging on the S10+ (stock Gboard
-`com.google.android.inputmethod.latin` is installed there, since the patched build is a separate
-package) and pull its splits, or upload the `.apks` again.
-
-### Status: v32.6.6 released (patch suite + signed APK)
-
-[v32.6.6](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.6): `patches-32.6.6.mpp`
-(sha256 `4b753ca1…`) and signed `RamblerBangla-v32.6.6-gboard-18.5.4-arm64-v8a.apk`
-(sha256 `112f9336…`), merged via #57 (`da1897a`). Updater verified: SUMS resolves the APK digest,
-URL 200.
-
-**Settled by reading the real APK:** Gboard's rendered candidate list is unreachable —
-`AbstractRamblerUiController` plus `psy`/`fkl`/`fkw`/`qcl`/`pbw`/`oxg` expose no `List` field. So
-in-place re-casing can never work, and v32.6.5 always collapsed to one appended word. The strip now
-offers all three casings of the touched word at once (`hello · Hello · HELLO`), active step first.
+Unverified on device: whether the surrounding-text reflection resolves on 18.5.4, the 10 s poll cost
+on the IME thread, and whether seeding reaches Gboard's `UserFeatureCache`.
 
 ### Next step
 v33.0.0 Offline Voice: sherpa-onnx + Silero VAD embedded in the APK (0 MB models bundled),
@@ -222,3 +181,26 @@ IndicConformer (Bengali), plus a distinct third mic icon on the toolbar for offl
   at once instead of one cycling entry.
 - 2026-11-30 v32.6.6: strip offers every casing at once; candidate-list reachability disproved
   statically; .mpp + signed APK published and updater verified.
+- 2026-11-30 v32.6.7: strip keeps Gboard's suggestions, casings appended after; blank-on-3rd-tap
+  fixed. Literal SwiftKey recasing proven unreachable in 18.5.4.
+- 2026-11-30 repo sync: README + docs/index.html now advertise v32.6.7 and the release history
+  covers v32.6.0–v32.6.7; patches-list.json version corrected (was stale at 32.4.0). Build scripts
+  must copy `patches/build/patches-list.json`, not the repo copy — the repo copy was being shipped
+  for several releases.
+- 2026-11-30 v32.6.8: SwiftKey Mode is fully inert when switched off — one-shot strip restore then
+  early return; Shift-casing toggle labelled EXPERIMENTAL in EN + zh-Hant. .mpp + signed APK
+  published (sha256 686313b3… / 0b69371f…), updater URL 200.
+- 2026-11-30 v32.6.9: disable-restore scoped to casing candidates only (guarded by
+  `hasMutations`), so @-mention / numeral / shortcut strips are untouched and stay on their own
+  switches; docs consolidated to one Status block. Published .mpp (sha256 7349ebd7…) + signed APK
+  (sha256 4f67adcf…), updater URL 200.
+- 2026-11-30 v32.6.10: trailing space after an applied re-cased suggestion + new "Space after an
+  applied suggestion" switch (default on). Search index regenerated and committed.
+- 2026-12-01 v32.7.0: dictation harness (353 utterances), lexicon generator fix (জোরে), measured
+  context-repair design, personalization patch withdrawn as unverified. .mpp + signed APK published.
+- 2026-12-01 v32.8.0: lexicon +55,001 inflected forms (OOV 6.02%→2.08%), Voice correction list flags
+  forced (6/6), upstream audit settled the personalization question. .mpp + signed APK published.
+- 2026-12-01 v32.8.1: dictionary ceilings (contacts 1000→100, dictionary 500) after a measured
+  1004-entry contact-name blowout. .mpp + signed APK published. Next: Auto-Learn From My Fixes.
+- 2026-12-01 v32.9.0: Auto-Learn From My Fixes (opt-in, two-correction rule, 500 ceiling, 5/session).
+  .mpp + signed APK published; 13 Java tests verified in CI.

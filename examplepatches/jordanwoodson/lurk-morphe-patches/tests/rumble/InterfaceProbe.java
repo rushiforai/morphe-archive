@@ -6,7 +6,7 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 
 /**
- * Default startup tab and Hide Home sections: runs Rumble's startup tab getter (with a fake
+ * Startup tab and Hide Home sections: runs Rumble's startup tab getter (with a fake
  * SharedPreferences holding My Feed) and the Home section kind getter, with each setting on and off.
  */
 public final class InterfaceProbe {

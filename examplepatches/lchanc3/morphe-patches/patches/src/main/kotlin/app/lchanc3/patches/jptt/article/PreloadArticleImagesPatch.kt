@@ -5,10 +5,15 @@ import app.lchanc3.patches.jptt.shared.Constants.COMPATIBILITY_JPTT
 import app.lchanc3.patches.jptt.shared.Constants.EXTENSION_PATCH_SETTINGS_CLASS
 import app.lchanc3.patches.jptt.shared.Constants.EXTENSION_PRELOAD_CLASS
 import app.lchanc3.patches.jptt.shared.JpttApplicationOnCreateFingerprint
+import app.lchanc3.patches.jptt.shared.encodedImageFetch
+import app.lchanc3.patches.jptt.shared.fillBridge
+import app.lchanc3.patches.jptt.shared.lowPriority
+import app.lchanc3.patches.jptt.shared.smali
 import app.lchanc3.patches.jptt.shared.requireFreeLocals
 import app.lchanc3.patches.jptt.shared.extensionHookPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -125,5 +130,56 @@ val preloadArticleImagesPatch = bytecodePatch(
                 "invoke-direct { p0 }, $ARTICLE_FRAGMENT_CLASS->$HELPER_METHOD()V",
             )
         }
+
+        fillFrescoBridges()
     }
+}
+
+/**
+ * The extension's calls into Fresco, written with the names this build of the
+ * app gives them. See Bridges.kt.
+ */
+private fun BytecodePatchContext.fillFrescoBridges() {
+    val fetch = encodedImageFetch()
+    val priority = lowPriority()
+
+    // p0: the Uri. v0: the pipeline, then the data source. v1: the builder,
+    // then the request. v2: the priority, then the caller id (none).
+    fillBridge(
+        EXTENSION_PRELOAD_CLASS, "fetchEncodedImage", 4,
+        """
+            ${fetch.getImagePipeline.on("")}
+            move-result-object v0
+            ${fetch.newBuilderWithSource.on("p0")}
+            move-result-object v1
+            sget-object v2, ${priority.low.smali}
+            invoke-virtual { v1, v2 }, ${priority.setRequestPriority.smali}
+            move-result-object v1
+            ${fetch.build.on("v1")}
+            move-result-object v1
+            const/4 v2, 0x0
+            ${fetch.fetchEncodedImage.on("v0, v1, v2")}
+            move-result-object v0
+            return-object v0
+        """,
+    )
+    for ((bridge, call) in listOf("isFinished" to fetch.isFinished, "hasFailed" to fetch.hasFailed)) {
+        fillBridge(
+            EXTENSION_PRELOAD_CLASS, bridge, 1,
+            """
+                check-cast p0, ${fetch.dataSourceType}
+                ${call.on("p0")}
+                move-result p0
+                return p0
+            """,
+        )
+    }
+    fillBridge(
+        EXTENSION_PRELOAD_CLASS, "close", 1,
+        """
+            check-cast p0, ${fetch.dataSourceType}
+            ${fetch.close.on("p0")}
+            return-void
+        """,
+    )
 }

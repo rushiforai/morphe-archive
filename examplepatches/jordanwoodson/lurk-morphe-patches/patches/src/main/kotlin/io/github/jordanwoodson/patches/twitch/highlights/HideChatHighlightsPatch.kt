@@ -42,9 +42,7 @@ private const val EXTENSIONS = "hide_extensions"
 @Suppress("unused")
 val hideChatHighlightsPatch = bytecodePatch(
     name = "Hide chat highlights",
-    description = "Hides the Hype Train, Bits and gift leaderboards, other viewers' sub and gift messages and " +
-        "gift banners, pinned cheers and watch-streak pop-ups, each with its own switch. Celebrations and the " +
-        "extension icons above chat can be hidden too. Other chat messages are unchanged.",
+    description = "Hides selected chat extras, including Hype Trains, leaderboards, gift banners and watch streaks.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)

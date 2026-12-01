@@ -200,7 +200,8 @@ public final class BlockChannelsFilter extends BufferPhraseFilter {
 
     @Override
     @Nullable
-    protected String matchBuffer(byte[] buffer, StringFilterGroup matchedGroup, ContextInterface contextInterface) {
+    protected String matchBuffer(byte[] buffer, CharSequence path, StringFilterGroup matchedGroup,
+                                 ContextInterface contextInterface) {
         ByteTrieSearch search = channelSearch;
         if (search == null) return null;
 

@@ -10,6 +10,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val EXTENSION_CLASS = "Lapp/bin0culars/extension/reddit/HighContrastNavigationButtonsPatch;"
@@ -18,7 +19,7 @@ private const val EXTENSION_CLASS = "Lapp/bin0culars/extension/reddit/HighContra
 val highContrastNavigationButtonsPatch =
     patch(
         name = "High-contrast navigation buttons",
-        description = "Shows the unselected buttons of the navigation bar in black or white instead of grey. Turn it on in Settings → bin0culars mods.",
+        description = "Shows the unselected buttons of the navigation bar and the top tabs in black or white instead of grey. Turn it on in Settings → bin0culars mods.",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
@@ -31,7 +32,7 @@ val highContrastNavigationButtonsPatch =
                     key = "high_contrast_navigation_buttons",
                     section = NAVIGATION,
                     title = "High-contrast buttons",
-                    summary = "Shows unselected navigation bar buttons in black in light mode and white in dark mode, instead of grey. Restart the app to apply.",
+                    summary = "Shows unselected navigation bar buttons and top tabs in black in light mode and white in dark mode, instead of grey. Restart the app to apply.",
                     default = false,
                     group = NAV_BUTTONS,
                 ),
@@ -54,14 +55,29 @@ val highContrastNavigationButtonsPatch =
             (matches + labelColorMatch).forEach { match ->
                 val colorMatch = match.instructionMatches.last()
                 val register = (colorMatch.instruction as OneRegisterInstruction).registerA
-
-                match.method.addInstructions(
-                    colorMatch.index + 1,
-                    """
-                        invoke-static/range { v$register .. v${register + 1} }, $EXTENSION_CLASS->getUnselectedButtonColor(J)J
-                        move-result-wide v$register
-                    """,
-                )
+                match.method.hookColorResult(colorMatch.index, register, "getUnselectedButtonColor")
             }
+
+            val tabColorMatch = TopTabContentColorFingerprint.instructionMatches[5]
+            val tabRegister = (tabColorMatch.instruction as OneRegisterInstruction).registerA
+            TopTabContentColorFingerprint.method.hookColorResult(
+                tabColorMatch.index,
+                tabRegister,
+                "getUnselectedTabColor",
+            )
         }
     }
+
+private fun MutableMethod.hookColorResult(
+    index: Int,
+    register: Int,
+    helperMethod: String,
+) {
+    addInstructions(
+        index + 1,
+        """
+            invoke-static/range { v$register .. v${register + 1} }, $EXTENSION_CLASS->$helperMethod(J)J
+            move-result-wide v$register
+        """,
+    )
+}

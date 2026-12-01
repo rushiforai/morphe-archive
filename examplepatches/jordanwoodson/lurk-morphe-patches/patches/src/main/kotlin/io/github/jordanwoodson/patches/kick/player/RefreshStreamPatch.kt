@@ -21,8 +21,7 @@ private const val RELOAD = "lurkReload"
 @Suppress("unused")
 val refreshStreamPatch = bytecodePatch(
     name = "Refresh stream",
-    description = "Long-press the video to reload a stuck stream from the address Kick gave the player; a video " +
-        "picks up where it was. On by default. Turn it off in Lurk settings > Playback.",
+    description = "Hold the video to reload a stream or resume a recording at the same spot.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     // The long press is read in MainActivity's dispatchTouchEvent (kickPlayerTouchPatch), on Kick's player view.

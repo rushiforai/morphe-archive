@@ -10,11 +10,12 @@ import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
-/** Immutable post-restore report rendered through the shared settings shell. */
+/** Clean, human-readable post-restore report with optional technical details and Gboard restart button. */
 final class GboardPatchesRestoreResultFeature
         implements GboardPatchesSettingsContract.Feature {
     private final Context context;
     private final GboardPatchesBackupManager.RestoreResult result;
+    private boolean showTechnicalDetails;
 
     GboardPatchesRestoreResultFeature(Context context,
             GboardPatchesBackupManager.RestoreResult result) {
@@ -42,8 +43,57 @@ final class GboardPatchesRestoreResultFeature
                 new GboardPatchesSettingsContract.StatusBlock(
                         text(R.string.gboard_patches_backup_restore_result_overall),
                         overallSummary(), tone));
+
         List<GboardPatchesSettingsContract.Section> sections = new ArrayList<>();
+
+        // Clean 1-row-per-module overview
+        List<GboardPatchesSettingsContract.Row> summaryRows = new ArrayList<>();
         for (GboardPatchesBackupManager.ModuleResult module : result.getModules()) {
+            String rowSummary = moduleStatus(module.getStatus())
+                    + " · " + module.getKeys().size()
+                    + (module.getMessage() == null ? "" : " · " + module.getMessage());
+            summaryRows.add(new GboardPatchesSettingsContract.InfoRow(
+                    module.getModuleName(), rowSummary, true));
+        }
+        if (!summaryRows.isEmpty()) {
+            sections.add(new GboardPatchesSettingsContract.Section(
+                    text(R.string.gboard_patches_backup_restore_result_overall),
+                    null,
+                    GboardPatchesSettingsContract.SectionStyle.DEFAULT,
+                    summaryRows));
+        }
+
+        // Action section: Restart Gboard + Toggle technical key-by-key details (unified accented cards)
+        List<GboardPatchesSettingsContract.Row> actionRows = new ArrayList<>();
+        actionRows.add(GboardBackupActionCardFactory.create(
+                text(R.string.gboard_patches_backup_restart_gboard_title),
+                text(R.string.gboard_patches_backup_restart_gboard_summary),
+                true,
+                () -> GboardPatchesSettingsContract.requestTargetRestart(host)));
+        if (!result.getModules().isEmpty()) {
+            actionRows.add(GboardBackupActionCardFactory.create(
+                    text(showTechnicalDetails
+                            ? R.string.gboard_patches_backup_hide_details
+                            : R.string.gboard_patches_backup_show_details),
+                    null,
+                    true,
+                    () -> {
+                        showTechnicalDetails = !showTechnicalDetails;
+                        GboardPatchesSettingsContract.refresh(host);
+                    }));
+        }
+        sections.add(new GboardPatchesSettingsContract.Section(
+                text(R.string.gboard_patches_backup_restore_result_title),
+                null,
+                GboardPatchesSettingsContract.SectionStyle.DEFAULT,
+                actionRows));
+
+        // Expand technical key-by-key details when requested OR automatically for failed modules
+        for (GboardPatchesBackupManager.ModuleResult module : result.getModules()) {
+            boolean failed = module.getStatus() != GboardPatchesBackupManager.ModuleStatus.SUCCESS;
+            if (!showTechnicalDetails && !failed) {
+                continue;
+            }
             List<GboardPatchesSettingsContract.Row> rows = new ArrayList<>();
             for (GboardPatchesBackupManager.KeyResult key : module.getKeys()) {
                 rows.add(new GboardPatchesSettingsContract.InfoRow(
@@ -58,13 +108,14 @@ final class GboardPatchesRestoreResultFeature
                     module.getModuleName(),
                     moduleStatus(module.getStatus())
                             + (module.getMessage() == null ? "" : " · " + module.getMessage()),
-                    module.getStatus() == GboardPatchesBackupManager.ModuleStatus.SUCCESS
-                            ? GboardPatchesSettingsContract.SectionStyle.DEFAULT
-                            : GboardPatchesSettingsContract.SectionStyle.ADVANCED,
+                    failed
+                            ? GboardPatchesSettingsContract.SectionStyle.ADVANCED
+                            : GboardPatchesSettingsContract.SectionStyle.DEFAULT,
                     rows));
         }
+
         return new GboardPatchesSettingsContract.Screen(
-                getEntryTitle(), "Gboard Patches", getEntryTitle(), null,
+                getEntryTitle(), "Gboard", getEntryTitle(), null,
                 status, sections);
     }
 

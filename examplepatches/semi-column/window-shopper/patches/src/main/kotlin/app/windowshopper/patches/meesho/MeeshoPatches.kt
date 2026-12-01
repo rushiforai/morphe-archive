@@ -9,11 +9,14 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val EXTENSION = "Lapp/windowshopper/extension/meesho/Unclutter;"
@@ -22,13 +25,14 @@ private val MEESHO = Compatibility(
     packageName = "com.meesho.supply",
     name = "Meesho",
     appIconColor = 0x9F2570,
-    targets = listOf(AppTarget(version = "30.0"), AppTarget(version = "29.9")),
+    targets = listOf(AppTarget(version = "30.1"), AppTarget(version = "30.0"), AppTarget(version = "29.9")),
 )
 
 /** Picks the obfuscated name for the supported Meesho build being patched. */
-private fun <T> BytecodePatchContext.byVersion(v29: T, v30: T): T = when (packageMetadata.versionName) {
+private fun <T> BytecodePatchContext.byVersion(v29: T, v30: T, v31: T = v30): T = when (packageMetadata.versionName) {
     "29.9" -> v29
     "30.0" -> v30
+    "30.1" -> v31
     else -> error("Unsupported Meesho version ${packageMetadata.versionName}")
 }
 
@@ -53,18 +57,21 @@ private val morpheSettings = bytecodePatch {
             invoke-static/range {p0 .. p0}, $SETTINGS->initialize(Landroid/content/Context;)V
         """.trimIndent())
 
-        val older = byVersion(true, false)
-        val owner = if (older) "Lv7;" else "Lti/a0;"
-        val list = if (older) "Lk39;" else "Li11/d;"
+        val latest = byVersion(false, false, true)
+        val owner = byVersion("Lv7;", "Lti/a0;", "Lri/z;")
+        val list = byVersion("Lk39;", "Li11/d;", "Ld21/d;")
         val profile = mutableClassDefBy(owner).methods.single {
-            it.name == (if (older) "k" else "l") && it.returnType == "Ljava/lang/Object;" &&
+            it.name == byVersion("k", "l", "k") && it.returnType == "Ljava/lang/Object;" &&
                 it.parameterTypes.map(CharSequence::toString) ==
-                    (if (older) listOf("Lgk0;", "Lf9f;", "Lna3;")
-                     else listOf("Ld6/f;", "Lvi/l;", "Lo11/c;"))
+                    byVersion(listOf("Lgk0;", "Lf9f;", "Lna3;"),
+                        listOf("Ld6/f;", "Lvi/l;", "Lo11/c;"),
+                        listOf("Llb/t;", "Lti/l;", "Li21/c;"))
         }
         val build = profile.implementation!!.instructions.withIndex().single { (_, instruction) ->
             val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-            ref?.definingClass == list && ref.name == (if (older) "g" else "i") &&
+            if (latest) ref?.definingClass == "Lkotlin/collections/y;" && ref.name == "a" &&
+                ref.parameterTypes.map(CharSequence::toString) == listOf(list)
+            else ref?.definingClass == list && ref.name == byVersion("g", "i") &&
                 ref.parameterTypes.isEmpty() && ref.returnType == list
         }
         val register = (build.value as FiveRegisterInstruction).registerC
@@ -72,7 +79,7 @@ private val morpheSettings = bytecodePatch {
             invoke-static/range {v$register .. v$register}, $SETTINGS->addProfileEntry(Ljava/util/List;)V
         """.trimIndent())
 
-        val row = byVersion("Ldng;", "Lvi/m;")
+        val row = byVersion("Ldng;", "Lvi/m;", "Lti/m;")
         val owners = mutableListOf<String>()
         classDefForEach { classDef ->
             if (classDef.methods.any { it.isProfileDividerGate(row) }) owners += classDef.type
@@ -185,6 +192,127 @@ val hideFeedVideos = feature(
     "hideFeedVideos",
 )
 
+val ratingFilter = feature(
+    "Filter listings by product ratings",
+    "Adds opt-in minimum product rating and rating-count limits for loaded search and category results, with a choice to keep unrated products.",
+    "ratingFilter",
+)
+
+val tapToPlay = bytecodePatch(
+    name = "Tap-to-play product videos",
+    description = "Starts product gallery videos paused while keeping manual playback and the video tab.",
+) {
+    compatibleWith(MEESHO)
+    dependsOn(morpheSettings)
+    execute {
+        enableFeature("tapToPlay")
+        val owners = mutableListOf<String>()
+        classDefForEach { classDef ->
+            if (classDef.methods.any { it.hasString("Merchandise Video Play/Pause Clicked") }) owners += classDef.type
+        }
+        check(owners.isNotEmpty()) { "Product video models not found" }
+        for (owner in owners) {
+            val constructor = mutableClassDefBy(owner).methods.single {
+                it.name == "<init>" && it.parameterTypes.any { type -> type in listOf(
+                    "Lcom/meesho/discovery/api/catalog/model/Media;", "Lcom/meesho/discovery/api/product/model/ReelPip;"
+                ) }
+            }
+            val paused = constructor.implementation!!.instructions.withIndex().single { it.value.opcode == Opcode.IPUT_BOOLEAN }
+            val register = (paused.value as TwoRegisterInstruction).registerA
+            constructor.addInstructions(paused.index, """
+                invoke-static/range {v$register .. v$register}, $SETTINGS->pauseProductVideo(Z)Z
+                move-result v$register
+            """.trimIndent())
+        }
+    }
+}
+
+val hideScreenshotNudges = bytecodePatch(
+    name = "Hide screenshot-sharing prompts",
+    description = "Suppresses product screenshot-sharing nudges, including the rich nudge, without blocking screenshots or manual sharing.",
+) {
+    compatibleWith(MEESHO)
+    dependsOn(morpheSettings)
+    execute {
+        enableFeature("hideScreenshotNudges")
+        val activity = mutableClassDefBy("Lcom/meesho/discovery/pdp/impl/SingleProductActivity;")
+        val legacy = activity.methods.single { it.hasString("SS FTUX Displayed") }
+        val show = activity.methods.single { method ->
+            method.returnType == "V" && method.parameterTypes.isEmpty() &&
+                method.implementation?.instructions?.any {
+                    val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.definingClass == activity.type && ref.name == legacy.name
+                } == true
+        }
+        check(show.implementation!!.registerCount > 1) { "Screenshot nudge needs a local register" }
+        show.addInstructionsWithLabels(0, """
+            invoke-static {}, $SETTINGS->hideScreenshotNudge()Z
+            move-result v0
+            if-eqz v0, :original
+            return-void
+        """.trimIndent(), ExternalLabel("original", show.implementation!!.instructions.first()))
+    }
+}
+
+private fun Method.hasString(value: String) = implementation?.instructions?.any {
+    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == value
+} == true
+
+private fun BytecodePatchContext.gateConfigFlag(model: String, helper: String, boxed: Boolean = false) {
+    val type = if (boxed) "Ljava/lang/Boolean;" else "Z"
+    val matches: (Method) -> Boolean = { method ->
+        method.returnType == type && method.parameterTypes.isEmpty() &&
+            method.implementation?.instructions?.any {
+                val ref = (it as? ReferenceInstruction)?.reference as? FieldReference
+                it.opcode == Opcode.IGET_OBJECT && ref?.definingClass == model &&
+                    ref.name == "a" && ref.type == "Ljava/lang/Boolean;"
+            } == true
+    }
+    val owners = mutableListOf<String>()
+    classDefForEach { classDef ->
+        if (classDef.methods.any(matches)) owners += classDef.type
+    }
+    check(owners.size == 1) { "Expected one enabled gate for $model, found ${owners.size}" }
+    val gate = mutableClassDefBy(owners.single()).methods.single(matches)
+    val returns = gate.implementation!!.instructions.withIndex().filter {
+        it.value.opcode == if (boxed) Opcode.RETURN_OBJECT else Opcode.RETURN
+    }
+    check(returns.isNotEmpty()) { "Config gate has no return: $model" }
+    for ((index, instruction) in returns.reversed()) {
+        val register = (instruction as OneRegisterInstruction).registerA
+        val move = if (boxed) "move-result-object" else "move-result"
+        gate.addInstructions(index, """
+            invoke-static/range {v$register .. v$register}, $helper($type)$type
+            $move v$register
+        """.trimIndent())
+    }
+}
+
+val hideUrgency = bytecodePatch(
+    name = "Hide promotional countdowns",
+    description = "Hides product sale and flash-offer countdown UI without changing prices, stock or offer expiry.",
+) {
+    compatibleWith(MEESHO)
+    dependsOn(morpheSettings)
+    execute {
+        enableFeature("hideUrgency")
+        gateConfigFlag("Lcom/meesho/core/impl/login/models/ConfigResponse\$PdpTimerConfig;", "$SETTINGS->showUrgency")
+    }
+}
+
+val quietVoiceNudges = bytecodePatch(
+    name = "Quiet voice-assistant nudges",
+    description = "Disables unsolicited voice-assistant nudges while preserving the assistant entry point and intentional use.",
+) {
+    compatibleWith(MEESHO)
+    dependsOn(morpheSettings)
+    execute {
+        enableFeature("quietVoiceNudges")
+        gateConfigFlag("Lcom/meesho/core/impl/login/models/ConfigResponse\$VoiceAssistantConfig\$NudgeConfig;",
+            "$SETTINGS->allowVoiceNudges")
+    }
+}
+
 val hidePayLaterPrice = bytecodePatch(
     name = "Hide Pay Later secondary price",
     description = "Hides the Pay Later secondary price on listings and the Pay next month banner on product pages without changing the primary price or checkout.",
@@ -193,9 +321,9 @@ val hidePayLaterPrice = bytecodePatch(
     dependsOn(responseHook)
     execute {
         enableFeature("hidePayLaterPrice")
-        val owner = byVersion("Lsih;", "Lwz/d6;")
-        val stub = byVersion("Lxoj;", "Landroidx/databinding/p0;")
-        val model = byVersion("Ljkh;", "Lwz/p7;")
+        val owner = byVersion("Lsih;", "Lwz/d6;", "Lvz/c6;")
+        val stub = byVersion("Lxoj;", "Landroidx/databinding/p0;", "Landroidx/databinding/k0;")
+        val model = byVersion("Ljkh;", "Lwz/p7;", "Lvz/o7;")
         val method = mutableClassDefBy(owner).methods.single {
             it.name == "d" && it.returnType == "Z" &&
                 it.parameterTypes.map(CharSequence::toString) == listOf(stub, stub, "Z", "Z", model)
@@ -240,11 +368,28 @@ private fun com.android.tools.smali.dexlib2.iface.Method.isPopupTrayRequest(): B
     return "In Feed Widget Request" in strings && "FY_POP_UP" in strings
 }
 
-val hideNavTabs = feature(
-    "Customize tab bar",
-    "Adds settings to pick and reorder up to 5 tab bar tabs, including Account, and to hide Account in the home header.",
-    "hideNavTabs",
-)
+val hideNavTabs = bytecodePatch(
+    name = "Customize tab bar",
+    description = "Adds settings to pick and reorder up to 5 tab bar tabs, including Account, and to hide Account in the home header.",
+) {
+    compatibleWith(MEESHO)
+    dependsOn(responseHook)
+    execute {
+        enableFeature("hideNavTabs")
+        val begin = mutableClassDefBy(byVersion("Lawi;", "Lw8/z;", "Lw8/x;")).methods.single {
+            it.name == "a" && it.returnType == "V" && it.parameterTypes.size == 2 &&
+                "Landroid/view/ViewGroup;" in it.parameterTypes
+        }
+        val viewParameter = begin.parameterTypes.indexOf("Landroid/view/ViewGroup;")
+        check(begin.implementation!!.registerCount > 2) { "Tab transition needs a local register" }
+        begin.addInstructionsWithLabels(0, """
+            invoke-static/range {p$viewParameter .. p$viewParameter}, $SETTINGS->skipTabTransition(Landroid/view/View;)Z
+            move-result v0
+            if-eqz v0, :original
+            return-void
+        """.trimIndent(), ExternalLabel("original", begin.implementation!!.instructions.first()))
+    }
+}
 
 val hideReferEarn = feature(
     "Hide Refer and Earn",
@@ -289,12 +434,13 @@ val hideFinanceProfile = bytecodePatch(
     dependsOn(morpheSettings)
     execute {
         enableFeature("hideFinanceProfile")
-        val owner = byVersion("Lv7;", "Lti/a0;")
-        val methodName = byVersion("k", "l")
-        val params = byVersion(listOf("Lgk0;", "Lf9f;", "Lna3;"), listOf("Ld6/f;", "Lvi/l;", "Lo11/c;"))
-        val firstItem = byVersion("Lb5a;", "Lvi/i;")
-        val otherItem = byVersion("Lq5a;", "Lvi/j;")
-        val list = byVersion("Lk39;", "Li11/d;")
+        val owner = byVersion("Lv7;", "Lti/a0;", "Lri/z;")
+        val methodName = byVersion("k", "l", "k")
+        val params = byVersion(listOf("Lgk0;", "Lf9f;", "Lna3;"), listOf("Ld6/f;", "Lvi/l;", "Lo11/c;"),
+            listOf("Llb/t;", "Lti/l;", "Li21/c;"))
+        val firstItem = byVersion("Lb5a;", "Lvi/i;", "Lti/i;")
+        val otherItem = byVersion("Lq5a;", "Lvi/j;", "Lti/j;")
+        val list = byVersion("Lk39;", "Li11/d;", "Ld21/d;")
         val method = mutableClassDefBy(owner).methods.single {
             it.name == methodName &&
                 it.parameterTypes.map(CharSequence::toString) == params &&
@@ -332,12 +478,15 @@ private const val TELEMETRY = "Lapp/windowshopper/extension/meesho/Telemetry;"
 
 val blockTelemetry = bytecodePatch(
     name = "Block analytics and telemetry",
-    description = "Answers Meesho event and SDK logging calls locally, skips the SMS inbox upload worker, and opts out of AppsFlyer, Facebook and Firebase analytics.",
+    description = "Stops session recording and replay uploads using the native replay gate, answers event and SDK logs locally, skips SMS inbox upload, and opts out of analytics SDKs.",
 ) {
     compatibleWith(MEESHO)
     dependsOn(morpheSettings)
     execute {
         enableFeature("blockTelemetry")
+        if (byVersion(false, false, true)) {
+            gateConfigFlag("Lcom/meesho/core/impl/login/models/SessionReplayConfig;", "$TELEMETRY->replayEnabled", boxed = true)
+        }
         val call = mutableClassDefBy("Lokhttp3/internal/connection/RealCall;").methods.single {
             it.name == "getResponseWithInterceptorChain\$okhttp" && it.parameterTypes.isEmpty()
         }

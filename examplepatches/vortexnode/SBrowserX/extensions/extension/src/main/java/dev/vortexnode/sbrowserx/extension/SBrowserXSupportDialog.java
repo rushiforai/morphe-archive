@@ -56,8 +56,8 @@ public final class SBrowserXSupportDialog {
             String lang = SBrowserXStrings.getAppLang();
             boolean ru = "ru".equals(lang);
             boolean uk = "uk".equals(lang);
-            String boostySub = ru ? "Банковские карты • Разовый донат"
-                    : (uk ? "Банківські картки • Разовий донат" : "Bank cards • One-time donation");
+            String boostySub = ru ? "Visa / Mastercard / СБП • Разовый донат"
+                    : (uk ? "Visa / Mastercard • Разовий донат" : "Visa / Mastercard • One-time donation");
             String tapToCopy = ru ? "Нажмите, чтобы скопировать"
                     : (uk ? "Натисніть, щоб скопіювати" : "Tap to copy");
 
@@ -103,7 +103,7 @@ public final class SBrowserXSupportDialog {
             // 1. Boosty card (highlighted orange/coral)
             list.addView(buildActionCard(act, d, night ? 0x38F97316 : 0x18F97316,
                     night ? 0x88FB923C : 0x66EA580C, night ? 0xFFFB923C : 0xFFEA580C,
-                    textPrimary, textSecondary, "Boosty", boostySub, "→", v -> {
+                    textPrimary, textSecondary, "Boosty (Visa / Mastercard)", boostySub, "→", v -> {
                         try {
                             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(BOOSTY_URL));
                             i.setPackage(act.getPackageName());

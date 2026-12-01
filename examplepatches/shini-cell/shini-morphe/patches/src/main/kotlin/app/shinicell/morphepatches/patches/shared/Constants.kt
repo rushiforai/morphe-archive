@@ -9,12 +9,12 @@ object Constants {
     val COMPATIBILITY_CITYMAPPER = Compatibility(
         name = "Citymapper",
         packageName = "com.citymapper.app.release",
-        apkFileType = ApkFileType.APK,
+        apkFileType = ApkFileType.APKM,
         appIconColor = 0x00C89B,
         targets = listOf(
             AppTarget(
-                version = "11.59.3",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 1159070),
+                version = "11.63",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 1163010),
             ),
         ),
     )

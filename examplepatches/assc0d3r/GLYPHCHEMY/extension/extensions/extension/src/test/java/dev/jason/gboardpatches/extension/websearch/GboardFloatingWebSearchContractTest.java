@@ -127,7 +127,7 @@ public final class GboardFloatingWebSearchContractTest {
             String path) {
         Assert.assertEquals(path,
                 ((GboardPatchesSettingsContract.PreviewImage) media).getAssetPath());
-        Assert.assertTrue(Files.exists(Path.of("..", "..", "patches", "src", "main",
+        Assert.assertTrue(Files.exists(Path.of("..", "..", "..", "src", "main",
                 "resources", path)));
     }
 

@@ -6,6 +6,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-10-31.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 
 package app.morphe.extension.youtube.patches.general.offline;
@@ -131,22 +132,13 @@ final class OfflineSubtitle {
                 millis / 60_000 % 60, millis / 1000 % 60, vtt ? '.' : ',', millis % 1000);
     }
 
-    static String fileName(String title, String videoId, String language, String kind,
-                           String translation, String format) {
-        String base = sanitize(title);
-        int end = 0;
-        int bytes = 0;
-        while (end < base.length()) {
-            int codePoint = base.codePointAt(end);
-            int width = codePoint <= 0x7F ? 1 : codePoint <= 0x7FF ? 2 : codePoint <= 0xFFFF ? 3 : 4;
-            if (bytes + width > 140) break;
-            bytes += width;
-            end += Character.charCount(codePoint);
-        }
-        base = base.substring(0, end);
+    /**
+     * @param base The name of the downloaded video without its extension, so a player finds the subtitle
+     *             beside it.
+     */
+    static String fileName(String base, String language, String kind, String translation, String format) {
         String suffix = translation.isEmpty() ? ("asr".equals(kind) ? ".auto" : "") : "." + sanitize(translation);
-        return base + " [" + sanitize(videoId) + "]." + sanitize(language) + suffix
-                + "." + ("vtt".equals(format) ? "vtt" : "srt");
+        return base + "." + sanitize(language) + suffix + "." + ("vtt".equals(format) ? "vtt" : "srt");
     }
 
     static String uniqueName(String name, java.util.function.Predicate<String> exists) {

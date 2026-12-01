@@ -157,18 +157,43 @@ public final class GboardBackupRestoreSettingsFeature
                 selected,
                 text(host.getContext(), R.string.gboard_patches_backup_restore_modules_action),
                 chosen -> {
+                    Set<String> selectedModuleIds = new LinkedHashSet<>(chosen);
+                    showRestoreModeSelection(host, json, selectedModuleIds);
+                });
+    }
+
+    private static void showRestoreModeSelection(
+            GboardPatchesSettingsContract.FeatureHost host,
+            String json,
+            Set<String> selectedModuleIds) {
+        Context ctx = host.getContext();
+        String[] labels = new String[] {
+                text(ctx, R.string.gboard_patches_backup_mode_merge),
+                text(ctx, R.string.gboard_patches_backup_mode_replace)
+        };
+        String[] values = new String[] {"merge", "replace"};
+        GboardPatchesSettingsContract.showChoiceDialog(
+                host,
+                text(ctx, R.string.gboard_patches_backup_mode_title),
+                labels,
+                values,
+                "merge",
+                null,
+                null,
+                modeValue -> {
                     try {
-                        Set<String> selectedModuleIds = new LinkedHashSet<>(chosen);
+                        GboardPatchesBackupManager.RestoreMode mode = "replace".equals(modeValue)
+                                ? GboardPatchesBackupManager.RestoreMode.REPLACE
+                                : GboardPatchesBackupManager.RestoreMode.MERGE;
                         GboardPatchesBackupManager.RestorePreview preview =
                                 GboardPatchesBackupManager.inspectRestore(
-                                        host.getContext(), json, selectedModuleIds);
+                                        ctx, json, selectedModuleIds, mode);
                         GboardPatchesSettingsContract.openFeature(host,
                                 new GboardPatchesRestorePreviewFeature(
-                                        host.getContext(), json, selectedModuleIds, preview));
+                                        ctx, json, selectedModuleIds, preview, mode));
                     } catch (Throwable failure) {
                         GboardPatchesSettingsContract.showMessage(host, text(
-                                host.getContext(),
-                                R.string.gboard_patches_backup_restore_failed));
+                                ctx, R.string.gboard_patches_backup_restore_failed));
                     }
                 });
     }

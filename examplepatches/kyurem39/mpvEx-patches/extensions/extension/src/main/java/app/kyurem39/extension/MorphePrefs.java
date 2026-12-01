@@ -20,6 +20,8 @@ public final class MorphePrefs {
     private static final String KEY_SUBTITLE_TRANSLATION = "subtitle_translation";
     private static final String KEY_SUBTITLE_TARGET = "subtitle_target_language";
     private static final String KEY_INDEPENDENT_AUDIO = "independent_audio";
+    private static final String KEY_AUTO_FILL_SCREEN = "auto_fill_screen";
+    private static final String KEY_AUTO_FILL_STRETCH = "auto_fill_stretch";
 
     public static final Locale VIETNAMESE = Locale.forLanguageTag("vi");
     public static final String DEFAULT_SUBTITLE_TARGET = "vi";
@@ -91,6 +93,22 @@ public final class MorphePrefs {
      */
     public static void setIndependentAudioEnabled(Context context, boolean enabled) {
         preferences(context).edit().putBoolean(KEY_INDEPENDENT_AUDIO, enabled).commit();
+    }
+
+    static boolean isAutoFillEnabled(Context context) {
+        return preferences(context).getBoolean(KEY_AUTO_FILL_SCREEN, true);
+    }
+
+    static void setAutoFillEnabled(Context context, boolean enabled) {
+        preferences(context).edit().putBoolean(KEY_AUTO_FILL_SCREEN, enabled).commit();
+    }
+
+    static boolean isAutoFillStretch(Context context) {
+        return preferences(context).getBoolean(KEY_AUTO_FILL_STRETCH, false);
+    }
+
+    static void setAutoFillStretch(Context context, boolean stretch) {
+        preferences(context).edit().putBoolean(KEY_AUTO_FILL_STRETCH, stretch).commit();
     }
 
     private static SharedPreferences preferences(Context context) {

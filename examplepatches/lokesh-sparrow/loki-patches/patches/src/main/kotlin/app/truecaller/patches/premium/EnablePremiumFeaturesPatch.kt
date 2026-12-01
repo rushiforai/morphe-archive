@@ -80,11 +80,8 @@ private const val ANSWER_YES = """
 @Suppress("unused")
 val enablePremiumFeaturesPatch = bytecodePatch(
     name = "Enable premium features (Truecaller)",
-    description = "Makes the premium features the app decides on the device available, the plan read as Gold " +
-        "instead of Free, hides the after-call screen (switch in Loki Patches > Calls) and lets you " +
-        "view profiles and search numbers without the other person being told (switches in Loki Patches > " +
-        "Privacy). Call Assistant and Family Sharing stay off. Who viewed me, who searched for me, caller ID for " +
-        "unknown numbers and fraud insurance show only what Truecaller's servers send to the account.",
+    description = "Turns on the premium features the app decides on the phone, plus switches to hide the " +
+        "after-call screen and to view profiles and search privately.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_TRUECALLER)

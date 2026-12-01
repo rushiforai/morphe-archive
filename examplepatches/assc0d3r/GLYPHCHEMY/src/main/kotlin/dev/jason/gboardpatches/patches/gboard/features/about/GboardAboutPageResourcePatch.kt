@@ -20,6 +20,9 @@ private val ABOUT_VERSION_TITLE_REFS = mapOf(
     // 18.6.3
     "@string/APKTOOL_RENAMED_0x7f140b16" to "@string/APKTOOL_RENAMED_0x7f140b20",
     "@string/string_0x7f140b16" to "@string/string_0x7f140b20",
+    // 18.8.0 and 18.8.1 share this resource table: key setting_about_key, title "Current version".
+    "@string/APKTOOL_RENAMED_0x7f140b29" to "@string/APKTOOL_RENAMED_0x7f140b33",
+    "@string/string_0x7f140b29" to "@string/string_0x7f140b33",
 )
 private const val ABOUT_PREFERENCE_CLASS =
     "com.google.android.libraries.inputmethod.settings.widget.ExtendedPreference"

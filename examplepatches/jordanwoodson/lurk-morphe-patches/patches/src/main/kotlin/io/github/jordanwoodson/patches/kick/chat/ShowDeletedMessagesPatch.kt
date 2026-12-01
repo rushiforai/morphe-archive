@@ -33,14 +33,7 @@ private val moderatorViewScriptPatch = rawResourcePatch {
 @Suppress("unused")
 val showDeletedMessagesPatch = bytecodePatch(
     name = "Show deleted messages",
-    description = "Keeps chat messages that moderators delete, or remove with a timeout or ban, struck through " +
-        "with a (Deleted), (Timed out) or (Banned) label, the way Kick's chat shows them to moderators, along with " +
-        "its ban, timeout and unban lines. Lurk turns this view on inside the chat page on your phone; the chat " +
-        "address the app sends to Kick stays as Kick builds it, so Kick's server sees no change. Large KICKs gifts " +
-        "in chat also get the moderators' menu, whose Delete does nothing unless you moderate the channel. Needs an " +
-        "Android System WebView that can run a script before the page's own (any current one). A second switch " +
-        "keeps the chat when a moderator clears it. Both on by default, as on Twitch. Turn them off in Lurk " +
-        "settings > Chat.",
+    description = "Keeps moderated chat messages visible with labels for deletions, timeouts and bans.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickChatPagePatch, moderatorViewScriptPatch)
@@ -52,8 +45,8 @@ val showDeletedMessagesPatch = bytecodePatch(
             SwitchSetting(
                 SHOW_DELETED,
                 "Show deleted messages",
-                "Keep deleted, timed-out and banned messages, struck through, as moderators see them. Only the chat " +
-                    "page on your phone changes; Kick's server sees nothing different. Applies to chats opened afterwards.",
+                "Keeps moderated messages visible with a strikethrough and a reason. Applies the next time you " +
+                    "open chat.",
                 Section.CHAT,
             ),
             // The chat page empties its message list on a clear; KickChat's script keeps it.

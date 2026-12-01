@@ -13,6 +13,10 @@
 
 package app.morphe.patches.youtube.video.playback
 
+import app.morphe.patches.shared.mapping.ResourceType
+import app.morphe.patches.shared.mapping.getResourceId
+import app.morphe.patches.youtube.utils.playservice.is_21_11_or_greater
+import app.morphe.util.indexOfFirstLiteralInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -35,8 +39,6 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.customspeed.customPlaybackSpeedPatch
-import app.morphe.patches.shared.mapping.ResourceType
-import app.morphe.patches.shared.mapping.getResourceId
 import app.morphe.patches.shared.drc.drcAudioPatch
 import app.morphe.patches.shared.litho.addLithoFilter
 import app.morphe.patches.shared.litho.lithoFilterPatch
@@ -58,7 +60,6 @@ import app.morphe.patches.youtube.utils.playservice.is_20_21_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_17_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_04_or_greater
 import app.morphe.patches.youtube.utils.extension.Constants.PLAYER_CLASS_DESCRIPTOR
-import app.morphe.patches.youtube.utils.playservice.is_21_11_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.recyclerview.recyclerViewTreeObserverHook
 import app.morphe.patches.youtube.utils.recyclerview.recyclerViewTreeObserverPatch
@@ -84,7 +85,6 @@ import app.morphe.util.copyResources
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.findMethodOrThrow
 import app.morphe.util.indexOfFirstInstructionOrThrow
-import app.morphe.util.indexOfFirstLiteralInstruction
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.insertLiteralOverride
 import app.morphe.util.updatePatchStatus
@@ -688,9 +688,7 @@ val videoPlaybackPatch = bytecodePatch(
 
         // region patch for spoof device dimensions
 
-        findMethodOrThrow(
-            DeviceDimensionsModelToStringFingerprint.classDef.type
-        ).addInstructions(
+        DeviceDimensionsModelConstructorFingerprint.method.addInstructions(
             1, // Add after super call.
             mapOf(
                 1 to "MinHeightOrWidth", // p1 = min height

@@ -427,10 +427,10 @@ public final class GboardRamblerBanglaLexicon {
                     }
                 }
 
-                // 2. Load ALL 190,405 sorted authoritative Bengali words into a flat UTF-8 byte blob
+                // 2. Load every sorted authoritative Bengali word (roots plus generated inflections) into a flat UTF-8 byte blob
                 //    + int[] offset table (zero 190K String heap bloat) and backfill formal L1 entries.
                 byte[] validGz = decodeBase64Chunks(GboardRamblerBanglaLexiconData.validDeltaGzipBase64Chunks());
-                ByteArrayOutputStream blobOut = new ByteArrayOutputStream(2_200_000);
+                ByteArrayOutputStream blobOut = new ByteArrayOutputStream(3_500_000);
                 int maxCount = GboardRamblerBanglaLexiconData.VALID_COUNT + 16;
                 int[] offsets = new int[maxCount + 1];
                 int count = 0;

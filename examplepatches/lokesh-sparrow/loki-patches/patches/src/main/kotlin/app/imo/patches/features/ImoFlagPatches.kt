@@ -37,6 +37,7 @@ private fun imoFlagPatch(
     menuKey: String,
     switchKey: String,
     default: Boolean,
+    category: String,
     vararg answers: Pair<String, Boolean>,
 ): BytecodePatch {
     val getters = answers.flatMap { (method, answer) ->
@@ -45,6 +46,7 @@ private fun imoFlagPatch(
         }
     }
     return bytecodePatch(name = name, description = description, default = default) {
+        category(category)
         compatibleWith(COMPATIBILITY_IMO)
         dependsOn(imoSignaturePatch)
         dependsOn(menuFlagPatch(menuKey))
@@ -85,6 +87,7 @@ val storyDuringCallsPatch = imoFlagPatch(
     menuKey = "app.loki.menu.storycall",
     switchKey = "imo_story_call",
     default = true,
+    category = "Feature",
     "getDisableRecordStoryInCall" to false,
 )
 
@@ -95,6 +98,7 @@ val allowSendingApkPatch = imoFlagPatch(
     menuKey = "app.loki.menu.sendapk",
     switchKey = "imo_send_apk",
     default = true,
+    category = "Feature",
     "hideSendApk" to false,
 )
 
@@ -106,6 +110,7 @@ val disappearingMessagesPatch = imoFlagPatch(
     menuKey = "app.loki.menu.burn",
     switchKey = "imo_burn",
     default = false,
+    category = "Privacy",
     "enableBurnAfterReadForSend" to true,
     "enableGroupBurnAfterReadForSend" to true,
 )
@@ -117,5 +122,6 @@ val hidePremiumEntryPatch = imoFlagPatch(
     menuKey = "app.loki.menu.hidepremium",
     switchKey = "imo_hide_premium",
     default = false,
+    category = "Ads",
     "enableMePagePremiumEntry" to false,
 )

@@ -47,6 +47,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import app.hoitruyenchu.extension.itruyenchu.patches.shared.ExtensionHooks;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.HtcPatches;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.HtcSettings;
 import app.hoitruyenchu.extension.itruyenchu.patches.titles.ChapterTitlesPatch;
@@ -160,6 +161,7 @@ public final class SettingsActivity extends Activity {
         if (HtcPatches.tapToSeek()) tapSection();
         if (HtcPatches.chapterTitles()) titlesSection();
         if (HtcPatches.autoSync()) syncSection();
+        ExtensionHooks.renderSettings(settingsHost);
         if (HtcPatches.googleLogin()) loginSection();
         generalSection();
         aboutSection();
@@ -802,6 +804,8 @@ public final class SettingsActivity extends Activity {
                 startProbe(HtcSettings.string(HtcSettings.TTS_ENGINE));
                 toast(count > 0 ? "Đã nhập " + count + " cài đặt" : "File không có cài đặt nào");
                 render();
+            } else if (ExtensionHooks.onSettingsActivityResult(this, requestCode, resultCode, data, this::render)) {
+                return;
             }
         } catch (Throwable t) {
             Log.w(TAG, "export / import failed", t);
@@ -962,6 +966,31 @@ public final class SettingsActivity extends Activity {
         if (bytes < 1024 * 1024) return String.format(Locale.US, "%.0f KB", bytes / 1024.0);
         return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
     }
+
+    private final ExtensionHooks.SettingsHost settingsHost = new ExtensionHooks.SettingsHost() {
+        @Override public Activity activity() { return SettingsActivity.this; }
+        @Override public void header(String title) { SettingsActivity.this.header(title); }
+        @Override public void toggle(String key, String title, String summary, boolean enabled) {
+            SettingsActivity.this.toggle(key, title, summary, enabled);
+        }
+        @Override public void choice(String key, String title, boolean enabled, Object[] values, String[] labels) {
+            SettingsActivity.this.choice(key, title, enabled, values, labels);
+        }
+        @Override public void action(String title, String summary, boolean enabled, Runnable onClick) {
+            SettingsActivity.this.action(title, summary, enabled, onClick);
+        }
+        @Override public void reset(String prefix, String name) { SettingsActivity.this.reset(prefix, name); }
+        @Override public void confirm(String title, String message, Runnable onYes) {
+            SettingsActivity.this.confirm(title, message, onYes);
+        }
+        @Override public void toast(String text) { SettingsActivity.this.toast(text); }
+        @Override public String formatSize(long bytes) { return SettingsActivity.size(bytes); }
+        @Override public int dp(int value) { return SettingsActivity.this.dp(value); }
+        @Override public void render() { SettingsActivity.this.render(); }
+        @Override public void startForResult(Intent intent, int requestCode) {
+            SettingsActivity.this.startForResult(intent, requestCode);
+        }
+    };
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);

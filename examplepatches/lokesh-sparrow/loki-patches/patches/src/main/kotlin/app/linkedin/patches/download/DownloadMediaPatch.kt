@@ -39,6 +39,7 @@ val downloadMediaPatch = bytecodePatch(
         "(PDFs and carousels) are saved as a single PDF.",
     default = true
 ) {
+    category("Media")
     compatibleWith(COMPATIBILITY_LINKEDIN)
 
     // The server driven viewer goes through the SDUI filter, plus the SduiFragment lifecycle hooks of the

@@ -1,3 +1,15 @@
+## [1.3.1](https://github.com/Parideboy/macrofactor-patches/compare/v1.3.0...v1.3.1) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **radarbot:** force both premium getters on 9.35.9 ([9ba21c0](https://github.com/Parideboy/macrofactor-patches/commit/9ba21c09b4264e792fb98a47e3feff1d486e21eb))
+
+## [1.3.1](https://github.com/Parideboy/macrofactor-patches/compare/v1.3.0...v1.3.1) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **radarbot:** force both premium getters on 9.35.9 ([9ba21c0](https://github.com/Parideboy/macrofactor-patches/commit/9ba21c09b4264e792fb98a47e3feff1d486e21eb))
+
 ## [1.3.0](https://github.com/Parideboy/macrofactor-patches/compare/v1.2.0...v1.3.0) (2026-11-29)
 
 ### ✨ New Features

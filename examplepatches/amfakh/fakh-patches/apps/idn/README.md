@@ -14,6 +14,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Layout | Hide home tabs | Adds switches to hide the Nonton, IDN Live, Berita and Quiz tabs. |
 | Layout | Hide package banner | Removes the "Beli Paket" banner from the profile. |
 | Privacy | Disable analytics | Stops AppsFlyer, Firebase Analytics, Crashlytics, Google Tag Manager, comScore and Facebook events from collecting data. CleverTap stays for push and popups, without the advertising ID. Push notifications and the app's own Lifestream activity feed stay. |
+| Privacy | Block device fingerprinting | Stops FingerprintJS Pro from collecting and sending a device fingerprint. The app falls back to a random device ID in its requests. Leave it out if the app keeps asking you to verify. |
 | Feature | Stop autoplay | Adds an Autoplay setting that can stop the video previews and the automatic sliding of the home banners. |
 | Feature | Redirect Gold purchase | Opens `connect.idn.media/my-account/gold` in the browser instead of the in-app Gold top up. |
 | Feature | Allow Developer options | Lets short movies play while Developer options are turned on, instead of asking to turn them off. |

@@ -25,9 +25,8 @@ private const val KEY = "emotes_picker_hold_delete"
 
 @Suppress("unused")
 val holdToDeletePatch = bytecodePatch(
-    name = "Hold to delete in emote picker",
-    description = "Adds a switch that makes the emote picker's backspace button keep deleting while it is held, as " +
-        "a keyboard's does, instead of one character per tap. Starts off. Turn it on in Lurk settings > Chat.",
+    name = "Hold backspace",
+    description = "Hold backspace in the emote picker to keep deleting characters.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -51,7 +50,7 @@ val holdToDeletePatch = bytecodePatch(
         method.addInstructions(cast + 1, invokeStatic("$BACKSPACE_CLASS->attach(Landroid/view/View;)V",
             (instructions[cast] as OneRegisterInstruction).registerA))
 
-        twitchSettings.add(SwitchSetting(KEY, "Hold to delete in the emote picker",
+        twitchSettings.add(SwitchSetting(KEY, "Hold backspace",
             "Holding the emote picker's backspace button keeps deleting until you let go.",
             Section.CHAT, default = false))
     }

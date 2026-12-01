@@ -182,6 +182,28 @@ public final class UiHooks {
     }
 
     /**
+     * A pin in a grid (Home, search, a board, related pins) asks for the title it shows under the
+     * image. True answers a blank one, and Pinterest then leaves the title line out with no space
+     * kept for it. Off or paused, Pinterest's title goes through. Never throws.
+     */
+    public static boolean hideGridTitles() {
+        if (!enabled(FamilyNames.HIDE_PIN_DESCRIPTION, Settings.HIDE_GRID_TITLES)) return false;
+        HookStatus.counted(FamilyNames.HIDE_PIN_DESCRIPTION, "grid title left off");
+        return true;
+    }
+
+    /**
+     * A pin in a grid decides whether its footer gets the "..." button, non-zero for yes. Zero takes
+     * the path Pinterest uses for a pin you hid, which draws no button. Long-pressing the pin still
+     * opens its menu. Off or paused, Pinterest's answer goes through. Never throws.
+     */
+    public static int gridMenuButton(int shown) {
+        if (!enabled(FamilyNames.HIDE_PIN_DESCRIPTION, Settings.HIDE_GRID_MENU_BUTTON) || shown == 0) return shown;
+        HookStatus.counted(FamilyNames.HIDE_PIN_DESCRIPTION, "grid menu button left off");
+        return 0;
+    }
+
+    /**
      * Pinterest's video view asks to hold the screen on, which it does for as long as the video
      * sits on the screen, playing or not. With Let the screen sleep on the view asks for nothing,
      * so the phone's own screen timeout applies. Off or paused, Pinterest's value goes through.

@@ -23,9 +23,7 @@ private const val KEY = "resume_signed_out"
 @Suppress("unused")
 val resumeSignedOutPatch = bytecodePatch(
     name = "Resume videos when signed out",
-    description = "Starts videos where you left off when you aren't signed in, from the positions Rumble " +
-        "already keeps on the phone. Signed in, Rumble's own watch progress is unchanged. On by default. Turn " +
-        "it off in Lurk settings > Playback.",
+    description = "Resumes videos from the position saved on this device while signed out.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

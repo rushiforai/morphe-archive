@@ -36,8 +36,7 @@ private const val PLAY_WHEN_READY = "lurkPlayWhenReady"
 @Suppress("unused")
 val sleepTimerPatch = bytecodePatch(
     name = "Sleep timer",
-    description = "Pauses playback a chosen time after it last started or resumed, including background play " +
-        "and picture-in-picture. Starts off. Choose a time in Lurk settings > Playback.",
+    description = "Pauses playback after a set time, counted from when playback starts or resumes.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

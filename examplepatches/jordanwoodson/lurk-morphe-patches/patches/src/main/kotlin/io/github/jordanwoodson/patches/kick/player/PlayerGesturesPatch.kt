@@ -11,9 +11,7 @@ private const val KEY = "player_gestures"
 @Suppress("unused")
 val playerGesturesPatch = bytecodePatch(
     name = "Player gestures",
-    description = "In landscape, swipe up or down on the left of the video to change the brightness, on the right " +
-        "to change the volume. The middle of the video keeps Kick's own swipes (out of fullscreen), and Kick's taps " +
-        "and pinch to zoom stay. Starts off. Turn it on in Lurk settings > Playback.",
+    description = "Swipe up or down in landscape to adjust brightness on the left and volume on the right.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     // The swipes are read in MainActivity's dispatchTouchEvent (kickPlayerTouchPatch), on Kick's player view.

@@ -98,7 +98,7 @@ public final class GboardZhuyinBottomRowWeightSettingsFeatureTest {
     @Test
     public void previewAssetExistsInPatchResources() {
         Assert.assertTrue(Files.exists(Path.of(
-                "..", "..", "patches", "src", "main", "resources",
+                "..", "..", "..", "src", "main", "resources",
                 "settings-previews", "zhuyinbottomrow", "enabled.png")));
     }
 

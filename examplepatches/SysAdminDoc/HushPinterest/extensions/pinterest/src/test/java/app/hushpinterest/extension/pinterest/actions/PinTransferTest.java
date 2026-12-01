@@ -155,6 +155,54 @@ public class PinTransferTest {
         assertRefused(() -> PinTransfer.present(original, answering));
     }
 
+    /** #55: a file size comes from one HEAD to the media host, which reads no body and follows no redirect. */
+    @Test public void aFileSizeIsTheLengthOfOneHeadToTheMediaHost() throws Exception {
+        String url = "https://i.pinimg.com/736x/ab/cd/ef/pin.jpg";
+        List<Response> opened = new ArrayList<>();
+        long bytes = PinTransfer.length(url, uri -> {
+            asked.add(uri);
+            Response response = new Response(uri, 200, null);
+            response.length = 245_678;
+            opened.add(response);
+            return response;
+        });
+        assertEquals(245_678, bytes);
+        assertEquals(Collections.singletonList(URI.create(url)), asked);
+        Response head = opened.get(0);
+        assertEquals("HEAD", head.getRequestMethod());
+        assertFalse(head.getInstanceFollowRedirects());
+        assertEquals("identity", head.getRequestProperty("Accept-Encoding"));
+        assertEquals(0, head.inputOpens);
+        assertTrue(head.disconnected);
+
+        assertEquals("a 200 without a length", -1, PinTransfer.length(url, uri -> new Response(uri, 200, null)));
+        for (int status : new int[]{301, 304, 403, 404}) {
+            assertEquals(String.valueOf(status), -1, PinTransfer.length(url, uri -> {
+                Response answer = new Response(uri, status, "/elsewhere");
+                answer.length = 99;
+                return answer;
+            }));
+        }
+        for (int status : new int[]{429, 500, 503}) {
+            try {
+                PinTransfer.length(url, uri -> new Response(uri, status, null));
+                fail(status + " answered a size");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage(), expected.getMessage().contains(String.valueOf(status)));
+            }
+        }
+        asked.clear();
+        for (String elsewhere : new String[]{"https://example.com/pin.jpg", "http://i.pinimg.com/736x/pin.jpg", "not a url"}) {
+            try {
+                PinTransfer.length(elsewhere, answering);
+                fail(elsewhere + " was asked");
+            } catch (IOException expected) {
+                assertEquals("Not a public Pinterest media URL", expected.getMessage());
+            }
+        }
+        assertTrue("nothing off the media host was asked", asked.isEmpty());
+    }
+
     @Test public void whatAnAnswerStoresIsDroppedWhenItCloses() throws Exception {
         CookieManager manager = new CookieManager();
         CookieHandler.setDefault(manager);

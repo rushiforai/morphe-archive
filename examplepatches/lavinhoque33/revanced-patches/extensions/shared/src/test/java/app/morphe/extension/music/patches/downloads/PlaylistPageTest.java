@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
+ * Modified by dmitrcher, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-18.
  * Written by lavinhoque33, 2026-11-08.
  */
@@ -40,6 +42,12 @@ public class PlaylistPageTest {
                 .put("playlistItemData", new JSONObject().put("playlistSetVideoId", "set-ghost"))
                 .put("navigationEndpoint", toast)
                 .put("musicItemRendererDisplayPolicy", "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT"));
+    }
+
+    /** A row that is not greyed out and names no video, as a generated mix may list one. */
+    private static JSONObject rowWithoutAVideoId() throws JSONException {
+        return new JSONObject().put("musicTwoColumnItemRenderer", new JSONObject()
+                .put("playlistItemData", new JSONObject().put("playlistSetVideoId", "set-unavailable")));
     }
 
     private static JSONObject addASong() throws JSONException {
@@ -99,15 +107,34 @@ public class PlaylistPageTest {
         assertEquals(List.of(FIRST, GHOST, THIRD), page.videoIds());
     }
 
-    @Test public void aRowWithoutAVideoIdThatIsNotGreyedOutFailsThePage() throws Exception {
-        JSONObject broken = new JSONObject().put("musicTwoColumnItemRenderer", new JSONObject()
-                .put("playlistItemData", new JSONObject().put("playlistSetVideoId", "set-broken")));
-        try {
-            PlaylistPage.read(firstPage(track(FIRST), broken));
-            fail("a malformed row must fail the page");
-        } catch (IOException expected) {
-            assertTrue(expected.getMessage().contains("no video id"));
-        }
+    @Test public void aPlaylistRowWithoutAVideoIdKeepsItsPlaceWithoutStoppingDownloads() throws Exception {
+        PlaylistPage.Page page = PlaylistPage.read(firstPage(track(FIRST), rowWithoutAVideoId(), track(SECOND)));
+
+        assertEquals(List.of(FIRST, GHOST, SECOND), page.videoIds());
+        assertEquals(List.of(FIRST, SECOND), PlaylistPage.available(page.videoIds()));
+    }
+
+    @Test public void anAlbumRowWithoutAVideoIdThatIsNotGreyedOutFailsTheRead() throws Exception {
+        JSONObject page = firstPage(track(FIRST), rowWithoutAVideoId());
+
+        IOException failure = assertThrows(IOException.class, () -> PlaylistPage.read(page, true));
+        assertTrue(failure.getMessage().contains("no video id"));
+        assertThrows(IOException.class, () ->
+                PlaylistPage.readPlaylist("OLAK5uy_test", true, page, token -> nextPage()));
+        assertThrows(IOException.class, () -> PlaylistPage.readPlaylist(null, true, page, token -> nextPage()));
+    }
+
+    @Test public void aGreyedOutAlbumRowStillKeepsItsPlace() throws Exception {
+        PlaylistPage.Page page = PlaylistPage.read(firstPage(track(FIRST), unavailable(), track(SECOND)), true);
+
+        assertEquals(List.of(FIRST, GHOST, SECOND), page.videoIds());
+    }
+
+    @Test public void anEmptyReplayMixContinuationKeepsTracksFromTheFirstPage() throws Exception {
+        List<String> tracks = PlaylistPage.readPlaylist("RDTMAK-test",
+                firstPage(track(FIRST), continuationItem("page-2")), token -> new JSONObject());
+
+        assertEquals(List.of(FIRST), tracks);
     }
 
     @Test public void aGreyedOutRowThatNamesAVideoIsStillATrack() throws Exception {

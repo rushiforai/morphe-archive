@@ -1,3 +1,31 @@
+## [1.7.0](https://github.com/HaoDH/vbook-patche/compare/v1.6.0...v1.7.0) (2026-11-30)
+
+### ✨ New Features
+
+* **convert-editor:** compact chapter cache, clear-cache action, DeepSeek cost estimate ([f013286](https://github.com/HaoDH/vbook-patche/commit/f013286062433819a65a3df293dae501cfd2802d))
+
+### 🐛 Bug Fixes
+
+* **convert-editor:** clear cache row by row instead of guessing bulk clear arguments ([e5ecd1b](https://github.com/HaoDH/vbook-patche/commit/e5ecd1b6dd61891322b54cb1c94f00e729e7b88b))
+
+## [1.6.0](https://github.com/HaoDH/vbook-patche/compare/v1.5.2...v1.6.0) (2026-11-30)
+
+### ✨ New Features
+
+* **convert-editor:** better memory, output checks, few-shot and connection check ([eb1efff](https://github.com/HaoDH/vbook-patche/commit/eb1efff33c040111d7c93aafa9da2dcee4816fc6))
+
+## [1.5.2](https://github.com/HaoDH/vbook-patche/compare/v1.5.1...v1.5.2) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **convert-editor:** stop silent paid fallback and day-long token lockout ([0033878](https://github.com/HaoDH/vbook-patche/commit/00338786b14dd4a836902269e1fd0b9e112516bb))
+
+## [1.5.1](https://github.com/HaoDH/vbook-patche/compare/v1.5.0...v1.5.1) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* avoid duplicate chapter heading in saved translation TTS ([ada57d3](https://github.com/HaoDH/vbook-patche/commit/ada57d31b298f4277b538eebcf0ea419e900d3fd))
+
 ## [1.5.0](https://github.com/HaoDH/vbook-patche/compare/v1.4.3...v1.5.0) (2026-11-29)
 
 ### ✨ New Features

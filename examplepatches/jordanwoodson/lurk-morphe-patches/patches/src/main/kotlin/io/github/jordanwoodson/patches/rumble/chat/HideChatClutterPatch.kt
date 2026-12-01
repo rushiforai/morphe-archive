@@ -19,9 +19,7 @@ private const val ALL = "chat_hide_all"
 @Suppress("unused")
 val hideChatClutterPatch = bytecodePatch(
     name = "Hide chat clutter",
-    description = "Hides pinned messages, raid and gift notices and sponsor reads in live chat, each with its " +
-        "own switch, and optionally chat badges or the whole chat. Starts off. Turn them on in Lurk " +
-        "settings > Chat.",
+    description = "Hides selected pins, raids, gifts, sponsor messages and badges, or the whole live chat.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, liveChatHookPatch)

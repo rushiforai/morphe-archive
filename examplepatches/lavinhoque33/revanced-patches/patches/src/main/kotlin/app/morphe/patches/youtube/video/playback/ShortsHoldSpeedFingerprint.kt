@@ -1,5 +1,4 @@
 /*
- * Portions of this file are ported from Morphe:
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches
  *
@@ -18,11 +17,19 @@ import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.Opcode
 
-/** Starts the held-Short speed gesture and displays its speed indicator on YouTube 21.11+. */
+/**
+ * Plays a Short faster while the screen is held, at 2.0x, unless it already plays at 2.0x,
+ * and shows "2x" above the player. Logs the gesture with its own id. 21.11+
+ */
 internal object SpeedmasterStartFingerprint : Fingerprint(
     filters = listOf(
         literal(307700L),
         literal(2.0f),
-        methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf("F"), returnType = "V")
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            parameters = listOf("F"),
+            returnType = "V"
+        )
     )
 )
+

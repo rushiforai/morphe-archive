@@ -15,7 +15,7 @@ jobs:
   # even if an earlier one failed, so the summary of the run lists everything that is wrong.
   test:
     name: Test
-    if: github.event_name != 'workflow_dispatch' || inputs.apk_tag == ''
+    if: ${{ !github.event.repository.private && (github.event_name != 'workflow_dispatch' || inputs.apk_tag == '') }}
     permissions:
       contents: read
       packages: read
@@ -98,7 +98,7 @@ jobs:
   release:
     name: Release
     needs: test
-    if: github.event_name != 'workflow_dispatch' || inputs.apk_tag == ''
+    if: ${{ !github.event.repository.private && (github.event_name != 'workflow_dispatch' || inputs.apk_tag == '') }}
     outputs:
       published: ${{ steps.release.outputs.new_release_published }}
       tag: ${{ steps.release.outputs.new_release_git_tag }}
@@ -159,8 +159,8 @@ jobs:
     name: Patched APK
     needs: release
     if: >-
-      always() && (needs.release.outputs.published == 'true'
-      || (github.event_name == 'workflow_dispatch' && inputs.apk_tag != ''))
+      ${{ !github.event.repository.private && !cancelled() && (needs.release.outputs.published == 'true'
+      || (github.event_name == 'workflow_dispatch' && inputs.apk_tag != '')) }}
     permissions:
       contents: write
     runs-on: ubuntu-latest

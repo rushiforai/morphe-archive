@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-19.
+ * Modified by dmitrcher, 2026-12-01.
  */
 package app.morphe.extension.music.patches.downloads;
 
@@ -193,10 +194,12 @@ public final class DownloadKeepAlive {
     }
 
     private static Notification notification(Context context, @Nullable Hold hold) {
-        return LocalDownloadManager.buildDownloadNotification(context,
+        Notification notification = LocalDownloadManager.buildDownloadNotification(context,
                 hold == null ? null : hold.title, hold == null || hold.waiting != null ? -1 : hold.progress, true,
                 hold == null ? str("morphe_music_downloads_starting")
                         : hold.waiting == null ? hold.text : hold.waiting);
+        return hold == null ? notification
+                : PlaylistPause.addPauseAction(context, notification, hold.key(), hold.title, hold.progress);
     }
 
     @SuppressLint("NotificationPermission")

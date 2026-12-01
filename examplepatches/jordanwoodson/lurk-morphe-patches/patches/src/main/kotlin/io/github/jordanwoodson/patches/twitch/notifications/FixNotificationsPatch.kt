@@ -28,11 +28,7 @@ private const val NOTIFICATIONS = "Lio/github/jordanwoodson/extension/shared/twi
 @Suppress("unused")
 val fixNotificationsPatch = bytecodePatch(
     name = "Fix notifications",
-    description = "Lets the patched app register for push notifications. Firebase only accepts Twitch's " +
-        "original package name and signing certificate, and refuses the re-signed app, so its registration " +
-        "requests send the original ones, which are what unpatched Twitch sends. Registration was checked; " +
-        "delivering a notification needs an account and wasn't. On by default; the switch is in Lurk " +
-        "settings > Interface and applies after a restart.",
+    description = "Restores push notification registration in the patched app.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

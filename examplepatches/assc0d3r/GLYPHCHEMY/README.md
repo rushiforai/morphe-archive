@@ -1,414 +1,327 @@
 <div align="center">
 
-<img src="assets/glyphchemy-banner.svg" alt="Glyphchemy pronounced GLIF-kuh-mee (/ˈɡlɪf.kə.mi/) — Alchemy for Every Key" width="100%">
-<div align="center">
+<img src="assets/glyphchemy-banner.svg" alt="GLYPHCHEMY — Alchemy for Every Key" width="100%">
 
-<div align="center">
-
-<!-- HERO GLOW & TITLE -->
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=1,9,14,23,26&height=220&section=header&text=✧%20GLYPHCHEMY%20✧&fontSize=52&fontAlignY=38&desc=Alchemy%20for%20Every%20Key%20•%20Gboard%20Unchained&descAlignY=58&descSize=18&fontColor=ffffff&stroke=ffffff&strokeWidth=0.5" width="100%"/>
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=1,9,14,23,26&height=220&section=header&text=✧%20GLYPHCHEMY%20✧&fontSize=52&fontAlignY=38&desc=Alchemy%20for%20Every%20Key%20•%20Gboard%20Patch%20Collection&descAlignY=58&descSize=18&fontColor=ffffff&stroke=ffffff&strokeWidth=0.5" width="100%" alt="GLYPHCHEMY — Alchemy for Every Key">
 </p>
 
-### 🧊 *Your keyboard just got a whole personality upgrade.*
-**The ultimate bespoke Morphe patch suite for Gboard.**
-<br>
-Zero bloat. Pure aesthetics. Unmatched ergonomics. Complete privacy.
+### ✧ A more personal keyboard, one patch at a time.
 
-<br>
+**An independently selectable Morphe patch collection for Google Gboard.**
 
-<!-- GLASS BADGES ROW -->
 <p align="center">
-  <a href="https://github.com/assc0d3r/GLYPHCHEMY/releases/latest">
-    <img src="https://img.shields.io/badge/RELEASE-v18.6.3-8A2BE2?style=for-the-badge&logo=rocket&logoColor=white&labelColor=1a1b26" alt="Release">
-  </a>
   <a href="https://morphe.software/add-source?github=assc0d3r/GLYPHCHEMY">
-    <img src="https://img.shields.io/badge/ADD%20TO%20MORPHE-1--TAP%20SOURCE-00f2fe?style=for-the-badge&logo=android&logoColor=white&labelColor=1a1b26" alt="Add to Morphe">
+    <img src="https://img.shields.io/badge/ADD%20SOURCE-MORPHE-00d6df?style=for-the-badge&logo=android&logoColor=white&labelColor=171528" alt="Add source to Morphe">
   </a>
-  <img src="https://img.shields.io/badge/TARGET-GBOARD%2018.6+-4facfe?style=for-the-badge&logo=google&logoColor=white&labelColor=1a1b26" alt="Target Gboard">
-  <img src="https://img.shields.io/badge/PATCHES-89%20LOADED-00e676?style=for-the-badge&logo=sparkles&logoColor=white&labelColor=1a1b26" alt="Patches Count">
-  <img src="https://img.shields.io/badge/PRIVACY-UNGOOGLED-ff007f?style=for-the-badge&logo=shield&logoColor=white&labelColor=1a1b26" alt="Privacy">
+  <!-- PATCH-STATS:START -->
+  <img src="https://img.shields.io/badge/MANIFEST-1.0.63-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
+  <img src="https://img.shields.io/badge/PATCHES-96-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
+  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-67-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
+  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-29-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
+<!-- PATCH-STATS:END -->
 </p>
 
-<!-- QUICK JUMP PILLS -->
 <p align="center">
-  <b><a href="#-the-vibe-tldr">✨ The Vibe</a></b> • 
-  <b><a href="#-quick-run-install">⚡ Install</a></b> • 
-  <b><a href="#-compatibility-check">📱 Compatibility</a></b> • 
-  <b><a href="#-the-patch-stash-89-patches">🧩 89 Patches</a></b> • 
-  <b><a href="#-tasker-god-mode">⚡ Tasker</a></b> • 
-  <b><a href="#%EF%B8%8F-cook-it-yourself-local-build">🛠️ Build</a></b>
+  <a href="#-patch-features">🧩 Patch features</a> ·
+  <a href="#-compatibility-check">📱 Compatibility</a> ·
+  <a href="#-quick-run-install">⚡ Install</a> ·
+  <a href="#-build-from-source">🛠️ Build</a>
 </p>
+
+</div>
 
 ---
 
-</div>
+## ✨ What is GLYPHCHEMY?
 
-## ✨ The Vibe (TL;DR)
+GLYPHCHEMY is a **Morphe source for Gboard patches**. It lets you select individual changes to keyboard appearance, typing behaviour, voice input, editing, clipboard tools, layouts and system integration.
 
-Stock Gboard is fine, but **Glyphchemy makes it elite.** It’s an open-source chemistry kit of **89 runtime patches** injected straight via Morphe. We unlock locked Google features, hook native shaders for pure frosted glass blur, build in offline local AI voice typing, and wipe telemetry off the map.
+This README focuses on the feature inventory. Patch names, ON/OFF defaults, summary badges and compatibility counts are reconciled against the repository's `patches-list.json` manifest. The one-line descriptions are reader-facing summaries of the source descriptions; dependency and option notes are refreshed from the manifest.
 
-<div align="left">
+## 🧩 Patch Features
 
-### 🍱 The Bento Drop
+<!-- PATCH-FEATURES:START -->
+**Manifest:** `1.0.63` · **96 patches** · **67 ON by default** · **29 OFF by default**
 
-<table>
-  <tr>
-    <td width="50%" align="left">
-      <h3>🧊 Frosted Glass Everything</h3>
-      Real-time live Gaussian background blur, OriginOS-style liquid glass touch blooms, and transparent keypads that melt seamlessly into your wallpaper.
-      <br><br>
-      <code>#blur</code> <code>#liquid-press</code> <code>#sheen</code>
-    </td>
-    <td width="50%" align="left">
-      <h3>🎙️ Local AI Voice (Zero Cloud)</h3>
-      Full on-device transcription with <b>NVIDIA Parakeet</b> across 25+ languages, or tap into <b>Rambler</b> with smart context awareness and custom prompts.
-      <br><br>
-      <code>#offline-ai</code> <code>#parakeet</code> <code>#zero-latency</code>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="left">
-      <h3>🛡️ Ghost Mode Privacy</h3>
-      Total tracker decapitation. Cut off background sync, disable cloud backups, bypass signature checks, or seal Gboard entirely offline.
-      <br><br>
-      <code>#no-telemetry</code> <code>#firewall</code> <code>#airgapped</code>
-    </td>
-    <td width="50%" align="left">
-      <h3>⚡ Speed-Typing Ergonomics</h3>
-      Swipe left across keys to delete words, double-tap space for Tab / Undo, flick up/down for instant case flips, and trigger Tasker automations on Enter.
-      <br><br>
-      <code>#flow-state</code> <code>#flick-case</code> <code>#trackpad</code>
-    </td>
-  </tr>
-</table>
+> 🟢 **ON** means Morphe selects the patch by default. 🟠 **OFF** means it is opt-in. These labels describe source defaults only; they do not tell you what is currently installed or active on your phone.
 
-</div>
+### 🎨 Themes, visual design & effects
+
+Theme creation, key styling, blur, transparency, animated feedback and keyboard visual treatment.
+
+| Patch | Default | What it adds |
+| --- | :---: | --- |
+| **Glide Trail Customization** | 🟢 **ON** | Allows customizing glide typing trail color (including dynamic Rainbow RGB and Color Wheel), fade speed, thickness, and length. |
+| **AMOLED Gboard Settings** | 🟢 **ON** | Applies a pure-black theme to Gboard settings rows and future patch preferences. |
+| **Gboard Theme Builder** | 🟢 **ON** | Create native Gboard themes and customize key visuals via runtime hooks. |
+| **Keyboard Icon Packs** | 🟢 **ON** | Apply compatible raster icon packs with per-key icon overrides. **Requires:** `Gboard Theme Builder`. |
+| **AMOLED dark keyboard** | 🟠 **OFF** | Experimental. Turns Gboard's dark keyboard background pure black instead of Google's grey, including the dynamic theme that follows the wallpaper. Light mode and the light theme stay unchanged. |
+| **Key Shape Selection** | 🟢 **ON** | Enables Gboard's Key shape option in theme details, so a theme's keys can follow the theme's own shape instead of being forced square. |
+| **Frosted Glass** | 🟢 **ON** | Add live background blur and custom theme transparency to the keyboard, with separate background and key opacity and an option to extend into the navigation bar. Blur needs Android 12 or newer. |
+| **G Logo on Spacebar** | 🟢 **ON** | Show a built-in icon or your own PNG, WebP, or JPEG on the spacebar. Keep its original colors or choose a single color, adjust its size, and hide the language label. |
+| **Custom Theme** | 🟢 **ON** | Import custom ZIP themes from Gboard's own theme screen and browse ready-made theme packs, downloaded on demand and verified by checksum. Adds the INTERNET permission. |
+| **Change emoji size** | 🟢 **ON** | Change emoji size. |
+| **Glass Panel** | 🟢 **ON** | Turns the translucent keyboard panel into glass, with the system's own glass material on vivo OriginOS and lit edges and a sheen elsewhere. Keys are left as they are. Works on top of Translucent Bottom Bar and Frosted Glass. |
+| **Glass Press Effect** | 🟢 **ON** | Adds vivo-style liquid glass touch feedback: a soft light blooms out from your finger across the keyboard background, and the keys around your finger dip and spring back. |
+| **Immersive Keyboard** | 🟢 **ON** | Extends the keyboard under the camera cutout in landscape instead of leaving an empty strip beside it. |
+| **Theme Follows Dark Mode** | 🟢 **ON** | Adds a Light & dark pair menu to the top of Gboard's Themes screen, so the keyboard switches theme when the system dark mode changes. It can switch the wallpaper between a light and a dark image too. |
+| **Translucent Bottom Bar** | 🟢 **ON** | Makes the bar under the keyboard (behind the globe and close buttons) match the keyboard's color, opacity and blur, for use with transparent themes such as Frosted Glass. |
+| **Gboard Default (Gradient) Listening Bar** | 🟢 **ON** | Paints Gboard's own Rambler listening bar with the GLIF colour wheel instead of the flat theme accent, keeping Gboard's geometry, fade and visibility. |
+| **Candidate Emoji Vibrancy** | 🟢 **ON** | Draws emoji in the suggestion strip at full opacity with vivid colours instead of inheriting the translucent secondary candidate text colour. |
+| **Typing Effects** | 🟠 **OFF** | Visual typing effects: rainbow swipe trail, glitter particles and tap/release explosions, each tunable in Settings. Ported from GinType (srwi/GinType, GPLv3). |
+| **Toolbar Round Chips** | 🟢 **ON** | Draw adaptive circular backgrounds behind the top toolbar icons and keep a fixed chip behind the menu grid button. Both toggles live in Gboard Patches settings. |
+
+### ⌨️ Typing, editing & suggestions
+
+Gesture typing, deletion controls, candidate handling, haptics and text-entry behaviour.
+
+| Patch | Default | What it adds |
+| --- | :---: | --- |
+| **Backspace Repeat Haptic Feedback** | 🟢 **ON** | Triggers continuous tactile feedback pulses when the backspace key is held down during repeated deletion. |
+| **Multilingual Suggestion** | 🟢 **ON** | Promotes glide and typing suggestions written in a different script. |
+| **Close Proactive Suggestions** | 🟢 **ON** | Show a dismiss button in the proactive suggestions bar. |
+| **Keypress Vibration Intensity Control** | 🟢 **ON** | Control keypress vibration intensity instead of duration. |
+| **Swipe Down to Dismiss Keyboard** | 🟢 **ON** | Swipe down from the suggestions or toolbar to close the keyboard. |
+| **English QWERTY Flick Case** | 🟢 **ON** | Flick up for uppercase and flick down for lowercase on the English QWERTY keyboard. Flicking down also overrides auto-capitalization. |
+| **Smart bar case swipe** | 🟢 **ON** | Swipe up on a suggested word to capitalize it, or swipe down to lowercase it before it is inserted. |
+| **Spacebar double-tap tab/undo** | 🟢 **ON** | Double tap the left half of the spacebar to insert a tab, the right half to undo the last edit. |
+| **Swipe Left to Delete** | 🟢 **ON** | Sliding left anywhere on the keyboard acts as backspace and deletes characters while you drag; keep holding to delete whole words. |
+| **Punctuation spacing** | 🟢 **ON** | Deletes the space Gboard leaves before punctuation that the language sets tight against the word, so a typed period after a word commits without the extra space. |
+| **Custom Hold Popups** | 🟠 **OFF** | Edit and add custom characters, symbols, emojis and text snippets to the long-press popups of keys, across all keyboard languages. Ported from GinType (srwi/GinType, GPLv3). |
+| **MultiGlide** | 🟠 **OFF** | Two-finger swipe and tap+swipe chorded gesture typing powered by the Kinetica algorithm and Gboard's own dictionary. Ported from GinType (srwi/GinType, GPLv3). |
+| **Thicc Top Bar** | 🟠 **OFF** | Vertical word suggestions with up/down swipe and a 2D sentence matrix in Gboard's own suggestion strip. Ported from GinType (srwi/GinType, GPLv3). |
+| **At-mention suggestions** | 🟠 **OFF** | Learn the @handles and email domains you type and offer them in Gboard's own suggestion strip. Ported from Rambler Bangla (MIT). |
+| **Spell Checker Chips** | 🟢 **ON** | Keeps the inline spell-checker chips and add-to-dictionary row enabled, including on builds where Gboard hides them behind a platform check. |
+| **At-Mention & Email Strip Suggestions** | 🟠 **OFF** | Native Gboard suggestion-strip personalized @handle and email domain suggestions: renders directly inside Gboard's own themed suggestion bar (zero floating overlay; matches AMOLED Dark, Material You, Frosted Glass & Custom Themes), learns typed/sent/dictated @mentions (e.g. @grok, @claude) without fixed standalone defaults, supports native drag-up-to-remove and Settings add/manage, and stays fail-closed in password/incognito fields for Gboard 18.5.4. |
+| **SwiftKey Mode** | 🟠 **OFF** | Mirror Gboard's Shift key into the suggestion strip: each tap cycles the predictions for the word at the cursor lower → Title → UPPER, and the text changes only when a suggestion is tapped. Gboard's own Shift and Caps Lock keep their stock behaviour. Also trims the space before punctuation and counts typing stats on the device. Select the At-Mention & Email Strip Suggestions patch with it: this one turns the strip's Shift re-casing on, but the hooks that draw the strip come from that patch, which is not selected for you. Ported from Rambler Bangla (MIT). |
+
+### 🎙️ Voice typing & dictation
+
+Rambler integration, voice dictionaries, spoken editing, custom endpoints and microphone controls.
+
+| Patch | Default | What it adds |
+| --- | :---: | --- |
+| **Rambler personal dictionary** | 🟢 **ON** | Adds Voice dictionary to Gboard settings → Voice typing, with Gboard's voice correction list: names and words you add, import or export, which Rambler receives with every dictation so it spells them right. **Requires:** `Rambler voice typing`. |
+| **Rambler custom instructions** | 🟢 **ON** | Adds Custom instructions to Gboard settings → Voice typing → Rambler. Your text is added to Rambler's own instructions, not a replacement for them: Rambler receives it with every dictation and follows it for style only, such as spelling, punctuation, vocabulary and tone. **Requires:** `Rambler voice typing`. |
+| **Rambler cursor-aware editing** | 🟢 **ON** | Rambler also sees the text after the cursor, so spoken edits reach the whole text and dictating in the middle of a text fits in. With text selected, only the selection is sent, and the result is selected again for the next edit. **Requires:** `Rambler voice typing`. |
+| **Rambler app context** | 🟢 **ON** | Rambler also receives the name of the app you dictate in and the text field's hint, so it can match the tone of a chat, an e-mail or a search, and custom instructions can depend on the app. This tells Google which app you are typing in. **Requires:** `Rambler voice typing`. |
+| **Rambler stop after silence** | 🟢 **ON** | Rambler stops by itself after 3 seconds without speech and keeps the text. Change the time to 3, 5, 8 or 10 seconds, or switch it off under Gboard settings → Voice typing → Rambler → Stop after silence. **Requires:** `Rambler voice typing`. |
+| **Rambler voice typing** | 🟢 **ON** | Adds Google's Rambler to Gboard settings → Voice typing, as a choice next to Standard voice typing, which Parakeet voice typing renames to Parakeet. Rambler sends your speech to Google's servers, which turn it into finished text and carry out spoken edits. Standard (Parakeet) stays the default. |
+| **Rambler Custom Endpoint** | 🟢 **ON** | Points Rambler at your own speech server instead of Google's. With the switch on, the mic key and Spacebar long-press stream audio to a Protocol v1 STT + LLM / Voxtral gateway you host. Configure an endpoint before using the custom route. **Requires:** `Rambler voice typing`. |
+| **Advanced Voice Typing** | 🟢 **ON** | Enables Advanced Voice Typing with automatic punctuation, and separately enables automatic punctuation for Traditional Chinese voice typing, which does not support Advanced Voice Typing. |
+| **Use Bluetooth Microphone** | 🟢 **ON** | Enables Gboard Voice typing → Use Bluetooth microphone, exposing the setting for paired microphone routing. |
+| **Rambler Waveform Animation** | 🟠 **OFF** | Replaces Gboard Rambler's light bar with Hex by Anomaly's animations. Listening (while you speak): Hex Dot Scope (braided dot oscilloscope), Hex Android Wave (7-row scrolling sine wave), or Gboard Default. Processing (after you stop speaking while transcribing): Flow, Pulse, or Sweep. Includes independent Listening/Processing colors and minimal Hex tuning (Strip trace vs iOS halo, dot spacing, glow, voice response). Works alongside upstream GboardWu (requires Advanced Voice Typing in GboardWu). Also draws the bar on Android 10-12, where Gboard itself has no Rambler light bar. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
+| **Rambler Contact Names** | 🟠 **OFF** | Seeds up to 1,000 phone contact names into Rambler's MUSE_STATS voice dictionary (credited to nl-morphe-patches) when Contacts permission is granted, plus manual sync and reset controls. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
+| **Rambler Bangla Phonetic & Multilingual Engine** | 🟠 **OFF** | Adds the full Rambler Bangla V29.3+ post-ASR Bengali phonetic & multilingual dictation engine: one-language-per-sentence AUTO routing, Avro-derived 2,265-pair Tier-1 normalization, CMUdict-derived English loanword transliteration in Bangla (e.g. company -> কোম্পানি), protected spans (#hashtags, @handles, URLs, emails, times), Unicode NFC normalization, fail-closed sensitive-field bypass, and native Settings toggles. Verified on Gboard 18.5.4. |
+
+### ✍️ Writing, language & text tools
+
+Writing assistance, scan-to-text, autofill, grammar, smart suggestions and translation behaviour.
+
+| Patch | Default | What it adds |
+| --- | :---: | --- |
+| **AI Writing Tools** | 🟢 **ON** | Enables Gboard's Writing tools: proofread, rewrite and tone changes on selected text, in every language and keyboard. |
+| **Enable OCR / Scan Text** | 🟢 **ON** | Enables Gboard's Scan Text camera entry point and runs it with an OCR engine bundled in the patch, so it works without Play Services. Latin text only. |
+| **Enable Inline Autofill Suggestions** | 🟢 **ON** | Enables inline autofill suggestions. |
+| **Grammar Checker** | 🟢 **ON** | Enables Gboard Text correction → Grammar check. |
+| **Inline Suggestions** | 🟢 **ON** | Enables Gboard Text correction → Smart Compose. |
+| **Remove Translate Limit** | 🟢 **ON** | Removes the character limit for inline translation. |
+| **Field adaptation** | 🟠 **OFF** | Adjusts suggestions and auto-correct to the field being edited (search, URL, email, password, code). Key size and glide sensitivity are not touched. |
+| **Rambler Bangla Lite Script Policy** | 🟠 **OFF** | Fail-closed, SHA-256 fingerprint-guarded Bengali Unicode script policy for Gboard Rambler / Jetson Lite cleanup. Replaces the unconditional Hinglish/Banglish Romanization override with native-script preservation for bn-BD, bn-IN, and bn-Beng while preserving explicit bn-Latn Romanization. Verified on Gboard 18.5.4. |
+
+### 📋 Clipboard, toolbar & productivity
+
+Clipboard controls, toolbar actions, quick insertion, local file transfer, scripts, backup and automation.
+
+| Patch | Default | What it adds |
+| --- | :---: | --- |
+| **Enter Key Tasker Event** | 🟢 **ON** | Broadcasts an Intent event to Tasker whenever the Enter or IME action key is pressed on Gboard. |
+| **Web Clipboard** | 🟢 **ON** | Adds the phone-hosted Web Clipboard with browser sync, pairing, and a Quick Settings Tile. |
+| **Toolbar Editing Buttons** | 🟢 **ON** | Adds Select All, Copy, Cut and Paste to the menu. |
+| **Backup & Restore** | 🟢 **ON** | Exports or restores all patch settings, and backs up, compares or restores the Gboard PB/XML flag store. |
+| **Clipboard Custom Character Limit** | 🟢 **ON** | Customizes the maximum character count for each text clipboard item. |
+| **FTP Server** | 🟢 **ON** | Adds a LAN FTP server with file browsing, transfers, and download resume. |
+| **Floating Web Search** | 🟢 **ON** | Opens a floating web page directly from Gboard to quickly search for the information you need. |
+| **Quick Insert** | 🟢 **ON** | Enables the Quick Insert panel and toolbar access point. |
+| **Snippets & Scripts** | 🟢 **ON** | Adds a toolbar floating panel for inserting saved text snippets or running JavaScript scripts. |
+| **Second Toolbar Row** | 🟢 **ON** | Keeps a persistent second row of Gboard toolbar buttons visible even while typing. |
+| **Top Toolbar Item Count** | 🟢 **ON** | Customizes the Gboard top toolbar item count. |
+| **Clear Unpinned Clipboard Button** | 🟠 **OFF** | Adds a trash button to the clipboard header that deletes every unpinned clipboard item in one tap and keeps pinned items. |
+| **Clipboard history** | 🟠 **OFF** | Keeps clipboard history longer: forever, or for a chosen number of hours. |
+| **Clipboard Drag-to-Reorder** | 🟠 **OFF** | Enables tap-and-hold drag-to-reorder on Gboard 18.5.4's clipboard grid/list (rearranges within Pinned or Recent and persists across reopens/reboots) while preserving stationary long-press Pin/Delete popup, swipe-to-delete with Undo, and a live Settings toggle. |
+| **Rambler Productivity Tools** | 🟠 **OFF** | Adds Smart Search Bars (auto-strip trailing period + opt-in per-app Auto-Search on commit for Search & browser address bars), Long-press Spacebar for Rambler (Smart Hybrid / Hold-to-Talk / Toggle modes), a draggable Rambler toolbar quick-access button, 1-Tap Fix & Learn from Dictation History, private On-Device Dictation Stats (words, sessions, avg WPM, cloud latency, time saved vs typing), opt-in hands-free Voice Send & Search suffixes, deterministic Voice Snippets, post-dictation Find & Replace (plain or regex, global or per-app), Strip Trailing Period, private Local Dictation History (last 50 entries), Auto Parallel Retry on flaky networks, configurable Longer Dictation Sessions, and one-tap JSON Settings Backup & Restore. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
+| **Rambler Toolbar & Revert Extras** | 🟠 **OFF** | Enables Gboard 18.5.4's floating Rambler toolbar overflow menu, keeps rewritten text when reverting from the full transcript, and activates one-tap direct clipboard quick-paste. Ported from nl-morphe-patches for Gboard 18.5.4. |
+
+### 🌐 Layouts, languages & emoji
+
+Keyboard layouts, accessibility, language-specific controls and emoji-panel arrangement.
+
+| Patch | Default | What it adds |
+| --- | :---: | --- |
+| **Emojis, stickers & GIFs Tab Order** | 🟢 **ON** | Customizes the bottom tab order in Gboard's Emojis, stickers & GIFs panel with drag-and-drop reordering. |
+| **Enable accessibility layout** | 🟢 **ON** | Enables the accessibility keyboard layout. |
+| **Enable split keyboard** | 🟢 **ON** | Enables the split keyboard layout. |
+| **Zhuyin Bottom Row Key Sizes** | 🟢 **ON** | Adjusts Zhuyin keyboard bottom-row key sizes. |
+| **Zhuyin Quick Traditional/Simplified Toggle** | 🟢 **ON** | Swipe up on Zhuyin ㄥ to quickly toggle Traditional and Simplified Chinese. **Requires:** `Zhuyin Slide Input`. |
+| **Zhuyin Slide Input** | 🟢 **ON** | Enables slide-up and slide-down input on the Zhuyin keyboard. |
+| **Emoji Key On Right** | 🟢 **ON** | Moves the dedicated emoji key from the left of the spacebar to just left of the Enter or Search key. |
+| **iOS QWERTY layout** | 🟠 **OFF** | Moves the globe key of the letter keyboards to the bottom left and lays out the English symbol keyboard like the iOS 123 and #+= pages. |
+| **iOS flick layout** | 🟠 **OFF** | Changes the Japanese 12-key keyboard to the iOS flick-only layout, with 123, ABC and keys and a two-row Enter key. |
+| **Space bar row height** | 🟠 **OFF** | Shrinks the keyboard row that holds the space bar so the keyboard takes less of the screen. |
+
+### 🛡️ Settings, controls & privacy
+
+Package identity, branding, app profiles, settings access, system integration and permission controls.
+
+| Patch | Default | What it adds |
+| --- | :---: | --- |
+| **Change package name** | 🟠 **OFF** | Installs Gboard under its own package name, alongside stock Gboard. Enabling it requires uninstalling the built-in Gboard first because the patched copy is not signed with Google's key. **Options:** 1 configurable option in Morphe. |
+| **Custom branding** | 🟠 **OFF** | Changes Gboard's app name and launcher icon. Choose the Parakeet icon, Gboard's original icon or one of five other designs. **Options:** 2 configurable options in Morphe. |
+| **Access Points menu style** | 🟠 **OFF** | Switches between the new and legacy Access Points menu styles. |
+| **Developer options** | 🟢 **ON** | Enables Developer options and the Flag Editor, allowing you to modify flag values. |
+| **Settings Homepage Override** | 🟢 **ON** | Allows switching between the new and legacy Gboard settings pages. |
+| **Block App Hijacking** | 🟢 **ON** | Protects against other apps hijacking Gboard and removes debug tools. |
+| **Disable Cloud Backup** | 🟢 **ON** | Keeps keyboard data off Google Drive backups. |
+| **Disable Play Services** | 🟠 **OFF** | Runs without Google Play services. Also turns off inline Translate. |
+| **Remove Extra Files** | 🟢 **ON** | Deletes licenses, tutorial animations and other extra files. |
+| **Remove Permissions** | 🟠 **OFF** | Removes permissions you select in the patch options. **Options:** 5 configurable options in Morphe. |
+| **Remove Google components** | 🟠 **OFF** | Remove Google components feature description from current manifest. |
+| **Key Mapper Watchdog** | 🟠 **OFF** | Uses Shizuku to restart Key Mapper's Expert Mode system bridge when it stops. Lets Gboard run shell commands, so only use it if you want this. |
+| **Per-app profiles** | 🟢 **ON** | Applies per-app keyboard profiles, including incognito and no-suggestions rules, toolbar order, theme or keyboard height, and temporary session overrides. |
+| **Hidden Flags Override** | 🟠 **OFF** | Applies curated Gboard 18.5.4 hidden/beta flags (direct quick-paste chip, Rambler toolbar overflow, preserve rewritten on revert, auto parallel retry, toolbar entry, UI persistence, emoji skin-tone replacement, email provider completion) through Gboard's own OVERRIDE flag store with live toggles inside Settings. Ported from nl-morphe-patches for Gboard 18.5.4. |
+<!-- PATCH-FEATURES:END -->
 
 ---
 
 ## 📱 Compatibility Check
 
-> [!TIP]
-> **No crash policy:** If a target method changed in your Gboard build, Morphe automatically skips that single patch instead of bricking your install.
+The table below is generated from every package/build pair in `compatiblePackages`; coverage counts are recalculated from the current manifest.
 
-| Gboard Target Build | Status | Coverage |
-| :--- | :---: | :--- |
-| `18.8.1.1022711984-beta-arm64-v8a` | `🟢 Target` | The only build this suite patches |
+<!-- PATCH-COMPAT:START -->
+| Package | Gboard build | Manifest coverage |
+| --- | --- | :---: |
+| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **9 / 96 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **87 / 96 patches** |
+<!-- PATCH-COMPAT:END -->
 
-Older Gboard releases (18.6.3, 18.8.0, 18.5.4, 18.0.3) are no longer supported: every patch
-declares `18.8.1.1022711984-beta-arm64-v8a` alone, and a build outside that list is not offered a
-patch rather than being patched with targets that were not audited for it.
+Do not infer support for another Gboard version or ABI from a similar version label. Use the exact package/build shown in Morphe and in the manifest.
 
 ---
 
 ## ⚡ Quick Run (Install)
 
-```mermaid
-graph LR
-    A[📲 Open Morphe] --> B[🔗 Paste Source]
-    B --> C[🧪 Mix Patches]
-    C --> D[🔥 Enjoy Elite Gboard]
-    style A fill:#1a1b26,stroke:#00f2fe,stroke-width:2px,color:#fff
-    style B fill:#1a1b26,stroke:#8A2BE2,stroke-width:2px,color:#fff
-    style C fill:#1a1b26,stroke:#ff007f,stroke-width:2px,color:#fff
-    style D fill:#1a1b26,stroke:#00e676,stroke-width:2px,color:#fff
+### Add GLYPHCHEMY to Morphe
+
+[![Add GLYPHCHEMY to Morphe](https://img.shields.io/badge/ADD%20GLYPHCHEMY-OPEN%20IN%20MORPHE-00d6df?style=for-the-badge&logo=android&logoColor=white)](https://morphe.software/add-source?github=assc0d3r/GLYPHCHEMY)
+
+Or add the repository manually:
+
+```text
+https://github.com/assc0d3r/GLYPHCHEMY
 ```
 
-### The 1-Tap Route
-Open this page on your Android phone and smash this button:  
-👉 **[🔗 Add GLYPHCHEMY to Morphe Directly](https://morphe.software/add-source?github=assc0d3r/GLYPHCHEMY)**
+1. Open **Morphe → Settings → Sources** and add the repository above.
+2. Open the **Patcher** tab and choose the exact compatible Gboard build.
+3. Review each patch's description, default state, dependencies and options.
+4. Select or clear patches as required, run the patcher and install the resulting APK using Morphe's flow.
 
-### The Manual Route
-1. Open **Morphe** ➔ **Settings** ➔ **Sources**.
-2. Tap **Add Source** and paste:
-   ```text
-   https://github.com/assc0d3r/GLYPHCHEMY
-   ```
-3. Head to the **Patcher** tab, choose **Gboard** `18.6.3`, toggle the patches that fit your style, and tap **Patch**.
-4. Install your newly minted APK!
+> [!IMPORTANT]
+> **ON by default does not mean already installed or active.** It means the patch is selected by default in the Morphe source configuration. You can change selection before building.
 
 > [!CAUTION]
-> Patched APKs have custom signatures. You cannot overwrite stock Gboard unless using root mount. If unrooted, turn on the **`Change package name`** patch to run it cleanly side-by-side!
+> Patched Gboard is re-signed; it does not have Google's signing key. The **Change package name** patch is OFF by default. Its manifest description says enabling it requires uninstalling the built-in Gboard first. Review that patch and understand the consequences before changing package identity.
 
 ---
 
-## 🧩 The Patch Stash (89 Patches)
+## 🧬 Rambler Enhancements (Voice Workbench)
 
-> *🏷️ Badges marked `⚠️ OFF BY DEFAULT` mean the patch changes core package names, locks network access, or activates shell bridges. Turn them on intentionally.*
+Ported from [abotmaker's Gboard Rambler Enhancements](https://github.com/abotmaker/gboard-rambler-enhancements) and retargeted at 18.8.1. Everything here rides on Gboard's Rambler voice mode, so pair it with **Advanced Voice Typing**; these switches are independent and opt-in.
 
-<br>
-
-### 🧊 Aesthetic Alchemy (Themes, Blur & FX)
-
-<details>
-<summary><b>Frosted Glass</b> <code>frosted-glass</code> • <i>Live Gaussian Blur</i></summary>
-<br>
-
-> Delivers real-time background blur and deep transparency controls straight to the keyboard deck. Adjust background and key opacity independently, with optional seamless spill into the system navigation bar. *(Requires Android 12+)*
-</details>
-
-<details>
-<summary><b>Glass Panel & Glass Press Effect</b> <code>glass-panel-press</code></summary>
-<br>
-
-> Straight out of vivo OriginOS: turns the keyboard panel into glossy glass with illuminated edges and a liquid touch bloom that radiates light beneath your fingertips while keys compress and spring back.
-</details>
-
-<details>
-<summary><b>Glide Trail Customizer</b> <code>glide-trail</code> • <i>RGB Rainbow Wave</i></summary>
-<br>
-
-> Dial in your glide trail aesthetics: fade duration (200–4000ms), line thickness (2–40dp), length, and custom hex colors via a live HSV wheel or animated dynamic RGB spectrum.
-</details>
-
-<details>
-<summary><b>Theme Follows Dark Mode</b> <code>theme-follow-dark</code></summary>
-<br>
-
-> Pairs light and dark themes together. When your phone shifts to dark mode, your keyboard and wallpaper shift along with it automatically.
-</details>
-
-<details>
-<summary><b>Pure AMOLED Black</b> <code>amoled-dark-keyboard</code> <code>⚠️ OFF BY DEFAULT</code></summary>
-<br>
-
-> Purges Google's muted dark-grey tones for `#000000` pitch black pixels across all keys, panels, and preference screens. Saves battery, looks legendary.
-</details>
-
-<details>
-<summary><b>Custom Icon Packs & Spacebar Branding</b> <code>custom-icons-spacebar</code></summary>
-<br>
-
-> Slap raster icon packs onto the key cluster, or replace the spacebar logo with any personal PNG, WebP, or vector badge of your choice.
-</details>
-
-<details>
-<summary><b>Key Shape Customizer & Rounded Panels</b> <code>key-shape-rounded</code></summary>
-<br>
-
-> Break free from boring squares: enable custom rounded key profiles and tune independent top/bottom corner radii for docked or floating keyboards.
-</details>
-
-<details>
-<summary><b>Immersive Landscape Deck</b> <code>immersive-landscape</code></summary>
-<br>
-
-> Extends the keyboard cleanly underneath camera punch-holes and notches in landscape mode—no dead screen cutouts.
-</details>
-
-<br>
-
-### ⚡ Frictionless Typing & God-Tier Gestures
-
-<details>
-<summary><b>Per-App Profiles</b> <code>per-app-profiles</code> • <i>Smart Context Switcher</i></summary>
-<br>
-
-> Set custom keyboard personalities per app. Force incognito mode in browsers, compact layouts in Discord, or dedicated numeric heights in banking apps automatically.
-</details>
-
-<details>
-<summary><b>Swipe Left to Delete</b> <code>swipe-delete</code></summary>
-<br>
-
-> Drag left anywhere across the key field to erase characters like backspace; hold and slide to highlight and obliterate entire words.
-</details>
-
-<details>
-<summary><b>Smart Bar Case Swipe</b> <code>smart-bar-case-swipe</code></summary>
-<br>
-
-> Swipe **UP** on any candidate chip to capitalize it; swipe **DOWN** to lowercase it instantly prior to committing.
-</details>
-
-<details>
-<summary><b>Spacebar Tab / Undo Double-Tap</b> <code>spacebar-doubletap</code></summary>
-<br>
-
-> Double-tap the left half of the spacebar for a true Tab indent; double-tap the right half to undo your last edit.
-</details>
-
-<details>
-<summary><b>Punctuation Spacing</b> <code>punctuation-spacing</code></summary>
-<br>
-
-> Cleans up sloppy auto-spaces behind punctuation automatically (`Hello .` ➔ `Hello.`). Fully preserves French dual-punctuation spacing rules (`: ; ! ?`).
-</details>
-
-<details>
-<summary><b>Flick Up/Down Case Flipping</b> <code>qwerty-flick-case</code></summary>
-<br>
-
-> Flick upward on any letter for instant caps; flick downward for lowercase without fighting auto-capitalization.
-</details>
-
-<details>
-<summary><b>Spacebar Precision Trackpad Mode</b> <code>spacebar-trackpad</code></summary>
-<br>
-
-> Long-press the spacebar to glide across text with pixel-precise cursor control and text-selection locks.
-</details>
-
-<details>
-<summary><b>Haptic Backspace Pulse</b> <code>backspace-haptics</code></summary>
-<br>
-
-> Delivers continuous, crisp physical haptic ticks for every character eaten while holding down backspace, snapping shut the millisecond you hit the start of the field.
-</details>
-
-<br>
-
-### 🎙️ Voice & Intelligence (Local + Cloud)
-
-<details>
-<summary><b>NVIDIA Parakeet (100% Offline AI Voice)</b> <code>voice-parakeet</code></summary>
-<br>
-
-> Runs NVIDIA's Parakeet model directly on your device. Zero internet connection required. Blazing fast, transcribes 25+ languages on the fly, and supports a custom local voice dictionary.
-</details>
-
-<details>
-<summary><b>Google Rambler Suite</b> <code>voice-rambler</code></summary>
-<br>
-
-> Unlocks Google's server-side conversational voice model with cursor awareness (edits text mid-sentence), contact name recognition, custom instructions ("write numbers as digits"), and silence auto-stops.
-</details>
-
-<details>
-<summary><b>Offline Camera OCR / Scan Text</b> <code>ocr-scan-text</code></summary>
-<br>
-
-> Strips Google Play Services dependencies from the camera text scanner: point your camera at physical text to paste it directly into your keyboard.
-</details>
-
-<details>
-<summary><b>AI Writing Tools & Smart Compose</b> <code>ai-writing-tools</code></summary>
-<br>
-
-> Force-enables Gboard's locked AI Rewrite, Tone Switcher, Grammar Checker, and Smart Compose across any language and device.
-</details>
-
-<br>
-
-### 📋 Power Tools & Clipboard Portal
-
-<details>
-<summary><b>Web Clipboard Portal</b> <code>web-clipboard</code> • <i>LAN Desktop Sync</i></summary>
-<br>
-
-> Turns Gboard into a local web server. Pair your phone with your PC browser over Wi-Fi using a security PIN and beam clipboards back and forth seamlessly.
-</details>
-
-<details>
-<summary><b>Clipboard Supercharger</b> <code>clipboard-enhancer</code></summary>
-<br>
-
-> Unlimited pin retention, custom item limits, character caps beyond stock 20,000 limits, and creation date stamps.
-</details>
-
-<details>
-<summary><b>Inline Calculator</b> <code>inline-calculator</code></summary>
-<br>
-
-> Type arithmetic directly into any chat (`124*3.5`) and get the answer live in your suggestion bar. Tap to insert or long-press to copy.
-</details>
-
-<details>
-<summary><b>Local FTP Server & Floating Browser</b> <code>ftp-floating-search</code></summary>
-<br>
-
-> Spin up a quick FTP server from your keyboard toolbar to browse device storage from another machine, or open a floating web browser without exiting your game or chat.
-</details>
-
-<br>
-
-### 🛡️ Ironclad Privacy & De-Googling
-
-<div align="center">
-
-| Shield Feature | What It Does | Vibe |
-| :--- | :--- | :---: |
-| **Disable Play Services**| Strips Google Play Services / microG dependency entirely | `⚠️ Opt-In` |
-| **Key Mapper Bridge** | Reconnects Shizuku system automation when halted | `⚠️ Opt-In` |
-
-</div>
+> **Heads-up on the launcher icon:** the upstream project does not ship its Rambler Bangla icon assets, so we skip that override and keep Gboard's stock icon rather than point the manifest at a missing `@mipmap`.
+> **Opt-in on purpose.** The suite stays off by default so a plain run keeps the shape it had before the port (67 patches, 0 failures). Selecting it is one action: the fourteen switches apply together (15 patches with the at-mention strip, 0 failures), and so does a deliberately greedy 82-patch selection (78 applied, 0 failures).
+> **One owner for the listening bar.** `Gboard Default (Gradient) Listening Bar` and `Rambler Waveform Animation` draw into the same `draw(Canvas)`, so only one can be installed: the gradient patch wins, and enabling the Hex animations means turning the gradient patch off first. The second selection stops with a message instead of painting over the other.
+> **What is proven:** all ten resolve and apply on 18.8.1 (15 patches applied with the at-mention strip, 0 failed). Dex read-back shows the voice-bar hooks and the strip's hooks inside Gboard's own obfuscated classes, and the Shift re-casing cycle is now driven from the keyboard: SwiftKey Mode hooks Gboard's own `handleEvent` entry (`Lafae;->ay(Ladan;)Z` on this build) and the keyboard view's touch dispatch, forwards each soft-key event to `GboardSwiftKeyRuntime`, and its `pushCaseModeToStrip` calls the strip's `setShiftCaseMode` when Shift, Caps Lock or a Shift tap changes the mirrored case. No on-device run yet — the bar's look, per-app rules, contact seeding, the strip's content and the dialog screens are unverified in the wild.
 
 ---
 
-## ⚡ Tasker God-Mode
+## ⚡ Tasker Event
 
-Every time you hit **Enter** or fire an **IME Action** (Send, Search, Next), Glyphchemy sends a background broadcast to Tasker:
+The **Enter Key Tasker Event** patch broadcasts an event when the Enter or IME action key is pressed.
 
 ```text
 Intent Action: dev.custom.gboard.ENTER_PRESSED
 ```
 
-### The Payload
-
-| Variable | Breakdown | Real Example |
-| :--- | :--- | :--- |
-| `%package` | App currently in focus | `org.telegram.messenger` |
-| `%action_type` | Action triggered | `SEND`, `ENTER`, `SEARCH`, `DONE` |
-| `%key_code` | Raw Android keycode | `66` *(Enter)*, `-10018` *(IME Action)* |
-| `%text_before`| Last 100 characters typed | `"Payment confirmed #8902"` |
-| `%timestamp` | Unix epoch time in ms | `1726831000000` |
-
 ---
 
-## 🛠️ Cook It Yourself (Local Build)
-
-Want to inspect the bytecode or compile the `.mpp` yourself? Grab your terminal:
+## 🛠️ Build from Source
 
 ```bash
-# 1. Clone the codebase
 git clone https://github.com/assc0d3r/GLYPHCHEMY.git
 cd GLYPHCHEMY
-
-# 2. Fire the build script
 chmod +x build.sh
 ./build.sh
 ```
 
-The script compiles the Kotlin patch sources, validates bytecode hooks, generates `colorwheel.dex`, and bundles everything into:
-- 📦 `dist/patches-<version>.mpp` *(Ready for Morphe)*
-- ☕ `dist/gboard-backspace-haptics.jar` *(Standalone JAR)*
+To regenerate the repository inventory after changing the patch bundle:
 
-### Regenerating `patches-list.json`
 ```bash
 java -cp "libs/morphe-cli.jar:libs/gson.jar" tools/bindings/Inventory.java \
   dist/patches-$(sed -n 's/^version=//p' gradle.properties).mpp \
   $(sed -n 's/^version=//p' gradle.properties) \
   patches-list.json
 ```
-*(On Windows PowerShell, use `;` instead of `:`)*
 
-### Rebuilding the extension dex
-`src/main/extensions/gboard-patches.rve` is compiled runtime code, not produced by `build.sh`. Its sources live in [`extension/`](extension) with their own Gradle build, so the committed dex can always be reproduced:
+The prebuilt extension dexes (`src/main/extensions/*.rve`) are compiled from `extension/`, and the bundle ships the committed dex rather than the Java sources. Rebuild and verify them with:
 
 ```bash
-./tools/build-extension.sh
+./tools/build-extension.sh            # fail if a committed .rve differs from its sources
+./tools/build-extension.sh --update   # rewrite the committed .rve files after a source change
 ```
 
-Requirements (JDK 21+, Android SDK, Morphe Gradle plugin 2.1.2) are documented in [`extension/README.md`](extension/README.md). Rebuild the dex whenever the runtime in `extension/extensions/extension/src` changes.
+Two checks run in CI. The build and release jobs both run the credential-free gate (a tag cannot publish a dex that predates its sources): `src/main/extensions/*.rve.fingerprint` pins the sources each dex is compiled from, and editing one without rebuilding fails the run with no Java, Android SDK or Gradle involved:
 
+```bash
+python3 tools/check-extension-fingerprint.py           # verify
+python3 tools/check-extension-fingerprint.py --write   # re-pin after a rebuild (build-extension.sh --update does this for you)
+```
+
+The `extension-dex` job is the deeper check — it rebuilds and byte-compares both dexes. Its outcome is not the same thing as that gate passing, because it depends on access it may not have:
+
+- The build runs against compileSdk 36, so the job installs `platforms;android-36` and `build-tools;36.0.0` into the runner's preinstalled SDK.
+- The `app.morphe.patches` Gradle plugin is only published to GitHub Packages under `MorpheApp`. `maven.pkg.github.com` answers a request for it with **200** only for a token that may read that package; a token without that access is answered with a **302** to the sign-in page (and an unauthenticated request from outside with 401). The job probes the plugin's 2.1.2 POM with `secrets.MORPHE_GPR_TOKEN`, following no redirect, and builds only on 200 — following the redirect would turn the refusal into an HTML 200 and hide it.
+- Without the secret — and on every pull request from a fork, which is given no secrets at all — the probe falls back to `GITHUB_TOKEN`, is answered with 302, and the job **skips the build with a warning** instead of failing. The job still reports success, so on `main` a green `extension-dex` run that skipped means "nobody rebuilt the dexes", not "the dexes are byte-identical to their sources".
+
+To make the job real: **Settings → Secrets and variables → Actions → New repository secret**, name `MORPHE_GPR_TOKEN`, value a **classic** personal access token (Developer settings → Personal access tokens → Tokens (classic)) with the `read:packages` scope. Two conditions both have to hold, and the second is the one that bites:
+
+1. The token carries `read:packages` (a fine-grained token or a token without that scope is answered with the same 302 as `GITHUB_TOKEN`, so the job keeps skipping).
+2. **The GitHub account that owns the token must be able to read the `MorpheApp/registry` package** — in practice that means the account is a member of the `MorpheApp` organization (or has been granted explicit read access to that package). A classic token from an account that is not a member is accepted by the API (HTTP 200, `read:packages` reported) but is still answered **302** by `maven.pkg.github.com`, so the probe skips the build with a warning. That membership is granted by `MorpheApp`, not by you, so for a fork or a non-member account the job stays skipped no matter how the token is configured — which is expected and is not a failure of the dexes, only of the deeper check.
+
+The feature tables in this README are generated from `patches-list.json`. After regenerating the manifest, refresh the README tables with:
+
+```bash
+python3 tools/update-readme-features.py
+```
+
+Run the README layout and manifest-parity check with:
+
+```bash
+./tools/check-readme-layout.sh
+```
 
 ---
 
 <div align="center">
 
-### 📜 Licensing & Vibes
+### 📜 License
 
-Distributed under the **GNU General Public License v3.0**. Read [LICENSE](LICENSE) for the fine print.
+Distributed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
 
-*Gboard is a registered trademark of Google LLC. Glyphchemy is an independent project with no Google affiliation.*
-
-<br>
-
-**Leave a ⭐ if your keyboard has never looked cleaner.**
+*Gboard is a trademark of Google LLC. GLYPHCHEMY is an independent project and is not affiliated with or endorsed by Google.*
 
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=1,9,14,23,26&height=100&section=footer" width="100%"/>
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=1,9,14,23,26&height=100&section=footer" width="100%" alt="GLYPHCHEMY footer">
 </p>
 
 </div>

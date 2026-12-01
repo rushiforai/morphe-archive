@@ -28,18 +28,8 @@ private const val PROXY_URL = "playlist_proxy_url"
 @Suppress("unused")
 val playlistProxyPatch = bytecodePatch(
     name = "Playlist proxy",
-    description = "Sends live stream playlist requests to a proxy server you set in this patch's options or later " +
-        "in Lurk settings, for example one that returns playlists without stitched ads. The proxy sees which channel you watch and " +
-        "when. With {channel}, only the lowercase channel name is forwarded; the original signed query is " +
-        "omitted. Without {channel}, the proxy gets the full request, including your signed playback token, " +
-        "which identifies your account. The token is in the request's address (its query, or with {url} the whole " +
-        "Twitch URL), so the proxy's access logs can keep it. The proxy decides what the player plays and can add segments of " +
-        "its own: only use a proxy you trust. " +
-        "An http:// proxy gets an exception from Twitch's HTTPS-only rule for its host alone, and the request " +
-        "travels unencrypted; a URL typed in Lurk settings must be https:// or use that host. Does nothing while " +
-        "no proxy URL is set; with one set in the options, the patch's switch starts on (Lurk settings > Playback). " +
-        "Videos and clips are not proxied. " +
-        "Avoid stitched ads leaves proxied streams alone: the proxy decides what their playlists hold.",
+    description = "Sends live playlist requests to your proxy. It receives your signed playback token unless the " +
+        "URL uses {channel}.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
@@ -49,11 +39,8 @@ val playlistProxyPatch = bytecodePatch(
         key = "proxyUrl",
         default = "",
         title = "Proxy URL",
-        description = "An https:// (or unencrypted http://) URL. With {channel}, for example " +
-            "https://example.org/live/{channel}, only the lowercase channel name is substituted in the path or query; Twitch's signed " +
-            "query is not sent. With {url}, the encoded full Twitch playlist URL is substituted. Without either, " +
-            "the proxy takes the place of usher.ttvnw.net and gets the same path and query. Use one placeholder " +
-            "type per URL. Empty: the patch does nothing.",
+        description = "Use {channel} for the channel name alone or {url} for the full signed playlist URL. With no " +
+            "placeholder, the proxy receives the original path and signed query. Leave blank to disable.",
     ) { it.isNullOrBlank() || proxyProblem(it.trim()) == null }
 
     // Twitch only allows HTTPS. An http:// proxy's host gets a cleartext exception, nothing else does.
@@ -130,9 +117,8 @@ val playlistProxyPatch = bytecodePatch(
         // The URL can also be typed (or changed) in Lurk settings later: https://, or http:// to the option's host.
         twitchSettings.add(
             SwitchSetting(KEY, "Playlist proxy",
-                "Load live playlists through the proxy below, which sees what you watch and decides what plays. With " +
-                    "{channel} only the channel name is forwarded; otherwise the proxy receives your signed playback " +
-                    "token. Only use a proxy you trust.", Section.PLAYBACK, default = proxy.isNotEmpty()),
+                "Your proxy sees which channel you watch. It also receives your signed playback token unless its " +
+                    "URL uses {channel}.", Section.PLAYBACK, default = proxy.isNotEmpty()),
             TextSetting(PROXY_URL, "Proxy URL",
                 "https:// URL. {channel} for the lowercase channel name, {url} for the full Twitch playlist URL, or " +
                     "neither to take the place of usher.ttvnw.net.", Section.PLAYBACK, default = proxy, parent = KEY),

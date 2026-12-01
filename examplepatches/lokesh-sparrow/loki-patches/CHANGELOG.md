@@ -1,3 +1,27 @@
+## 3.7.1 (2026-12-01)
+
+### Fixes
+- **Gboard:** Rambler auto-stop now ends voice typing more reliably after you stop speaking in a quiet room, and no longer sends a second stop.
+- **Gboard:** When you copy a link, Gboard now removes the tracking part (like ?si= on YouTube or ?utm_ on websites) so you paste a clean link. Turn it off in Loki Patches → Clipboard.
+
+**78 patches for 13 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
+## 3.7.0 (2026-11-30)
+
+### New Features
+- **ChatGPT:** ChatGPT joins the bundle - Hide ads, Hide upgrade prompts, Hide follow-up suggestions, Export chats as Markdown, Copy answers as plain text, Open links in your browser, Temporary chats by default, Remove telemetry and GmsCore support.
+- **Gboard:** Gboard joins the bundle - Pixel features (grammar check, Scan Text, Writing Tools, Rambler voice typing), Pixel look, Clipboard history (up to 500 clips, copied passwords deleted after 1 hour), Incognito, Rambler auto-stop, Signature check and Install next to the original.
+
+### Fixes
+- **LinkedIn:** Material You no longer stops patching on LinkedIn builds without its spacer views.
+- **LinkedIn:** Disable screenshot share sheet works again on LinkedIn 4.1.1276.
+- Change package name is only shown as applied when you chose it, not when Gboard's or Google Photos' Install next to the original renamed the app.
+
+### Improvements
+- LinkedIn, ChatGPT, IMO HD and Gboard patches are grouped under headings in Morphe Manager, other apps show a plain list, and every patch description is shorter.
+
+**78 patches for 13 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
 ## 3.6.1 (2026-11-27)
 
 ### Fixes

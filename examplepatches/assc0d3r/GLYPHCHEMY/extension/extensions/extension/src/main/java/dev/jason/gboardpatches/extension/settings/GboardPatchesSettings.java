@@ -108,6 +108,43 @@ public final class GboardPatchesSettings {
         }
     }
 
+    /**
+     * Reads one of Gboard's own preferences, which live in {@code <package>_preferences}.
+     *
+     * Device-protected storage answers before the first unlock, so a runtime that runs while the
+     * keyboard is being built during boot still sees the value; the credential-protected copy is
+     * the fallback once the user is unlocked. Nothing here escapes the guard: a missing value or a
+     * failing store returns the fallback.
+     */
+    public static String readGboardPreferenceString(Context context, String key, String fallback) {
+        if (context == null || key == null) {
+            return fallback;
+        }
+        String prefsName = context.getPackageName() + "_preferences";
+        try {
+            Context deviceContext = context.createDeviceProtectedStorageContext();
+            SharedPreferences preferences =
+                    deviceContext.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
+            String value = preferences.getString(key, null);
+            if (value != null) {
+                return value;
+            }
+        } catch (Throwable ignored) {
+            // Fall through to credential-protected storage when the user is unlocked.
+        }
+        if (!isUserUnlocked(context)) {
+            return fallback;
+        }
+        try {
+            SharedPreferences preferences =
+                    context.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
+            String value = preferences.getString(key, null);
+            return value != null ? value : fallback;
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
     public static void ensureDefaults(SharedPreferences preferences) {
         if (preferences == null) {
             return;

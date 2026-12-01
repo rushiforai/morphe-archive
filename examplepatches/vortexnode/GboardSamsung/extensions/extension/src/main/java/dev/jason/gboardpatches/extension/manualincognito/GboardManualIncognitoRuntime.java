@@ -10,6 +10,9 @@ import android.util.Log;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 
+import dev.jason.gboardpatches.extension.longpressquickactions.GboardWhatsAppEnterRuntime;
+import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsRuntime;
+
 import java.lang.ref.WeakReference;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -34,11 +37,15 @@ public final class GboardManualIncognitoRuntime {
     }
 
     public static void onInputStarting(Object inputMethodService, EditorInfo editorInfo) {
+        GboardWhatsAppEnterRuntime.apply(inputMethodService, editorInfo);
+        GboardTextShortcutsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
         STOCK_SESSION_RESTART_PENDING.set(false);
         latchInputSession(inputMethodService, editorInfo);
     }
 
     public static void onInputViewStarting(Object inputMethodService, EditorInfo editorInfo) {
+        GboardWhatsAppEnterRuntime.apply(inputMethodService, editorInfo);
+        GboardTextShortcutsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
         maybeRestartStockInputSession(inputMethodService, editorInfo);
         latchInputSession(inputMethodService, editorInfo);
     }

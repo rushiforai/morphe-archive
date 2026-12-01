@@ -2,6 +2,10 @@ package app.morphe.extension.youtube.settings;
 
 import app.morphe.extension.youtube.patches.components.LayoutComponentsFilter.PostButtonsLayout;
 import app.morphe.extension.youtube.patches.general.GlassNavigationBar;
+import app.morphe.extension.youtube.patches.overlaybutton.OverlayButtonsLayout.BottomMargin;
+import app.morphe.extension.youtube.patches.overlaybutton.OverlayIconDrawable.IconType;
+import app.morphe.extension.youtube.settings.icons.RvxSettingsIcon;
+import app.morphe.extension.youtube.settings.icons.SettingsIconStyle;
 
 import static java.lang.Boolean.FALSE;
 import static java.lang.Boolean.TRUE;
@@ -51,7 +55,6 @@ import app.morphe.extension.youtube.patches.LiveChatTranslatePatch.TranslationSt
 import app.morphe.extension.shared.settings.EnumSetting;
 import app.morphe.extension.youtube.patches.CustomSeekbarThumbPatch.ThumbScaleType;
 import app.morphe.extension.youtube.patches.general.NavigationButtonsPatch.NavigationBarStyle;
-import app.morphe.extension.youtube.patches.general.GlassNavigationBar;
 import app.morphe.extension.youtube.patches.PlaybackBufferPatch.PlaybackBufferSize;
 import app.morphe.extension.youtube.patches.ForceAnimationsPatch.AnimationsMode;
 import app.morphe.extension.shared.settings.FloatSetting;
@@ -95,6 +98,7 @@ import app.morphe.extension.youtube.patches.swipe.SwipeControlsPatch.SwipeOverla
 import app.morphe.extension.youtube.patches.theme.ThemePatch;
 import app.morphe.extension.youtube.patches.theme.ThemePatch.StatusBarTranslucency;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
+import app.morphe.extension.youtube.patches.utils.PlayerControlsPatch;
 import app.morphe.extension.youtube.patches.voiceovertranslation.GoogleVoiceOverTranslationPatch;
 import app.morphe.extension.youtube.patches.theme.ThemePatch.SplashScreenAnimationStyle;
 import app.morphe.extension.youtube.patches.utils.PatchStatus;
@@ -191,7 +195,8 @@ public class Settings extends SharedYouTubeSettings {
         };
     }
 
-    public static final EnumSetting<ClientType> SPOOF_VIDEO_STREAMS_CLIENT_TYPE = new EnumSetting<>("morphe_spoof_video_streams_client_type", ClientType.VISIONOS_1_02, true, parent(SPOOF_VIDEO_STREAMS));
+    public static final EnumSetting<ClientType> SPOOF_VIDEO_STREAMS_CLIENT_TYPE = new EnumSetting<>(
+            "morphe_spoof_video_streams_client_type", ClientType.VISIONOS_1_02, true, parent(SPOOF_VIDEO_STREAMS));
     public static final BooleanSetting FORCE_AVC_CODEC = new BooleanSetting(
             "morphe_force_avc_codec",
             FALSE,
@@ -199,6 +204,8 @@ public class Settings extends SharedYouTubeSettings {
             "morphe_force_avc_codec_user_dialog_message"
     );
     public static final BooleanSetting VIDEO_QUALITY_PRIORITIZE = new BooleanSetting("morphe_video_quality_prioritize", TRUE, true, "morphe_video_quality_prioritize_dialog");
+
+    public static final BooleanSetting DEBUG_SAVE_PUSH_NOTIFICATIONS = new BooleanSetting("morphe_debug_save_push_notifications", FALSE);
 
     // Captions.
     // Legacy switch values are migrated once in the static initialization block below.
@@ -252,7 +259,11 @@ public class Settings extends SharedYouTubeSettings {
     // Keep existing thumbnail keys so saved thumbnail choices survive the DeArrow rename.
     public static final BooleanSetting DEARROW_TITLES = new BooleanSetting("morphe_dearrow_titles", FALSE, true);
     public static final BooleanSetting DEARROW_TITLES_ICON = new BooleanSetting("morphe_dearrow_titles_icon", TRUE, true, parent(DEARROW_TITLES));
+    public static final BooleanSetting DEARROW_CLEAN_UP_TITLES = new BooleanSetting("morphe_dearrow_clean_up_titles", FALSE, true, new app.morphe.extension.youtube.patches.dearrow.DeArrowPatch.DeArrowTitleCleanupAvailability());
     public static final BooleanSetting DEARROW_CASUAL_MODE = new BooleanSetting("morphe_dearrow_casual_mode", FALSE, true, parent(DEARROW_TITLES));
+    public static final BooleanSetting DEARROW_VOTE_BUTTON = new BooleanSetting("morphe_dearrow_vote_button", FALSE, true);
+    public static final IntegerSetting DEARROW_VOTE_TIME_STEP = new IntegerSetting("morphe_dearrow_vote_time_step", 100, parent(DEARROW_VOTE_BUTTON));
+    public static final BooleanSetting DEARROW_SEEN_GUIDELINES = new BooleanSetting("morphe_dearrow_seen_guidelines", FALSE, false, false);
     public static final IntegerSetting DEARROW_CASUAL_MODE_MIN_VOTES = new IntegerSetting("morphe_dearrow_casual_mode_min_votes", 2, true, parentsAll(DEARROW_TITLES, DEARROW_CASUAL_MODE));
     public static final EnumSetting<ThumbnailOption> DEARROW_THUMBNAIL_HOME = new EnumSetting<>("revanced_alt_thumbnail_home", ThumbnailOption.ORIGINAL);
     public static final EnumSetting<ThumbnailOption> DEARROW_THUMBNAIL_PLAYER = new EnumSetting<>("revanced_alt_thumbnail_player", ThumbnailOption.ORIGINAL);
@@ -450,13 +461,20 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting FORCE_SYSTEM_FONT = new BooleanSetting("revanced_force_system_font", FALSE, true);
     public static final EnumSetting<AnimationsMode> FORCE_ANIMATIONS = new EnumSetting<>("morphe_force_animations", AnimationsMode.DEFAULT);
     public static final BooleanSetting HIDE_STATUS_BAR = new BooleanSetting("revanced_hide_status_bar", FALSE, true);
+    public static final BooleanSetting FIX_STATUS_BAR_LAYOUT =
+            new BooleanSetting("morphe_fix_status_bar_layout", TRUE, true);
+    public static final BooleanSetting WINDOW_ABOVE_NAVIGATION_BAR =
+            new BooleanSetting("morphe_window_above_navigation_bar", FALSE, false, false);
+
     /** Device layout observation, not a user preference or an exported setting. */
-    public static final BooleanSetting WINDOW_ABOVE_NAVIGATION_BAR = new BooleanSetting("morphe_window_above_navigation_bar", FALSE, false, false);
     public static final BooleanSetting WINDOW_BELOW_STATUS_BAR =
             new BooleanSetting("revanced_window_below_status_bar", FALSE, false, false);
     public static final EnumSetting<StatusBarTranslucency> STATUS_BAR_TRANSLUCENCY = new EnumSetting<>("revanced_status_bar_translucency", StatusBarTranslucency.DEFAULT, true);
     public static final BooleanSetting FIX_HYPE_BUTTON_ICON = new BooleanSetting("revanced_fix_hype_button_icon", TRUE, true, "revanced_fix_hype_button_icon_user_dialog_message");
     public static final BooleanSetting RESTORE_OLD_SETTINGS_MENUS = new BooleanSetting("revanced_restore_old_settings_menus", FALSE, true);
+    public static final EnumSetting<RvxSettingsIcon> SETTINGS_MENU_ICON = new EnumSetting<>("revanced_settings_menu_icon", RvxSettingsIcon.EXTENSION, true);
+    public static final EnumSetting<SettingsIconStyle> SETTINGS_ICON_STYLE = new EnumSetting<>("revanced_settings_icon_style", SettingsIconStyle.REGULAR, true);
+    public static final BooleanSetting SETTINGS_ICON_APPLY_TO_ALL = new BooleanSetting("revanced_settings_icon_apply_to_all", TRUE, true);
     public static final BooleanSetting SPOOF_APP_VERSION = new BooleanSetting("revanced_spoof_app_version", PatchStatus.SpoofAppVersionDefaultBoolean(), true, "revanced_spoof_app_version_user_dialog_message");
     public static final StringSetting SPOOF_APP_VERSION_TARGET = new StringSetting("revanced_spoof_app_version_target", PatchStatus.SpoofAppVersionDefaultString(), true, parent(SPOOF_APP_VERSION));
 
@@ -511,6 +529,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_NAVIGATION_NEW_CONTENT_DOT = new BooleanSetting("revanced_hide_navigation_new_content_dot", FALSE, true);
     private static final BooleanSetting DEPRECATED_DISABLE_TRANSLUCENT_NAVIGATION_BAR = new BooleanSetting("revanced_disable_translucent_navigation_bar", FALSE);
     public static final BooleanSetting HIDE_NAVIGATION_BAR = new BooleanSetting("revanced_hide_navigation_bar", FALSE, true);
+    public static final BooleanSetting SWIPE_NAVIGATION =
+            new BooleanSetting("revanced_swipe_navigation", FALSE, true, parentInverted(HIDE_NAVIGATION_BAR));
     public static final BooleanSetting YOU_BUTTON_ACCOUNT_SWITCHER = new BooleanSetting(
             "morphe_you_button_account_switcher", FALSE, true,
             parentsAll(parentInverted(HIDE_NAVIGATION_BAR), parentInverted(HIDE_NAVIGATION_LIBRARY_BUTTON)));
@@ -585,10 +605,14 @@ public class Settings extends SharedYouTubeSettings {
     public static final StringSetting OFFLINE_LIBRARY_SORT = new StringSetting("revanced_offline_library_sort", "NEWEST", false, false);
     public static final StringSetting OFFLINE_ASPECT_MODE =
             new StringSetting("revanced_offline_aspect_mode", "FIT", false, false);
+    public static final BooleanSetting OFFLINE_REMAINING_TIME =
+            new BooleanSetting("revanced_offline_remaining_time", FALSE, false, false);
     public static final BooleanSetting OFFLINE_SUBTITLES_INCLUDE =
             new BooleanSetting("revanced_offline_subtitles_include", FALSE, false, false);
     public static final BooleanSetting OFFLINE_SPONSORBLOCK_INCLUDE =
             new BooleanSetting("revanced_offline_sponsorblock_include", FALSE, false, false);
+    public static final BooleanSetting OFFLINE_VOICE_OVER_INCLUDE =
+            new BooleanSetting("revanced_offline_voice_over_include", FALSE, false, false);
     public static final StringSetting OFFLINE_SUBTITLES_LANGUAGES =
             new StringSetting("revanced_offline_subtitles_languages", "", false, false);
     public static final StringSetting OFFLINE_SUBTITLES_FORMAT =
@@ -621,6 +645,8 @@ public class Settings extends SharedYouTubeSettings {
             "revanced_offline_thumbnail_folder", "RVX/Thumbnails", parent(IN_APP_DOWNLOADER));
     public static final BooleanSetting OFFLINE_SAVE_THUMBNAIL = new BooleanSetting(
             "revanced_offline_save_thumbnail", FALSE, parent(IN_APP_DOWNLOADER));
+    public static final BooleanSetting OFFLINE_FILE_NAME_VIDEO_ID = new BooleanSetting(
+            "revanced_offline_file_name_video_id", TRUE, parent(IN_APP_DOWNLOADER));
     public static final StringSetting EXTERNAL_DOWNLOADER_PACKAGE_NAME_PLAYLIST = new StringSetting("revanced_external_downloader_package_name_playlist", "com.deniscerri.ytdl");
     public static final StringSetting EXTERNAL_DOWNLOADER_PACKAGE_NAME_VIDEO = new StringSetting("revanced_external_downloader_package_name_video", "com.deniscerri.ytdl", false, parentInverted(IN_APP_DOWNLOADER));
     public static final StringSetting EXTERNAL_DOWNLOADER_PACKAGE_NAME_VIDEO_LONG_PRESS = new StringSetting("revanced_external_downloader_package_name_video_long_press", "com.maheshtechnicals.sealplus");
@@ -783,6 +809,14 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting ENHANCED_AMBIENT_MODE = new BooleanSetting(
             "morphe_enhanced_ambient_mode", FALSE, true,
             () -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
+    public static final IntegerSetting ENHANCED_AMBIENT_MODE_STRENGTH = new IntegerSetting(
+            "morphe_enhanced_ambient_mode_strength", 100, new SliderConfig(10, 100, 5, "%"),
+            parent(ENHANCED_AMBIENT_MODE));
+    public static final IntegerSetting ENHANCED_AMBIENT_MODE_SMOOTHING = new IntegerSetting(
+            "morphe_enhanced_ambient_mode_smoothing", 0, parent(ENHANCED_AMBIENT_MODE));
+    public static final IntegerSetting ENHANCED_AMBIENT_MODE_BLUR = new IntegerSetting(
+            "morphe_enhanced_ambient_mode_blur", 0, new SliderConfig(0, 100, 5, "%"),
+            parent(ENHANCED_AMBIENT_MODE));
     public static final BooleanSetting ENHANCED_AMBIENT_MODE_READABLE_TEXT = new BooleanSetting(
             "morphe_enhanced_ambient_mode_readable_text", FALSE, parent(ENHANCED_AMBIENT_MODE));
     public static final BooleanSetting ENHANCED_AMBIENT_MODE_DIM_WHILE_SCROLLING = new BooleanSetting(
@@ -797,7 +831,7 @@ public class Settings extends SharedYouTubeSettings {
             parentsAny(parent(ENHANCED_AMBIENT_MODE), parentInverted(DISABLE_AMBIENT_MODE)));
     public static final BooleanSetting DISABLE_AMBIENT_MODE_IN_FULLSCREEN = new BooleanSetting(
             "revanced_disable_ambient_mode_in_fullscreen", FALSE, true,
-            parentsAll(parentInverted(ENHANCED_AMBIENT_MODE), parentInverted(DISABLE_AMBIENT_MODE)));
+            parentsAny(parent(ENHANCED_AMBIENT_MODE), parentInverted(DISABLE_AMBIENT_MODE)));
 
     // PreferenceScreen: Player - Channel bar
     public static final BooleanSetting HIDE_JOIN_BUTTON = new BooleanSetting("revanced_hide_join_button", TRUE);
@@ -994,6 +1028,10 @@ public class Settings extends SharedYouTubeSettings {
             new SliderConfig(0, 10, 1, ""));
     public static final IntegerSetting OVERLAY_BUTTONS_MAX_LANDSCAPE = new IntegerSetting("revanced_overlay_buttons_max_landscape", 5,
             new SliderConfig(0, 10, 1, ""));
+    public static final EnumSetting<IconType> OVERLAY_BUTTONS_ICON_TYPE = new EnumSetting<>("revanced_overlay_buttons_icon_type", IconType.ROUNDED, true);
+    public static final EnumSetting<BottomMargin> OVERLAY_BUTTONS_BOTTOM_MARGIN = new EnumSetting<>("revanced_overlay_buttons_margin", BottomMargin.DEFAULT, true, new PlayerControlsPatch.OldPlayerButtonsAvailability());
+    public static final BooleanSetting OVERLAY_BUTTONS_WIDER_SPACE = new BooleanSetting("revanced_overlay_buttons_wider_space", FALSE, true);
+    public static final BooleanSetting OVERLAY_BUTTONS_CHANGE_TOP = new BooleanSetting("revanced_overlay_buttons_change_top", TRUE, true, new PlayerControlsPatch.OldPlayerButtonsAvailability());
 
     public static final StringSetting OVERLAY_BUTTON_WHITELIST_SPONSORBLOCK = new StringSetting("revanced_overlay_button_whitelist_sponsorblock", "", true);
     public static final StringSetting OVERLAY_BUTTON_WHITELIST_PLAYBACK_SPEED = new StringSetting("revanced_overlay_button_whitelist_playback_speed", "", true);
@@ -1438,7 +1476,7 @@ public class Settings extends SharedYouTubeSettings {
     /**
      * Do not use directly, instead use {@link SponsorBlockSettings}
      */
-    public static final StringSetting SB_PRIVATE_USER_ID = new StringSetting("sb_private_user_id_Do_Not_Share", "", parent(SB_ENABLED));
+    public static final StringSetting SB_PRIVATE_USER_ID = new StringSetting("sb_private_user_id_Do_Not_Share", "", parentsAny(SB_ENABLED, DEARROW_VOTE_BUTTON));
     public static final IntegerSetting SB_CREATE_NEW_SEGMENT_STEP = new IntegerSetting("sb_create_new_segment_step", 150, parent(SB_ENABLED));
     public static final LongSetting SB_NEW_SEGMENT_PANEL_POSITION = new LongSetting("sb_new_segment_panel_position", 0L);
     public static final BooleanSetting SB_VOTING_BUTTON = new BooleanSetting("sb_voting_button", FALSE, parent(SB_ENABLED));
@@ -1642,6 +1680,8 @@ public class Settings extends SharedYouTubeSettings {
             };
 
     static {
+        SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(ENHANCED_AMBIENT_MODE_SMOOTHING,
+                0, 30, 1, "s", 10));
         SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(CAPTION_SCALE, 30, 150, 5, "%"));
         SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(LIVE_CHAT_TRANSLATE_MAX_LENGTH,
                 20, LIVE_CHAT_TRANSLATE_MAX_LENGTH_NO_LIMIT, 20, "", 1,

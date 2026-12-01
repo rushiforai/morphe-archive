@@ -27,9 +27,9 @@ USER_AGENT = "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Ge
 # What Lurk's chat page scripts and KickChat need, with the patch that needs it. "class" entries must be class
 # names the page uses; "code" entries are patterns that must match the page's script, "css" ones its stylesheet.
 REQUIRED = {
-    "class:message-container": "7TV emotes, Chat keywords, Chat search, Chat timestamps (each chat line)",
-    "class:message-content": "7TV emotes, Chat keywords, Chat search (a line's text)",
-    "class:username": "Chat keywords, Chat search (a line's sender)",
+    "class:message-container": "7TV emotes, Chat filters, Chat search, Chat timestamps (each chat line)",
+    "class:message-content": "7TV emotes, Chat filters, Chat search (a line's text)",
+    "class:username": "Chat filters, Chat search (a line's sender)",
     "class:emote": "7TV emotes (Kick's own emote images)",
     "class:subscription-container": "Hide chat highlights: Hide sub and gift messages",
     "class:subgift-container": "Hide chat highlights: Hide sub and gift messages",
@@ -52,7 +52,7 @@ CODE_PURPOSE = {
     "code:config-from-bridge-first": "Show deleted messages (the page prefers ReactNativeWebView.injectedObjectJson)",
     "code:moderator-view": "Show deleted messages",
     "code:clear-empties-list": "Ignore chat clears (a clear empties the list through innerHTML)",
-    "code:sender-id-attribute": "Chat keywords (blocked users, by sender ID)",
+    "code:sender-id-attribute": "Chat filters (blocked users, by sender ID)",
     "css:timestamps-display": "Chat timestamps (each line's time shows through --timestamps-display)",
     "code:timestamp-format": "Chat timestamps clock (the page writes each time with toLocaleTimeString, 2-digit hour "
                              "and minute)",

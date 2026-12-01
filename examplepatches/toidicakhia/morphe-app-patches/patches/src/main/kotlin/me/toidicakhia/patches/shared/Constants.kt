@@ -88,7 +88,7 @@ object Constants {
         )
     )
 
-    // VTVGo 12.11.19 (version code 260938), distributed as XAPK/APKM bundles with
+    // VTVGo 12.12.01 (version code 260941), distributed as XAPK/APKM bundles with
     // arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+).
     val VTVGO_COMPATIBILITY = Compatibility(
         name = "VTVGo",
@@ -100,8 +100,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "12.11.19",
-                versionCode = 260938,
+                version = "12.12.01",
+                versionCode = 260941,
                 minSdk = 32
             )
         )
@@ -143,29 +143,7 @@ object Constants {
                 version = "1.1.4.5",
                 versionCode = 1145,
                 minSdk = 33,
-                description = "Latest release; requires Android 13+."
-            )
-        )
-    )
-
-    // WeDJ 1.1.1.3 (version code 1113), the last release that runs on older
-    // Android versions (Android 5.0+). Use this build on Android 9-12: the
-    // 1.1.4.5 build requires Android 13 and its native engine needs Android 11+
-    // libc unwind symbols.
-    val WEDJ_LEGACY_COMPATIBILITY = Compatibility(
-        name = "WeDJ",
-        packageName = "com.pioneerdj.WeDJ",
-        apkFileType = ApkFileType.APK,
-        appIconColor = 0x007CFC,
-        signatures = setOf(
-            "f17221c501b8a3b13a6903419fe9afd62653c5898f6c80be698f9e10ade998c1"
-        ),
-        targets = listOf(
-            AppTarget(
-                version = "1.1.1.3",
-                versionCode = 1113,
-                minSdk = 28,
-                description = "Use on Android 9-12."
+                description = "Requires Android 13+."
             )
         )
     )

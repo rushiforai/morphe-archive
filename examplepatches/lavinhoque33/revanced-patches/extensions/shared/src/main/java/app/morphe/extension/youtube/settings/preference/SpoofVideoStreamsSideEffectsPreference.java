@@ -22,7 +22,6 @@ import android.util.AttributeSet;
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.settings.Setting;
-import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.settings.preference.BulletPointPreference;
 import app.morphe.extension.shared.spoof.ClientType;
 import app.morphe.extension.shared.spoof.MwebSiteSession;
@@ -93,7 +92,6 @@ public class SpoofVideoStreamsSideEffectsPreference extends Preference {
         currentClientType = clientType;
 
         Logger.printDebug(() -> "Updating spoof stream side effects preference");
-        setEnabled(SharedYouTubeSettings.SPOOF_VIDEO_STREAMS.get());
 
         String summary = "";
 

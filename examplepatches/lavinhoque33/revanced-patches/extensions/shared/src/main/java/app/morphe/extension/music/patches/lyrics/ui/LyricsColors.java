@@ -29,7 +29,8 @@ final class LyricsColors {
     /** Smaller than the lyric it reads, so at the same weight the two would read as one line. */
     static final float ACTIVE_READING_ALPHA = 0.8f;
     /** Unified with reading alpha so translation remains legible over dynamic background. */
-    private static final int ACTIVE_TRANSLATION_ALPHA = Math.round(0.8f * 255f);
+    static final float ACTIVE_TRANSLATION_ALPHA = 0.8f;
+    private static final int ACTIVE_TRANSLATION_ALPHA_BYTE = Math.round(ACTIVE_TRANSLATION_ALPHA * 255f);
 
     /** A background vocal is drawn on its own, so it is not dimmed with the lead line. */
     static final float ACTIVE_BG_ALPHA = 0.8f;
@@ -46,7 +47,7 @@ final class LyricsColors {
 
     static int translationBaseAlpha(boolean active) {
         if (active) {
-            return ACTIVE_TRANSLATION_ALPHA;
+            return ACTIVE_TRANSLATION_ALPHA_BYTE;
         }
         ensureColorCache();
         return cachedInactiveTranslationAlpha;
@@ -58,7 +59,7 @@ final class LyricsColors {
         }
 
         final int secondaryAlpha = Color.alpha(secondaryColor);
-        if (secondaryAlpha < ACTIVE_TRANSLATION_ALPHA) {
+        if (secondaryAlpha < ACTIVE_TRANSLATION_ALPHA_BYTE) {
             return secondaryAlpha;
         }
 
@@ -66,7 +67,7 @@ final class LyricsColors {
         // secondary color's darker RGB. Use the app's actual translucent secondary palette.
         final int translucentAlpha = Color.alpha(ResourceUtils.getColor(
                 APP_TRANSLUCENT_SECONDARY_TEXT_COLOR, FALLBACK_SECONDARY_ALPHA << 24));
-        return translucentAlpha < ACTIVE_TRANSLATION_ALPHA ? translucentAlpha : FALLBACK_SECONDARY_ALPHA;
+        return translucentAlpha < ACTIVE_TRANSLATION_ALPHA_BYTE ? translucentAlpha : FALLBACK_SECONDARY_ALPHA;
     }
 
     private static int computeSecondaryColor(int base) {

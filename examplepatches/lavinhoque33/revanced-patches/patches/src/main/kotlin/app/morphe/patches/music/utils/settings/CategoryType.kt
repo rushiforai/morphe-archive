@@ -5,6 +5,7 @@ internal enum class CategoryType(val value: String, var added: Boolean) {
     ACCOUNT("account", false),
     ACTION_BAR("action_bar", false),
     ADS("ads", false),
+    FEED("feed", false),
     FLYOUT("flyout", false),
     LYRICS("lyrics", false),
     NAVIGATION("navigation", false),

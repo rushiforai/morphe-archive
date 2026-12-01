@@ -106,10 +106,6 @@ var trimSilenceSwitch = -1L
     private set
 var varispeedUnavailableTitle = -1L
     private set
-var ytFillSamples = -1L
-    private set
-var ytFillYouTubeMusic = -1L
-    private set
 var ytOutlineSamples = -1L
     private set
 var ytOutlineYouTubeMusic = -1L
@@ -175,8 +171,6 @@ internal val sharedResourceIdPatch = resourcePatch(
         touchOutside = getResourceId(ID, "touch_outside")
         trimSilenceSwitch = getResourceId(ID, "trim_silence_switch")
         varispeedUnavailableTitle = getResourceId(STRING, "varispeed_unavailable_title")
-        ytFillSamples = getResourceId(DRAWABLE, "yt_fill_samples_vd_theme_24")
-        ytFillYouTubeMusic = getResourceId(DRAWABLE, "yt_fill_youtube_music_vd_theme_24")
         ytOutlineSamples = getResourceId(DRAWABLE, "yt_outline_samples_vd_theme_24")
         ytOutlineYouTubeMusic = getResourceId(DRAWABLE, "yt_outline_youtube_music_vd_theme_24")
         ytmLogo = getResourceId(DRAWABLE, "ytm_logo")

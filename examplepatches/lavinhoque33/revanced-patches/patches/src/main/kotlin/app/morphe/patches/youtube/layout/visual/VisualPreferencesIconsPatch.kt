@@ -8,7 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-29.
+ * Modified by lavinhoque33, 2026-11-30.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -42,27 +42,44 @@
 package app.morphe.patches.youtube.layout.visual
 
 import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.shared.layout.branding.installYouTubeRvxSettingsIconLayout
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.patch.PatchList.VISUAL_PREFERENCES_ICONS_FOR_YOUTUBE
+import app.morphe.patches.youtube.utils.resource.copyBundledFileAs
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.util.*
-import app.morphe.util.Utils.trimIndentMultiline
+import app.morphe.util.Utils.printWarn
 import org.w3c.dom.Element
 
-private const val DEFAULT_ICON = "extension"
+private const val ICONS_DIRECTORY = "youtube/visual/icons"
 
-private const val REGULAR_ICON_STYLE = "regular"
-private const val BOLD_ICON_STYLE = "bold"
-private const val BOLD_STOCK_ICON_STYLE = "bold_stock"
-private const val YOUTUBE_ICON_STYLE = "youtube"
+private const val REGULAR_STYLE = "regular"
+private const val BOLD_STYLE = "bold"
+private const val BOLD_STOCK_STYLE = "bold_stock"
+
+/** The icons of the RVX settings menu entry, by the name of their folder. */
+private val RVX_SETTINGS_ICONS = listOf(
+    "extension",
+    "gear",
+    "yt_alt",
+    "revanced",
+    "revanced_colored",
+    "rvx_letters",
+    "rvx_letters_bold",
+)
 
 /** RVX settings menu icons that cannot be thickened with an outline. */
 private val FIXED_WEIGHT_RVX_ICONS = setOf("rvx_letters_bold", "revanced_colored")
+
+private val SETTINGS_TOOLBAR_ICONS = listOf("revanced_settings_toolbar_arrow_left", "revanced_settings_search_icon")
+
+private const val RVX_SETTINGS_ICON = "revanced_settings_key_icon"
+private const val RVX_SETTINGS_CAIRO_ICON = "revanced_settings_cairo_key_icon"
+
+private const val PARENT_KEYS_ARRAY = "revanced_settings_icon_parent_keys"
+private const val ALIASES_ARRAY = "revanced_settings_icon_aliases"
 
 @Suppress("unused")
 val visualPreferencesIconsPatch = resourcePatch(
@@ -71,152 +88,34 @@ val visualPreferencesIconsPatch = resourcePatch(
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE)
 
-    dependsOn(settingsPatch, youtubeScreenIconsBytecodePatch)
+    dependsOn(settingsPatch)
 
-    val settingsMenuIconOption = stringOption(
-        key = "settingsMenuIcon",
-        default = DEFAULT_ICON,
-        values = mapOf(
-            "Extension" to DEFAULT_ICON,
-            "Gear" to "gear",
-            "YT alt" to "yt_alt",
-            "ReVanced" to "revanced",
-            "ReVanced Colored" to "revanced_colored",
-            "RVX Letters" to "rvx_letters",
-            "RVX Letters Bold" to "rvx_letters_bold",
-        ),
-        title = "RVX settings menu icon",
-        description = "The icon for the RVX settings menu.",
-        required = true,
-    )
-
-    val applyToAll by booleanOption(
-        key = "applyToAll",
-        default = true,
-        title = "Apply to all settings menu",
-        description = """
-            Add icons to the native settings entry and the RVX settings screens.
-
-            True (default): also add icons to individual settings inside RVX sub-screens.
-
-            False: icons only on parent screens and About rows for Regular and Bold styles.
-
-            YouTube style shows icons on rows that open a settings screen and on About rows.
-            True also adds icons to SponsorBlock's duration and segment step rows in this style.
-            """.trimIndentMultiline(),
-        required = true
-    )
-
-    val iconStyleOption = stringOption(
-        key = "iconStyle",
-        default = REGULAR_ICON_STYLE,
-        values = mapOf(
-            "Regular" to REGULAR_ICON_STYLE,
-            "Bold" to BOLD_ICON_STYLE,
-            "Bold (stock size)" to BOLD_STOCK_ICON_STYLE,
-            "YouTube" to YOUTUBE_ICON_STYLE,
-        ),
-        title = "Icon style",
-        description = """
-            The icon design, weight and size. YouTube uses the app's rounded settings icons at stock size,
-            with rounded RVX fallbacks where unavailable.
-            Its RVX entry uses YouTube's magic wand when available.
-
-            Individual setting icons require Apply to all settings menu = true.
-            """.trimIndentMultiline(),
-        required = true,
-    )
-
+    // The icon of the RVX settings menu entry, the style of the icons and which settings have an icon
+    // are settings of the app. Every icon is added in every style, and the app picks the one it shows.
     execute {
-        // Check patch options first.
-        val selectedIconType = settingsMenuIconOption
-            .underBarOrThrow()
-        val iconStyle = iconStyleOption
-            .lowerCaseOrThrow()
-            .let { style -> if (style.startsWith("bold (stock")) BOLD_STOCK_ICON_STYLE else style }
-        val useYouTubeIcons = iconStyle == YOUTUBE_ICON_STYLE
-        val useStockIconSize = iconStyle == BOLD_STOCK_ICON_STYLE || useYouTubeIcons
-        val useBoldIcons = iconStyle == BOLD_ICON_STYLE || useStockIconSize
+        copyPreferenceIconStyles(allPreferenceIcons)
+        copyRvxSettingsIconStyles()
+        writeIconArrays()
 
-        if (useYouTubeIcons) {
-            applyYouTubeRuntimeIconPolicy()
-        }
+        // The layout of the Cairo entry, which has the size of the regular icons. The stock size is set by the app.
+        installRvxSettingsIconLayout()
 
-        if (useBoldIcons) {
-            makeSettingsToolbarIconsBold()
-        }
+        // The row with the size of the icons the app has in its own settings, for the styles that have them.
+        installStockPreferenceIconLayout(paddingStartDp = 18, titleInsetDp = 60)
 
-        // region copy shared resources
-
-        if (!useYouTubeIcons) {
-            val icons = if (applyToAll == true) allPreferenceIcons else preferenceKey
-            copyResourcesWithRename("youtube/visual/icons", icons)
-
-            icons.forEach { (title, path) ->
-                if (path in icons) return@forEach
-
-                val drawable = "res/drawable/${title}_icon.xml"
-                if (useBoldIcons) makeBold(drawable)
-                if (useStockIconSize) setStockPreferenceIconGeometry(drawable)
-            }
-        }
-
-        // endregion
-
-        // region copy RVX settings menu icon
-
-        val fallbackIconPath = "youtube/visual/icons/extension"
-        val iconPath = "youtube/visual/icons/$selectedIconType"
-        val resourceGroup = ResourceGroup(
-            "drawable",
-            "revanced_settings_key_icon.xml"
+        addPreference(
+            arrayOf(
+                "SETTINGS: THEME_SETTINGS",
+                "SETTINGS: VISUAL_PREFERENCES_ICONS",
+            ),
+            VISUAL_PREFERENCES_ICONS_FOR_YOUTUBE,
         )
-
-        try {
-            copyResources(iconPath, resourceGroup)
-        } catch (_: Exception) {
-            // Ignore if resource copy fails
-
-            // Add a fallback extended icon
-            // It's needed if someone provides custom path to icon(s) folder
-            // but custom branding icons for Extended setting are predefined,
-            // so it won't copy custom branding icon
-            // and will raise an error without fallback icon
-            copyResources(fallbackIconPath, resourceGroup)
-        }
-
-        val iconSizeDp = if (useStockIconSize) {
-            STOCK_PREFERENCE_ICON_SIZE_DP
-        } else {
-            DEFAULT_PREFERENCE_ICON_SIZE_DP
-        }
-        installYouTubeRvxSettingsIconLayout(iconSizeDp)
-
-        if (useStockIconSize) {
-            installStockPreferenceIconLayout(paddingStartDp = 18, titleInsetDp = 60)
-        }
-
-        // Fixed-weight letter icons and the colored logo retain their authored strokes.
-        arrayOf("revanced_settings_key_icon", "revanced_settings_cairo_key_icon").forEach { iconName ->
-            val drawable = "res/drawable/$iconName.xml"
-            if (useBoldIcons && selectedIconType !in FIXED_WEIGHT_RVX_ICONS) makeBold(drawable)
-            if (useStockIconSize) setStockPreferenceIconGeometry(drawable)
-        }
-
-        // endregion
-
-        addPreference(VISUAL_PREFERENCES_ICONS_FOR_YOUTUBE)
-
     }
 
     finalize {
-        if (iconStyleOption.lowerCaseOrThrow() == YOUTUBE_ICON_STYLE) {
-            val runtimeIconKeys = if (applyToAll == true) sponsorBlockDetailIconSources.keys else emptySet()
-            applyYouTubeScreenIcons(allPreferenceIcons, runtimeIconKeys)
-            return@finalize
-        }
+        addYouTubeScreenIcons(allPreferenceIcons, sponsorBlockDetailIconSources.keys)
 
-        val icons = if (applyToAll == true) allPreferenceIcons else preferenceKey
+        addBoldSettingsToolbarIcons()
 
         // region set visual preferences icon
 
@@ -249,15 +148,7 @@ val visualPreferencesIconsPatch = resourcePatch(
                             null
                         } else {
                             when (title) {
-                                in icons -> {
-                                    val iconKey = icons[title]?.takeIf { it in icons } ?: title
-
-                                    check(get("res/drawable/${iconKey}_icon.xml").exists()) {
-                                        "Missing icon or cyclic preference mapping for $title"
-                                    }
-
-                                    "${iconKey}_icon"
-                                }
+                                in allPreferenceIcons -> "${resolveIconKey(title, allPreferenceIcons)}_icon"
 
                                 // Add custom RVX settings menu icon
                                 in intentKey -> intentIcon[title]
@@ -267,9 +158,13 @@ val visualPreferencesIconsPatch = resourcePatch(
 
                         drawableName?.let {
                             val iconName = if (isCairoSettingsMenu) {
-                                "revanced_settings_cairo_key_icon"
+                                RVX_SETTINGS_CAIRO_ICON
                             } else {
                                 it
+                            }
+
+                            check(get("res/drawable/$iconName.xml").exists()) {
+                                "Missing icon for $title"
                             }
 
                             if (isCairoSettingsMenu) {
@@ -283,10 +178,6 @@ val visualPreferencesIconsPatch = resourcePatch(
                                 node.setAttribute("android:icon", "@drawable/$iconName")
                             }
                         }
-
-                        if (xmlFile == "res/xml/revanced_prefs.xml") {
-                            setStockPreferenceIconLayout(node)
-                        }
                     }
                 }
             }
@@ -295,6 +186,138 @@ val visualPreferencesIconsPatch = resourcePatch(
         warnMissingPreferenceIcons(*preferenceXmlFiles)
 
         // endregion
+    }
+}
+
+/** The preference icon whose drawable a preference icon has, which is the icon itself unless it is an alias. */
+private fun resolveIconKey(key: String, icons: Map<String, String>): String {
+    var iconKey = key
+    val visited = mutableSetOf(key)
+
+    while (icons.getValue(iconKey) in icons) {
+        iconKey = icons.getValue(iconKey)
+        check(visited.add(iconKey)) { "Cyclic preference icon mapping for $key" }
+    }
+
+    return iconKey
+}
+
+/**
+ * Adds the icon of every preference that has its own drawing: the regular icon is the plain `<key>_icon`
+ * that the preferences name, and the bold and bold (stock size) icons are beside it for the app to pick.
+ * A preference that is an alias of another one has no drawable, the app finds the one it shares from
+ * [ALIASES_ARRAY].
+ */
+private fun ResourcePatchContext.copyPreferenceIconStyles(icons: Map<String, String>) {
+    icons.forEach { (key, pathData) ->
+        if (pathData in icons) return@forEach
+
+        val regular = "res/drawable/${key}_icon.xml"
+        val bold = "res/drawable/${key}_icon_$BOLD_STYLE.xml"
+        val boldStock = "res/drawable/${key}_icon_$BOLD_STOCK_STYLE.xml"
+
+        copyBundledFileAs(ICONS_DIRECTORY, "drawable/icon.xml", regular)
+        document(regular).use { updatePathData(it, pathData) }
+
+        get(regular).copyTo(get(bold), overwrite = true)
+        makeBold(bold)
+
+        get(bold).copyTo(get(boldStock), overwrite = true)
+        setStockPreferenceIconGeometry(boldStock)
+    }
+}
+
+/**
+ * Adds every icon of the RVX settings menu entry in the regular, bold and bold (stock size) style,
+ * and the same icons for the Cairo layout of the entry, which are smaller.
+ */
+private fun ResourcePatchContext.copyRvxSettingsIconStyles() {
+    RVX_SETTINGS_ICONS.forEach { icon ->
+        val canBeBold = icon !in FIXED_WEIGHT_RVX_ICONS
+
+        listOf(REGULAR_STYLE, BOLD_STYLE, BOLD_STOCK_STYLE).forEach { style ->
+            val entryIcon = "res/drawable/${RVX_SETTINGS_ICON}_${icon}_$style.xml"
+            val cairoIcon = "res/drawable/${RVX_SETTINGS_CAIRO_ICON}_${icon}_$style.xml"
+
+            copyBundledFileAs("$ICONS_DIRECTORY/$icon", "drawable/$RVX_SETTINGS_ICON.xml", entryIcon)
+            get(entryIcon).copyTo(get(cairoIcon), overwrite = true)
+            shrinkCairoIcon(cairoIcon)
+
+            listOf(entryIcon, cairoIcon).forEach { drawable ->
+                if (style != REGULAR_STYLE && canBeBold) makeBold(drawable)
+                if (style == BOLD_STOCK_STYLE) setStockPreferenceIconGeometry(drawable)
+            }
+        }
+    }
+}
+
+/** The Cairo entry has a smaller icon, like the one the branding patch adds. */
+private fun ResourcePatchContext.shrinkCairoIcon(drawable: String) {
+    document(drawable).use { document ->
+        document.doRecursively loop@{ node ->
+            if (node !is Element || node.tagName != "group") return@loop
+            node.setAttribute("android:scaleX", "0.6")
+            node.setAttribute("android:scaleY", "0.6")
+        }
+    }
+}
+
+/**
+ * Installs the Cairo layout of the RVX entry, which needs an icon of the entry to make its own from.
+ * Both icons of the entry stay the plain icon of the extension, the app picks the selected one at runtime.
+ */
+private fun ResourcePatchContext.installRvxSettingsIconLayout() {
+    copyBundledFileAs(
+        "$ICONS_DIRECTORY/${RVX_SETTINGS_ICONS.first()}",
+        "drawable/$RVX_SETTINGS_ICON.xml",
+        "res/drawable/$RVX_SETTINGS_ICON.xml",
+    )
+
+    installYouTubeRvxSettingsIconLayout()
+}
+
+/**
+ * Adds the arrays of the icons for the app: the keys of the preferences that open a screen of the RVX settings,
+ * which have an icon without the full set, and the preferences that share the icon of another one as
+ * `key=icon key`.
+ */
+private fun ResourcePatchContext.writeIconArrays() {
+    val aliases = allPreferenceIcons.keys
+        .filter { allPreferenceIcons.getValue(it) in allPreferenceIcons }
+        .map { key -> "$key=${resolveIconKey(key, allPreferenceIcons)}" }
+
+    // Use the existing values document so the resource encoder registers the array entries.
+    document("res/values/arrays.xml").use { document ->
+        mapOf(PARENT_KEYS_ARRAY to preferenceKey.keys, ALIASES_ARRAY to aliases).forEach { (name, items) ->
+            val array = document.createElement("string-array").apply {
+                setAttribute("name", name)
+
+                items.forEach { item ->
+                    appendChild(document.createElement("item").apply { textContent = item })
+                }
+            }
+
+            document.documentElement.appendChild(array)
+        }
+    }
+}
+
+/**
+ * The toolbar of the settings has the regular icons of the extension, and the app sets the bold ones beside them for
+ * every style but the regular one. They are plain drawables, as the toolbar and the search bars need their size.
+ */
+private fun ResourcePatchContext.addBoldSettingsToolbarIcons() {
+    SETTINGS_TOOLBAR_ICONS.forEach { icon ->
+        val drawable = "res/drawable/$icon.xml"
+        if (!get(drawable).exists()) {
+            printWarn("Settings toolbar icons: $icon not found; keeping the regular icon.")
+            return@forEach
+        }
+
+        val bold = "res/drawable/${icon}_$BOLD_STYLE.xml"
+
+        get(drawable).copyTo(get(bold), overwrite = true)
+        makeSettingsToolbarIconBold(bold)
     }
 }
 
@@ -399,11 +422,18 @@ private val rvxPreferenceKey = mapOf(
     "morphe_custom_dpi" to "M 320 563.08 L 346.15 563.08 L 346.15 452.31 L 320 452.31 L 320 494.62 L 260 494.62 L 260 520.77 L 320 520.77 L 320 563.08 Z M 395.38 520.77 L 700 520.77 L 700 494.62 L 395.38 494.62 L 395.38 520.77 Z M 613.85 427.69 L 640 427.69 L 640 385.38 L 700 385.38 L 700 359.23 L 640 359.23 L 640 316.92 L 613.85 316.92 L 613.85 427.69 Z M 260 385.38 L 564.62 385.38 L 564.62 359.23 L 260 359.23 L 260 385.38 Z M 364.62 800 L 364.62 720 L 175.38 720 Q 152.33 720 136.16 703.84 Q 120 687.67 120 664.62 L 120 215.38 Q 120 192.33 136.16 176.16 Q 152.33 160 175.38 160 L 784.62 160 Q 807.67 160 823.84 176.16 Q 840 192.33 840 215.38 L 840 664.62 Q 840 687.67 823.84 703.84 Q 807.67 720 784.62 720 L 595.38 720 L 595.38 800 L 364.62 800 Z M 175.38 689.23 L 784.62 689.23 Q 793.85 689.23 801.54 681.54 Q 809.23 673.85 809.23 664.62 L 809.23 215.38 Q 809.23 206.15 801.54 198.46 Q 793.85 190.77 784.62 190.77 L 175.38 190.77 Q 166.15 190.77 158.46 198.46 Q 150.77 206.15 150.77 215.38 L 150.77 664.62 Q 150.77 673.85 158.46 681.54 Q 166.15 689.23 175.38 689.23 Z M 150.77 689.23 L 150.77 190.77 L 150.77 689.23 Z",
     "morphe_dark_theme" to "M 482.31 800 Q 349.23 800 255.77 706.54 Q 162.31 613.08 162.31 480 Q 162.31 382.69 214.12 303.31 Q 265.92 223.92 364.15 183.08 Q 380.31 177.31 391.23 178.62 Q 402.15 179.92 409.38 187.08 Q 415.85 194 417.27 204.77 Q 418.69 215.54 414.54 229.38 Q 410.15 247 408.23 264.27 Q 406.31 281.55 406.31 300 Q 406.31 406.67 480.97 481.33 Q 555.64 556 662.31 556 Q 687.31 556 707.35 552.27 Q 727.38 548.54 742.46 548.23 Q 756.77 546.38 765.85 548.92 Q 774.92 551.46 780.19 557.15 Q 784.92 562.85 785.23 572.46 Q 785.54 582.08 780.54 595.38 Q 745.85 685.62 666.85 742.81 Q 587.85 800 482.31 800 Z M 482.31 769.23 Q 579.77 769.23 655 711.73 Q 730.23 654.23 756.38 570.92 Q 734.46 578.85 710.58 582.81 Q 686.69 586.77 662.31 586.77 Q 542.83 586.77 459.19 503.12 Q 375.54 419.48 375.54 300 Q 375.54 277.54 379.38 254.27 Q 383.23 231 392.38 204.46 Q 305.15 233.77 249.12 309.89 Q 193.08 386.02 193.08 480 Q 193.08 600.54 277.42 684.88 Q 361.77 769.23 482.31 769.23 Z M 475.23 486.85 Z",
     "morphe_dearrow_titles" to "morphe_custom_branding_name",
+    "morphe_dearrow_vote_button" to "M 589 589 C 618.86 559.14 633.8 522.8 633.8 480 C 633.8 437.2 618.86 400.86 589 371 C 559.14 341.14 522.8 326.26 480 326.4 C 437.2 326.54 400.86 341.46 371 371.2 C 341.14 400.94 326.26 437.2 326.4 480 C 326.54 522.8 341.46 559.14 371.2 589 C 400.94 618.86 437.2 633.74 480 633.6 C 522.8 633.46 559.14 618.54 589 588.8 L 589 589 Z M 480.2 840 C 430.6 840 384 830.54 340.4 811.6 C 296.8 792.66 258.66 766.86 226 734.2 C 193.34 701.54 167.46 663.4 148.4 619.8 C 129.34 576.2 119.86 529.66 120 480.2 C 120 430.46 129.46 383.66 148.4 339.8 C 167.34 295.94 193.14 257.8 225.8 225.4 C 258.46 193 296.6 167.34 340.2 148.4 C 383.8 129.46 430.34 120 479.8 120 C 529.54 120 576.34 129.46 620.2 148.4 C 664.06 167.34 702.2 193 734.6 225.4 C 767 257.8 792.66 295.86 811.6 339.6 C 830.54 383.34 840 430.06 840 479.8 C 840 529.4 830.54 576 811.6 619.6 C 792.66 663.2 767 701.34 734.6 734 C 702.2 766.66 664.14 792.46 620.4 811.4 C 576.66 830.34 529.94 839.86 480.2 840 Z M 480 809.2 C 571.6 809.2 649.4 777.2 713.4 713.2 C 777.4 649.2 809.34 571.46 809.2 480 C 809.2 388.4 777.2 310.6 713.2 246.6 C 649.2 182.6 571.46 150.66 480 150.8 C 388.54 150.8 310.8 182.8 246.8 246.8 C 182.8 310.8 150.8 388.54 150.8 480 C 150.8 571.46 182.8 649.2 246.8 713.2 C 310.8 777.2 388.54 809.2 480 809.2 Z",
+    "morphe_debug_save_push_notifications" to "notification_key",
     "morphe_disable_auto_feed_refresh" to "morphe_reload_video",
     "morphe_disable_auto_hide_navigation_bar" to "M 200 800 L 200 769.23 L 760 769.23 L 760 800 L 200 800 Z M 480 670.77 L 310.62 501.38 L 332.85 479.15 L 464.62 610.92 L 464.62 160 L 495.38 160 L 495.38 610.92 L 625.46 480.85 L 647.69 503.08 L 480 670.77 Z",
     "morphe_disable_notification_media_seekbar" to "M 686.15 652.31 Q 619.08 652.31 571.77 609.54 T 513.54 495.38 L 269.08 495.38 Q 263.69 523.62 241.42 544.12 Q 219.15 564.62 185.92 564.62 Q 151.08 564.62 126.19 539.73 Q 101.31 514.85 101.31 480 Q 101.31 445.15 126.19 420.27 Q 151.08 395.38 185.92 395.38 Q 219.15 395.38 241.42 415.88 Q 263.69 436.38 269.08 464.62 L 513.54 464.62 Q 524.46 393.23 571.77 350.46 Q 619.08 307.69 686.15 307.69 Q 757.62 307.69 808.04 358.88 Q 858.46 410.08 858.46 481.54 Q 858.46 551.46 808.04 601.88 Q 757.62 652.31 686.15 652.31 Z M 686.15 621.54 Q 745.15 621.54 786.42 580.27 Q 827.69 539 827.69 480 Q 827.69 421 786.42 379.73 Q 745.15 338.46 686.15 338.46 Q 627.15 338.46 585.88 379.73 Q 544.62 421 544.62 480 Q 544.62 539 585.88 580.27 Q 627.15 621.54 686.15 621.54 Z",
     "morphe_disable_scrolling_speed_limit" to "M 480 687.54 L 659.31 507.46 Q 663.69 503.08 669.92 502.69 Q 676.15 502.31 681.31 507.46 Q 686.46 512.62 686.46 518.46 Q 686.46 524.31 681.31 529.46 L 499.46 711.31 Q 495.23 715.54 490.62 717.54 Q 486 719.54 480 719.54 Q 474 719.54 469.38 717.54 Q 464.77 715.54 460.54 711.31 L 278.69 529.46 Q 274.31 525.08 273.92 518.85 Q 273.54 512.62 278.69 507.46 Q 283.85 502.31 289.69 502.31 Q 295.54 502.31 300.69 507.46 L 480 687.54 Z M 480 443 L 659.31 262.92 Q 663.69 258.54 669.92 258.54 Q 676.15 258.54 681.31 262.92 Q 686.46 268.08 686.46 273.92 Q 686.46 279.77 681.31 284.92 L 499.46 466.77 Q 495.23 471 490.62 473.38 Q 486 475.77 480 475.77 Q 474 475.77 469.38 473.38 Q 464.77 471 460.54 466.77 L 278.69 284.92 Q 274.31 280.54 273.92 274.31 Q 273.54 268.08 278.69 262.92 Q 283.85 257.77 289.69 257.77 Q 295.54 257.77 300.69 262.92 L 480 443 Z",
     "morphe_enhanced_ambient_mode" to "revanced_preference_screen_ambient_mode",
+    "morphe_enhanced_ambient_mode_blur" to "revanced_swipe_overlay_style",
+    "morphe_enhanced_ambient_mode_smoothing" to "revanced_swipe_overlay_timeout",
+    "morphe_enhanced_ambient_mode_strength" to "revanced_swipe_overlay_progress_brightness_color",
+    "morphe_fix_status_bar_layout" to "revanced_hide_status_bar",
+    "revanced_swipe_navigation" to "revanced_swipe_horizontal_zone",
     "morphe_enhanced_ambient_mode_dim_duration" to "revanced_swipe_overlay_timeout",
     "morphe_enhanced_ambient_mode_dim_while_scrolling" to "revanced_swipe_overlay_progress_brightness_color",
     "morphe_enhanced_ambient_mode_readable_text" to "revanced_gemini_transcribe_subtitles_font_size",
@@ -893,6 +923,7 @@ private val rvxPreferenceKey = mapOf(
     "revanced_offline_codec_av1" to "M 194.62 760 Q 171.56 760 155.39 743.84 Q 139.23 727.67 139.23 704.62 L 139.23 255.38 Q 139.23 232.33 155.39 216.16 Q 171.56 200 194.62 200 L 643.85 200 Q 666.9 200 683.07 216.16 Q 699.23 232.33 699.23 255.38 L 699.23 457.31 L 820.77 335.77 L 820.77 623.46 L 699.23 501.92 L 699.23 704.62 Q 699.23 727.67 683.07 743.84 Q 666.9 760 643.85 760 L 194.62 760 Z M 194.62 729.23 L 643.85 729.23 Q 654.62 729.23 661.54 722.31 Q 668.46 715.38 668.46 704.62 L 668.46 255.38 Q 668.46 244.62 661.54 237.69 Q 654.62 230.77 643.85 230.77 L 194.62 230.77 Q 183.85 230.77 176.92 237.69 Q 170 244.62 170 255.38 L 170 704.62 Q 170 715.38 176.92 722.31 Q 183.85 729.23 194.62 729.23 Z M 170 729.23 L 170 230.77 L 170 729.23 Z",
     "revanced_offline_codec_h264" to "M 175.38 200 L 232.46 316.62 L 357.08 316.62 L 300 200 L 384.38 200 L 441.46 316.62 L 566.08 316.62 L 509 200 L 592.62 200 L 650.46 316.62 L 775.08 316.62 L 717.23 200 L 784.62 200 Q 807.67 200 823.84 216.16 Q 840 232.33 840 255.38 L 840 704.62 Q 840 727.67 823.84 743.84 Q 807.67 760 784.62 760 L 175.38 760 Q 152.33 760 136.16 743.84 Q 120 727.67 120 704.62 L 120 255.38 Q 120 232.33 136.16 216.16 Q 152.33 200 175.38 200 Z M 150.77 347.38 L 150.77 704.62 Q 150.77 715.38 157.69 722.31 Q 164.62 729.23 175.38 729.23 L 784.62 729.23 Q 795.38 729.23 802.31 722.31 Q 809.23 715.38 809.23 704.62 L 809.23 347.38 L 150.77 347.38 Z M 150.77 347.38 L 150.77 729.23 L 150.77 347.38 Z",
     "revanced_offline_codec_vp9" to "M 361.23 704.62 L 527.77 704.62 Q 537.15 704.62 543.81 697.96 Q 550.46 691.31 550.46 681.92 L 550.46 616.92 L 624.31 657.54 L 624.31 542.46 L 550.46 583.08 L 550.46 517.31 Q 550.46 508.69 543.81 502.04 Q 537.15 495.38 527.77 495.38 L 361.23 495.38 Q 351.85 495.38 345.19 502.04 Q 338.54 508.69 338.54 517.31 L 338.54 681.92 Q 338.54 691.31 345.19 697.96 Q 351.85 704.62 361.23 704.62 Z M 255.38 840 Q 232.33 840 216.16 823.84 Q 200 807.67 200 784.62 L 200 175.38 Q 200 152.33 216.16 136.16 Q 232.33 120 255.38 120 L 589.46 120 L 760 290.54 L 760 784.62 Q 760 807.67 743.84 823.84 Q 727.67 840 704.62 840 L 255.38 840 Z M 574.08 304.46 L 574.08 150.77 L 255.38 150.77 Q 246.15 150.77 238.46 158.46 Q 230.77 166.15 230.77 175.38 L 230.77 784.62 Q 230.77 793.85 238.46 801.54 Q 246.15 809.23 255.38 809.23 L 704.62 809.23 Q 713.85 809.23 721.54 801.54 Q 729.23 793.85 729.23 784.62 L 729.23 304.46 L 574.08 304.46 Z M 230.77 150.77 L 230.77 304.46 L 230.77 150.77 L 230.77 809.23 L 230.77 150.77 Z",
+    "revanced_offline_file_name_video_id" to "M 330 160 L 390 160 L 390 800 L 330 800 Z M 570 160 L 630 160 L 630 800 L 570 800 Z M 160 330 L 800 330 L 800 390 L 160 390 Z M 160 570 L 800 570 L 800 630 L 160 630 Z",
     "revanced_offline_max_height" to "M 264.62 589.15 L 295.38 589.15 L 295.38 504.77 L 409.23 504.77 L 409.23 589.15 L 440 589.15 L 440 370.85 L 409.23 370.85 L 409.23 474 L 295.38 474 L 295.38 370.85 L 264.62 370.85 L 264.62 589.15 Z M 520 589.15 L 647.69 589.15 Q 666.92 589.15 681.15 574.92 T 695.38 541.46 L 695.38 418.54 Q 695.38 399.31 681.15 385.08 T 647.69 370.85 L 520 370.85 L 520 589.15 Z M 550.77 558.38 L 550.77 401.62 L 652.31 401.62 Q 656.92 401.62 660.77 405.46 Q 664.62 409.31 664.62 413.92 L 664.62 546.08 Q 664.62 550.69 660.77 554.54 Q 656.92 558.38 652.31 558.38 L 550.77 558.38 Z M 175.38 760 Q 152.33 760 136.16 743.84 Q 120 727.67 120 704.62 L 120 255.38 Q 120 232.33 136.16 216.16 Q 152.33 200 175.38 200 L 784.62 200 Q 807.67 200 823.84 216.16 Q 840 232.33 840 255.38 L 840 704.62 Q 840 727.67 823.84 743.84 Q 807.67 760 784.62 760 L 175.38 760 Z M 175.38 729.23 L 784.62 729.23 Q 793.85 729.23 801.54 721.54 Q 809.23 713.85 809.23 704.62 L 809.23 255.38 Q 809.23 246.15 801.54 238.46 Q 793.85 230.77 784.62 230.77 L 175.38 230.77 Q 166.15 230.77 158.46 238.46 Q 150.77 246.15 150.77 255.38 L 150.77 704.62 Q 150.77 713.85 158.46 721.54 Q 166.15 729.23 175.38 729.23 Z M 150.77 729.23 L 150.77 230.77 L 150.77 729.23 Z",
     "revanced_offline_min_height" to "M 175.38 760 Q 152.33 760 136.16 743.84 Q 120 727.67 120 704.62 L 120 255.38 Q 120 232.33 136.16 216.16 Q 152.33 200 175.38 200 L 784.62 200 Q 807.67 200 823.84 216.16 Q 840 232.33 840 255.38 L 840 704.62 Q 840 727.67 823.84 743.84 Q 807.67 760 784.62 760 L 175.38 760 Z M 175.38 729.23 L 784.62 729.23 Q 793.85 729.23 801.54 721.54 Q 809.23 713.85 809.23 704.62 L 809.23 255.38 Q 809.23 246.15 801.54 238.46 Q 793.85 230.77 784.62 230.77 L 175.38 230.77 Q 166.15 230.77 158.46 238.46 Q 150.77 246.15 150.77 255.38 L 150.77 704.62 Q 150.77 713.85 158.46 721.54 Q 166.15 729.23 175.38 729.23 Z M 289.15 589.15 L 412.31 589.15 Q 423.23 589.15 431.62 582.41 Q 440 575.66 440 564.62 L 440 490.85 Q 440 479.8 431.62 473.05 Q 423.23 466.31 412.31 466.31 L 295.38 466.31 L 295.38 401.62 L 409.23 401.62 L 409.23 420.15 L 440 420.15 L 440 395.7 Q 440 384.69 431.62 377.77 Q 423.23 370.85 412.31 370.85 L 289.15 370.85 Q 278.11 370.85 271.36 377.66 Q 264.62 384.47 264.62 395.62 L 264.62 469.38 Q 264.62 480.43 271.36 487.18 Q 278.11 493.92 289.15 493.92 L 409.23 493.92 L 409.23 558.38 L 295.38 558.38 L 295.38 540.08 L 264.62 540.08 L 264.62 564.53 Q 264.62 575.54 271.36 582.35 Q 278.11 589.15 289.15 589.15 Z M 520 589.15 L 647.69 589.15 Q 666.92 589.15 681.15 574.92 T 695.38 541.46 L 695.38 418.54 Q 695.38 399.31 681.15 385.08 T 647.69 370.85 L 520 370.85 L 520 589.15 Z M 550.77 558.38 L 550.77 401.62 L 652.31 401.62 Q 656.92 401.62 660.77 405.46 Q 664.62 409.31 664.62 413.92 L 664.62 546.08 Q 664.62 550.69 660.77 554.54 Q 656.92 558.38 652.31 558.38 L 550.77 558.38 Z M 150.77 729.23 L 150.77 230.77 L 150.77 729.23 Z",
     "revanced_offline_save_thumbnail" to "M 215.38 800 Q 192.33 800 176.16 783.84 Q 160 767.67 160 744.62 L 160 215.38 Q 160 192.33 176.16 176.16 Q 192.33 160 215.38 160 L 744.62 160 Q 767.67 160 783.84 176.16 Q 800 192.33 800 215.38 L 800 744.62 Q 800 767.67 783.84 783.84 Q 767.67 800 744.62 800 L 215.38 800 Z M 215.38 769.23 L 744.62 769.23 Q 753.85 769.23 761.54 761.54 Q 769.23 753.85 769.23 744.62 L 769.23 215.38 Q 769.23 206.15 761.54 198.46 Q 753.85 190.77 744.62 190.77 L 215.38 190.77 Q 206.15 190.77 198.46 198.46 Q 190.77 206.15 190.77 215.38 L 190.77 744.62 Q 190.77 753.85 198.46 761.54 Q 206.15 769.23 215.38 769.23 Z M 298.31 661.46 L 668.85 661.46 L 556.46 512.38 L 446.77 649.54 L 375.31 561.77 L 298.31 661.46 Z M 190.77 769.23 L 190.77 190.77 L 190.77 769.23 Z",
@@ -1069,11 +1100,15 @@ private val rvxPreferenceKey = mapOf(
     "morphe_custom_branding_use_as_system_splash" to "morphe_custom_branding_icon",
     "morphe_custom_seekbar_thumb" to "morphe_seekbar_thumbnail_preview",
     "morphe_custom_seekbar_thumb_file" to "morphe_seekbar_thumbnail_preview",
+    "morphe_custom_seekbar_thumb_reset" to "morphe_reload_video",
     "morphe_custom_seekbar_thumb_scale_type" to "morphe_fullscreen_large_seekbar",
     "morphe_dark_theme_custom_color" to "morphe_dark_theme",
     "morphe_dearrow_casual_mode" to "morphe_restore_original_titles",
     "morphe_dearrow_casual_mode_min_votes" to "sb_voting_button",
+    "morphe_dearrow_clean_up_titles" to "morphe_restore_original_titles",
     "morphe_dearrow_titles_icon" to "morphe_restore_original_titles",
+    "morphe_dearrow_vote_time_step" to "morphe_seek_notification_media_fast_forward_length",
+    "morphe_debug_saved_push_notifications" to "notification_key",
     "morphe_disable_icon_only_navigation_buttons" to "revanced_hide_navigation_label",
     "morphe_disable_system_splash" to "morphe_custom_branding_icon",
     "morphe_disable_toolbar_navigation_tabs" to "revanced_preference_screen_toolbar",
@@ -1096,6 +1131,8 @@ private val rvxPreferenceKey = mapOf(
     "morphe_glass_menus_opacity" to "revanced_swipe_overlay_background_opacity",
     "morphe_glass_menus_blur" to "revanced_swipe_overlay_background_opacity",
     "morphe_glass_menus_dim" to "revanced_swipe_overlay_background_opacity",
+    "morphe_glass_menus_video_tint" to "revanced_preference_screen_ambient_mode",
+    "morphe_glass_menus_video_rate" to "revanced_overlay_button_speed_dialog",
     "morphe_ghost_play_enabled" to "morphe_ghost_play_screen",
     "morphe_ghost_play_mode_active" to "morphe_ghost_play_screen",
     "morphe_ghost_play_persist_mode" to "time_management_key",
@@ -1143,6 +1180,9 @@ private val rvxPreferenceKey = mapOf(
     "morphe_playlist_long_press_drag" to "morphe_save_to_watch_later_button",
     "morphe_secondary_caption_language" to "captions_key",
     "morphe_settings_name" to "morphe_custom_branding_name",
+    "revanced_settings_icon_apply_to_all" to "morphe_custom_branding_name",
+    "revanced_settings_icon_style" to "morphe_custom_branding_icon",
+    "revanced_settings_menu_icon" to "morphe_custom_branding_icon",
     "morphe_skip_silence_minimum_pause" to "morphe_skip_silence",
     "morphe_spoof_video_streams_client_type" to "morphe_spoof_video_streams",
     "morphe_spoof_video_streams_player_js_variant" to "revanced_debug",
@@ -1231,6 +1271,10 @@ private val rvxPreferenceKey = mapOf(
     "revanced_overlay_button_speed_dialog_type" to "revanced_overlay_button_speed_dialog",
     "revanced_overlay_button_video_quality" to "video_quality_settings_key",
     "revanced_overlay_button_video_quality_resolution" to "video_quality_settings_key",
+    "revanced_overlay_buttons_change_top" to "morphe_player_icon_style",
+    "revanced_overlay_buttons_icon_type" to "morphe_player_icon_style",
+    "revanced_overlay_buttons_margin" to "revanced_overlay_buttons_max_portrait",
+    "revanced_overlay_buttons_wider_space" to "revanced_overlay_buttons_max_landscape",
     "revanced_override_video_download_button_queue_manager" to "morphe_local_queue",
     "revanced_playback_audio_time_stretching" to "revanced_default_playback_audio_pitch",
     "revanced_remember_playback_speed_last_selected" to "revanced_overlay_button_speed_dialog",

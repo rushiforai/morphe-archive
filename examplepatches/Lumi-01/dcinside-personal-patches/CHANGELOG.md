@@ -1,3 +1,27 @@
+## [1.2.13](https://github.com/Lumi-01/dcinside-personal-patches/compare/v1.2.12...v1.2.13) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* preserve comment model in author info hook ([55d1b42](https://github.com/Lumi-01/dcinside-personal-patches/commit/55d1b42259c6ea8df5e5616e1a83c3333c6ac498))
+
+## [1.2.12](https://github.com/Lumi-01/dcinside-personal-patches/compare/v1.2.11...v1.2.12) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* skip disabled gallery quick ad initialization ([82d6f62](https://github.com/Lumi-01/dcinside-personal-patches/commit/82d6f62bbee912551cc8ce85a726dcb6f9dbb874))
+
+## [1.2.11](https://github.com/Lumi-01/dcinside-personal-patches/compare/v1.2.10...v1.2.11) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* keep the Page N gallery-list hook opt-in while 5.3.27 runtime behavior is verified
+
+## [1.2.10](https://github.com/Lumi-01/dcinside-personal-patches/compare/v1.2.9...v1.2.10) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* recognize the repackaged 5.3.27 remote-config class for optional feature patches
+
 ## [1.2.9](https://github.com/Lumi-01/dcinside-personal-patches/compare/v1.2.8...v1.2.9) (2026-11-26)
 
 ### 🐛 Bug Fixes

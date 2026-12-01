@@ -18,10 +18,8 @@ private const val KEY = "unlock_premium"
 
 @Suppress("unused")
 val unlockPremiumPatch = bytecodePatch(
-    name = "Unlock Premium",
-    description = "Turns on Rumble's local premium state once you sign in (or sign out and in again): the app then " +
-        "treats you as a Premium member, which skips its ad requests and Premium upsells. Rumble's server still " +
-        "decides premium-only videos, live gates, downloads and premium comments, and may refuse them.",
+    name = "Local Premium features",
+    description = "Skips ads and Premium offers after sign-in. Premium-only videos still require a subscription.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)
@@ -50,7 +48,7 @@ val unlockPremiumPatch = bytecodePatch(
         rumbleSettings.add(
             SwitchSetting(
                 KEY,
-                "Unlock Premium",
+                "Local Premium features",
                 "Rumble's local premium state; the server still decides premium content. Applies at the next " +
                     "start while signed in.",
                 Section.PREMIUM,

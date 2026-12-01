@@ -160,11 +160,64 @@ internal data class GboardFlagFamilyFeatureSpec(
     val argumentShape: GboardFlagFamilyArgumentShape,
 )
 
+/**
+ * The flag-store members the family hook rewrites for one release: the zero-argument getter on the
+ * flag definition and that definition's own flag-name field.
+ */
+internal data class GboardFlagStoreTargets(
+    /** Key for [GBOARD_FLAG_STOCK_CONTRACTS]; the audited shape, not necessarily the build's version. */
+    val contractVersion: String,
+    val flagNameField: GboardFieldTarget,
+    val flagBoolGetter: GboardMethodTarget,
+)
+
+/**
+ * Resolves the flag store by what the APK declares. The generated projection only describes
+ * 18.6.3, so an 18.8 build falls through to the audited table instead of looking for `Lodo;`.
+ */
+internal fun gboardFlagStoreTargets(context: BytecodePatchContext): GboardFlagStoreTargets =
+    selectReleaseTargets(
+        context = context,
+        projection = ::projectedFlagStoreTargets,
+        probe = GboardFlagStoreTargets::flagBoolGetter,
+        audited = GBOARD_FLAG_STORE_18_8,
+    )
+
+private fun projectedFlagStoreTargets() = GboardFlagStoreTargets(
+    contractVersion = GboardVersionBindings.targetVersion,
+    flagNameField = GboardVersionBindings.flagNameField,
+    flagBoolGetter = GboardVersionBindings.flagBoolGetter,
+)
+
+/**
+ * 18.8.0 and 18.8.1 share one flag-store shape: `Ladfs;->g()` loads `Ladfs;->f:Ladgf;` and returns
+ * `Ladgf;->a:Ljava/lang/Object;`, and the definition carries its flag name in `Ladfs;->a`. Audited
+ * in tools/bindings/audits/frosted-and-flag-store-18.8.0.kt and re-checked against 18.8.1.
+ */
+private val GBOARD_FLAG_STORE_18_8 = GboardFlagStoreTargets(
+    contractVersion = "18.8.0",
+    flagNameField = GboardFieldTarget(
+        classType = "Ladfs;",
+        name = "a",
+        type = "Ljava/lang/String;",
+    ),
+    flagBoolGetter = GboardMethodTarget(
+        classType = "Ladfs;",
+        name = "g",
+        parameterTypes = emptyList(),
+        returnType = "Ljava/lang/Object;",
+    ),
+)
+
 internal fun interface GboardFlagFamilyTransformation {
-    fun apply(method: MutableMethod, selectedFeatures: Collection<GboardFlagFamilyFeatureSpec>)
+    fun apply(
+        method: MutableMethod,
+        selectedFeatures: Collection<GboardFlagFamilyFeatureSpec>,
+        store: GboardFlagStoreTargets,
+    )
 }
 
-internal val gboardFlagFamilyTransformation = GboardFlagFamilyTransformation { method, specs ->
+internal val gboardFlagFamilyTransformation = GboardFlagFamilyTransformation { method, specs, store ->
     if (specs.isEmpty()) return@GboardFlagFamilyTransformation
 
     val selected = specs.associateBy { spec -> spec.feature }
@@ -174,12 +227,12 @@ internal val gboardFlagFamilyTransformation = GboardFlagFamilyTransformation { m
         left.feature.compositionOrder < right.feature.compositionOrder
     }) { "Duplicate flag-family composition order" }
 
-    val plan = GboardFlagFamilyTransformationPlan.preflight(method, ordered)
+    val plan = GboardFlagFamilyTransformationPlan.preflight(method, ordered, store)
     if (plan.state == GboardFlagFamilyTransformationState.PATCHED) {
         return@GboardFlagFamilyTransformation
     }
     plan.apply(method)
-    GboardFlagFamilyTransformationPlan.preflight(method, ordered).also { verified ->
+    GboardFlagFamilyTransformationPlan.preflight(method, ordered, store).also { verified ->
         check(verified.state == GboardFlagFamilyTransformationState.PATCHED) {
             "Flag-family transformation did not produce the selected exact call chain"
         }
@@ -198,10 +251,12 @@ private val gboardFlagFamilyComposerPatch = bytecodePatch(
         val selected = GboardFlagFamilyFeatureSelections.take(this)
         if (selected.isEmpty()) return@finalize
 
-        mutableFieldOrThrow(GboardVersionBindings.flagNameField)
+        val store = gboardFlagStoreTargets(this)
+        mutableFieldOrThrow(store.flagNameField)
         gboardFlagFamilyTransformation.apply(
-            findMutableMethodOrThrow(GboardVersionBindings.flagBoolGetter),
+            findMutableMethodOrThrow(store.flagBoolGetter),
             selected,
+            store,
         )
     }
 }
@@ -274,6 +329,7 @@ private data class GboardFlagFamilyTransformationPlan(
         fun preflight(
             method: MutableMethod,
             selected: List<GboardFlagFamilyFeatureSpec>,
+            store: GboardFlagStoreTargets,
         ): GboardFlagFamilyTransformationPlan {
             check(method.parameterTypes.isEmpty()) {
                 "Flag-family composition requires the zero-argument flag getter"
@@ -316,7 +372,7 @@ private data class GboardFlagFamilyTransformationPlan(
                 flagNameScratch = FLAG_NAME_SCRATCH_REGISTER.takeIf { needsFlagName },
             )
 
-            val contract = gboardFlagStockContract()
+            val contract = gboardFlagStockContract(store.contractVersion)
             contract.snapshotField?.let { snapshotField ->
                 val snapshots = instructions.filter { instruction ->
                     val load = instruction as? TwoRegisterInstruction
@@ -332,7 +388,7 @@ private data class GboardFlagFamilyTransformationPlan(
                     "Flag getter ${method.definingClass} must load its cached " +
                         "${contract.holderType} exactly once through v$FLAG_NAME_SCRATCH_REGISTER; " +
                         "found ${snapshots.size} such loads for targetVersion " +
-                        GboardVersionBindings.targetVersion
+                        store.contractVersion
                 }
             }
 
@@ -341,7 +397,7 @@ private data class GboardFlagFamilyTransformationPlan(
             } ?: error(
                 "Could not find the stock flag value load ${contract.holderType}->" +
                     "${contract.holderField}:Ljava/lang/Object; into v$receiverRegister for " +
-                    "targetVersion ${GboardVersionBindings.targetVersion}; the getter's shape changed",
+                    "targetVersion ${store.contractVersion}; the getter's shape changed",
             )
             check(resultMaterializationIndex < returnIndices.single()) {
                 "18.0.3 flag result materialization must precede RETURN_OBJECT"
@@ -354,7 +410,7 @@ private data class GboardFlagFamilyTransformationPlan(
                 val resultRegister = resultRegistersByReturn.getValue(returnIndex)
                 GboardFlagFamilyReturnPlan(
                     returnIndex = returnIndex,
-                    delegate = buildFlagFamilyDelegate(selected, resultRegister, registers),
+                    delegate = buildFlagFamilyDelegate(selected, resultRegister, registers, store),
                 )
             }
 
@@ -381,6 +437,7 @@ private data class GboardFlagFamilyTransformationPlan(
                         familyCallIndices = familyCallIndices,
                         registers = registers,
                         resultMaterializationIndex = resultMaterializationIndex,
+                        flagNameField = store.flagNameField,
                     ) && method.hasGuardedFlagCalls() -> GboardFlagFamilyTransformationState.PATCHED
                 else -> error(
                     "Malformed or extraneous flag-family transformation before mutation: " +
@@ -471,10 +528,11 @@ private fun buildFlagFamilyDelegate(
     selected: List<GboardFlagFamilyFeatureSpec>,
     resultRegister: Int,
     registers: GboardFlagFamilyRegisterPlan,
+    store: GboardFlagStoreTargets,
 ): String = buildString {
     registers.flagNameScratch?.let { scratch ->
         append("iget-object v$scratch, v${registers.receiver}, ")
-        append(GboardVersionBindings.flagNameField.reference)
+        append(store.flagNameField.reference)
         append("\n\n")
     }
     append(selected.joinToString("\n\n") { spec -> spec.delegate(resultRegister, registers) })
@@ -488,6 +546,7 @@ private fun List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>
         familyCallIndices: List<Int>,
         registers: GboardFlagFamilyRegisterPlan,
         resultMaterializationIndex: Int,
+        flagNameField: GboardFieldTarget,
     ): Boolean {
     val callsBySegment = returnIndices.mapIndexed { ordinal, returnIndex ->
         val segmentStart = if (ordinal == 0) 0 else returnIndices[ordinal - 1] + 1
@@ -496,7 +555,7 @@ private fun List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>
     if (familyCallIndices.any { index -> index > returnIndices.last() }) return false
     if (callsBySegment.flatten() != familyCallIndices) return false
 
-    val flagLoads = indices.filter { index -> get(index).isExactFlagNameLoad(registers) }
+    val flagLoads = indices.filter { index -> get(index).isExactFlagNameLoad(registers, flagNameField) }
     val expectedFlagLoads = if (registers.flagNameScratch == null) {
         emptyList()
     } else {
@@ -577,9 +636,7 @@ private val GBOARD_FLAG_STOCK_CONTRACTS = listOf(
 )
 
 /** Longest prefix match so a projection can carry a full build id such as 18.8.0.1022711984. */
-private fun gboardFlagStockContract(
-    version: String = GboardVersionBindings.targetVersion,
-): GboardFlagStockContract =
+private fun gboardFlagStockContract(version: String): GboardFlagStockContract =
     GBOARD_FLAG_STOCK_CONTRACTS
         .filter { (known, _) -> version == known || version.startsWith(known + ".") }
         .maxByOrNull { (known, _) -> known.length }
@@ -611,13 +668,16 @@ private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction
 }
 
 private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction
-    .isExactFlagNameLoad(registers: GboardFlagFamilyRegisterPlan): Boolean {
+    .isExactFlagNameLoad(
+        registers: GboardFlagFamilyRegisterPlan,
+        flagNameField: GboardFieldTarget,
+    ): Boolean {
     val scratch = registers.flagNameScratch ?: return false
     val load = this as? TwoRegisterInstruction ?: return false
     val field = (load as? ReferenceInstruction)?.reference as? FieldReference ?: return false
     return opcode.name.normalized() == "IGET_OBJECT" &&
         load.registerA == scratch && load.registerB == registers.receiver &&
-        GboardVersionBindings.flagNameField.matches(field)
+        flagNameField.matches(field)
 }
 
 private fun List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>

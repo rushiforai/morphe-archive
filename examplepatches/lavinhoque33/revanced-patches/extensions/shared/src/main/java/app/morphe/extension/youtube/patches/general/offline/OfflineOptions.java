@@ -6,6 +6,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-10-24.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 
 package app.morphe.extension.youtube.patches.general.offline;
@@ -107,6 +108,10 @@ final class OfflineOptions {
     // endregion
 
     // region files
+
+    static boolean includeVideoIdInFileNames() {
+        return Settings.OFFLINE_FILE_NAME_VIDEO_ID.get();
+    }
 
     static boolean saveThumbnailWithDownloads() {
         return Settings.OFFLINE_SAVE_THUMBNAIL.get();

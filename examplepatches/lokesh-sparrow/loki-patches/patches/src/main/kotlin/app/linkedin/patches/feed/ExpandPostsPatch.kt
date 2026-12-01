@@ -28,6 +28,7 @@ val expandPostsPatch = bytecodePatch(
     description = "Adds a switch (off by default) that opens long posts already expanded.",
     default = true
 ) {
+    category("Feed")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch)
 

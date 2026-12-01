@@ -57,9 +57,7 @@ private fun ResourcePatchContext.numberless(icon: String, name: String) = copyDr
 @Suppress("unused")
 val playerGesturesPatch = bytecodePatch(
     name = "Player gestures",
-    description = "Sets the skip interval of the video (VOD) rewind and forward buttons and the media " +
-        "notification, and adds brightness (left) and volume (right) swipes on the video in landscape. " +
-        "Twitch's -10/+30 seconds stay until you choose another interval in Lurk settings; swipes start off.",
+    description = "Adds landscape swipes for brightness and volume and sets the rewind and forward intervals.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch, seekIconsPatch)

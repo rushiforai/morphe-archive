@@ -1,12 +1,12 @@
 package app.morphe.patches.firsty
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.compatibility.Constants.FIRSTY
 import com.android.tools.smali.dexlib2.Opcode
 
 @Suppress("unused")
-val autoRewardPatch = bytecodePatch(
+val autoRewardPatch = patch(
     name = "Auto-claim free data",
     description = "Claim 20 MB ad data bundles in a loop until your limit is reached",
     default = true

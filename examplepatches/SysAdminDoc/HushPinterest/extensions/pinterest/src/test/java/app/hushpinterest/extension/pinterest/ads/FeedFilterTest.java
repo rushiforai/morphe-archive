@@ -699,6 +699,37 @@ public class FeedFilterTest {
                 new TypedStory("typedNone", null), spotlight, ideas));
     }
 
+    /** 14.45.0's search adapter draws these story types as modules that hold nothing but ads (#48). */
+    @Test
+    public void hideAdsTakesSearchModulesThatOnlyHoldAdsAndKeepsTheRest() {
+        Settings.HIDE_AI_PINS.save(false);
+        List<Object> page = new ArrayList<>(Arrays.asList(new Story("sponsoredRow", "search_sta_ads_module"),
+                new Story("ownAds", "search_1p_ad_only_module"), new Story("partnerAds", "search_3p_ad_only_module"),
+                new Story("brandAds", "search_branded_ads_only_module"),
+                new Story("merchantAds", "SEARCH_PREMIUM_MERCHANT_ADS_ONLY_MODULE"),
+                new Story("gridAds", "search_grid_ads_only_module"),
+                new Story("relatedAds", "related_pins_premium_merchant_ads_only_module"),
+                new Story("articles", "search_article_landing_page_header"), new Story("products",
+                        "search_1p_related_products_module"), new Story("loads", "search_ads_loader"), ideas));
+        assertEquals("[articles, products, loads, ideas]", FeedFilter.filter(page).toString());
+        Settings.HIDE_ADS.save(false);
+        List<Object> off = new ArrayList<>(Arrays.asList(new Story("partnerAds", "search_3p_ad_only_module"), ideas));
+        assertSame(off, FeedFilter.filter(off));
+    }
+
+    /** The product modules Search shows for a query like running shoes go with Hide shopping (#48). */
+    @Test
+    public void hideShoppingTakesSearchsProductModulesAndKeepsArticles() {
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.FEED_ADS, PatchFamily.Capability.FEED_SHOPPING));
+        Settings.HIDE_ADS.save(false);
+        Settings.HIDE_AI_PINS.save(false);
+        Settings.HIDE_SHOPPING.save(true);
+        List<Object> page = new ArrayList<>(Arrays.asList(new Story("products", "search_1p_related_products_module"),
+                new Story("shopArticle", "shop_article_story"), new Story("closeupProducts", "feed_product_module_story"),
+                new Story("articles", "search_article_landing_page_header"), ideas));
+        assertEquals("[articles, ideas]", FeedFilter.filter(page).toString());
+    }
+
     @Test
     public void hideAdsAloneTakesATypedSpotlightLikeItsTextAndKeepsOtherTypedStories() {
         Settings.HIDE_AI_PINS.save(false);

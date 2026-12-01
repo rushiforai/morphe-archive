@@ -9,6 +9,7 @@ Every patch is on by default. Morphe Manager lists them under **Feature**, **Pre
 | Category | Patch | What it does |
 |---|---|---|
 | Feature | Hide community and donation bar | Removes the Komunitas and Traktir buttons at the bottom of the player screen. |
+| Feature | Hide watermark | Removes the DTV watermark shown in the bottom-left corner during playback. |
 | Feature | Hide welcome popup | Removes the welcome and donation popup shown on startup. |
 | Premium | Remove trial limit | Removes the trial countdown, so the app never asks for a donation to stay activated. |
 | Privacy | Disable integrity check | Skips the Java and native anti-tamper checks and blanks the ADB/developer exposure header, so a patched build connects normally. |

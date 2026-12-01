@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-11.
  * Written by lavinhoque33, 2026-10-10.
  */
@@ -38,6 +39,7 @@ import android.widget.ScrollView;
 import android.widget.Button;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Switch;
 
 import androidx.annotation.Nullable;
 
@@ -54,6 +56,7 @@ import app.morphe.extension.shared.ui.SheetBottomDialog;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.PipDismissHelper;
 import app.morphe.extension.youtube.utils.ThemeUtils;
 
@@ -77,6 +80,10 @@ final class OfflinePickerSheet {
     private OfflineCaptions.Catalog playlistCaptions;
     private final OfflineSponsorBlock.Picker sponsorPicker;
     private boolean dismissed;
+    /** The audio language the user picked, null while the default one is selected. */
+    @Nullable
+    private OfflineFormats.AudioTrack selectedTrack;
+    private boolean includeVoiceOver;
 
     private final int foreground;
     private final int secondary;
@@ -238,6 +245,16 @@ final class OfflinePickerSheet {
         return sponsorPicker.selection();
     }
 
+    /** @return {@link OfflineFormats.AudioTrack#id()} of the picked language, null for the default one. */
+    @Nullable
+    String audioTrackId() {
+        return selectedTrack == null ? null : selectedTrack.id();
+    }
+
+    boolean includeVoiceOver() {
+        return includeVoiceOver;
+    }
+
     /** Best, then the usual limits that lie within the quality range of the settings. */
     static List<Integer> heightLimits() {
         List<Integer> limits = new ArrayList<>();
@@ -271,8 +288,19 @@ final class OfflinePickerSheet {
         list.setOrientation(LinearLayout.VERTICAL);
         OfflineSubtitlePicker.add(activity, list, resolved.captions(), foreground);
         sponsorPicker.add(activity, list, foreground);
-        addVideoSection(list, resolved, video -> once.accept(() -> onPick.accept(video)));
-        addAudioSection(list, resolved, audio -> once.accept(() -> onPick.accept(audio)));
+        addVoiceOverRow(list);
+
+        // The qualities and audio-only formats follow the audio language, so they are drawn again when it changes.
+        LinearLayout formats = new LinearLayout(activity);
+        formats.setOrientation(LinearLayout.VERTICAL);
+        Runnable showFormatRows = () -> {
+            formats.removeAllViews();
+            addVideoSection(formats, resolved, video -> once.accept(() -> onPick.accept(video)));
+            addAudioSection(formats, resolved, audio -> once.accept(() -> onPick.accept(audio)));
+        };
+        addAudioTrackRow(list, resolved, showFormatRows);
+        showFormatRows.run();
+        list.addView(formats);
         addThumbnailSection(list, () -> once.accept(onThumbnail));
 
         addCappedList(list, str("revanced_offline_picker_footer",
@@ -291,17 +319,51 @@ final class OfflinePickerSheet {
         }
     }
 
+    /** Only offered for the video's few translated voices. Videos in one language have nothing to choose. */
+    private void addAudioTrackRow(LinearLayout list, OfflineFormats.Resolved resolved, Runnable onChanged) {
+        List<OfflineFormats.AudioTrack> tracks = resolved.audioTracks();
+        if (tracks.size() < 2) return;
+
+        OfflineFormats.AudioTrack initial = resolved.defaultTrack();
+        TextView[] choice = new TextView[1];
+        choice[0] = OfflineUi.choiceRow(activity, list, "audio_track", str("revanced_offline_audio_track"),
+                initial == null ? "" : initial.name(), foreground, () -> {
+                    OfflineFormats.AudioTrack current = selectedTrack != null ? selectedTrack : initial;
+                    String[] names = new String[tracks.size()];
+                    for (int index = 0; index < names.length; index++) names[index] = tracks.get(index).name();
+
+                    OfflineUi.showChoices(activity, str("revanced_offline_audio_track"), names,
+                            Math.max(0, tracks.indexOf(current)), foreground, which -> {
+                                selectedTrack = tracks.get(which);
+                                choice[0].setText(selectedTrack.name());
+                                onChanged.run();
+                            });
+                });
+    }
+
+    private void addVoiceOverRow(LinearLayout list) {
+        if (!OfflineVoiceOver.isAvailable()) return;
+
+        Switch include = OfflineUi.toggleRow(activity, list, "voice_over", str("revanced_offline_voice_over_include"),
+                str("revanced_offline_voice_over_summary"), foreground, true,
+                Settings.OFFLINE_VOICE_OVER_INCLUDE.get());
+        includeVoiceOver = include.isChecked();
+        include.setOnCheckedChangeListener((button, checked) -> {
+            includeVoiceOver = checked;
+            Settings.OFFLINE_VOICE_OVER_INCLUDE.save(checked);
+        });
+    }
+
     private void addVideoSection(LinearLayout list, OfflineFormats.Resolved resolved,
                                  Consumer<OfflineFormats.Stream> onPick) {
         list.addView(sectionTitle(str("revanced_offline_picker_subtitle")));
         if (OfflineOptions.allVideoCodecsOff()) list.addView(note(str("revanced_offline_codecs_all_off")));
 
-        List<OfflineFormats.Stream> videos = OfflineOptions.filterVideos(resolved.videos());
+        List<OfflineFormats.Stream> videos = OfflineOptions.filterVideos(resolved.videosWithAudio(audioTrackId()));
         if (videos.isEmpty()) list.addView(note(str("revanced_offline_picker_no_video_match")));
         for (OfflineFormats.Stream video : videos) {
-            long size = video.contentLength() > 0 && resolved.audioFor(video).contentLength() > 0
-                    ? video.contentLength() + resolved.audioFor(video).contentLength()
-                    : -1;
+            long audioLength = resolved.audioFor(video, audioTrackId()).contentLength();
+            long size = video.contentLength() > 0 && audioLength > 0 ? video.contentLength() + audioLength : -1;
             list.addView(row(OfflineDownloader.qualityLabel(video), badge(video), videoDetail(video), size,
                     v -> onPick.accept(video)));
         }
@@ -309,7 +371,7 @@ final class OfflinePickerSheet {
 
     private void addAudioSection(LinearLayout list, OfflineFormats.Resolved resolved,
                                  Consumer<OfflineFormats.Stream> onPick) {
-        List<OfflineFormats.Stream> audio = OfflineOptions.filterAudio(resolved.audioOnly());
+        List<OfflineFormats.Stream> audio = OfflineOptions.filterAudio(resolved.audioOnly(audioTrackId()));
         if (audio.isEmpty()) return;
 
         list.addView(sectionTitle(str("revanced_offline_picker_audio_section")));
@@ -317,7 +379,7 @@ final class OfflinePickerSheet {
             boolean opus = OfflineFormats.CODEC_OPUS.equals(stream.codec());
             String label = str(opus ? "revanced_offline_picker_audio_opus" : "revanced_offline_picker_audio_m4a");
             String detail = stream.codec() + " · " + Math.round(stream.bitrate() / 1000f) + " kbps · "
-                    + str(opus ? "revanced_offline_picker_opus_hint" : "revanced_offline_picker_m4a_hint");
+                    + str(opus ? "revanced_offline_picker_opus_hint" : "revanced_offline_picker_m4a_file_hint");
             list.addView(row(label, null, withFormatId(detail, stream), stream.contentLength(),
                     v -> onPick.accept(stream)));
         }
@@ -430,11 +492,7 @@ final class OfflinePickerSheet {
     }
 
     private CharSequence videoDetail(OfflineFormats.Stream video) {
-        String hint = switch (video.codec()) {
-            case OfflineFormats.CODEC_AV1 -> "revanced_offline_picker_av1_hint";
-            case OfflineFormats.CODEC_VP9 -> "revanced_offline_picker_vp9_hint";
-            default -> "revanced_offline_picker_h264_hint";
-        };
+        String hint = video.isVp9() ? "revanced_offline_picker_vp9_hint" : "revanced_offline_picker_mp4_hint";
         SpannableStringBuilder detail = new SpannableStringBuilder(withFormatId(
                 video.codec() + " · " + str(hint), video));
         // AV1 this device cannot decode is listed, with a warning note.

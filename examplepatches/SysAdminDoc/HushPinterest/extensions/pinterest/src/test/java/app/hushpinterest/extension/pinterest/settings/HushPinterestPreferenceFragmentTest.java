@@ -346,7 +346,7 @@ public class HushPinterestPreferenceFragmentTest {
                             + L10n.join(Arrays.asList("promoted pins in lists", "ad-only views", "Google ad SDK start", "Meta ad SDK",
                                     "full-screen ads when opening a pin")) + ".",
                     String.valueOf(page.findPreference(Settings.HIDE_ADS.key).getSummary()));
-            assertEquals("This build doesn't include the parts that handle AI-labeled pins in lists.",
+            assertEquals("This build doesn't include the parts that handle AI-labeled pins in lists and AI label.",
                     String.valueOf(page.findPreference(Settings.HIDE_AI_PINS.key).getSummary()));
         }
     }
@@ -533,9 +533,54 @@ public class HushPinterestPreferenceFragmentTest {
     }
 
     /**
-     * The row under the picture, Remix and Visit site each have a hand-over of their own, so a build
-     * missing one keeps the others' rows. Each row starts off, and they follow the label row in the
-     * order the pin shows them.
+     * The two grid switches (#57), the AI label choice (#48) and Image size shows (#55) each have a
+     * hook of their own, so a build missing one keeps the others' rows. The grid switches start off
+     * and sit under Hide pin title and description, and each choice sits under the row it belongs to.
+     */
+    @Test
+    public void eachNewRowShowsOnlyWhereItsHookWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        Map<PatchFamily.Capability, String> keyOf = new LinkedHashMap<>();
+        keyOf.put(PatchFamily.Capability.GRID_TITLES, Settings.HIDE_GRID_TITLES.key);
+        keyOf.put(PatchFamily.Capability.GRID_MENU_BUTTON, Settings.HIDE_GRID_MENU_BUTTON.key);
+        keyOf.put(PatchFamily.Capability.AI_LABEL, "action_ai_label");
+        keyOf.put(PatchFamily.Capability.IMAGE_SIZE, "action_image_size_shows");
+        for (Map.Entry<PatchFamily.Capability, String> missing : keyOf.entrySet()) {
+            Set<PatchFamily.Capability> withoutIt = EnumSet.allOf(PatchFamily.Capability.class);
+            withoutIt.remove(missing.getKey());
+            PatchFamily.capabilitiesForTests = withoutIt;
+            try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                HushPinterestPreferenceFragment page = pageOf(controller);
+                for (Map.Entry<PatchFamily.Capability, String> each : keyOf.entrySet()) {
+                    if (each == missing) assertNull(each.getValue(), page.findPreference(each.getValue()));
+                    else assertNotNull(each.getValue(), page.findPreference(each.getValue()));
+                }
+            }
+        }
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            int description = indexOfKey(rows, Settings.HIDE_PIN_DESCRIPTION.key);
+            assertEquals(description + 1, indexOfKey(rows, Settings.HIDE_GRID_TITLES.key));
+            assertEquals(description + 2, indexOfKey(rows, Settings.HIDE_GRID_MENU_BUTTON.key));
+            assertEquals(indexOfKey(rows, Settings.SHOW_IMAGE_SIZE.key) + 1, indexOfKey(rows, "action_image_size_shows"));
+            assertEquals(indexOfKey(rows, "action_pinterest_ai_setting") + 1, indexOfKey(rows, "action_ai_label"));
+            SwitchPreference titles = (SwitchPreference) page.findPreference(Settings.HIDE_GRID_TITLES.key);
+            assertEquals("Hide titles under grid pins", String.valueOf(titles.getTitle()));
+            assertFalse("Hide titles under grid pins starts off", titles.isChecked());
+            SwitchPreference menu = (SwitchPreference) page.findPreference(Settings.HIDE_GRID_MENU_BUTTON.key);
+            assertEquals("Hide the menu button under grid pins", String.valueOf(menu.getTitle()));
+            assertTrue(String.valueOf(menu.getSummary()), String.valueOf(menu.getSummary()).contains("Long-press"));
+            assertFalse("Hide the menu button under grid pins starts off", menu.isChecked());
+        }
+    }
+
+    /**
+     * The row under the picture, Remix, Made with Shuffles and Visit site each have a hand-over of
+     * their own, so a build missing one keeps the others' rows. Each row starts off, and they follow
+     * the label row in the order the pin shows them.
      */
     @Test
     public void eachPinButtonRowShowsOnlyWhereItsHandOverWentIn() {
@@ -544,6 +589,7 @@ public class HushPinterestPreferenceFragmentTest {
         rowsOf.put(PatchFamily.Capability.CLOSEUP_ACTION_BAR, Arrays.asList(Settings.HIDE_CLOSEUP_LIKE,
                 Settings.HIDE_CLOSEUP_COMMENTS, Settings.HIDE_CLOSEUP_SHARE, Settings.HIDE_CLOSEUP_MORE));
         rowsOf.put(PatchFamily.Capability.CLOSEUP_REMIX, Collections.singletonList(Settings.HIDE_CLOSEUP_REMIX));
+        rowsOf.put(PatchFamily.Capability.CLOSEUP_SHUFFLES, Collections.singletonList(Settings.HIDE_CLOSEUP_SHUFFLES));
         rowsOf.put(PatchFamily.Capability.CLOSEUP_VISIT_SITE, Collections.singletonList(Settings.HIDE_CLOSEUP_VISIT_SITE));
         rowsOf.put(PatchFamily.Capability.CLOSEUP_SAVE_BUTTON, Arrays.asList(Settings.SMALLER_SAVE_BUTTON,
                 Settings.SAVE_COLOR_ON_RED_BUTTONS));
@@ -571,11 +617,11 @@ public class HushPinterestPreferenceFragmentTest {
             collect(page.getPreferenceScreen(), rows);
             int at = indexOfKey(rows, Settings.HIDE_CLOSEUP_SEARCH_LABEL.key);
             String[] titles = {"Hide like button on pins", "Hide comment button on pins", "Hide share button on pins",
-                    "Hide more button on pins", "Hide Remix button on pins", "Hide Visit site button on pins",
-                    "Smaller Save button on pins"};
+                    "Hide more button on pins", "Hide Remix button on pins", "Hide Made with Shuffles",
+                    "Hide Visit site button on pins", "Smaller Save button on pins"};
             BooleanSetting[] settings = {Settings.HIDE_CLOSEUP_LIKE, Settings.HIDE_CLOSEUP_COMMENTS, Settings.HIDE_CLOSEUP_SHARE,
-                    Settings.HIDE_CLOSEUP_MORE, Settings.HIDE_CLOSEUP_REMIX, Settings.HIDE_CLOSEUP_VISIT_SITE,
-                    Settings.SMALLER_SAVE_BUTTON};
+                    Settings.HIDE_CLOSEUP_MORE, Settings.HIDE_CLOSEUP_REMIX, Settings.HIDE_CLOSEUP_SHUFFLES,
+                    Settings.HIDE_CLOSEUP_VISIT_SITE, Settings.SMALLER_SAVE_BUTTON};
             for (int i = 0; i < settings.length; i++) {
                 SwitchPreference row = (SwitchPreference) page.findPreference(settings[i].key);
                 assertNotNull(settings[i].key, row);

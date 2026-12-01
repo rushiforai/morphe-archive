@@ -1,3 +1,39 @@
+## [4.6.0-dev.4](https://github.com/havaem/Gboard-patches/compare/v4.6.0-dev.3...v4.6.0-dev.4) (2026-12-01)
+
+### ✨ New Features
+
+* **Gboard:** update morphe-patcher to **v2.6.0**.
+* **Gboard:** **Swipeable Custom Top Row** is renamed to `Snippets & Scripts`. The top-row left/right swipe is gone; instead, a new **Snippets & Scripts** button in the Gboard toolbar opens a more powerful floating panel that works on any keyboard.
+* **Gboard:** **Snippets & Scripts**: organize your actions into groups. The settings page now includes a searchable reference for all 32 built-in Host APIs and 14 example scripts.
+* **Gboard:** **Snippets & Scripts**: the QuickJS engine is upgraded to v0.18.0.
+* **Gboard:** **Snippets & Scripts**: new **Script persistent storage** Host API that keeps values saved across script runs and is shared by all your scripts.
+* **Gboard:** **Snippets & Scripts**: new **Auto-use all input when nothing is selected** option. JavaScript scripts can use the whole input field as input, so you no longer have to select text first.
+* **Gboard:** new **Second Toolbar Row** patch: adds an always-visible second row of Gboard toolbar buttons. Pick its buttons from Gboard's own toolbar buttons and place the row above or below the main toolbar. You can also add a **Second toolbar** button to the main toolbar to show or hide the row instantly without closing the keyboard.
+* **Gboard:** the language model page adds a searchable **About** list that explains what each of the 9 model families does. The dictionary language list and the backup and Flag diff views now support search, filters, and copying.
+
+### 🐛 Bug Fixes
+
+* **Gboard:** **Advanced Voice Typing**: fix battery drain when **Rambler** is selected as the voice input.
+* **Gboard:** **Advanced Voice Typing**: fix Rambler voice typing stopping when the screen is rotated.
+* **Gboard:** **Advanced Voice Typing**: with **Standard** voice typing, Gboard now remembers the on-device recognizer check result instead of repeating it every time the keyboard opens, which reduces background work in **Speech Recognition & Synthesis**.
+
+### ✨ Tính năng mới
+
+* **Gboard:** cập nhật morphe-patcher lên **v2.6.0**.
+* **Gboard:** **Swipeable Custom Top Row** đổi tên thành `Snippets & Scripts` và bỏ thao tác vuốt trái/phải trên hàng đầu. Thay vào đó, nút **Snippets & Scripts** mới trên thanh công cụ Gboard mở một bảng nổi mạnh hơn, dùng được với mọi bàn phím.
+* **Gboard:** **Snippets & Scripts**: sắp xếp hành động theo nhóm. Trang cài đặt có thêm tài liệu tra cứu được cho 32 Host API có sẵn và 14 script mẫu.
+* **Gboard:** **Snippets & Scripts**: nâng cấp engine QuickJS lên v0.18.0.
+* **Gboard:** **Snippets & Scripts**: Host API **Lưu trữ lâu dài cho script** mới, giữ giá trị giữa các lần chạy và dùng chung cho mọi script.
+* **Gboard:** **Snippets & Scripts**: tùy chọn mới **Tự dùng toàn bộ nội dung khi không chọn gì**. Script JavaScript có thể lấy cả ô nhập làm đầu vào, không cần chọn văn bản trước.
+* **Gboard:** patch mới **Second Toolbar Row**: thêm hàng thứ hai luôn hiện các nút thanh công cụ Gboard. Chọn nút từ các nút có sẵn của Gboard và đặt hàng này trên hoặc dưới thanh công cụ chính. Có thể thêm nút **Second toolbar** vào thanh chính để ẩn/hiện hàng này ngay mà không cần đóng bàn phím.
+* **Gboard:** trang mô hình ngôn ngữ có thêm danh sách **Giới thiệu** tìm kiếm được, giải thích công dụng của 9 nhóm mô hình. Danh sách ngôn ngữ từ điển cùng các màn so sánh sao lưu và Flag giờ hỗ trợ tìm kiếm, lọc và sao chép.
+
+### 🐛 Sửa lỗi
+
+* **Gboard:** **Advanced Voice Typing**: sửa lỗi hao pin khi chọn **Rambler** làm phương thức nhập giọng nói.
+* **Gboard:** **Advanced Voice Typing**: sửa lỗi nhập giọng nói Rambler bị dừng khi xoay màn hình.
+* **Gboard:** **Advanced Voice Typing**: với nhập giọng nói **Tiêu chuẩn**, Gboard giờ nhớ kết quả kiểm tra trình nhận dạng trên thiết bị thay vì kiểm tra lại mỗi lần mở bàn phím, giảm tác vụ nền của **Speech Recognition & Synthesis**.
+
 ## [4.6.0-dev.3](https://github.com/havaem/Gboard-patches/compare/v4.6.0-dev.2...v4.6.0-dev.3) (2026-11-27)
 
 ### 💄 Improvements

@@ -45,7 +45,7 @@ val hideHiddenAppsPatch = bytecodePatch(
             method.addInstructionsWithLabels(
                 addIndex,
                 """
-                    invoke-static {}, Lsz1;->y()Lginlemon/flower/App;
+                    invoke-static {}, Lqz1;->y()Lginlemon/flower/App;
                     move-result-object v$scratch
                     invoke-static {v$scratch}, $EXTENSION->isEnabled(Landroid/content/Context;)Z
                     move-result v$scratch
@@ -60,14 +60,14 @@ val hideHiddenAppsPatch = bytecodePatch(
             fingerprint.apply {
                 val sectionIndex = method.instructions.indexOfFirst {
                     it.opcode == Opcode.IGET_OBJECT &&
-                        (it as ReferenceInstruction).reference.toString() == "Lsu8;->a:Ljava/util/List;"
+                        (it as ReferenceInstruction).reference.toString() == "Lru8;->a:Ljava/util/List;"
                 }
                 if (sectionIndex < 0) throw PatchException("Compose menu section not found")
                 val listRegister = (method.instructions[sectionIndex] as TwoRegisterInstruction).registerA
                 method.addInstructions(
                     sectionIndex + 1,
                     """
-                        invoke-static {}, Lsz1;->y()Lginlemon/flower/App;
+                        invoke-static {}, Lqz1;->y()Lginlemon/flower/App;
                         move-result-object v$contextRegister
                         invoke-static {v$contextRegister, v$listRegister}, $EXTENSION->filterSection(Landroid/content/Context;Ljava/util/List;)Ljava/util/List;
                         move-result-object v$listRegister

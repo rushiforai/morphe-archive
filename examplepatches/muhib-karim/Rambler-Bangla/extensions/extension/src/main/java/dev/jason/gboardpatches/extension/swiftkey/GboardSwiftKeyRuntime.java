@@ -103,8 +103,13 @@ public final class GboardSwiftKeyRuntime {
             long nowMs = SystemClock.elapsedRealtime();
             CachedConfig cfg = configFor(ims, nowMs);
             if (!cfg.enabled) {
+                // Fully inert: nothing below may touch Gboard's keys or its strip. Clear our strip
+                // residue exactly once on the transition, so switching SwiftKey Mode off restores
+                // Gboard's own suggestions instead of leaving re-cased entries behind.
                 if (caseMode != CASE_NONE) {
-                    setCaseMode(ims, CASE_NONE);
+                    // Force the restore only when a casing was actually active: this hands the strip
+                    // back to Gboard and leaves the @-mention / shortcut candidates alone.
+                    setCaseModeForceRestore(ims, CASE_NONE);
                 }
                 return false;
             }
@@ -132,7 +137,9 @@ public final class GboardSwiftKeyRuntime {
             // 3. SwiftKey-style Shift on the suggestion strip (mirror only, never suppress).
             if (!cfg.stripCaseEnabled) {
                 if (caseMode != CASE_NONE) {
-                    setCaseMode(ims, CASE_NONE);
+                    // Force the restore only when a casing was actually active: this hands the strip
+                    // back to Gboard and leaves the @-mention / shortcut candidates alone.
+                    setCaseModeForceRestore(ims, CASE_NONE);
                 }
                 return false;
             }
@@ -234,6 +241,12 @@ public final class GboardSwiftKeyRuntime {
         setCaseMode(ims, nextCaseModeOnShiftTap(caseMode, since));
     }
 
+    /** Clears our strip state even when the target mode is lowercase (one-shot disable path). */
+    private static void setCaseModeForceRestore(InputMethodService ims, int mode) {
+        caseMode = mode;
+        pushCaseModeToStrip(ims, mode, true);
+    }
+
     private static void setCaseMode(InputMethodService ims, int mode) {
         if (caseMode == mode) {
             return;
@@ -243,6 +256,10 @@ public final class GboardSwiftKeyRuntime {
     }
 
     private static void pushCaseModeToStrip(Object service, int mode) {
+        pushCaseModeToStrip(service, mode, false);
+    }
+
+    private static void pushCaseModeToStrip(Object service, int mode, boolean forceRestore) {
         if (stripCaseSetterMissing) {
             return;
         }
@@ -250,10 +267,10 @@ public final class GboardSwiftKeyRuntime {
             Method m = cachedStripCaseSetter;
             if (m == null) {
                 Class<?> cls = Class.forName(STRIP_CASE_CLASS);
-                m = cls.getMethod("setShiftCaseMode", Object.class, int.class);
+                m = cls.getMethod("setShiftCaseMode", Object.class, int.class, boolean.class);
                 cachedStripCaseSetter = m;
             }
-            m.invoke(null, service, Integer.valueOf(mode));
+            m.invoke(null, service, Integer.valueOf(mode), Boolean.valueOf(forceRestore));
         } catch (ClassNotFoundException | NoSuchMethodException missing) {
             stripCaseSetterMissing = true;
         } catch (Throwable ignored) {

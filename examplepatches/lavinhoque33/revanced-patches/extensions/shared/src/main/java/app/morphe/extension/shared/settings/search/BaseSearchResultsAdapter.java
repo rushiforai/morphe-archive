@@ -10,6 +10,7 @@
  * This file is the product of multiple backports between ReVanced and RVX.
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -44,7 +45,6 @@ package app.morphe.extension.shared.settings.search;
 
 import app.morphe.extension.shared.settings.preference.NewIndicatorSpan;
 
-import static app.morphe.extension.shared.settings.search.BaseSearchViewController.DRAWABLE_REVANCED_SETTINGS_SEARCH_ICON;
 import static app.morphe.extension.shared.utils.ResourceUtils.getIdIdentifier;
 
 import android.animation.AnimatorSet;
@@ -449,7 +449,19 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
         holder.titleView.setText(item.highlightedTitle);
         holder.summaryView.setText(item.highlightedSummary);
         holder.summaryView.setVisibility(TextUtils.isEmpty(item.highlightedSummary) ? View.GONE : View.VISIBLE);
-        holder.iconView.setImageResource(DRAWABLE_REVANCED_SETTINGS_SEARCH_ICON);
+        bindStatusIcon(holder.iconView);
+    }
+
+    /**
+     * Gives the row that shows there are no results the icon of the search, or hides the icon without one.
+     */
+    private void bindStatusIcon(ImageView iconView) {
+        final int icon = searchViewController.getStatusIconIdentifier();
+        iconView.setVisibility(icon == 0 ? View.GONE : View.VISIBLE);
+
+        if (icon != 0) {
+            iconView.setImageResource(icon);
+        }
     }
 
     /**

@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-26.11.1-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-5-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APK-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Account%20tab-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.Splitwise.SplitwiseMobile`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.6.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.6.1)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.Splitwise.SplitwiseMobile`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.7.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.7.1)
 
 **🎯 Supported versions:** `26.11.1`
 <!-- HEADER_END -->
@@ -48,9 +48,9 @@ Yes. Sign in with your e-mail and password, or with Google through MicroG-RE.
 <!-- PATCHES_START -->
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |---|---|---|
-| **AMOLED black (Splitwise)** | Real black instead of dark grey in Splitwise's dark mode: backgrounds, screens, bottom sheets, the status and navigation bars and the group charts. Cards stay a shade lighter so they stand out. AMOLED screens switch black pixels off, which saves battery. Light mode is unchanged. Can be switched off in Loki Patches > Appearance. |  |
-| **Enable premium features (Splitwise)** | Treats the account as Pro and switches on the paid features: unlimited expense entries, search, charts, spreadsheet export, currency conversion, group totals history and stats, default splits, reminders, balance alerts, trip dates, larger receipt images and itemization. |  |
-| **GmsCore support (Splitwise)** | Routes Google sign-in, Google Drive and Firebase push through MicroG-RE (GmsCore) instead of Google Play services. Signs the push registration with Splitwise's original certificate, so notifications still arrive on a re-signed build, and keeps receipt OCR on real Play services. MicroG-RE has to be installed and signed in to a Google account. |  |
-| **Hide Pro ads and upsells** | Removes the full-screen ad after adding an expense, the ad in Activity, the Pro diamond, the Pro account and Pro Duo cards, the Pro Pass prompts, the Pro tour screen, the hiring promo and the rate-the-app prompt. |  |
+| **AMOLED black (Splitwise)** | Pure black instead of dark grey in dark mode; cards stay a shade lighter. Switch in Loki Patches > Appearance. |  |
+| **Enable premium features (Splitwise)** | Treats the account as Pro: unlimited expenses, search, charts, export, currency conversion, reminders, itemization and the other Pro features. |  |
+| **GmsCore support (Splitwise)** | Google sign-in, Drive and notifications work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in. |  |
+| **Hide Pro ads and upsells** | Removes Splitwise's ads, the Pro upsells and cards, the Pro tour, the hiring promo and the rate-the-app prompt. |  |
 | **Remove analytics and crash reporting** | Turns off Firebase Analytics, Crashlytics and the advertising-ID collection the app declares in its manifest. |  |
 <!-- PATCHES_END -->

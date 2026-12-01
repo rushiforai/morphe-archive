@@ -20,8 +20,7 @@ private const val CLIP = "Landroid/content/ClipData;->newPlainText(Ljava/lang/Ch
 @Suppress("unused")
 val cleanShareLinksPatch = bytecodePatch(
     name = "Clean share links",
-    description = "Removes known Twitch attribution and campaign parameters from shared links and copied share text. " +
-        "Keeps timestamps, clip IDs, unknown parameters and fragments. Covers native and React Native sharing.",
+    description = "Removes tracking tags from shared Twitch links and copied share text.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

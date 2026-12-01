@@ -23,11 +23,8 @@ private const val KEY = "chat_keywords"
 
 @Suppress("unused")
 val chatKeywordsPatch = bytecodePatch(
-    name = "Chat keywords",
-    description = "Highlights chat messages that mention you, contain your highlight words or come from users or " +
-        "roles you pick with a tinted background, optionally with a vibration, and hides messages with blocked words " +
-        "or from blocked users. Mentions are on by default; the word and user lists start empty and are set in Lurk " +
-        "settings. Native and React Native live chat and history, plus native VOD chat replay.",
+    name = "Chat filters",
+    description = "Highlights mentions, words, users or roles you choose. Hides messages by word or sender.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchRNChatPatch, twitchSettingsPatch)
@@ -36,7 +33,7 @@ val chatKeywordsPatch = bytecodePatch(
         filterLiveMessages()
         hookChatRows("$KEYWORDS->bindRow(Landroid/view/View;Landroid/widget/TextView;)V")
         twitchSettings.add(
-            SwitchSetting(KEY, "Chat keywords",
+            SwitchSetting(KEY, "Chat filters",
                 "Highlight and hide chat messages by the words and users below, in live chat, chat history and " +
                     "VOD chat replay. Whole words, any case.",
                 Section.CHAT),
@@ -46,9 +43,8 @@ val chatKeywordsPatch = bytecodePatch(
                 "Tint messages containing any of these words or phrases, separated by commas.",
                 Section.CHAT, parent = KEY),
             TextSetting("chat_highlight_users", "Highlight users",
-                "Tint every message from these usernames, separated by commas. Add a color of its own as " +
-                    "name=#RRGGBB. Roles by badge: @broadcaster, @mod, @vip, @sub, @founder, @staff, @verified, or " +
-                    "any badge ID after @ (native chat; React Native chat matches names only, in the usual tint).",
+                "Enter usernames separated by commas. In native chat, use name=#RRGGBB for a color or @mod, @vip " +
+                    "or another badge ID for a role.",
                 Section.CHAT, parent = KEY),
             SwitchSetting("chat_highlight_vibrate", "Vibrate on highlights",
                 "Vibrate when a highlighted message arrives in live chat.", Section.CHAT, default = false, parent = KEY),

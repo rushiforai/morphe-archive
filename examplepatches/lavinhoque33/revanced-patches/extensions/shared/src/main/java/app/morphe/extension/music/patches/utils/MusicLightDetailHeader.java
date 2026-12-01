@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-28.
  * Written by lavinhoque33, 2026-11-26.
  */
@@ -8,8 +9,15 @@
 package app.morphe.extension.music.patches.utils;
 
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.Rect;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -26,6 +34,7 @@ import app.morphe.extension.shared.utils.ResourceUtils;
 public final class MusicLightDetailHeader {
     static final int PRIMARY = 0xFFF1F1F1;
     private static final int SECONDARY = 0xFFAAAAAA;
+    static final String COVER_HEADER_TAG = "morphe_light_cover_header";
     private static final String HEADER = "music_page_header.eml";
 
     private MusicLightDetailHeader() {
@@ -34,6 +43,30 @@ public final class MusicLightDetailHeader {
     static boolean isCoverHeader(StringBuilder path) {
         return path != null && (path.indexOf(HEADER) == 0 || path.indexOf("|" + HEADER) >= 0)
                 && path.indexOf("|play_button.") < 0;
+    }
+
+    /**
+     * Called while the cover header paints its fills or renders its text, which only the cover headers of albums,
+     * playlists and Liked music do. Its stock dark scrim and the dark strip under the action row end in a hard
+     * edge on the light page, so the header gets a fade over its bottom edge.
+     */
+    static void fadeCoverHeader(View host) {
+        View header = findCoverHeader(host);
+        if (header == null || header.getForeground() instanceof SurfaceFade) return;
+
+        // Text conversion can run off the main thread, and fills paint while the host draws.
+        header.post(() -> {
+            if (header.getForeground() instanceof SurfaceFade) return;
+
+            header.setForeground(new SurfaceFade(header.getResources().getDisplayMetrics().density));
+        });
+    }
+
+    private static View findCoverHeader(View host) {
+        for (Object node = host; node instanceof View view; node = view.getParent()) {
+            if (COVER_HEADER_TAG.equals(view.getTag())) return view;
+        }
+        return null;
     }
 
     static CharSequence styleText(CharSequence original) {
@@ -65,6 +98,14 @@ public final class MusicLightDetailHeader {
         return text == null ? original : text;
     }
 
+    /** Text on a dark artwork scrim elsewhere (Home photo cards): only the stock dark spans change role. */
+    static CharSequence styleScrimText(CharSequence original) {
+        if (!(original instanceof Spanned spanned)) return original;
+
+        ForegroundColorSpan[] colors = spanned.getSpans(0, spanned.length(), ForegroundColorSpan.class);
+        return colors.length == 0 ? original : restoreTextColors(spanned, colors);
+    }
+
     /** Only named action glyphs, never a cover, an avatar, a gradient, or the primary Play button. */
     public static Drawable styleGlyph(String asset, Drawable drawable) {
         if (drawable == null || asset == null || !asset.contains("_vd_theme_")
@@ -81,7 +122,7 @@ public final class MusicLightDetailHeader {
         return drawable;
     }
 
-    static void bindToolbar(ViewGroup elements) {
+    static void bindHeader(ViewGroup elements) {
         ToolbarTint tint = new ToolbarTint();
         elements.addOnAttachStateChangeListener(tint);
         if (elements.isAttachedToWindow()) tint.onViewAttachedToWindow(elements);
@@ -163,6 +204,67 @@ public final class MusicLightDetailHeader {
                     icon.setImageTintList(tint);
                 }
             }
+        }
+    }
+
+    /**
+     * Fades the bottom of the dark cover header into the page surface. A foreground on the whole header also covers
+     * the strip under the action row, which the artwork never reaches. It starts below the action glyphs, so those
+     * keep their pale roles, and ends in the surface color of the track list.
+     */
+    static final class SurfaceFade extends Drawable {
+        private static final float BAND_DP = 48f;
+        private static final int STEPS = 12;
+        private static final int SURFACE_RGB = MusicLightTheme.SURFACE & 0x00FFFFFF;
+
+        private final float bandPixels;
+        private final Paint paint = new Paint();
+
+        SurfaceFade(float density) {
+            bandPixels = BAND_DP * density;
+        }
+
+        /** Cubic ease-in: almost nothing near the glyphs, the full surface at the bottom edge. */
+        static int fadeAlpha(float position) {
+            return Math.round(255 * position * position * position);
+        }
+
+        @Override
+        protected void onBoundsChange(Rect bounds) {
+            float top = bandTop(bounds);
+            int[] colors = new int[STEPS + 1];
+            float[] stops = new float[STEPS + 1];
+            for (int step = 0; step <= STEPS; step++) {
+                float position = step / (float) STEPS;
+                colors[step] = (fadeAlpha(position) << 24) | SURFACE_RGB;
+                stops[step] = position;
+            }
+            paint.setShader(new LinearGradient(0, top, 0, bounds.bottom, colors, stops, Shader.TileMode.CLAMP));
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            canvas.drawRect(bounds.left, bandTop(bounds), bounds.right, bounds.bottom, paint);
+        }
+
+        private float bandTop(Rect bounds) {
+            return bounds.bottom - Math.min(bandPixels, bounds.height());
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter filter) {
+            paint.setColorFilter(filter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
         }
     }
 }

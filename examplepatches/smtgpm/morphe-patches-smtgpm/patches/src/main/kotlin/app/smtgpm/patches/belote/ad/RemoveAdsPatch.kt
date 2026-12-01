@@ -9,10 +9,9 @@ package app.smtgpm.patches.belote.ad
 
 import app.morphe.patcher.patch.rawResourcePatch
 import app.smtgpm.patches.belote.shared.Constants.COMPATIBILITY_BELOTE
-import app.smtgpm.patches.belote.shared.NativeData
-import app.smtgpm.patches.belote.shared.applyNativeEdits
+import app.smtgpm.patches.belote.shared.applyEditGroup
 import app.smtgpm.patches.belote.shared.resignFixPatch
-import app.smtgpm.patches.belote.shared.verifyNativeLibraryPatch
+import app.smtgpm.patches.belote.shared.resolveTargetsPatch
 
 /**
  * InterstitialAdTask.Load returns immediately, so no interstitial is ever requested anywhere in
@@ -28,9 +27,9 @@ val removeAdsPatch = rawResourcePatch(
 ) {
     compatibleWith(COMPATIBILITY_BELOTE)
 
-    dependsOn(resignFixPatch, verifyNativeLibraryPatch)
+    dependsOn(resignFixPatch, resolveTargetsPatch)
 
     execute {
-        applyNativeEdits(NativeData.REMOVE_INTERSTITIAL_ADS)
+        applyEditGroup("remove_interstitial_ads")
     }
 }

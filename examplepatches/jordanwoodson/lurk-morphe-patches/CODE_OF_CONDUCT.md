@@ -1,27 +1,5 @@
 # Code of conduct
 
-This project is maintained in spare time and used by people who just want their streaming
-apps to leave them alone. Keep it pleasant.
+Be respectful, stay on topic and respect everyone’s privacy and time. Harassment, discrimination, sexualized language, insults, sharing private information, deliberately misleading reports and proposals for hidden data collection are grounds for moderation.
 
-**Expected**
-
-- Be kind and assume good faith. Most issues come from a missing detail, not from malice.
-- Keep discussions on the project. Which streaming service or streamer is better is for
-  somewhere else.
-- Give others room: nobody owes anyone a fix on a deadline, including the maintainer.
-- Respect what the rules protect: original work, honest patch descriptions and users' privacy.
-
-**Not accepted**
-
-- Insults, harassment, discrimination or sexualized language, in issues, pull requests,
-  commits or anywhere else connected to the project.
-- Publishing someone's private information.
-- Deliberately misleading reports, or pushing for features that would harm users (hidden
-  data collection, for example).
-
-**Enforcement**
-
-The maintainer may edit, hide or lock contributions that break this, and block repeat
-offenders. To report something, contact the maintainer through GitHub: open an issue, or use
-the private form under Security › Report a vulnerability if it shouldn't be public. Reports
-are handled in confidence.
+The maintainer may edit, hide or lock contributions and block repeat offenders. Contact the maintainer through GitHub to report a problem. Use [private reporting](https://github.com/jordanwoodson/lurk-morphe-patches/security/advisories/new) for sensitive reports. The maintainer handles reports in confidence.

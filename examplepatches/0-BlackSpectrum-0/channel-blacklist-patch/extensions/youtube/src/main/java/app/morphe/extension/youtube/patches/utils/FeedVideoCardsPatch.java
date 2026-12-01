@@ -51,6 +51,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.youtube.patches.FeedEngagementCountsPatch;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.FeedViewCountPatch;
+import app.morphe.extension.youtube.patches.WatchedMarkerPatch;
 import app.morphe.extension.youtube.patches.PostImageDownloadPatch;
 import app.morphe.extension.youtube.patches.PostTranslatePatch;
 import app.morphe.extension.youtube.patches.VideoInformation;
@@ -74,6 +75,7 @@ import app.morphe.extension.youtube.shared.PlayerType;
 public final class FeedVideoCardsPatch {
 
     private static final boolean ENABLED = FeedEngagementCountsPatch.ENABLED
+            || WatchedMarkerPatch.ENABLED
             || FeedViewCountPatch.ENABLED
             || Settings.FEED_WATCH_LATER_BUTTON.get()
             // FeedVideoActionsPatch is given every card, so its long press also works
@@ -91,6 +93,7 @@ public final class FeedVideoCardsPatch {
      */
     private static final boolean VIDEO_CARDS = ENABLED
             && (FeedEngagementCountsPatch.ENABLED
+            || WatchedMarkerPatch.ENABLED
             || FeedViewCountPatch.ENABLED
             || Settings.FEED_WATCH_LATER_BUTTON.get()
             || Settings.FEED_LONG_PRESS_MENU.get()
@@ -592,6 +595,9 @@ public final class FeedVideoCardsPatch {
             return bytes;
         }
         // The bytes are the buffer of the element, which is never changed.
+        if (WatchedMarkerPatch.ENABLED) {
+            addAnalysis(() -> WatchedMarkerPatch.onElementLoaded(bytes));
+        }
         addAnalysis(() -> analyzeElement(bytes));
         return bytes;
     }
@@ -1683,7 +1689,7 @@ public final class FeedVideoCardsPatch {
                 }
                 if (NOT_READY.equals(videoId)) {
                     if (enteringVideoId != null && cards.isEmpty()) {
-                        FeedEngagementCountsPatch.onCardLaidOut(root, enteringVideoId, null);
+                        WatchedMarkerPatch.onCardLaidOutBadges(root, enteringVideoId, null);
                         FeedViewCountPatch.onCardLaidOut(root, enteringVideoId, null);
                     }
                     // The like count of the Shorts whose title is not drawn yet.
@@ -1691,7 +1697,7 @@ public final class FeedVideoCardsPatch {
                         FeedViewCountPatch.ThumbnailFrame frame = shortsFrames.get(i);
                         if (frame.estimated()) {
                             cardVideoIds.put(cards.get(i), cardIds.get(i));
-                            FeedEngagementCountsPatch.onCardLaidOut(cards.get(i), cardIds.get(i), frame);
+                            WatchedMarkerPatch.onCardLaidOutBadges(cards.get(i), cardIds.get(i), frame);
                         }
                     }
                     FeedVideoActionsPatch.onCardLaidOut(root, null, false);
@@ -1713,7 +1719,7 @@ public final class FeedVideoCardsPatch {
                         // which draws on it.
                         if (!cards.contains(previous) && findRootHost(previous) == root) {
                             cardVideoIds.remove(previous);
-                            FeedEngagementCountsPatch.onCardLaidOut(previous, null, null);
+                            WatchedMarkerPatch.onCardLaidOutBadges(previous, null, null);
                             if (shortsCards.remove(previous)) {
                                 FeedViewCountPatch.onCardLaidOut(previous, null, null);
                             }
@@ -1733,19 +1739,19 @@ public final class FeedVideoCardsPatch {
                     }
                     FeedViewCountPatch.ThumbnailFrame shortsFrame = i < shortsFrames.size() ? shortsFrames.get(i) : null;
                     if (shortsFrame != null && shortsFrame.estimated()) {
-                        FeedEngagementCountsPatch.onCardLaidOut(card, cardId, shortsFrame);
+                        WatchedMarkerPatch.onCardLaidOutBadges(card, cardId, shortsFrame);
                         continue;
                     }
                     if (shortsFrame != null) {
                         shortsCards.add(card);
-                        FeedEngagementCountsPatch.onCardLaidOut(card, cardId, shortsFrame);
+                        WatchedMarkerPatch.onCardLaidOutBadges(card, cardId, shortsFrame);
                         FeedViewCountPatch.onCardLaidOut(card, cardId, shortsFrame);
                         continue;
                     }
                     if (shortsCards.remove(card)) {
                         FeedViewCountPatch.onCardLaidOut(card, null, null);
                     }
-                    FeedEngagementCountsPatch.onCardLaidOut(card, PLAYLIST.equals(cardId) ? null : cardId, null);
+                    WatchedMarkerPatch.onCardLaidOutBadges(card, PLAYLIST.equals(cardId) ? null : cardId, null);
                 }
                 final String fullWidthCardVideoId = cards.isEmpty() ? cardVideoId : null;
                 // The root host of a Short of a shelf is the card of the Short.
@@ -1753,7 +1759,7 @@ public final class FeedVideoCardsPatch {
                     final String rootVideoId = enteringVideoId != null && cards.isEmpty()
                             ? enteringVideoId
                             : fullWidthCardVideoId;
-                    FeedEngagementCountsPatch.onCardLaidOut(root, rootVideoId, null);
+                    WatchedMarkerPatch.onCardLaidOutBadges(root, rootVideoId, null);
                     FeedViewCountPatch.onCardLaidOut(root, rootVideoId, null);
                 }
                 FeedVideoActionsPatch.onCardLaidOut(root, fullWidthCardVideoId, true);
@@ -1771,7 +1777,7 @@ public final class FeedVideoCardsPatch {
      * The like count is drawn on its thumbnail, the same as on the thumbnails beside the texts of the Litho lists.
      */
     public static void onCompactVideoBound(TextView titleView, @Nullable String videoId) {
-        if (!FeedEngagementCountsPatch.ENABLED) {
+        if (!FeedEngagementCountsPatch.ENABLED && !WatchedMarkerPatch.ENABLED) {
             return;
         }
         try {
@@ -1813,7 +1819,7 @@ public final class FeedVideoCardsPatch {
             // The duration is not found, so its position is estimated, and the badge does not overlap it.
             duration = FeedViewCountPatch.estimateDurationBadge(thumbnail, frame, null);
         }
-        FeedEngagementCountsPatch.onCardLaidOut(thumbnail, compactVideoIds.get(thumbnail),
+        WatchedMarkerPatch.onCardLaidOutBadges(thumbnail, compactVideoIds.get(thumbnail),
                 new FeedViewCountPatch.ThumbnailFrame(duration, frame, false));
     }
 

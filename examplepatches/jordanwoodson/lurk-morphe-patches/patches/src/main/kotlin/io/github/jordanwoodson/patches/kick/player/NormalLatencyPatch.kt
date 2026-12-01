@@ -18,10 +18,8 @@ private const val LIVE_CONFIGURATION = "Lcom/kick/mobile/playerv3/records/LiveCo
 
 @Suppress("unused")
 val normalLatencyPatch = bytecodePatch(
-    name = "Normal latency",
-    description = "Adds a switch that turns off Kick's low-latency mode for live streams: more delay (about 15 " +
-        "seconds more on the streams checked), fewer rebuffers on weak connections. Starts off. Turn it on in Lurk " +
-        "settings > Playback.",
+    name = "Disable low latency",
+    description = "Turns off low-latency playback to reduce buffering on weak connections.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickSettingsPatch)
@@ -51,7 +49,7 @@ val normalLatencyPatch = bytecodePatch(
         kickSettings.add(
             SwitchSetting(
                 "normal_latency",
-                "Normal latency",
+                "Disable low latency",
                 "Turns off low-latency mode for live streams: more delay (about 15 seconds), fewer rebuffers. " +
                     "Applies to streams opened afterwards.",
                 Section.PLAYBACK,

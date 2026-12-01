@@ -69,7 +69,7 @@ public final class GboardManualIncognitoSettingsFeatureTest {
     @Test
     public void previewAssetExists() {
         Assert.assertTrue(Files.exists(Path.of(
-                "..", "..", "patches", "src", "main", "resources",
+                "..", "..", "..", "src", "main", "resources",
                 "settings-previews", "manualincognito", "access_point.png")));
     }
 

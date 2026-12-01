@@ -1,3 +1,89 @@
+## [2.0.12](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.12) (2026-12-01)
+
+- Danh sách ghi âm có giao diện mới, chia sẻ toàn bộ, ô chọn bên trái, nút xóa bên phải và tên tệp tiếng Việt không dấu.
+- Danh bạ có thanh lọc kính, hiệu ứng kính ở hàng chữ cái ghim và nút Nhóm viền tròn.
+- Ô tìm kiếm và thanh tab cao 36 dp. Tab Tin nhắn đồng chiều rộng và mờ dần ở mép cuộn.
+- Hiện lại zCloud trong tab Tôi.
+
+## [2.0.7](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.7) (2026-12-01) · Zalo Liquid Glass
+
+Zalo Liquid Glass cho Zalo 26.11.01 trên Android ARM64.
+
+- Dock nổi căn giữa, thu còn khoảng 80% chiều rộng. Thứ tự Danh bạ → Tin nhắn → Khám phá → Tôi. Mở mặc định Tin nhắn.
+- Kính xanh trượt giữa các tab hội thoại. Dock có sao lấp lánh khi chạm hoặc kéo để đổi tab. Thêm kính cho thanh tìm kiếm chính, QR và dấu cộng.
+- Giữ huy hiệu số tin chưa đọc, bỏ quầng đỏ. Ẩn huy hiệu N đỏ ở Khám phá.
+- Thanh soạn xếp theo thứ tự … → Aa → mic → ảnh, giữ kích thước gốc của mic.
+- Mặc định kính mới gồm độ mờ 8 dp, khúc xạ 24 dp, độ phủ sáng 80% và ánh cầu vồng 100%.
+- Mục mời cà phê đồng màu nền với phần cài đặt và có sao lấp lánh.
+
+## [2.0.6](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.6) (2026-12-01)
+
+### Tính năng và sửa lỗi
+
+Hỗ trợ Zalo **26.11.01** trên Android ARM64.
+
+- **Ghi âm cuộc gọi** có hai chế độ. Bật công tắc để tự ghi. Tắt công tắc để hiện nút tròn trên màn gọi. Bấm một lần để bắt đầu, bấm lần nữa để dừng. Sóng đỏ lan từ nút trong 3 giây khi bắt đầu ghi thành công.
+- Sửa lỗi văng khi đóng màn gọi sau khi ghi âm thủ công.
+- Màn Tin nhắn mặc định mở tab **Tất cả**. Thanh tab dùng giao diện kính của Zen 2.0.5.
+- Gộp hai công tắc **Ẩn tab Khám phá** trong Pro Setting thành một.
+- Ghim **Mời Zen một ly cà phê** dưới tiêu đề của Pro Setting và Cài đặt ghi âm.
+
+## [2.0.5](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.5) (2026-11-30)
+
+### Tính năng và sửa lỗi
+
+Hỗ trợ Zalo **26.11.01** trên Android ARM64.
+
+- **Chuyển sang tab…** nằm đầu menu nhấn giữ. Bảng thư mục bên phải trượt mở, các mục hiện lần lượt và đóng với hiệu ứng mờ dần.
+- Chạm ngoài bảng thư mục để quay lại menu nhấn giữ. Chạm ngoài lần nữa để về danh sách tin nhắn.
+- Ẩn tab **Khác**, mục chuyển sang **Khác** và nút lọc khi bật tab hội thoại tùy chọn. Các hội thoại vẫn xem được trong **Tất cả**.
+- Thanh tab và các bảng chọn dùng tông kính trầm hơn ở chế độ tối.
+
+## [2.0.4](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.4) (2026-11-30)
+
+### Tính năng và sửa lỗi
+
+Hỗ trợ Zalo **26.11.01** trên Android ARM64.
+
+- Thêm công tắc **Tab hội thoại tùy chọn** trong **Pro Setting → Hội thoại**. Khởi động lại Zalo để áp dụng.
+- Đưa hiệu ứng kính trên thanh tab về kiểu nhẹ của 2.0.3 Internal 1.
+- Đồng bộ bảng **Chuyển hội thoại vào tab** với bảng **Tuỳ chọn**, gồm tiêu đề xanh và nền kính theo màu từng tab.
+
+## [2.0.3](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.3) (2026-11-30)
+
+### Tính năng và sửa lỗi
+
+Hỗ trợ Zalo **26.11.01** trên Android ARM64.
+
+- Thanh tab bo tròn hơn, có lớp kính bóng và viền sáng theo màu từng tab. Tab **Tất cả** dùng kính xanh Zalo.
+- Danh sách tab trong **Tuỳ chọn** dùng cùng hiệu ứng kính.
+- Điều chỉnh lớp hiển thị thanh tab để tránh dòng hội thoại đầu che mép dưới.
+
+## [2.0.2](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.2) (2026-11-30)
+
+### Tính năng và sửa lỗi
+
+Hỗ trợ Zalo **26.11.01** trên Android ARM64.
+
+- Ghim tab **Tất cả** màu xanh Zalo. Hội thoại trong tab này có màu của nhóm tương ứng. **Ưu tiên** và **Khác** nằm sau các tab tùy chỉnh.
+- Huy hiệu đỏ hiển thị số tin chưa đọc trên từng tab. **Tất cả** cộng số tin từ các tab và dùng huy hiệu cùng kích thước.
+- Nhấn giữ tab để mở **Tuỳ chọn**, đổi tên, kéo tay nắm **☰** để sắp xếp hoặc nhấn giữ một dòng để chọn xóa nhiều tab.
+- Bấm một tab để hiện sao vàng trong 3 giây.
+
+## [2.0.1](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.1) (2026-11-30)
+
+### Tính năng và sửa lỗi
+
+Hỗ trợ Zalo **26.11.01** (Android ARM64).
+
+- Thêm tối đa 8 tab hội thoại tùy chỉnh, mỗi tab có tên, màu và số tin chưa đọc riêng.
+- Nhấn giữ hội thoại → **Thêm vào tab** để chuyển. Dấu **+** được ghim cạnh nút lọc.
+- Nhấn giữ tab → **Sắp xếp tab**, kéo tay nắm **☰** lên hoặc xuống. Thứ tự tự lưu khi thả.
+- Popup **Đổi tên tab** và **Sắp xếp tab** dùng cùng khung bo góc và đầu đề xanh.
+- Sửa lỗi danh sách không tải lại khi quay về tab gốc, số tin chưa đọc hiển thị sai và lỗi văng app khi thả tab.
+
+# Nhật ký Nezumi trước khi tách nhánh
+
 ## [1.8.0](https://github.com/Nezumi-2711/morphe-patches/compare/v1.7.0...v1.8.0) (2026-11-27)
 
 ### 🐛 Bug Fixes

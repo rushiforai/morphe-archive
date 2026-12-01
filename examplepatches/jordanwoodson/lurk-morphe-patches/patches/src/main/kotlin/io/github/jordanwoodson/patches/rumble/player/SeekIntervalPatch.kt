@@ -47,9 +47,8 @@ private val seekIconsPatch = resourcePatch {
 
 @Suppress("unused")
 val seekIntervalPatch = bytecodePatch(
-    name = "Seek interval",
-    description = "Sets how far the player's rewind and forward buttons skip, instead of 15 seconds. Starts " +
-        "off. Choose it in Lurk settings > Playback.",
+    name = "Skip interval",
+    description = "Sets how many seconds the rewind and forward buttons skip.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, seekIconsPatch)
@@ -117,7 +116,7 @@ val seekIntervalPatch = bytecodePatch(
         rumbleSettings.add(
             ChoiceSetting(
                 KEY,
-                "Seek interval",
+                "Skip interval",
                 "How far the player's rewind and forward buttons skip.",
                 Section.PLAYBACK,
                 default = "0",

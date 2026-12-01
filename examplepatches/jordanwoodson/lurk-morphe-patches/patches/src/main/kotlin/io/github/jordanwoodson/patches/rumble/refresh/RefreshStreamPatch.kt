@@ -33,8 +33,7 @@ private const val RELOAD = "lurkReload"
 @Suppress("unused")
 val refreshStreamPatch = bytecodePatch(
     name = "Refresh stream",
-    description = "When a video or live stream fails, tap the error screen to reload it at the same point. On " +
-        "by default. Turn it off in Lurk settings > Playback.",
+    description = "Tap the error screen to retry a failed stream or resume a video at the same spot.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

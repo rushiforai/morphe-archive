@@ -25,11 +25,17 @@ import dev.jason.gboardpatches.extension.settingshomepage.GboardSettingsHomepage
 import dev.jason.gboardpatches.extension.symbolfooter.GboardSymbolFooterOrderSettings;
 import dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
+import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsSettings;
 
 /** Lossless typed JSON backup for Gboard Patches-owned settings stores. */
 public final class GboardPatchesBackupManager {
     static final String FORMAT = "gboard.patches.backup";
     static final int SCHEMA_VERSION = 2;
+
+    public enum RestoreMode {
+        MERGE,
+        REPLACE
+    }
 
     private static final String TYPE_BOOLEAN = "boolean";
     private static final String TYPE_INT = "int";
@@ -59,7 +65,22 @@ public final class GboardPatchesBackupManager {
                     "Clipboard content limit", GboardClipboardContentLimitSettings.PREF_FILE,
                     null),
             new BackupModuleDescriptor("gboard-patches.custom-symbol-recents",
-                    "Custom symbol recents", "gboardpatches_gboard_symbol_recents", null)));
+                    "Custom symbol recents", "gboardpatches_gboard_symbol_recents", null),
+            new BackupModuleDescriptor("gboard-patches.text-shortcuts",
+                    "Text shortcuts", GboardTextShortcutsSettings.PREF_FILE,
+                    context -> {
+                        GboardTextShortcutsSettings.invalidateCache();
+                        return true;
+                    }),
+            new BackupModuleDescriptor("gboard-stock.personal-dictionary",
+                    "Personal dictionary", GboardPersonalDictionaryBackupBridge.MIRROR_PREF_FILE,
+                    GboardPersonalDictionaryBackupBridge::restoreFromMirror),
+            new BackupModuleDescriptor("gboard-stock.pinned-clipboard",
+                    "Pinned clipboard", GboardPinnedClipboardBackupBridge.MIRROR_PREF_FILE,
+                    GboardPinnedClipboardBackupBridge::restoreFromMirror),
+            new BackupModuleDescriptor("gboard-stock.settings",
+                    "Gboard settings", GboardStockSettingsBackupBridge.MIRROR_PREF_FILE,
+                    GboardStockSettingsBackupBridge::restoreFromMirror)));
 
     private GboardPatchesBackupManager() {
     }
@@ -83,19 +104,30 @@ public final class GboardPatchesBackupManager {
 
     public static RestorePreview inspectRestore(Context context, String jsonText,
             Set<String> selectedModuleIds) {
-        return inspectRestore(openStores(context), jsonText, selectedModuleIds);
+        return inspectRestore(context, jsonText, selectedModuleIds, RestoreMode.REPLACE);
+    }
+
+    public static RestorePreview inspectRestore(Context context, String jsonText,
+            Set<String> selectedModuleIds, RestoreMode mode) {
+        return inspectRestore(openStores(context), jsonText, selectedModuleIds, mode);
     }
 
     public static RestoreResult restoreBackup(Context context, String jsonText) {
         BackupPlan plan = inspectBackup(jsonText);
-        return restoreBackup(context, jsonText, plan.getModuleIds());
+        return restoreBackup(context, jsonText, plan.getModuleIds(), RestoreMode.REPLACE);
     }
 
     public static RestoreResult restoreBackup(Context context, String jsonText,
             Set<String> selectedModuleIds) {
-        RestoreResult result = restoreBackup(openStores(context), jsonText, selectedModuleIds);
+        return restoreBackup(context, jsonText, selectedModuleIds, RestoreMode.REPLACE);
+    }
+
+    public static RestoreResult restoreBackup(Context context, String jsonText,
+            Set<String> selectedModuleIds, RestoreMode mode) {
+        RestoreMode effectiveMode = mode == null ? RestoreMode.REPLACE : mode;
+        RestoreResult result = restoreBackup(openStores(context), jsonText, selectedModuleIds, effectiveMode);
         return result.withMirrorsSynchronized(
-                synchronizeRemoteMirrors(context, selectedModuleIds));
+                synchronizeRemoteMirrors(context, selectedModuleIds, effectiveMode));
     }
 
     static String exportBackup(Map<String, SharedPreferences> stores) {
@@ -130,6 +162,12 @@ public final class GboardPatchesBackupManager {
 
     static RestorePreview inspectRestore(Map<String, SharedPreferences> stores, String jsonText,
             Set<String> selectedModuleIds) {
+        return inspectRestore(stores, jsonText, selectedModuleIds, RestoreMode.REPLACE);
+    }
+
+    static RestorePreview inspectRestore(Map<String, SharedPreferences> stores, String jsonText,
+            Set<String> selectedModuleIds, RestoreMode mode) {
+        RestoreMode effectiveMode = mode == null ? RestoreMode.REPLACE : mode;
         ParsedBackup parsed = parseBackup(jsonText);
         List<BackupModuleDescriptor> selected = validateSelection(parsed, selectedModuleIds);
         List<ModuleChange> modules = new ArrayList<>();
@@ -140,7 +178,10 @@ public final class GboardPatchesBackupManager {
         for (BackupModuleDescriptor descriptor : selected) {
             Map<String, PreferenceValue> current = captureModuleValues(
                     descriptor, requiredStore(stores, descriptor.physicalName));
-            Map<String, PreferenceValue> backup = parsed.modules.get(descriptor.logicalId);
+            Map<String, PreferenceValue> rawBackup = parsed.modules.get(descriptor.logicalId);
+            Map<String, PreferenceValue> backup = effectiveMode == RestoreMode.MERGE
+                    ? mergeModuleValues(descriptor, current, rawBackup)
+                    : rawBackup;
             LinkedHashSet<String> keys = new LinkedHashSet<>();
             keys.addAll(current.keySet());
             keys.addAll(backup.keySet());
@@ -176,6 +217,12 @@ public final class GboardPatchesBackupManager {
 
     static RestoreResult restoreBackup(Map<String, SharedPreferences> stores, String jsonText,
             Set<String> selectedModuleIds) {
+        return restoreBackup(stores, jsonText, selectedModuleIds, RestoreMode.REPLACE);
+    }
+
+    static RestoreResult restoreBackup(Map<String, SharedPreferences> stores, String jsonText,
+            Set<String> selectedModuleIds, RestoreMode mode) {
+        RestoreMode effectiveMode = mode == null ? RestoreMode.REPLACE : mode;
         ParsedBackup parsed = parseBackup(jsonText);
         List<BackupModuleDescriptor> selected = validateSelection(parsed, selectedModuleIds);
         List<ModuleResult> results = new ArrayList<>();
@@ -184,8 +231,11 @@ public final class GboardPatchesBackupManager {
         int restoredEntries = 0;
         int failedModules = 0;
         for (BackupModuleDescriptor descriptor : selected) {
-            Map<String, PreferenceValue> values = parsed.modules.get(descriptor.logicalId);
             SharedPreferences preferences = requiredStore(stores, descriptor.physicalName);
+            Map<String, PreferenceValue> rawValues = parsed.modules.get(descriptor.logicalId);
+            Map<String, PreferenceValue> values = effectiveMode == RestoreMode.MERGE
+                    ? mergeModuleValues(descriptor, captureModuleValues(descriptor, preferences), rawValues)
+                    : rawValues;
             synchronized (preferences) {
                 Map<String, PreferenceValue> previousStore = capturePhysicalStore(preferences);
                 Set<String> previousKeys = new LinkedHashSet<>(preferences.getAll().keySet());
@@ -262,6 +312,12 @@ public final class GboardPatchesBackupManager {
             stores.put(descriptor.physicalName, storageContext.getSharedPreferences(
                     descriptor.physicalName, Context.MODE_PRIVATE));
         }
+        GboardPersonalDictionaryBackupBridge.snapshotToMirror(
+                storageContext, stores.get(GboardPersonalDictionaryBackupBridge.MIRROR_PREF_FILE));
+        GboardPinnedClipboardBackupBridge.snapshotToMirror(
+                storageContext, stores.get(GboardPinnedClipboardBackupBridge.MIRROR_PREF_FILE));
+        GboardStockSettingsBackupBridge.snapshotToMirror(
+                storageContext, stores.get(GboardStockSettingsBackupBridge.MIRROR_PREF_FILE));
         return stores;
     }
 
@@ -526,12 +582,71 @@ public final class GboardPatchesBackupManager {
         return preferences;
     }
 
+    private static Map<String, PreferenceValue> mergeModuleValues(
+            BackupModuleDescriptor descriptor,
+            Map<String, PreferenceValue> current,
+            Map<String, PreferenceValue> backup) {
+        Map<String, PreferenceValue> merged = new LinkedHashMap<>();
+        if (current != null) {
+            merged.putAll(current);
+        }
+        if (backup == null) {
+            return merged;
+        }
+        boolean listOnlyMerge = "gboard-stock.personal-dictionary".equals(descriptor.logicalId)
+                || "gboard-stock.pinned-clipboard".equals(descriptor.logicalId);
+        for (Map.Entry<String, PreferenceValue> entry : backup.entrySet()) {
+            String key = entry.getKey();
+            PreferenceValue backupVal = entry.getValue();
+            if ("gboard-patches.text-shortcuts".equals(descriptor.logicalId)
+                    && GboardTextShortcutsSettings.KEY_ENTRIES_JSON.equals(key)) {
+                PreferenceValue currentVal = merged.get(key);
+                String currentJson = currentVal != null && currentVal.value instanceof String s ? s : "";
+                String backupJson = backupVal != null && backupVal.value instanceof String s ? s : "";
+                String combinedJson = mergeTextShortcutsJson(currentJson, backupJson);
+                merged.put(key, PreferenceValue.fromStoredValue(combinedJson));
+            } else if (listOnlyMerge) {
+                merged.putIfAbsent(key, backupVal);
+            } else {
+                merged.put(key, backupVal);
+            }
+        }
+        return merged;
+    }
+
+    static String mergeTextShortcutsJson(String currentJson, String backupJson) {
+        List<GboardTextShortcutsSettings.Entry> currentEntries =
+                GboardTextShortcutsSettings.parseEntriesJson(currentJson);
+        List<GboardTextShortcutsSettings.Entry> backupEntries =
+                GboardTextShortcutsSettings.parseEntriesJson(backupJson);
+        LinkedHashMap<String, String> combined = new LinkedHashMap<>();
+        for (GboardTextShortcutsSettings.Entry e : currentEntries) {
+            combined.put(e.shortcut, e.phrase);
+        }
+        for (GboardTextShortcutsSettings.Entry e : backupEntries) {
+            combined.putIfAbsent(e.shortcut, e.phrase);
+        }
+        List<GboardTextShortcutsSettings.Entry> result = new ArrayList<>(combined.size());
+        for (Map.Entry<String, String> e : combined.entrySet()) {
+            result.add(new GboardTextShortcutsSettings.Entry(e.getKey(), e.getValue()));
+        }
+        return GboardTextShortcutsSettings.encodeEntriesJson(result);
+    }
+
     private static boolean synchronizeRemoteMirrors(Context context,
-            Set<String> selectedModuleIds) {
+            Set<String> selectedModuleIds, RestoreMode mode) {
+        boolean merge = mode == RestoreMode.MERGE;
         boolean synchronizedAll = true;
         for (BackupModuleDescriptor descriptor : MODULE_CATALOG) {
-            if (selectedModuleIds.contains(descriptor.logicalId)
-                    && descriptor.mirrorSynchronizer != null) {
+            if (!selectedModuleIds.contains(descriptor.logicalId)
+                    || descriptor.mirrorSynchronizer == null) {
+                continue;
+            }
+            if ("gboard-stock.personal-dictionary".equals(descriptor.logicalId)) {
+                synchronizedAll &= GboardPersonalDictionaryBackupBridge.restoreFromMirror(context, merge);
+            } else if ("gboard-stock.pinned-clipboard".equals(descriptor.logicalId)) {
+                synchronizedAll &= GboardPinnedClipboardBackupBridge.restoreFromMirror(context, merge);
+            } else {
                 synchronizedAll &= descriptor.mirrorSynchronizer.synchronize(context);
             }
         }

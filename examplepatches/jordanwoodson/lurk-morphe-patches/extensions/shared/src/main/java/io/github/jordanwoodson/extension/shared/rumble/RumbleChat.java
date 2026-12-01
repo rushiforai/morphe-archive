@@ -180,11 +180,11 @@ public final class RumbleChat {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Anonymous chat
+    // Guest chat
 
     /**
      * Injection point: instead of the chat stream's setRequestProperty("Cookie", the session's cookies). While
-     * Anonymous chat is on the header is left out, so the chat server opens the stream for a guest: it doesn't
+     * Guest chat is on the header is left out, so the chat server opens the stream for a guest: it doesn't
      * list the account among the chat's users and reports that it can't write. Read when a chat is opened.
      */
     public static void streamCookie(URLConnection connection, String name, String value) {
@@ -197,7 +197,7 @@ public final class RumbleChat {
     }
 
     /**
-     * Injection point: the start of the chat data source's send (messages and Rants). True while Anonymous chat
+     * Injection point: the start of the chat data source's send (messages and Rants). True while Guest chat
      * is on: the send then fails without a request, and a toast says why.
      */
     public static boolean sendBlocked() {
@@ -206,13 +206,13 @@ public final class RumbleChat {
         Context context = Settings.appContext();
         if (context != null) {
             new Handler(Looper.getMainLooper()).post(() ->
-                    Toast.makeText(context, "Anonymous chat is on: sending is disabled", Toast.LENGTH_SHORT).show());
+                    Toast.makeText(context, "Guest chat is on: sending is disabled", Toast.LENGTH_SHORT).show());
         }
         return true;
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Chat keywords
+    // Chat filters
 
     /** Injection point: the start of the live chat event mapper, with the signed-in user's chat ID. */
     public static synchronized void currentUserId(String id) {

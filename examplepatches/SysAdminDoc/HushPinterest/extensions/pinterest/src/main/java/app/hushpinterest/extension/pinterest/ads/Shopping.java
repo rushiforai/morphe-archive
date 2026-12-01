@@ -25,7 +25,8 @@ public final class Shopping {
     // Shopping story types, as the String a feed story carries or the typed enum's constant name.
     // Editorial idea, recipe and creator stories are deliberately absent. shop_the_look is the
     // Shop the look section under a pin closeup (#6): Pinterest builds that section only for a
-    // story of this type (ShopTheLookFixtureTest).
+    // story of this type (ShopTheLookFixtureTest). Search draws a row of products for a shopping
+    // query and a shop's article from the next two, and a pin's product module from the last (#48).
     private static final Set<String> STORIES = new HashSet<>(Arrays.asList(
             "shopping_spotlight", "search_product_collage_story", "product_category",
             "shop_brand_story", "shop_brand_affinity_story", "board_shop_the_look", "shop_the_look",
@@ -33,7 +34,8 @@ public final class Shopping {
             "board_shop_your_board_empty_state_story_type", "related_products_button_footer",
             "related_products_feed_header", "related_products_collage",
             "board_shop_related_products_header", "board_shop_category", "board_shop_saved_products",
-            "homefeed_shopping_retargeted_products", "creator_class_products"));
+            "homefeed_shopping_retargeted_products", "creator_class_products",
+            "search_1p_related_products_module", "shop_article_story", "feed_product_module_story"));
 
     static boolean active() {
         try {

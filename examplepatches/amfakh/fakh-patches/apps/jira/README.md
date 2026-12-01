@@ -12,6 +12,7 @@ Enabled by default.
 | Theme | Glass navigation bar | Draws the navigation bar as a floating, translucent capsule with a sliding selection pill. It fits its tabs and can hide the tab labels. Slide a finger along the bar to switch tabs, with a haptic tick for each tab. The **Background blur** switch (off by default) blurs what's behind the bar and bends it at the edges on Android 12 and newer. The pill takes the wallpaper accent with Material You and stays neutral gray without it. |
 | Feature | Hide Rovo button | Removes the floating Rovo Chat button, the Rovo icon in the issue header and the Rovo "Answers" block in search. |
 | Feature | Disable Play license check | Stops the Google Play license check from blocking the patched app with a "Get this app from Play" screen. |
+| Privacy | Disable analytics | Stops Sentry crash reports, Segment analytics, Statsig event logs, feature flag exposure logs and Firebase uploads. Statsig still fetches the feature flags the app runs on. |
 
 **Material You** is on and **Pitch black** is off until you change them in Fakh Patches. **Pitch black** turns the dark
 mode backgrounds black. **Navigation bar tabs** opens a sheet that lists Spaces, All work, Dashboards and Notifications

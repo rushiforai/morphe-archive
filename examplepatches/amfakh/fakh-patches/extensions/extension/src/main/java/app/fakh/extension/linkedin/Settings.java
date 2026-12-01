@@ -29,7 +29,7 @@ import app.fakh.extension.shared.Features;
 @SuppressWarnings("unused")
 public final class Settings {
     static final String TAG = "LinkedInPatches";
-    private static final String PREFS = "morphe_linkedin_settings";
+    static final String PREFS = "morphe_linkedin_settings";
 
     static final String HIDE_ADS = "hide_ads";
     static final String HIDE_PROMOTED_JOBS = "hide_promoted_jobs";
@@ -63,6 +63,7 @@ public final class Settings {
     static final String MARK_READ_AFTER_REPLY = "mark_read_after_reply";
     static final String BLOCK_TRACKING = "block_tracking";
     static final String ANONYMOUS_PROFILE_VIEWING = "anonymous_profile_viewing";
+    static final String BLOCK_FINGERPRINTING = "block_fingerprinting";
     static final String DISABLE_DOUBLE_TAP_LIKE = "disable_double_tap_like";
     static final String SWIPE_TABS = "swipe_tabs";
     static final String KEEP_FEED = "keep_feed";
@@ -375,50 +376,6 @@ public final class Settings {
         return Features.on(DISABLE_DOUBLE_TAP_LIKE);
     }
 
-    // region Backup
-
-    /** All Fakh Patches preferences as JSON, for export. */
-    static String exportJson() throws org.json.JSONException {
-        org.json.JSONObject json = new org.json.JSONObject();
-        SharedPreferences p = prefs();
-        if (p == null) return "{}";
-        for (java.util.Map.Entry<String, ?> entry : p.getAll().entrySet()) {
-            json.put(entry.getKey(), entry.getValue());
-        }
-        return json.toString(2);
-    }
-
-    /** Imports booleans and strings from exported JSON. Returns the number of values imported. */
-    static int importJson(String text) throws org.json.JSONException {
-        org.json.JSONObject json = new org.json.JSONObject(text.trim());
-        SharedPreferences p = prefs();
-        if (p == null) return 0;
-        SharedPreferences.Editor editor = p.edit();
-        int count = 0;
-        java.util.Iterator<String> keys = json.keys();
-        while (keys.hasNext()) {
-            String key = keys.next();
-            Object value = json.get(key);
-            if (value instanceof Boolean) {
-                editor.putBoolean(key, (Boolean) value);
-                count++;
-            } else if (value instanceof String) {
-                editor.putString(key, (String) value);
-                count++;
-            }
-        }
-        editor.apply();
-        return count;
-    }
-
-    /** Restores every setting to its default. */
-    static void resetAll() {
-        SharedPreferences p = prefs();
-        if (p != null) p.edit().clear().apply();
-    }
-
-    // endregion
-
     public static boolean isBlockTrackingIncluded() {
         return Features.has(BLOCK_TRACKING);
     }
@@ -435,6 +392,14 @@ public final class Settings {
     /** Off by default. */
     static boolean anonymousProfileViewing() {
         return Features.on(ANONYMOUS_PROFILE_VIEWING);
+    }
+
+    public static boolean isBlockFingerprintingIncluded() {
+        return Features.has(BLOCK_FINGERPRINTING);
+    }
+
+    static boolean blockFingerprinting() {
+        return Features.on(BLOCK_FINGERPRINTING);
     }
 
     public static boolean isSwipeTabsIncluded() {

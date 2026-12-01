@@ -19,7 +19,7 @@ from host_java import run, ROOT
 from json_double import JSON_DOUBLE
 from test_providers import LOADING
 
-# Rumble's Anonymous chat edits a connection Rumble itself made; it opens none.
+# Rumble's Guest chat edits a connection Rumble itself made; it opens none.
 ALLOWED = {'rumble/RumbleChat.java'}
 PLATFORM_CLIENT = re.compile(r'\bHttpURLConnection\b|\bHttpsURLConnection\b(?!\.getDefaultHostnameVerifier)|\.openConnection\s*\(|\bopenStream\s*\(')
 

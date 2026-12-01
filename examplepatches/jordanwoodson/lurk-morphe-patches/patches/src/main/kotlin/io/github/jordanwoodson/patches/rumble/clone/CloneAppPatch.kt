@@ -7,8 +7,7 @@ import io.github.jordanwoodson.patches.shared.apps.cloneApp
 @Suppress("unused")
 val cloneAppPatch = resourcePatch(
     name = "Clone app",
-    description = "Installs Rumble under another package name, so it sits alongside the original app with its own " +
-        "sign-in and settings. Use \"Change app name\" to tell the two apart in the launcher.",
+    description = "Choose a package name when patching to install a second copy with separate settings and sign-in.",
     default = false,
 ) {
     cloneApp(

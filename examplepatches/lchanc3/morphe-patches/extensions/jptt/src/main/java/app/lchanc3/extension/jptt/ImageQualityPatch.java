@@ -1,7 +1,6 @@
 package app.lchanc3.extension.jptt;
 
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView;
-import com.facebook.imagepipeline.common.ResizeOptions;
 
 /**
  * Decodes article pictures at the resolution they are shown at.
@@ -39,18 +38,29 @@ public final class ImageQualityPatch {
     }
 
     /**
-     * Replaces the {@code new ResizeOptions(width, height)} of a preview.
+     * Replaces the {@code new ResizeOptions(width, height)} of a preview, and
+     * returns a ResizeOptions.
      *
      * <p>Fresco settles for a bitmap down to 3/4 of the size asked for, so
      * asking for 4/3 of the view gets one at least as large as the view.
      */
-    public static ResizeOptions previewResizeOptions(int width, int height) {
-        return new ResizeOptions(
+    public static Object previewResizeOptions(int width, int height) {
+        return newResizeOptions(
                 scale(width),
                 scale(height),
                 PREVIEW_MAX_BITMAP_DIMENSION,
                 ROUND_UP_FRACTION
         );
+    }
+
+    /**
+     * {@code new ResizeOptions(width, height, maxBitmapDimension,
+     * roundUpFraction)}. A bridge: from 3.9.8 on ResizeOptions has an obfuscated
+     * name, so the patch writes this body with the one this build gives it. See
+     * Bridges.kt in the patches. Not private, so that nothing inlines it.
+     */
+    static Object newResizeOptions(int width, int height, float maxBitmapDimension, float roundUpFraction) {
+        throw new UnsupportedOperationException("Written while patching");
     }
 
     /**

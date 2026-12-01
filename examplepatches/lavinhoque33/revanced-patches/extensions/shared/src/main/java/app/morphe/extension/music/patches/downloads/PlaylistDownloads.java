@@ -1,6 +1,9 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
+ * Modified by lavinhoque33, 2026-11-30.
+ * Modified by dmitrcher, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-20.
@@ -123,23 +126,34 @@ public final class PlaylistDownloads {
     }
 
     static void resume(String playlistId) {
+        PlaylistPause.clear(playlistId);
         enqueueManual(playlistId, true);
     }
 
     enum ResumeStart { STARTED, WIFI_UNAVAILABLE, NOT_PENDING, ALREADY_RUNNING, MODE_CHANGED, STORAGE_DENIED }
 
     static ResumeStart resumeAutomatically(String playlistId) {
+        if (PlaylistPause.blocksAutomaticResume(playlistId)) return ResumeStart.NOT_PENDING;
         return enqueue(playlistId, LocalDownloadManager.downloadMode(), true, true, streamEpoch);
     }
 
     /** Called under the source mutation lock; an explicit Remove must win over an outstanding worker. */
     static void onSourceRemoved(String playlistId) {
+        if (stopStreamRun(playlistId)) Logger.printInfo(() -> "PlaylistDownloads: removed active " + playlistId);
+    }
+
+    /** Called under the source mutation lock; the run ends like a removed one, and the saved tracks are kept. */
+    static void onPaused(String playlistId) {
+        if (stopStreamRun(playlistId)) Logger.printInfo(() -> "PlaylistDownloads: paused active " + playlistId);
+    }
+
+    private static boolean stopStreamRun(String playlistId) {
         Run run = active.get(playlistId);
-        if (run == null || !run.mode.streamCopy()) return;
+        if (run == null || !run.mode.streamCopy()) return false;
 
         run.removed = true;
         DownloadNetwork.wakeWaiters();
-        Logger.printInfo(() -> "PlaylistDownloads: removed active " + playlistId);
+        return true;
     }
 
     /** Called under the source mutation lock, before bulk clearing the Stream store. */
@@ -175,6 +189,7 @@ public final class PlaylistDownloads {
     }
 
     public static void enqueue(String playlistId) {
+        PlaylistPause.clear(playlistId);
         enqueueManual(playlistId, false);
     }
 
@@ -250,8 +265,8 @@ public final class PlaylistDownloads {
             if (!header.hasTitle()) throw new IOException("Playlist title is unavailable");
             hold.progress(header.title(), -1, str("morphe_music_downloads_starting"));
 
-            List<String> tracks = PlaylistPage.readPlaylist(run.mode.streamCopy() ? playlistId : null, first,
-                    token -> browse(run, browseId, token));
+            List<String> tracks = PlaylistPage.readPlaylist(run.mode.streamCopy() ? playlistId : null,
+                    DownloadsPageLogic.isAlbum(playlistId), first, token -> browse(run, browseId, token));
             List<String> available = PlaylistPage.available(tracks);
             int skipped = tracks.size() - available.size();
             if (available.isEmpty()) throw new IOException("Playlist contains no downloadable tracks");

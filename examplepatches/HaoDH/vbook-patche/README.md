@@ -1,3 +1,5 @@
+Bản sửa TTS: [vBook 1.3.2 AI11.1 ARM64](https://github.com/HaoDH/vbook-patche/releases/tag/vbook-1.3.2-ai.11.1) — tránh đọc lặp tiêu đề khi mở bản dịch đã lưu.
+
 # HaoDH vBook Patches
 
 **APK ARM64 mới:** [vBook 1.3.2 AI Controls11](https://github.com/HaoDH/vbook-patche/releases/tag/vbook-1.3.2-ai.11) — cài đè cùng khóa ký; giữ các chức năng AI10. [Chi tiết](docs/apk-builds/vbook-1.3.2-ai-controls-11.md).
@@ -47,7 +49,7 @@ No APKs, user data, account tokens or signing keys are included. This is an inde
 ## Available patches
 
 <!-- PATCHES_START -->
-> **[v1.5.0](https://github.com/HaoDH/vbook-patche/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
+> **[v1.7.0](https://github.com/HaoDH/vbook-patche/releases/tag/v1.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
 <details open>
 <summary>📦 vBook&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>

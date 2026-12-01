@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-25.
  */
@@ -18,6 +19,7 @@ private const val LIGHT_QUALIFIER = "mcc816"
 private const val SURFACE = "#FFF8F9FA"
 private const val RAISED = "#FFFFFFFF"
 private const val CONTROL_SURFACE = "#FFF1F3F4"
+private const val CONTROL_DISC = "#FFE3E5E8"
 private const val FOREGROUND = "#FF0F0F0F"
 private const val SECONDARY = "#FF41464C"
 private const val MUTED = "#FF5F6368"
@@ -234,6 +236,8 @@ private fun ResourcePatchContext.addLightStyles() {
             )
             style("PositiveButtonStyle", listOf("android:textColor" to ACCENT))
             style("NegativeButtonStyle", listOf("android:textColor" to ACCENT))
+            // Dialog sheets without their own fill (the Charts country menu) take this style's background.
+            style("RemixBottomSheetDialogStyle", listOf("android:background" to RAISED))
         }
     }
 }
@@ -281,9 +285,24 @@ private fun ResourcePatchContext.addLightBrowseChrome() {
             view.setAttribute("android:tag", "morphe_light_library_chip_header")
         }
     }
-    lightXml("layout", "detail_page_tabbed_fragment") { view ->
-        // The native title placeholder is separate from the Elements cover title.
-        if (view.resourceId() == "@id/title_place_holder") view.setAttribute("android:textColor", FOREGROUND)
+    // The cover header of albums and playlists fades into the page; its host is found through this tag.
+    lightXml("layout", "music_element_header") { view ->
+        if (view.resourceId() == "@id/music_element_header_container") {
+            view.setAttribute("android:tag", "morphe_light_cover_header")
+        }
+    }
+    // The playlist and album chip strip mounts in the same header container as the Library's.
+    for (layout in listOf("detail_page_tabbed_fragment", "detail_page_fragment")) {
+        lightXml("layout", layout) { view ->
+            when (view.resourceId()) {
+                // The native title placeholder is separate from the Elements cover title.
+                "@id/title_place_holder" ->
+                    if (layout == "detail_page_tabbed_fragment") view.setAttribute("android:textColor", FOREGROUND)
+                "@id/header_container" -> view.setAttribute("android:tag", "morphe_light_detail_chip_header")
+                // The track list sits under the header; its Elements rows paint opaque black in stock.
+                "@id/content_container" -> view.setAttribute("android:tag", "morphe_light_detail_body")
+            }
+        }
     }
     lightXml("layout", "music_shelf_header") { view ->
         // The native presenter attaches the leading icon as a compound drawable on the title.
@@ -362,6 +381,13 @@ private fun ResourcePatchContext.addLightSearch() {
 
 private fun ResourcePatchContext.addLightSheets() {
     lightFill("context_menu_background", "@color/ytm_theme_main_color_primary", RAISED)
+    // The title's close button is tinted white in code, then given this ImageView, which applies its own tint last.
+    lightXml("layout", "generic_button_image_item") { view ->
+        if (view.resourceId() == "@id/generic_button_image_item") view.setAttribute("android:tint", FOREGROUND)
+    }
+    lightXml("layout", "music_menu_item_divider") { view ->
+        view.replaceAttribute("android:background", "@color/music_shelf_divider_white_15", DIVIDER)
+    }
     lightXml("layout", "music_menu_item") { view ->
         // Tint the row glyph, not its media thumbnail.
         if (view.resourceId() == "@id/icon") view.setAttribute("android:tint", FOREGROUND)
@@ -389,6 +415,16 @@ private fun ResourcePatchContext.addLightDrawables() {
     lightFill("action_button_background", "@color/ytm_color_white_at_10pct", CONTROL_SURFACE)
     lightFill("chip_cloud_chip_translucent_background", "@color/yt_white1_opacity10", CONTROL_SURFACE)
     lightFill("clear_search_chip_background_rectangular", "@color/ytm_color_white", CONTROL_SURFACE)
+    // The sort/filter pill (Charts country, Library sort) is only inflated by that one native presenter.
+    lightXml("drawable", "rounded_large_corner_grey_button_shape") { element ->
+        when (element.tagName) {
+            "solid" -> element.replaceAttribute("android:color", "@color/ytm_color_white_at_10pct", CONTROL_SURFACE)
+            "stroke" -> element.replaceAttribute("android:color", "@color/ytm_color_white_at_10pct", DIVIDER)
+        }
+    }
+    // Some server variants of that pill add a trailing disc behind the chevron; keep it a light disc under the
+    // dark chevron that the presenter hook sets.
+    lightFill("music_sort_filter_button_icon_background", "#1f1f1f", CONTROL_DISC)
     listOf("dialog_background", "popup_window_background").forEach { name ->
         lightXml("drawable", name) { element ->
             when (element.tagName) {

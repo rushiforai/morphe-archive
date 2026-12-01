@@ -14,6 +14,7 @@ package app.morphe.extension.youtube.patches.theme;
 
 import android.app.Activity;
 import android.content.res.Configuration;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.view.View;
@@ -95,9 +96,13 @@ public final class StatusBarPatch {
     /** Window position from the previous app start, kept stable throughout this session. */
     private static final boolean WINDOW_ABOVE_NAVIGATION_BAR = Settings.WINDOW_ABOVE_NAVIGATION_BAR.get();
 
+    private static final boolean FIX_STATUS_BAR_LAYOUT = Settings.FIX_STATUS_BAR_LAYOUT.get();
+    private static final boolean KEEP_TOP_BAR_LAYOUT_CONSISTENT =
+            FIX_STATUS_BAR_LAYOUT || HideStatusBarPatch.isEnabled();
+
     /** Keep all readers on one value for the entire session, including before the first flag read. */
     private static final boolean EDGE_TO_EDGE_TOP_BAR_TURNED_OFF =
-            HideStatusBarPatch.isEnabled() || Settings.WINDOW_BELOW_STATUS_BAR.get();
+            HideStatusBarPatch.isEnabled() || (FIX_STATUS_BAR_LAYOUT && Settings.WINDOW_BELOW_STATUS_BAR.get());
     @Nullable
     private static volatile Boolean edgeToEdgeTopBarUsed;
 
@@ -111,6 +116,11 @@ public final class StatusBarPatch {
 
     /** Injection point. Top-bar layout and its consumers must use the same edge-to-edge state. */
     public static boolean useEdgeToEdgeTopBar(boolean original) {
+        if (!KEEP_TOP_BAR_LAYOUT_CONSISTENT) {
+            if (edgeToEdgeTopBarUsed == null) edgeToEdgeTopBarUsed = original;
+            return original;
+        }
+
         Boolean value = edgeToEdgeTopBarUsed;
         if (value == null) {
             synchronized (StatusBarPatch.class) {
@@ -126,8 +136,19 @@ public final class StatusBarPatch {
 
     /** Scrolling color needs the edge-to-edge overlay, otherwise the first scroll can crash. */
     public static boolean useStatusBarScrollColor(boolean original) {
+        if (!KEEP_TOP_BAR_LAYOUT_CONSISTENT) return original;
+
         Boolean edgeToEdge = edgeToEdgeTopBarUsed;
         return original && (edgeToEdge == null ? !EDGE_TO_EDGE_TOP_BAR_TURNED_OFF : edgeToEdge);
+    }
+
+    /** The watch page has already applied its top inset when the edge-to-edge top bar is off. */
+    public static Rect getPlayerStableInsets(Rect insets) {
+        if (KEEP_TOP_BAR_LAYOUT_CONSISTENT && insets.top != 0
+                && Boolean.FALSE.equals(isEdgeToEdgeTopBar())) {
+            return new Rect(insets.left, 0, insets.right, insets.bottom);
+        }
+        return insets;
     }
 
     /**
@@ -195,7 +216,7 @@ public final class StatusBarPatch {
                 // after one app start without them.
                 final boolean edgeToEdge = Boolean.TRUE.equals(edgeToEdgeTopBarUsed);
 
-                if (statusBarVisible) {
+                if (FIX_STATUS_BAR_LAYOUT && statusBarVisible) {
                     final boolean belowStatusBar = windowTop > 0;
                     if ((!belowStatusBar || edgeToEdge)
                             && belowStatusBar != Settings.WINDOW_BELOW_STATUS_BAR.get()) {

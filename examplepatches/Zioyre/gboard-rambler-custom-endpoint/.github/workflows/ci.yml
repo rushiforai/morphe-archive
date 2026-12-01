@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Cache Gradle
+        uses: burrunan/gradle-cache-action@v3
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      # app.morphe:* comes from the MorpheApp GitHub Packages registry in CI (mavenLocal() locally).
+      # Command-line -P overrides the inert placeholders in gradle.properties.
+      - name: Test, lint, and build patches
+        env:
+          GPR_USER: ${{ github.repository_owner }}
+          GPR_KEY: ${{ secrets.MORPHE_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+        run: >
+          ./gradlew
+          :extensions:extension:testDebugUnitTest
+          :extensions:extension:lintDebug
+          :extensions:extension:syncExtension
+          :patches:test
+          :patches:buildAndroid
+          :patches:generatePatchesList
+          --no-daemon
+          "-Pgpr.user=$GPR_USER" "-Pgpr.key=$GPR_KEY"
+
+      - name: Check committed patches-list.json is current
+        run: git diff --exit-code -- patches-list.json
+
+      - name: Upload patch bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: rambler-custom-endpoint-mpp
+          path: |
+            patches/build/libs/patches-*.mpp
+            patches-list.json
+          if-no-files-found: error
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            extensions/extension/build/reports/
+            patches/build/reports/

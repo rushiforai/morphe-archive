@@ -38,7 +38,7 @@
 The bundle summary below is refreshed automatically by the release workflow.
 
 <!-- PATCHES_START -->
-> **[v2.15.1](https://github.com/ginDoki19/GinArena-patch/releases/tag/v2.15.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;42 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[⬇️ Download patches-2.15.1.mpp](https://github.com/ginDoki19/GinArena-patch/releases/download/v2.15.1/patches-2.15.1.mpp)**
+> **[v2.16.0](https://github.com/ginDoki19/GinArena-patch/releases/tag/v2.16.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;46 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[⬇️ Download patches-2.16.0.mpp](https://github.com/ginDoki19/GinArena-patch/releases/download/v2.16.0/patches-2.16.0.mpp)**
 <details>
 <summary>📦 1DM&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
@@ -75,6 +75,23 @@ The bundle summary below is refreshed automatically by the release workflow.
 | [Custom codec](#custom-codec) | Bundles an MX Player custom codec; official v3.1.0_r1 codecs are verified. | • Custom codec file<br>• Allow unverified codecs |
 | [Remove ads & bloat](#remove-ads--bloat) | Removes ads and online extras like Live TV, Tube, Shorts, and Games for a clean local player. |  |
 | [Remove bottom navigation bar](#remove-bottom-navigation-bar) | Removes the bottom navigation bar and moves Me to the top-right corner. |  |
+
+</details>
+
+<details>
+<summary>📦 AdGuard Mini&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 3.1.1 |
+| :---: |
+| Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64), Android 9+, build 30705001 |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable AdGuard Mini analytics](#disable-adguard-mini-analytics) | Forces the crash-reporting and telemetry settings off at the storage layer and neuters the Sentry client, init provider and NDK entry points. Optional — the unlock patch works fine without it. |  |
+| [Unlock AdGuard Mini Premium](#unlock-adguard-mini-premium) | Unlocks the paid features by forging the locally-built license models into a valid lifetime Premium subscription. No purchase screens, no upsell, no license-expiration notifications. Filtering, DNS protection and billing are left untouched. |  |
 
 </details>
 
@@ -230,6 +247,23 @@ The bundle summary below is refreshed automatically by the release workflow.
 </details>
 
 <details>
+<summary>📦 Xodo PDF&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 11.4.0 |
+| :---: |
+| Standalone APK, Android 7+ — two per-ABI builds: armeabi-v7a 32-bit (build 111040001) & arm64-v8a 64-bit (build 211040001) |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Spoof Xodo APK signature](#spoof-xodo-apk-signature) | Hooks PackageManager so every signature query observes Xodo's original certificate (bytecode-only replica of the mod's ApkSignatureKillerEx, no dex additions). Optional — the Pro unlock works without it on 11.4.0. |  |
+| [Unlock Xodo PDF Pro](#unlock-xodo-pdf-pro) | Forces XodoProStatus.isPro() to always return true, exactly like the audited 11.4.0 mod, and neuters the hidden self-signature check that would otherwise natively crash the re-signed app seconds after launch. Pro feature gates unlock; signing, billing and every other component stay stock. |  |
+
+</details>
+
+<details>
 <summary>📦 AdGuard&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -264,7 +298,7 @@ The bundle summary below is refreshed automatically by the release workflow.
 <!-- PATCHES_END -->
 
 <details>
-<summary><b>🗺️ Supported Apps at a Glance</b> — 12 apps, exact target builds &amp; input formats</summary>
+<summary><b>🗺️ Supported Apps at a Glance</b> — 14 apps, exact target builds &amp; input formats</summary>
 <br>
 
 | App | Package | Target Version (Build) | Input Format |
@@ -274,7 +308,9 @@ The bundle summary below is refreshed automatically by the release workflow.
 | **Daylio** | `net.daylio` | `1.72.0` (`291`) | APKM |
 | **WPS Office** | `cn.wps.moffice_eng` | `26.11.1` (`1651`) | Standalone APK (`arm64-v8a`) |
 | **AdGuard** | `com.adguard.android` | `4.16.0` (`42420015`), `4.16.1` (`42421001`) | Universal APK |
+| **AdGuard Mini** | `com.adguard.android.contentblocker` | `3.1.1` (`30705001`) | Universal APK |
 | **APK Decompiler** | `com.apktools.app.decompile` | `4.12.0` (`4120`), `5.0.4` (`5004`) | Standalone APK |
+| **Xodo PDF** | `com.xodo.pdf.reader` | `11.4.0` (`111040001` 32-bit / `211040001` 64-bit) | Standalone APK (`armeabi-v7a` / `arm64-v8a`, separate builds) |
 | **CRICFy TV** | `com.cricfytv.sports` | `7.5` (`55`) | Universal APK |
 | **CricZ TV** | `com.pro.cricztv` | `7.3` (`10`) | Universal APK |
 | **CrexiFy TV** | `com.crexify.tv` | `4.5` (`12`) | Universal APK |
@@ -621,6 +657,28 @@ Uses **Remove ads, telemetry & restrictions** *(on by default)* to remove pre-ro
 </details>
 
 <details>
+<summary><b>📦 AdGuard Mini</b> (<code>3.1.1</code>) — Premium unlock &amp; stock APK</summary>
+<br>
+
+#### Unlock AdGuard Mini Premium
+
+*On by default.* Forges the locally-built licence models into a valid lifetime Premium subscription — the same mechanism the audited 3.1.1 mod uses, rebuilt as verified bytecode patches: the four licence-response enum factories (key status → `Valid`, licence type → `Premium`, status → `Premium`, subscription state → `Active`), the response-model constructors (`MobileStatusResponse` → Premium/Valid/"Lifetime"/1 device/10 max devices/lifetime; `SubscriptionStatusResponse` → Active/Yearly), both activation-state constructors (source → `License`), the promo-screen display state (→ `Premium`), and the licence-expiration/promo notification schedulers (no-op). No licence-checking method, no billing class, no manifest entry, no native library is touched — filtering and DNS protection behave exactly as stock, and "Restore purchase" keeps working (any real purchase response is forged to Premium on arrival).
+
+Targets the phone APK (`adguard-mini-3.1.1.apk`, GitHub release `AdguardTeam/ContentBlocker v3.1.1`); the user-provided "stock" 3.1.0 APK uses a different AdGuard signing certificate and is not a target.
+
+#### Disable AdGuard Mini analytics
+
+*Off by default.* Forces the crash-reporting and telemetry settings off at the storage layer (getters always read `FALSE`, setters cannot write `TRUE`) and neuters the Sentry client (`isEnabled` → `false`), the Sentry init provider and the Sentry NDK entry points. The unlock patch works fine without it.
+
+| Field | Value |
+|---|---|
+| Package & Targets | `com.adguard.android.contentblocker` — **3.1.1** (`30705001`), universal APK (arm64-v8a, armeabi-v7a, x86, x86_64), Android 9+ |
+| Stock 3.1.1 (`30705001`) | [GitHub Releases — `adguard-mini-3.1.1.apk`](https://github.com/AdguardTeam/ContentBlocker/releases/download/v3.1.1/adguard-mini-3.1.1.apk) · SHA-256 `ab9a435296bed150cfde6246d2d05c1b07e55d40ac1c928d9a16684c551e2d8c` |
+| Signing Cert SHA-256 | `7e23148da1c93e19d3b1d7e96e3d30741af07b2dacc19cf2a4251c542b4db7c3` |
+
+</details>
+
+<details>
 <summary><b>📦 APK Decompiler</b> (<code>4.12.0</code> &amp; <code>5.0.4</code>) — Local premium unlock &amp; stock APK</summary>
 <br>
 
@@ -637,6 +695,31 @@ Uses **Remove ads, telemetry & restrictions** *(on by default)* to remove pre-ro
 | Package & Versions | `com.apktools.app.decompile` — **4.12.0** (build `4120`, `arm64-v8a` / `armeabi-v7a`, Android 9.0+) · **5.0.4** (build `5004`, `arm64-v8a` / `armeabi-v7a`, Android 10+) |
 | Stock Download | [APKPure — APK Decompiler `4.12.0`](https://apkpure.com/decompile-app-based-on-jadx/com.apktools.app.decompile) · [APKPure — APK Decompiler `5.0.4`](https://apkpure.com/decompile-app-based-on-jadx/com.apktools.app.decompile) |
 | Signing Cert SHA-256 | `80c8e7990b68af1301f76057e7eabe63de4240e3ca74da46c36a9c8084c68386` (matches both versions) |
+
+</details>
+
+<details>
+<summary><b>📦 Xodo PDF</b> (<code>11.4.0</code>, 32-bit &amp; 64-bit) — Pro unlock, optional signature spoof &amp; stock APKs</summary>
+<br>
+
+#### Unlock Xodo PDF Pro
+
+*On by default.* Forces the single Pro gate `XodoProStatus.isPro()` to always return `true` — exactly the one edit the audited 11.4.0 mod makes. All 30 premium-gated consumers (viewer, themes, settings, billing UIs) read that one method, so every Pro feature unlocks with no licence data forged. The obfuscated ProStatus class is derived at patch time from a readable upsell card and cross-checked against an independent caller, and the patch fails closed if any shape drifts.
+
+This patch also neuters Xodo's hidden self-verification (`XodoVerificationHelper`): it digests the app's signing certificates and — on mismatch, which is always the case after re-signing — schedules a random-delayed (0–14 s) native crash seconds after entering the app. A field-tested crash; the neuter removes it entirely. Only five classes are modified — every native library (PDFNet, Scanbot, ML Kit), asset and resource stays byte-identical to stock.
+
+**32-bit &amp; 64-bit:** Xodo ships two standalone per-ABI builds of this release — `armeabi-v7a` 32-bit (build `111040001`) and `arm64-v8a` 64-bit (build `211040001`); the ABI is the leading digit of the build number. Their dex bytecode is identical (verified class-by-class against both builds and both audited mods), so this one patch covers both — pick the APK matching your device's architecture.
+
+#### Spoof Xodo APK signature
+
+*Off by default.* Bytecode-only replica of the mod's `ApkSignatureKillerEx`: hooks `PackageManager` so every signature query — including the `SigningInfo` path the self-verification digests — observes Xodo's original certificate even after re-signing (no extra dex — the hook lives inside an unused marker class and starts from the app's `Application` chain). The Pro unlock works without this patch (its tamper-check neuter already removes the crash); enable it for defence-in-depth parity with the mod, covering any signature consumer the audit did not enumerate.
+
+| Field | Value |
+|---|---|
+| Package & Targets | `com.xodo.pdf.reader` — **11.4.0**, two per-ABI builds: 32-bit `armeabi-v7a` (`111040001`) &amp; 64-bit `arm64-v8a` (`211040001`), Android 7+ |
+| Stock Download | [Google Play — Xodo PDF Reader &amp; Editor](https://play.google.com/store/apps/details?id=com.xodo.pdf.reader) serves the build matching your device; per-ABI APKs are also on APK mirror sites — verify the build number: `111040001` (32-bit) / `211040001` (64-bit) |
+| Audited Builds | 32-bit SHA-256 `7e55f9262ed74aaf80e2ca8a211275411d6f2fba59184f64094ad0471c5b8cf6` · 64-bit SHA-256 `d68fbbb444dbe221df4add208d7c17f7624e1758f8c6eaf19d6e008cb8f2a8b3` |
+| Signing Cert SHA-256 | `4b64ff7b9eabd688754309e19167b3db49cd327577f37081c9bcbf19deab10a3` (identical in both builds) |
 
 </details>
 

@@ -12,8 +12,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import androidx.annotation.Nullable;
+
+import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
+import app.hushpinterest.extension.shared.settings.StringSetting;
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
 import app.hushpinterest.extension.pinterest.settings.Settings;
 
@@ -55,6 +59,15 @@ public final class AiPins {
     /** What the list filter names a pin that says it's AI, which Hide AI-labeled pins counts apart. */
     static final String SELF_DESCRIBED = "self-described AI pin";
 
+    /**
+     * What a labeled pin shows for its AI label (#48), one of {@link #LABELS}. Empty keeps the text
+     * Pinterest sends, such as "AI modified".
+     */
+    public static final StringSetting LABEL = new StringSetting("hushpinterest_ai_label", "", false, false);
+    public static final String SHORT = "short";
+    public static final String NONE = "none";
+    public static final String[] LABELS = {"", SHORT, NONE};
+
     /** Whether the switch is on and the settings can be read; never throws. */
     static boolean active() {
         try {
@@ -81,6 +94,32 @@ public final class AiPins {
         Map<String, Field> fields = ModelFields.of(item.getClass());
         return PinWords.isPin(fields)
                 && (PinWords.says(fields, item, PHRASES) || PinWords.onHost(fields, item, AI_SITES));
+    }
+
+    /**
+     * Injected where the pin hands out its AI label text, the line a pin page shows under a labeled
+     * pin. With "AI" picked the text becomes that one word, and with No label it's null, which every
+     * reader in Pinterest takes as no label. A pin with no label, or the app paused, keeps Pinterest's
+     * text. The pin's own field isn't changed, so Hide AI-labeled pins still sees it. Never throws.
+     */
+    @Nullable
+    public static String label(@Nullable String pinterest) {
+        HookStatus.invoked(FamilyNames.HIDE_AI_PINS);
+        if (pinterest == null || pinterest.trim().isEmpty()) return pinterest;
+        try {
+            String picked = Utils.settingsReady() ? LABEL.get() : "";
+            if (SHORT.equals(picked)) {
+                HookStatus.counted(FamilyNames.HIDE_AI_PINS, "AI label shortened");
+                return L10n.t("AI");
+            }
+            if (NONE.equals(picked)) {
+                HookStatus.counted(FamilyNames.HIDE_AI_PINS, "AI label left off");
+                return null;
+            }
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.HIDE_AI_PINS, "AI label", t);
+        }
+        return pinterest;
     }
 
     /** True when Pinterest labels [item] as made or changed with AI. */

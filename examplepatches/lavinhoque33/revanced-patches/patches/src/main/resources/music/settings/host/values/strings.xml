@@ -284,6 +284,10 @@ YouTube Music older than 9.00"</string>
     <string name="morphe_music_playlist_ready">%1$d of %2$d ready</string>
     <string name="morphe_music_playlist_resume">%1$d of %2$d ready · Resume</string>
     <string name="morphe_music_playlist_partial_failed">%1$d of %2$d ready (%3$d failed) · Resume</string>
+    <string name="morphe_music_downloads_pause">Pause</string>
+    <string name="morphe_music_downloads_resume">Resume</string>
+    <string name="morphe_music_downloads_paused">Download paused</string>
+    <string name="morphe_music_downloads_resume_wait">Wait a moment or check your connection</string>
     <string name="morphe_music_playlist_download_started">Playlist download started</string>
     <string name="morphe_music_playlist_stream_already_saved">Stream downloads already saved: %s</string>
     <string name="morphe_music_playlist_stream_complete">Stream downloads saved: %s</string>
@@ -417,11 +421,12 @@ YouTube Music older than 9.00"</string>
     <string name="morphe_music_listenbrainz_token_toast_cleared">Token cleared</string>
     <string name="morphe_music_listenbrainz_token_toast_invalid_warning">Warning: Saved token is invalid!</string>
     <string name="morphe_music_listenbrainz_token_toast_saved">Token saved</string>
-    <string name="morphe_music_lyrics_about_summary">"Lyrics are matched by title and artist, unusual metadata may find nothing or the wrong version. Use refresh to switch versions. Providers marked * require a token. All enabled providers are not always requested in your order, but respond based on their speed"</string>
+    <string name="morphe_music_lyrics_about_summary">"Lyrics are matched by title and artist, unusual metadata may find nothing or the wrong version. Use refresh to switch versions. Providers marked * require a token. All enabled providers are not always requested in your order, but respond based on their speed.\n\nLyrics come from third-party services that are not affiliated with, sponsored, or endorsed by RVX. Each one is used as it is: the lyrics, their availability, and their licensing stay with those services and their licensors, and using them can be subject to their terms of service. What reaches an enabled service is only the lookup you asked for - the title, the artist, and, where that service needs it, the video ID. The optional AI endpoint and QuickLRC transcription run only after you configure them, and receive the lyrics text or the track's video URL"</string>
     <string name="morphe_music_lyrics_about_title">About third-party lyrics</string>
     <string name="morphe_music_lyrics_ai_config_api_token_label">API key (optional)</string>
     <string name="morphe_music_lyrics_ai_config_base_url_hint">API endpoint URL (e.g. https://api.openai.com/v1/chat/completions, https://api.anthropic.com/v1/chat/completions, https://generativelanguage.googleapis.com/v1beta/openai/chat/completions)</string>
     <string name="morphe_music_lyrics_ai_config_base_url_label">Base URL</string>
+    <string name="morphe_music_lyrics_ai_config_base_url_presets">Service presets</string>
     <string name="morphe_music_lyrics_ai_config_base_url_presets_title">Choose a service</string>
     <string name="morphe_music_lyrics_ai_config_deepl_key_label">Authentication key (Free or Pro)</string>
     <string name="morphe_music_lyrics_ai_config_extra_body_hint">"Quote names and values, e.g. {"temperature": 0.3}. An unquoted value containing / or : is rejected. Model and messages cannot be set here"</string>
@@ -434,6 +439,8 @@ YouTube Music older than 9.00"</string>
     <string name="morphe_music_lyrics_ai_config_fetching_models">Fetching models…</string>
     <string name="morphe_music_lyrics_ai_config_model_label">Model</string>
     <string name="morphe_music_lyrics_ai_config_prompt_label">Prompt</string>
+    <string name="morphe_music_lyrics_ai_config_reasoning_effort">Reasoning effort</string>
+    <string name="morphe_music_lyrics_ai_config_ruby_prompt_label">Ruby Prompt (Kana)</string>
     <string name="morphe_music_lyrics_ai_config_status_connected">%1$s: Connected! (%2$s)</string>
     <string name="morphe_music_lyrics_ai_config_status_failed">%1$s: Connection failed. Check the settings</string>
     <string name="morphe_music_lyrics_ai_config_status_invalid">Settings incomplete or rejected by the provider</string>
@@ -441,14 +448,18 @@ YouTube Music older than 9.00"</string>
     <string name="morphe_music_lyrics_ai_config_status_validating">Validating connection…</string>
     <string name="morphe_music_lyrics_ai_config_summary">Configure API keys, models, endpoints, and prompts</string>
     <string name="morphe_music_lyrics_ai_config_test_connection">Test Connection</string>
-    <string name="morphe_music_lyrics_ai_config_toast_saved">Translation &amp; Romanization settings saved</string>
+    <string name="morphe_music_lyrics_ai_config_toast_saved">Settings saved</string>
     <string name="morphe_music_lyrics_ai_prompt_dialog_hint">Placeholders: {task}, {language}, {title}, {artist}, {count}, {lines}. Unknown ones are left as typed</string>
     <string name="morphe_music_lyrics_ai_prompt_dialog_title">Prompt Template</string>
-    <string name="morphe_music_lyrics_ai_prompt_toast_endpoint_invalid">Prompt saved, but the AI endpoint is not usable yet. Configure it under AI Settings first</string>
-    <string name="morphe_music_lyrics_ai_prompt_toast_reset">Prompt reset</string>
-    <string name="morphe_music_lyrics_ai_prompt_toast_saved">Prompt saved</string>
+    <string name="morphe_music_lyrics_ai_prompt_toast_endpoint_invalid">Settings saved, but the AI endpoint is not usable yet</string>
+    <string name="morphe_music_lyrics_ai_section_apply">Apply sections</string>
+    <string name="morphe_music_lyrics_ai_section_detecting">Detecting</string>
+    <string name="morphe_music_lyrics_ai_section_failed">AI could not detect sections for this track</string>
+    <string name="morphe_music_lyrics_ai_section_no_text">No lyrics to detect sections for</string>
     <string name="morphe_music_lyrics_allow_transliteration_summary">Allow non-Latin readings from the lyrics source; when off, keep only Latin letters, accented letters and tone digits</string>
     <string name="morphe_music_lyrics_allow_transliteration_title">Enable transliteration</string>
+    <string name="morphe_music_lyrics_blur_inactive_summary">Softly blurs every line that is not currently being sung, more so further away (Android 12 and later). Before Android 12, inactive lines stay sharp</string>
+    <string name="morphe_music_lyrics_blur_inactive_title">Blur inactive lines</string>
     <string name="morphe_music_lyrics_clear_cache_done">Cleared %1$s MB</string>
     <string name="morphe_music_lyrics_clear_cache_summary">Delete the %1$s MB of lyrics kept on this device</string>
     <string name="morphe_music_lyrics_clear_cache_title">Clear stored lyrics</string>
@@ -456,21 +467,31 @@ YouTube Music older than 9.00"</string>
     <string name="morphe_music_lyrics_copied">Copied to clipboard</string>
     <string name="morphe_music_lyrics_credit_line_regex_summary">If lyrics are incorrectly filtered to the bottom, adjust or clear this. Comma-separated markers: lines containing a marker followed by a colon are shown as credit info at the bottom. Leave empty to disable</string>
     <string name="morphe_music_lyrics_credit_line_regex_title">Info line markers</string>
+    <string name="morphe_music_lyrics_current">Current</string>
     <string name="morphe_music_lyrics_custom_regex_summary">Regular expression applied to titles, artists, and albums before looking up lyrics. Leave empty to disable. The default removes common clutter like \"Official Video\", \"Remaster\", and \"- Topic\"</string>
     <string name="morphe_music_lyrics_custom_regex_title">Metadata regex</string>
+    <string name="morphe_music_lyrics_device_unavailable">Lyrics are not available for this device file</string>
     <string name="morphe_music_lyrics_display_artist_first_summary">Toggle the display order of Artist and Title in the Miniplayer and MediaSession. ON \"Artist - Title\" and OFF \"Title - Artist\" Does not affect lyrics search</string>
     <string name="morphe_music_lyrics_display_artist_first_title">Artist and Title display order</string>
     <string name="morphe_music_lyrics_dual_only">Dual mode</string>
+    <string name="morphe_music_lyrics_duet_opposite_side_summary">Places the second singer on the opposite edge on duet songs. Turn off to keep both singers on the same side</string>
+    <string name="morphe_music_lyrics_duet_opposite_side_title">Opposite-side duet alignment</string>
     <string name="morphe_music_lyrics_dynamic_background_animated_summary">Move the background while playing, and pulse it with the music if YouTube Music has the microphone permission. Turn off for a still background that uses less battery</string>
     <string name="morphe_music_lyrics_dynamic_background_animated_title">Animate dynamic background</string>
     <string name="morphe_music_lyrics_dynamic_background_summary">Show a blurred background made from the album art behind the lyrics</string>
     <string name="morphe_music_lyrics_dynamic_background_title">Dynamic background</string>
     <string name="morphe_music_lyrics_enabled_summary">Shows lyrics from a third-party service, falling back to the built-in lyrics when none are found</string>
     <string name="morphe_music_lyrics_enabled_title">Use third-party lyrics</string>
+    <string name="morphe_music_lyrics_focus_spotlight_summary">Dims each inactive line more the further it is from the line being sung. When off, every inactive line is dimmed the same</string>
+    <string name="morphe_music_lyrics_focus_spotlight_title">Dim distant lines more</string>
     <string name="morphe_music_lyrics_force_capitalize_summary">Capitalizes the first letter of each lyrics line</string>
     <string name="morphe_music_lyrics_force_capitalize_title">Capitalize first letter</string>
     <string name="morphe_music_lyrics_force_center_summary">ON puts every line in the middle and ignores the source alignment, including duet sides; OFF keeps the alignment the lyrics ask for</string>
     <string name="morphe_music_lyrics_force_center_title">Always center lyrics</string>
+    <string name="morphe_music_lyrics_gap_dots_summary">Shows three dots between the lines during a long instrumental break, which fill up as the break runs out</string>
+    <string name="morphe_music_lyrics_gap_dots_title">Show instrumental break dots</string>
+    <string name="morphe_music_lyrics_han_form_summary">When on, follows your translation target language to convert lyrics between Simplified and Traditional writing</string>
+    <string name="morphe_music_lyrics_han_form_title">Chinese form conversion</string>
     <string name="morphe_music_lyrics_hide_info_summary">Hide the credit line shown below the lyrics</string>
     <string name="morphe_music_lyrics_hide_info_title">Hide credit line</string>
     <string name="morphe_music_lyrics_hide_played_summary">Hide lyrics lines above the currently playing line</string>
@@ -492,7 +513,7 @@ YouTube Music older than 9.00"</string>
     <string name="morphe_music_lyrics_local_romanization_download_started">Downloading reading dictionaries…</string>
     <string name="morphe_music_lyrics_local_romanization_summary">Reads each word of a timed lyric (word sync on); Korean needs no download; fourteen scripts share one CLDR download; Han characters are read by Rime Wordlist when its word table covers the language</string>
     <string name="morphe_music_lyrics_local_romanization_title">Local Romanization and Alignment</string>
-    <string name="morphe_music_lyrics_mediasession_summary">Shows the current line on the lock screen, Android Auto and Bluetooth. Needs Android 11 or newer</string>
+    <string name="morphe_music_lyrics_mediasession_summary">Shows the current line on the lock screen, Android Auto and Bluetooth</string>
     <string name="morphe_music_lyrics_mediasession_title">Show MediaSession Lyrics on lock screen</string>
     <string name="morphe_music_lyrics_mini_artist_max_label">Maximum screen time (ms)</string>
     <string name="morphe_music_lyrics_mini_artist_min_label">Minimum screen time (ms)</string>
@@ -523,6 +544,8 @@ Applies to both limits. At 1.75, four full-width characters count as 7"</string>
     <string name="morphe_music_lyrics_providers_keep_one">At least one provider must stay on</string>
     <string name="morphe_music_lyrics_refreshed">Refreshed</string>
     <string name="morphe_music_lyrics_refreshing">Refreshing</string>
+    <string name="morphe_music_lyrics_relax_scroll_summary">Slows down the lyric scroll animation and keeps inactive lines full size</string>
+    <string name="morphe_music_lyrics_relax_scroll_title">Relaxed scrolling</string>
     <string name="morphe_music_lyrics_rime_char_source_cantonese">Cantonese characters</string>
     <string name="morphe_music_lyrics_rime_char_source_none">No character reading</string>
     <string name="morphe_music_lyrics_rime_char_source_pinyin">Mandarin characters</string>
@@ -552,22 +575,20 @@ Applies to both limits. At 1.75, four full-width characters count as 7"</string>
     <string name="morphe_music_lyrics_rime_dict_reserved_row">Not used: this language already has its own reading, so untick it to remove it</string>
     <string name="morphe_music_lyrics_rime_dict_title">Rime Wordlist</string>
     <string name="morphe_music_lyrics_romanization_provider_google">Google (Default)</string>
+    <string name="morphe_music_lyrics_romanization_provider_icu">ICU Transliterator</string>
     <string name="morphe_music_lyrics_romanization_provider_local">Offline Dictionary</string>
+    <string name="morphe_music_lyrics_romanization_provider_rime">Rime Wordlist</string>
     <string name="morphe_music_lyrics_romanization_provider_title">Romanization or transliteration</string>
     <string name="morphe_music_lyrics_romanization_target_language">Romanization or transliteration target language:\n%s</string>
     <string name="morphe_music_lyrics_romanize_failed">Could not romanize the lyrics</string>
     <string name="morphe_music_lyrics_romanize_hide">Romanized</string>
+    <string name="morphe_music_lyrics_romanize_language_none">None</string>
     <string name="morphe_music_lyrics_romanize_language_title">Romanization or transliteration language</string>
     <string name="morphe_music_lyrics_romanize_only">Romanized only</string>
-    <string name="morphe_music_lyrics_romanized_by_ai">Romanized by %s</string>
     <string name="morphe_music_lyrics_romanized_by_google">Romanized by Google</string>
+    <string name="morphe_music_lyrics_romanized_by_local">Romanized by %s</string>
     <string name="morphe_music_lyrics_romanizing">Romanizing…</string>
-    <string name="morphe_music_lyrics_ruby_generating">Generating ruby…</string>
-    <string name="morphe_music_lyrics_ruby_provider_title">Ruby</string>
-    <string name="morphe_music_lyrics_ruby_style_entry_hiragana">Hiragana (ひらがな)</string>
-    <string name="morphe_music_lyrics_ruby_style_entry_katakana">Katakana (カタカナ)</string>
-    <string name="morphe_music_lyrics_ruby_style_summary" translatable="false">%s</string>
-    <string name="morphe_music_lyrics_ruby_style_title">Ruby script</string>
+    <string name="morphe_music_lyrics_ruby_language_title">Ruby Target</string>
     <string name="morphe_music_lyrics_saved">Saved</string>
     <string name="morphe_music_lyrics_sb_matching_summary">Match without the segments SponsorBlock skips and shift lyrics onto the released audio. Off ignores SponsorBlock entirely</string>
     <string name="morphe_music_lyrics_sb_matching_title">Use SponsorBlock segments for lyrics offset</string>
@@ -575,20 +596,25 @@ Applies to both limits. At 1.75, four full-width characters count as 7"</string>
     <string name="morphe_music_lyrics_search_artist_hint">Artist</string>
     <string name="morphe_music_lyrics_search_dialog_title">Search lyrics</string>
     <string name="morphe_music_lyrics_search_empty">Enter a song title and an artist</string>
+    <string name="morphe_music_lyrics_search_google">Search with Google</string>
     <string name="morphe_music_lyrics_search_no_providers">None of the enabled providers can search for other songs</string>
     <string name="morphe_music_lyrics_search_title_hint">Song title</string>
-    <string name="morphe_music_lyrics_show_copy_button_summary">Tap to copy original lyrics as plain text; long-press to save raw lyrics source file to Downloads</string>
+    <string name="morphe_music_lyrics_section_display_title">Display</string>
+    <string name="morphe_music_lyrics_section_panel_title">Panel</string>
+    <string name="morphe_music_lyrics_section_sync_title">Synchronisation</string>
+    <string name="morphe_music_lyrics_show_copy_button_summary">Tap to copy original lyrics as plain text; long-press to save the raw lyrics source file and a converted TTML file to Downloads</string>
     <string name="morphe_music_lyrics_show_copy_button_title">Show Copy button</string>
+    <string name="morphe_music_lyrics_show_current_button_summary">While scrolling the lyrics by hand, shows a button that jumps back to the line being sung</string>
+    <string name="morphe_music_lyrics_show_current_button_title">Show Current button</string>
     <string name="morphe_music_lyrics_show_refresh_button_summary">Tap to switch to next lyrics candidate; long-press to search lyrics by song title and artist</string>
     <string name="morphe_music_lyrics_show_refresh_button_title">Show Refresh button</string>
     <string name="morphe_music_lyrics_show_romanize_button_summary">Tap to toggle romanization or transliteration; long-press for romanization or transliteration only. Uses the enabled romanization providers in their listed order</string>
     <string name="morphe_music_lyrics_show_romanize_button_title">Show Romanize or Transliterate button</string>
-    <string name="morphe_music_lyrics_show_ruby_button_summary">Tap to toggle ruby readings above lyrics; long-press to switch between hiragana and katakana. Uses the enabled ruby providers in their listed order</string>
-    <string name="morphe_music_lyrics_show_ruby_button_title">Show Ruby button</string>
     <string name="morphe_music_lyrics_show_section_summary">Label each new section of the lyrics with a small tag, such as Verse or Chorus</string>
     <string name="morphe_music_lyrics_show_section_title">Show section tags</string>
     <string name="morphe_music_lyrics_show_translate_button_summary">Tap to toggle translation; long-press for translation only. Uses the enabled translation providers in their listed order</string>
     <string name="morphe_music_lyrics_show_translate_button_title">Show Translate button</string>
+    <string name="morphe_music_lyrics_source_advice_summary">Only enable the providers you use, or keep the default - constant requests can overwhelm small community lyrics sites</string>
     <string name="morphe_music_lyrics_source_all_disabled">All providers disabled — built-in lyrics and embedded lyrics</string>
     <string name="morphe_music_lyrics_source_label">Source: %s</string>
     <string name="morphe_music_lyrics_source_reset_message">Restore providers to the default priority order</string>
@@ -596,9 +622,11 @@ Applies to both limits. At 1.75, four full-width characters count as 7"</string>
     <string name="morphe_music_lyrics_source_title">Lyrics service</string>
     <string name="morphe_music_lyrics_split_background_summary">Separates background vocals and harmony from the lead line. Moves a background vocal written in brackets, such as \"(Oh) I want you\", out of the sung line into a dimmer line of its own</string>
     <string name="morphe_music_lyrics_split_background_title">Show background vocals separately</string>
+    <string name="morphe_music_lyrics_spring_scroll_summary">Scrolls the lyrics with spring physics, and moves each line a little after the one above it. Turn off to save battery on slower devices</string>
+    <string name="morphe_music_lyrics_spring_scroll_title">Use spring scrolling</string>
     <string name="morphe_music_lyrics_strip_trailing_punctuation_summary">Removes full stops, commas, colons and semicolons at the end of lyrics lines. Question marks, exclamation marks, ellipses, quotes and brackets are kept</string>
     <string name="morphe_music_lyrics_strip_trailing_punctuation_title">Remove trailing punctuation</string>
-    <string name="morphe_music_lyrics_swap_trans_roma_summary">Swaps the display order of translation and romanization below the lyrics</string>
+    <string name="morphe_music_lyrics_swap_trans_roma_summary">Moves the translation above the lyrics; the reading and romanization stay below</string>
     <string name="morphe_music_lyrics_swap_trans_roma_title">Swap translation and romanization</string>
     <string name="morphe_music_lyrics_tap_to_seek_summary">Tap a line to jump to that moment in the song, long-press it to copy the word under your finger, or the whole line when the press is not on a word. Off takes both gestures away</string>
     <string name="morphe_music_lyrics_tap_to_seek_title">Tap and hold a line</string>
@@ -638,8 +666,14 @@ Applies to both limits. At 1.75, four full-width characters count as 7"</string>
     <string name="morphe_music_lyrics_translation_target_language">Translation target language:\n%s</string>
     <string name="morphe_music_lyrics_use_ai_section_summary">Only used when the provider ships no section labels such as Chorus or Verse, which your OpenAI-compatible model then detects. Editing the row also opens its prompt</string>
     <string name="morphe_music_lyrics_use_ai_section_title">Detect sections with AI</string>
+    <string name="morphe_music_lyrics_with_ruby_provider">%1$s (with %2$s)</string>
+    <string name="morphe_music_lyrics_word_smooth_sweep_summary">Highlights each word with a soft sweep, glow, and slight lift as it is sung. Turn off to save battery or for a sharp fill on slower devices</string>
+    <string name="morphe_music_lyrics_word_smooth_sweep_title">Animate synced words smoothly</string>
     <string name="morphe_music_lyrics_word_sync_summary">Prioritize word-by-word lyrics when available. When lyrics carry word timing, highlights each word or syllable in time with the music</string>
     <string name="morphe_music_lyrics_word_sync_title">Highlight synced words or syllables</string>
+    <string name="morphe_music_lyrics_written_by">Written by: %s</string>
+    <string name="morphe_music_miniplayer_screen_summary">Change the style, the buttons and the gestures of the miniplayer</string>
+    <string name="morphe_music_miniplayer_screen_title">Miniplayer</string>
     <string name="morphe_music_musixmatch_token_dialog_hint">user token</string>
     <string name="morphe_music_musixmatch_token_dialog_instruction">Add a token only to use your own account. It has to come from the Musixmatch Android app: tokens copied from musixmatch.com belong to the retired desktop client and the API refuses them</string>
     <string name="morphe_music_musixmatch_token_optional_hint">Musixmatch works without a token, so this field can stay empty</string>
@@ -733,11 +767,6 @@ To ensure scrobbling is synced during background playback, ensure that YouTube M
     <string name="morphe_oauth2_toast_invalid">Invalid VR sign in token, try signing in to VR again</string>
     <string name="morphe_oauth2_toast_reset">Logged out of Android VR</string>
     <string name="morphe_playback_in_feeds_entry_off">Off</string>
-    <string name="morphe_potoken_provider_expired_dialog_message">"The token built into this version of PoToken provider no longer works
-
-Turn on \'Spoof video streams\' to fix playback"</string>
-    <string name="morphe_potoken_provider_expired_dialog_title">PoToken provider no longer works</string>
-    <string name="morphe_potoken_provider_expired_dialog_turn_on">Turn on</string>
     <string name="morphe_potoken_provider_summary">"Fixes playback issues using the built-in PoToken provider (Experimental)
 
 If you are a YouTube Premium user, this setting may not be required"</string>
@@ -782,6 +811,7 @@ To use this feature, turn off \'Spoof video streams\'"</string>
     <string name="morphe_settings_menu_filter_screen_title">Settings menu filter</string>
     <!-- modified by lavinhoque33, 2026-10-17: Scrobbling metadata category, ported from Morphe -->
     <string name="morphe_settings_music_scrobbling_metadata_title">Metadata cleanup</string>
+    <string name="morphe_settings_music_lyrics_metadata_title">Filters</string>
     <string name="morphe_settings_name_custom_item_hint">Enter a name</string>
     <string name="morphe_settings_name_empty_warning">Name cannot be empty</string>
     <string name="morphe_settings_name_entry_1" translatable="false">ReVanced Extended</string>
@@ -819,7 +849,7 @@ Install it to fix video playback</string>
     <string name="morphe_spoof_video_streams_client_type_title">Default client</string>
     <string name="morphe_spoof_video_streams_no_clients_toast">Could not fetch any client streams</string>
     <string name="morphe_spoof_video_streams_screen_summary">Spoof the client video streams to prevent playback issues</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Not signed in to Android VR. Tap here to sign in</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Android VR requires a separate sign-in. Tap here to continue</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">To use this feature, change \'Default client\' to Android VR</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Currently signed in to Android VR</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Android VR sign in</string>
@@ -843,6 +873,27 @@ To sign in, press continue below"</string>
 • You will need to sign in again if you change your Google password or deregister this device from your Google settings"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_success_dialog_title">Successfully signed in</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_toast_get_activation_code_failed">Failed to issue an activation code</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">Optional: sign in to the YouTube website to play videos with your account. Tap here to continue</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">To use this feature, change \'Default client\' to Mobile Web</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">Currently signed into Mobile Web</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">Mobile Web sign in</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"Mobile Web plays videos signed out, or signed in to the YouTube website
+
+• Signed in, videos that need an account can be played, such as age-restricted videos
+• The Google sign-in page opens in this app
+• The sign-in is used only to get the videos you play
+• The sign-in is saved only on this device
+
+To sign in, press continue below"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">Sign in to Mobile Web</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"Sign-in saved
+
+• Your RVX settings will not import/export the Mobile Web sign-in
+• If Google ends the sign-in, videos are played signed out until you sign in again
+• Signing out also signs this device out of the YouTube website"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">Mobile Web sign in expired, try signing in to Mobile Web again</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">Signed out of Mobile Web</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">Android System WebView is not available. Install or enable it to sign in</string>
     <string name="morphe_spoof_video_streams_summary">"Fixes playback issues for most users by requesting a compatible video stream
 
 If you are a YouTube Premium user, this setting may not be required"</string>
@@ -1060,15 +1111,22 @@ Please download %2$s from the website"</string>
     <string name="revanced_hide_action_button_song_video_title">Hide Song / Video button</string>
     <string name="morphe_music_hide_your_downloads_shelf_title">Hide \'Your downloads\' shelf</string>
     <string name="morphe_music_hide_your_downloads_shelf_summary">Hides the Your downloads shelf, not the Downloads chip in Library</string>
-    <string name="revanced_hide_button_shelf_summary">Hides the button shelf in the feed</string>
-    <string name="revanced_hide_button_shelf_title">Hide button shelf</string>
+    <string name="revanced_hide_button_shelf_summary">Hides the Explore shelf in the feed</string>
+    <string name="revanced_hide_button_shelf_title">Hide Explore shelf</string>
     <string name="morphe_music_hide_you_may_also_like_section_title">Hide \'You may also like\' section</string>
-    <string name="revanced_hide_carousel_shelf_summary">Hides the carousel shelf in the feed</string>
-    <string name="revanced_hide_carousel_shelf_title">Hide carousel shelf</string>
+    <string name="morphe_music_hide_you_may_also_like_section_summary">Hides the suggested searches shown in Search before you type</string>
+    <string name="revanced_hide_carousel_shelf_summary">Hides the grid shelves in the feed</string>
+    <string name="revanced_hide_carousel_shelf_title">Hide grid shelves</string>
+    <string name="morphe_music_hide_horizontal_shelves_summary">Hides the horizontal shelves in the feed</string>
+    <string name="morphe_music_hide_horizontal_shelves_title">Hide horizontal shelves</string>
+    <string name="morphe_music_hide_list_shelves_summary">Hides the list shelves in the feed</string>
+    <string name="morphe_music_hide_list_shelves_title">Hide list shelves</string>
+    <string name="morphe_music_hide_new_from_shelf_summary">Hides the \'New from\' shelf in the feed</string>
+    <string name="morphe_music_hide_new_from_shelf_title">Hide \'New from\' shelf</string>
     <string name="revanced_hide_cast_button_summary">Hides the Cast button</string>
     <string name="revanced_hide_cast_button_title">Hide Cast button</string>
-    <string name="revanced_hide_category_bar_summary">Hides the category bar</string>
-    <string name="revanced_hide_category_bar_title">Hide category bar</string>
+    <string name="revanced_hide_category_bar_summary">Hides the filter bar at the top of the feed</string>
+    <string name="revanced_hide_category_bar_title">Hide filter bar</string>
     <string name="revanced_hide_comment_channel_guidelines_summary">Hides the channel guidelines at the top of the comments section</string>
     <string name="revanced_hide_comment_channel_guidelines_title">Hide channel guidelines</string>
     <string name="revanced_hide_comment_timestamp_and_emoji_buttons_summary">Hides the emoji and timestamp buttons when typing comments</string>
@@ -1081,8 +1139,8 @@ Please download %2$s from the website"</string>
     <string name="revanced_hide_overlay_filter_summary">Removes the dimming behind player flyout menus</string>
     <string name="revanced_hide_player_overlay_filter_title">Hide player overlay filter</string>
     <string name="revanced_hide_player_overlay_filter_summary">Removes the dark tint behind the player controls when tapping once</string>
-    <string name="revanced_hide_floating_button_summary">Hides the floating button in the Library tab</string>
-    <string name="revanced_hide_floating_button_title">Hide floating button</string>
+    <string name="revanced_hide_floating_button_summary">Hides the New button in the Library tab</string>
+    <string name="revanced_hide_floating_button_title">Hide New button</string>
     <string name="revanced_hide_flyout_menu_3_column_component_title">Hide 3-column component</string>
     <string name="revanced_hide_flyout_menu_add_to_queue_title">Hide Add to queue menu</string>
     <string name="revanced_hide_flyout_menu_captions_title">Hide Captions menu</string>
@@ -1152,11 +1210,10 @@ Please download %2$s from the website"</string>
     <string name="revanced_hide_notification_media_prev_next_title">Hide Previous &amp; Next buttons</string>
     <string name="revanced_hide_paid_promotion_label_summary">Hides the paid promotion label</string>
     <string name="revanced_hide_paid_promotion_label_title">Hide paid promotion label</string>
-    <string name="revanced_hide_playlist_card_shelf_summary">Hides the playlist card shelf in the feed</string>
-    <string name="revanced_hide_playlist_card_shelf_title">Hide playlist card shelf</string>
-    <!-- modified by lavinhoque33, 2026-10-16: podcast episode Download button ported from Morphe -->
-    <string name="revanced_hide_podcast_episode_download_button_summary">Hides the Download button under podcast episode descriptions in episode lists</string>
-    <string name="revanced_hide_podcast_episode_download_button_title">Hide podcast episode Download button</string>
+    <string name="revanced_hide_playlist_card_shelf_summary">Hides the playlist shelves in the feed</string>
+    <string name="revanced_hide_playlist_card_shelf_title">Hide playlist shelves</string>
+    <string name="revanced_hide_podcast_episode_download_button_summary">Hides the Download button in podcast show</string>
+    <string name="revanced_hide_podcast_episode_download_button_title">Hide Download button</string>
     <string name="morphe_music_hide_get_premium_label_title">Hide \'Get Music Premium\' label</string>
     <string name="morphe_music_hide_get_premium_label_summary">Hides the Get Music Premium footer in the account menu</string>
     <string name="revanced_hide_premium_promotion_closed_toast">Premium promotion popups are closed</string>
@@ -1175,7 +1232,7 @@ Please download %2$s from the website"</string>
     <string name="revanced_hide_sound_search_button_summary">Hides the sound search button in the search bar</string>
     <string name="revanced_hide_sound_search_button_title">Hide sound search button</string>
     <string name="revanced_hide_speed_dial_shelf_summary">Hides Speed dial on Home. Pin and Unpin stay in menus.</string>
-    <string name="revanced_hide_speed_dial_shelf_title">Hide Speed dial shelf</string>
+    <string name="revanced_hide_speed_dial_shelf_title">Hide \'Speed dial\' shelf</string>
     <string name="revanced_hide_tap_to_update_button_summary">Hides the Tap to update button</string>
     <string name="revanced_hide_tap_to_update_button_title">Hide Tap to update button</string>
     <string name="revanced_hide_terms_container_summary">Hides the Terms of Service container</string>
@@ -1188,6 +1245,7 @@ Please download %2$s from the website"</string>
     <string name="revanced_preference_screen_account_title">Account</string>
     <string name="revanced_preference_screen_action_bar_title">Action bar</string>
     <string name="revanced_preference_screen_ads_title">Ads</string>
+    <string name="revanced_preference_screen_feed_title">Feed</string>
     <string name="revanced_preference_screen_flyout_title">Flyout menu</string>
     <string name="revanced_preference_screen_general_title">General</string>
     <string name="revanced_preference_screen_lyrics_title">Lyrics</string>
@@ -1457,6 +1515,8 @@ Side effect (Block request):
     <string name="revanced_spoof_video_streams_default_client_summary">"Side effect:
 • App may be forced to close when using a VPN or DNS
 • Audio may intermittently stutter during playback on adaptive bitrate streaming clients (All clients other than Android VR 1.43.32)"</string>
+    <string name="revanced_swipe_navigation_summary">Swipe left or right anywhere on the screen to switch between visible navigation items, including custom tabs</string>
+    <string name="revanced_swipe_navigation_title">Swipe to switch navigation tabs</string>
     <string name="revanced_translations_title">Translations</string>
     <string name="revanced_watch_history_type_entry_1">Original</string>
     <string name="revanced_watch_history_type_entry_2">Replace domain</string>

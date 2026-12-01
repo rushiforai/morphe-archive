@@ -22,20 +22,14 @@ import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.requireLocals
 
-// The key Twitch's and Kick's Anonymous chat use, with the same default.
+// The key Twitch's and Kick's Guest chat use, with the same default.
 private const val KEY = "chat_anonymous"
 private const val SET_HEADER = "Ljava/net/URLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V"
 
 @Suppress("unused")
 val anonymousChatPatch = bytecodePatch(
-    name = "Anonymous chat",
-    description = "Adds a switch that opens a live stream's chat as a guest, the way Rumble opens it when you're " +
-        "signed out, while the rest of the app stays signed in: the chat connection is made without your session " +
-        "cookie, so Rumble's chat server doesn't list you among the chat's users. Sending chat messages and Rants " +
-        "is disabled while it's on, moderator tools are missing from the chat, and messages that mention you may " +
-        "not be highlighted. Rumble can still tell that you are watching: the video page's other requests, such as " +
-        "the video's details and the chat's emote list, are still made as you. Applies to " +
-        "chats opened afterwards. Starts off. Turn it on in Lurk settings > Chat.",
+    name = "Guest chat",
+    description = "Opens read-only guest chat while you stay signed in.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)
@@ -87,7 +81,7 @@ val anonymousChatPatch = bytecodePatch(
         rumbleSettings.add(
             SwitchSetting(
                 KEY,
-                "Anonymous chat",
+                "Guest chat",
                 "Read live chat as a guest: the chat connection is made without your session. Sending messages " +
                     "is disabled while this is on. Applies to chats opened afterwards.",
                 Section.CHAT,

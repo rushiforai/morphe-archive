@@ -18,7 +18,7 @@ import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
- * AMOLED black: Twitch's dark theme with black instead of its dark greys, for the parts drawn with views. The
+ * Black theme: Twitch's dark theme with black instead of its dark greys, for the parts drawn with views. The
  * window background and navigation bar turn black, and after each layout every view background of the dark
  * palette is repainted: the body and base greys (#0e0e10, #18181b) black, the raised grey (#1f1f23) a near black
  * so cards stay apart. Compose screens draw their own backgrounds and keep Twitch's greys. Read once per start.
@@ -60,7 +60,7 @@ public final class TwitchTheme {
         Boolean on = enabled;
         if (on == null) {
             enabled = on = Settings.isEnabled(KEY);
-            if (on) Logger.d("theme: AMOLED black");
+            if (on) Logger.d("theme: Black theme");
         }
         return on;
     }

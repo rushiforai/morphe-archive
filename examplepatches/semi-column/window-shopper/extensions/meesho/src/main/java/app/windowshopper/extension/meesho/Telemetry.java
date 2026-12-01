@@ -29,6 +29,10 @@ public final class Telemetry {
 
     public static boolean skipWorker() { return Settings.enabled(Settings.Feature.TELEMETRY); }
 
+    public static Boolean replayEnabled(Boolean enabled) {
+        return Settings.enabled(Settings.Feature.TELEMETRY) ? Boolean.FALSE : enabled;
+    }
+
     // Uses the SDKs' own opt-out switches; turning the setting off restores them once.
     static void configureSdks(Context context, SharedPreferences prefs) {
         boolean block = Settings.enabled(Settings.Feature.TELEMETRY);

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 [versions]
-morphe-patcher = "1.15.0"
+morphe-patcher = "2.3.0"
 #noinspection GradleDependency
 smali = "d92701d947"
 gson = "2.14.0"

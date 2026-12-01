@@ -93,10 +93,8 @@ private val amoledOverlay = resourcePatch {
 @Suppress("unused")
 val amoledBlackPatch = bytecodePatch(
     name = "AMOLED black (Splitwise)",
-    description = "Real black instead of dark grey in Splitwise's dark mode: backgrounds, screens, bottom sheets, " +
-        "the status and navigation bars and the group charts. Cards stay a shade lighter so they stand out. " +
-        "AMOLED screens switch black pixels off, which saves battery. Light mode is unchanged. Can be switched " +
-        "off in Loki Patches > Appearance.",
+    description = "Pure black instead of dark grey in dark mode; cards stay a shade lighter. Switch in Loki " +
+        "Patches > Appearance.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_SPLITWISE)

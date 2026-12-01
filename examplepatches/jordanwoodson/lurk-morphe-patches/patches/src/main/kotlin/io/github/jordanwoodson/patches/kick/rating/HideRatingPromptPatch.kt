@@ -15,7 +15,7 @@ private const val KEY = "hide_app_rating"
 @Suppress("unused")
 val hideRatingPromptPatch = bytecodePatch(
     name = "Hide rating prompt",
-    description = "Stops Kick from asking you to rate the app. On by default. Turn it off in Lurk settings > Interface." + OTA_UPDATES_OFF,
+    description = "Stops Kick from asking you to rate the app." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickHermesPatch)

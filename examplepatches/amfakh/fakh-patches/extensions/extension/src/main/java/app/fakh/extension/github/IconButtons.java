@@ -14,8 +14,8 @@ import app.fakh.extension.shared.AppRuntime;
 import app.fakh.extension.shared.Features;
 
 /**
- * The buttons that show only their icon: the floating ones, and a repository's Add to list button with its own switch. A
- * floating button is known by its label, in the app's language. Every button keeps its label for screen readers.
+ * The buttons that show only their icon: the floating ones, and a repository's Star and Add to list buttons with their
+ * own switch. A floating button is known by its label, in the app's language. Every button keeps its label for screen readers.
  */
 @SuppressWarnings("unused")
 public final class IconButtons {
@@ -119,9 +119,9 @@ public final class IconButtons {
     }
 
     /**
-     * The text a repository's Add to list button shows.
+     * The text a repository's Star or Add to list button shows.
      *
-     * @param label The app's text: Add to list, or the lists the repository is in.
+     * @param label The app's text: Star, Add to list, or the lists the repository is in.
      * @return Nothing while the switch is on, otherwise the text.
      */
     public static String listText(String label) {
@@ -129,7 +129,7 @@ public final class IconButtons {
     }
 
     /**
-     * The space between the icon and the text of a repository's Add to list button.
+     * The space between the icon and the text of a repository's Star or Add to list button.
      *
      * @param gap The app's space.
      * @return None while the switch is on, otherwise that space.
@@ -139,7 +139,7 @@ public final class IconButtons {
     }
 
     /**
-     * Whether a weight that holds the Add to list button stretches it over the room it gets.
+     * Whether a weight that holds the Star or Add to list button stretches it over the room it gets.
      *
      * @param fill The app's choice.
      * @return False while the switch is on, so the button is as wide as its icon needs, otherwise that choice.
@@ -148,7 +148,7 @@ public final class IconButtons {
         return fill && !listOn();
     }
 
-    /** Whether the Add to list button shows only its icon. */
+    /** Whether the Star and Add to list buttons show only their icon. */
     private static boolean listOn() {
         return Features.on("fakh_icon_only_list_button");
     }

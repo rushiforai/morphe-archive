@@ -80,7 +80,7 @@ public final class ChatArtProbe {
         return found;
     }
 
-    /** Anonymous chat is snapshotted once per process; start a new "process" for each case. */
+    /** Guest chat is snapshotted once per process; start a new "process" for each case. */
     private static void anonymous(boolean enabled) throws Exception {
         settings.put("chat_anonymous", enabled);
         for (String name : new String[]{"anonymous", "guestNick"}) {

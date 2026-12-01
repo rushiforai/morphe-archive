@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 
 import app.morphe.extension.shared.patches.glassmenus.GlassMenusPatch;
+import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.PackageUtils;
 import app.morphe.extension.shared.utils.ResourceUtils;
@@ -61,6 +62,7 @@ public class ExtendedUtils extends PackageUtils {
     public static final boolean IS_20_22_OR_GREATER = isVersionOrGreater("20.22.00");
     public static final boolean IS_20_31_OR_GREATER = isVersionOrGreater("20.31.00");
     public static final boolean IS_21_12_OR_GREATER = isVersionOrGreater("21.12.00");
+    public static final boolean IS_20_37_OR_GREATER = isVersionOrGreater("20.37.00");
     public static final boolean IS_21_17_OR_GREATER = isVersionOrGreater("21.17.00");
     public static final boolean IS_21_21_OR_GREATER = isVersionOrGreater("21.21.00");
     public static final boolean IS_21_29_OR_GREATER = isVersionOrGreater("21.29.00");
@@ -104,6 +106,41 @@ public class ExtendedUtils extends PackageUtils {
 
         Settings.HIDE_PREVIEW_COMMENT_OLD_METHOD.save(enabled && !newMethod);
         Settings.HIDE_PREVIEW_COMMENT_NEW_METHOD.save(enabled && newMethod);
+    }
+
+    /**
+     * Settings initializes by reading this class's version constants. Resolve its settings
+     * lazily so parallel startup cannot put both classes under each other's class-init lock.
+     */
+    private static final class AdditionalSettingsHolder {
+        static final BooleanSetting[] SETTINGS = {
+                Settings.HIDE_PLAYER_FLYOUT_MENU_AMBIENT,
+                Settings.HIDE_PLAYER_FLYOUT_MENU_HELP,
+                Settings.HIDE_PLAYER_FLYOUT_MENU_LOOP,
+                Settings.HIDE_PLAYER_FLYOUT_MENU_PIP,
+                Settings.HIDE_PLAYER_FLYOUT_MENU_PREMIUM_CONTROLS,
+                Settings.HIDE_PLAYER_FLYOUT_MENU_STABLE_VOLUME,
+                Settings.HIDE_PLAYER_FLYOUT_MENU_SLEEP_TIMER,
+                Settings.HIDE_PLAYER_FLYOUT_MENU_STATS_FOR_NERDS,
+                Settings.HIDE_PLAYER_FLYOUT_MENU_WATCH_IN_VR,
+                Settings.HIDE_PLAYER_FLYOUT_MENU_YT_MUSIC
+        };
+    }
+
+    public static boolean shouldHideAdditionalPlayerSettings() {
+        if (Settings.HIDE_PLAYER_FLYOUT_MENU_ADDITIONAL_SETTINGS.get()) {
+            return true;
+        }
+
+        // Older spoofed flyouts share the quality and Additional settings icons.
+        if (isSpoofingToLessThan("18.22.00")) {
+            return false;
+        }
+
+        for (BooleanSetting setting : AdditionalSettingsHolder.SETTINGS) {
+            if (!setting.get()) return false;
+        }
+        return true;
     }
 
     public static LinearLayout prepareMainLayout(Context mContext) {

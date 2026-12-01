@@ -915,7 +915,15 @@ tasks.withType<Test>().configureEach {
     dependsOn(verifyBouncyCastleBuildGraph, verifyArscLibTestGraph)
 }
 
+// Patcher 2.7.0 stopped shipping kotlin-reflect. Without it an option's KType prints
+// "java.lang.String (Kotlin reflection is not available)" into patches-list.json instead of
+// "kotlin.String". The list generator is the one reader of option types, so only its classpath
+// gets it.
+val patchListReflect: Configuration by configurations.creating
+
 dependencies {
+    patchListReflect(libs.kotlin.reflect)
+
     compileOnly(libs.morphe.patcher)
 
     // Used by JsonGenerator.
@@ -1232,7 +1240,7 @@ tasks {
         // order that can actually pass.
         dependsOn(jar)
 
-        classpath = sourceSets["main"].runtimeClasspath
+        classpath = sourceSets["main"].runtimeClasspath + patchListReflect
         mainClass.set("app.morphe.util.PatchListGeneratorKt")
         args(project.version.toString())
     }

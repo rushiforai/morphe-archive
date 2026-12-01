@@ -1,0 +1,74 @@
+name: 📱 In-app report
+description: Filed from inside the app by "Report a Sync problem". You can use it by hand too.
+title: "bug: "
+labels: ["Bug report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Most of this is filled in for you. **Please add what you were doing** — that is
+        the part nobody else can supply.
+
+        Before posting, have a quick look for an
+        [existing report](https://github.com/RashKash103/sync-up/issues?q=label%3A%22Bug+report%22).
+
+  # A text field rather than a dropdown, deliberately: GitHub fills a form's fields from the
+  # address, and that works for an input or a textarea and not for a dropdown or a checkbox. A
+  # dropdown here was simply left empty by every report the app opened.
+  - type: input
+    id: area
+    attributes:
+      label: Area
+      description: >-
+        Filled in by the app. One of Pictures, Video, Posts, Comments, Feed, or the app itself.
+      placeholder: The app itself
+    validations:
+      required: true
+
+  - type: input
+    id: what
+    attributes:
+      label: What went wrong
+      description: Chosen in the app, or typed there. Reword it freely.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you were doing
+      description: |
+        What you tapped, what you expected, and what happened instead. A screenshot or a
+        recording helps more than anything else here — drag one in.
+      placeholder: |
+        1.
+        2.
+        What I expected:
+        What happened:
+    validations:
+      required: true
+
+  - type: input
+    id: link
+    attributes:
+      label: Where it happened
+      description: A link to the post, comment or picture, if there is one.
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Build
+      description: Filled in by the app. It names the build only — no account, and nothing private.
+      render: text
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: Before you post
+      options:
+        - label: I have looked for an existing report of this.
+          required: true
+        - label: This is a problem with Sync or with the patches, not with Reddit itself.
+          required: true

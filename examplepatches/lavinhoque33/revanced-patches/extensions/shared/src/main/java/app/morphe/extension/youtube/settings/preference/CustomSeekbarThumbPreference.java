@@ -25,19 +25,15 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
-import android.provider.OpenableColumns;
 import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.preference.Preference;
 import android.util.AttributeSet;
 
 import androidx.annotation.Nullable;
 
-import java.lang.ref.WeakReference;
-
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
-import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
-import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.youtube.patches.CustomSeekbarThumbPatch;
 import app.morphe.extension.youtube.settings.Settings;
 
@@ -47,9 +43,7 @@ import app.morphe.extension.youtube.settings.Settings;
 @SuppressWarnings({"unused", "deprecation"})
 public class CustomSeekbarThumbPreference extends Preference {
 
-    public static final int PICK_THUMB_REQUEST_CODE = 0xC002;
-
-    private static WeakReference<CustomSeekbarThumbPreference> shownPreference = new WeakReference<>(null);
+    static final int PICK_THUMB_REQUEST_CODE = 0xC002;
 
     public CustomSeekbarThumbPreference(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
@@ -72,26 +66,19 @@ public class CustomSeekbarThumbPreference extends Preference {
     }
 
     private void initialize() {
-        shownPreference = new WeakReference<>(this);
         updateSummary();
+    }
+
+    void bindPicker(YouTubePreferenceFragment fragment) {
         setOnPreferenceClickListener(preference -> {
-            CustomDialog.create(
-                    getContext(),
-                    getTitle().toString(),
-                    str("morphe_custom_seekbar_thumb_file_summary"),
-                    null,
-                    str("morphe_custom_seekbar_thumb_file_select"),
-                    CustomSeekbarThumbPreference::openPicker,
-                    null,
-                    str("revanced_settings_reset"),
-                    () -> {
-                        CustomSeekbarThumbPatch.resetThumb(getContext());
-                        updateSummary();
-                    },
-                    true
-            ).first.show();
+            openPicker(fragment);
             return true;
         });
+    }
+
+    void resetThumb() {
+        CustomSeekbarThumbPatch.resetThumb(getContext());
+        updateSummary();
     }
 
     void updateSummary() {
@@ -101,13 +88,7 @@ public class CustomSeekbarThumbPreference extends Preference {
                 : fileName);
     }
 
-    private static void openPicker() {
-        AbstractPreferenceFragment fragment = AbstractPreferenceFragment.instance.get();
-        if (fragment == null) {
-            Logger.printException(() -> "No settings fragment to open the file picker");
-            return;
-        }
-
+    private static void openPicker(YouTubePreferenceFragment fragment) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("image/*");
@@ -121,12 +102,13 @@ public class CustomSeekbarThumbPreference extends Preference {
     /**
      * Called by the settings fragment with the result of the file picker.
      */
-    public static void handleActivityResult(Context context, int resultCode, @Nullable Intent data) {
+    void handleActivityResult(int resultCode, @Nullable Intent data) {
         try {
             if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
                 return;
             }
 
+            Context context = getContext();
             Uri uri = data.getData();
             String fileName = getFileName(context, uri);
             if (fileName == null || !CustomSeekbarThumbPatch.importThumbFile(context, uri)) {
@@ -135,11 +117,7 @@ public class CustomSeekbarThumbPreference extends Preference {
             }
 
             Settings.CUSTOM_SEEKBAR_THUMB_FILE.save(fileName);
-
-            CustomSeekbarThumbPreference preference = shownPreference.get();
-            if (preference != null) {
-                preference.updateSummary();
-            }
+            updateSummary();
 
             CustomSeekbarThumbPatch.reloadThumb();
         } catch (Exception ex) {

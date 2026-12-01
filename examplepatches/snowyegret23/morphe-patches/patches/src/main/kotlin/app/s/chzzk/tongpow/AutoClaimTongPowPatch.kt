@@ -1,5 +1,6 @@
 package app.s.chzzk.tongpow
 
+import app.s.chzzk.shared.chzzkType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.bytecodePatch
@@ -35,7 +36,7 @@ val autoClaimTongPowPatch = bytecodePatch(
 
     execute {
         if (packageMetadata.versionName in CHZZK_TV_VERSIONS) return@execute
-        if (packageMetadata.versionName == "3.18.0") {
+        if (packageMetadata.versionName in setOf("3.18.0", "3.18.1")) {
             addMinifiedTongPowClaim()
             return@execute
         }
@@ -111,8 +112,8 @@ private fun BytecodePatchContext.addMinifiedTongPowClaim() {
     check(instructions[update - 2].getReference<MethodReference>()?.definingClass == "Lmt0;")
     check(instructions[update + 1].getReference<FieldReference>()?.smaliReference == "Lmt0;->g:Ljava/lang/Integer;")
     check(instructions[update + 2].opcode == Opcode.IGET_OBJECT &&
-        instructions[update + 2].getReference<FieldReference>()?.smaliReference == "La09;->y0:Lkotlinx/coroutines/Job;")
-    val click = classDefBy("Lhx8;").methods.single {
+        instructions[update + 2].getReference<FieldReference>()?.smaliReference == "${chzzkType("La09;")}->y0:Lkotlinx/coroutines/Job;")
+    val click = classDefBy(chzzkType("Lhx8;")).methods.single {
         it.name == "<init>" && it.parameterTypeNames == listOf("Ljava/lang/Object;", "I", "Ljava/lang/Object;", "Ljava/lang/Object;")
     }
     val stateFactory = classDefBy("Landroidx/compose/runtime/SnapshotStateKt;").methods.single {

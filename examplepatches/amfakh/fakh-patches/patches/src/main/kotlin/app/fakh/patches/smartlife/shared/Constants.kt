@@ -51,6 +51,10 @@ object Constants {
     val HIDE_PLUS = Feature("fakh_hide_plus", "Hide Plus button", "Home")
     val HIDE_RECOMMENDED = Feature("fakh_hide_recommended", "Hide Recommended for you", "Home")
     val HIDE_AI_BAR = Feature("fakh_hide_ai_bar", "Hide AI ask bar", "Home")
+    val HIDE_NEARBY_POPUP = Feature(
+        "fakh_hide_nearby_popup", "Hide Nearby Devices popup", "Home", restart = false, default = false,
+        description = "Opens a device without asking for the nearby devices permission.",
+    )
     val HIDE_EXPLORE = Feature("fakh_hide_explore", "Hide Explore tab", "Navigation bar")
     val HIDE_MALL_TAB = Feature("fakh_hide_mall_tab", "Hide Mall tab", "Navigation bar")
     val HIDE_DISCOVERY_TAB = Feature("fakh_hide_discovery_tab", "Hide Discovery tab", "Navigation bar")

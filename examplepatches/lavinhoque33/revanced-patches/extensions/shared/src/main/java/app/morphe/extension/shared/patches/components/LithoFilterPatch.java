@@ -1,4 +1,14 @@
 /*
+ * Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches
+ *
+ * Original hard forked code:
+ * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ */
+
+/*
  * Copyright (C) 2026 anddea
  *
  * This file is part of the revanced-patches project:
@@ -34,16 +44,6 @@
  *    derived from this material must maintain a visible credit or
  *    acknowledgment to the original author(s) within the application's
  *    user interface (e.g., in an "About" or "Credits" section).
- */
-
-/*
- * Copyright 2026 Morphe.
- * https://github.com/MorpheApp/morphe-patches
- *
- * Original hard forked code:
- * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
- *
- * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
 
 package app.morphe.extension.shared.patches.components;
@@ -127,34 +127,34 @@ public final class LithoFilterPatch {
             return builder.toString();
         }
 
-            /**
-             * Search through a byte array for all ASCII strings.
-             */
-            static void findAsciiStrings(StringBuilder builder, byte[] buffer) {
-                // Valid ASCII values (ignore control characters).
-                final int minimumAscii = 32;  // 32 = space character
-                final int maximumAscii = 126; // 127 = delete character
-                final int minimumAsciiStringLength = 4; // Minimum length of an ASCII string to include.
-                String delimitingCharacter = "❙"; // Non ascii character, to allow easier log filtering.
+        /**
+         * Search through a byte array for all ASCII strings.
+         */
+        static void findAsciiStrings(StringBuilder builder, byte[] buffer) {
+            // Valid ASCII values (ignore control characters).
+            final int minimumAscii = 32;  // 32 = space character
+            final int maximumAscii = 126; // 127 = delete character
+            final int minimumAsciiStringLength = 4; // Minimum length of an ASCII string to include.
+            String delimitingCharacter = "❙"; // Non ascii character, to allow easier log filtering.
 
-                final int length = buffer.length;
-                int start = 0;
-                int end = 0;
-                while (end < length) {
-                    int value = buffer[end];
-                    if (value < minimumAscii || value > maximumAscii || end == length - 1) {
-                        if (end - start >= minimumAsciiStringLength) {
-                            for (int i = start; i < end; i++) {
-                                builder.append((char) buffer[i]);
-                            }
-                            builder.append(delimitingCharacter);
+            final int length = buffer.length;
+            int start = 0;
+            int end = 0;
+            while (end < length) {
+                int value = buffer[end];
+                if (value < minimumAscii || value > maximumAscii || end == length - 1) {
+                    if (end - start >= minimumAsciiStringLength) {
+                        for (int i = start; i < end; i++) {
+                            builder.append((char) buffer[i]);
                         }
-                        start = end + 1;
+                        builder.append(delimitingCharacter);
                     }
-                    end++;
+                    start = end + 1;
                 }
+                end++;
             }
         }
+    }
 
     /**
      * Placeholder for actual filters.

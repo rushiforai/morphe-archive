@@ -28,9 +28,7 @@ private val HomeSectionKindGetterFingerprint =
 @Suppress("unused")
 val hideHomeSectionsPatch = bytecodePatch(
     name = "Hide Home sections",
-    description = "Hides Home's categories, creators and playlists rows, each with its own switch, and any " +
-        "section whose title you list in Lurk settings, such as Live or Rumble Originals. Starts off. Turn them " +
-        "on in Lurk settings > Interface.",
+    description = "Hides categories, creators, playlists or Home sections you name.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

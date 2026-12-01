@@ -26,10 +26,8 @@ private const val KEY = "background_audio"
 
 @Suppress("unused")
 val backgroundAudioPatch = bytecodePatch(
-    name = "Background audio by default",
-    description = "Makes Settings > Playback > Background Play default to Sound only: leaving the app keeps the " +
-        "sound playing instead of opening a picture-in-picture window. A choice made in Rumble's settings still " +
-        "wins. Starts off. Turn it on in Lurk settings > Playback.",
+    name = "Background audio",
+    description = "Makes audio-only playback the default when you leave Rumble.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)
@@ -79,7 +77,7 @@ val backgroundAudioPatch = bytecodePatch(
         rumbleSettings.add(
             SwitchSetting(
                 KEY,
-                "Background audio by default",
+                "Background audio",
                 "Leaving the app keeps the sound playing, instead of picture-in-picture, until you choose " +
                     "otherwise in Settings > Playback > Background Play.",
                 Section.PLAYBACK,

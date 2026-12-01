@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-20.0-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-3-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Navigation%20drawer-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`idm.internet.download.manager`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.6.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.6.1)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`idm.internet.download.manager`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.7.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.7.1)
 
 **🎯 Supported versions:** `20.0`
 <!-- HEADER_END -->
@@ -35,7 +35,7 @@
 <!-- PATCHES_START -->
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |---|---|---|
-| **Remove 1DM+ promotions** | Removes the app's own upsell: the "Install 1DM+" banner at the bottom, the "Install Shoppers Search" button on the empty download list and the offer strip under the tabs. |  |
+| **Remove 1DM+ promotions** | Removes the Install 1DM+ banner, the Install Shoppers Search button and the offer strip under the tabs. |  |
 | **Remove ads (1DM)** | Removes the ads in 1DM: banners, full-screen ads and the prompts that offer a reward for watching one. |  |
 | **Rename to IDM+** | Shows the app as IDM+ instead of 1DM, in the launcher and everywhere inside the app. |  |
 <!-- PATCHES_END -->

@@ -18,10 +18,7 @@ private const val KICK_STATS = "Lio/github/jordanwoodson/extension/shared/kick/K
 @Suppress("unused")
 val videoStatsPatch = bytecodePatch(
     name = "Show video stats",
-    description = "Shows a small panel in the corner of the player with what Kick's video player reports, " +
-        "refreshed every second: latency to the broadcaster, bitrate and the network estimate, buffer, dropped " +
-        "frames, quality and codecs. The numbers come from the player on your phone; nothing is sent anywhere, " +
-        "and the panel never takes a tap. Starts off. Turn it on in Lurk settings > Playback.",
+    description = "Shows bitrate, buffering, dropped frames and live delay over the video.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickSettingsPatch)

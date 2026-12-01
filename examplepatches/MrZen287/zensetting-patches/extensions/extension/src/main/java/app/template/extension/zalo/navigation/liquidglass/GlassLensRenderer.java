@@ -280,7 +280,7 @@ final class GlassLensRenderer {
         glass.getLocationOnScreen(location);
         source.getLocationOnScreen(parentLocation);
         float offsetX = location[0] - parentLocation[0];
-        float offsetY = location[1] - parentLocation[1];
+        float offsetY = glass.backdropOffsetY(location[1] - parentLocation[1]);
         int recordWidth = width + 2 * margin;
         int recordHeight = height + 2 * margin;
 

@@ -74,9 +74,9 @@
     <string name="morphe_music_crossfade_about_best_title">Найкраще працює з</string>
     <string name="morphe_music_crossfade_about_credit_summary">Функцію кросфейду створив VazerOG</string>
     <string name="morphe_music_crossfade_about_credit_title">Автор</string>
-    <string name="morphe_music_crossfade_about_how_summary">"Кросфейд накладає кінець однієї пісні на початок наступної, використовуючи вашу тривалість і криву
+    <string name="morphe_music_crossfade_about_how_summary">"Плавний перехід накладає кінець однієї пісні на початок наступної, використовуючи вашу тривалість і криву
 
-Він працює під час автоматичного переходу й ручного пропуску, і для кожного є окремий перемикач. Під час автоматичного переходу змішування починається за кілька секунд до завершення пісні"</string>
+Він працює під час автоматичного перемикання й ручного пропуску, і для кожного є окремий перемикач. Під час автоматичного перемикання змішування починається за кілька секунд до завершення пісні"</string>
     <string name="morphe_music_crossfade_about_how_title">Як це працює</string>
     <string name="morphe_music_crossfade_about_known_summary">"Музичне відео, встановлене першим треком - або запущене не з поточної черги - може на короткий час показуватися як відео, перш ніж увімкнеться режим лише аудіо
 
@@ -98,25 +98,25 @@
 
 Відтворення SABR (функцію \"Підміна відеопотоків\" вимкнено)"</string>
     <string name="morphe_music_crossfade_about_unsupported_title">Не підтримується</string>
-    <string name="morphe_music_crossfade_cast_unstable_toast">Кросфейд вимкнено під час трансляції</string>
+    <string name="morphe_music_crossfade_cast_unstable_toast">Плавний перехід вимкнено під час трансляції</string>
     <string name="morphe_music_crossfade_curve_entry_ease_out_cubic">Незначна затримка</string>
-    <string name="morphe_music_crossfade_curve_entry_ease_out_quad">М’яке згладжування</string>
+    <string name="morphe_music_crossfade_curve_entry_ease_out_quad">М\'яке згладжування</string>
     <string name="morphe_music_crossfade_curve_entry_equal_power">Рівномірна потужність</string>
     <string name="morphe_music_crossfade_curve_entry_smoothstep">Плавна S-крива</string>
     <string name="morphe_music_crossfade_curve_preview_incoming">Вхідний</string>
     <string name="morphe_music_crossfade_curve_preview_outgoing">Вихідний</string>
     <string name="morphe_music_crossfade_curve_title">Крива згасання</string>
-    <string name="morphe_music_crossfade_duration_title">Тривалість кросфейду</string>
-    <string name="morphe_music_crossfade_enabled_title">Увімкнути кросфейд</string>
-    <string name="morphe_music_crossfade_on_auto_advance_summary">Застосовує ефект кросфейду, коли трек завершується природним чином</string>
-    <string name="morphe_music_crossfade_on_auto_advance_title">Кросфейд під час автоматичного переходу</string>
-    <string name="morphe_music_crossfade_on_skip_summary">Застосовує ефект кросфейду, коли ви вручну пропускаєте до наступного треку</string>
-    <string name="morphe_music_crossfade_on_skip_title">Кросфейд під час ручного пропуску</string>
-    <string name="morphe_music_crossfade_paused_toast">Кросфейд призупинено для цього сеансу</string>
-    <string name="morphe_music_crossfade_resumed_toast">Кросфейд відновлено</string>
+    <string name="morphe_music_crossfade_duration_title">Тривалість плавного переходу</string>
+    <string name="morphe_music_crossfade_enabled_title">Увімкнути плавний перехід</string>
+    <string name="morphe_music_crossfade_on_auto_advance_summary">Застосовує ефект плавного переходу, коли трек завершується природним чином</string>
+    <string name="morphe_music_crossfade_on_auto_advance_title">Плавний перехід під час автоматичного перемикання</string>
+    <string name="morphe_music_crossfade_on_skip_summary">Застосовує ефект плавного переходу, коли ви вручну переходите до наступного треку</string>
+    <string name="morphe_music_crossfade_on_skip_title">Плавний перехід під час ручного пропуску</string>
+    <string name="morphe_music_crossfade_paused_toast">Плавний перехід призупинено для цього сеансу</string>
+    <string name="morphe_music_crossfade_resumed_toast">Плавний перехід відновлено</string>
     <string name="morphe_music_crossfade_screen_summary">Плавно змішує треки між собою</string>
-    <string name="morphe_music_crossfade_screen_title">Кросфейд</string>
-    <string name="morphe_music_crossfade_session_control_summary">Натисніть і утримуйте кнопку перемішування, щоб призупинити або відновити кросфейд</string>
+    <string name="morphe_music_crossfade_screen_title">Плавний перехід</string>
+    <string name="morphe_music_crossfade_session_control_summary">Натисніть і утримуйте кнопку перемішування, щоб призупинити або відновити плавний перехід</string>
     <string name="morphe_music_crossfade_session_control_title">Керування сесією</string>
     <string name="morphe_music_deezer_arl_dialog_instruction">"Вставте cookie arl із Deezer
 
@@ -165,10 +165,10 @@
     <string name="morphe_music_lyrics_ai_config_status_invalid_url">Базова URL-адреса має починатися з http:// або https://</string>
     <string name="morphe_music_lyrics_ai_config_status_validating">Перевірка з\'єднання…</string>
     <string name="morphe_music_lyrics_ai_config_test_connection">Перевірити з\'єднання</string>
-    <string name="morphe_music_lyrics_ai_config_toast_saved">Налаштування перекладу та романізації збережено</string>
+    <string name="morphe_music_lyrics_ai_config_toast_saved">Налаштування збережено</string>
     <string name="morphe_music_lyrics_ai_prompt_dialog_hint">Заповнювачі: {task}, {language}, {title}, {artist}, {count}, {lines}. Невідомі залишаються як введено</string>
     <string name="morphe_music_lyrics_ai_prompt_dialog_title">Шаблон запиту</string>
-    <string name="morphe_music_lyrics_ai_prompt_toast_endpoint_invalid">Запит збережено, але кінцева точка ШІ ще непридатна до використання. Спочатку налаштуйте її в розділі \"Налаштування ШІ\"</string>
+    <string name="morphe_music_lyrics_ai_prompt_toast_endpoint_invalid">Налаштування збережено, але кінцева точка ШІ ще не придатна до використання</string>
     <string name="morphe_music_lyrics_ai_prompt_toast_reset">Запит скинуто</string>
     <string name="morphe_music_lyrics_ai_prompt_toast_saved">Запит збережено</string>
     <string name="morphe_music_lyrics_allow_transliteration_summary">Дозволити нелатинські читання з джерела тексту пісні; якщо вимкнено, залишати лише латинські літери, літери з діакритикою та цифри тонів</string>
@@ -215,7 +215,7 @@
     <string name="morphe_music_lyrics_local_romanization_download_started">Завантаження словників читання…</string>
     <string name="morphe_music_lyrics_local_romanization_summary">Читає кожне слово тексту з таймінгами (при увімкненій синхронізації за словами); для корейської завантаження не потрібне; чотирнадцять писемностей використовують одне завантаження CLDR; ханьські ієрогліфи читаються списком слів Rime, якщо його таблиця слів охоплює мову</string>
     <string name="morphe_music_lyrics_local_romanization_title">Локальна романізація та вирівнювання</string>
-    <string name="morphe_music_lyrics_mediasession_summary">Показує поточний рядок на екрані блокування, в Android Auto та через Bluetooth. Потрібен Android 11 або новіший</string>
+    <string name="morphe_music_lyrics_mediasession_summary">Показує поточний рядок на екрані блокування, в Android Auto та через Bluetooth</string>
     <string name="morphe_music_lyrics_mediasession_title">Показувати текст пісні MediaSession на екрані блокування</string>
     <string name="morphe_music_lyrics_mini_artist_max_label">Максимальний час на екрані (мс)</string>
     <string name="morphe_music_lyrics_mini_artist_min_label">Мінімальний час на екрані (мс)</string>
@@ -237,7 +237,7 @@
 Застосовується до обох лімітів. При 1.75 чотири повноширинні символи враховуються як 7"</string>
     <string name="morphe_music_lyrics_mini_next_offset_ms_summary">Зсуває момент показу наступного рядка в мініплеєрі та MediaSession. Використовуйте від\'ємне значення, якщо рядки з\'являються із запізненням, наприклад на екрані блокування</string>
     <string name="morphe_music_lyrics_mini_next_offset_ms_title">Зсув синхронізації мініплеєра та MediaSession</string>
-    <string name="morphe_music_lyrics_mini_track_format_summary">Формат треку, що показується разом із текстом пісні в міні-плеєрі та MediaSession. {t} це назва, {a} виконавець, а {v} версія, наприклад Acoustic, якщо джерело тексту її надає. Текст між двома двокрапками показується лише тоді, коли кожна змінна всередині має значення; для звичайної двокрапки пишіть \\:. Кожен рядок показується по черзі, змінюючись щоразу, коли змінюється рядок тексту</string>
+    <string name="morphe_music_lyrics_mini_track_format_summary">Формат треку, що показується разом із текстом пісні в мініплеєрі та MediaSession. {t} це назва, {a} виконавець, а {v} версія, наприклад Acoustic, якщо джерело тексту її надає. Текст між двома двокрапками показується лише тоді, коли кожна змінна всередині має значення; для звичайної двокрапки пишіть \\:. Кожен рядок показується по черзі, змінюючись щоразу, коли змінюється рядок тексту</string>
     <string name="morphe_music_lyrics_mini_track_format_title">Формат назви пісні/виконавця</string>
     <string name="morphe_music_lyrics_miniplayer_summary">Показує поточний рядок у мініплеєрі, а трек переноситься в підзаголовок</string>
     <string name="morphe_music_lyrics_miniplayer_title">Показувати текст пісні в мініплеєрі</string>
@@ -250,7 +250,7 @@
     <string name="morphe_music_lyrics_rime_char_source_none">Без читання ієрогліфів</string>
     <string name="morphe_music_lyrics_rime_char_source_pinyin">Мандаринські ієрогліфи</string>
     <string name="morphe_music_lyrics_rime_dict_add">Додати</string>
-    <string name="morphe_music_lyrics_rime_dict_add_hint">Файл .dict.yaml або zip-архів із ним, з рядками на кшталт 字 ham і 典 din2. Список завантажується, коли ви позначаєте його та натискаєте \"Зберегти\", а перевірка його ліцензії лежить на вас</string>
+    <string name="morphe_music_lyrics_rime_dict_add_hint">Файл .dict.yaml або ZIP-архів із ним, з рядками на кшталт 字 ham і 典 din2. Список завантажується, коли ви позначите його та натиснете \"Зберегти\"; перевірити його ліцензію маєте ви самі</string>
     <string name="morphe_music_lyrics_rime_dict_add_title">Додати список слів Rime</string>
     <string name="morphe_music_lyrics_rime_dict_added">Додано %s - позначте його та натисніть \"Зберегти\", щоб завантажити</string>
     <string name="morphe_music_lyrics_rime_dict_bad_code">Код має складатися з двох або трьох літер, наприклад hak</string>
@@ -306,7 +306,7 @@
     <string name="morphe_music_lyrics_search_empty">Введіть назву пісні та виконавця</string>
     <string name="morphe_music_lyrics_search_no_providers">Жоден з увімкнених постачальників не може шукати інші пісні</string>
     <string name="morphe_music_lyrics_search_title_hint">Назва пісні</string>
-    <string name="morphe_music_lyrics_show_copy_button_summary">Натисніть, щоб скопіювати оригінальний текст пісні як звичайний текст; натисніть і утримуйте, щоб зберегти файл вихідного тексту пісні у \"Завантаження\"</string>
+    <string name="morphe_music_lyrics_show_copy_button_summary">Натисніть, щоб скопіювати оригінальний текст пісні як звичайний текст; натисніть і утримуйте, щоб зберегти вихідний файл тексту пісні та конвертований файл TTML у теку \"Завантаження\"</string>
     <string name="morphe_music_lyrics_show_copy_button_title">Показувати кнопку \"Копіювати\"</string>
     <string name="morphe_music_lyrics_show_refresh_button_summary">Натисніть, щоб перейти до наступного варіанта тексту пісні; натисніть і утримуйте, щоб шукати текст пісні за назвою пісні та виконавцем</string>
     <string name="morphe_music_lyrics_show_refresh_button_title">Показувати кнопку \"Оновити\"</string>
@@ -327,7 +327,7 @@
     <string name="morphe_music_lyrics_split_background_title">Показувати бек-вокал окремо</string>
     <string name="morphe_music_lyrics_strip_trailing_punctuation_summary">Прибирає крапки, коми, двокрапки та крапки з комою в кінці рядків тексту пісні. Знаки питання, знаки оклику, трикрапки, лапки та дужки залишаються</string>
     <string name="morphe_music_lyrics_strip_trailing_punctuation_title">Прибирати кінцеву пунктуацію</string>
-    <string name="morphe_music_lyrics_swap_trans_roma_summary">Змінює порядок відображення перекладу та романізації під текстом пісні</string>
+    <string name="morphe_music_lyrics_swap_trans_roma_summary">Переносить переклад над текст пісні; читання та романізація залишаються під ним</string>
     <string name="morphe_music_lyrics_swap_trans_roma_title">Поміняти місцями переклад і романізацію</string>
     <string name="morphe_music_lyrics_tap_to_seek_summary">Натисніть рядок, щоб перейти до цього моменту в пісні, натисніть і утримайте його, щоб скопіювати слово під пальцем або весь рядок, якщо натискання припало не на слово. Якщо вимкнено, обидва жести не працюватимуть</string>
     <string name="morphe_music_lyrics_tap_to_seek_title">Натисніть та утримуйте рядок</string>
@@ -340,7 +340,7 @@
     <string name="morphe_music_lyrics_transcribe_apply_align">Застосувати вирівнювання</string>
     <string name="morphe_music_lyrics_transcribe_cancelled">Транскрипцію скасовано</string>
     <string name="morphe_music_lyrics_transcribe_failed">QuickLRC не зміг обробити цей трек</string>
-    <string name="morphe_music_lyrics_transcribe_key_cleared">Ключ API QuickLRTC очищено</string>
+    <string name="morphe_music_lyrics_transcribe_key_cleared">Ключ API QuickLRC очищено</string>
     <string name="morphe_music_lyrics_transcribe_key_dialog_instruction">QuickLRC додає таймінги до текстів, у яких їх немає, або транскрибує їх із треку, витрачаючи кредити. Якщо ключ вказано, для треків без тексту пропонується транскрипція, а в діалозі пошуку з\'являється кнопка вирівнювання</string>
     <string name="morphe_music_lyrics_transcribe_key_rejected">QuickLRC не прийняв цей ключ</string>
     <string name="morphe_music_lyrics_transcribe_key_saved">Ключ API QuickLRC збережено</string>
@@ -403,10 +403,10 @@
     <string name="morphe_oauth2_connection_failure_auth_not_approved">Не вдається ввійти у VR, автентифікацію вебсайту не схвалено</string>
     <string name="morphe_oauth2_connection_failure_generic">OAuth2 тимчасово недоступний</string>
     <string name="morphe_oauth2_connection_failure_status">OAuth2 тимчасово недоступний (статус %s)</string>
-    <string name="morphe_oauth2_connection_failure_status_400">Термін дії входу в Android VR закінчився. Спробуйте ввійти у VR ще раз</string>
+    <string name="morphe_oauth2_connection_failure_status_400">Термін дії входу в \"Android VR\" закінчився, спробуйте ввійти у VR ще раз</string>
     <string name="morphe_oauth2_connection_failure_timeout">OAuth2 тимчасово недоступний (тайм-аут API)</string>
     <string name="morphe_oauth2_toast_invalid">Недійсний токен входу у VR, спробуйте ввійти у VR ще раз</string>
-    <string name="morphe_oauth2_toast_reset">Ви вийшли з Android VR</string>
+    <string name="morphe_oauth2_toast_reset">Ви вийшли з \"Android VR\"</string>
     <string name="morphe_playback_in_feeds_entry_off">Вимк</string>
     <string name="morphe_potoken_provider_summary">"Виправляє проблеми з відтворенням за допомогою вбудованого провайдера PoToken (Експериментально)
 Якщо ви є користувачем YouTube Premium, це налаштування може не знадобитися"</string>
@@ -448,10 +448,10 @@
     <string name="morphe_spoof_video_streams_client_type_title">Типовий клієнт</string>
     <string name="morphe_spoof_video_streams_no_clients_toast">Не вдалося отримати жодних клієнтських потоків</string>
     <string name="morphe_spoof_video_streams_screen_summary">Налаштування підміни клієнта для запобігання проблемам з відтворенням</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Ви не ввійшли в Android VR. Натисніть тут, щоб увійти</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Щоб використовувати цю функцію, змініть \"Типовий клієнт\" на Android VR</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Наразі ви ввійшли в Android VR</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Android VR з входом</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' потребує окремого входу. Натисніть тут, щоб продовжити</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Щоб використовувати цю функцію, змініть \"Типовий клієнт\" на \"Android VR\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Наразі ви ввійшли в \'Android VR\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Вхід у \'Android\' VR</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Код активації: %s
 
 1. Натисніть \"Відкрити вебсайт\" нижче, щоб відкрити вебсайт \"Підключити пристрій\"
@@ -460,11 +460,11 @@
 4. Натисніть \"Дозволити доступ до YouTube VR\"
 5. Поверніться до застосунку після того, як побачите повідомлення \"Пристрій підключено\""</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Інструкції</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Вхід в Android VR може виправити проблеми з відтворенням для деяких користувачів
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Вхід в \"Android VR\" може виправити проблеми з відтворенням для деяких користувачів
 
 Щоб увійти, натисніть \"Продовжити\" нижче"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Вийти</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Увійти в Android VR</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Увійти в \"Android VR\"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_success_dialog_message">"Автентифікацію збережено
 
 • Налаштування RVX не імпортують/експортують автентифікацію Android VR
@@ -803,9 +803,9 @@
     <string name="revanced_remember_shuffle_state_title">Запам\'ятовувати стан перемішування</string>
     <string name="revanced_remember_video_quality_auto_mobile">За замовчуванням якість при моб. мережі змінено на \"Авто\"</string>
     <string name="revanced_remember_video_quality_auto_wifi">За замовчуванням якість при Wi-Fi змінено на \"Авто\"</string>
-    <string name="revanced_remember_video_quality_last_selected_summary">Запам\'ятовує останню вибрану якість відео</string>
-    <string name="revanced_remember_video_quality_last_selected_title">Запам\'ятовувати зміни якості відео</string>
-    <string name="revanced_remember_video_quality_last_selected_toast_summary">Показує тост під час зміни стандартної якості відео</string>
+    <string name="revanced_remember_video_quality_last_selected_summary">Застосовує вибраний рівень якості до всіх наступних відео</string>
+    <string name="revanced_remember_video_quality_last_selected_title">Запам\'ятовувати якість відео</string>
+    <string name="revanced_remember_video_quality_last_selected_toast_summary">Показує сповіщення при збереженні нової типової якості</string>
     <string name="revanced_remember_video_quality_mobile">Зміна типової якості відео в мобільній мережі на %s</string>
     <string name="revanced_remember_video_quality_none">Не вдалося встановити обрану якість</string>
     <string name="revanced_remember_video_quality_wifi">Зміна типової якості відео для Wi-Fi мережі на %s</string>
@@ -1054,4 +1054,101 @@
     <string name="morphe_music_playlist_ready">Готово: %1$d з %2$d</string>
     <string name="morphe_music_playlist_resume">Готово: %1$d з %2$d · Продовжити</string>
     <string name="morphe_music_playlist_partial_failed">Готово: %1$d з %2$d (помилок: %3$d) · Продовжити</string>
+    <string name="morphe_music_downloads_pause">Пауза</string>
+    <string name="morphe_music_downloads_resume">Продовжити</string>
+    <string name="morphe_music_downloads_paused">Завантаження призупинено</string>
+    <string name="morphe_music_downloads_resume_wait">Зачекайте трохи або перевірте підключення</string>
+    <string name="morphe_music_lyrics_ai_config_base_url_presets">Шаблони сервісів</string>
+    <string name="morphe_music_lyrics_ai_config_reasoning_effort">Рівень міркування</string>
+    <string name="morphe_music_lyrics_ai_config_ruby_prompt_label">Запит Ruby (кана)</string>
+    <string name="morphe_music_lyrics_ai_section_apply">Застосувати розділи</string>
+    <string name="morphe_music_lyrics_ai_section_detecting">Визначення…</string>
+    <string name="morphe_music_lyrics_ai_section_failed">ШІ не зміг визначити розділи для цього треку</string>
+    <string name="morphe_music_lyrics_ai_section_no_text">Немає тексту пісні для визначення розділів</string>
+    <string name="morphe_music_lyrics_blur_inactive_summary">М\'яко розмиває кожен рядок, який зараз не співається, і чим далі рядок, тим сильніше розмиття (Android 12 і новіше). До Android 12 неактивні рядки залишаються чіткими</string>
+    <string name="morphe_music_lyrics_blur_inactive_title">Розмиття неактивних рядків</string>
+    <string name="morphe_music_lyrics_current">Поточне</string>
+    <string name="morphe_music_lyrics_device_unavailable">Тексти пісень недоступні для цього файлу на пристрої</string>
+    <string name="morphe_music_lyrics_duet_opposite_side_summary">Розміщує другого виконавця на протилежному краї в піснях-дуетах. Вимкніть, щоб обидва виконавці були з одного боку</string>
+    <string name="morphe_music_lyrics_duet_opposite_side_title">Вирівнювання дуету з протилежних боків</string>
+    <string name="morphe_music_lyrics_focus_spotlight_summary">Затемнює кожен неактивний рядок тим сильніше, чим далі він від рядка, що виконується. Якщо вимкнено, усі неактивні рядки затемнюються однаково</string>
+    <string name="morphe_music_lyrics_focus_spotlight_title">Сильніше затемнювати віддалені рядки</string>
+    <string name="morphe_music_lyrics_gap_dots_summary">Показує три крапки між рядками під час тривалої інструментальної перерви, які заповнюються в міру завершення перерви</string>
+    <string name="morphe_music_lyrics_gap_dots_title">Показувати крапки інструментальної перерви</string>
+    <string name="morphe_music_lyrics_han_form_summary">Якщо ввімкнено, відповідно до цільової мови перекладу перетворює текст пісні між спрощеним і традиційним письмом</string>
+    <string name="morphe_music_lyrics_han_form_title">Перетворення китайського письма</string>
+    <string name="morphe_music_lyrics_relax_scroll_summary">Уповільнює анімацію прокрутки тексту й залишає неактивні рядки повного розміру</string>
+    <string name="morphe_music_lyrics_relax_scroll_title">Спокійна прокрутка</string>
+    <string name="morphe_music_lyrics_romanization_provider_icu">ICU-транслітератор</string>
+    <string name="morphe_music_lyrics_romanization_provider_rime">Список слів Rime</string>
+    <string name="morphe_music_lyrics_romanize_language_none">Немає</string>
+    <string name="morphe_music_lyrics_romanized_by_local">Романізовано %s</string>
+    <string name="morphe_music_lyrics_ruby_language_title">Цільова мова Ruby</string>
+    <string name="morphe_music_lyrics_search_google">Пошук у Google</string>
+    <string name="morphe_music_lyrics_section_display_title">Відображення</string>
+    <string name="morphe_music_lyrics_section_panel_title">Панель</string>
+    <string name="morphe_music_lyrics_section_sync_title">Синхронізація</string>
+    <string name="morphe_music_lyrics_show_current_button_summary">Під час ручного прокручування тексту пісні показує кнопку, що повертає до рядка, який зараз виконується</string>
+    <string name="morphe_music_lyrics_show_current_button_title">Показувати кнопку \"Поточне\"</string>
+    <string name="morphe_music_lyrics_source_advice_summary">Вмикайте лише тих постачальників, якими користуєтеся, або залиште типові налаштування, бо постійні запити можуть перевантажити невеликі спільнотні сайти з текстами пісень</string>
+    <string name="morphe_music_lyrics_spring_scroll_summary">Прокручує текст пісні з фізикою пружини та зміщує кожен рядок трохи пізніше за попередній. Вимкніть, щоб заощадити заряд батареї на повільних пристроях</string>
+    <string name="morphe_music_lyrics_spring_scroll_title">Використовувати пружинну прокрутку</string>
+    <string name="morphe_music_lyrics_with_ruby_provider">%1$s (з %2$s)</string>
+    <string name="morphe_music_lyrics_word_smooth_sweep_summary">Виділяє кожне слово м\'яким переливом, сяйвом і легким підйомом, поки воно співається. Вимкніть, щоб заощадити заряд або для чіткого заповнення на повільних пристроях</string>
+    <string name="morphe_music_lyrics_word_smooth_sweep_title">Плавно анімувати синхронізовані слова</string>
+    <string name="morphe_music_lyrics_written_by">Автор: %s</string>
+    <string name="morphe_music_miniplayer_glass_album_tint_summary">Підфарбовує скляний мініплеєр кольором обкладинки альбому пісні, що відтворюється</string>
+    <string name="morphe_music_miniplayer_glass_album_tint_title">Відтінок обкладинки альбому</string>
+    <string name="morphe_music_miniplayer_glass_artwork_padding_title">Відступи обкладинки</string>
+    <string name="morphe_music_miniplayer_glass_blur_summary">Наскільки розмивається сторінка за скляним мініплеєром (Android 14 і новіше). За значення 0 сторінка проглядає чітко, а до Android 14 сторінку закрито</string>
+    <string name="morphe_music_miniplayer_glass_blur_title">Розмиття скла</string>
+    <string name="morphe_music_miniplayer_glass_corner_radius_title">Радіус кутів</string>
+    <string name="morphe_music_miniplayer_glass_hide_progress_bar_summary">Приховує смугу прогресу внизу скляного мініплеєра</string>
+    <string name="morphe_music_miniplayer_glass_hide_progress_bar_title">Приховати смугу прогресу</string>
+    <string name="morphe_music_miniplayer_glass_light_summary">Робить скляний мініплеєр білим замість темного, щоб скло було світлішим і прозорішим</string>
+    <string name="morphe_music_miniplayer_glass_light_title">Світле скло</string>
+    <string name="morphe_music_miniplayer_glass_opacity_title">Непрозорість</string>
+    <string name="morphe_music_miniplayer_glass_rim_title">Яскравість краю</string>
+    <string name="morphe_music_miniplayer_glass_spinning_artwork_summary">Робить обкладинку скляного мініплеєра круглою та обертає її, як платівку, під час відтворення пісні</string>
+    <string name="morphe_music_miniplayer_glass_spinning_artwork_title">Обертова обкладинка</string>
+    <string name="morphe_music_miniplayer_glass_style_title">Стиль скляного мініплеєра</string>
+    <string name="morphe_music_miniplayer_glass_summary">Показує плаваючий мініплеєр як закруглену напівпрозору скляну картку</string>
+    <string name="morphe_music_miniplayer_glass_title">Увімкнути ефект скла</string>
+    <string name="morphe_music_miniplayer_screen_summary">Змініть стиль, кнопки та жести мініплеєра</string>
+    <string name="morphe_music_miniplayer_screen_title">Мініплеєр</string>
+    <string name="morphe_music_navigation_bar_glass_album_tint_summary">Підфарбовує скляну панель навігації кольором обкладинки альбому пісні, що відтворюється</string>
+    <string name="morphe_music_navigation_bar_glass_blur_summary">Наскільки розмивається сторінка за скляною панеллю навігації (Android 14 і новіше). За значення 0 сторінка проглядає чітко, а до Android 14 сторінку закрито</string>
+    <string name="morphe_music_navigation_bar_glass_hide_indicator_summary">Приховує закруглене підсвічування за вибраною кнопкою скляної панелі навігації</string>
+    <string name="morphe_music_navigation_bar_glass_hide_indicator_title">Приховати індикатор вибраної кнопки</string>
+    <string name="morphe_music_navigation_bar_glass_light_summary">Робить скляну панель навігації білою замість темної, щоб скло було світлішим і прозорішим</string>
+    <string name="morphe_music_navigation_bar_glass_preview_home">Головна</string>
+    <string name="morphe_music_navigation_bar_glass_size_button_spacing">Відступ між кнопками</string>
+    <string name="morphe_music_navigation_bar_glass_size_buttons_shown">Показано кнопок: %1$s із %2$s</string>
+    <string name="morphe_music_navigation_bar_glass_size_height">Висота</string>
+    <string name="morphe_music_navigation_bar_glass_size_title">Розмір і стиль скляної панелі навігації</string>
+    <string name="morphe_music_navigation_bar_glass_size_width">Максимальна ширина</string>
+    <string name="morphe_music_navigation_bar_glass_summary">Показує панель навігації як плаваючу закруглену напівпрозору капсулу</string>
+    <string name="morphe_music_navigation_bar_glass_title">Увімкнути скляну панель навігації</string>
+    <string name="morphe_settings_music_lyrics_metadata_title">Фільтри</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">Необов\'язково: увійдіть на вебсайт YouTube, щоб відтворювати відео зі своїм обліковим записом. Натисніть тут, щоб продовжити</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">Щоб використовувати цю функцію, змініть \"Типовий клієнт\" на \"Mobile Web\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">Наразі ви ввійшли в \"Mobile Web\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">Вхід у Mobile Web</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"\"Mobile Web\" відтворює відео без входу в обліковий запис або після входу на вебсайт YouTube
+
+• Після входу можна відтворювати відео, що потребують облікового запису, наприклад відео з віковими обмеженнями
+• Сторінка входу Google відкривається в цьому застосунку
+• Вхід використовується лише для отримання відео, які ви відтворюєте
+• Вхід зберігається лише на цьому пристрої
+
+Щоб увійти, натисніть \"Продовжити\" нижче"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">Вхід у \"Mobile Web\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"Вхід збережено
+
+• Налаштування RVX не імпортують і не експортують вхід у Mobile Web
+• Якщо Google завершить вхід, відео відтворюватимуться без входу, доки ви не увійдете знову
+• Вихід з облікового запису також виконає вихід із вебсайту YouTube на цьому пристрої"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">Термін дії входу в \"Mobile Web\" минув, спробуйте ввійти в \"Mobile Web\" знову</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">Вихід із \"Mobile Web\" виконано</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">\"Android System WebView\" недоступний. Встановіть або увімкніть його, щоб увійти</string>
 </resources>

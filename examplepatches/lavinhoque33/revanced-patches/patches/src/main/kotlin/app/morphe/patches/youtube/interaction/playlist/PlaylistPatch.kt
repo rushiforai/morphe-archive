@@ -14,8 +14,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.shared.misc.bridge.addBridge
-import app.morphe.patches.youtube.interaction.feedactions.FeedComponentHostLayoutFingerprint
 import app.morphe.patches.youtube.interaction.feedactions.FeedComponentHostTouchFingerprint
+import app.morphe.patches.youtube.interaction.feedactions.FeedComponentHostLayoutFingerprint
 import app.morphe.patches.youtube.utils.commandrouter.parseProtoInstructions
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.navigation.addBrowseIdHook
@@ -116,6 +116,26 @@ val playlistPatch = bytecodePatch(
         } else {
             printWarn(
                 "Playlist improvements: Litho drag handles and long-press reordering require YouTube 21.05 or later."
+            )
+        }
+
+        // endregion
+
+        // region Long press to reorder.
+
+        if (is_21_05_or_greater) {
+            addPreference(arrayOf("PREFERENCE_SCREEN: FEED", "SETTINGS: PLAYLIST_LONG_PRESS_DRAG"))
+
+            FeedComponentHostTouchFingerprint.method.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { p0, p1 }, $EXTENSION_CLASS->onComponentHostTouch(Lcom/facebook/litho/ComponentHost;Landroid/view/MotionEvent;)Z
+                    move-result v0
+                    if-eqz v0, :original
+                    return v0
+                    :original
+                    nop
+                """
             )
         }
 

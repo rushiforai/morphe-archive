@@ -62,9 +62,7 @@ internal var remoteControlMatch: RemoteControlMatch? = null
 @Suppress("unused")
 val remoteControlPatch = bytecodePatch(
     name = "Remote control",
-    description = "Lets a TV remote, gamepad or keyboard control the video player: OK, Enter or Space plays and " +
-        "pauses, left and right skip back and forward, media keys work, and Back leaves the player. On by " +
-        "default. Turn it off in Lurk settings > Playback.",
+    description = "Controls playback with a TV remote, gamepad or keyboard.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)
@@ -226,8 +224,7 @@ val remoteControlPatch = bytecodePatch(
             SwitchSetting(
                 KEY,
                 "Remote control",
-                "A TV remote, gamepad or keyboard controls the video page's player: OK or Space plays and pauses, " +
-                    "left and right skip 10 seconds (or the Seek interval), Back leaves the player.",
+                "Press OK or Space to pause, left or right to skip, and Back to leave the player.",
                 Section.PLAYBACK,
                 default = true,
             ),

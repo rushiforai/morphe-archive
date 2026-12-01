@@ -58,6 +58,10 @@ import app.hushpinterest.extension.shared.settings.HushPinterestPause;
  * is moved or deleted. A variable font gets its weight from its own axis, a fixed one is made
  * bolder or slanted by Android where Pinterest asks for that.
  *
+ * <p>The system font can be picked instead of a file (#55): Pin Sans then comes back as Android's
+ * default at the weight and slant Pinterest loaded, which is whatever font the phone uses, and
+ * Android's own fonts stay as they are.
+ *
  * <p>Off, paused, before the settings are ready, with no file kept, a file Android can't load, or a
  * failure in here, and Pinterest keeps its own font. Pinterest keeps the fonts it loaded, so a
  * change shows after a restart.
@@ -69,6 +73,8 @@ public final class CustomFont {
     static final String KEPT_NAME = "hushpinterest_custom_font.name";
     /** A copy still being written, put in the kept one's place once it loads. */
     static final String PART = "hushpinterest_custom_font.part";
+    /** Present when the system font is picked (#55) in place of a file. */
+    static final String SYSTEM = "hushpinterest_custom_font.system";
     /** Larger than any font file people use for text, collections of Chinese, Japanese and Korean included. */
     static final long MAX_BYTES = 64L * 1024 * 1024;
     /** The size a picked file may reach: {@link #MAX_BYTES}, unless a test sets its own. */
@@ -76,6 +82,8 @@ public final class CustomFont {
 
     /** Count label for a font swapped. */
     static final String SWAPPED = "used the picked font";
+    /** Count label for Pinterest's start with the system font picked, which leaves Android's fonts as they are. */
+    static final String SYSTEM_KEPT = "left Android's fonts as they are for the system font";
     /** Count label for Android's sans-serif families put in at Pinterest's start. */
     static final String ANDROID_SWAPPED = "put the picked font in Android's font table";
     /** Count label for Android's defaults by style put in at Pinterest's start. */
@@ -186,6 +194,12 @@ public final class CustomFont {
         try {
             HookStatus.invoked(FamilyNames.CUSTOM_FONT);
             String off = offBecause();
+            // Android's own fonts already are the system font: only Pin Sans needs a swap.
+            if (off == null && systemPicked(context)) {
+                HookStatus.counted(FamilyNames.CUSTOM_FONT, SYSTEM_KEPT);
+                log(null);
+                return;
+            }
             Typeface regular = off == null ? picked(REGULAR, false) : null;
             Typeface bold = regular != null ? picked(BOLD, false) : null;
             Typeface italic = bold != null ? picked(REGULAR, true) : null;
@@ -315,9 +329,16 @@ public final class CustomFont {
         if (ready != null) return ready;
         Context context = Utils.getContext();
         if (context == null) return null;
+        Typeface typeface;
+        if (systemPicked(context)) {
+            // Android's default at the weight and slant Pinterest loaded, whatever font the phone uses.
+            typeface = Typeface.create(Typeface.DEFAULT, weight, italic);
+            made.put(key, typeface);
+            return typeface;
+        }
         File file = new File(context.getFilesDir(), KEPT);
         if (!file.isFile()) return null;
-        Typeface typeface = loader.load(file, weight, italic);
+        typeface = loader.load(file, weight, italic);
         if (typeface == null) {
             unusable = true;
             return null;
@@ -378,6 +399,9 @@ public final class CustomFont {
             Logger.printInfo(() -> "Font file not copied: " + failure.getClass().getSimpleName());
             return dropped(part, Outcome.UNREADABLE);
         }
+        // The file just picked takes the system font's place.
+        //noinspection ResultOfMethodCallIgnored
+        new File(folder, SYSTEM).delete();
         File label = new File(folder, KEPT_NAME);
         if (name == null || name.trim().isEmpty()) {
             //noinspection ResultOfMethodCallIgnored
@@ -395,6 +419,35 @@ public final class CustomFont {
         unusable = false;
         Logger.printDebug(() -> "Custom font: a new font file is kept");
         return Outcome.KEPT;
+    }
+
+    /**
+     * Picks the system font (#55): Pin Sans comes back as Android's default font, at the weight and
+     * slant Pinterest loaded, and Android's own fonts stay as they are. No file is needed, and a
+     * font file kept before goes. Says whether it took.
+     */
+    public static boolean useSystem(Context context) {
+        File folder = context.getFilesDir();
+        try {
+            if (!new File(folder, SYSTEM).isFile() && !new File(folder, SYSTEM).createNewFile()) return false;
+        } catch (IOException | RuntimeException failure) {
+            Logger.printInfo(() -> "System font not picked: " + failure.getClass().getSimpleName());
+            return false;
+        }
+        for (String name : new String[] {KEPT, KEPT_NAME}) {
+            //noinspection ResultOfMethodCallIgnored
+            new File(folder, name).delete();
+        }
+        made.clear();
+        unusable = false;
+        Logger.printDebug(() -> "Custom font: the system font is picked");
+        return true;
+    }
+
+    /** Whether the system font is picked in place of a file. A null [context] asks the extension's. */
+    public static boolean systemPicked(@Nullable Context context) {
+        if (context == null) context = Utils.getContext();
+        return context != null && new File(context.getFilesDir(), SYSTEM).isFile();
     }
 
     private static Outcome dropped(File part, Outcome outcome) {

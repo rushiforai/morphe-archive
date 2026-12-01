@@ -170,7 +170,7 @@
     },
     {
       "name": "Custom font",
-      "description": "Shows Pinterest's text in a font file you pick, a .ttf or .otf. Icons keep their own look. Starts off. Pick the file with Font file in HushPinterest settings > Interface, which turns the switch on for you, then restart Pinterest.",
+      "description": "Shows Pinterest's text in a font file you pick, a .ttf or .otf, or in the phone's system font. Icons keep their own look. Starts off. Pick one with Font file in HushPinterest settings > Interface, which turns the switch on for you, then restart Pinterest.",
       "category": "Theme",
       "use": true,
       "dependencies": [
@@ -725,7 +725,7 @@
     },
     {
       "name": "Hide AI-labeled pins",
-      "description": "Removes pins that Pinterest labels as made or changed with AI from your home feed, search, related pins and other people's boards. A second switch also takes unlabeled pins whose title or description calls them AI art, or that come from an AI image site. Other AI images still show. Both start off. Turn them on in HushPinterest settings > Feed.",
+      "description": "Removes pins that Pinterest labels as made or changed with AI from your home feed, search, related pins and other people's boards. A second switch also takes unlabeled pins whose title or description calls them AI art, or that come from an AI image site. Other AI images still show. Both start off. Turn them on in HushPinterest settings > Feed, where you can also have a labeled pin say just \"AI\" or show no label.",
       "category": "Feed",
       "use": true,
       "dependencies": [
@@ -941,7 +941,7 @@
     },
     {
       "name": "Hide closeup buttons",
-      "description": "Lets you hide the buttons on a pin you open, each with its own switch. That covers the back arrow and the visual search (lens) button that float over the picture, the like, comment, share and more buttons under it, the Remix button and the Visit site button. Another switch keeps the lens but drops its glow and the Search image label Pinterest puts on it for your first pins each day. Two more rows draw the red Save button smaller or paint it a color you pick, and another gives Pinterest's other red buttons, like Follow, that color too. Your phone's back gesture still leaves the pin, and Search image in the pin menu still works. They all start off. Turn them on in HushPinterest settings > Interface.",
+      "description": "Lets you hide the buttons on a pin you open, each with its own switch. That covers the back arrow and the visual search (lens) button that float over the picture, the like, comment, share and more buttons under it, the Remix button, the Visit site button and the Made with Shuffles chip. Another switch keeps the lens but drops its glow and the Search image label Pinterest puts on it for your first pins each day. Two more rows draw the red Save button smaller or paint it a color you pick, and another gives Pinterest's other red buttons, like Follow, that color too. Your phone's back gesture still leaves the pin, and Search image in the pin menu still works. They all start off. Turn them on in HushPinterest settings > Interface.",
       "category": "Interface",
       "use": true,
       "dependencies": [
@@ -1157,7 +1157,7 @@
     },
     {
       "name": "Hide pin title and description",
-      "description": "Removes the title and description under a pin you open. The likes and comments bar stays, and so do the posted date and image size when they're on. Starts off. Turn it on in HushPinterest settings > Interface.",
+      "description": "Removes the title and description under a pin you open. The likes and comments bar stays, and so do the posted date and image size when they're on. Two more switches take the title and the \"...\" button off the pins in Home, search, boards and related pins. Long-pressing a pin still opens its menu. They all start off. Turn them on in HushPinterest settings > Interface.",
       "category": "Pin page",
       "use": true,
       "dependencies": [
@@ -1952,7 +1952,7 @@
     },
     {
       "name": "Show image size",
-      "description": "Shows a picture's width and height under it when you open a pin, beside the posted date when that's on. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload. Videos show nothing. Starts off. Turn it on in HushPinterest settings > Interface.",
+      "description": "Shows a picture's width and height, its file size or both under it when you open a pin, beside the posted date when that's on. Both are for the largest copy Pinterest sends the app, which can be smaller than the original upload. A file size takes one HEAD request to Pinterest's media host per pin. Videos show nothing. Starts off. Turn it on in HushPinterest settings > Interface.",
       "category": "Pin page",
       "use": true,
       "dependencies": [

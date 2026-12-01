@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Chat keywords and Chat timestamps on Kick behave as on Twitch for the same inputs.
+"""Chat filters and Chat timestamps on Kick behave as on Twitch for the same inputs.
 
 Usage: python3 tests/kick/test_chat_parity.py   (needs a JDK and Node.js; no APK, device or network)
 
-Keywords: the production KickChat (a Chat keywords batch from its chat page, through onPage and onMessage, the way the
+Keywords: the production KickChat (a Chat filters batch from its chat page, through onPage and onMessage, the way the
 page sends it) and Twitch's TwitchChatKeywords.classify (which its native and React Native chats both use) run on the
 JVM against the shared ChatFilter, with the same Lurk lists and the same messages; both verdicts must equal the
 expected one. The fixtures cover mentions of the account (its login or name and its display name or kick.com handle,
@@ -94,7 +94,7 @@ STUBS = {
         public static final String TAG="lurk";
         public static void d(String s){} public static void i(String s){} public static void w(String s){}
         public static void w(String s,Throwable t){} public static void blocked(String s){} }''',
-    # Neither is reached by Chat keywords or the clock; KickChat names them for 7TV.
+    # Neither is reached by Chat filters or the clock; KickChat names them for 7TV.
     PACKAGE + 'kick/KickCatalog.java': '''package io.github.jordanwoodson.extension.shared.kick; final class KickCatalog {
         static org.json.JSONObject sanitize(org.json.JSONObject d,String g,Object c,Object s){return null;} }''',
     PACKAGE + 'kick/KickComposer.java': '''package io.github.jordanwoodson.extension.shared.kick; final class KickComposer {
@@ -280,7 +280,7 @@ def main():
             print('FAIL ' + failure)
         if failures:
             sys.exit(1)
-        print(f"PASS: Kick's Chat keywords and Chat timestamps match Twitch's: {len(json.loads(jvm.read_text())['keywords'])} "
+        print(f"PASS: Kick's Chat filters and Chat timestamps match Twitch's: {len(json.loads(jvm.read_text())['keywords'])} "
               f"keyword verdicts, and {len(MOMENTS)} moments on the 24-hour ({', '.join(twitch['0'])}) and 12-hour "
               f"({', '.join(twitch['1'])}) clocks in {len(pages['kick'])} page locales")
 

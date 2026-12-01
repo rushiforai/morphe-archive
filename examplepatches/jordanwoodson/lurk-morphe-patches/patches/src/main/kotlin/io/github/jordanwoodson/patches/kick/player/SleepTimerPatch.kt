@@ -24,8 +24,7 @@ import io.github.jordanwoodson.patches.shared.settings.requireLocals
 @Suppress("unused")
 val sleepTimerPatch = bytecodePatch(
     name = "Sleep timer",
-    description = "Pauses playback a chosen time after it last started or resumed, including background audio. " +
-        "Starts off. Choose a time in Lurk settings > Playback.",
+    description = "Pauses playback after a set time, counted from when playback starts or resumes.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickSettingsPatch)

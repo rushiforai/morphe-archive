@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-10.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 package app.morphe.extension.music.patches.downloads;
 
@@ -62,7 +63,7 @@ final class KnownAlbumTracks {
         String continuation = null;
         do {
             JSONObject response = MusicBrowseRequest.browse(Utils.getContext(), "VL" + albumId, continuation, null);
-            PlaylistPage.Page page = PlaylistPage.read(response);
+            PlaylistPage.Page page = PlaylistPage.read(response, true);
             tracks.addAll(page.videoIds());
             continuation = page.continuation();
             if (continuation != null && !continuations.add(continuation)) {

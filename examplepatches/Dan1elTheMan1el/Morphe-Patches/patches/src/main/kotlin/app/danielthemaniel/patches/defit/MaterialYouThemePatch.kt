@@ -3,11 +3,12 @@ package app.danielthemaniel.patches.defit
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 
 @Suppress("unused")
-val materialYouThemePatch = resourcePatch(
+val materialYouThemePatch = patch(
     name = "Material You Theme",
     description = "Uses Android 12+ wallpaper-derived colors and enables safe system Force Dark without changing DeFit's AppCompat theme parent.",
     default = true,

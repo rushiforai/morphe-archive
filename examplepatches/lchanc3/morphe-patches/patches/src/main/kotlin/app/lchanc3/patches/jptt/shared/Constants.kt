@@ -19,7 +19,6 @@ internal object Constants {
     const val EXTENSION_RECONNECT_CLASS = "Lapp/lchanc3/extension/jptt/ReconnectPatch;"
     const val EXTENSION_LOGIN_BAN_CLASS = "Lapp/lchanc3/extension/jptt/LoginBanPatch;"
     const val EXTENSION_BOT_BLOCK_CLASS = "Lapp/lchanc3/extension/jptt/BotBlockPatch;"
-    const val EXTENSION_ANIMATED_IMAGE_CLASS = "Lapp/lchanc3/extension/jptt/AnimatedImagePatch;"
     const val EXTENSION_IMAGE_MEMORY_CACHE_CLASS = "Lapp/lchanc3/extension/jptt/ImageMemoryCachePatch;"
     const val EXTENSION_IMAGE_QUALITY_CLASS = "Lapp/lchanc3/extension/jptt/ImageQualityPatch;"
 
@@ -40,23 +39,22 @@ internal object Constants {
     const val JSOCKET_CLASS_PREFIX = "Lcom/joshua/jptt/JSocket"
 
     /**
-     * Every JPTT release the patches have been run against with `verifyAgainstApk`,
-     * newest first, as Morphe asks. New patches and fixes are written against the
-     * newest one only; an older release stays listed for as long as the patches
-     * still apply to it, and is not worked on beyond that. Nothing older than
-     * 3.9.2 is listed: PTT's October interface change broke those releases
-     * themselves.
+     * The JPTT release the patches are written and verified against: the latest
+     * one, and only that. PTT keeps changing what its screens say, which breaks
+     * older JPTT releases by themselves (3.9.8 fixes mail replies and thread
+     * reading), and from 3.9.8 on every release renames the obfuscated libraries
+     * the patches reach into, so an older release would need patches of its own.
      */
     private val VERIFIED_TARGETS = listOf(
-        AppTarget(version = "3.9.6"),
-        AppTarget(version = "3.9.4"),
-        AppTarget(version = "3.9.2"),
+        AppTarget(version = "3.9.8"),
     )
 
     /**
-     * Says out loud that untested versions are worth trying, since nothing in
-     * JPTT is obfuscated and the fingerprints keep matching unless the code
-     * itself changes. Manager drops null versions when it collects both the
+     * Says out loud that untested versions are worth trying: JPTT's own classes
+     * keep their names, and what the patches need from its obfuscated libraries
+     * is looked up by shape rather than by name, so a release that changes
+     * neither still patches. One that does fails while patching, not on the
+     * phone. Manager drops null versions when it collects both the
      * supported and the experimental set, so this changes nothing there; it only
      * shows up as the 🧪 column in the README.
      */
@@ -65,10 +63,8 @@ internal object Constants {
     /**
      * Morphe Manager builds its supported set from these version strings alone,
      * so anything not listed lands in "incompatible" and has to be patched
-     * through the unsupported-version dialog. A new JPTT release is added to
-     * [VERIFIED_TARGETS] once every patch has been run against it. A patch that
-     * stops applying to an older release gets its own Compatibility without it,
-     * rather than a fix for that release.
+     * through the unsupported-version dialog. A new JPTT release replaces the one
+     * in [VERIFIED_TARGETS] once every patch has been run against it.
      */
     val COMPATIBILITY_JPTT = Compatibility(
         name = "JPTT",

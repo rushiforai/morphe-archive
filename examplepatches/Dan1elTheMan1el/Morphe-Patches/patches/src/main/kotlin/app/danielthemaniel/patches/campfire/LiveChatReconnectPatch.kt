@@ -1,6 +1,7 @@
 package app.danielthemaniel.patches.campfire
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 
 private const val EXT = "Lapp/danielthemaniel/patches/campfire/extension/LiveChat;"
 
@@ -12,7 +13,7 @@ private const val EXT = "Lapp/danielthemaniel/patches/campfire/extension/LiveCha
  * Works for OTA web bundles too, since it hooks Capacitor rather than the app's JS.
  */
 @Suppress("unused")
-val liveChatPatch = bytecodePatch(
+val liveChatPatch = patch(
     name = "Live chat reconnect",
     description = "Keeps chats updating live: reconnects the real-time message connection when it " +
         "drops (e.g. after the app was in the background) and restores the chat's subscriptions.",

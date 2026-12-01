@@ -1,12 +1,12 @@
 /*
  * Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches/pull/4747
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Copyright (C) 2026 lavinhoque33.
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-17.
  * Written by lavinhoque33, 2026-11-17 (adapted port).
- * https://github.com/MorpheApp/morphe-patches/pull/4747
- *
- * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
 
 package app.morphe.extension.youtube.ambientlight;
@@ -36,10 +36,10 @@ final class LightView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         if (inPlayer) {
-            AmbientLightController.drawWindowLight(canvas, this, false, 1f, null);
+            AmbientLightController.drawWindowLight(canvas, this, false, 1f, null, false);
         } else {
             AmbientLightController.drawWindowLight(canvas, this, true, SeeThroughPage.lightAlpha(),
-                    SeeThroughPage.lightBounds());
+                    SeeThroughPage.lightBounds(), false);
         }
     }
 }

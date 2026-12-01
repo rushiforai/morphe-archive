@@ -43,8 +43,13 @@ therefore repaired on the next run.
 ## Testing patch updates
 
 Pushes and pull requests run the Python regression suite on Linux and Windows
-without signing secrets. These checks cover discovery invariants and release
-gates; the full APK and compatibility fixture build remains in the nightly job.
+without signing secrets. A separate Java gate runs the production runtime matchers
+against every hash-pinned original APK, then repeats discovery after renaming
+methods, manager fields and config/account base classes. Per-version logs and
+`matrix.json` are uploaded as `runtime-binding-matrix`. Run it locally with
+`python ci/runtime_regression.py` (Python dependencies and JDK 21; no Android SDK
+or signing key needed). The full APK reconstruction and compatibility suite
+remains in the nightly job.
 On a failed nightly, download the `waze-build` artifact: it includes verified
 input metadata, the main build log, and JSON, text and log diagnostics from
 compatibility fixtures. Captured Android tool failures are included in the log.
@@ -54,6 +59,12 @@ changing patches. These changes ship with the next newer Waze build. To test
 them sooner, run the workflow with `force` and download its build artifacts.
 Changing the patch series does not bypass the Waze version gate or update the
 public Morphe source. The publishing step rechecks the gate before any upload.
+
+To test independently of APKMirror availability, set `force=true` and
+`fixture_version=5.28.90.901` in the manual workflow. This explicitly selects a
+full-support version from the pinned manifest and downloads its verified mirror.
+It still rebuilds the entire compatibility matrix. This mode never publishes or
+updates Morphe's public source; it is not a fallback for failed live discovery.
 
 ## Repository setup
 
@@ -146,11 +157,29 @@ between runs to check that the selector does not cache old IDs. Native queue and
 login APIs used by reflection are checked before injecting the extensions.
 
 The release build also rewrites the pinned 5.24.5.0 fixture with nine renamed
-classes and twenty renamed methods, then applies all eight patches and inspects
+classes and at least thirty-one renamed methods, then applies all eight patches and inspects
 the resulting hooks and runtime bindings. A second fixture adds a competing
 resource hook and must be rejected. Only these synthetic fixtures bypass the
 original certificate check. They are never published or installed. These tests
 cover routine obfuscation drift, not arbitrary changes in Waze's behaviour.
+
+Runtime discovery preserves the JNI/Android/XML boundaries while removing Java
+name dependencies. Native queue matching verifies the singleton receiver,
+original runnable, cancellation/delay arguments and returned acceptance result.
+Startup readiness is proven by constant propagation over branches, switches and
+exception edges; padding and register moves are tolerated. Guest access follows
+the receiver through compiler-generated moves and null checks. Server config
+refresh hooks use the inherited JNI callback, not a renamed Java delegate or the
+to-server notification. Ambiguous startup, queue, singleton and guest candidates,
+false/unknown readiness and missing server callbacks are rejected.
+
+The fast matrix exercises these production matchers on every pinned version,
+including both the 2023 handler layout and the current native-looper layout.
+Each run also uses deliberately conflicting candidates, incorrect runnable
+registers, branch joins and exception paths. The complete synthetic APK test
+covers the extension bridges and overloaded `Post` method in addition to the
+in-memory discovery tests. Neither synthetic input is an installable release.
+
 
 Mood catalogue discovery follows the eligibility manager's superclass chain and
 validates either the original array-returning JNI pair or the newer protobuf

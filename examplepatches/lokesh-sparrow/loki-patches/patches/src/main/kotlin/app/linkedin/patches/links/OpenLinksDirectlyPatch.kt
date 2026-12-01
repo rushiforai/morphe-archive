@@ -39,6 +39,7 @@ val openLinksDirectlyPatch = bytecodePatch(
     description = "Skips LinkedIn's safety/go warning page and opens external links straight away.",
     default = true
 ) {
+    category("Links")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch)
 

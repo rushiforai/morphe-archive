@@ -20,12 +20,8 @@ private const val THEME = "Lio/github/jordanwoodson/extension/shared/twitch/Twit
 
 @Suppress("unused")
 val amoledBlackPatch = bytecodePatch(
-    name = "AMOLED black",
-    description = "Turns the dark theme's greys black on screens drawn with Android views: the window and " +
-        "navigation bar, Home, Browse and channel pages, the theatre and chat, whose backgrounds are repainted " +
-        "after each layout. Screens Twitch draws with Compose (parts of settings, the emote picker and some sheets) " +
-        "and pop-up sheets keep their dark grey. Only in Twitch's dark mode. Applies after a restart. " +
-        "Starts off. Turn it on in Lurk settings > Interface.",
+    name = "Black theme",
+    description = "Uses black backgrounds on native screens in dark mode.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -45,7 +41,7 @@ val amoledBlackPatch = bytecodePatch(
             requireNotBranchTarget(at, "application start")
             addInstructions(at, invokeStatic("$THEME->init(Landroid/app/Application;)V", parameterRegister(0)))
         }
-        twitchSettings.add(SwitchSetting("amoled_black", "AMOLED black",
+        twitchSettings.add(SwitchSetting("amoled_black", "Black theme",
             "Black instead of dark grey in the dark theme, on screens drawn with Android views. Compose screens " +
                 "and pop-up sheets stay dark grey.",
             Section.INTERFACE, default = false, restart = true))

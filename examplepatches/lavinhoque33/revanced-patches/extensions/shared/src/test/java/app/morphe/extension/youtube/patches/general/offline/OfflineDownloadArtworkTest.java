@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-25.
  * Written by lavinhoque33, 2026-11-20.
  */
@@ -81,6 +82,7 @@ public class OfflineDownloadArtworkTest {
         Shadows.shadowOf(app.getPackageManager()).installPackage(info);
         Utils.setContext(app);
         Settings.OFFLINE_SAVE_THUMBNAIL.save(true);
+        Settings.OFFLINE_FILE_NAME_VIDEO_ID.save(true);
 
         File external = temporary.newFolder();
         context = new ContextWrapper(app) {
@@ -124,6 +126,34 @@ public class OfflineDownloadArtworkTest {
         assertEquals(List.of(MAX, SD, HQ, LIBRARY), requests);
     }
 
+    @Test
+    public void fileNamesWithoutTheVideoIdAreNumberedInsteadOfReplaced() throws IOException {
+        Settings.OFFLINE_FILE_NAME_VIDEO_ID.save(false);
+
+        saveAudio(Map.of(MAX, PNG));
+        assertEquals(TITLE + ".m4a", OfflineIndex.get(OfflineVideo.keyOf(VIDEO_ID, true)).displayName);
+        assertArrayEquals(PNG, Files.readAllBytes(new File(pictures(), TITLE + ".png").toPath()));
+
+        saveAudio(Map.of(MAX, PNG));
+        assertEquals(TITLE + " (2).m4a", OfflineIndex.get(OfflineVideo.keyOf(VIDEO_ID, true)).displayName);
+        // The thumbnail follows the number of the audio file.
+        assertArrayEquals(PNG, Files.readAllBytes(new File(pictures(), TITLE + " (2).png").toPath()));
+    }
+
+    @Test
+    public void aThumbnailIsSharedWhenIdenticalAndNumberedWhenAnotherImageHoldsTheName() throws IOException {
+        var png = new OfflineThumbnails.Image(PNG, "png");
+        var other = new OfflineThumbnails.Image(LIBRARY_IMAGE, "png");
+
+        OfflineThumbnails.save(context, png, TITLE);
+        OfflineThumbnails.save(context, png, TITLE);
+        assertEquals(1, pictures().list().length);
+
+        OfflineThumbnails.save(context, other, TITLE);
+        assertArrayEquals(LIBRARY_IMAGE, Files.readAllBytes(new File(pictures(), TITLE + " (2).png").toPath()));
+        assertArrayEquals(PNG, Files.readAllBytes(new File(pictures(), TITLE + ".png").toPath()));
+    }
+
     /** Runs the production save and returns the resulting M4A tag atoms. */
     private ByteBuffer saveAudio(Map<String, byte[]> originals) throws IOException {
         server = new NanoHTTPD("127.0.0.1", 0) {
@@ -143,9 +173,9 @@ public class OfflineDownloadArtworkTest {
         var audio = new OfflineFormats.Stream("", 140, "audio/mp4", MP4.length, 0, 0,
                 OfflineFormats.CODEC_AAC, 128_000, true, false, false, -1, "");
         var resolved = new OfflineFormats.Resolved(VIDEO_ID, 0, null, null, TITLE, "Fixture channel", "", 0,
-                host + LIBRARY, List.of(), audio, null, new OfflineCaptions.Catalog(List.of()));
+                host + LIBRARY, List.of(), audio, null, new OfflineCaptions.Catalog(List.of()), List.of());
         var sponsor = new OfflineSponsorBlock.Selection(false, List.of(), null);
-        var task = new OfflineDownloader.Task(resolved, audio, sponsor);
+        var task = new OfflineDownloader.Task(resolved, audio, sponsor, null, false);
         File source = temporary.newFile();
         Files.write(source.toPath(), MP4);
         OfflineDownloader.saveDownload(context, task, new File[]{source}, null,
@@ -172,7 +202,7 @@ public class OfflineDownloadArtworkTest {
     }
 
     private byte[] publishedImage(String extension) throws IOException {
-        String name = OfflineDownloader.displayName(TITLE, VIDEO_ID, extension);
+        String name = OfflineFileNames.baseName(TITLE, VIDEO_ID, true) + "." + extension;
         return Files.readAllBytes(new File(pictures(), name).toPath());
     }
 

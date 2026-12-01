@@ -1,8 +1,9 @@
 package app.danielthemaniel.patches.pokeraid
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import org.w3c.dom.Element
 
@@ -11,7 +12,7 @@ private const val QUICK_JOIN_PREF_KEY = "daniel_quick_join"
 /**
  * Adds the visible JOIN control to each raid-room card.
  */
-private val quickJoinButtonResourcePatch = resourcePatch {
+private val quickJoinButtonResourcePatch = patch {
     compatibleWith(COMPATIBILITY_POKERAID)
 
     execute {
@@ -79,7 +80,7 @@ private val quickJoinButtonResourcePatch = resourcePatch {
  * never show Quick Join and therefore keep PokeRaid's normal gated flow.
  */
 @Suppress("unused")
-val quickJoinButtonPatch = bytecodePatch(
+val quickJoinButtonPatch = patch(
     name = "Quick Join Button",
     description = "Adds an optimistic JOIN button to room cards using PokeRaid's stock authenticated join request.",
     default = true,

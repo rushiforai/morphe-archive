@@ -1,7 +1,7 @@
 // AI issue triage using Claude Code with a Claude subscription. See the header of .github/workflows/issue_triage.yml.
 //
 // - New issues get a short thank-you comment and a type label (bug, enhancement or question).
-// - Bug reports without error logs get the "needs logs" label and a comment that asks for the logs.
+// - Bug reports without error logs (an attached log file counts) get the "needs logs" label and a comment that asks for the logs.
 //   The label is removed when the author adds logs to the issue or in a comment.
 // - New issues get a title that matches the body.
 // - Issues without enough information to act on are closed, with a comment that asks for the details.
@@ -66,7 +66,7 @@ const LEGACY_TYPE_LABELS = { 'bug report': 'bug', 'feature request': 'feature' }
 const MISSING_INFO_TEXT = {
   description: 'A clear description of the problem: what you expected to happen, and what happened instead',
   steps_to_reproduce: 'Steps to reproduce the problem (Step 1. ... Step 2. ...)',
-  crash_logs: 'The crash logs, captured with `logcat | grep AndroidRuntime`',
+  crash_logs: "The log file, exported in Nezumi's Settings > Export log (at the bottom)",
   screenshots: 'A screenshot or screen recording that shows the problem',
   app_and_version: 'The name and version of the app, and the version of the patches you used',
   feature_details: 'A description of the feature: what it should do, and in which app',
@@ -82,9 +82,9 @@ const THANKS_TEXT = {
 };
 
 const NEEDS_LOGS_TEXT = [
-  'If you can, please also add the error logs. They help a lot to find the cause of the bug.',
-  'Capture them with `logcat | grep AndroidRuntime` (for example in `adb shell`) right after the problem happens,',
-  'then edit the issue and paste them in the **Error logs** field, or reply here.',
+  'If you can, please also add the log file. It helps a lot to find the cause of the bug.',
+  "Right after the problem happens, open Nezumi's Settings, scroll to the bottom and tap **Export log**,",
+  'then attach the exported `nezumi-log-*.txt` file to the issue (edit it) or to a reply here.',
 ].join(' ');
 
 const SYSTEM_PROMPT = `You triage GitHub issues of a repository that publishes patches for Android apps.
@@ -146,12 +146,18 @@ function parseForm(body) {
   return fields;
 }
 
+// A file attached on GitHub (not an image or video), such as the nezumi-log-*.txt from Export log,
+// or a link to a text, log or archive file.
+const LOG_FILE_PATTERN =
+  /github\.com\/(?:user-attachments\/files|[\w.-]+\/[\w.-]+\/files)\/\d+\/|\bnezumi-log-[\w.-]*\.txt\b|\]\([^)\s]+\.(?:txt|log|zip|gz)\)/i;
+
 /**
- * Whether the text has error logs: a stack trace, or filled in error logs.
+ * Whether the text has error logs: an attached log file, a stack trace, or filled in error logs.
  * Screenshots and recordings do not count as logs.
  */
 function hasLogs(text) {
   if (!text) return false;
+  if (LOG_FILE_PATTERN.test(text)) return true;
 
   const stackTrace = /FATAL EXCEPTION|\bAndroidRuntime\s*(?:\(\s*\d+\))?:|^\s*at [\w$.]+\.[\w$<>]+\([^)\n]*\)|\b(?:java|javax|kotlin|android|androidx|dalvik)\.[\w.$]*(?:Exception|Error)\b/m;
   if (stackTrace.test(text)) return true;

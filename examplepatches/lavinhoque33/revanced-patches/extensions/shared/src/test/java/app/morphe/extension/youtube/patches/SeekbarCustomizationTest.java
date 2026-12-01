@@ -29,6 +29,8 @@ import org.robolectric.Shadows;
 import org.robolectric.shadows.ShadowBitmapFactory;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -212,7 +214,10 @@ public class SeekbarCustomizationTest {
     public void cancellationLeavesSavedSelectionUntouched() {
         Settings.CUSTOM_SEEKBAR_THUMB_FILE.save("saved.gif");
 
-        CustomSeekbarThumbPreference.handleActivityResult(context, android.app.Activity.RESULT_CANCELED, null);
+        var preference = new CustomSeekbarThumbPreference(context);
+        ReflectionHelpers.callInstanceMethod(preference, "handleActivityResult",
+                ClassParameter.from(int.class, android.app.Activity.RESULT_CANCELED),
+                ClassParameter.from(android.content.Intent.class, null));
 
         assertEquals("saved.gif", Settings.CUSTOM_SEEKBAR_THUMB_FILE.get());
     }

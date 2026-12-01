@@ -764,6 +764,19 @@ A day	Sehari
 A week	Seminggu
 A month	Sebulan
 Forever	Selamanya
+# context: a Feed row under Hide pins you've already seen (#54). Tapping it opens a list of how many seen pins are kept before the oldest are forgotten: counts like 1,000 or 1,000,000, Unlimited, or a number the person types.
+Seen pins to remember	Jumlah pin dilihat yang diingat
+# context: Seen pins to remember's row text when Unlimited is chosen. %1$d is 12, the bytes one pin takes; %2$s is a file size like 12 MB.
+No limit, up to about 2 billion pins. Each takes %1$d bytes on the phone, so a million take about %2$s.	Tanpa batas, hingga sekitar 2 miliar pin. Tiap pin memakai %1$d byte di ponsel, jadi sejuta pin memakai sekitar %2$s.
+# context: Seen pins to remember's row text. %1$s is the chosen count, like 50,000; %2$s is the file size that many take, like 600 kB.
+Up to %1$s pins, about %2$s on the phone. Past that, the oldest you've seen go first.	Hingga %1$s pin, sekitar %2$s di ponsel. Lebih dari itu, pin yang paling lama dilihat dihapus lebih dulu.
+# context: choices in Seen pins to remember after the counts: keep every seen pin, or type a number
+Unlimited	Tanpa batas
+Type a number	Ketik angka
+# context: the number box from Seen pins to remember, and its toast when what was typed is out of range. %1$s is 100 and %2$s is 100,000,000, written with the language's digit grouping.
+Type a number from %1$s to %2$s.	Ketik angka dari %1$s sampai %2$s.
+# context: toast when the number box from Seen pins to remember can't open
+Couldn't open the number box. Try again.	Kotak angka tidak bisa dibuka. Coba lagi.
 # context: a Feed row under Hide pins you've already seen (#52). A tap forgets every pin the person has seen, so they can show again; the next tap brings them back. It acts at once and opens nothing.
 Forget pins you've seen	Lupakan pin yang sudah dilihat
 # context: toast after a second tap on Forget pins you've seen puts back the pins the first tap forgot
@@ -843,7 +856,7 @@ Removes the creator's whole row, picture and name included, from under a pin you
 Hide pin title and description	Sembunyikan judul dan deskripsi pin
 Removes the title and description under a pin you open. The likes and comments bar stays, and so do the posted date and image size when they're on. The change shows on the next pin you open.	Menghapus judul dan deskripsi di bawah pin yang Anda buka. Bilah suka dan komentar tetap ada, begitu juga tanggal posting dan ukuran gambar jika diaktifkan. Perubahan terlihat pada pin berikutnya yang Anda buka.
 Show image size	Tampilkan ukuran gambar
-Shows a picture's width and height under it when you open a pin, beside the posted date when that's on. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload. Videos show nothing. The change shows on the next pin you open.	Menampilkan lebar dan tinggi gambar di bawahnya saat Anda membuka pin, di samping tanggal posting jika diaktifkan. Ukuran dibaca dari salinan terbesar yang dikirim Pinterest ke aplikasi, yang bisa lebih kecil dari unggahan aslinya. Video tidak menampilkan apa pun. Perubahan terlihat pada pin berikutnya yang Anda buka.
+Shows a picture's size under it when you open a pin, beside the posted date when that's on. Pick width and height, file size or both in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload. Videos show nothing. The change shows on the next pin you open.	Menampilkan ukuran gambar di bawahnya saat Anda membuka pin, di samping tanggal posting jika diaktifkan. Pilih lebar dan tinggi, ukuran file, atau keduanya di baris berikutnya. Ukuran dibaca dari salinan terbesar yang dikirim Pinterest ke aplikasi, yang bisa lebih kecil dari unggahan aslinya. Video tidak menampilkan apa pun. Perubahan terlihat pada pin berikutnya yang Anda buka.
 Hide blue highlight ring	Sembunyikan cincin sorotan biru
 # context: Pin page switch. Save is Pinterest's own Save button, under its label in this language.
 Stops the thick blue ring Pinterest draws over buttons such as Save to point out a feature.	Menghentikan cincin biru tebal yang digambar Pinterest di atas tombol seperti Simpan untuk menunjukkan sebuah fitur.
@@ -913,11 +926,47 @@ Black account card in settings	Kartu akun hitam di pengaturan
 Black Refine your search rows	Baris "Perbaiki pencarian Anda" hitam
 Font file	File font
 Copying the font file	Menyalin file font
-No font picked yet. Pick a .ttf or .otf file.	Belum ada font yang dipilih. Pilih file .ttf atau .otf.
+No font picked yet. Use the system font or pick a .ttf or .otf file.	Belum ada font yang dipilih. Gunakan font sistem atau pilih file .ttf atau .otf.
 A font file is picked. Tap to pick another.	File font sudah dipilih. Ketuk untuk memilih yang lain.
 %1$s is picked. Tap to pick another.	%1$s dipilih. Ketuk untuk memilih yang lain.
 Font file saved. Restart Pinterest to see it.	File font disimpan. Mulai ulang Pinterest untuk melihatnya.
+# context: Font file's row text for Custom font (#55) when the phone's own system font is picked in place of a font file. System font means the font the phone uses everywhere, as set in Android's display settings.
+The system font is picked. Tap to pick a font file instead.	Font sistem dipilih. Ketuk untuk memilih file font sebagai gantinya.
+# context: the two choices Font file offers for Custom font (#55): the phone's own system font, or a font file the person picks with Android's file picker
+System font	Font sistem
+Pick a font file	Pilih file font
+# context: toast after System font is chosen for Custom font (#55)
+System font picked. Restart Pinterest to see it.	Font sistem dipilih. Mulai ulang Pinterest untuk melihatnya.
+# context: toast when the choice of System font for Custom font couldn't be saved
+Couldn't pick the system font. Try again.	Font sistem tidak bisa dipilih. Coba lagi.
 That file is too large to be a font. Nothing was changed.	File itu terlalu besar untuk sebuah font. Tidak ada yang diubah.
 That isn't a font file Android can use. Nothing was changed.	Itu bukan file font yang dapat digunakan Android. Tidak ada yang diubah.
 Custom font	Font kustom
-Shows Pinterest's text in the font file you pick below. Icons keep their own font. Restart Pinterest to see the change.	Menampilkan teks Pinterest dengan file font yang Anda pilih di bawah. Ikon tetap memakai font-nya sendiri. Mulai ulang Pinterest untuk melihat perubahannya.
+Shows Pinterest's text in the font you pick below, the system font or a font file. Icons keep their own font. Restart Pinterest to see the change.	Menampilkan teks Pinterest dengan font yang Anda pilih di bawah, font sistem atau file font. Ikon tetap memakai font-nya sendiri. Mulai ulang Pinterest untuk melihat perubahannya.
+# context: a Pin page switch under Hide Remix button on pins. Pinterest's own chip on the picture of a pin made in its Shuffles app reads Made with Shuffles (Pinterest string shuffles_closeup_made_with_shuffles); use that language's label for it.
+Hide Made with Shuffles	Sembunyikan Dibuat dengan Shuffles
+Takes the Made with Shuffles label off the picture of a pin made in Pinterest's Shuffles app. The change shows on the next pin you open.	Menghapus label Dibuat dengan Shuffles dari gambar pin yang dibuat di aplikasi Shuffles milik Pinterest. Perubahan terlihat pada pin berikutnya yang Anda buka.
+# context: an Interface switch under Hide pin title and description. It takes the title off every pin in the grids (Home, search results, boards, related pins), not the pin page.
+Hide titles under grid pins	Sembunyikan judul di bawah pin kisi
+Takes the title off the pins in Home, search, boards and related pins, with no space left behind. The change shows the next time a list loads.	Menghapus judul dari pin di Beranda, pencarian, papan, dan pin terkait, tanpa menyisakan ruang kosong. Perubahan terlihat saat daftar dimuat berikutnya.
+# context: an Interface switch. The menu button is the three dots under each pin in the grids, which open the pin's menu.
+Hide the menu button under grid pins	Sembunyikan tombol menu di bawah pin kisi
+Takes the three dots off the pins in Home, search, boards and related pins. Long-press a pin to open its menu. The change shows the next time a list loads.	Menghapus tiga titik dari pin di Beranda, pencarian, papan, dan pin terkait. Tekan lama pin untuk membuka menunya. Perubahan terlihat saat daftar dimuat berikutnya.
+# context: a Feed row under Pinterest's own AI setting that opens a choice. It picks what the line Pinterest shows on a pin page for an AI-labeled pin says: Pinterest's own text, just the short word for AI, or nothing.
+AI label	Label AI
+%s. What a pin page shows for a pin Pinterest labels as made or changed with AI. The change shows on the next pin you open.	%s. Yang ditampilkan halaman pin untuk pin yang diberi label oleh Pinterest sebagai dibuat atau diubah dengan AI. Perubahan terlihat pada pin berikutnya yang Anda buka.
+# context: a choice under AI label: keep the text Pinterest sends for the label.
+Pinterest's label	Label dari Pinterest
+# context: a choice under AI label, and the text the pin page then shows in place of Pinterest's label. Use the shortest common abbreviation for artificial intelligence in that language.
+AI	AI
+# context: a choice under AI label: the pin page shows no AI label at all.
+No label	Tanpa label
+# context: an Interface row under Show image size that opens a choice of what that line shows: the picture's width and height, its file size, or both.
+Image size shows	Isi ukuran gambar
+%s. The file size is for the copy Pinterest sends the app, which can be smaller than the original upload. HushPinterest asks Pinterest's image server for it once per pin.	%s. Ukuran file adalah ukuran salinan yang dikirim Pinterest ke aplikasi, yang bisa lebih kecil dari unggahan aslinya. HushPinterest menanyakannya ke server gambar Pinterest sekali per pin.
+# context: a choice under Image size shows, the default.
+Width and height	Lebar dan tinggi
+# context: a choice under Image size shows: the size in kB or MB of the picture's file.
+File size	Ukuran file
+# context: a choice under Image size shows.
+Width, height and file size	Lebar, tinggi, dan ukuran file

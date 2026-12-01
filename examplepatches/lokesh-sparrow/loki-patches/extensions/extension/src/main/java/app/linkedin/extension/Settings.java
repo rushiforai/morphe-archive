@@ -149,6 +149,15 @@ public final class Settings {
         return false;
     }
 
+
+
+
+
+    /** The Application, for the few places that need to look at the screen. */
+    public static Context appContext() {
+        return context();
+    }
+
     public static boolean isGmsCoreSupportIncluded() {
         return false;
     }

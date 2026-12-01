@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Apply the 10 Dart AOT hex patches to libapp.so (versioned tables, all-or-nothing).
+# Apply the Dart AOT hex patches to libapp.so (versioned tables, all-or-nothing).
 # Usage: ./scripts/patch-calistree.sh <libapp.so path>
 set -e
 SO="${1:-lib/arm64-v8a/libapp.so}"
@@ -42,6 +42,18 @@ tables = {
         0x254c848: ("e20316aa", "c2820091"),
         0x27bb2fc: ("8b040054", "24000014"),
     },
+    # 6.1.5: Flutter 3.47.9 / Dart 3.13.7 unified snapshot; fresh offsets from blutter.
+    # NULL reg = x22; true = c0820091, false = c0c20091; branch words jump to LeaveFrame.
+    "6.1.5": {
+        0x17a8aec: ("e00302aa", "c0820091"),  # updateState value -> true
+        0x17a8af4: ("a2031ff8", "a0031ff8"),  # updateState store true into state slot
+        0x17aca44: ("207040b8", "c0820091"),  # LocalPreferences.hasProAccess -> true
+        0x17aca48: ("00801c8b", "13000014"),  # hasProAccess branch to LeaveFrame
+        0x19dc758: ("403f40f9", "c0c20091"),  # hasReachedPlanLimit -> false
+        0x19dc75c: ("008052f9", "1b000014"),  # hasReachedPlanLimit branch to LeaveFrame
+        0x1d85aec: ("410080d2", "c0c20091"),  # CustomExerciseFlowIsBlocked -> false
+        0x1d85af0: ("f2571e94", "12000014"),  # CustomExerciseFlowIsBlocked branch to LeaveFrame
+    },
 }
 matched = None
 for ver, table in tables.items():
@@ -49,12 +61,12 @@ for ver, table in tables.items():
         matched = ver
         break
 if matched is None:
-    print(f"libapp.so matches NO known version table ({list(tables)}) — aborting, nothing written")
+    print(f"libapp.so matches NO known version table ({list(tables)}) - aborting, nothing written")
     raise SystemExit(1)
 for off, (exp, new) in tables[matched].items():
     old = data[off:off+4]
     data[off:off+4] = bytes.fromhex(new)
     print(f"0x{off:x}: {old.hex()} -> {new}")
 open("$SO","wb").write(data)
-print(f"\nMatched {matched} table — 10 hex patches applied")
+print(f"\nMatched {matched} table - {len(tables[matched])} hex patches applied")
 PYEOF

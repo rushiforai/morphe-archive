@@ -6,12 +6,20 @@ import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.loadPatchesFromJar
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcodes
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.security.MessageDigest
+import java.util.logging.Level
+import java.util.logging.Logger
 import kotlin.system.exitProcess
 
 /**
@@ -19,6 +27,11 @@ import kotlin.system.exitProcess
  * whose fingerprint stopped matching fails here rather than on your phone. Only
  * the patches for that APK's app are applied, as Manager only offers those.
  * Run it with `./gradlew verifyAgainstApk`.
+ *
+ * The patched dex is then checked for what would only fail on the phone: calls
+ * to methods the app does not have, and injected code the verifier would reject
+ * outright. Both checks run even when a patch failed, so one run shows all that
+ * is left to do on a new release.
  *
  * Nothing is signed or installed: this stops at the patched dex files, which are
  * left in the output directory to disassemble.
@@ -29,18 +42,20 @@ import kotlin.system.exitProcess
 
 private const val JPTT_PACKAGE = "com.joshua.jptt"
 
-/** `base.apk` of JPTT 3.9.6, the release new patches are written against. */
+/** The JPTT release the patches support, and the SHA-256 of its `base.apk`. */
+private const val KNOWN_VERSION = "3.9.8"
 private const val KNOWN_APK_SHA256 =
-    "039ddc7ffadc54b8db6285f1557351cc1fecbf3bb5c5166fb1f1f43eee731a84"
+    "0a195bd2da84fc11d854510f7744e252bb1d1bb681e0a1bd973cff9ff6045a7b"
 
 private val MISSING_APK = """
     No APK to verify against. Pass one with -Papk=<path>, point ${'$'}JPTT_APK at one,
-    or leave one in the project root. It is deliberately not in the repository.
+    or leave a JPTT_<version>.apk in the project root. It is deliberately not in the
+    repository.
 
-    On a phone that has JPTT 3.9.6 installed, its base.apk is byte for byte the APK
-    new patches are written against:
+    The base.apk of JPTT $KNOWN_VERSION is the APK the patches are written against.
+    Pull it off a phone with adb, or take it out of an .apks / .xapk with:
 
-        adb pull "${'$'}(adb shell pm path com.joshua.jptt | grep base.apk | sed 's/package://' | tr -d '\r')" JPTT_3.9.6.apk
+        python scripts/jptt-update/jptt_update.py extract <file>
 """.trimIndent()
 
 fun main(args: Array<String>) {
@@ -63,6 +78,12 @@ fun main(args: Array<String>) {
     val bundle = bundles.firstOrNull()
         ?: error("No bundle in patches/build/libs. Run `./gradlew buildAndroid` first.")
 
+    // The patcher logs every step at INFO. Only what goes wrong is worth reading.
+    Logger.getLogger("").apply {
+        level = Level.WARNING
+        handlers.forEach { it.level = Level.WARNING }
+    }
+
     val outputDirectory = File(args[1]).apply { mkdirs() }
     val temporaryFiles = File(outputDirectory, "tmp").apply { mkdirs() }
 
@@ -80,7 +101,7 @@ fun main(args: Array<String>) {
 
         val digest = apk.sha256()
         if (packageName == JPTT_PACKAGE && digest != KNOWN_APK_SHA256) {
-            println("note:   not the 3.9.6 APK new patches are written against ($digest)")
+            println("note:   not the $KNOWN_VERSION APK the patches are written against ($digest)")
         }
 
         val forApp = loadPatchesFromJar(setOf(bundle)).filter { patch ->
@@ -114,7 +135,11 @@ fun main(args: Array<String>) {
                 } else {
                     failed++
                     println("  FAILED  $name: $exception")
-                    exception.printStackTrace()
+                    // A fingerprint that no longer matches says all there is to
+                    // say in its message; anything else needs the trace.
+                    if (exception.message?.startsWith("Failed to match the fingerprint") != true) {
+                        exception.printStackTrace()
+                    }
                 }
             }
         }
@@ -127,12 +152,9 @@ fun main(args: Array<String>) {
         }
     }
 
-    if (failed != 0) {
-        println("$failed patch(es) failed")
-        exitProcess(1)
-    }
+    val classes = loadClasses(outputDirectory)
 
-    val unresolved = unresolvedExtensionCalls(outputDirectory)
+    val unresolved = unresolvedExtensionCalls(classes)
     if (unresolved.isNotEmpty()) {
         println()
         println("${unresolved.size} call(s) to a method the patched app does not have:")
@@ -141,15 +163,100 @@ fun main(args: Array<String>) {
         println(
             """
             These compile and patch cleanly and fail when the code first runs. The
-            usual cause is an extension compiled against a whole library while the
-            app carries only what R8 left of it.
+            usual cause is an extension compiled against a library the app carries
+            only part of, or only under obfuscated names (JPTT 3.9.8 and later).
             """.trimIndent(),
         )
+    }
+
+    val malformed = malformedMethods(classes)
+    if (malformed.isNotEmpty()) {
+        println()
+        println("${malformed.size} problem(s) the Android verifier would reject:")
+        malformed.forEach { println("  $it") }
+        println()
+        println(
+            """
+            Each takes down the whole class with a VerifyError the first time the
+            app loads it. Disassemble the method and look at what was injected.
+            """.trimIndent(),
+        )
+    }
+
+    if (failed != 0) {
+        println()
+        println("$failed patch(es) failed")
+    }
+    if (failed != 0 || unresolved.isNotEmpty() || malformed.isNotEmpty()) {
         exitProcess(1)
     }
 
     println("all patches applied, dex written to $outputDirectory")
 }
+
+private fun loadClasses(outputDirectory: File): Map<String, ClassDef> {
+    val opcodes = Opcodes.getDefault()
+    return outputDirectory.listFiles { file -> file.extension == "dex" }
+        .orEmpty()
+        .flatMap { DexFileFactory.loadDexFile(it, opcodes).classes }
+        .associateBy { it.type }
+}
+
+// dexlib2's Opcode has a `name` field of its own, the smali mnemonic, which
+// Kotlin picks over Enum.name: "invoke-static", not "INVOKE_STATIC".
+private val INVOKES = Opcode.entries.filter { it.name.startsWith("invoke-") }.toSet() +
+    setOf(Opcode.FILLED_NEW_ARRAY, Opcode.FILLED_NEW_ARRAY_RANGE)
+
+private val MOVE_RESULTS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT)
+
+/**
+ * Two mistakes injected smali is prone to, which assemble, patch and resolve
+ * cleanly and are then rejected by the verifier on the phone: a move-result that
+ * does not directly follow the call it collects (an invoke overwritten, or code
+ * put between the two), and a register beyond what the method has. R8's own
+ * output never has either, so every hit is something a patch put there.
+ */
+private fun malformedMethods(classes: Map<String, ClassDef>): List<String> {
+    val problems = sortedSetOf<String>()
+
+    classes.values.forEach { classDef ->
+        classDef.methods.forEach methods@{ method ->
+            val implementation = method.implementation ?: return@methods
+            val where = "${classDef.type}->${method.name}"
+            val registerCount = implementation.registerCount
+            var previous: Opcode? = null
+
+            implementation.instructions.forEach { instruction ->
+                if (instruction.opcode in MOVE_RESULTS && previous !in INVOKES) {
+                    problems += "$where: ${instruction.opcode.name} after ${previous?.name ?: "nothing"}"
+                }
+                val highest = highestRegister(instruction)
+                if (highest != null && highest >= registerCount) {
+                    problems += "$where: v$highest used, the method has $registerCount register(s)"
+                }
+                previous = instruction.opcode
+            }
+        }
+    }
+
+    return problems.toList()
+}
+
+private fun highestRegister(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction): Int? =
+    when (instruction) {
+        is RegisterRangeInstruction ->
+            if (instruction.registerCount == 0) null
+            else instruction.startRegister + instruction.registerCount - 1
+        is FiveRegisterInstruction -> listOf(
+            instruction.registerC, instruction.registerD, instruction.registerE,
+            instruction.registerF, instruction.registerG,
+        ).take(instruction.registerCount).maxOrNull()
+        is ThreeRegisterInstruction ->
+            maxOf(instruction.registerA, instruction.registerB, instruction.registerC)
+        is TwoRegisterInstruction -> maxOf(instruction.registerA, instruction.registerB)
+        is OneRegisterInstruction -> instruction.registerA
+        else -> null
+    }
 
 /** Types whose methods are the platform's to define, not the APK's. */
 private val PLATFORM_PREFIXES = listOf(
@@ -175,13 +282,7 @@ private val OBJECT_METHODS = setOf(
  * shrunk copy of, or a typo in injected smali -- gets through it and fails at
  * runtime instead.
  */
-private fun unresolvedExtensionCalls(outputDirectory: File): List<String> {
-    val opcodes = Opcodes.getDefault()
-    val classes = outputDirectory.listFiles { file -> file.extension == "dex" }
-        .orEmpty()
-        .flatMap { DexFileFactory.loadDexFile(it, opcodes).classes }
-        .associateBy { it.type }
-
+private fun unresolvedExtensionCalls(classes: Map<String, ClassDef>): List<String> {
     val unresolved = sortedSetOf<String>()
 
     classes.values.forEach { classDef ->

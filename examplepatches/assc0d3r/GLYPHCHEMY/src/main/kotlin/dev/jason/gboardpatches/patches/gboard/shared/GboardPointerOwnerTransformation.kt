@@ -517,6 +517,9 @@ internal class GboardPointerOwnerTransformationContext private constructor(
     val pointerResetMethod: MutableMethod by lazy {
         targets.pointerReset.resolve(ownerClass)
     }
+    val pointerPreResetMethod: MutableMethod by lazy {
+        targets.pointerPreReset.resolve(ownerClass)
+    }
 
     fun replacePointerOwnerMethod(replacement: MutableMethod) {
         if (replacement === pointerOwnerMethod) return
@@ -541,7 +544,7 @@ internal class GboardPointerOwnerTransformationContext private constructor(
 
 private fun GboardPointerOwnerTransformationContext.hasAnyTransformationState(): Boolean =
     ownerClass.fields.any { field -> field.name == ENGLISH_ANCHOR_FIELD_NAME } ||
-        ownerClass.methods.any { method -> method.name in ENGLISH_HELPER_METHOD_NAMES } ||
+        ownerClass.methods.any { method -> method.name in englishHelperNames(targets.pointerOwner.ownerDescriptor) } ||
         ownerClass.methods.any { method ->
             allTransformationCalls(targets).any { descriptor -> method.countCalls(descriptor) > 0 }
         }
@@ -569,7 +572,8 @@ private fun GboardPointerOwnerTransformationContext.verifyCompleteTransformation
         } == expectedEnglishMemberCount) {
         "Incomplete Gboard pointer-owner transformation: English anchor field"
     }
-    ENGLISH_HELPER_METHODS.forEach { helper ->
+    val helperMismatches = mutableListOf<String>()
+    englishHelperMethods(targets.pointerOwner.ownerDescriptor).forEach { helper ->
         val matching = ownerClass.methods.filter { method ->
             method.name == helper.name &&
                 method.parameterTypes == helper.parameterTypes &&
@@ -585,11 +589,13 @@ private fun GboardPointerOwnerTransformationContext.verifyCompleteTransformation
                 "Malformed Gboard English helper access flags: ${helper.name}"
             }
             val actual = method.gboardStructuralFingerprint()
-            check(actual == helper.fingerprint) {
-                "Malformed Gboard English helper implementation: ${helper.name}: " +
-                    "$actual != ${helper.fingerprint}"
+            if (actual != helper.fingerprint) {
+                helperMismatches += "${helper.name}=$actual"
             }
         }
+    }
+    check(helperMismatches.isEmpty()) {
+        "Malformed Gboard English helper implementation: " + helperMismatches.joinToString()
     }
     verifyPointerOwnerCalls(selected, targets)
     if (hasLongPress) verifyLongPressEntryCopies()
@@ -632,7 +638,8 @@ private fun GboardPointerOwnerTransformationContext.verifyPointerOwnerCalls(
     )
     expectedCallCounts.forEach { (descriptor, count) ->
         check(ownerCalls.count { (_, actual) -> actual == descriptor } == count) {
-            "Malformed Gboard pointer-owner call count for ${descriptor.render()}"
+            "Malformed Gboard pointer-owner call count for ${descriptor.render()}: " +
+                "calls=${ownerCalls.map { (index, call) -> "$index:" + call.render() }}"
         }
     }
     val rIndex = targets.pointerFinish.let { binding ->
@@ -954,34 +961,48 @@ private data class HelperDescriptor(
     val accessFlags: Int,
     val fingerprint: String,
 )
-private val ENGLISH_HELPER_METHODS by lazy { setOf(
-    HelperDescriptor(
-        "jasondevShouldSuppressEnglishRetarget",
-        listOf(SOFT_KEY_VIEW_TYPE, "F", "F"),
-        "Z",
-        AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
-        when (GboardVersionBindings.targetVersion) {
-            "18.5.4" -> "9ef19d4d34512bd19e259d766bc6c82c358a55410564691f84a6602c37f4aecc"
-            // 18.6.3 dispatches through the `Lpuc;` event enum instead of `Lqae;`.
-            "18.6.3" -> "66fdd876a7c46dfb57df7ee55f464ce82d660c3ea56586b71fa5ef24d7343797"
-            else -> "376f69ad84e0010204d729ce09f4092848775e875721797b3f6528723cc8b770"
-        },
+private val ENGLISH_HELPER_FINGERPRINTS = mapOf(
+    "Lqck;" to mapOf(
+        ENGLISH_OWNER_METHOD_NAME to "66fdd876a7c46dfb57df7ee55f464ce82d660c3ea56586b71fa5ef24d7343797",
+        ENGLISH_CLEAR_METHOD_NAME to "62d824d0d7a0775e24a99657cd2ab9194d5939b857ce186e6c1e87b06c320895",
     ),
-    HelperDescriptor(
-        "jasondevClearEnglishAnchor",
-        emptyList(),
-        "V",
-        AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
-        when (GboardVersionBindings.targetVersion) {
-            "18.5.4" -> "72efbe3504490610a371883613263f90d684fe901ea27b9bcf6d3a3fa9691e45"
-            "18.6.3" -> "62d824d0d7a0775e24a99657cd2ab9194d5939b857ce186e6c1e87b06c320895"
-            else -> "4e12d6280912adf42d09797a759925f47bba89c612b5b3ae4d15b6b2895afd8d"
-        },
+    // 18.8.0 and 18.8.1 emit through `Lagyw;`/`Lagkl;` and the j/i resolver pair.
+    "Lagyw;" to mapOf(
+        ENGLISH_OWNER_METHOD_NAME to "2077ec480ba17eb818ce6824096edad085122538bb7170856bb8b24c2ea3cbf8",
+        ENGLISH_CLEAR_METHOD_NAME to "5ed6a3b4daa5ed56d2d5c7d210f5813d11a7799f0c198eadf8d1a31a379f5f12",
     ),
-) }
-private val ENGLISH_HELPER_METHOD_NAMES by lazy {
-    ENGLISH_HELPER_METHODS.mapTo(mutableSetOf()) { it.name }
+)
+
+/**
+ * The two helpers this file emits, per pointer-owner class: the body bakes the release's tracker
+ * class, event enum and resolver names, so the expected hash moves with the contract.
+ */
+private fun englishHelperMethods(ownerDescriptor: String): Set<HelperDescriptor> {
+    val fingerprints = ENGLISH_HELPER_FINGERPRINTS[ownerDescriptor]
+        ?: error(
+            "No audited English helper fingerprints for pointer owner $ownerDescriptor; dump " +
+                "the emitted helpers and add them to ENGLISH_HELPER_FINGERPRINTS.",
+        )
+    return setOf(
+        HelperDescriptor(
+            ENGLISH_OWNER_METHOD_NAME,
+            listOf(SOFT_KEY_VIEW_TYPE, "F", "F"),
+            "Z",
+            AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
+            checkNotNull(fingerprints[ENGLISH_OWNER_METHOD_NAME]),
+        ),
+        HelperDescriptor(
+            ENGLISH_CLEAR_METHOD_NAME,
+            emptyList(),
+            "V",
+            AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
+            checkNotNull(fingerprints[ENGLISH_CLEAR_METHOD_NAME]),
+        ),
+    )
 }
+
+private fun englishHelperNames(ownerDescriptor: String): Set<String> =
+    englishHelperMethods(ownerDescriptor).mapTo(mutableSetOf()) { it.name }
 
 private data class MethodCall(
     val definingClass: String,

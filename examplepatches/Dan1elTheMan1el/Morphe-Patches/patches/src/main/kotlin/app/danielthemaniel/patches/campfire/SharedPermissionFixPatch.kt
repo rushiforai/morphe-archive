@@ -1,6 +1,7 @@
 package app.danielthemaniel.patches.campfire
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 
 /**
@@ -20,7 +21,7 @@ private val SHARED_NIANTIC_PERMISSIONS = setOf(
 )
 
 /** Required by every Campfire patch; add it with dependsOn(). */
-internal val sharedPermissionFixPatch = resourcePatch {
+internal val sharedPermissionFixPatch = patch {
     compatibleWith(COMPATIBILITY_CAMPFIRE)
 
     execute {

@@ -14,7 +14,7 @@ import app.morphe.patcher.patch.patch
 private const val KOMPAS_PACKAGE = "com.ertanto.kompas.official"
 
 /** SHA-1 of KOMPAS.com's Play App Signing certificate, which GmsCore presents to Google in place of the patched app's. */
-private const val KOMPAS_SIGNATURE = "1f88d9fb04dd756302cc1804f335676079f9100f"
+internal const val KOMPAS_SIGNATURE = "1f88d9fb04dd756302cc1804f335676079f9100f"
 
 /**
  * "Login dengan Google" runs the legacy Google Sign-In (`GoogleSignIn.getClient` with `requestIdToken`). Google only

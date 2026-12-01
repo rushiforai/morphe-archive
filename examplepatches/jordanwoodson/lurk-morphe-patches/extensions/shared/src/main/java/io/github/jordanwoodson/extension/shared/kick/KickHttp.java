@@ -20,7 +20,7 @@ import okhttp3.Response;
 /**
  * Kick's own API requests, for three switches. 7TV emotes and 7TV badges read which channel a chat belongs to: 7TV
  * knows channels by their owner's Kick user ID, and Kick's chat page only knows the channel ID. Kick's own channel
- * responses give the channel's slug for its ID, which leads to the owner; they are only read, never changed. Anonymous chat refuses
+ * responses give the channel's slug for its ID, which leads to the owner; they are only read, never changed. Guest chat refuses
  * the requests that post to chat (a message, a reply or a quick emote, and a celebration's action, which can post
  * one), so nothing is sent as you while the chat page reads chat as a guest. The only extension class that names
  * OkHttp, which Kick ships unrenamed; Twitch and Rumble never load it.
@@ -34,8 +34,8 @@ public final class KickHttp implements Interceptor {
     /** What posts to a chat: messages/send/{chatroom} (messages, replies, quick emotes) and a celebration's action. */
     private static final Pattern SEND =
             Pattern.compile("/api/v2/(?:messages/send/[^/]+|chatrooms/[^/]+/celebrations/[^/]+/action)/?");
-    /** What the toast says for a refused send, the same words as Rumble's Anonymous chat. */
-    static final String SEND_REFUSED = "Anonymous chat is on: sending is disabled";
+    /** What the toast says for a refused send, the same words as Rumble's Guest chat. */
+    static final String SEND_REFUSED = "Guest chat is on: sending is disabled";
     /** A short toast stays up for about two seconds; another refusal within that adds none. */
     private static final long NOTICE_GAP_MS = 2000;
     private static volatile long noticeAt;
@@ -51,7 +51,7 @@ public final class KickHttp implements Interceptor {
     /**
      * Injection point: the end of React Native's OkHttpClientProvider.createClientBuilder(), which every client
      * Kick makes starts from. Clients built while those switches are off stay as they are; Kick builds its clients at
-     * start, so a change applies after a restart, together with Anonymous chat's change to the chat page.
+     * start, so a change applies after a restart, together with Guest chat's change to the chat page.
      */
     public static OkHttpClient.Builder withInterceptor(OkHttpClient.Builder builder) {
         boolean channels = KickChat.on(KickChat.SEVEN_TV) || KickChat.on(KickChat.SEVEN_TV_BADGES);
@@ -69,9 +69,9 @@ public final class KickHttp implements Interceptor {
         if (sends && kick && "POST".equals(request.method()) && SEND.matcher(url.encodedPath()).matches()) {
             // React Native's fetch rejects as on a network error, and Kick's send mutation runs its onError, which
             // shows Kick's own "We encountered an issue sending your message" (issue 110). The toast says why.
-            Logger.blocked("chat message, Anonymous chat is on");
+            Logger.blocked("chat message, Guest chat is on");
             sayWhy();
-            throw new IOException("Lurk: sending is off while Anonymous chat is on");
+            throw new IOException("Lurk: sending is off while Guest chat is on");
         }
         Response response = chain.proceed(request);
         if (channels && response.isSuccessful() && kick && CHANNEL.matcher(url.encodedPath()).matches()) {

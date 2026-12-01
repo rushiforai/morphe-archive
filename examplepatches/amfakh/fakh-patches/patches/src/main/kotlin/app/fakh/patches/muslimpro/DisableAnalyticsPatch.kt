@@ -7,6 +7,7 @@ package app.fakh.patches.muslimpro
 
 import app.fakh.patches.muslimpro.shared.Constants.COMPATIBILITY_MUSLIMPRO
 import app.fakh.patches.muslimpro.shared.duplicateApplicationNamePatch
+import app.fakh.patches.shared.facebookAppEventsPatch
 import app.fakh.patches.shared.firebase.firebaseManifestPatch
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
@@ -38,5 +39,5 @@ val disableAnalyticsPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_MUSLIMPRO)
     category("Privacy")
-    dependsOn(duplicateApplicationNamePatch, firebaseManifestPatch(), facebookManifestPatch)
+    dependsOn(duplicateApplicationNamePatch, firebaseManifestPatch(), facebookManifestPatch, facebookAppEventsPatch)
 }

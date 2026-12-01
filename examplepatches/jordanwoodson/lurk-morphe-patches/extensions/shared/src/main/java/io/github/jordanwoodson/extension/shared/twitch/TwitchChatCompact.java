@@ -24,7 +24,7 @@ public final class TwitchChatCompact {
     static final String TEXT_EMOTES = "chat_text_emotes";
     static final String FIRST_CHATTERS = "chat_first_chatters";
 
-    /** Green at 30%, apart from Chat keywords' purple; readable over the dark and the light chat background. */
+    /** Green at 30%, apart from Chat filters' purple; readable over the dark and the light chat background. */
     static final int FIRST_COLOR = 0x4D00C853;
     private static final int MAX_FIRST = 512;
 

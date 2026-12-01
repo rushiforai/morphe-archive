@@ -183,15 +183,9 @@ public final class GboardZhuyinSlideTargetFixture {
                 "<init>", "(Ljava/lang/String;)V", false);
         bind.visitInsn(Opcodes.ATHROW);
         bind.visitLabel(bindNormally);
-        bind.visitVarInsn(Opcodes.ALOAD, 0);
-        bind.visitVarInsn(Opcodes.ALOAD, 1);
-        bind.visitMethodInsn(Opcodes.INVOKESTATIC,
-                "dev/jason/gboardpatches/extension/toprowswipe/GboardTopRowSwipeRuntime",
-                "patchIncomingSoftKeyMetadata",
-                "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
-                false);
-        bind.visitTypeInsn(Opcodes.CHECKCAST, METADATA_INTERNAL_NAME);
-        bind.visitVarInsn(Opcodes.ASTORE, 1);
+        // GboardTopRowSwipeRuntime no longer owns the metadata patch step: since the Snippets &
+        // Scripts rework each Zhuyin runtime patches the metadata it cares about itself, so the
+        // stub binds through the two runtimes that are still called on this path.
         bind.visitVarInsn(Opcodes.ALOAD, 0);
         bind.visitVarInsn(Opcodes.ALOAD, 1);
         bind.visitMethodInsn(Opcodes.INVOKESTATIC,

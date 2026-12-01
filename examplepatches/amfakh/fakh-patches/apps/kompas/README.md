@@ -13,6 +13,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Privacy | Disable analytics | Stops AppsFlyer, Mixpanel and Insider from tracking installs, reads and other in-app events, and turns off Firebase Analytics, Crashlytics, Performance and Sessions. |
 | Feature | Stop autoplay | Stops the videos in the "Video Pilihan" block under an article from playing on their own. They play when tapped. |
 | Feature | GmsCore support | Makes "Login dengan Google" work by signing in through microG RE (GmsCore) instead of Google Play services. Needs microG RE installed and signed in to a Google account. |
+| Fix | Fix push notifications | Makes breaking news notifications arrive in the patched app. |
 | Theme | Themed icon | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
 ## How the patches work
@@ -43,6 +44,13 @@ point to; `kompas.com` links are not affected.
 signing certificate, so a patched app gets DEVELOPER_ERROR from Play services. **GmsCore support** sends the app's
 Play services calls to microG RE, which presents KOMPAS.com's certificate instead. Install
 [microG RE](https://github.com/MorpheApp/microg-RE) and sign in to a Google account in it first.
+
+KOMPAS.com's Firebase API key only accepts requests from the app's original signing certificate, so the patched app is
+refused by Firebase Installations and never gets a push token. **Fix push notifications** sends the original
+certificate's SHA-1 in Firebase's certificate header instead. Push then runs on whichever Google services the app talks
+to: microG RE with **GmsCore support**, or the phone's own Play services without it. On a phone without microG RE, turn
+**GmsCore support** off, which also leaves "Login dengan Google" not working. An app that got no push token before this
+fix may need its data cleared once.
 
 The installed Play Store app must be uninstalled first: it is signed with another key.
 

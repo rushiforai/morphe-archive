@@ -27,7 +27,7 @@ final class GlassTopTabs {
                 @Override
                 public Object invoke(Object scope) {
                     try {
-                        if (isTabsActive()) {
+                        if (isCapsuleActive()) {
                             drawTabsCapsule(scope);
                         }
                     } catch (Throwable ignored) {
@@ -71,6 +71,14 @@ final class GlassTopTabs {
         return GlassSearch.isSettingEnabled()
                 && hooksApplied
                 && !GlassSearch.isTablet(GlassSearch.getActivity());
+    }
+
+    static boolean isCapsuleActive() {
+        try {
+            return isTabsActive() && BinocularsMods.isEnabled("glass_top_tabs");
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -185,7 +193,7 @@ final class GlassTopTabs {
 
     static Object tabIndicatorModifier(Object modifier) {
         try {
-            if (modifier == null || !isTabsActive()) {
+            if (modifier == null || !isCapsuleActive()) {
                 return modifier;
             }
             return GlassTabPill.tabIndicatorModifier(modifier);

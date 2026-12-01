@@ -33,6 +33,21 @@ public final class RamblerMuseStatsBridge {
     public static final String CUSTOM_INSTRUCTION_PREF_KEY =
             "pref_key_rambler_custom_instruction";
     public static final int MAX_WORD_LENGTH = 64;
+    /**
+     * Total entries Rambler will keep in Gboard's biasing dictionary.
+     *
+     * <p>A large list is worse than a small one: every entry competes with the words actually being
+     * spoken. Importing a typing dictionary from another keyboard can push this into the thousands,
+     * which is what made dictation return contact names. New words are refused past this ceiling
+     * rather than silently degrading recognition.</p>
+     */
+    public static final int MAX_WORDS = 500;
+
+    /** True when the stored dictionary is at or beyond the ceiling. */
+    public static boolean isAtCeiling(Context context) {
+        List<String> current = readWords(context);
+        return current != null && current.size() >= MAX_WORDS;
+    }
     private static final long UPDATE_WAIT_TIMEOUT_MS = 1500L;
     private static final String MODULE_MANAGER_CLASS =
             "com.google.android.libraries.inputmethod.module.ModuleManager";
@@ -75,6 +90,25 @@ public final class RamblerMuseStatsBridge {
         LinkedHashSet<String> sanitized = sanitizeWords(words);
         if (sanitized.isEmpty()) {
             return readWords(context) != null;
+        }
+        List<String> existing = readWords(context);
+        int room = MAX_WORDS - (existing == null ? 0 : existing.size());
+        if (room <= 0) {
+            Log.w(TAG, "Biasing dictionary already at " + MAX_WORDS
+                    + " words; refusing to add " + sanitized.size());
+            return false;
+        }
+        if (sanitized.size() > room) {
+            LinkedHashSet<String> limited = new LinkedHashSet<String>();
+            for (String word : sanitized) {
+                if (limited.size() >= room) {
+                    break;
+                }
+                limited.add(word);
+            }
+            Log.w(TAG, "Biasing dictionary capped at " + MAX_WORDS + " words; adding "
+                    + limited.size() + " of " + sanitized.size());
+            sanitized = limited;
         }
         return activeBackend.addWords(context, sanitized);
     }

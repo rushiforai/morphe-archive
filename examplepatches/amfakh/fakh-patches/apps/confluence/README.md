@@ -12,6 +12,7 @@ Enabled by default.
 | Theme | Pitch black | Turns the dark mode backgrounds black. Works with or without Material You. |
 | Theme | Glass navigation bar | Turns the navigation bar into a floating glass capsule with a sliding pill, and gives the Create button, the page's button row and the mini audio player the same glass look. Optional Liquid Glass blur of what is behind them. |
 | Feature | Disable Play license check | Stops the Google Play license check from blocking the patched app with a "Get this app from Play" screen. |
+| Privacy | Disable analytics | Stops Sentry crash reports, Segment analytics, Statsig event logs and Firebase uploads. Statsig still fetches the feature flags the app runs on. |
 
 Confluence draws its screens with React Native. The patches add a **Fakh Patches** page, opened from the "Rate us" row
 in Account settings, with switches for Material You, Pitch black, the glass navigation bar and its background blur.

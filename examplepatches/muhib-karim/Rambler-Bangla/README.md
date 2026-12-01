@@ -47,7 +47,7 @@
 Ordinary users don't need any coding or command line. Follow these 4 quick steps:
 
 ### Step 1 — Install (Choose Either Option)
-- **Option A — Direct APK (Fastest):** Download `RamblerBangla-v32.6.0-gboard-18.5.4-arm64-v8a.apk` from the **[Latest Release](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)** and install it. It installs **side-by-side** alongside stock Gboard (`Rambler Bangla`) with its own `র` logo.
+- **Option A — Direct APK (Fastest):** Download `RamblerBangla-v32.9.0-gboard-18.5.4-arm64-v8a.apk` from the **[Latest Release](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)** and install it. It installs **side-by-side** alongside stock Gboard (`Rambler Bangla`) with its own `র` logo.
 - **Option B — 1-Click Morphe Manager:** Install [Morphe Manager](https://morphe.software), tap **[Add Patch Source to Morphe](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)**, pick official Gboard `18.5.4.993608717-release-arm64-v8a`, choose your patches, and tap **Patch**.
 
 ### Step 2 — Add Only These 3 Keyboards (No `Bangla (Latin)` Needed!)
@@ -62,7 +62,7 @@ Open **Rambler Bangla → Settings → Languages → Add keyboard** and keep **j
 Open **Rambler Bangla → Settings → Voice typing** and enable **Rambler+**. It activates immediately on non-Pixel and Pixel Android phones without waiting for Google rollout gates.
 
 ### Step 4 — Tap the Mic & Switch Keyboards Anytime
-Switch keyboards with the globe key or spacebar — **Rambler Bangla v32.6.0** automatically instructs Google's live Gemini Rambler+ engine and the 0 ms post-commit orthography net to match whichever keyboard is active:
+Switch keyboards with the globe key or spacebar — **Rambler Bangla v32.9.0** automatically instructs Google's live Gemini Rambler+ engine and the 0 ms post-commit orthography net to match whichever keyboard is active:
 
 | Active Keyboard | Dictation Mode | What You Speak → What You Get |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ Switch keyboards with the globe key or spacebar — **Rambler Bangla v32.6.0** a
 
 ## SwiftKey Mode (Moving from Microsoft SwiftKey)
 
-Switching from **Microsoft SwiftKey** to Gboard is usually frustrating because Gboard hides or lacks several everyday SwiftKey habits. **Rambler Bangla v32.6.0** adds a dedicated **SwiftKey Mode** under **Settings → Patches → Keyboard** so SwiftKey users feel right at home immediately:
+Switching from **Microsoft SwiftKey** to Gboard is usually frustrating because Gboard hides or lacks several everyday SwiftKey habits. **Rambler Bangla v32.9.0** adds a dedicated **SwiftKey Mode** under **Settings → Patches → Keyboard** so SwiftKey users feel right at home immediately:
 
 | SwiftKey Habit | How Rambler Bangla Handles It |
 | --- | --- |
@@ -105,7 +105,7 @@ Switching from **Microsoft SwiftKey** to Gboard is usually frustrating because G
 
 Gboard's on-device **Rambler / Jetson** voice cleanup rewrites spoken Bengali into Romanized Latin letters (`"ami bhalo achi"` instead of `"আমি ভালো আছি"`), mangles mixed Bangla + English sentences, hides **Rambler+** behind rollout gates on non-Pixel devices, removed the old "Hide app icon" option, gives zero suggestion-strip completions after typing digits or `@`, and misses beloved SwiftKey ergonomics.
 
-**Rambler Bangla v32.6.0** solves all of these in one unified, fail-closed **Morphe 2.1.0** suite for **Gboard 18.5.4** (while keeping the original fail-closed **Gboard 18.3.1** Python smali patcher and 22-check synthetic CI suite intact):
+**Rambler Bangla v32.9.0** solves all of these in one unified, fail-closed **Morphe 2.1.0** suite for **Gboard 18.5.4** (while keeping the original fail-closed **Gboard 18.3.1** Python smali patcher and 22-check synthetic CI suite intact):
 
 - **Live Gemini Rambler+ Bangla & Mixed Fluency + Systemic Orthography Engine:** Refreshes Gboard 18.5.4's active language + layout (`Lpev;` / `ImeDef`) on every mic tap, injects Bangla Academy Unicode script rules straight into **Gemini Rambler+'s live `<custom_instruction>`**, and pairs a **20,609-entry CMU-validated Aksharantar loanword table** (eliminating noisy Banglish homograph collisions like `these → ঠেসে` or `will → বলল`) with a zero-delay offline Bengali lexicon featuring generalized trailing-`ো`, full-lexicon homophone (`পৌশ → পৌষ`), and missing-hasanta conjunct (`ফালগুন → ফাল্গুন`) repair.
 - **SwiftKey Mode + Instant `@Mention`, Full-Email & 1-Digit Personalized Strip:** Dedicated **SwiftKey Mode** under **Patches → Keyboard** plus native suggestion-strip personalization that learns `@handles`, `@domains`, full emails, and digit-starting IDs on-device — so typing **`1`** immediately suggests **`11name@gmail.com`** without typing to `11m` (strictly off in passwords, PIN/OTP fields, and incognito).
@@ -114,7 +114,7 @@ Gboard's on-device **Rambler / Jetson** voice cleanup rewrites spoken Bengali in
 
 > **Source only, no APKs committed to git.** Every Morphe user patches an official Gboard APK they obtain themselves and signs with their own key (details in [Source only, no APKs](#source-only-no-apks) and [`docs/LICENSING-AUDIT.md`](docs/LICENSING-AUDIT.md)).
 
-> **Honest evidence.** Automated CI proves 88 Python unit tests, 22 static fixture checks, 316 Gradle patch tests, Android extension tests/lint, Morphe CLI 60/60 patching + strict JADX bytecode checks, and Android 15 hardware-KVM emulator ART `dex2oat` verification + live IME smoke tests. Live microphone ASR results come from the maintainer's own phone.
+> **Honest evidence.** Automated CI proves 132 Python unit tests, 22 static fixture checks, 316 Gradle patch tests, Android extension tests/lint, Morphe CLI 60/60 patching + strict JADX bytecode checks, and Android 15 hardware-KVM emulator ART `dex2oat` verification + live IME smoke tests. Live microphone ASR results come from the maintainer's own phone.
 
 ---
 
@@ -158,7 +158,7 @@ Gboard's on-device **Rambler / Jetson** voice cleanup rewrites spoken Bengali in
 
 ## Included Patches
 
-Rambler Bangla v32.6.0 ships **60 selectable Morphe patches** in one unified `.mpp` bundle targeting Gboard `18.5.4.993608717-release-arm64-v8a`:
+Rambler Bangla v32.9.0 ships **60 selectable Morphe patches** in one unified `.mpp` bundle targeting Gboard `18.5.4.993608717-release-arm64-v8a`:
 
 ### 1. Rambler Bangla — Bengali-First Voice, Personalized `@`/Email/Digit Strip & Clipboard Reorder (4 patches)
 
@@ -374,7 +374,7 @@ Every patch — both in the unified **Morphe 2.1.0** suite (`patches/`, `extensi
 
 | Suite | What it covers |
 | --- | --- |
-| **88 Python unit tests** (`tests/python/`, stdlib only) | Smali string unescaping, `invoke` parsing, register-slot maths, `.locals` bumping, dataflow search, profile validation, loanword `OVERRIDE` sync, homepage & GitHub Pages integrity (`test_docs_homepage.py`), clipboard-history store/privacy checks, and personalization analyzer checks |
+| **132 Python unit tests** (`tests/python/`, stdlib only) | Smali string unescaping, `invoke` parsing, register-slot maths, `.locals` bumping, dataflow search, profile validation, loanword `OVERRIDE` sync, homepage & GitHub Pages integrity (`test_docs_homepage.py`), clipboard-history store/privacy checks, and personalization analyzer checks |
 | **Static suite**, 22 checks (`tests/run_tests.sh`) | 51 JVM policy assertions, synthetic zero-Google fixture APK build (smali + d8 + aapt2 + v2 sign), end-to-end hook verification, fail-closed negative tests (wrong fingerprint, tampered rule, re-patch each exit 2 with no APK), astral-label AXML round-trip, and `scripts/verify_apk.sh single` |
 | **Morphe & Android Extensions** (`./gradlew ...`) | `:extensions:rambler-enhancements:testDebugUnitTest` (3-mode Bangla/Mixed/English voice, loanwords, Rambler+ flags, `@mention` store, AMOLED toggle, Hide launcher icon & clipboard reorder) + `lintDebug`, `:extensions:calculator:testDebugUnitTest`, `:patches:verifyGboardCapabilityWiring`, **315 `:patches:test`** checks, `:patches:buildAndroid` (`patches-*.mpp`), and `generatePatchesList` |
 | **Android 15 KVM Emulator Smoke Test** (`android-smoke.yml`) | Manual SHA-256-pinned workflow on hardware-KVM API 35 emulator: APK install, full ART `dex2oat` verification (`cmd package compile -m verify -f`), live IME enable/set/activation, and zero `VerifyError`/`FATAL`/`ANR` in logcat |
@@ -527,7 +527,14 @@ The patcher fails closed (`FAIL-CLOSED ABORT`) and writes no output rather than 
 
 ### Released
 
-- **v32.6.0 (2026-11-28)**, tag [v32.6.0](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.0): **SwiftKey-exact Shift on the suggestion strip, all toggles off by default, typing stats, clipboard shortcuts & preset removed** — Shift now cycles case on the native strip (`word` → `Word` → `WORD`, tap to apply) exactly like SwiftKey, while double-tap Caps Lock remains native; Gboard's own settings are no longer mirrored and the previous 1-tap SwiftKey Preset is removed. Added on-device Typing Stats and clipboard shortcuts (each individually toggleable), with strict password/PIN/incognito protection.
+- **v32.9.0 (2026-11-30)**, tag [v32.9.0](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.9.0): **Gboard's own suggestion strip is kept; Shift casings are appended after it** — verified exhaustively that Gboard 18.5.4 exposes no reachable handle on its rendered candidate list (no `List` field on `AbstractRamblerUiController` or any helper it owns; `requestCandidates(IZ)V` returns `void`; the `pkr.c(List, owu, Z)` publisher is an interface whose `PrimeKeyboard` implementation is a 28-byte stub with zero callers), so the strip is no longer replaced; the step back to lowercase also stops forcing a prediction recompute, which had blanked the strip mid-word on the third tap.
+- **v32.6.6 (2026-11-30)**, tag [v32.6.6](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.6): offers every casing of the touched word at once instead of one cycling entry.
+- **v32.6.5 (2026-11-30)**, tag [v32.6.5](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.5): adds a second stock look, **Gboard Default (Gradient)** — Gboard's own four-colour GLIF bar — and attempts whole-strip recasing (superseded by v32.9.0).
+- **v32.6.4 (2026-11-30)**, tag [v32.6.4](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.4): draws a stock-style bar for **Gboard Default** on Android 10–12, where Gboard itself has no light bar at all, and refreshes the strip on every Shift step.
+- **v32.6.3 (2026-11-30)**, tag [v32.6.3](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.3): SwiftKey Shift casing now reaches the suggestion strip — it had been gated behind @-mentions/shortcuts, both off by default.
+- **v32.6.2 (2026-11-30)**, tag [v32.6.2](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.2): **fixes "no waveform at all" on Android 10–12** — Gboard gates its AGSL light bar on `SDK_INT >= 33`, so the patch now hosts the bar itself on older versions; every entry point is a no-op on Android 13+.
+- **v32.6.1 (2026-11-30)**, tag [v32.6.1](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.1): renderers report whether they actually painted, so an empty frame no longer suppresses Gboard's own bar and leaves it blank.
+- **v32.6.0 (2026-11-28)**, tag [v32.6.0](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.6.0): **one-tap move to a new phone, SwiftKey-exact Shift on the suggestion strip, all toggles off by default, typing stats, clipboard shortcuts & preset removed** — Shift cycles case on the native strip (`word` → `Word` → `WORD`, tap to apply) while double-tap Caps Lock remains native; a single **Export/Import everything** bundle covers Patches settings, Rambler Enhancements and Gboard's personal data; adds on-device Typing Stats and clipboard shortcuts (each individually toggleable), with strict password/PIN/incognito protection.
 - **v32.4.0 (2026-11-28)**, tag [v32.4.0](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.4.0): **SwiftKey Mode, Instant Full-Email & 1-Digit Personalized Strip, and Systemic Bangla Loanword & Orthography Overhaul** — adds **SwiftKey Mode** under **Patches → Keyboard** (in-place Shift-to-Capitalize word at cursor defaulting to Double-tap with Single-tap option, smart punctuation space trim, custom text-expansion shortcuts on the native suggestion strip, and a reversible 1-tap SwiftKey Preset with snappy 200 ms long-press); upgrades **@Mention, Email & Digit Strip** so full emails and digit-starting IDs auto-learn on-device and trigger from the **1st digit** (`1` → `11name@gmail.com`) while staying strictly off in password/PIN/OTP/incognito fields; runs a full phonetic CMU cross-check across all Aksharantar loanwords (purging 2,540 noisy Banglish homograph collisions like `these→ঠেসে`, `will→বলল`, `who→ভিওএ`, `whose→বেশী`, `each→একই`); and adds generalized trailing-`ো`, full-lexicon single-homophone (`পৌশ→পৌষ`, `শ্রাবন→শ্রাবণ`), missing-hasanta (`ফালগুন→ফাল্গুন`, `কারতিক→কার্তিক`), 12 Bengali months + `মাস`, `আগের চে→আগের চেয়ে`, and `কিবোর্ড এ→কিবোর্ডে` repairs.
 - **v32.3.0 (2026-11-28)**, tag [v32.3.0](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.3.0): **Language-Wide Missing-Hasanta Conjunct Repair, `-তেশি` Verbs, Contextual `এখান→এখন`, 25k Mixed Banglish & App Updates 20–30s Note** — adds hasanta-tolerant & nasal+sibilant (`নস/নশ→ংস`) conjunct repair to Level-3 (`হচছে→হচ্ছে`, `যাচছে→যাচ্ছে`, `খাচছে→খাচ্ছে`, `কিনতু→কিন্তু`, `আনশতুকু→অংশটুকু`), expands `JOIN_PAIRS` (`chchh`, `nt`, `nsh`, etc.) and `-তেশি/-তেশে/-তেশো → -তেছি/-তেছে/-তেছো` (`বলতেশি→বলতেছি`), adds contextual `এখান → এখন` (preserving `এখান থেকে`/`এখান পর্যন্ত`) + `মনচচে`/`মনেহ হচছে`→`মনে হচ্ছে` + `পুরো পুরি`→`পুরোপুরি` + `বাংলা টা`→`বাংলাটা`, wires the 25k Shift-free Banglish dictionary into Mixed (`abc → বাংলা`) classification (`motamuti`→`মোটামুটি`, `ja`→`যা`), and adds a clear 20–30 second Android install timing note to **Settings → About → App updates**.
 - **v32.2.0 (2026-11-28)**, tag [v32.2.0](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v32.2.0): **Zero Loanword Cold-Miss, True Multilingual Mixed Bangla+English & Faster `INSTALL_SCENARIO_FAST` OTA Updates** — preloads `GboardRamblerLoanSpell` on keyboard activation & mic tap with a 150 ms warm wait (eliminating first-dictation cold-miss letter-by-letter transliteration like `client` → `কলিএনত` / `everything` → `এভেরয়থিং`), adds 9 systematic CMUdict phoneme repairs + 60+ natural Bangladeshi loanwords (`ক্লায়েন্ট`, `এভরিথিং`, `অ্যান্ড্রয়েড`, `ফ্লুয়েন্সি`, `মাল্টিলিঙ্গুয়াল`, `আপডেটেড`, `ডাউনলোডেড`), fixes English-heavy Mixed (`abc → বাংলা`) clauses (`Ajke kalke client meeting and everything.` → `আজকে কালকে client meeting and everything.`), auto-joins lexicon-valid hyphenated Bengali suffixes (`কাল-কে` → `কালকে`, preserving `বাংলা-ইংলিশ`), and enables Android 12+ `INSTALL_SCENARIO_FAST` + 256 KB staging buffer for faster in-app updates.
@@ -564,10 +571,10 @@ The patcher fails closed (`FAIL-CLOSED ABORT`) and writes no output rather than 
 | **Android Extensions (`.rve`)** | Java (`extensions/extension`, `extensions/calculator`, `extensions/rambler-enhancements`), Android SDK 35/36, Android Lint |
 | **Legacy 18.3.1 Standalone Patcher** | Python 3 (stdlib only), smali/baksmali 2.5.2, r8/d8 8.3.37, aapt2 8.3.0, apksig 8.3.0, androguard 4.1.4 |
 | **Linguistic Data** | AI4Bharat Aksharantar (CC-BY-4.0), OpenBangla Dictionary (GPL-3.0), LibreOffice `bn_BD` (GPL-2.0+/LGPL/MPL), HermitDave FrequencyWords (MIT/CC-BY-SA), Avro Keyboard (MPL-2.0), CMUdict (BSD) |
-| **CI & Verification** | GitHub Actions (`ci.yml`, `tests.yml`, `android-smoke.yml`): 88 Python tests, 22 static checks, 316 Gradle patch tests, Android 15 KVM ART+IME smoke test |
+| **CI & Verification** | GitHub Actions (`ci.yml`, `tests.yml`, `android-smoke.yml`): 132 Python tests, 22 static checks, 316 Gradle patch tests, Android 15 KVM ART+IME smoke test |
 
 ```text
-patches/              Unified Morphe Patcher 2.1.0 Gradle module (60 patches -> patches-32.6.0.mpp)
+patches/              Unified Morphe Patcher 2.1.0 Gradle module (60 patches -> patches-32.9.0.mpp)
 extensions/           Morphe Android extensions (gboard-patches.rve, calculator.rve, rambler-enhancements.rve)
 patches-bundle.json   Morphe Manager source manifest (auto-discovered by morphe.software/add-source)
 patches-list.json     Published 60-patch JSON catalog
@@ -575,7 +582,7 @@ extension-src/        Legacy 18.3.1 pure-Java policy runtime & V29.x helpers
 standalone-patcher/   Legacy 18.3.1 fail-closed Python smali patcher (dex_patch.py)
 fingerprints/         SHA-256 fail-closed target profiles
 fixtures/             Zero-Google synthetic APK fixture for device-free CI
-tests/                88 Python unit tests, 22-check static suite (run_tests.sh), Java tests & V29.3 corpus
+tests/                132 Python unit tests, 22-check static suite (run_tests.sh), Java tests & V29.3 corpus
 scripts/              bootstrap_tools.sh, verify_apk.sh, clip_e2e.py, clip_history_build.py
 data/loanspell/       CMUdict-derived Bangla loanword table, overrides, and Java generator
 docs/                 GitHub Pages site (docs/index.html), banners, architecture, validation & licensing audit

@@ -1,0 +1,353 @@
+{"id": "bn-01", "lang": "bn", "say": "আমি আজ সকালে বাড়ি যাব।", "notes": "household"}
+{"id": "bn-02", "lang": "bn", "say": "তুমি কি খেয়েছ?", "notes": "family"}
+{"id": "bn-03", "lang": "bn", "say": "আমার মা রাতে রুটি বানান।", "notes": "household"}
+{"id": "bn-04", "lang": "bn", "say": "আজ বাজারে অনেক ভিড়।", "notes": "market"}
+{"id": "bn-05", "lang": "bn", "say": "আমি অফিসে দেরি করে পৌঁছেছি।", "notes": "work"}
+{"id": "bn-06", "lang": "bn", "say": "ছোট ভাই স্কুলে যাচ্ছে।", "notes": "family"}
+{"id": "bn-07", "lang": "bn", "say": "আজ আকাশ পরিষ্কার।", "notes": "weather"}
+{"id": "bn-08", "lang": "bn", "say": "বাবার সঙ্গে ফোনে কথা বললাম।", "notes": "family"}
+{"id": "bn-09", "lang": "bn", "say": "বাড়ির কাজ শেষ করে নাও।", "notes": "household"}
+{"id": "bn-10", "lang": "bn", "say": "আমি দুধ আর রুটি কিনেছি।", "notes": "market"}
+{"id": "bn-11", "lang": "bn", "say": "তুমি কখন আসবে?", "notes": "family"}
+{"id": "bn-12", "lang": "bn", "say": "আজ অনেক গরম লাগছে।", "notes": "weather"}
+{"id": "bn-13", "lang": "bn", "say": "আমার মাথা ব্যথা করছে।", "notes": "health"}
+{"id": "bn-14", "lang": "bn", "say": "চলো চা খেতে যাই।", "notes": "household"}
+{"id": "bn-15", "lang": "bn", "say": "আমরা কাল বেড়াতে যাব।", "notes": "travel"}
+{"id": "bn-16", "lang": "bn", "say": "তোমার নাম কী?", "notes": "family"}
+{"id": "bn-17", "lang": "bn", "say": "এই দোকানে ভাত পাওয়া যায়।", "notes": "market"}
+{"id": "bn-18", "lang": "bn", "say": "আমি রাতে দেরি করে ঘুমাই।", "notes": "household"}
+{"id": "bn-19", "lang": "bn", "say": "বৃষ্টির কারণে বাইরে যাওয়া হয়নি।", "notes": "weather"}
+{"id": "bn-20", "lang": "bn", "say": "আমার কলম কোথায়?", "notes": "work"}
+{"id": "bn-21", "lang": "bn", "say": "বাড়ি থেকে অফিস দশ মিনিট দূর।", "notes": "travel"}
+{"id": "bn-22", "lang": "bn", "say": "দাদা আজ রাতে আসবেন।", "notes": "family"}
+{"id": "bn-23", "lang": "bn", "say": "আমি বইটা পড়ে ফেলেছি।", "notes": "household"}
+{"id": "bn-24", "lang": "bn", "say": "মা আমাকে ডাকছেন।", "notes": "family"}
+{"id": "bn-25", "lang": "bn", "say": "আজ ভাত আর মাছ খেলাম।", "notes": "household"}
+{"id": "bn-26", "lang": "bn", "say": "তুমি বাড়ি ফিরেছ?", "notes": "family"}
+{"id": "bn-27", "lang": "bn", "say": "কাপড়গুলো ধুয়ে রাখো।", "notes": "household"}
+{"id": "bn-28", "lang": "bn", "say": "জানালাটা বন্ধ করে দাও।", "notes": "household"}
+{"id": "bn-29", "lang": "bn", "say": "আমি এখন একটু বিশ্রাম নেব।", "notes": "household"}
+{"id": "bn-30", "lang": "bn", "say": "রাস্তায় খুব জ্যাম ছিল।", "notes": "travel"}
+{"id": "bn-31", "lang": "bn", "say": "তুমি আমাকে একটা কল দাও।", "notes": "family"}
+{"id": "bn-32", "lang": "bn", "say": "আমার ফোনের চার্জ শেষ।", "notes": "household"}
+{"id": "bn-33", "lang": "bn", "say": "বাজারে সবজির দাম বেড়েছে।", "notes": "market"}
+{"id": "bn-34", "lang": "bn", "say": "আজ আমাদের গ্রামে মেলা।", "notes": "travel"}
+{"id": "bn-35", "lang": "bn", "say": "বাচ্চারা মাঠে খেলছে।", "notes": "family"}
+{"id": "bn-36", "lang": "bn", "say": "আমি সকাল সাতটায় উঠি।", "notes": "household"}
+{"id": "bn-37", "lang": "bn", "say": "রান্নাঘরে পানি পড়ছে।", "notes": "household"}
+{"id": "bn-38", "lang": "bn", "say": "আজ কাজ অনেক।", "notes": "work"}
+{"id": "bn-39", "lang": "bn", "say": "আমার খুব খিদে লেগেছে।", "notes": "household"}
+{"id": "bn-40", "lang": "bn", "say": "তুমি কী করছ এখন?", "notes": "family"}
+{"id": "bn-41", "lang": "bn", "say": "আমাদের বাড়িতে মেহমান এসেছে।", "notes": "family"}
+{"id": "bn-42", "lang": "bn", "say": "আমি ডাক্তার দেখাতে যাব।", "notes": "health"}
+{"id": "bn-43", "lang": "bn", "say": "এই রাস্তা দিয়ে যাও।", "notes": "travel"}
+{"id": "bn-44", "lang": "bn", "say": "রাতে ফোন করে কথা বলব।", "notes": "family"}
+{"id": "bn-45", "lang": "bn", "say": "আমি টাকা পাঠিয়ে দিয়েছি।", "notes": "work"}
+{"id": "bn-46", "lang": "bn", "say": "গাড়ি থেকে নেমে হেঁটে যাও।", "notes": "travel"}
+{"id": "bn-47", "lang": "bn", "say": "আমার আজ স্কুলে যেতে হবে না।", "notes": "family"}
+{"id": "bn-48", "lang": "bn", "say": "তুমি দরজাটা খোলো।", "notes": "household"}
+{"id": "bn-49", "lang": "bn", "say": "ভাতটা একটু বেশি করে নাও।", "notes": "household"}
+{"id": "bn-50", "lang": "bn", "say": "আমরা সবাই একসাথে খাব।", "notes": "family"}
+{"id": "mx-01", "lang": "mixed", "say": "কাল আমার office এ meeting আছে।", "notes": "work; English kept in Latin script"}
+{"id": "mx-02", "lang": "mixed", "say": "তুমি কি coffee খাবে?", "notes": "household"}
+{"id": "mx-03", "lang": "mixed", "say": "আমি আজ online class করব।", "notes": "study"}
+{"id": "mx-04", "lang": "mixed", "say": "আমার phone এর charge শেষ।", "notes": "household"}
+{"id": "mx-05", "lang": "mixed", "say": "project এর deadline কবে?", "notes": "work"}
+{"id": "mx-06", "lang": "mixed", "say": "তুমি report টা email করে দাও।", "notes": "work"}
+{"id": "mx-07", "lang": "mixed", "say": "আজ আমি train এ যাব।", "notes": "travel"}
+{"id": "mx-08", "lang": "mixed", "say": "আমার laptop ঠিক করে দাও।", "notes": "work"}
+{"id": "mx-09", "lang": "mixed", "say": "আমরা আজ dinner এ যাব।", "notes": "family"}
+{"id": "mx-10", "lang": "mixed", "say": "টাকাটা transfer করে দিও।", "notes": "work"}
+{"id": "mx-11", "lang": "mixed", "say": "আমার health ভালো না।", "notes": "health"}
+{"id": "mx-12", "lang": "mixed", "say": "তুমি doctor দেখিয়ে আসো।", "notes": "health"}
+{"id": "mx-13", "lang": "mixed", "say": "ছোটবেলার school মনে আছে?", "notes": "family"}
+{"id": "mx-14", "lang": "mixed", "say": "আমার password মনে নেই।", "notes": "household"}
+{"id": "mx-15", "lang": "mixed", "say": "internet কাজ করছে না।", "notes": "household"}
+{"id": "bn-51", "lang": "bn", "say": "আমি সকালে উঠেই মুখ ধুয়ে চা খাই, তারপর বাড়ির কাজ শুরু করি।", "notes": "household"}
+{"id": "bn-52", "lang": "bn", "say": "আজ রাতে মাছ আর ভাত রান্না করে সবাই একসাথে খাব, তারপর একটু হাঁটতে যাব।", "notes": "household"}
+{"id": "bn-53", "lang": "bn", "say": "রান্না করার আগে সবজি ভালো করে ধুয়ে নাও, নইলে পেট খারাপ হতে পারে।", "notes": "household"}
+{"id": "bn-54", "lang": "bn", "say": "আজ সকালে ঘরের মেঝে পরিষ্কার করেছি, এখন কাপড় ধুয়ে শুকাতে দেব।", "notes": "household"}
+{"id": "bn-55", "lang": "bn", "say": "আমার শার্ট ইস্তিরি করে দিতে পারবে? কাল সকালে পরতে হবে।", "notes": "household"}
+{"id": "bn-56", "lang": "bn", "say": "বাড়ির পেছনে নতুন একটা বাগান করেছি, সেখানে এখন অনেক ফুল ফুটেছে।", "notes": "household"}
+{"id": "bn-57", "lang": "bn", "say": "ফ্রিজে দুধ আর ডিম রাখা আছে, তাই আজ কিছু কিনতে হবে না।", "notes": "household"}
+{"id": "bn-58", "lang": "bn", "say": "আজ দুপুরে ভাত রান্না করা হয়নি, বিকেলে সবাই একসাথে খাব।", "notes": "household"}
+{"id": "bn-59", "lang": "bn", "say": "জানালার পর্দা একটু সরিয়ে দাও, ঘরে আলো আর বাতাস আসতে দাও।", "notes": "household"}
+{"id": "bn-60", "lang": "bn", "say": "বাসনগুলো ধুয়ে শুকাতে দিয়ে রাখো, আমি রান্নাঘরটা মুছে ফেলছি।", "notes": "household"}
+{"id": "bn-61", "lang": "bn", "say": "ঘর একটু গুছিয়ে রাখলে সবার ভালো লাগে, আমি আজ সকালে গুছিয়েছি।", "notes": "household"}
+{"id": "bn-62", "lang": "bn", "say": "আমি বাজার থেকে ফিরে এসেছি, এখন টাকা আর পয়সা গুনে নিচ্ছি।", "notes": "household"}
+{"id": "bn-63", "lang": "bn", "say": "কলের পানি আজ খুব ঠান্ডা, তাই একটু গরম করে নিয়ে গোসল করব।", "notes": "household"}
+{"id": "bn-64", "lang": "bn", "say": "মায়ের হাতের রান্না সবার ভালো লাগে, তাই তিনি রোজ রান্না করেন।", "notes": "household"}
+{"id": "bn-65", "lang": "bn", "say": "সকালে উঠে এক গ্লাস পানি খাওয়া ভালো, এতে শরীর পরিষ্কার হয়।", "notes": "household"}
+{"id": "bn-66", "lang": "bn", "say": "আজ ঘরে অনেক ধুলা জমেছে, একবার ঝাড়ু দিয়ে পরিষ্কার করে নাও।", "notes": "household"}
+{"id": "bn-67", "lang": "bn", "say": "আমার ঘুম ভালো হয়নি তাই মাথা ধরছে, একটু বিশ্রাম নেওয়া দরকার।", "notes": "household"}
+{"id": "bn-68", "lang": "bn", "say": "তুমি চা খাবে নাকি কফি খাবে? আমি তো কফি খাব।", "notes": "household"}
+{"id": "bn-69", "lang": "bn", "say": "বাড়ির সামনে গাড়ি রাখো, পাশে আরেকটা গাড়ি এসে দাঁড়াবে।", "notes": "household"}
+{"id": "bn-70", "lang": "bn", "say": "ছেলেটা সকাল থেকে বাড়িতে একা আছে, বিকেলে তার খালা আসবেন।", "notes": "household"}
+{"id": "bn-71", "lang": "bn", "say": "আজ বিকেলে বাড়িতে মেহমান আসবেন, তাই ভালো করে রান্না করছি।", "notes": "household"}
+{"id": "bn-72", "lang": "bn", "say": "আমি কাপড় ভাঁজ করে আলমারিতে রাখলাম, তুমি দরজা বন্ধ করো।", "notes": "household"}
+{"id": "bn-73", "lang": "bn", "say": "রাতের খাবার টেবিলে রেখে দিয়েছি, দেরি করে ফিরলে গরম করে খেয়ো।", "notes": "household"}
+{"id": "bn-74", "lang": "bn", "say": "দরজার চাবি কোথায় রেখেছ? সন্ধ্যা হলে দরজা বন্ধ করতে হবে।", "notes": "household"}
+{"id": "bn-75", "lang": "bn", "say": "আজ সন্ধ্যা হলে একটু হাঁটতে বের হব, তুমিও আমার সাথে যাবে?", "notes": "household"}
+{"id": "bn-76", "lang": "bn", "say": "বাড়িতে পানি শেষ হয়ে গেছে, তাই এক বোতল পানি নিয়ে এসো।", "notes": "household"}
+{"id": "bn-77", "lang": "bn", "say": "মেয়েটা নিজের ঘর নিজেই পরিষ্কার করে, কেউ তার কথা বলে না।", "notes": "household"}
+{"id": "bn-78", "lang": "bn", "say": "আজ সকালে অনেক ঠান্ডা ছিল, তাই গরম কাপড় পরে বের হয়েছি।", "notes": "household"}
+{"id": "bn-79", "lang": "bn", "say": "আজ সকালে উঠে মেঝে পরিষ্কার করলাম, তারপর বাসন ধুয়ে রান্নার সব জিনিস গুছিয়ে রাখলাম।", "notes": "household"}
+{"id": "bn-80", "lang": "bn", "say": "বাড়ির পেছনের বাগানে আজ সকালে পানি দিলাম, এখন ফুলগুলো অনেক সুন্দর দেখাচ্ছে।", "notes": "household"}
+{"id": "bn-81", "lang": "bn", "say": "আমার শার্ট আর প্যান্ট ইস্তিরি করে আলমারিতে রেখে দাও, কাল সকালে অফিসে পরতে হবে।", "notes": "household"}
+{"id": "bn-82", "lang": "bn", "say": "ফ্রিজে যা আছে দেখে নাও, দুধ বা ডিম কম হলে বাজার থেকে নিয়ে এসো।", "notes": "household"}
+{"id": "bn-83", "lang": "bn", "say": "ঘরের জানালা খুলে দাও, ভেতরে আলো আর বাতাস ঢুকলে ঘরটা অনেক ভালো লাগে।", "notes": "household"}
+{"id": "bn-84", "lang": "bn", "say": "রাতের খাবার বানিয়ে টেবিলে রেখে দিয়েছি, সবাই ফিরলে একসাথে বসে খাব।", "notes": "household"}
+{"id": "bn-85", "lang": "bn", "say": "আজ দুপুরে রোদ খুব কড়া ছিল, তাই বাইরে বেরোনোর আগে ছাতা নিয়ে নিলাম।", "notes": "household"}
+{"id": "bn-86", "lang": "bn", "say": "বাসন ধোয়ার পর মেঝে মুছে ফেলো, তারপর কাপড়গুলো ভাঁজ করে রেখে দাও।", "notes": "household"}
+{"id": "bn-87", "lang": "bn", "say": "বাচ্চাটা ঘুমাচ্ছে তাই জোরে কথা বলো না, ধীরে ধীরে সব বলো।", "notes": "household"}
+{"id": "bn-88", "lang": "bn", "say": "তুমি একটু জোরে বলো, আমি ঠিক শুনতে পাচ্ছি না।", "notes": "household"}
+{"id": "bn-89", "lang": "bn", "say": "আজ সন্ধ্যায় বাড়ির সবাই একসাথে বসে গল্প করব, তারপর রাতের খাবার খেয়ে ঘুমাব।", "notes": "household"}
+{"id": "bn-90", "lang": "bn", "say": "আজ সকালে জানালা খুলে দিয়েছি, তাই ঘরে অনেক আলো আর বাতাস ঢুকছে।", "notes": "household"}
+{"id": "bn-91", "lang": "bn", "say": "আমার বাবা আর মা দুজনেই গ্রামে থাকেন, মাসে একবার দেখা করতে যাই।", "notes": "family"}
+{"id": "bn-92", "lang": "bn", "say": "দাদি নাতির জন্য নতুন জামা কিনে রেখেছেন, উনি আজ বাড়িতে আসবেন।", "notes": "family"}
+{"id": "bn-93", "lang": "bn", "say": "আমার ছোট বোন আজ স্কুলে যায়নি, তার শরীর ভালো ছিল না।", "notes": "family"}
+{"id": "bn-94", "lang": "bn", "say": "ভাইয়া আজ সন্ধ্যা হলে বাড়িতে আসবেন, তাই খাবার একটু দেরিতে করব।", "notes": "family"}
+{"id": "bn-95", "lang": "bn", "say": "আমাদের পরিবারে সবাই একসাথে খেতে ভালোবাসি, রোজ রাতে সবাই বসি।", "notes": "family"}
+{"id": "bn-96", "lang": "bn", "say": "মা বলেছেন কাল আমরা মামার বাড়ি যাব, তাই সকালে বের হতে হবে।", "notes": "family"}
+{"id": "bn-97", "lang": "bn", "say": "ছেলেটা এখন কথা বলতে শিখছে, তাই সবাই তার কথা শুনতে ভালোবাসে।", "notes": "family"}
+{"id": "bn-98", "lang": "bn", "say": "বাবার শরীর আজ একটু ভালো, ডাক্তারের কথা মেনে চলছেন।", "notes": "family"}
+{"id": "bn-99", "lang": "bn", "say": "আমার খালা দুই দিন আমাদের বাড়িতে ছিলেন, আজ সকালে চলে গেছেন।", "notes": "family"}
+{"id": "bn-100", "lang": "bn", "say": "তুমি তোমার দিদিকে ফোন করে ডাকো, তিনি জরুরি কথা বলবেন।", "notes": "family"}
+{"id": "bn-101", "lang": "bn", "say": "আজ আমার মেয়ের জন্মদিন, সবাই মিলে ছোট একটা পুজো করব।", "notes": "family"}
+{"id": "bn-102", "lang": "bn", "say": "ছোট ভাইটা সারাদিন বাইরে খেলছে, বিকেলে পড়তে বসবে।", "notes": "family"}
+{"id": "bn-103", "lang": "bn", "say": "আমরা প্রতিবছর একসাথে হই, তখন সবাই অনেক আনন্দ করি।", "notes": "family"}
+{"id": "bn-104", "lang": "bn", "say": "আমার নানু অনেক সুন্দর গল্প বলেন, আমি ছোটবেলায় শুনতাম।", "notes": "family"}
+{"id": "bn-105", "lang": "bn", "say": "ভাইয়ের বিয়েতে সবাই নাচলাম, রাত তিনটা পর্যন্ত গেল।", "notes": "family"}
+{"id": "bn-106", "lang": "bn", "say": "তোমার বড় ছেলে এখন কত বছরের? সে কি স্কুলে যায়?", "notes": "family"}
+{"id": "bn-107", "lang": "bn", "say": "আমার মা রোজ সকালে পুজো করেন, তারপর সবাইকে চা খাওয়ান।", "notes": "family"}
+{"id": "bn-108", "lang": "bn", "say": "দাদু আমাকে ছোটবেলায় গল্প শুনিয়েছেন, তার কথা এখনো মনে আছে।", "notes": "family"}
+{"id": "bn-109", "lang": "bn", "say": "বউ আর আমি দুজনেই কাজ করি, তাই ঘরের কাজ ভাগ করে নিয়েছি।", "notes": "family"}
+{"id": "bn-110", "lang": "bn", "say": "আত্মীয়রা সবাই আজ আমাদের বাড়িতে এসেছেন, ঘর ভরে গেছে।", "notes": "family"}
+{"id": "bn-111", "lang": "bn", "say": "আমার কাজিন শহরে থাকে, ছুটি পেলে আমাদের বাড়িতে আসে।", "notes": "family"}
+{"id": "bn-112", "lang": "bn", "say": "মেয়েটা তার দাদির কাছে ঘুমিয়ে পড়েছে, সারাদিন খেলে খুব ক্লান্ত হয়ে পড়েছে।", "notes": "family"}
+{"id": "bn-113", "lang": "bn", "say": "আমাদের বাড়িতে সবাই মিলে দুর্গাপুজো করি, চার দিন ধরে চলে।", "notes": "family"}
+{"id": "bn-114", "lang": "bn", "say": "তুমি তোমার ভাইকে ডেকে আনো, সবাই মিলে বসে খাব।", "notes": "family"}
+{"id": "bn-115", "lang": "bn", "say": "আমার বোনের বিয়ে আগামী মাসে, বাড়িতে তখন অনেক ভিড় হবে।", "notes": "family"}
+{"id": "bn-116", "lang": "bn", "say": "বাচ্চাটা এখনো খেতে বসেনি, এই দিকে ডেকে নিয়ে আয়।", "notes": "family"}
+{"id": "bn-117", "lang": "bn", "say": "আমার ফুফু কাল আমাদের বাড়িতে আসবেন, তাই ঘর গুছিয়ে রাখো।", "notes": "family"}
+{"id": "bn-118", "lang": "bn", "say": "পরিবারের সবাই একসাথে থাকলে আনন্দ হয়, তাই আমরা মিলে থাকি।", "notes": "family"}
+{"id": "bn-119", "lang": "bn", "say": "আমার বাবা গ্রামে থাকেন, তাই মাসে একবার আমরা সবাই মিলে দেখা করতে যাই।", "notes": "family"}
+{"id": "bn-120", "lang": "bn", "say": "দাদি নাতির জন্য নতুন জামা কিনেছেন, আজ বিকেলে বাড়িতে এসে সবার সঙ্গে দেখা করবেন।", "notes": "family"}
+{"id": "bn-121", "lang": "bn", "say": "আমার ছোট বোন আজ স্কুলে যায়নি, তার শরীর খারাপ ছিল তাই ডাক্তার দেখাতে নিয়ে গেলাম।", "notes": "family"}
+{"id": "bn-122", "lang": "bn", "say": "মা বলেছেন কাল আমরা মামার বাড়ি যাব, তাই আজ সকাল থেকেই সবাই তৈরি হচ্ছে।", "notes": "family"}
+{"id": "bn-123", "lang": "bn", "say": "ভাইয়ের বিয়েতে সবাই অনেক নেচেছি, রাত তিনটা পর্যন্ত গান আর গল্প চলেছে।", "notes": "family"}
+{"id": "bn-124", "lang": "bn", "say": "আমার মা রোজ সকালে পুজো করেন, তারপর সবাইকে চা আর নাস্তা খাওয়ান।", "notes": "family"}
+{"id": "bn-125", "lang": "bn", "say": "দাদু আমাকে ছোটবেলায় অনেক গল্প শুনিয়েছেন, তার কথা আজও আমার মনে আছে।", "notes": "family"}
+{"id": "bn-126", "lang": "bn", "say": "বউ আর আমি দুজনেই কাজ করি, তাই ঘরের কাজ আর বাচ্চার দেখাশোনা ভাগ করে নিয়েছি।", "notes": "family"}
+{"id": "bn-127", "lang": "bn", "say": "আমার মেয়ে আজ স্কুল থেকে ফিরে খুব খুশি, শিক্ষক তার কাজের প্রশংসা করেছেন।", "notes": "family"}
+{"id": "bn-128", "lang": "bn", "say": "আমরা সবাই মিলে সিদ্ধান্ত নিয়েছি, এই বছর পুজোয় গ্রামের বাড়িতে যাব।", "notes": "family"}
+{"id": "bn-129", "lang": "bn", "say": "কাল সকালে আমরা ট্রেনে করে ঢাকা যাব, তাই আগে টিকিট কেটে রাখব।", "notes": "travel"}
+{"id": "bn-130", "lang": "bn", "say": "বাসটা দেরি করছে তাই এখনো রওনা হইনি, স্টেশনে অপেক্ষা করছি।", "notes": "travel"}
+{"id": "bn-131", "lang": "bn", "say": "স্টেশনে পৌঁছে আগে টিকিট কাটতে হবে, তারপর গাড়ি খুঁজে নেব।", "notes": "travel"}
+{"id": "bn-132", "lang": "bn", "say": "এই রাস্তা দিয়ে গেলে বাজার চলে যাবে, আরেকটু সোজা যেতে হবে।", "notes": "travel"}
+{"id": "bn-133", "lang": "bn", "say": "আমাকে বিমানবন্দরে নিয়ে যেতে পারবে? আমার ব্যাগ ভারী আছে।", "notes": "travel"}
+{"id": "bn-134", "lang": "bn", "say": "মোড় থেকে বাঁ দিকে ঘুরলেই বাজার, ওখানে জিজ্ঞেস করে নাও।", "notes": "travel"}
+{"id": "bn-135", "lang": "bn", "say": "আমরা গ্রামের বাড়িতে তিন দিন থাকব, তারপর শহরে ফিরে যাব।", "notes": "travel"}
+{"id": "bn-136", "lang": "bn", "say": "নদী পার হয়ে ওপাশের গ্রামে যেতে হয়, নৌকায় মিনিট দশেক লাগে।", "notes": "travel"}
+{"id": "bn-137", "lang": "bn", "say": "আমাদের গাড়ি এখন রাস্তায় চলে গেছে, তাই আমরা হেঁটে যাব।", "notes": "travel"}
+{"id": "bn-138", "lang": "bn", "say": "হোটেলটা স্টেশনের খুব কাছে, তাই খুঁজতে বেশি সময় লাগবে না।", "notes": "travel"}
+{"id": "bn-139", "lang": "bn", "say": "আজ রাতে ট্রেনে করে বাড়ি ফিরব, সকালে আবার কাজে যেতে হবে।", "notes": "travel"}
+{"id": "bn-140", "lang": "bn", "say": "ভাড়া কত জিজ্ঞেস করে নাও, বেশি হলে অন্য গাড়ি নেব।", "notes": "travel"}
+{"id": "bn-141", "lang": "bn", "say": "সাইকেল নিয়ে এত দূর যাবে না, বরং বাসে চলে যাও।", "notes": "travel"}
+{"id": "bn-142", "lang": "bn", "say": "রিকশায় চড়ে সোজা চলে যান, মোড়ে নেমে ডান দিকে ঘুরবেন।", "notes": "travel"}
+{"id": "bn-143", "lang": "bn", "say": "পাহাড়ের চূড়ায় উঠতে অনেক সময় লাগে, তাই সকালেই বের হব।", "notes": "travel"}
+{"id": "bn-144", "lang": "bn", "say": "সমুদ্র দেখতে এর আগে একবার গিয়েছিলাম, খুব ভালো লেগেছিল।", "notes": "travel"}
+{"id": "bn-145", "lang": "bn", "say": "ভ্রমণে যাওয়ার আগে ব্যাগ ঠিক করে নাও, দরকারি জিনিস ভুলো না।", "notes": "travel"}
+{"id": "bn-146", "lang": "bn", "say": "রাস্তায় জ্যাম আছে তাই দেরি হবে, একটু আগে বের হও।", "notes": "travel"}
+{"id": "bn-147", "lang": "bn", "say": "আমরা বাস স্ট্যান্ডে দাঁড়িয়ে আছি, বাস এখনো আসেনি।", "notes": "travel"}
+{"id": "bn-148", "lang": "bn", "say": "অটো নিয়ে সরাসরি বাজারে চলে যাও, রাস্তা চেনা আছে।", "notes": "travel"}
+{"id": "bn-149", "lang": "bn", "say": "এখন বৃষ্টি হচ্ছে তাই বাইরে যাব না, বৃষ্টি থামলে বের হব।", "notes": "travel"}
+{"id": "bn-150", "lang": "bn", "say": "পথটা একটু সংকীর্ণ তাই ধীরে চালাও, সামনে গাড়ি আসছে।", "notes": "travel"}
+{"id": "bn-151", "lang": "bn", "say": "তুমি কোন রাস্তায় যাচ্ছ? আমি সোজা গিয়ে বাঁ দিকে নেব।", "notes": "travel"}
+{"id": "bn-152", "lang": "bn", "say": "টিকিট ব্যাগে রেখে দাও, হারিয়ে গেলে আবার কিনতে হবে।", "notes": "travel"}
+{"id": "bn-153", "lang": "bn", "say": "রেলগাড়ি এক ঘণ্টা দেরি করে আসছে, তাই অপেক্ষা করছি।", "notes": "travel"}
+{"id": "bn-154", "lang": "bn", "say": "আমার মনে হয় আমরা ভুল স্টেশনে নেমেছি, আগে জিজ্ঞেস করে নিই।", "notes": "travel"}
+{"id": "bn-155", "lang": "bn", "say": "গাড়ির চাকায় বাতাস কম, তাই রাস্তায় একটু কাঁপছে।", "notes": "travel"}
+{"id": "bn-156", "lang": "bn", "say": "এখান থেকে বাজার পাঁচ কিলোমিটার দূরে, গাড়িতে যেতে হবে।", "notes": "travel"}
+{"id": "bn-157", "lang": "bn", "say": "কাল সকালে ট্রেনে করে ঢাকা যাব, তাই আজ রাতেই টিকিট কেটে রাখতে হবে।", "notes": "travel"}
+{"id": "bn-158", "lang": "bn", "say": "স্টেশনে পৌঁছে আগে টিকিট কাটলাম, তারপর প্ল্যাটফর্মে গিয়ে ট্রেনের জন্য অপেক্ষা করলাম।", "notes": "travel"}
+{"id": "bn-159", "lang": "bn", "say": "মোড় থেকে বাঁ দিকে ঘুরলে বাজার পড়বে, ওখানে জিজ্ঞেস করে ঠিকানা নিয়ে নাও।", "notes": "travel"}
+{"id": "bn-160", "lang": "bn", "say": "আমরা গ্রামের বাড়িতে তিন দিন থাকব, ফেরার আগে সব আত্মীয়ের সঙ্গে দেখা করে নেব।", "notes": "travel"}
+{"id": "bn-161", "lang": "bn", "say": "নদী পার হয়ে ওপাশের গ্রামে যেতে হয়, নৌকায় দশ মিনিটের মতো সময় লাগে।", "notes": "travel"}
+{"id": "bn-162", "lang": "bn", "say": "আজ রাতে ট্রেনে করে বাড়ি ফিরব, সকালে উঠে আবার অফিসে যেতে হবে।", "notes": "travel"}
+{"id": "bn-163", "lang": "bn", "say": "রাস্তায় জ্যাম আছে তাই একটু আগে বের হতে হবে, নইলে অনেক দেরি হবে।", "notes": "travel"}
+{"id": "bn-164", "lang": "bn", "say": "সমুদ্র দেখতে এর আগে একবার গিয়েছিলাম, তখন সৈকতে অনেক লোক ছিল।", "notes": "travel"}
+{"id": "bn-165", "lang": "bn", "say": "আমরা সকালে বের হয়ে দুপুরের আগেই পৌঁছে যাব, তাই রাস্তায় খাওয়া লাগবে না।", "notes": "travel"}
+{"id": "bn-166", "lang": "bn", "say": "টিকিট কাটার সময় দেখে নাও, ফেরার তারিখ ঠিক আছে কি না।", "notes": "travel"}
+{"id": "bn-167", "lang": "bn", "say": "বাজারে গিয়ে টমেটো আর কুমড়ো কিনলাম, দামও খুব বেশি ছিল না।", "notes": "market"}
+{"id": "bn-168", "lang": "bn", "say": "আজ সবজির দাম একটু বেশি, তাই অল্প করে কিনছি।", "notes": "market"}
+{"id": "bn-169", "lang": "bn", "say": "এক কেজি মাছের জন্য কত দাম চাইল? একটু কম হবে না?", "notes": "market"}
+{"id": "bn-170", "lang": "bn", "say": "এই ফলগুলো খুব মিষ্টি দেখাচ্ছে, এক কেজি নিয়ে দাও।", "notes": "market"}
+{"id": "bn-171", "lang": "bn", "say": "আমি দুধ আর দই কিনতে বাজারে যাব, তুমি কিছু লাগলে বলো।", "notes": "market"}
+{"id": "bn-172", "lang": "bn", "say": "দোকানদার আমাকে একশো টাকা ফেরত দিল, তাই হিসাব মিলে গেল।", "notes": "market"}
+{"id": "bn-173", "lang": "bn", "say": "মাছটা আজ তাজা ছিল না, তাই আমি আরেক দোকান থেকে নিলাম।", "notes": "market"}
+{"id": "bn-174", "lang": "bn", "say": "কাঁচা বাজারে সকালে ভিড় থাকে, তাই খুব সকালে যাওয়া ভালো।", "notes": "market"}
+{"id": "bn-175", "lang": "bn", "say": "এই কাপড়ের দাম একটু কম হবে না? নইলে অন্য দোকানে দেখি।", "notes": "market"}
+{"id": "bn-176", "lang": "bn", "say": "আমি আলু আর পেঁয়াজ নিয়ে নিলাম, সঙ্গে রসুনও নেব।", "notes": "market"}
+{"id": "bn-177", "lang": "bn", "say": "ওই দোকানে চালের দাম বেশি, এই দোকানে একটু কম।", "notes": "market"}
+{"id": "bn-178", "lang": "bn", "say": "মাংস কিনতে হলে আগে অর্ডার দিতে হয়, নইলে পাওয়া যায় না।", "notes": "market"}
+{"id": "bn-179", "lang": "bn", "say": "ফল বিক্রি করে সে ভালো টাকা পায়, তাই রোজ বাজারে আসে।", "notes": "market"}
+{"id": "bn-180", "lang": "bn", "say": "আজ বাজারে নতুন নতুন সবজি এসেছে, দামও অনেক কম।", "notes": "market"}
+{"id": "bn-181", "lang": "bn", "say": "দাম দিতে গিয়ে দুই টাকা কমিয়ে নিলাম, দোকানদার রাজি হলো।", "notes": "market"}
+{"id": "bn-182", "lang": "bn", "say": "চালটা একটু ভালো করে দেখে নাও, ভাঙা চাল বেশি মনে হচ্ছে।", "notes": "market"}
+{"id": "bn-183", "lang": "bn", "say": "আমি ডিমের একটা ডজন নেব, সঙ্গে এক লিটার দুধও দাও।", "notes": "market"}
+{"id": "bn-184", "lang": "bn", "say": "এই বাজারে সবকিছু পাওয়া যায়, তাই দূরে যেতে হয় না।", "notes": "market"}
+{"id": "bn-185", "lang": "bn", "say": "ছোট দোকান থেকে চা খেলাম, সঙ্গে একটু মুড়িও নিলাম।", "notes": "market"}
+{"id": "bn-186", "lang": "bn", "say": "ওজন ঠিক আছে কি না দেখে নাও, নইলে পরে ঝামেলা হবে।", "notes": "market"}
+{"id": "bn-187", "lang": "bn", "say": "সবজিওয়ালা বলল আজ দাম বাড়বে, তাই একটু বেশি কিনে নিলাম।", "notes": "market"}
+{"id": "bn-188", "lang": "bn", "say": "আমি সস্তায় একটা শাড়ি কিনেছি, কলকাতার কাপড় খুব ভালো।", "notes": "market"}
+{"id": "bn-189", "lang": "bn", "say": "বাজারে গিয়ে টাকা আর পয়সা গুনে নাও, ভুল হলে ফেরত দেব।", "notes": "market"}
+{"id": "bn-190", "lang": "bn", "say": "দইটা খুব তাজা, এক হাঁড়ি নিয়ে আসো।", "notes": "market"}
+{"id": "bn-191", "lang": "bn", "say": "এই মাছটা একটু ছোট, বড়টা নিলে বেশি মানুষ খেতে পারবে।", "notes": "market"}
+{"id": "bn-192", "lang": "bn", "say": "পণ্যের দাম প্রতিদিন বদলায়, তাই রোজ হিসাব করে দেখি।", "notes": "market"}
+{"id": "bn-193", "lang": "bn", "say": "আমি কলা আর আম নিলাম, তবে পেয়ারা এবার পাওয়া যায়নি।", "notes": "market"}
+{"id": "bn-194", "lang": "bn", "say": "ক্রেতা আর বিক্রেতা দুজনেই ঠিক থাকলে বাজার চলে, নইলে ঝগড়া হয়।", "notes": "market"}
+{"id": "bn-195", "lang": "bn", "say": "আজ সকালে বাজারে গিয়ে টমেটো আর কুমড়ো কিনলাম, দামও খুব বেশি ছিল না।", "notes": "market"}
+{"id": "bn-196", "lang": "bn", "say": "দোকানদার বলল আজ সবজির দাম বাড়বে, তাই একটু বেশি কিনে রাখলাম।", "notes": "market"}
+{"id": "bn-197", "lang": "bn", "say": "আমি দুধ আর দই কিনতে যাব, তুমি কিছু লাগলে একসাথে লিখে দাও।", "notes": "market"}
+{"id": "bn-198", "lang": "bn", "say": "মাছটা তাজা মনে হয়নি, তাই আরেক দোকান থেকে নতুন করে কিনে নিলাম।", "notes": "market"}
+{"id": "bn-199", "lang": "bn", "say": "কলা আর আম নিলাম, তবে পেয়ারা এবার পাওয়া যায়নি বলে নিতে পারিনি।", "notes": "market"}
+{"id": "bn-200", "lang": "bn", "say": "প্রতিদিন বাজারে গেলে দাম বোঝা যায়, তাই রোজ একবার ঘুরে আসি।", "notes": "market"}
+{"id": "bn-201", "lang": "bn", "say": "ক্রেতা আর বিক্রেতা দুজনেই ঠিক থাকলে বাজার ভালো চলে, নইলে রোজ ঝগড়া হয়।", "notes": "market"}
+{"id": "bn-202", "lang": "bn", "say": "বাজারে গিয়ে আগে দাম জেনে নাও, তারপর পছন্দ হলে কিনবে।", "notes": "market"}
+{"id": "bn-203", "lang": "bn", "say": "আজ বাজারে ভিড় খুব বেশি ছিল, তাই কিনতে অনেক সময় লেগেছে।", "notes": "market"}
+{"id": "bn-204", "lang": "bn", "say": "আজ অফিসে অনেক কাজ জমেছে, তাই সন্ধ্যা পর্যন্ত বসতে হবে।", "notes": "work"}
+{"id": "bn-205", "lang": "bn", "say": "সকালের মিটিং নিয়ে সবাই অপেক্ষা করছে, বসও এখনো আসেননি।", "notes": "work"}
+{"id": "bn-206", "lang": "bn", "say": "আমি রিপোর্টটা কালকের মধ্যে জমা দেব, সব তথ্য ঠিক আছে।", "notes": "work"}
+{"id": "bn-207", "lang": "bn", "say": "এই কাজটা শেষ করতে আরো দুই দিন লাগবে, তাই তাড়াহুড়ো করছি না।", "notes": "work"}
+{"id": "bn-208", "lang": "bn", "say": "বস আমাকে নতুন দায়িত্ব দিয়েছেন, তাই আরো সময় লাগবে।", "notes": "work"}
+{"id": "bn-209", "lang": "bn", "say": "অফিসে ইন্টারনেট ঠিক করতে হবে, নইলে কাজ এগোবে না।", "notes": "work"}
+{"id": "bn-210", "lang": "bn", "say": "কম্পিউটারটা হঠাৎ করে বন্ধ হয়ে গেল, তাই কাজটা হারিয়ে গেছে।", "notes": "work"}
+{"id": "bn-211", "lang": "bn", "say": "আজ বিকেলে ক্লায়েন্টের সঙ্গে কথা হবে, তাই আগে প্রস্তুতি নিচ্ছি।", "notes": "work"}
+{"id": "bn-212", "lang": "bn", "say": "আমি সময়মতো কাজগুলো শেষ করে দিয়েছি, এখন একটু বিশ্রাম নেব।", "notes": "work"}
+{"id": "bn-213", "lang": "bn", "say": "ছুটির দিনেও কাজ করতে হচ্ছে, তাই রাতে একটু দেরি হবে।", "notes": "work"}
+{"id": "bn-214", "lang": "bn", "say": "নতুন প্রজেক্টটা আগামী সপ্তাহে শুরু হবে, এখনো সব ঠিক হয়নি।", "notes": "work"}
+{"id": "bn-215", "lang": "bn", "say": "অফিসের বাড়িটা রাস্তার ওপারে, তাই হেঁটেই পৌঁছে যাই।", "notes": "work"}
+{"id": "bn-216", "lang": "bn", "say": "আমি এক ঘণ্টা আগে এসে বসে আছি, কিন্তু কেউ এখনো আসেনি।", "notes": "work"}
+{"id": "bn-217", "lang": "bn", "say": "কাজটা ঠিকভাবে না হলে আবার করতে হবে, তাই ধীরে করো।", "notes": "work"}
+{"id": "bn-218", "lang": "bn", "say": "সবার সঙ্গে কথা বলে সিদ্ধান্ত নাও, নইলে পরে সমস্যা হবে।", "notes": "work"}
+{"id": "bn-219", "lang": "bn", "say": "আজ কোনো কাজ হয়নি, সারাদিন শুধু ফোনে কথা বলেছি।", "notes": "work"}
+{"id": "bn-220", "lang": "bn", "say": "বেতনটা এই মাসে একটু দেরি হবে, তাই খরচ কমিয়ে চলো।", "notes": "work"}
+{"id": "bn-221", "lang": "bn", "say": "আমি নতুন কাজে যোগ দিয়েছি, এখনো সবাইকে চিনি না।", "notes": "work"}
+{"id": "bn-222", "lang": "bn", "say": "টীমের সবাই নিজের কাজ বুঝে নিয়েছে, তাই আর ঝামেলা নেই।", "notes": "work"}
+{"id": "bn-223", "lang": "bn", "say": "এই ফাইলটা ডেস্কটপে রেখে দাও, পরে দরকার হবে।", "notes": "work"}
+{"id": "bn-224", "lang": "bn", "say": "মিটিংটা দশটায় শুরু হবে, তাই এখনো কিছুটা সময় আছে।", "notes": "work"}
+{"id": "bn-225", "lang": "bn", "say": "কাজের চাপে ঘুমাতে পারিনি, তাই আজ একটু ক্লান্ত লাগছে।", "notes": "work"}
+{"id": "bn-226", "lang": "bn", "say": "এই চিঠিটা সই করে দেওয়া দরকার, বসের আগে দিয়ে আসো।", "notes": "work"}
+{"id": "bn-227", "lang": "bn", "say": "ফোনটা সাইলেন্ট করে অফিসে ঢুকলাম, তাই কলগুলো পাইনি।", "notes": "work"}
+{"id": "bn-228", "lang": "bn", "say": "আমি আগামীকাল সকালে অফিসে যাব, তুমিও আসবে?", "notes": "work"}
+{"id": "bn-229", "lang": "bn", "say": "ডেটা একটা ড্রাইভে রেখে দাও, কম্পিউটার বদলাতে হবে।", "notes": "work"}
+{"id": "bn-230", "lang": "bn", "say": "কাজের কথা পরে আরেকবার বলব, এখন একটু ব্যস্ত আছি।", "notes": "work"}
+{"id": "bn-231", "lang": "bn", "say": "দক্ষতা বাড়াতে রোজ অভ্যাস করতে হবে, তাহলে কাজ সহজ হবে।", "notes": "work"}
+{"id": "bn-232", "lang": "bn", "say": "আজ অফিসে অনেক কাজ জমেছে, তাই সন্ধ্যা পর্যন্ত বসে সব শেষ করতে হবে।", "notes": "work"}
+{"id": "bn-233", "lang": "bn", "say": "সকালের মিটিং নিয়ে সবাই অপেক্ষা করছে, কিন্তু বস এখনো অফিসে আসেননি।", "notes": "work"}
+{"id": "bn-234", "lang": "bn", "say": "আমি রিপোর্টটা কালকের মধ্যে জমা দেব, সব তথ্য ঠিক আছে কি না দেখে নাও।", "notes": "work"}
+{"id": "bn-235", "lang": "bn", "say": "কম্পিউটারটা হঠাৎ বন্ধ হয়ে গেল, তাই কাজটা আবার শুরু থেকে করতে হচ্ছে।", "notes": "work"}
+{"id": "bn-236", "lang": "bn", "say": "আজ বিকেলে ক্লায়েন্টের সঙ্গে কথা হবে, তাই আগে সব দলিল গুছিয়ে রাখলাম।", "notes": "work"}
+{"id": "bn-237", "lang": "bn", "say": "ছুটির দিনেও কাজ করতে হচ্ছে, তাই রাতে একটু দেরি করে বাড়ি ফিরব।", "notes": "work"}
+{"id": "bn-238", "lang": "bn", "say": "নতুন প্রজেক্টটা আগামী সপ্তাহে শুরু হবে, এখনো সব দলের সঙ্গে কথা হয়নি।", "notes": "work"}
+{"id": "bn-239", "lang": "bn", "say": "আমি সকালেই অফিসের সব কাজ শেষ করেছি, তাই বিকেলে ছুটি নিতে পারব।", "notes": "work"}
+{"id": "bn-240", "lang": "bn", "say": "কে বলছেন? আমি এখন কথা বলতে পারব না, পরে কল দেব।", "notes": "phone"}
+{"id": "bn-241", "lang": "bn", "say": "ফোনটা একটু পরে করব, এখন একটা জরুরি কাজ আছে।", "notes": "phone"}
+{"id": "bn-242", "lang": "bn", "say": "তোমার নম্বরটা একবার বলো, আমি লিখে রাখছি।", "notes": "phone"}
+{"id": "bn-243", "lang": "bn", "say": "লাইনটা খুব খারাপ তাই ঠিক শুনতে পাচ্ছি না, আবার বলো।", "notes": "phone"}
+{"id": "bn-244", "lang": "bn", "say": "আমি এখন ব্যস্ত আছি, তাই পরে ফোন করব।", "notes": "phone"}
+{"id": "bn-245", "lang": "bn", "say": "মাকে বলো আমি রাতে কল দেব, এখন বাইরে আছি।", "notes": "phone"}
+{"id": "bn-246", "lang": "bn", "say": "ফোনের চার্জ ফুরিয়ে গেছে তাই কল দিতে পারিনি, ক্ষমা করো।", "notes": "phone"}
+{"id": "bn-247", "lang": "bn", "say": "তুমি কলটা কাটবে না, আগে কথাটা শুনে নাও।", "notes": "phone"}
+{"id": "bn-248", "lang": "bn", "say": "মেসেজটা পেয়েছ কি না জানাও, নইলে আবার পাঠাব।", "notes": "phone"}
+{"id": "bn-249", "lang": "bn", "say": "নেটওয়ার্ক সমস্যা তাই কথা কেটে যাচ্ছে, একটু পরে বলো।", "notes": "phone"}
+{"id": "bn-250", "lang": "bn", "say": "আমি তোমাকে সকালে দুইবার কল দিয়েছি, কিন্তু তুমি ধরনি।", "notes": "phone"}
+{"id": "bn-251", "lang": "bn", "say": "ফোনটা সাইলেন্ট ছিল তাই শুনিনি, এখনই কল দিচ্ছি।", "notes": "phone"}
+{"id": "bn-252", "lang": "bn", "say": "তোমার সাথে কথা হয়ে অনেক ভালো লাগল, আবার কথা হবে।", "notes": "phone"}
+{"id": "bn-253", "lang": "bn", "say": "মিটিং শেষে ফোন করে জানাব, তার আগে অপেক্ষা করো।", "notes": "phone"}
+{"id": "bn-254", "lang": "bn", "say": "নম্বরটা ভুলবশত অন্য লোক পেয়েছে, তাই কথা বলতে পারিনি।", "notes": "phone"}
+{"id": "bn-255", "lang": "bn", "say": "আমি হেডফোন পরে কথা বলছি, তাই আশেপাশের শব্দ কম শুনছি।", "notes": "phone"}
+{"id": "bn-256", "lang": "bn", "say": "কলটা ধরে রাখো এক মিনিট, আমি দরজা খুলে আসছি।", "notes": "phone"}
+{"id": "bn-257", "lang": "bn", "say": "আমি এখন বাইরে আছি তাই কথা বলব না, মেসেজ করো।", "notes": "phone"}
+{"id": "bn-258", "lang": "bn", "say": "মেসেজে সবকিছু লেখা আছে, পড়ে নিয়ে জানাও।", "notes": "phone"}
+{"id": "bn-259", "lang": "bn", "say": "তোমার ফোন কোথায় রেখেছ? একবার বেজে উঠল।", "notes": "phone"}
+{"id": "bn-260", "lang": "bn", "say": "আমি মায়ের সঙ্গে কথা বলছিলাম, তাই তোমার কল ধরতে পারিনি।", "notes": "phone"}
+{"id": "bn-261", "lang": "bn", "say": "সিগন্যাল কম তাই শেষ কথাটা বুঝিনি, আবার বলবে?", "notes": "phone"}
+{"id": "bn-262", "lang": "bn", "say": "কথা শুরু করার আগে নম্বরটা দেখে নাও, ভুল হলে সমস্যা হবে।", "notes": "phone"}
+{"id": "bn-263", "lang": "bn", "say": "আমি দুটি ফোন ব্যবহার করি, একটা অফিসের আরেকটা নিজের।", "notes": "phone"}
+{"id": "bn-264", "lang": "bn", "say": "ফোনে কথা বলে সব ঠিক হয়ে গেছে, আর চিন্তা নেই।", "notes": "phone"}
+{"id": "bn-265", "lang": "bn", "say": "কলটা কেটে না দিয়ে একটু অপেক্ষা করো, আমি ফিরে আসছি।", "notes": "phone"}
+{"id": "bn-266", "lang": "bn", "say": "আমি ব্যস্ত থাকব তাই মেসেজ করে রাখো, পরে দেখব।", "notes": "phone"}
+{"id": "bn-267", "lang": "bn", "say": "ফোনটা কানে লাগিয়ে কথা বলো, নইলে ঠিক শোনা যায় না।", "notes": "phone"}
+{"id": "bn-268", "lang": "bn", "say": "কে বলছেন? আমি এখন কথা বলতে পারব না, একটু পরে কল দেব।", "notes": "phone"}
+{"id": "bn-269", "lang": "bn", "say": "লাইনটা খুব খারাপ তাই ঠিক শুনতে পাচ্ছি না, একটু জোরে বলুন।", "notes": "phone"}
+{"id": "bn-270", "lang": "bn", "say": "মাকে বলো আমি রাতে কল দেব, এখন বাইরে আছি বলে কথা বলতে পারব না।", "notes": "phone"}
+{"id": "bn-271", "lang": "bn", "say": "ফোনের চার্জ ফুরিয়ে গেছে তাই কল দিতে পারিনি, এখনই আবার চেষ্টা করছি।", "notes": "phone"}
+{"id": "bn-272", "lang": "bn", "say": "নেটওয়ার্ক সমস্যা তাই কথা কেটে যাচ্ছে, একটু পরে আবার বলো।", "notes": "phone"}
+{"id": "bn-273", "lang": "bn", "say": "আমি তোমাকে সকালে দুইবার কল দিয়েছি, কিন্তু তুমি ফোন ধরলে না।", "notes": "phone"}
+{"id": "bn-274", "lang": "bn", "say": "মিটিং শেষে ফোন করে সব জানাব, তার আগে একটু অপেক্ষা করো।", "notes": "phone"}
+{"id": "bn-275", "lang": "bn", "say": "তুমি কল দিলে আমি সঙ্গে সঙ্গে ধরব, তাই ফোন কাছে রাখো।", "notes": "phone"}
+{"id": "mx-16", "lang": "mixed", "say": "আজ সকালে bike এ office গিয়েছিলাম, রাস্তায় ভিড় ছিল।", "notes": "mixed Bangla + English"}
+{"id": "mx-17", "lang": "mixed", "say": "আমার WhatsApp এ message করে দাও, আমি পরে দেখব।", "notes": "mixed Bangla + English"}
+{"id": "mx-18", "lang": "mixed", "say": "তুমি কি dinner এ যাবে? আমি যেতে রাজি আছি।", "notes": "mixed Bangla + English"}
+{"id": "mx-19", "lang": "mixed", "say": "আজকের call টা miss হয়ে গেছে, তাই পরে আবার করব।", "notes": "mixed Bangla + English"}
+{"id": "mx-20", "lang": "mixed", "say": "আমি online এ course করছি, তাই রাতে সময় কম পাই।", "notes": "mixed Bangla + English"}
+{"id": "mx-21", "lang": "mixed", "say": "laptop এ charge কত? চার্জারটা দিয়ে দাও।", "notes": "mixed Bangla + English"}
+{"id": "mx-22", "lang": "mixed", "say": "network slow তাই কাজ হচ্ছে না, একটু পরে দেখি।", "notes": "mixed Bangla + English"}
+{"id": "mx-23", "lang": "mixed", "say": "আমার salary এই মাসে বাড়ল, তাই কিছু টাকা জমাব।", "notes": "mixed Bangla + English"}
+{"id": "mx-24", "lang": "mixed", "say": "meeting টা কতটায় শুরু? আমি সময়মতো পৌঁছাব।", "notes": "mixed Bangla + English"}
+{"id": "mx-25", "lang": "mixed", "say": "report টা PDF করে পাঠাও, আমি মেইলে দেখব।", "notes": "mixed Bangla + English"}
+{"id": "mx-26", "lang": "mixed", "say": "আজ lunch এ কি খাবে? আমি ভাত আর মাছ খাব।", "notes": "mixed Bangla + English"}
+{"id": "mx-27", "lang": "mixed", "say": "আমার email এ সবকিছু আছে, check করে নাও।", "notes": "mixed Bangla + English"}
+{"id": "mx-28", "lang": "mixed", "say": "তুমি taxi এ যাও, আমি bus এ যাব।", "notes": "mixed Bangla + English"}
+{"id": "mx-29", "lang": "mixed", "say": "laptop এর battery শেষ, তাই চার্জে দিয়ে রেখেছি।", "notes": "mixed Bangla + English"}
+{"id": "mx-30", "lang": "mixed", "say": "office এর কাজ এখনো বাকি, সন্ধ্যায় শেষ করব।", "notes": "mixed Bangla + English"}
+{"id": "mx-31", "lang": "mixed", "say": "জানুয়ারিতে project শেষ হবে, তখন একটু ছুটি নেব।", "notes": "mixed Bangla + English"}
+{"id": "mx-32", "lang": "mixed", "say": "তুমি injection নিয়েছ? ডাক্তার বলেছিলেন নিতে।", "notes": "mixed Bangla + English"}
+{"id": "mx-33", "lang": "mixed", "say": "আমি movie দেখতে যাব, তুমি যাবে নাকি?", "notes": "mixed Bangla + English"}
+{"id": "mx-34", "lang": "mixed", "say": "mobile এর screen ভেঙে গেছে, তাই সারাতে দিতে হবে।", "notes": "mixed Bangla + English"}
+{"id": "mx-35", "lang": "mixed", "say": "T-shirt টা কোথায় কিনেছ? দাম কত ছিল?", "notes": "mixed Bangla + English"}
+{"id": "mx-36", "lang": "mixed", "say": "বাচ্চাদের school এ আজ ছুটি, তাই ওরা বাড়িতে আছে।", "notes": "mixed Bangla + English"}
+{"id": "mx-37", "lang": "mixed", "say": "আমি bank এ যাচ্ছি, কিছু কাজ বাকি আছে।", "notes": "mixed Bangla + English"}
+{"id": "mx-38", "lang": "mixed", "say": "তুমি internet bill দিয়েছ? নইলে লাইন কেটে যাবে।", "notes": "mixed Bangla + English"}
+{"id": "mx-39", "lang": "mixed", "say": "এই month এ খরচ বেশি হয়েছে, তাই হিসাব করে চলো।", "notes": "mixed Bangla + English"}
+{"id": "mx-40", "lang": "mixed", "say": "আমার CV টা update করতে হবে, নতুন কাজ খুঁজছি।", "notes": "mixed Bangla + English"}
+{"id": "mx-41", "lang": "mixed", "say": "হোটেল এর room টা কি ঠিক আছে? একটু দেখে নাও।", "notes": "mixed Bangla + English"}
+{"id": "mx-42", "lang": "mixed", "say": "আমি grocery কিনতে যাব, তুমি লিস্টটা দাও।", "notes": "mixed Bangla + English"}
+{"id": "mx-43", "lang": "mixed", "say": "main gate এ দেখা করি, আমি সেখানে অপেক্ষা করব।", "notes": "mixed Bangla + English"}
+{"id": "mx-44", "lang": "mixed", "say": "তুমি Saturday ছুটি নাও, সবাই মিলে ঘুরতে যাব।", "notes": "mixed Bangla + English"}
+{"id": "mx-45", "lang": "mixed", "say": "আমার phone এর cover কিনতে হবে, পুরোটা ভেঙে গেছে।", "notes": "mixed Bangla + English"}
+{"id": "mx-46", "lang": "mixed", "say": "meeting এ সবাই present ছিল, তাই কাজ এগিয়ে গেল।", "notes": "mixed Bangla + English"}
+{"id": "mx-47", "lang": "mixed", "say": "আমি email check করে নিচ্ছি, একটু অপেক্ষা করো।", "notes": "mixed Bangla + English"}
+{"id": "mx-48", "lang": "mixed", "say": "আজ team এর সঙ্গে খেলা হবে, তুমি খেলবে?", "notes": "mixed Bangla + English"}
+{"id": "mx-49", "lang": "mixed", "say": "father এর সঙ্গে কথা বললাম, তিনি কাল আসবেন।", "notes": "mixed Bangla + English"}
+{"id": "mx-50", "lang": "mixed", "say": "আপনি কি online order করেছেন? ডেলিভারি কবে পাবেন?", "notes": "mixed Bangla + English"}
+{"id": "mx-51", "lang": "mixed", "say": "song টা একবার শুনো, খুব ভালো লেগেছে।", "notes": "mixed Bangla + English"}
+{"id": "mx-52", "lang": "mixed", "say": "bill টা এখন payment করি, পরে ভুলে যাব।", "notes": "mixed Bangla + English"}
+{"id": "mx-53", "lang": "mixed", "say": "grocery list টা লিখে রাখো, বাজারে গিয়ে দেখব।", "notes": "mixed Bangla + English"}
+{"id": "mx-54", "lang": "mixed", "say": "আমি bike সারাতে দিয়েছি, কাল পাওয়া যাবে।", "notes": "mixed Bangla + English"}
+{"id": "mx-55", "lang": "mixed", "say": "train মিস হয়ে গেল, তাই পরে যাব।", "notes": "mixed Bangla + English"}
+{"id": "mx-56", "lang": "mixed", "say": "আমি email টা forward করে দিলাম, তুমি দেখে নাও।", "notes": "mixed Bangla + English"}
+{"id": "mx-57", "lang": "mixed", "say": "তুমি office এর deadline জানো? আমি এখনো নিশ্চিত না।", "notes": "mixed Bangla + English"}
+{"id": "mx-58", "lang": "mixed", "say": "school এর হোমওয়ার্ক শেষ হয়েছে? কাল জমা দিতে হবে।", "notes": "mixed Bangla + English"}
+{"id": "mx-59", "lang": "mixed", "say": "আমার credit card টা কোথায়? খুঁজে পাচ্ছি না।", "notes": "mixed Bangla + English"}
+{"id": "mx-60", "lang": "mixed", "say": "আজ screening এ যাব, তাই সকালে বের হব।", "notes": "mixed Bangla + English"}
+{"id": "mx-61", "lang": "mixed", "say": "আমার mobile এর data শেষ, তাই wifi তে আছি।", "notes": "mixed Bangla + English"}
+{"id": "mx-62", "lang": "mixed", "say": "তুমি online এ book করেছ? আমি এখনো করিনি।", "notes": "mixed Bangla + English"}
+{"id": "mx-63", "lang": "mixed", "say": "office এর lunch এর জন্য কে টাকা দেবে?", "notes": "mixed Bangla + English"}
+{"id": "mx-64", "lang": "mixed", "say": "আজ evening এ আমরা গল্প করব, তাই তাড়াতাড়ি আসো।", "notes": "mixed Bangla + English"}
+{"id": "mx-65", "lang": "mixed", "say": "আমার bike এর petrol শেষ, একটু ভরে নিতে হবে।", "notes": "mixed Bangla + English"}
+{"id": "mx-66", "lang": "mixed", "say": "school এর uniform টা ছোট হয়ে গেছে, নতুন কিনতে হবে।", "notes": "mixed Bangla + English"}
+{"id": "mx-67", "lang": "mixed", "say": "আজ সকালে bike এ office গিয়েছিলাম, রাস্তায় অনেক ভিড় ছিল বলে দেরি হয়ে গেল।", "notes": "mixed Bangla + English"}
+{"id": "mx-68", "lang": "mixed", "say": "আমার phone এর battery শেষ, তাই চার্জার দিয়ে চার্জে দিয়ে রেখেছি।", "notes": "mixed Bangla + English"}
+{"id": "mx-69", "lang": "mixed", "say": "meeting টা দশটায় শুরু হবে, তাই তার আগে report টা একবার দেখে নাও।", "notes": "mixed Bangla + English"}
+{"id": "mx-70", "lang": "mixed", "say": "আমার salary এই মাসে একটু বাড়ল, তাই কিছু টাকা জমিয়ে রাখব।", "notes": "mixed Bangla + English"}
+{"id": "mx-71", "lang": "mixed", "say": "তুমি taxi এ যাও, আমি bus এ যাব, তারপর office এর সামনে দেখা করব।", "notes": "mixed Bangla + English"}
+{"id": "mx-72", "lang": "mixed", "say": "laptop এর screen টা ঠিক করে দাও, নইলে কাজ করতে অনেক সমস্যা হবে।", "notes": "mixed Bangla + English"}
+{"id": "mx-73", "lang": "mixed", "say": "আজ evening এ আমরা সবাই dinner এ যাব, তাই তাড়াতাড়ি তৈরি হয়ে নাও।", "notes": "mixed Bangla + English"}
+{"id": "mx-74", "lang": "mixed", "say": "email টা check করে দাও, office থেকে জরুরি message এসেছে।", "notes": "mixed Bangla + English"}
+{"id": "mx-75", "lang": "mixed", "say": "আমার phone এর charger টা কোথায়? কাল থেকে খুঁজছি।", "notes": "mixed Bangla + English"}
+{"id": "mx-76", "lang": "mixed", "say": "আজ office এ অনেক কাজ ছিল, তাই রাতে ফিরতে দেরি হলো।", "notes": "mixed Bangla + English"}
+{"id": "mx-77", "lang": "mixed", "say": "তুমি grocery list টা WhatsApp এ পাঠিয়ে দাও।", "notes": "mixed Bangla + English"}
+{"id": "mx-78", "lang": "mixed", "say": "আমার laptop টা slow হয়ে গেছে, একবার দেখে দাও।", "notes": "mixed Bangla + English"}

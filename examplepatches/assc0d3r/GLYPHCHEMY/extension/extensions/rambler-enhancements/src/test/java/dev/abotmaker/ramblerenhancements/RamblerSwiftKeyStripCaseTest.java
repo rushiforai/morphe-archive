@@ -1,0 +1,77 @@
+package dev.abotmaker.ramblerenhancements;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import java.util.List;
+
+import org.junit.After;
+import org.junit.Test;
+
+public final class RamblerSwiftKeyStripCaseTest {
+    @After
+    public void tearDown() {
+        RamblerSwiftKeyStripCase.resetForTesting();
+    }
+
+    @Test
+    public void stripFollowsSwiftKeyShiftAndCapsLock() {
+        RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_TITLE);
+        List<String> title = RamblerSwiftKeyStripCase.buildCaseCandidates("say hello", "", 5);
+        assertNotNull(title);
+        assertEquals("Hello", title.get(0));
+
+        RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_UPPER);
+        List<String> upper = RamblerSwiftKeyStripCase.buildCaseCandidates("say hello", "", 5);
+        assertNotNull(upper);
+        assertEquals("HELLO", upper.get(0));
+
+        RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_NONE);
+        assertNull(RamblerSwiftKeyStripCase.buildCaseCandidates("say hello", "", 5));
+    }
+
+    @Test
+    public void mentionsEmailsDigitIdsBanglaAndEmojiAreNeverRecased() {
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("@grok"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("name@gmail.com"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("11muhib.karim@gmail.com"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("11muhib"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("বাংলা"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("hello😀"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("12345"));
+
+        assertTrue(RamblerSwiftKeyStripCase.isRecasable("hello"));
+        assertTrue(RamblerSwiftKeyStripCase.isRecasable("iPhone"));
+        assertEquals("Hello", RamblerSwiftKeyStripCase.applyCase("hello", RamblerSwiftKeyStripCase.CASE_TITLE));
+        assertEquals("HELLO", RamblerSwiftKeyStripCase.applyCase("hello", RamblerSwiftKeyStripCase.CASE_UPPER));
+        assertEquals("বাংলা", RamblerSwiftKeyStripCase.applyCase("বাংলা", RamblerSwiftKeyStripCase.CASE_UPPER));
+    }
+
+    @Test
+    public void midWordStripChangeCoversWholeWordNotJustTypedPrefix() {
+        RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_TITLE);
+        List<String> candidates = RamblerSwiftKeyStripCase.buildCaseCandidates("say he", "llo world", 5);
+        assertNotNull(candidates);
+        assertEquals("Hello", candidates.get(0));
+    }
+
+    @Test
+    public void stripCaseModeAcceptsEveryCycleStep() {
+        RamblerSwiftKeyStripCase.resetForTesting();
+        assertEquals(RamblerSwiftKeyStripCase.CASE_NONE,
+                RamblerSwiftKeyStripCase.currentShiftCaseMode());
+        RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_TITLE);
+        assertEquals(RamblerSwiftKeyStripCase.CASE_TITLE,
+                RamblerSwiftKeyStripCase.currentShiftCaseMode());
+        RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_UPPER);
+        assertEquals(RamblerSwiftKeyStripCase.CASE_UPPER,
+                RamblerSwiftKeyStripCase.currentShiftCaseMode());
+        RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_NONE);
+        assertEquals("the third step must return to lowercase, not stick", 
+                RamblerSwiftKeyStripCase.CASE_NONE,
+                RamblerSwiftKeyStripCase.currentShiftCaseMode());
+    }
+}

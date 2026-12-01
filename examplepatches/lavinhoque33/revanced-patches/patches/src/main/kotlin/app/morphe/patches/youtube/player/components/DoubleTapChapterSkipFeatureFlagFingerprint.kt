@@ -17,17 +17,24 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.literal
 import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import app.morphe.patcher.literal
 
-/** Account experiment that disables two-finger chapter skipping. */
+/**
+ * A/B flag that turns off the two-finger double tap chapter skip.
+ */
 internal object DoubleTapChapterSkipFeatureFlagFingerprint : Fingerprint(
-    filters = listOf(literal(45767151L))
+    filters = listOf(
+        literal(45767151L)
+    )
 )
 
-/** Server configuration for two-finger chapter skipping. */
+/**
+ * Where the two-finger double tap chapter skip is turned on: a server config value
+ * (and on 21.11+ an A/B flag that turns it off, see [DoubleTapChapterSkipFeatureFlagFingerprint]).
+ */
 internal object DoubleTapChapterSkipConfigFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "L",

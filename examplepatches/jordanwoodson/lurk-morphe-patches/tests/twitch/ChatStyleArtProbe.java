@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Integration test for Chat keywords, Chat appearance and Emote and badge info: Twitch's real chat line builder and
+ * Integration test for Chat filters, Chat appearance and Emote and badge info: Twitch's real chat line builder and
  * chat image box (with the emitted hooks) and live message models, run on ART with a fake settings store and a fake
  * signed-in account. Each setting is checked on and off; off must give Twitch's own line. The line builder, the
  * chat image box and the badge key come from the APK's locators (the first argument); the models the builder takes
@@ -341,7 +341,7 @@ public final class ChatStyleArtProbe {
         String[] ids = {"r1", "r2", "r3", "r4"};
         for (String id : ids) {
             arrived.invoke(null, id, sender("viewer"), tokens("hi"));
-            // A message Chat keywords hides takes no place.
+            // A message Chat filters hides takes no place.
             arrived.invoke(null, id + "-blocked", sender("viewer"), tokens("spam"));
         }
         // Built in another order (as rows are bound), each line keeps the parity of its arrival.

@@ -145,6 +145,31 @@ public final class SBrowserXChromeTranslateBanner {
                     pill.addView(aiBtn);
                 }
 
+                // Compact Reader Mode mini-button in Custom Tabs (Telegram, WhatsApp, Gmail, etc.)
+                if (isCustomTab) {
+                    TextView readerBtn = new TextView(activity);
+                    readerBtn.setText("Aa");
+                    readerBtn.setContentDescription(ru ? "Режим чтения" : "Reader Mode");
+                    readerBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                    readerBtn.setTypeface(Typeface.DEFAULT_BOLD);
+                    readerBtn.setTextColor(night ? 0xFF60A5FA : ONEUI_BLUE);
+                    readerBtn.setGravity(Gravity.CENTER);
+                    GradientDrawable rbg = new GradientDrawable();
+                    rbg.setShape(GradientDrawable.OVAL);
+                    rbg.setColor(night ? 0x330381FE : 0x1A0381FE);
+                    readerBtn.setBackground(rbg);
+                    LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(dp(activity, 32), dp(activity, 32));
+                    rlp.leftMargin = dp(activity, 4);
+                    rlp.rightMargin = dp(activity, 2);
+                    readerBtn.setLayoutParams(rlp);
+                    readerBtn.setOnClickListener(v -> {
+                        cancelPendingDismiss();
+                        dismiss(activity);
+                        SBrowserXReaderMode.toggle(activity);
+                    });
+                    pill.addView(readerBtn);
+                }
+
                 // Gear button (Chrome-style dropdown menu)
                 TextView gear = new TextView(activity);
                 gear.setText("\u2699");

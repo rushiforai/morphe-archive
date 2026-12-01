@@ -2,7 +2,7 @@
 
 Hoshioriは、はてなブックマークのAndroidアプリで気になる表示や記事閲覧時の動作を調整する、個人制作の非公式パッチ集です。はてな公式とは無関係です。
 
-**公開版：v0.7.2。対応アプリはHatena Bookmark 5.80（versionCode 58000）のみです。** 5.84など、ほかのバージョンには対応していません。パッチの利用にはMorphe Managerと対応する5.80のAPKが必要です。APK本体はこのリポジトリでは配布していません。
+**公開版：v0.7.3。対応アプリはHatena Bookmark 5.80（versionCode 58000）のみです。** 5.84など、ほかのバージョンには対応していません。パッチの利用にはMorphe Managerと対応する5.80のAPKが必要です。APK本体はこのリポジトリでは配布していません。
 
 [**Morphe Managerにパッチソースを追加する**](https://morphe.software/add-source?github=rikunode/hoshiori)
 
@@ -32,7 +32,7 @@ https://github.com/rikunode/hoshiori
 
 1. [Morphe公式サイト](https://morphe.software/)からMorphe Managerを導入します。
 2. Managerの「Sources（パッチソース）」を開き、上記のリポジトリURLを追加してソースを更新します。上の「パッチソースを追加する」リンクから登録しても構いません。
-3. **v0.7.2のパッチが10件表示されること**を確認します。0件、エラー、対応外の表示が出た場合は、そのまま適用せずソースとバージョンを確認してください。
+3. **v0.7.3のパッチが10件表示されること**を確認します。0件、エラー、対応外の表示が出た場合は、そのまま適用せずソースとバージョンを確認してください。
 4. パッチ適用画面で、**Hatena Bookmark 5.80（versionCode 58000）** のAPKを選びます。5.84などを選ばないでください。
 5. 利用したいパッチとオプションを選択し、Managerでパッチを適用します。生成されたAPKを確認してからインストールしてください。
 6. まず記事一覧とアプリ内ブラウザが正常に開けるか確認し、必要に応じて各機能を試してください。クローン化を使う場合は、元アプリをアンインストールする必要はありません。
@@ -95,6 +95,8 @@ PRタブがONの間は通常タブからPR記事を除外し、読み込んだ�
 - **v0.7.1**：PR専用タブの表示を通常フィードと同じ記事カードに変更。
 - **v0.7.2**：Xのポストページに限定したアプリ誘導の非表示設定を追加（既定OFF）。
 
+- **v0.7.3**：パッチ束の表示名をHoshioriに変更し、説明文を現行機能に合わせて更新（機能変更なし）。
+
 開発者向けのビルド確認手順：
 
 ```bash
@@ -103,4 +105,4 @@ python scripts/validate_morphe_release.py
 python -m unittest discover -s tests -v
 ```
 
-ビルド成果物は `patches/build/libs/patches-0.7.2.mpp` です。ソース情報は `patches-bundle.json` とビルドで生成される `patches-list.json` に含まれます。実APKはリポジトリに含まれないため、GitHub Actions上の検証と実APKでの確認には範囲の違いがあります。
+ビルド成果物は `patches/build/libs/patches-0.7.3.mpp` です。ソース情報は `patches-bundle.json` とビルドで生成される `patches-list.json` に含まれます。実APKはリポジトリに含まれないため、GitHub Actions上の検証と実APKでの確認には範囲の違いがあります。

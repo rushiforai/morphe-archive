@@ -18,9 +18,7 @@ private const val HIDE_CATEGORY = "compact_stream_info_category"
 @Suppress("unused")
 val compactStreamInfoPatch = bytecodePatch(
     name = "Compact stream info",
-    description = "Makes the bar under the native player in landscape (channel name, title and category, with the " +
-        "Follow and Subscribe buttons below) smaller: the buttons move up beside the text, and the category line can " +
-        "be left out. Portrait is unchanged. Starts off. Turn it on in Lurk settings > Interface.",
+    description = "Moves the channel buttons beside the stream title in landscape and can hide the category.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -33,8 +31,7 @@ val compactStreamInfoPatch = bytecodePatch(
 
         twitchSettings.add(
             SwitchSetting(COMPACT, "Compact stream info",
-                "In landscape, the Follow and Subscribe buttons under the native player move up beside the channel " +
-                    "name and title, so the bar that shows with the player controls covers less of the screen.",
+                "Moves Follow and Subscribe beside the stream title in landscape.",
                 Section.INTERFACE, default = false),
             SwitchSetting(HIDE_CATEGORY, "Hide category", "Leaves the category line out of the bar as well.",
                 Section.INTERFACE, default = false, parent = COMPACT),

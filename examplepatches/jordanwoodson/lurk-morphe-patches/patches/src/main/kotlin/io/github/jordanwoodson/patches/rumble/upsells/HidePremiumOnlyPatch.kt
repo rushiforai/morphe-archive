@@ -11,9 +11,7 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 @Suppress("unused")
 val hidePremiumOnlyPatch = bytecodePatch(
     name = "Hide premium-only videos",
-    description = "Leaves videos only Rumble Premium members can watch out of Home, related videos, search and " +
-        "categories, unless your account has access to them. Other lists, such as channel pages and My Feed, may " +
-        "still show them. Starts off. Turn it on in Lurk settings > Interface.",
+    description = "Filters out Premium videos you cannot watch from Home, search, categories and related videos.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, videoListsPatch)

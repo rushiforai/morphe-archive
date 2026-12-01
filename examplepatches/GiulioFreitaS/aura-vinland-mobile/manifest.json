@@ -1,0 +1,15 @@
+{
+  "name": "AURA Vinland",
+  "description": "Um tema para Spotify no Android com papel de parede com leões, superfícies em verde-oliva e detalhes em creme.",
+  "preview": "wallpaper-leoes.png",
+  "readme": "README.md",
+  "usercss": "user.css",
+  "schemes": "color.ini",
+  "authors": [
+    {
+      "name": "GiulioFreitaS",
+      "url": "https://github.com/GiulioFreitaS"
+    }
+  ],
+  "tags": ["dark", "wallpaper", "android"]
+}

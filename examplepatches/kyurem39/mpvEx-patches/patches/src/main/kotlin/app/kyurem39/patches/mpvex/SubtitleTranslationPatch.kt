@@ -10,7 +10,6 @@ private const val MORPHE_SUBTITLES = "Lapp/kyurem39/extension/MorpheSubtitles;"
 
 private const val MAIN_ACTIVITY = "Lapp/marlboroadvance/mpvex/MainActivity;"
 private const val SUBTITLE_OPS = "Lapp/marlboroadvance/mpvex/utils/media/SubtitleOps;"
-private const val PLAYER_OBSERVER = "Lapp/marlboroadvance/mpvex/ui/player/PlayerObserver;"
 private const val PLAYER_VIEW_MODEL = "Lapp/marlboroadvance/mpvex/ui/player/PlayerViewModel;"
 
 /**
@@ -31,7 +30,7 @@ val subtitleTranslationPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_MPVEX)
 
-    dependsOn(patchSettingsPatch)
+    dependsOn(patchSettingsPatch, playerObserverPatch)
 
     execute {
         // Marks the subtitle section of the shared settings sheet as available.
@@ -49,15 +48,7 @@ val subtitleTranslationPatch = bytecodePatch(
             """,
         )
 
-        // Every file the player opens reaches this observer, including the content URIs of the
-        // file browser, which the player turns into fd:// descriptors. That is the only reliable
-        // place to learn that a video finished loading.
-        val playerEvent = mutableClassDefBy(PLAYER_OBSERVER).methods.firstOrNull { method ->
-            method.name == "event" &&
-                method.parameterTypes.size == 2 &&
-                method.parameterTypes[0].toString() == "I"
-        } ?: throw PatchException("$PLAYER_OBSERVER has no event(int, MPVNode).")
-
+        val playerEvent = mutableClassDefBy(MORPHE_HOOK).methods.single { it.name == "onPlayerEvent" }
         playerEvent.addInstructions(
             0,
             """

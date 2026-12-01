@@ -1,3 +1,24 @@
+## [1.62.1](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.62.0...v1.62.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **bbciplayer:** Use const/16 and point to Morphe Helper for the APK ([#360](https://github.com/ajstrick81/morphe-androidtv-patches/issues/360)) ([061c912](https://github.com/ajstrick81/morphe-androidtv-patches/commit/061c9123be4123c82d283be35c667368191eaec2))
+
+# [1.62.0](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.61.3...v1.62.0) (2026-11-30)
+
+
+### Features
+
+* **bbciplayer:** Add BBC iPlayer 1.0.1 for Android TV ([787a74d](https://github.com/ajstrick81/morphe-androidtv-patches/commit/787a74dc8fb5febc25b72c36fdb4b29075ea0376))
+
+## [1.61.3](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.61.2...v1.61.3) (2026-11-30)
+
+
+### Bug Fixes
+
+* Declare the Android TV form factor on every app ([f5eb801](https://github.com/ajstrick81/morphe-androidtv-patches/commit/f5eb801c55145facd7a2118d4db9e01300b27d2f)), closes [#353](https://github.com/ajstrick81/morphe-androidtv-patches/issues/353)
+
 ## [1.61.2](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.61.1...v1.61.2) (2026-11-25)
 
 

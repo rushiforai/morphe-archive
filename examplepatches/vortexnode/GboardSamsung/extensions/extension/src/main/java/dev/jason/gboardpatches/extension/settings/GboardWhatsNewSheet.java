@@ -3,6 +3,8 @@ package dev.jason.gboardpatches.extension.settings;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -29,6 +31,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.InputStream;
+
 import dev.jason.gboardpatches.extension.R;
 
 /**
@@ -36,7 +40,7 @@ import dev.jason.gboardpatches.extension.R;
  * SBrowserX's release sheet.
  */
 final class GboardWhatsNewSheet {
-    static final String CURRENT_PATCHES_VERSION = "4.18.0";
+    static final String CURRENT_PATCHES_VERSION = "4.19.0";
 
     private GboardWhatsNewSheet() {
     }
@@ -156,16 +160,68 @@ final class GboardWhatsNewSheet {
                     R.string.gboard_patches_whats_new_item_4,
                     R.string.gboard_patches_whats_new_item_5
             };
-            for (int resId : itemResIds) {
-                TextView row = new TextView(activity);
-                row.setText(GboardSettingsText.get(activity, resId));
-                row.setTextColor(textBody);
-                row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-                row.setLineSpacing(dp(activity, 4), 1.0f);
-                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+            int blockBgColor = nightMode ? 0xFF2B303B : 0xFFF2F5FA;
+            int blockStrokeColor = nightMode ? 0x26FFFFFF : 0x18000000;
+            for (int i = 0; i < itemResIds.length; i++) {
+                LinearLayout block = new LinearLayout(activity);
+                block.setOrientation(LinearLayout.VERTICAL);
+                int bPad = dp(activity, 14);
+                block.setPadding(bPad, dp(activity, 12), bPad, dp(activity, 12));
+                GradientDrawable blockBg = new GradientDrawable();
+                blockBg.setColor(blockBgColor);
+                blockBg.setCornerRadius(dp(activity, 16));
+                blockBg.setStroke(dp(activity, 1), blockStrokeColor);
+                block.setBackground(blockBg);
+
+                String raw = GboardSettingsText.get(activity, itemResIds[i]);
+                int sep = raw.indexOf(':');
+                int fullwidthSep = raw.indexOf('：');
+                if (fullwidthSep > 0 && (sep < 0 || fullwidthSep < sep)) {
+                    sep = fullwidthSep;
+                }
+                if (sep > 0 && sep + 1 < raw.length()) {
+                    TextView blockTitle = new TextView(activity);
+                    blockTitle.setText(raw.substring(0, sep).trim());
+                    blockTitle.setTextColor(textPrimary);
+                    blockTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+                    blockTitle.setTypeface(Typeface.DEFAULT_BOLD);
+                    LinearLayout.LayoutParams btLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    btLp.bottomMargin = dp(activity, 5);
+                    block.addView(blockTitle, btLp);
+
+                    TextView blockBody = new TextView(activity);
+                    blockBody.setText(raw.substring(sep + 1).trim());
+                    blockBody.setTextColor(textBody);
+                    blockBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+                    blockBody.setLineSpacing(dp(activity, 3), 1.0f);
+                    block.addView(blockBody);
+                } else {
+                    TextView blockBody = new TextView(activity);
+                    blockBody.setText(raw);
+                    blockBody.setTextColor(textBody);
+                    blockBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+                    blockBody.setLineSpacing(dp(activity, 3), 1.0f);
+                    block.addView(blockBody);
+                }
+
+                if (i == 0) {
+                    addPreviewAsset(activity, block,
+                            nightMode ? "settings-previews/whatsnew/shortcuts_dark.jpg"
+                                    : "settings-previews/whatsnew/shortcuts_light.jpg");
+                    addPreviewAsset(activity, block,
+                            nightMode ? "settings-previews/whatsnew/toolbar_dark.jpg"
+                                    : "settings-previews/whatsnew/toolbar_light.jpg");
+                } else if (i == 4) {
+                    addPreviewAsset(activity, block,
+                            nightMode ? "settings-previews/whatsnew/clipboard_dark.jpg"
+                                    : "settings-previews/whatsnew/clipboard_light.jpg");
+                }
+
+                LinearLayout.LayoutParams blockLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rowLp.bottomMargin = dp(activity, 10);
-                innerCard.addView(row, rowLp);
+                blockLp.bottomMargin = (i == itemResIds.length - 1) ? 0 : dp(activity, 10);
+                innerCard.addView(block, blockLp);
             }
             scroll.addView(innerCard);
 
@@ -273,6 +329,33 @@ final class GboardWhatsNewSheet {
             dialog.show();
         } catch (Throwable ignored) {
             // Never disrupt SettingsActivity startup.
+        }
+    }
+
+
+    private static void addPreviewAsset(Activity activity, LinearLayout parent, String assetPath) {
+        try (InputStream stream = activity.getAssets().open(assetPath)) {
+            Bitmap bitmap = BitmapFactory.decodeStream(stream);
+            if (bitmap == null) {
+                return;
+            }
+            ImageView preview = new ImageView(activity);
+            preview.setImageBitmap(bitmap);
+            preview.setAdjustViewBounds(true);
+            preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            GradientDrawable mask = new GradientDrawable();
+            mask.setCornerRadius(dp(activity, 14));
+            mask.setColor(Color.TRANSPARENT);
+            preview.setBackground(mask);
+            preview.setClipToOutline(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(activity, 8);
+            lp.bottomMargin = dp(activity, 2);
+            parent.addView(preview, lp);
+        } catch (Throwable ignored) {
+            // Never disrupt What's New dialog if preview asset fails to decode.
         }
     }
 

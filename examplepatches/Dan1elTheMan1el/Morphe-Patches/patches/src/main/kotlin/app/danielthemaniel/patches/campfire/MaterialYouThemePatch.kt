@@ -2,7 +2,8 @@ package app.danielthemaniel.patches.campfire
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import java.util.logging.Logger
 
 // -------------------------------------------------------------------------------------
@@ -36,7 +37,7 @@ private const val EXT = "Lapp/danielthemaniel/patches/campfire/extension/Materia
 private val logger = Logger.getLogger("CampfireMaterialYou")
 
 @Suppress("unused")
-val materialYouThemePatch = bytecodePatch(
+val materialYouThemePatch = patch(
     name = "Material You Theme",
     description = "Uses Android 12+ wallpaper-derived Material You colors throughout Campfire, " +
         "with a dark theme that follows the system. Keeps success/warning/danger and game-brand colors.",

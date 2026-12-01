@@ -1,6 +1,6 @@
 {
-  "NOTE": "Do NOT manually edit this file. Regenerate it with ./gradlew :patches:generatePatchesList. Manually editing this file can break third party tools that use this file.",
-  "version": "1.9.0",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.10.0",
   "patches": [
     {
       "name": "Block product ad banners",
@@ -20,12 +20,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -250,12 +250,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -293,7 +293,41 @@
               },
               "isExperimental": false,
               "minSdk": 33,
-              "description": "Latest release; requires Android 13+."
+              "description": "Requires Android 13+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix reactions in History",
+      "description": "Fixes tapping the reaction icons under History. The History send path builds a reactToMoment payload without from_memory, so the server treats the past moment as a live one and the reaction is not registered for the recipient. Rewrites only the History send generator to send from_memory: true, matching the iOS client and the published SDKs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFB201",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": {
+                "ARM64_V8A": 636,
+                "ARMEABI_V7A": 636,
+                "X86_64": 636,
+                "X86": 636
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -352,12 +386,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -418,12 +452,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -452,12 +486,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -562,12 +596,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -580,7 +614,7 @@
     },
     {
       "name": "Unlock Locket Gold",
-      "description": "Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. Client-side only: features validated by Locket's servers still need a real subscription.",
+      "description": "Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. The runtime switches live in Locket Extra. Client-side only: features validated by Locket's servers still need a real subscription.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -610,17 +644,7 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "forceFeatureGates",
-          "title": "Force feature gates",
-          "description": "Also stub androidFeatureGatesOverride() to true, so client-side feature gates follow the Gold state even when Remote Config disagrees.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
       "name": "Unlock Plus",
@@ -754,7 +778,7 @@
     },
     {
       "name": "Unlock unlimited playback",
-      "description": "Makes WeDJ treat the \"Unlock Unlimited Playback\" in-app purchase as owned. The free-version limit that stops playback after loading a few tracks is removed and the purchase entry disappears from the track browser. Use WeDJ 1.1.1.3 on Android 9-12 and 1.1.4.5 on Android 13+. Client-side only: the Play Store transaction itself is not simulated.",
+      "description": "Makes WeDJ treat the \"Unlock Unlimited Playback\" in-app purchase as owned. The free-version limit that stops playback after loading a few tracks is removed and the purchase entry disappears from the track browser. Client-side only: the Play Store transaction itself is not simulated.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -779,32 +803,7 @@
               },
               "isExperimental": false,
               "minSdk": 33,
-              "description": "Latest release; requires Android 13+."
-            }
-          ]
-        },
-        {
-          "packageName": "com.pioneerdj.WeDJ",
-          "name": "WeDJ",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#007CFC",
-          "signatures": [
-            "f17221c501b8a3b13a6903419fe9afd62653c5898f6c80be698f9e10ade998c1"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.1.1.3",
-              "versionCodes": {
-                "ARM64_V8A": 1113,
-                "ARMEABI_V7A": 1113,
-                "X86_64": 1113,
-                "X86": 1113
-              },
-              "isExperimental": false,
-              "minSdk": 28,
-              "description": "Use on Android 9-12."
+              "description": "Requires Android 13+."
             }
           ]
         }
@@ -829,12 +828,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,

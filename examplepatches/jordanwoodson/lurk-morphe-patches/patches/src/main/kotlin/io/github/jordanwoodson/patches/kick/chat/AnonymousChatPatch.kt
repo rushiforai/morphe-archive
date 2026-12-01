@@ -11,19 +11,13 @@ import io.github.jordanwoodson.patches.kick.shared.kickHermesPatch
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 
-// The key Twitch's Anonymous chat uses, with the same default.
+// The key Twitch's Guest chat uses, with the same default.
 private const val KEY = "chat_anonymous"
 
 @Suppress("unused")
 val anonymousChatPatch = bytecodePatch(
-    name = "Anonymous chat",
-    description = "Adds a switch that opens Kick's chat as a guest, the way Kick opens it when you're signed out, " +
-        "while the rest of the app stays signed in: the chat page gets neither your sign-in token nor your account's " +
-        "name and ID, so its own connection to Kick's chat isn't yours. Sending chat messages is disabled while " +
-        "it's on, and messages that mention you aren't highlighted. Kick can still tell that you are watching: the " +
-        "player's playback request (postPlayerTelemetry) and the app's own live connection still identify you. " +
-        "Checked signed out only; whether Kick then leaves you off a channel's chatter list needs an account to " +
-        "see. The switch applies after a restart. Starts off. Turn it on in Lurk settings > Chat." + OTA_UPDATES_OFF,
+    name = "Guest chat",
+    description = "Opens read-only guest chat while you stay signed in." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     // The chat page config is built in Kick's JavaScript; the sends are refused in the app's HTTP client.
@@ -34,7 +28,7 @@ val anonymousChatPatch = bytecodePatch(
         kickSettings.add(
             SwitchSetting(
                 KEY,
-                "Anonymous chat",
+                "Guest chat",
                 "Read chat as a guest: the chat page gets no sign-in token or account. Sending messages is " +
                     "disabled while this is on.",
                 Section.CHAT,

@@ -6,6 +6,13 @@
     <string name="morphe_glass_menus_opacity_title">Glass opacity</string>
     <string name="morphe_glass_menus_blur_title">Background blur</string>
     <string name="morphe_glass_menus_dim_title">Dim behind the menu</string>
+    <string name="morphe_glass_menus_video_tint_title">Video color tint</string>
+    <string name="morphe_glass_menus_video_tint_summary">Tint menus over a video, such as Shorts, with the colors of the video, and keep their text readable on bright scenes.</string>
+    <string name="morphe_glass_menus_video_rate_title">Video glass update rate</string>
+    <string name="morphe_glass_menus_video_rate_entry_1">Real time (every frame, uses more battery)</string>
+    <string name="morphe_glass_menus_video_rate_entry_2">Smooth (default)</string>
+    <string name="morphe_glass_menus_video_rate_entry_3">Battery saver (every few seconds)</string>
+    <string name="morphe_glass_menus_video_rate_entry_4">Static (once, when the menu opens)</string>
     <string name="revanced_patches_update_notice_title">Patches update notice</string>
     <string name="revanced_patches_update_check_title">Check now</string>
     <string name="revanced_patches_update_check_summary">Check for newer patches now, including skipped versions. When notices are off, use the installed patches channel.</string>
@@ -244,6 +251,13 @@ Reports are public and are reviewed before a channel is added to a list. Removal
     <string name="morphe_custom_branding_splash_icon_title">Splash screen icon</string>
     <string name="morphe_custom_branding_use_as_system_splash_summary">Uses the selected animation as Android's system splash</string>
     <string name="morphe_custom_branding_use_as_system_splash_title">Use as system splash</string>
+    <string name="morphe_custom_seekbar_thumb_file_invalid">The selected file is not a supported image</string>
+    <string name="morphe_custom_seekbar_thumb_file_not_found">Custom seekbar thumb image not found</string>
+    <string name="morphe_custom_seekbar_thumb_file_title">Thumb image</string>
+    <string name="morphe_custom_seekbar_thumb_scale_type_entry_fit_seekbar">Fit seekbar</string>
+    <string name="morphe_custom_seekbar_thumb_scale_type_entry_original">Original size</string>
+    <string name="morphe_custom_seekbar_thumb_scale_type_title">Thumb size</string>
+    <string name="morphe_custom_seekbar_thumb_title">Enable custom seekbar thumb</string>
     <string name="morphe_dark_theme_custom_color_summary">Used when Custom is selected</string>
     <string name="morphe_dark_theme_custom_color_title">Custom dark theme color</string>
     <string name="morphe_dark_theme_title">Dark theme</string>
@@ -252,17 +266,70 @@ Reports are public and are reviewed before a channel is added to a list. Removal
 If enabled, video URLs will be sent to the API server and no other data is sent. If a video does not have DeArrow thumbnails, then the original or still captures are shown
 
 Tap here to open DeArrow.ajay.app"</string>
+    <string name="morphe_dearrow_account_connection_failure">Account details are temporarily not available</string>
+    <string name="morphe_dearrow_account_thumbnails">You\'ve submitted &lt;b&gt;%s&lt;/b&gt; thumbnails</string>
+    <string name="morphe_dearrow_account_thumbnails_summary">Tap here to view your thumbnails</string>
+    <string name="morphe_dearrow_account_titles">You\'ve submitted &lt;b&gt;%s&lt;/b&gt; titles</string>
+    <string name="morphe_dearrow_account_titles_summary">Tap here to view your titles</string>
+    <string name="morphe_dearrow_account_username_change">Tap here to change your username. The username is the same as on SponsorBlock</string>
+    <string name="morphe_dearrow_account_username_change_error">Unable to change username: Status: %1$s %2$s</string>
     <string name="morphe_dearrow_casual_mode_min_votes_summary">The number of casual votes in a single category, such as funny or creative, needed to show the original title</string>
     <string name="morphe_dearrow_casual_mode_min_votes_title">Minimum casual votes to show original title</string>
     <string name="morphe_dearrow_casual_mode_summary">Shows the original title instead of the DeArrow title if DeArrow users voted they like the original title</string>
     <string name="morphe_dearrow_casual_mode_title">Casual mode</string>
+    <string name="morphe_dearrow_clean_up_titles_summary">Cleans up the titles of videos without a DeArrow title. Words in capitals are changed to normal case, and emojis, fancy text and repeated exclamation marks are removed</string>
+    <string name="morphe_dearrow_clean_up_titles_title">Clean up titles</string>
     <string name="morphe_dearrow_error">DeArrow is temporarily not available (status code: %s)</string>
     <string name="morphe_dearrow_error_generic">DeArrow is temporarily not available</string>
-    <string name="morphe_dearrow_screen_title" translatable="false">DeArrow</string>
+    <string name="morphe_dearrow_guidelines_summary">Guidelines contain rules and tips for submitting and voting on titles and thumbnails</string>
+    <string name="morphe_dearrow_guidelines_title">Guidelines</string>
+    <string name="morphe_dearrow_private_user_id_invalid">Private user ID must be at least 30 characters long</string>
+    <string name="morphe_dearrow_private_user_id_summary">The same user ID as SponsorBlock. This should be kept private. This is like a password and should not be shared with anyone. If someone has this, they can impersonate you</string>
+    <string name="morphe_dearrow_private_user_id_title">Your private user ID</string>
+    <string name="morphe_dearrow_submitting_title">Submitting titles and thumbnails</string>
     <string name="morphe_dearrow_titles_icon_summary">Shows the DeArrow icon on crowdsourced video titles</string>
     <string name="morphe_dearrow_titles_icon_title">Show DeArrow icon</string>
     <string name="morphe_dearrow_titles_summary">Replaces video titles with the crowdsourced titles submitted to DeArrow</string>
     <string name="morphe_dearrow_titles_title">DeArrow titles</string>
+    <string name="morphe_dearrow_vote_button_summary">Adds a button to the top of the video player to vote on DeArrow titles and thumbnails, or submit new ones</string>
+    <string name="morphe_dearrow_vote_button_title">Show DeArrow button</string>
+    <string name="morphe_dearrow_vote_current_frame_content">Submit the frame at %s as a thumbnail?</string>
+    <string name="morphe_dearrow_vote_current_frame_playing">The video is playing. To submit the frame you see, pause the video first</string>
+    <string name="morphe_dearrow_vote_downvoted">Downvote submitted to DeArrow</string>
+    <string name="morphe_dearrow_vote_failed_code">Could not submit the vote (status code: %s)</string>
+    <string name="morphe_dearrow_vote_failed_connection">Could not submit the vote. Check your connection and try again</string>
+    <string name="morphe_dearrow_vote_failed_locked">This is locked, and can only be downvoted by VIP users</string>
+    <string name="morphe_dearrow_vote_failed_rate_limit">A vote for this video is still in progress. Try again in a moment</string>
+    <string name="morphe_dearrow_vote_failed_reason">DeArrow did not accept the vote: %s</string>
+    <string name="morphe_dearrow_vote_fetch_failed">Could not load the titles and thumbnails of this video</string>
+    <string name="morphe_dearrow_vote_frame_step">%s s</string>
+    <string name="morphe_dearrow_vote_loading">Loading…</string>
+    <string name="morphe_dearrow_vote_locked">Locked</string>
+    <string name="morphe_dearrow_vote_new_thumbnail">New thumbnail</string>
+    <string name="morphe_dearrow_vote_new_title">New title</string>
+    <string name="morphe_dearrow_vote_new_title_hint">Type a title</string>
+    <string name="morphe_dearrow_vote_no_titles">No titles yet. Submit a title to be the first</string>
+    <string name="morphe_dearrow_vote_original_thumbnail">Original thumbnail</string>
+    <string name="morphe_dearrow_vote_original_title">Original title</string>
+    <string name="morphe_dearrow_vote_score">Score: %s</string>
+    <string name="morphe_dearrow_vote_submit">Submit</string>
+    <string name="morphe_dearrow_vote_thumbnail_time">Frame at %s</string>
+    <string name="morphe_dearrow_vote_thumbnails">Thumbnails</string>
+    <string name="morphe_dearrow_vote_time_step_summary">Seek amount of the fine time adjustment buttons when submitting a thumbnail (in milliseconds)</string>
+    <string name="morphe_dearrow_vote_time_step_title">Time adjustment step</string>
+    <string name="morphe_dearrow_vote_title">DeArrow</string>
+    <string name="morphe_dearrow_vote_titles">Titles</string>
+    <string name="morphe_dearrow_vote_unverified">Unverified</string>
+    <string name="morphe_dearrow_vote_upvoted">Vote submitted to DeArrow</string>
+    <string name="morphe_debug_save_push_notifications_summary">Saves received push notifications to a file in the app data. The file can include private information, such as notification texts and channel names</string>
+    <string name="morphe_debug_save_push_notifications_title">Save push notifications</string>
+    <string name="morphe_debug_saved_push_notifications_cleared">Saved push notifications cleared</string>
+    <string name="morphe_debug_saved_push_notifications_count">Saved push notifications: %s</string>
+    <string name="morphe_debug_saved_push_notifications_export_failed">Failed to export push notifications</string>
+    <string name="morphe_debug_saved_push_notifications_export_success">Push notifications exported successfully</string>
+    <string name="morphe_debug_saved_push_notifications_none_found">No saved push notifications found</string>
+    <string name="morphe_debug_saved_push_notifications_summary">Export or clear the saved push notifications</string>
+    <string name="morphe_debug_saved_push_notifications_title">Export saved push notifications</string>
     <string name="morphe_disable_auto_feed_refresh_summary">Prevents feeds from refreshing automatically after they become outdated</string>
     <string name="morphe_disable_auto_feed_refresh_title">Disable auto feed refresh</string>
     <string name="morphe_disable_auto_hide_navigation_bar_summary">Keeps the navigation bar visible while scrolling</string>
@@ -283,6 +350,18 @@ Tap here to open DeArrow.ajay.app"</string>
     <string name="morphe_disable_toolbar_navigation_tabs_summary">Shows Subscriptions in the navigation bar, if YouTube moves it to a tab at the top of Home</string>
     <string name="morphe_disable_toolbar_navigation_tabs_title">Disable toolbar navigation tabs</string>
     <string name="morphe_dual_captions_enabled_title">Bilingual captions</string>
+    <string name="morphe_enhanced_ambient_mode_blur_summary">How much the light next to the video is blurred. With 0 it keeps the shapes of the video</string>
+    <string name="morphe_enhanced_ambient_mode_blur_title">Light blur</string>
+    <string name="morphe_enhanced_ambient_mode_dim_duration_title">Dim duration</string>
+    <string name="morphe_enhanced_ambient_mode_dim_while_scrolling_summary">Dims the light while the page is scrolled or touched</string>
+    <string name="morphe_enhanced_ambient_mode_dim_while_scrolling_title">Dim while scrolling</string>
+    <string name="morphe_enhanced_ambient_mode_readable_text_summary">Dims the light on bright videos so the text on the page stays readable</string>
+    <string name="morphe_enhanced_ambient_mode_readable_text_title">Keep text readable</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_summary">How long the light takes to follow the video. With 0 it follows the video closely</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_title">Light smoothing</string>
+    <string name="morphe_enhanced_ambient_mode_strength_summary">How strong the light is on the watch page and the black bars</string>
+    <string name="morphe_enhanced_ambient_mode_strength_title">Light strength</string>
+    <string name="morphe_enhanced_ambient_mode_title">Enhanced Ambient mode</string>
     <string name="morphe_expand_livestream_dvr_duration_not_available">"\'Expand livestream DVR duration\' may not be available
 
 To fix this, turn on \'Spoof video streams\' and change the \'Default client\' to \'TV Simply\' or \'visionOS\'"</string>
@@ -315,6 +394,8 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_force_animations_entry_always_on">Always on</string>
     <string name="morphe_force_animations_entry_default">Default</string>
     <string name="morphe_force_animations_title">Force animations</string>
+    <string name="morphe_fix_status_bar_layout_summary">Keeps the layout of the status bar consistent, so it does not cover the top bars and leaves no empty space above the player. Turn this off if the app crashes or the top bars look wrong</string>
+    <string name="morphe_fix_status_bar_layout_title">Fix status bar covering the top bars</string>
     <string name="morphe_force_original_audio_not_available">To use this feature, change \'Spoof video streams\' to any client except \'Android Studio\' and \'Android VR Downgraded\'</string>
     <string name="morphe_force_original_audio_summary_off">Using default audio</string>
     <string name="morphe_force_original_audio_summary_on">Using original audio language</string>
@@ -491,6 +572,8 @@ Info: The next queued video only starts while YouTube is on screen"</string>
     <string name="morphe_oauth2_connection_failure_timeout">OAuth2 is temporarily not available (API timed out)</string>
     <string name="morphe_oauth2_toast_invalid">Invalid VR sign in token, try signing in to VR again</string>
     <string name="morphe_oauth2_toast_reset">Logged out of Android VR</string>
+    <string name="morphe_offline_video_quality_1440p">Quad HD (1440p)</string>
+    <string name="morphe_offline_video_quality_2160p">4K (2160p)</string>
     <string name="morphe_open_channel_of_live_avatar_summary">Prevents the live stream from opening when tapping the channel\'s avatar</string>
     <string name="morphe_open_channel_of_live_avatar_title">Open channel from live avatar</string>
     <string name="morphe_open_videos_fullscreen_title">Open videos in fullscreen mode</string>
@@ -543,11 +626,6 @@ Info: The next queued video only starts while YouTube is on screen"</string>
     <string name="morphe_post_image_download_started_single">Downloading image…</string>
     <string name="morphe_post_image_download_summary">A download button is shown next to the Share button of posts with images or GIFs, and a download item is added to their menu</string>
     <string name="morphe_post_image_download_title">Download post images</string>
-    <string name="morphe_potoken_provider_expired_dialog_message">"The token built into this version of PoToken provider no longer works
-
-Turn on \'Spoof video streams\' to fix playback"</string>
-    <string name="morphe_potoken_provider_expired_dialog_title">PoToken provider no longer works</string>
-    <string name="morphe_potoken_provider_expired_dialog_turn_on">Turn on</string>
     <string name="morphe_potoken_provider_summary">"Fixes playback issues using the built-in PoToken provider (Experimental)
 
 If you are a YouTube Premium user, this setting may not be required"</string>
@@ -641,16 +719,9 @@ Not used while Unlock queue or Premium-style queue is on"</string>
     <string name="morphe_hide_seekbar_thumbnail_preview_border_summary_on">The white thumbnail border is hidden</string>
     <string name="morphe_hide_seekbar_thumbnail_preview_border_summary_off">The white thumbnail border is shown</string>
     <!-- Custom seekbar thumb. Modified by lavinhoque33, 2026-11-17. -->
-    <string name="morphe_custom_seekbar_thumb_title">Enable custom seekbar thumb</string>
     <string name="morphe_custom_seekbar_thumb_summary">Replace the seekbar thumb with an image or animated GIF. Animated images require Android 9 or newer</string>
-    <string name="morphe_custom_seekbar_thumb_file_title">Thumb image</string>
-    <string name="morphe_custom_seekbar_thumb_file_select">Select image</string>
-    <string name="morphe_custom_seekbar_thumb_file_summary">Select an image or animated GIF from device storage, or reset to the default thumb</string>
-    <string name="morphe_custom_seekbar_thumb_file_invalid">The selected file is not a supported image</string>
-    <string name="morphe_custom_seekbar_thumb_file_not_found">Custom seekbar thumb image not found</string>
-    <string name="morphe_custom_seekbar_thumb_scale_type_title">Thumb size</string>
-    <string name="morphe_custom_seekbar_thumb_scale_type_entry_fit_seekbar">Fit seekbar</string>
-    <string name="morphe_custom_seekbar_thumb_scale_type_entry_original">Original size</string>
+    <string name="morphe_custom_seekbar_thumb_file_summary">Select an image or animated GIF from device storage</string>
+    <string name="morphe_custom_seekbar_thumb_reset_title">Reset seekbar thumb</string>
     <string name="morphe_settings_menu_copy_path">Copied: %s</string>
     <string name="morphe_settings_menu_filter_picker_empty">Open the standard app settings screen once to populate the list</string>
     <string name="morphe_settings_menu_filter_screen_summary">Hide items on the standard app settings screen by their visible name</string>
@@ -662,17 +733,24 @@ Not used while Unlock queue or Premium-style queue is on"</string>
     <string name="morphe_settings_name_entry_3" translatable="false">Tweaks</string>
     <string name="morphe_settings_name_entry_4" translatable="false">Premium</string>
     <string name="morphe_settings_name_title">RVX settings name</string>
+    <string name="morphe_shorts_icon_style_entry_cairo" translatable="false">Cairo</string>
     <string name="morphe_shorts_icon_style_entry_fluent" translatable="false">Fluent</string>
     <string name="morphe_shorts_icon_style_entry_ionicons" translatable="false">Ionicons</string>
+    <string name="morphe_shorts_icon_style_entry_original" translatable="false">YouTube</string>
+    <string name="morphe_shorts_icon_style_entry_outline" translatable="false">Outline</string>
+    <string name="morphe_shorts_icon_style_entry_outline_circle" translatable="false">Outline circle</string>
     <string name="morphe_shorts_icon_style_entry_phosphor" translatable="false">Phosphor</string>
     <string name="morphe_shorts_icon_style_entry_phosphor_duotone" translatable="false">Phosphor Duotone</string>
     <string name="morphe_shorts_icon_style_entry_phosphor_light" translatable="false">Phosphor Light</string>
+    <string name="morphe_shorts_icon_style_entry_round" translatable="false">Round</string>
     <string name="morphe_shorts_icon_style_entry_sharp" translatable="false">Sharp</string>
+    <string name="morphe_shorts_icon_style_entry_youtube_outline" translatable="false">YouTube outline</string>
     <string name="morphe_shorts_icon_style_title">Shorts icon style</string>
     <string name="morphe_skip_live_shorts_summary">Skips live streams that appear in the Shorts feed</string>
     <string name="morphe_skip_live_shorts_title">Skip live Shorts</string>
     <string name="morphe_settings_new_indicator_days_summary">Maximum number of days new settings and options are highlighted. Dots fade after viewing</string>
     <string name="morphe_settings_new_indicator_days_title">Highlight new settings</string>
+    <string name="morphe_shorts_download_flyout_title">Download</string>
     <string name="morphe_skip_silence_minimum_pause_summary">Only pauses at least this long are shortened. Takes effect when the next video starts</string>
     <string name="morphe_skip_silence_minimum_pause_title">Minimum pause length</string>
     <string name="morphe_skip_silence_summary">Automatically skips silent pauses in video audio</string>
@@ -728,7 +806,7 @@ Install it to fix video playback</string>
     <string name="morphe_spoof_video_streams_player_js_variant_title">Player JavaScript variant</string>
     <string name="morphe_spoof_video_streams_screen_summary">Spoof the client video streams to prevent playback issues</string>
     <string name="morphe_spoof_video_streams_screen_title">Spoof video streams</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Not signed in to Android VR. Tap here to sign in</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Android VR requires a separate sign-in. Tap here to continue</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">To use this feature, change \'Default client\' to Android VR</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Currently signed into Android VR</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Android VR sign in</string>
@@ -752,6 +830,27 @@ To sign in, press continue below"</string>
 • You will need to sign in again if you change your Google password or deregister this device from your Google settings"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_success_dialog_title">Successfully signed in</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_toast_get_activation_code_failed">Failed to issue an activation code</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">Optional: sign in to the YouTube website to play videos with your account. Tap here to continue</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">To use this feature, change \'Default client\' to Mobile Web</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">Currently signed into Mobile Web</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">Mobile Web sign in</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"Mobile Web plays videos signed out, or signed in to the YouTube website
+
+• Signed in, videos that need an account can be played, such as age-restricted videos
+• The Google sign-in page opens in this app
+• The sign-in is used only to get the videos you play
+• The sign-in is saved only on this device
+
+To sign in, press continue below"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">Sign in to Mobile Web</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"Sign-in saved
+
+• Your RVX settings will not import/export the Mobile Web sign-in
+• If Google ends the sign-in, videos are played signed out until you sign in again
+• Signing out also signs this device out of the YouTube website"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">Mobile Web sign in expired, try signing in to Mobile Web again</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">Signed out of Mobile Web</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">Android System WebView is not available. Install or enable it to sign in</string>
     <string name="morphe_spoof_video_streams_stats_for_nerds_summary_off">Client is hidden in Stats for nerds</string>
     <string name="morphe_spoof_video_streams_stats_for_nerds_summary_on">Client type is shown in Stats for nerds</string>
     <string name="morphe_spoof_video_streams_stats_for_nerds_title">Show in Stats for nerds</string>
@@ -810,6 +909,8 @@ If you are a YouTube Premium user, this setting may not be required"</string>
 
 Turn off Premium-style queue to use Unlock queue"</string>
     <string name="morphe_unlock_queue_title">Unlock queue</string>
+    <string name="morphe_video_action_bar_layout_entry_2">Classic One-Row</string>
+    <string name="morphe_video_action_bar_layout_title">Video action bar layout</string>
     <string name="morphe_video_quality_prioritize_dialog">If this setting is turned off, then older videos can show no video quality options</string>
     <string name="morphe_video_quality_prioritize_summary">Prioritizes the highest available video quality over codec efficiency</string>
     <string name="morphe_video_quality_prioritize_title">Prioritize video quality</string>
@@ -925,13 +1026,7 @@ Tap and hold to toggle the appended information type"</string>
     <string name="revanced_bypass_ambient_mode_restrictions_summary_off">Ambient mode is disabled in battery saver mode</string>
     <string name="revanced_bypass_ambient_mode_restrictions_summary_on">Ambient mode is enabled in battery saver mode</string>
     <string name="revanced_bypass_ambient_mode_restrictions_title">Bypass Ambient mode restrictions</string>
-    <string name="morphe_enhanced_ambient_mode_title">Enhanced Ambient mode</string>
     <string name="morphe_enhanced_ambient_mode_summary">Lights the whole watch page and black bars with the video, in place of Ambient mode. Requires Android 10 or newer</string>
-    <string name="morphe_enhanced_ambient_mode_readable_text_title">Keep text readable</string>
-    <string name="morphe_enhanced_ambient_mode_readable_text_summary">Dims the light on bright videos so the text on the page stays readable</string>
-    <string name="morphe_enhanced_ambient_mode_dim_while_scrolling_title">Dim while scrolling</string>
-    <string name="morphe_enhanced_ambient_mode_dim_while_scrolling_summary">Dims the light while the page is scrolled or touched</string>
-    <string name="morphe_enhanced_ambient_mode_dim_duration_title">Dim duration</string>
     <string name="morphe_enhanced_ambient_mode_dim_duration_summary">How long the light stays dim after scrolling stops. With 0, the light starts returning as soon as scrolling stops</string>
     <string name="revanced_bypass_image_region_restrictions_domain_summary">The domain to fetch images from\nNote: Only enter the domain name, i.e., without the \"https\:\/\/\" prefix</string>
     <string name="revanced_bypass_image_region_restrictions_domain_title">Alternative domain</string>
@@ -1724,12 +1819,11 @@ Settings → Autoplay / Playback → Autoplay next video"</string>
     <string name="revanced_hide_key_concepts_section_summary_off">Key concepts section is shown</string>
     <string name="revanced_hide_key_concepts_section_summary_on">Key concepts section is hidden</string>
     <string name="revanced_hide_key_concepts_section_title">Hide Key concepts section</string>
-    <string name="revanced_hide_keyword_content_about_summary">"Home / Subscriptions / Search results are filtered to hide content that matches keyword phrases
+    <string name="revanced_hide_keyword_content_about_summary">"Home / Subscriptions / Search / Comments are filtered to hide content that matches keyword phrases
 
-Limitations: 
-• Shorts cannot be hidden by channel name
-• Some UI components may not be hidden
-• Searching for a keyword may show no results"</string>
+Limitations:
+• Some Shorts cannot be hidden by channel name
+• Some UI components may not be hidden"</string>
     <string name="revanced_hide_keyword_content_about_title">About keyword filtering</string>
     <string name="revanced_hide_keyword_content_about_whole_words_summary">Surrounding a keyword / phrase with double-quotes will prevent partial matches of video titles and channel names.&lt;br&gt;&lt;br&gt;For example,&lt;br&gt;&lt;b&gt;\"ai\"&lt;/b&gt; will hide the video: &lt;b&gt;How does AI work?&lt;/b&gt;&lt;br&gt;but will not hide: &lt;b&gt;What does fair use mean?&lt;/b&gt;</string>
     <string name="revanced_hide_keyword_content_about_whole_words_title">Match whole words</string>
@@ -1739,11 +1833,9 @@ Limitations:
     <string name="revanced_hide_keyword_content_home_summary_off">Videos in Home feed are not filtered</string>
     <string name="revanced_hide_keyword_content_home_summary_on">Videos in Home feed are filtered</string>
     <string name="revanced_hide_keyword_content_home_title">Hide Home videos by keywords</string>
-    <string name="revanced_hide_keyword_content_phrases_summary">"Keywords and phrases to hide, separated by new lines
+    <string name="revanced_hide_keyword_content_phrases_summary">"Enter keywords and phrases to hide, separated by new lines
 
-Keywords can be channel names or any text shown in video titles
-
-Words with uppercase letters in the middle must be entered with the casing (ie: iPhone, TikTok, LeBlanc)"</string>
+Keywords can be any text shown in video titles. @UserName keyword hides all content from specific creators"</string>
     <string name="revanced_hide_keyword_content_phrases_title">Keywords to hide</string>
     <string name="revanced_hide_keyword_content_search_summary_off">Search results are not filtered</string>
     <string name="revanced_hide_keyword_content_search_summary_on">Search results are filtered</string>
@@ -1755,9 +1847,6 @@ Words with uppercase letters in the middle must be entered with the casing (ie: 
     <string name="revanced_hide_keyword_content_use_and_operator_summary_on">\'AND\' operator (\'&amp;\') is enabled.&lt;br&gt;&lt;br&gt;When &lt;strong&gt;\"Blue\" &amp; \"Red\"&lt;/strong&gt; is used as a keyword, keywords containing both &lt;strong&gt;Blue&lt;/strong&gt; and &lt;strong&gt;Red&lt;/strong&gt; will be filtered</string>
     <string name="revanced_hide_keyword_content_use_and_operator_title">Use \'AND\' operator (\'&amp;\')</string>
     <string name="revanced_hide_keyword_toast_invalid_broad">Keyword will hide all videos: %s</string>
-    <string name="revanced_hide_keyword_toast_invalid_common">Cannot use keyword: %s</string>
-    <string name="revanced_hide_keyword_toast_invalid_common_whole_word_required">Add quotes to use keyword: %s</string>
-    <string name="revanced_hide_keyword_toast_invalid_conflicting">Keyword has conflicting declarations: %s</string>
     <string name="revanced_hide_keyword_toast_invalid_length">Keyword is too short and requires quotes: %s</string>
     <string name="revanced_hide_latest_posts_summary_off">Latest posts are shown</string>
     <string name="revanced_hide_latest_posts_summary_on">Latest posts are hidden</string>
@@ -2474,10 +2563,28 @@ Tap and hold to reset playback speed to 1.0x. Tap and hold again to reset back t
     <string name="revanced_overlay_button_whitelist_summary">"Tap to open whitelist dialog
 Tap and hold to open whitelist setting dialog</string>
     <string name="revanced_overlay_button_whitelist_title">Show whitelist button</string>
+    <string name="revanced_overlay_buttons_change_top_summary">Changes the settings, collapse and captions icons at the top of the player to the selected icon type
+
+Only for the old player button style, the new player keeps its own icons</string>
+    <string name="revanced_overlay_buttons_change_top_title">Change top buttons</string>
+    <string name="revanced_overlay_buttons_icon_type_entry_bold">Bold</string>
+    <string name="revanced_overlay_buttons_icon_type_entry_rounded">Rounded</string>
+    <string name="revanced_overlay_buttons_icon_type_entry_thin">Thin</string>
+    <string name="revanced_overlay_buttons_icon_type_summary">Changes the design of the overlay button icons, and of the fullscreen, repeat and shuffle icons of the player</string>
+    <string name="revanced_overlay_buttons_icon_type_title">Overlay button icon type</string>
+    <string name="revanced_overlay_buttons_margin_entry_default">Default</string>
+    <string name="revanced_overlay_buttons_margin_entry_minimum">Minimum</string>
+    <string name="revanced_overlay_buttons_margin_entry_wider">Wider</string>
+    <string name="revanced_overlay_buttons_margin_summary">The space below the overlay buttons and the timestamp
+
+Only for the old player button style, the new player has no space to change</string>
+    <string name="revanced_overlay_buttons_margin_title">Bottom margin</string>
     <string name="revanced_overlay_buttons_max_landscape_summary">Maximum number of overlay buttons to show in landscape mode (excluding Fullscreen button). Enter 0 to hide all\n\nSwipe horizontally to reveal any buttons exceeding this limit</string>
     <string name="revanced_overlay_buttons_max_landscape_title">Max buttons in landscape</string>
     <string name="revanced_overlay_buttons_max_portrait_summary">Maximum number of overlay buttons to show in portrait mode (excluding Fullscreen button). Enter 0 to hide all\n\nSwipe horizontally to reveal any buttons exceeding this limit</string>
     <string name="revanced_overlay_buttons_max_portrait_title">Max buttons in portrait</string>
+    <string name="revanced_overlay_buttons_wider_space_summary">Adds more space between the overlay buttons, to prevent pressing the wrong one</string>
+    <string name="revanced_overlay_buttons_wider_space_title">Wider between-buttons space</string>
     <string name="revanced_override_play_next_in_queue_summary_off">Play next in queue uses YouTube's native queue</string>
     <string name="revanced_override_play_next_in_queue_summary_on">Play next in queue opens the RVX queue manager</string>
     <string name="revanced_override_play_next_in_queue_title">Override Play next in queue</string>
@@ -2519,10 +2626,14 @@ Works with YTDLnis and YTindir as the video downloader</string>
     <string name="revanced_offline_use_youtube_player_summary_on">"Downloads open on the video page of YouTube, with comments, SponsorBlock and player buttons. Needs an internet connection, otherwise the built-in player opens"</string>
     <string name="revanced_offline_use_youtube_player_summary_off">Downloads open in the built-in player</string>
     <string name="revanced_offline_download_options_title">Download options</string>
-    <string name="revanced_offline_download_options_summary">Codecs, quality range, folders and thumbnails of the built-in downloader</string>
+    <string name="revanced_offline_download_options_summary">Codecs, quality range, folders, file names and thumbnails of the built-in downloader</string>
     <string name="revanced_offline_category_formats">Formats</string>
     <string name="revanced_offline_category_quality">Quality range</string>
     <string name="revanced_offline_category_folders">Folders</string>
+    <string name="revanced_offline_category_file_names">File names</string>
+    <string name="revanced_offline_file_name_video_id_title">Include video ID in file names</string>
+    <string name="revanced_offline_file_name_video_id_summary_on">"Files are named like Title [videoId]"</string>
+    <string name="revanced_offline_file_name_video_id_summary_off">"Files are named like Title. A number is added when that name is taken"</string>
     <string name="revanced_offline_category_thumbnails">Thumbnails</string>
     <string name="revanced_offline_codec_h264_title">H.264 video</string>
     <string name="revanced_offline_codec_h264_summary_on">H.264 (MP4) qualities are offered</string>
@@ -2544,7 +2655,7 @@ Works with YTDLnis and YTindir as the video downloader</string>
     <string name="revanced_offline_show_format_ids_summary_off">Format IDs are hidden</string>
     <string name="revanced_offline_show_option_icons_title">Show download option icons</string>
     <string name="revanced_offline_show_option_icons_summary"
-        >Show icons beside Include subtitles and Include SponsorBlock in the built-in downloader</string>
+        >Show icons beside the options of the built-in downloader: subtitles, SponsorBlock, audio language and voice-over</string>
     <string name="revanced_offline_min_height_title">Lowest quality</string>
     <string name="revanced_offline_max_height_title">Highest quality</string>
     <string name="revanced_offline_video_folder_title">Video folder</string>
@@ -2619,7 +2730,7 @@ Audio is saved to %2$s"</string>
     <string name="revanced_offline_picker_audio_opus">Opus</string>
     <string name="revanced_offline_picker_audio_m4a">M4A</string>
     <string name="revanced_offline_picker_opus_hint">Ogg file</string>
-    <string name="revanced_offline_picker_m4a_hint">Plays everywhere</string>
+    <string name="revanced_offline_picker_m4a_file_hint">M4A file</string>
     <string name="revanced_offline_picker_thumbnail_section">Thumbnail</string>
     <string name="revanced_offline_picker_thumbnail">Thumbnail image</string>
     <string name="revanced_offline_picker_thumbnail_hint">Original size, saved to %s</string>
@@ -2630,9 +2741,18 @@ Audio is saved to %2$s"</string>
     <string name="revanced_offline_audio_label">%s audio</string>
     <string name="revanced_offline_thumbnail_saved">Thumbnail saved to %s</string>
     <string name="revanced_offline_thumbnail_failed">The thumbnail could not be saved</string>
-    <string name="revanced_offline_picker_h264_hint">Plays everywhere</string>
-    <string name="revanced_offline_picker_av1_hint">Smaller file</string>
+    <string name="revanced_offline_picker_mp4_hint">MP4 with AAC audio</string>
     <string name="revanced_offline_picker_vp9_hint">WebM with Opus audio</string>
+    <string name="revanced_offline_audio_track">Audio language</string>
+    <string name="revanced_offline_voice_over_include">Include voice-over translation</string>
+    <string name="revanced_offline_voice_over_summary">Also saves the Yandex translation as an MP3 in the audio folder</string>
+    <string name="revanced_offline_voice_over_preparing">Preparing the voice-over translation…</string>
+    <string name="revanced_offline_voice_over_waiting">Waiting for the voice-over translation…</string>
+    <string name="revanced_offline_voice_over_saving">Saving the voice-over translation…</string>
+    <string name="revanced_offline_voice_over_saved">Voice-over saved to %s</string>
+    <string name="revanced_offline_voice_over_failed">The voice-over was not saved: %s</string>
+    <string name="revanced_offline_voice_over_same_language">The video is already in the translation language</string>
+    <string name="revanced_offline_voice_over_too_long">The video is too long to translate</string>
     <string name="revanced_offline_picker_av1_unplayable">can\'t play on this device</string>
     <string name="revanced_offline_av1_unplayable_toast">This device may not be able to play this AV1 video. The picture may stay blank.</string>
     <string name="revanced_offline_no_formats">No downloadable quality found for this video</string>
@@ -2945,9 +3065,7 @@ Tap and hold to open YouTube settings"</string>
     <string name="revanced_restart_first_run">Restart to load the layout normally</string>
     <string name="revanced_restart_title">Restart required</string>
     <string name="revanced_restore_old_settings_menus_title">Restore old YouTube settings screen</string>
-    <string name="morphe_video_action_bar_layout_title">Video action bar layout</string>
     <string name="morphe_video_action_bar_layout_entry_1">Default</string>
-    <string name="morphe_video_action_bar_layout_entry_2">Classic One-Row</string>
     <string name="morphe_video_action_bar_layout_entry_3">Classic Two-Rows</string>
     <string name="morphe_video_action_bar_layout_entry_4">Minimal</string>
     <string name="morphe_video_action_bar_layout_user_dialog_message">Limitation: Classic layouts revert to the old style \'More videos\' overlay.</string>
@@ -3238,6 +3356,23 @@ This may not work if:
 • Cookies have expired
 • Invalid Cookies are being used
 • YouTube Transcript API no longer validates Cookies"</string>
+    <string name="revanced_settings_icon_apply_to_all_summary">Shows an icon on every setting. When off, only the settings that open a screen have one</string>
+    <string name="revanced_settings_icon_apply_to_all_title">Apply to all settings</string>
+    <string name="revanced_settings_icon_style_entry_bold">Bold</string>
+    <string name="revanced_settings_icon_style_entry_bold_stock">Bold (stock size)</string>
+    <string name="revanced_settings_icon_style_entry_regular">Regular</string>
+    <string name="revanced_settings_icon_style_entry_youtube">YouTube</string>
+    <string name="revanced_settings_icon_style_summary">The weight and size of the icons in the settings. YouTube uses the icons of the app where it has them</string>
+    <string name="revanced_settings_icon_style_title">Settings icon style</string>
+    <string name="revanced_settings_menu_icon_entry_extension">Extension</string>
+    <string name="revanced_settings_menu_icon_entry_gear">Gear</string>
+    <string name="revanced_settings_menu_icon_entry_revanced">ReVanced</string>
+    <string name="revanced_settings_menu_icon_entry_revanced_colored">ReVanced colored</string>
+    <string name="revanced_settings_menu_icon_entry_rvx_letters">RVX letters</string>
+    <string name="revanced_settings_menu_icon_entry_rvx_letters_bold">RVX letters bold</string>
+    <string name="revanced_settings_menu_icon_entry_yt_alt">YT alt</string>
+    <string name="revanced_settings_menu_icon_summary">The icon of the RVX entry in the settings of the app</string>
+    <string name="revanced_settings_menu_icon_title">RVX settings menu icon</string>
     <string name="revanced_settings_color_history">Recent colors</string>
     <string name="revanced_settings_color_history_clear">Clear history</string>
     <string name="revanced_settings_color_history_select">Select recent color %s</string>
@@ -3510,6 +3645,8 @@ Adjust brightness by swiping vertically on the left side of the screen"</string>
     <string name="revanced_swipe_lowest_value_enable_auto_brightness_title">Enable auto-brightness gesture</string>
     <string name="revanced_swipe_overlay_background_color_summary">Choose the background color. Use the opacity slider to adjust transparency.</string>
     <string name="revanced_swipe_overlay_background_color_title">Swipe overlay background color</string>
+    <string name="revanced_swipe_navigation_summary">Swipe left or right anywhere on the screen to switch between visible navigation items, including custom tabs</string>
+    <string name="revanced_swipe_navigation_title">Swipe to switch navigation tabs</string>
     <string name="revanced_swipe_overlay_background_opacity_summary">Opacity value between 0-100</string>
     <string name="revanced_swipe_overlay_background_opacity_title">Swipe overlay background opacity</string>
     <string name="revanced_swipe_overlay_foreground_color_summary">Color of text and icons, not progress bars.</string>

@@ -40,15 +40,6 @@
  *    user interface (e.g., in an "About" or "Credits" section).
  */
 
-/*
- * Portions of this file are ported from Morphe:
- * Copyright 2026 Morphe.
- * https://github.com/MorpheApp/morphe-patches
- *
- * Original hard forked code:
- * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
- */
-
 package app.morphe.extension.youtube.patches.components;
 
 import static app.morphe.extension.youtube.utils.ExtendedUtils.IS_20_22_OR_GREATER;
@@ -60,6 +51,7 @@ import com.google.protobuf.MessageLite;
 
 import org.apache.commons.lang3.StringUtils;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Map;
 
@@ -80,6 +72,15 @@ import app.morphe.extension.youtube.shared.VideoInformation;
 
 @SuppressWarnings("unused")
 public final class ActionButtonsFilter extends LazyBufferFilter {
+    /**
+     * The last watch next responses that were read, compared by identity. The app parses a response it
+     * keeps again, after 'Hide related videos' and the 'Classic Two-Rows' action bar changed it in place.
+     * The serialized size of the response saved by the first read is then wrong, so it cannot be serialized.
+     * Synchronized on itself.
+     */
+    private static final WeakReference<?>[] readWatchNextResponses = new WeakReference<?>[8];
+    private static int readWatchNextResponseIndex;
+
     private static final java.util.Set<ActionButton> hiddenButtons = java.util.EnumSet.noneOf(ActionButton.class);
 
     static {
@@ -277,9 +278,28 @@ public final class ActionButtonsFilter extends LazyBufferFilter {
             return;
         }
 
+        synchronized (readWatchNextResponses) {
+            for (WeakReference<?> reference : readWatchNextResponses) {
+                if (reference != null && reference.get() == messageLite) {
+                    return;
+                }
+            }
+            readWatchNextResponses[readWatchNextResponseIndex] = new WeakReference<>(messageLite);
+            readWatchNextResponseIndex = (readWatchNextResponseIndex + 1) % readWatchNextResponses.length;
+        }
+
+        byte[] bytes;
+        try {
+            bytes = messageLite.toByteArray();
+        } catch (RuntimeException ex) {
+            // A response read before, which is no longer in the array of read responses.
+            Logger.printDebug(() -> "Watch next response was changed in place and cannot be serialized", ex);
+            return;
+        }
+
         synchronized (segmentedButtonLookup) {
             try {
-                var singleColumnWatchNextResults = SingleColumnWatchNextResults.parseFrom(messageLite.toByteArray());
+                var singleColumnWatchNextResults = SingleColumnWatchNextResults.parseFrom(bytes);
                 var primaryResults = singleColumnWatchNextResults.getPrimaryResults();
                 var secondaryResults = primaryResults.getSecondaryResults();
 

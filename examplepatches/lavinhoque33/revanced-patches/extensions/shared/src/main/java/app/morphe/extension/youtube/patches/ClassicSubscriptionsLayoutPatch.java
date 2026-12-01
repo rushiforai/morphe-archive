@@ -52,7 +52,7 @@ public final class ClassicSubscriptionsLayoutPatch {
         MessageLite patch_getPivotBarItemRenderer();
     }
 
-    private static final String HOME_BROWSE_ID = "FEwhat_to_watch";
+    public static final String HOME_BROWSE_ID = "FEwhat_to_watch";
     private static final String SUBSCRIPTIONS_BROWSE_ID = "FEsubscriptions";
     private static final String SHORTS_BROWSE_ID = "FEshorts";
     private static final String LIBRARY_BROWSE_ID = "FElibrary";
@@ -72,6 +72,12 @@ public final class ClassicSubscriptionsLayoutPatch {
 
     /**
      * Injection point.
+     * <p>
+     * The A/B layout with Subscriptions as a tab of Home shows tabs at the top of Home, such as
+     * "Home, Subscriptions, Music, Live, More". The other tabs replace the filter bar of Home,
+     * so only the Subscriptions tab is removed, which is a navigation button again, and the other tabs
+     * are removed if the filter bar of the feeds is hidden. The Subscriptions feed opened by its navigation
+     * button has the same tabs, with its own tab selected, and shows only its tab.
      *
      * @param tabs Tab protos of the browse response.
      * @return Feed tabs, keeping Home filters unless the filter bar is hidden.

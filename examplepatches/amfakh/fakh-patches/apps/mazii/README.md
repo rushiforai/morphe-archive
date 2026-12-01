@@ -11,7 +11,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Feature | Disable Play license check | On | Stops Pairip's Google Play license check from blocking the patched app. |
 | Feature | GmsCore support | On | Makes "Continue with Google" work through [microG RE](https://github.com/WSTxda/MicroG-RE) (GmsCore) instead of Google Play services. |
 | Premium | Premium unlock | On | Unlocks the client-side Premium checks and removes ads. |
-| Privacy | Disable analytics | On | Stops Firebase Analytics, Crashlytics, Performance and Sessions, and Facebook App Events. |
+| Privacy | Disable analytics | On | Stops Firebase Analytics, Crashlytics, Performance and Sessions, Facebook App Events and the TikTok Business SDK. |
 | Theme | Themed icon | On | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
 ## How the patches work
@@ -20,7 +20,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 
 **GmsCore support** redirects the app's Google Play services calls to microG RE (`app.revanced.android.gms`) and declares Mazii's original signing certificate SHA-1 so Google issues the ID token that Mazii's login endpoint expects. A toast tells the user to install microG RE when "Continue with Google" is tapped without it.
 
-**Disable analytics** uses Firebase's manifest switches, disables `TransportBackendDiscovery` and turns off Facebook App Events and advertiser ID collection.
+**Disable analytics** uses Firebase's manifest switches, disables `TransportBackendDiscovery` turns off Facebook App Events and advertiser ID collection, and keeps the TikTok Business SDK from starting.
 
 ## Known limitations
 

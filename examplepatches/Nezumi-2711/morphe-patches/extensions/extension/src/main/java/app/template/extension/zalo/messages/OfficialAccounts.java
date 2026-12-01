@@ -113,6 +113,16 @@ public final class OfficialAccounts {
         return hasOfficialFlag(profile);
     }
 
+    /**
+     * OA test for other features (ZVault skips OA conversations): the signed-in account's known-OA
+     * set, Zalo's profile cache and the Zalo system account. Works without the Hide OA patch.
+     */
+    public static boolean isOfficialAccount(Context context, String uid) {
+        Set<String> known = context == null ? null : NezumiPrefs.of(context).getStringSet(
+            oaKnownKey(ZaloEnv.currentAccount(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES)), null);
+        return isOfficialAccount(uid, known, null);
+    }
+
     private static Set<String> knownOfficialAccounts(SharedPreferences prefs, String account) {
         Set<String> stored = prefs.getStringSet(oaKnownKey(account), null);
         return stored == null ? new HashSet<>() : new HashSet<>(stored);

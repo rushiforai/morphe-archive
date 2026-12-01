@@ -9,6 +9,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-29.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -91,7 +92,11 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private final Map<Drawable, ColorFilter> hidden = new IdentityHashMap<>();
     private final Consumer<Boolean> blurListener = this::onSystemBlur;
     private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = () -> layoutChanged = true;
+    /** A scroll moves mounted fills in and out of the panel without a layout, so they are collected again. */
+    private final ViewTreeObserver.OnScrollChangedListener scrollListener = () -> lithoChanged = true;
     private final ViewTreeObserver.OnWindowFocusChangeListener focusListener = this::onWindowFocusChanged;
+    private final Runnable liveVideoRefresh = this::refreshLiveVideo;
+    private final SnapshotHold snapshotHold;
     private final BroadcastReceiver powerReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -119,6 +124,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private boolean failed;
     private boolean focusLost;
     private boolean backdropDirty;
+    private boolean liveVideoRefreshQueued;
+    private GlassVideoRate videoRate = GlassVideoRate.SMOOTH;
     private boolean firstFillGuessed;
     private boolean guessedPanel;
     private int traceLines;
@@ -129,6 +136,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private int windowBottom;
     private int lithoChanges = -1;
     private int stockColor;
+    private int panelColor;
     private float cornerRadius;
 
     static void apply(View view, View foreground, @Nullable Window window, @Nullable Activity owner,
@@ -221,6 +229,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
                 && window.getContext().getTheme().resolveAttribute(android.R.attr.windowIsTranslucent, value, true)
                 && value.data != 0;
         menuColors = themeColors(view.getContext());
+        snapshotHold = new SnapshotHold(view);
     }
 
     private void prepareDimBeforeShow() {
@@ -278,6 +287,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             visibleSurfaces++;
             observer.addOnPreDrawListener(this);
             observer.addOnGlobalLayoutListener(layoutListener);
+            observer.addOnScrollChangedListener(scrollListener);
             observer.addOnWindowFocusChangeListener(focusListener);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 Window source = BlurRegion.sourceWindow(view, owner);
@@ -296,6 +306,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     public void onViewDetachedFromWindow(View view) {
         if (shape == Shape.LANDSCAPE_PLAYER) handOffToReplacement(view);
 
+        snapshotHold.reset();
         stopObserving();
         deactivate();
         failed = false;
@@ -366,9 +377,12 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     }
 
     private void stopObserving() {
+        view.removeCallbacks(liveVideoRefresh);
+        liveVideoRefreshQueued = false;
         if (observer != null && observer.isAlive()) {
             observer.removeOnPreDrawListener(this);
             observer.removeOnGlobalLayoutListener(layoutListener);
+            observer.removeOnScrollChangedListener(scrollListener);
             observer.removeOnWindowFocusChangeListener(focusListener);
             if (removeVisibilityListener != null) removeVisibilityListener.run();
         }
@@ -425,6 +439,26 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private void refreshBackdrop() {
         backdropDirty = true;
         view.invalidate();
+    }
+
+    /**
+     * Over a playing video, takes a fresh snapshot of it on the update rate's timer so the frosted picture and its
+     * tint follow it. The real time rate also chains its copies, and the timer then only restarts a chain that
+     * ended on a video that stood still.
+     */
+    private void scheduleLiveVideoRefresh() {
+        if (liveVideoRefreshQueued || region == null || videoRate.refreshMs <= 0 || !region.hasLiveVideo()) return;
+
+        liveVideoRefreshQueued = true;
+        view.postDelayed(liveVideoRefresh, videoRate.refreshMs);
+    }
+
+    private void refreshLiveVideo() {
+        liveVideoRefreshQueued = false;
+        if (observer == null || region == null || !region.hasLiveVideo()) return;
+
+        if (view.getWindowVisibility() == View.VISIBLE && !focusLost && region.refreshSnapshot()) view.invalidate();
+        scheduleLiveVideoRefresh();
     }
 
     @Override
@@ -507,6 +541,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
         int opacity = SeekBarPreference.clampToRange(SharedYouTubeSettings.GLASS_MENUS_OPACITY);
         int blurRadius = Dim.dp(SeekBarPreference.clampToRange(SharedYouTubeSettings.GLASS_MENUS_BLUR));
+        videoRate = SharedYouTubeSettings.GLASS_MENUS_VIDEO_RATE.get();
         boolean roundBottom = hasRoundBottom();
         boolean platform = canUseWindowBlur(roundBottom);
         boolean boundsChanged = !previousPanel.equals(panel);
@@ -514,6 +549,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         // While the first snapshot is in flight, the unblurred glass tint stands in for the stock opaque fill.
         if (!backdropReady && !(region != null && region.awaitsSnapshot())) {
             traceOutcome("has no backdrop yet");
+            snapshotHold.giveUp();
             restore();
             if (windowDim != null && (region == null || region.hasFailedCopy())) windowDim.restore();
             return;
@@ -533,14 +569,22 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         }
 
         BlurRegion backdrop = backdropReady && !platform ? region : null;
-        boolean outlineChanged = tint.configure(panel, cornerRadius, roundBottom, opacity, backdrop);
+        boolean videoTint = SharedYouTubeSettings.GLASS_MENUS_VIDEO_TINT.get();
+        boolean outlineChanged = tint.configure(panel, cornerRadius, roundBottom, opacity, backdrop, videoTint,
+                videoRate);
         if (changeRenderer) {
             install(platform);
             updateHiddenFills();
         } else if (newLitho || boundsChanged) {
             updateHiddenFills();
+        } else {
+            hideMovedInFills(viewFills);
+            hideMovedInFills(lithoFills);
         }
-        traceOutcome(guessedPanel ? "installed on a provisional whole-sheet panel" : "installed");
+        boolean held = updateSnapshotHold(backdropReady);
+        traceOutcome((guessedPanel ? "installed on a provisional whole-sheet panel" : "installed")
+                + (held ? ", held for the first snapshot" : ""));
+        scheduleLiveVideoRefresh();
         if (outlineChanged) {
             view.invalidateOutline();
         }
@@ -550,12 +594,29 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         }
     }
 
+    /**
+     * A floating menu appears together with its blur: it stays hidden for as long as the first copy of the window
+     * behind it is in flight, however long that takes, instead of showing its unblurred tint with the feed sharp
+     * behind it. A copy that never lands is given up after its wait limit, and the stock fill returns. Sheets and
+     * dialogs slide in over the dim and keep showing the tint.
+     */
+    private boolean updateSnapshotHold(boolean backdropReady) {
+        if (shape != Shape.POPUP) return false;
+
+        boolean copyInFlight = region != null && region.awaitsSnapshot();
+        return snapshotHold.update(copyInFlight, backdropReady);
+    }
+
     private boolean prepareRegion(int blurRadius, boolean layout) {
         if (!regionChecked) {
             regionChecked = true;
             region = BlurRegion.create(view, foreground, owner, BaseThemeUtils.getAppBackgroundColor());
         }
-        return region != null && region.prepare(panel, blurRadius, layout);
+        if (region == null) return false;
+
+        // A copy that has landed on a changing video is followed by the next one, unless the window lost focus.
+        if (videoRate.followsEveryFrame() && !focusLost) region.followVideo();
+        return region.prepare(panel, blurRadius, layout, videoRate);
     }
 
     private boolean canUseWindowBlur(boolean roundBottom) {
@@ -580,6 +641,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         view.getLocationOnScreen(viewLocation);
         Drawable basis = null;
         boolean knownStock = isKnownSolidPanel(stockColor);
+        panelColor = stockColor;
 
         if (shape == Shape.BOTTOM_SHEET || (shape == Shape.POPUP && !knownStock)) {
             // Use the mounted panel, not its host's transparent margins or disjoint decorations.
@@ -588,6 +650,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             if (basis != null) {
                 extendPanel(viewFills);
                 extendPanel(lithoFills);
+                panelColor = SolidColors.leafColor(basis);
             } else if (knownStock) {
                 basis = SolidColors.leafOf(stock);
                 setStockPanel(basis);
@@ -617,6 +680,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     }
 
     private void setStockPanel(@Nullable Drawable basis) {
+        sizeBackground(stock, view);
         panel.set(0, 0, view.getWidth(), view.getHeight());
         if (basis != null && !basis.getBounds().isEmpty() && !panel.intersect(basis.getBounds())) panel.setEmpty();
     }
@@ -625,7 +689,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private Drawable largestFill(List<Fill> fills, @Nullable Drawable largest) {
         long area = (long) panel.width() * panel.height();
         for (Fill fill : fills) {
-            if (!boundsOf(fill) || fillBounds.height() < Dim.dp8) continue;
+            if (!boundsOf(fill) || !isPanelWide() || fillBounds.height() < Dim.dp8) continue;
 
             long candidate = (long) fillBounds.width() * fillBounds.height();
             if (candidate > area) {
@@ -639,7 +703,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
     private void extendPanel(List<Fill> fills) {
         for (Fill fill : fills) {
-            if (boundsOf(fill)) extendJoinedPanel(panel, fillBounds);
+            if (boundsOf(fill) && isPanelWide()) extendJoinedPanel(panel, fillBounds);
         }
     }
 
@@ -659,24 +723,52 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
                 || (fill.litho ? LithoFills.hostOf(drawable) != host
                         : SolidColors.leafOf(host.getBackground()) != drawable)) return false;
 
-        if (!fill.litho && drawable.getBounds().isEmpty()) sizeBackground(host);
+        if (!fill.litho) sizeBackground(host);
 
         fillBounds.set(drawable.getBounds());
         if (fillBounds.isEmpty()) return false;
 
         host.getLocationOnScreen(hostLocation);
         fillBounds.offset(hostLocation[0] - viewLocation[0], hostLocation[1] - viewLocation[1]);
-        return fillBounds.intersect(0, 0, view.getWidth(), view.getHeight())
-                && fillBounds.width() >= (view.getWidth() + 1) / 2;
+        return fillBounds.intersect(0, 0, view.getWidth(), view.getHeight());
+    }
+
+    /** True when the fill that boundsOf just measured is wide enough to be the panel's own mounted background. */
+    private boolean isPanelWide() {
+        return fillBounds.width() >= (view.getWidth() + 1) / 2;
     }
 
     /**
-     * A view sizes its background in the draw that first paints it, so a fill that was never drawn has no bounds,
-     * and a wrapper such as an InsetDrawable has not placed its inner fill. Size it now, exactly as that draw
-     * will, so the glass fits the real fill and hides it from the first frame.
+     * True when the glass paints over this fill: it lies inside the panel and is the panel's own background, or a
+     * row or pill that has the panel's color. The stock panel never showed such a narrow fill apart from the
+     * panel, so it must not show as an opaque shape on the glass. A narrow fill of any other color is a chip and
+     * keeps its fill.
+     */
+    private boolean isHiddenBehindGlass(Fill fill) {
+        return boundsOf(fill) && panel.contains(fillBounds)
+                && hidesFill(fillBounds.width(), view.getWidth(), colorOf(fill), panelColor);
+    }
+
+    static boolean hidesFill(int fillWidth, int viewWidth, int fillColor, int panelColor) {
+        return fillWidth >= (viewWidth + 1) / 2 || similarOpaque(fillColor, panelColor);
+    }
+
+    private static int colorOf(Fill fill) {
+        return fill.litho ? LithoFills.colorOf(fill.drawable) : SolidColors.leafColor(fill.drawable);
+    }
+
+    /**
+     * A view gives its background its new size in the draw that follows its layout, so until then the background
+     * has the size of the previous frame, and one that was never drawn has no bounds or, as a wrapper such as an
+     * InsetDrawable, has not placed its inner fill. A panel measured from that would be too small for a sheet
+     * that has just grown, and the stock fill would paint the new strip below it for a frame. Size it now,
+     * exactly as that draw will, so the glass fits the real fill from the first frame.
      */
     static void sizeBackground(View host) {
-        Drawable background = host.getBackground();
+        sizeBackground(host.getBackground(), host);
+    }
+
+    static void sizeBackground(@Nullable Drawable background, View host) {
         if (background != null && host.getWidth() > 0 && host.getHeight() > 0) {
             background.setBounds(0, 0, host.getWidth(), host.getHeight());
         }
@@ -735,7 +827,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         if (!isMenuColor(color)) return "not a menu color";
 
         Fill fill = new Fill(host, drawable, true);
-        if (!boundsOf(fill) || !panel.contains(fillBounds)) return "outside the glass panel";
+        if (!isHiddenBehindGlass(fill)) return "outside the glass panel, or narrower and not its color";
 
         lithoFills.add(fill);
         hidden.put(drawable, drawable.getColorFilter());
@@ -755,6 +847,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
                 + (stock == null ? "none" : stock.getClass().getSimpleName() + String.format("#%08x", stockColor))
                 + ", viewFills=" + describeFills(viewFills) + ", lithoFills=" + lithoFills.size()
                 + ", hidden=" + hidden.size() + ", panel=" + panel.toShortString()
+                + ", view=" + view.getWidth() + "x" + view.getHeight()
                 + ", content=" + hasLaidOutContent(view) + ", guessed=" + firstFillGuessed
                 + ", nativeBlur=" + nativeBlur
                 + ", region=" + (region == null ? "none" : "v" + region.renderVersion()));
@@ -811,7 +904,29 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
     private void addWanted(List<Fill> fills) {
         for (Fill fill : fills) {
-            if (guessedPanel || (boundsOf(fill) && panel.contains(fillBounds))) wanted.put(fill.drawable, fill.host);
+            if (isWanted(fill)) wanted.put(fill.drawable, fill.host);
+        }
+    }
+
+    private boolean isWanted(Fill fill) {
+        return guessedPanel || isHiddenBehindGlass(fill);
+    }
+
+    /**
+     * Hides a fill that a scroll or fling has moved into the panel since the last frame, before that frame paints
+     * it. The scroll listener is only dispatched in the draw that follows this pre-draw, so on its own the fill
+     * would be painted once in its own color before the next rescan hid it.
+     */
+    private void hideMovedInFills(List<Fill> fills) {
+        for (int index = 0, count = fills.size(); index < count; index++) {
+            Fill fill = fills.get(index);
+            Drawable drawable = fill.drawable;
+            if (hidden.containsKey(drawable) || !isWanted(fill)) continue;
+
+            hidden.put(drawable, drawable.getColorFilter());
+            wanted.put(drawable, fill.host);
+            drawable.setColorFilter(CLEAR);
+            fill.host.invalidate();
         }
     }
 
@@ -844,6 +959,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     }
 
     private void restore() {
+        snapshotHold.release();
+
         if (!installed) return;
 
         installed = false;

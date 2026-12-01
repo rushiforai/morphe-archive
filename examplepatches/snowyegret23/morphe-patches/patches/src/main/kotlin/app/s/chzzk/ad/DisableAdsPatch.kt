@@ -7,6 +7,7 @@ import app.s.chzzk.common.utils.parameterTypeNames
 import app.s.chzzk.common.utils.localRegisterCount
 import app.s.chzzk.chat.SETTINGS
 import app.s.chzzk.chat.chatCustomizationPatch
+import app.s.chzzk.shared.chzzkType
 import app.s.chzzk.shared.Constants.COMPATIBILITY_CHZZK
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -22,8 +23,8 @@ val disableAdsPatch = bytecodePatch(
     execute {
         val playerModels = "Lcom/navercorp/game/android/community/data/core/entity/player/"
         val (sourceOwner, adParams) = when (packageMetadata.versionName) {
-            "3.18.0" -> "Ln78;" to "Lpc6;"
-            "1.5.0" -> "Lzf2;" to "Ler1;"
+            "3.18.0", "3.18.1" -> "Ln78;" to "Lpc6;"
+            "1.5.0", "1.5.1" -> "Lzf2;" to chzzkType("Ler1;")
             else -> "${playerModels}extension/SourceExtensionsKt;" to "${playerModels}PlayableAdParams;"
         }
         mutableClassDefBy(sourceOwner).methods.single {
@@ -32,8 +33,8 @@ val disableAdsPatch = bytecodePatch(
         }.rewrite("return-object p0")
         val player = "Lcom/navercorp/game/android/community/core/feature/feature/player/"
         val (eventOwner, adEvent) = when (packageMetadata.versionName) {
-            "3.18.0" -> "Lh1;" to "Lzz3;"
-            "1.5.0" -> "Ld1;" to "Laq0;"
+            "3.18.0", "3.18.1" -> "Lh1;" to chzzkType("Lzz3;")
+            "1.5.0", "1.5.1" -> "Ld1;" to chzzkType("Laq0;")
             else -> "${player}ad/AdEnterPlayer;" to "${player}data/LivePlayerData\$Event\$AD;"
         }
         mutableClassDefBy(eventOwner).methods.single {

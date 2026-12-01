@@ -47,9 +47,8 @@ private val premiumFlag = resourcePatch {
 @Suppress("unused")
 val enablePremiumFeaturesPatch = bytecodePatch(
     name = "Enable premium features (Splitwise)",
-    description = "Treats the account as Pro and switches on the paid features: unlimited expense entries, " +
-        "search, charts, spreadsheet export, currency conversion, group totals history and stats, default " +
-        "splits, reminders, balance alerts, trip dates, larger receipt images and itemization.",
+    description = "Treats the account as Pro: unlimited expenses, search, charts, export, currency conversion, " +
+        "reminders, itemization and the other Pro features.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_SPLITWISE)

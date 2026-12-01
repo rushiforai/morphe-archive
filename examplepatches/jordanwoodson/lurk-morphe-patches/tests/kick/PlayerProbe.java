@@ -33,7 +33,7 @@ import org.json.JSONObject;
  * numbers in the player view's overlay with the switch on, keeps Kick's own code running after it, survives a player
  * that throws, and removes the panel at the next update once the switch is off.
  *
- * Mute stitched live ads: Media3 SCTE-35 splice inserts fed to Kick's real player listener (through the onMetadata the
+ * Mute live ads: Media3 SCTE-35 splice inserts fed to Kick's real player listener (through the onMetadata the
  * patch adds) and Kick's own MediaTailor ad events fed to the view's callback mute the player through its own setMuted
  * and cover the video, and both come back when the break's time is up, the break returns or another stream loads.
  * Other metadata, cancelled splices and the switch off change nothing.
@@ -256,7 +256,7 @@ public final class PlayerProbe {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Mute stitched live ads
+    // Mute live ads
 
     /** The mutes the player was set to, as "muted[new, old]". */
     private static List<String> mutes(List<String> calls) {
@@ -290,7 +290,7 @@ public final class PlayerProbe {
 
     private static void verifyAds() throws Exception {
         if (!registry.contains("\"mute_live_ads\"")) {
-            System.out.println("SKIP: Mute stitched live ads isn't in this APK");
+            System.out.println("SKIP: Mute live ads isn't in this APK");
             return;
         }
         View view = playerView();
@@ -391,7 +391,7 @@ public final class PlayerProbe {
         check(!covered(view), "the break didn't end with the switch off");
         check(mutes(mutes).isEmpty(), "a player Kick had muted was unmuted: " + mutes);
         switches.remove("mute_live_ads");
-        System.out.println("PASS: Mute stitched live ads mutes and covers Kick's player for SCTE-35 splice inserts and "
+        System.out.println("PASS: Mute live ads mutes and covers Kick's player for SCTE-35 splice inserts and "
             + "MediaTailor ads, ignores other metadata and cancelled splices, and ends on time, on return and on another "
             + "stream");
     }

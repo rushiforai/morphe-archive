@@ -7,8 +7,8 @@ private data class KeyboxLibrary(val sha256: String, val offset: Int, val return
 
 internal val nativeKeyboxPatch = resourcePatch {
     execute {
-        if (packageMetadata.versionName !in setOf("3.16.0", "3.17.0", "3.18.0", "1.3.0", "1.4.0", "1.5.0")) return@execute
-        val libraries = if (packageMetadata.versionName in setOf("3.18.0", "1.5.0")) mapOf(
+        if (packageMetadata.versionName !in setOf("3.16.0", "3.17.0", "3.18.0", "3.18.1", "1.3.0", "1.4.0", "1.5.0", "1.5.1")) return@execute
+        val libraries = if (packageMetadata.versionName in setOf("3.18.0", "3.18.1", "1.5.0", "1.5.1")) mapOf(
             "arm64-v8a" to KeyboxLibrary(
                 "ac26c3ac4e3678d67b1ec0afc7a5309703ceeae8cf39cf4afb719590fb0cb836", 0x10fc,
                 byteArrayOf(0x20, 0x00, 0x80.toByte(), 0x52, 0xc0.toByte(), 0x03, 0x5f, 0xd6.toByte()),

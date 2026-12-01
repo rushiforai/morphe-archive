@@ -1,5 +1,4 @@
 /*
- * Portions of this file are ported from Morphe:
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches
  *
@@ -20,7 +19,11 @@ import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
-/** Time-bar touch handler that completes an active scrub when the controls are hidden. */
+/**
+ * The touch handler of the time bar, where the scrub is completed when the time bar cannot be
+ * used, such as while the player controls are hidden. The first instruction match is the
+ * getter of the scrubbing state and the call right after it completes the scrub.
+ */
 internal object TimeBarCompleteHiddenScrubFingerprint : Fingerprint(
     classFingerprint = ModernTapToSeekFingerprint,
     name = "onTouchEvent",
@@ -28,7 +31,11 @@ internal object TimeBarCompleteHiddenScrubFingerprint : Fingerprint(
     returnType = "Z",
     parameters = listOf("Landroid/view/MotionEvent;"),
     filters = listOf(
-        methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf(), returnType = "Z"),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            parameters = listOf(),
+            returnType = "Z"
+        ),
         opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
         opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
         methodCall(

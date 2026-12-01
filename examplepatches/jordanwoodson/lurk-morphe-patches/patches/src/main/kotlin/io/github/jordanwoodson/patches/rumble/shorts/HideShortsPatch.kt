@@ -45,8 +45,7 @@ private const val KEY = "hide_shorts"
 @Suppress("unused")
 val hideShortsPatch = bytecodePatch(
     name = "Hide Shorts",
-    description = "Removes Shorts from the bottom bar, Home, My Feed, channel pages, categories and search. " +
-        "Shorts links still open. Starts off. Turn it on in Lurk settings > Interface.",
+    description = "Hides Shorts in navigation, feeds, channels and search. Shared Shorts links still open.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

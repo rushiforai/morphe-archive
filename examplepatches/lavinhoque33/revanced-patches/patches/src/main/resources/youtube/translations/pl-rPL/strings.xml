@@ -98,7 +98,7 @@ Zgłoszenia są publiczne i podlegają weryfikacji przed dodaniem kanału do lis
     <string name="morphe_dearrow_casual_mode_title">Tryb swobodny</string>
     <string name="morphe_dearrow_error">DeArrow jest niedostępny (kod statusu: %s)</string>
     <string name="morphe_dearrow_error_generic">DeArrow jest niedostępny</string>
-    <string name="morphe_dearrow_titles_icon_summary">Wyświetla ikonę DeArrow przy społecznościowych tytułach filmów</string>
+    <string name="morphe_dearrow_titles_icon_summary">Wyświetla ikonę DeArrow przy tytułach filmów z tytułem lub miniaturką zgłoszonymi przez społeczność. Dotknij ikony, aby pokazać oryginalny tytuł i miniaturkę</string>
     <string name="morphe_dearrow_titles_icon_title">Pokaż ikonę DeArrow</string>
     <string name="morphe_dearrow_titles_summary">Zastępuje tytuły filmów tytułami utworzonymi w oparciu o crowdsourcing i przesłanymi do DeArrow</string>
     <string name="morphe_dearrow_titles_title">Tytuły DeArrow</string>
@@ -197,13 +197,13 @@ Lista jest pobierana z GitHuba, a filmy są filtrowane na Twoim urządzeniu"</st
 ​Aby wyświetlić menu \"Ścieżka dźwiękowa\", zmień opcję \"Fałszowanie strumieni filmów\" na dowolnego klienta z wyjątkiem \"Android Studio\" i \"Android VR Downgraded\""</string>
     <string name="morphe_hide_player_flyout_on_the_go_title">Ukryj menu \"W drodze\"</string>
     <string name="morphe_hide_podcasts_menu_title">Ukryj menu Podcasty</string>
-    <string name="morphe_hide_post_comment_button_title">Ukryj przycisk komentarzy</string>
+    <string name="morphe_hide_post_comment_button_title">Ukryj przycisk Komentarze</string>
     <string name="morphe_hide_post_comments_preview_summary">Ukrywa podgląd komentarzy pod postami</string>
     <string name="morphe_hide_post_comments_preview_title">Ukryj podgląd komentarzy</string>
     <string name="morphe_hide_post_dislike_button_summary">Przy układzie \"Wymuszony\" puste miejsce po przycisku zostaje zachowane</string>
-    <string name="morphe_hide_post_dislike_button_title">Ukryj przycisk łapki w dół</string>
-    <string name="morphe_hide_post_like_dislike_buttons_title">Ukryj przyciski łapek w górę i w dół</string>
-    <string name="morphe_hide_post_share_button_summary">Przycisk pobierania obrazów z posta jest rysowany obok przycisku udostępniania, więc również zostanie ukryty</string>
+    <string name="morphe_hide_post_dislike_button_title">Ukryj przycisk \"Nie podoba mi się\"</string>
+    <string name="morphe_hide_post_like_dislike_buttons_title">Ukryj przyciski Lubię i \"Nie podoba mi się\"</string>
+    <string name="morphe_hide_post_share_button_summary">Przycisk pobierania obrazów z posta jest rysowany obok przycisku \"Udostępnij\", więc również zostanie ukryty</string>
     <string name="morphe_hide_post_share_button_title">Ukryj przycisk udostępniania</string>
     <string name="morphe_hide_privacy_tos_footer_title">Ukryj stopki z informacjami prawnymi i prywatnością</string>
     <string name="morphe_hide_shopping_menu_title">Ukryj menu Zakupy</string>
@@ -254,16 +254,16 @@ Lista jest pobierana z GitHuba, a filmy są filtrowane na Twoim urządzeniu"</st
     <string name="morphe_livestream_dvr_title">Włącz przewijanie transmisji na żywo</string>
     <string name="morphe_music_package_name_summary">Nazwa pakietu zainstalowanej aplikacji muzycznej</string>
     <string name="morphe_music_package_name_title">Nazwa pakietu aplikacji muzycznej</string>
-    <string name="morphe_navigation_bar_glass_opacity_summary">Dostosuj poziom krycia szklanego paska nawigacji (0 to pełna przezroczystość, 100 to brak przezroczystości)</string>
-    <string name="morphe_navigation_bar_glass_opacity_title">Krycie szkła</string>
+    <string name="morphe_navigation_bar_glass_opacity_summary">Dostosuj poziom krycia przeźroczystego paska nawigacji (0 to pełna przeźroczystość, 100 to brak przeźroczystości)</string>
+    <string name="morphe_navigation_bar_glass_opacity_title">Krycie przeźroczystości</string>
     <string name="morphe_navigation_bar_glass_size_button_spacing">Odstęp między przyciskami</string>
     <string name="morphe_navigation_bar_glass_size_buttons_shown">Widoczne przyciski: %1$s z %2$s</string>
     <string name="morphe_navigation_bar_glass_size_height">Wysokość</string>
-    <string name="morphe_navigation_bar_glass_size_summary">Dostosuj wysokość, szerokość oraz odstępy między przyciskami szklanego paska nawigacji z podglądem na żywo. Przyciski, które nie mieszczą się na szerokości ekranu, są ukrywane</string>
-    <string name="morphe_navigation_bar_glass_size_title">Rozmiar szklanego paska nawigacji</string>
+    <string name="morphe_navigation_bar_glass_size_summary">Dostosuj wysokość, szerokość oraz odstępy między przyciskami przeźroczystego paska nawigacji z podglądem na żywo. Przyciski, które nie mieszczą się na szerokości ekranu, są ukrywane</string>
+    <string name="morphe_navigation_bar_glass_size_title">Rozmiar przeźroczystego paska nawigacji</string>
     <string name="morphe_navigation_bar_glass_size_width">Maks. szerokość</string>
     <string name="morphe_navigation_bar_glass_summary">Wyświetla pasek nawigacji jako pływającą, zaokrągloną, półprzezroczystą kapsułkę. Niedostępne przy nieprzezroczystym stylu paska nawigacji</string>
-    <string name="morphe_navigation_bar_glass_title">Włącz szklany pasek nawigacji</string>
+    <string name="morphe_navigation_bar_glass_title">Włącz przeźroczysty pasek nawigacji</string>
     <string name="morphe_navigation_bar_style_entry_2">Półprzezroczysty</string>
     <string name="morphe_navigation_bar_style_title">Styl paska nawigacji</string>
     <string name="morphe_navigation_bar_style_user_dialog_message">Ten styl może nie być obsługiwany przez Twoje urządzenie lub wersję YouTube i może powodować błędy układu lub awarie aplikacji</string>
@@ -273,10 +273,10 @@ Lista jest pobierana z GitHuba, a filmy są filtrowane na Twoim urządzeniu"</st
     <string name="morphe_oauth2_connection_failure_auth_not_approved">Nie można zalogować się do VR, autoryzacja na stronie nie została zatwierdzona</string>
     <string name="morphe_oauth2_connection_failure_generic">OAuth2 jest tymczasowo niedostępny</string>
     <string name="morphe_oauth2_connection_failure_status">OAuth2 jest tymczasowo niedostępny (status %s)</string>
-    <string name="morphe_oauth2_connection_failure_status_400">Sesja logowania Android VR wygasła, spróbuj zalogować się ponownie</string>
+    <string name="morphe_oauth2_connection_failure_status_400">Sesja logowania \"Android VR\" wygasła, spróbuj zalogować się ponownie do VR</string>
     <string name="morphe_oauth2_connection_failure_timeout">OAuth2 jest tymczasowo niedostępny (API nie reaguje)</string>
     <string name="morphe_oauth2_toast_invalid">Nieprawidłowy token logowania VR, spróbuj zalogować się ponownie</string>
-    <string name="morphe_oauth2_toast_reset">Wylogowano z Android VR</string>
+    <string name="morphe_oauth2_toast_reset">Wylogowano z \"Android VR\"</string>
     <string name="morphe_open_channel_of_live_avatar_summary">Zapobiega otwieraniu transmisji na żywo po dotknięciu awatara kanału</string>
     <string name="morphe_open_channel_of_live_avatar_title">Otwieraj kanał awatara transmisji na żywo</string>
     <string name="morphe_open_videos_fullscreen_title">Otwieraj filmy w trybie pełnoekranowym</string>
@@ -306,7 +306,7 @@ Lista jest pobierana z GitHuba, a filmy są filtrowane na Twoim urządzeniu"</st
     <string name="morphe_post_buttons_layout_entry_1">Serwerowy</string>
     <string name="morphe_post_buttons_layout_entry_2">Wymuszony</string>
     <string name="morphe_post_buttons_layout_title">Układ przycisków postów</string>
-    <string name="morphe_post_buttons_screen_summary">Wybierz układ przycisków pod postami społeczności oraz określ, które przyciski mają być ukryte</string>
+    <string name="morphe_post_buttons_screen_summary">Zdecyduj, jaki ma być układ przycisków pod postami społeczności oraz które przyciski ukryć</string>
     <string name="morphe_post_buttons_screen_title">Przyciski postów</string>
     <string name="morphe_post_image_download_failed">Nie udało się pobrać obrazu</string>
     <string name="morphe_post_image_download_flyout">Pobierz obrazy</string>
@@ -314,7 +314,7 @@ Lista jest pobierana z GitHuba, a filmy są filtrowane na Twoim urządzeniu"</st
     <string name="morphe_post_image_download_not_found">Nie znaleziono obrazu w tym poście</string>
     <string name="morphe_post_image_download_saved">Zapisano %1$s obrazów w %2$s</string>
     <string name="morphe_post_image_download_saved_single">Zapisano obraz w %s</string>
-    <string name="morphe_post_image_download_started">Pobieranie %s obrazów…</string>
+    <string name="morphe_post_image_download_started">Pobieranie obrazów (%s)…</string>
     <string name="morphe_post_image_download_started_single">Pobieranie obrazu…</string>
     <string name="morphe_post_image_download_summary">Pokazuje przycisk pobierania obok przycisku \"Udostępnij\" pod postami z obrazami lub plikami GIF oraz dodaje opcję pobierania do ich menu</string>
     <string name="morphe_post_image_download_title">Pobieraj obrazy z postów</string>
@@ -403,7 +403,7 @@ Aby korzystać z tej funkcji, wyłącz ją. \'Fałszywe strumienie wideo\'"</str
     <string name="morphe_spoof_video_streams_av1_summary_on">"Kodek filmu to AVC (H.264), VP9 lub AV1
 
 Odtwarzanie może powodować zacinanie się lub gubienie klatek"</string>
-    <string name="morphe_spoof_video_streams_av1_title">Zezwalaj na AV1 w Android VR / visionOS</string>
+    <string name="morphe_spoof_video_streams_av1_title">Zezwalaj na AV1 w \"Android VR\" / \"visionOS\"</string>
     <string name="morphe_spoof_video_streams_av1_user_dialog_message">"Włączenie tej opcji może wymusić programowe dekodowanie AV1
 
 Odtwarzanie filmu z użyciem AV1 może powodować zacinanie się lub gubienie klatek"</string>
@@ -416,10 +416,10 @@ Ustawić %2$s jako domyślnego klienta?"</string>
     <string name="morphe_spoof_video_streams_player_js_variant_title">Wariant skryptu JS odtwarzacza</string>
     <string name="morphe_spoof_video_streams_screen_summary">Skonfiguruj fałszowanie klienta, aby zapobiec problemom z odtwarzaniem</string>
     <string name="morphe_spoof_video_streams_screen_title">Fałszowanie strumieni filmów</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Nie zalogowano do Android VR. Dotknij tutaj, aby się zalogować</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">By używać tej funkcji, zmień \"Domyślny klient\" na Android VR</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Obecnie zalogowano do Android VR</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Logowanie Android VR</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\"Android VR\" wymaga osobnego logowania. Dotknij tutaj, aby kontynuować</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Aby korzystać z tej funkcji, zmień \"Domyślny klient\" na \"Android VR\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Obecnie zalogowano do \"Android VR\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Logowanie \"Android VR\"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Kod aktywacyjny: %s
 
 1. Dotknij \"Otwórz stronę\" poniżej, aby przejść do strony \"Połącz urządzenie\"
@@ -428,11 +428,11 @@ Ustawić %2$s jako domyślnego klienta?"</string>
 4. Dotknij \"Zezwól\" na dostęp YouTube VR
 5. Wróć do aplikacji po zobaczeniu \"Urządzenie połączone\""</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Instrukcja</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Zalogowanie się do Android VR może rozwiązać problemy z odtwarzaniem u niektórych użytkowników
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Zalogowanie się do \"Android VR\" może rozwiązać problemy z odtwarzaniem u niektórych użytkowników
 
-Aby się zalogować, naciśnij \"Kontynuuj\" poniżej"</string>
+Aby się zalogować, naciśnij Kontynuuj poniżej"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Wyloguj się</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Zaloguj się do Android VR</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Zaloguj się do \"Android VR\"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_success_dialog_message">"Autoryzacja zapisana
 
 • Przy imporcie/eksporcie ustawień RVX autoryzacja Android VR jest pomijana
@@ -1325,12 +1325,11 @@ Ograniczenie: niektóre najciekawsze wyniki wyszukiwania w postaci linków, któ
     <string name="revanced_hide_key_concepts_section_summary_off">Sekcja „Kluczowe koncepcje” jest widoczna</string>
     <string name="revanced_hide_key_concepts_section_summary_on">Sekcja „Kluczowe koncepcje” jest ukryta</string>
     <string name="revanced_hide_key_concepts_section_title">Ukryj sekcję \"Kluczowe pojęcia\"</string>
-    <string name="revanced_hide_keyword_content_about_summary">"Strona główna / Subskrypcje / Wyniki wyszukiwania / Komentarze są filtrowane, aby ukryć treści, które zawierają słowa z filtra
+    <string name="revanced_hide_keyword_content_about_summary">"Strona główna / Subskrypcje / Wyszukiwanie / Komentarze są filtrowane, aby ukryć treści pasujące do podanych słów i fraz
 
-Ograniczenia:
-• Filmy Short nie mogą być ukryte po nazwie kanału
-• Niektóre elementy interfejsu mogą nie być ukryte
-• Wyszukiwanie słowa z filtru może nie pokazywać żadnych wyników"</string>
+​Ograniczenia:
+• Niektórych filmów Short nie można ukryć po nazwie kanału
+• Niektóre elementy interfejsu mogą nie zostać ukryte"</string>
     <string name="revanced_hide_keyword_content_about_title">O filtrowaniu słów</string>
     <string name="revanced_hide_keyword_content_about_whole_words_summary">Otoczenie słowa/frazy cudzysłowem zapobiegnie częściowym dopasowaniom w tytułach filmów i nazwach kanałów&lt;br&gt;&lt;br&gt;Na przykład,&lt;br&gt;&lt;b&gt;\"kot\"&lt;/b&gt; ukryje film: &lt;b&gt;Jak zachowuje się kot?&lt;/b&gt;&lt;br&gt;lecz nie ukryje: &lt;b&gt;Wielki bojkot znanej marki&lt;/b&gt;</string>
     <string name="revanced_hide_keyword_content_about_whole_words_title">Dopasuj całe wyrazy</string>
@@ -1340,11 +1339,9 @@ Ograniczenia:
     <string name="revanced_hide_keyword_content_home_summary_off">Filmy na stronie głównej nie są filtrowane przez słowa</string>
     <string name="revanced_hide_keyword_content_home_summary_on">Filmy na stronie głównej są filtrowane przez słowa</string>
     <string name="revanced_hide_keyword_content_home_title">Ukryj filmy na stronie głównej</string>
-    <string name="revanced_hide_keyword_content_phrases_summary">"Wprowadź słowa i frazy do ukrycia, każda w nowej linii
+    <string name="revanced_hide_keyword_content_phrases_summary">"Wprowadź słowa i frazy do ukrycia, rozdzielając je nowymi wierszami
 
-Słowem może być dowolny tekst wyświetlany w tytułach filmów lub nazwach kanałów
-
-Słowa z wielkimi literami w środku muszą pasować dokładnie (np. iPhone, TikTok, InPost)"</string>
+​Słowem może być dowolny tekst widoczny w tytułach filmów lub nazwach kanałów. Słowo @NazwaUżytkownika ukrywa wszystkie treści od określonych twórców"</string>
     <string name="revanced_hide_keyword_content_phrases_title">Słowa do ukrycia</string>
     <string name="revanced_hide_keyword_content_search_summary_off">Wyniki wyszukiwania nie są filtrowane przez słowa</string>
     <string name="revanced_hide_keyword_content_search_summary_on">Wyniki wyszukiwania są filtrowane przez słowa</string>
@@ -2544,18 +2541,18 @@ Twój identyfikator użytkownika jest jak hasło i nigdy nie powinno być udost�
     <string name="revanced_sb_stats">Statystyki</string>
     <string name="revanced_sb_stats_connection_failure">Statystyki są niedostępne (API nie reaguje)</string>
     <string name="revanced_sb_stats_reputation">Twoja reputacja to &lt;b&gt;%.2f&lt;/b&gt;</string>
-    <string name="revanced_sb_stats_saved">Uchroniono ludzi przed &lt;b&gt;%s&lt;/b&gt; segmentami</string>
-    <string name="revanced_sb_stats_saved_hour_format">%1$s godzin %2$s minut</string>
-    <string name="revanced_sb_stats_saved_minute_format">%1$s minut %2$s sekund</string>
+    <string name="revanced_sb_stats_saved">Oszczędzone innym segmenty: &lt;b&gt;%s&lt;/b&gt;</string>
+    <string name="revanced_sb_stats_saved_hour_format">%1$s godz. %2$s min</string>
+    <string name="revanced_sb_stats_saved_minute_format">%1$s min. %2$s sek</string>
     <string name="revanced_sb_stats_saved_second_format">%s sekund</string>
     <string name="revanced_sb_stats_saved_sum">To &lt;b&gt;%s&lt;/b&gt; ich życia.&lt;br&gt;Dotknij tutaj, aby zobaczyć tabelę wyników</string>
     <string name="revanced_sb_stats_saved_sum_zero">Dotknij tutaj, aby zobaczyć globalne statystyki i najlepszych współtwórców</string>
     <string name="revanced_sb_stats_saved_zero">Tablica wyników SponsorBlock</string>
     <string name="revanced_sb_stats_sb_disabled">SponsorBlock jest wyłączony</string>
-    <string name="revanced_sb_stats_self_saved">Pominięto &lt;b&gt;%s&lt;/b&gt; segmentów</string>
+    <string name="revanced_sb_stats_self_saved">Pominięte segmenty: &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="revanced_sb_stats_self_saved_reset_title">Czy chcesz zresetować liczbę pominiętych segmentów?</string>
     <string name="revanced_sb_stats_self_saved_sum">To &lt;b&gt;%s&lt;/b&gt;</string>
-    <string name="revanced_sb_stats_submissions">Utworzono &lt;b&gt;%s&lt;/b&gt; segmentów</string>
+    <string name="revanced_sb_stats_submissions">Utworzone segmenty: &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="revanced_sb_stats_submissions_sum">Dotknij tutaj, aby zobaczyć swoje segmenty</string>
     <string name="revanced_sb_stats_username">Twoja nazwa użytkownika: &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="revanced_sb_stats_username_change">Dotknij tutaj, aby zmienić nazwę użytkownika</string>
@@ -2627,7 +2624,7 @@ Może to nie działać, jeśli:
     <string name="revanced_settings_import_export_as_text_summary">Importuje/Eksportuje ustawienia w formie tekstu</string>
     <string name="revanced_settings_import_failed">Nie udało się zaimportować ustawień</string>
     <string name="revanced_settings_import_reset">Przywrócono domyślne ustawienia RVX</string>
-    <string name="revanced_settings_import_success">Zaimportowano %s ustawień</string>
+    <string name="revanced_settings_import_success">Zaimportowano ustawienia: %s</string>
     <string name="revanced_settings_import_summary">Importuje ustawienia z zapisanego pliku</string>
     <string name="revanced_settings_import_title">Zaimportuj ustawienia</string>
     <string name="revanced_settings_navigate_up">Przejdź w górę</string>
@@ -2840,9 +2837,9 @@ Warunki: 'Przycisk od odświeżenia filmu' oraz 'Zawsze pokazuj przycisk od odś
 Spośród klientów JavaScript, rekomendowanym klientem jest Uproszczony TV"</string>
     <string name="revanced_spoof_streaming_data_vr_auth_token_about_summary">Kliknij, by zobaczyć jak uzyskać token uwierzytelniający</string>
     <string name="revanced_spoof_streaming_data_vr_auth_token_about_title">O Android VR z autoryzacją</string>
-    <string name="revanced_status_bar_translucency_entry_opaque">Nieprzejrzysty</string>
-    <string name="revanced_status_bar_translucency_entry_transparent">Przezroczysty</string>
-    <string name="revanced_status_bar_translucency_title">Przezroczystość paska stanu</string>
+    <string name="revanced_status_bar_translucency_entry_opaque">Nieprzeźroczysty</string>
+    <string name="revanced_status_bar_translucency_entry_transparent">Przeźroczysty</string>
+    <string name="revanced_status_bar_translucency_title">Przeźroczystość paska stanu</string>
     <string name="revanced_swipe_bottom_zone_title">Gest przesunięcia dołem</string>
     <string name="revanced_swipe_brightness_distance_summary">Ilość pikseli do przesunięcia w celu zmiany jasności. Niższe wartości powodują szybszą zmianę jasności, wyższe sprawiają, że zmiana jest wolniejsza (1–1000)</string>
     <string name="revanced_swipe_brightness_distance_title">Odległość jasności</string>
@@ -3103,4 +3100,97 @@ Wymagana jest autoryzacja, aby poprosić o tłumaczenie z żywym głosem w przyp
     <string name="revanced_copy_select_text_success">Skopiowano tekst do schowka</string>
     <string name="revanced_copy_select_text_summary">Przytrzymaj opis filmu lub post, aby zaznaczyć i skopiować dowolny jego fragment</string>
     <string name="revanced_copy_select_text_title">Zaznacz tekst opisów i postów</string>
+    <string name="morphe_dearrow_account_connection_failure">Szczegóły konta są tymczasowo niedostępne</string>
+    <string name="morphe_dearrow_account_thumbnails">Zgłoszone miniatury: &lt;b&gt;%s&lt;/b&gt;</string>
+    <string name="morphe_dearrow_account_thumbnails_summary">Dotknij tutaj, aby zobaczyć swoje miniaturki</string>
+    <string name="morphe_dearrow_account_titles">Zgłoszone tytuły: &lt;b&gt;%s&lt;/b&gt;</string>
+    <string name="morphe_dearrow_account_titles_summary">Dotknij tutaj, aby zobaczyć swoje tytuły</string>
+    <string name="morphe_dearrow_account_username_change">Dotknij tutaj, aby zmienić swoją nazwę użytkownika. Nazwa użytkownika jest taka sama jak w SponsorBlock</string>
+    <string name="morphe_dearrow_account_username_change_error">Nie można zmienić nazwy użytkownika: Status: %1$s %2$s</string>
+    <string name="morphe_dearrow_clean_up_titles_summary">Oczyszcza tytuły filmów, które nie mają tytułu w DeArrow. Słowa pisane wielkimi literami są zmieniane na zwykłą pisownię, a emotki, ozdobny tekst i powtarzające się wykrzykniki są usuwane</string>
+    <string name="morphe_dearrow_clean_up_titles_title">Oczyszczaj tytuły</string>
+    <string name="morphe_dearrow_guidelines_summary">Wytyczne zawierają zasady i wskazówki dotyczące zgłaszania oraz oceniania tytułów i miniaturek</string>
+    <string name="morphe_dearrow_guidelines_title">Wytyczne</string>
+    <string name="morphe_dearrow_private_user_id_invalid">Prywatny identyfikator użytkownika musi mieć co najmniej 30 znaków</string>
+    <string name="morphe_dearrow_private_user_id_summary">Ten sam identyfikator użytkownika co w SponsorBlock. Nie należy go udostępniać, gdyż działa jak hasło. Jeżeli ktoś go posiada, może podszyć się pod Ciebie</string>
+    <string name="morphe_dearrow_private_user_id_title">Twój prywatny identyfikator użytkownika</string>
+    <string name="morphe_dearrow_submitting_title">Zgłaszanie tytułów i miniaturek</string>
+    <string name="morphe_dearrow_vote_button_summary">Dodaje u góry odtwarzacza przycisk umożliwiający głosowanie na tytuły i miniaturki DeArrow lub zgłaszanie nowych</string>
+    <string name="morphe_dearrow_vote_button_title">Pokaż przycisk DeArrow</string>
+    <string name="morphe_dearrow_vote_current_frame_content">Zgłosić klatkę w %s jako miniaturkę?</string>
+    <string name="morphe_dearrow_vote_current_frame_playing">Film jest odtwarzany. Aby zgłosić widoczną klatkę, najpierw wstrzymaj film</string>
+    <string name="morphe_dearrow_vote_downvoted">Wysłano głos przeciw do DeArrow</string>
+    <string name="morphe_dearrow_vote_failed_code">Nie udało się wysłać głosu (kod statusu: %s)</string>
+    <string name="morphe_dearrow_vote_failed_connection">Nie udało się wysłać głosu. Sprawdź połączenie i spróbuj ponownie</string>
+    <string name="morphe_dearrow_vote_failed_locked">Ten element jest zablokowany i może zostać oceniony negatywnie tylko przez użytkowników VIP</string>
+    <string name="morphe_dearrow_vote_failed_rate_limit">Głosowanie dla tego filmu nadal trwa. Spróbuj ponownie za chwilę</string>
+    <string name="morphe_dearrow_vote_failed_reason">DeArrow nie zaakceptował głosu: %s</string>
+    <string name="morphe_dearrow_vote_fetch_failed">Nie udało się wczytać tytułów i miniaturek tego filmu</string>
+    <string name="morphe_dearrow_vote_frame_step">%s s</string>
+    <string name="morphe_dearrow_vote_loading">Wczytywanie…</string>
+    <string name="morphe_dearrow_vote_locked">Zablokowany</string>
+    <string name="morphe_dearrow_vote_new_thumbnail">Nowa miniaturka</string>
+    <string name="morphe_dearrow_vote_new_title">Nowy tytuł</string>
+    <string name="morphe_dearrow_vote_new_title_hint">Wprowadź tytuł</string>
+    <string name="morphe_dearrow_vote_no_titles">Brak tytułów. Zgłoś tytuł jako pierwszy</string>
+    <string name="morphe_dearrow_vote_original_thumbnail">Oryginalna miniaturka</string>
+    <string name="morphe_dearrow_vote_original_title">Oryginalny tytuł</string>
+    <string name="morphe_dearrow_vote_score">Wynik: %s</string>
+    <string name="morphe_dearrow_vote_submit">Wyślij</string>
+    <string name="morphe_dearrow_vote_thumbnail_time">Klatka w %s</string>
+    <string name="morphe_dearrow_vote_thumbnails">Miniaturki</string>
+    <string name="morphe_dearrow_vote_time_step_summary">Wartość przewijania dla przycisków regulacji czasu podczas zgłaszania miniaturki (w milisekundach)</string>
+    <string name="morphe_dearrow_vote_time_step_title">Krok regulacji czasu</string>
+    <string name="morphe_dearrow_vote_title">DeArrow</string>
+    <string name="morphe_dearrow_vote_titles">Tytuły</string>
+    <string name="morphe_dearrow_vote_unverified">Niezweryfikowany</string>
+    <string name="morphe_dearrow_vote_upvoted">Wysłano głos do DeArrow</string>
+    <string name="morphe_debug_save_push_notifications_summary">Zapisuje otrzymane powiadomienia push do pliku w danych aplikacji. Plik może zawierać prywatne informacje, takie jak treści powiadomień i nazwy kanałów</string>
+    <string name="morphe_debug_save_push_notifications_title">Zapisuj powiadomienia push</string>
+    <string name="morphe_debug_saved_push_notifications_cleared">Wyczyszczono zapisane powiadomienia push</string>
+    <string name="morphe_debug_saved_push_notifications_count">Zapisane powiadomienia push: %s</string>
+    <string name="morphe_debug_saved_push_notifications_export_failed">Nie udało się wyeksportować powiadomień push</string>
+    <string name="morphe_debug_saved_push_notifications_export_success">Pomyślnie wyeksportowano powiadomienia push</string>
+    <string name="morphe_debug_saved_push_notifications_none_found">Nie znaleziono zapisanych powiadomień push</string>
+    <string name="morphe_debug_saved_push_notifications_summary">Eksportuj lub wyczyść zapisane powiadomienia push</string>
+    <string name="morphe_debug_saved_push_notifications_title">Eksportuj zapisane powiadomienia push</string>
+    <string name="morphe_enhanced_ambient_mode_blur_summary">Określa stopień rozmycia podświetlenia obok filmu. Przy wartości 0 zachowuje ono kształty z filmu</string>
+    <string name="morphe_enhanced_ambient_mode_blur_title">Rozmycie podświetlenia</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_summary">Określa, jak szybko podświetlenie reaguje na obraz z filmu. Przy wartości 0 podąża za filmem natychmiastowo</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_title">Wygładzanie podświetlenia</string>
+    <string name="morphe_enhanced_ambient_mode_strength_summary">Określa, jak mocne jest podświetlenie na stronie odtwarzania oraz na czarnych pasach</string>
+    <string name="morphe_enhanced_ambient_mode_strength_title">Siła podświetlenia</string>
+    <string name="morphe_fix_status_bar_layout_summary">Utrzymuje spójny układ paska stanu, dzięki czemu nie zasłania on górnych pasków ani nie zostawia pustego miejsca nad odtwarzaczem. Wyłącz tę opcję, jeśli aplikacja ulega awarii lub górne paski wyświetlają się nieprawidłowo</string>
+    <string name="morphe_fix_status_bar_layout_title">Napraw pasek stanu zasłaniający górne paski</string>
+    <string name="morphe_navigation_bar_glass_size_bottom_spacing">Rozstaw dolny</string>
+    <string name="morphe_offline_video_quality_1440p">Quad HD (1440p)</string>
+    <string name="morphe_shorts_download_flyout_title">Pobierz</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">Opcjonalnie: zaloguj się na stronie internetowej YouTube, aby odtwarzać filmy przy użyciu swojego konta. Dotknij tutaj, aby kontynuować</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">Aby używać tej funkcji, zmień \"Domyślny klient\" na \"Mobile Web\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">Obecnie zalogowano w \"Mobile Web\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">Logowanie w Mobile Web</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"Mobile Web odtwarza filmy bez logowania lub po zalogowaniu na stronie internetowej YouTube
+
+• Po zalogowaniu można odtwarzać filmy wymagające konta, np. z ograniczeniem wiekowym
+• Strona logowania Google otwiera się w tej aplikacji
+• Logowanie służy wyłącznie do pobierania odtwarzanych filmów
+• Logowanie jest zapisywane tylko na tym urządzeniu
+
+Aby się zalogować, naciśnij \"Kontynuuj\" poniżej"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">Zaloguj się do \"Mobile Web\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"Zapisano logowanie
+
+• Twoje ustawienia RVX nie będą importować ani eksportować logowania w 'Mobile Web'
+• Jeśli Google zakończy sesję logowania, filmy będą odtwarzane bez zalogowania, dopóki nie zalogujesz się ponownie
+• Wylogowanie powoduje również wylogowanie tego urządzenia ze strony internetowej YouTube"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">Logowanie w Mobile Web wygasło, spróbuj zalogować się w \'Mobile Web\' ponownie</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">Wylogowano z \"Mobile Web\"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">\"Android System WebView\" jest niedostępny. Zainstaluj lub włącz go, aby się zalogować</string>
+    <string name="morphe_ungroup_notifications_title">Rozgrupuj powiadomienia</string>
+    <string name="morphe_video_action_bar_layout_entry_2">Klasyczny jednorzędowy</string>
+    <string name="morphe_video_action_bar_layout_title">Układ paska akcji filmu</string>
+    <string name="revanced_gemini_google_search_title">Uziemij za pomocą wyszukiwarki Google</string>
+    <string name="revanced_gemini_models_title">Modelowa kaskada</string>
+    <string name="revanced_hide_comments_carousel_filter_type_summary_on">Filtruj, jeśli zawiera.&lt;br&gt;&lt;br&gt; Wchodzić&lt;b&gt;wspólnota&lt;/b&gt; Aby ukryć każdą karuzelę, której tytuł zawiera ten tekst. Dopasowanie uwzględnia wielkość liter. Symbole wieloznaczne nie są potrzebne</string>
+    <string name="revanced_hide_comments_carousel_filter_type_title">Typ filtra karuzeli komentarzy</string>
 </resources>

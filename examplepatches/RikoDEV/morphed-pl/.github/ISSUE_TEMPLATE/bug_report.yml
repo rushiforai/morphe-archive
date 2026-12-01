@@ -27,7 +27,7 @@ body:
     attributes:
       label: App and version / Aplikacja i wersja
       description: The patched app and its version. / Załatana aplikacja i jej wersja.
-      placeholder: Lidl Plus 17.14.6
+      placeholder: Lidl Plus 17.14.7
     validations:
       required: true
   - type: input

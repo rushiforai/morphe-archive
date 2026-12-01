@@ -29,7 +29,7 @@ KickChat.onPage
 KickChat.onPageDisposed
 KickChat.onMessage
 
-# Kick's HTTP clients: Third-party emotes, Anonymous chat
+# Kick's HTTP clients: Third-party emotes, Guest chat
 KickHttp.withInterceptor
 
 # Third-party emotes
@@ -49,17 +49,17 @@ KickPrivacy.putShareExtra
 KickPlayer.staysActive
 KickPlayer.autoEnterPip
 
-# Normal latency
+# Disable low latency
 KickPlayer.normalLatency
 
 # Sleep timer
 KickPlayer.onPlayWhenReady
 KickPlayer.onStop
 
-# Default startup tab
+# Startup tab
 KickStartup.rewriteLaunch
 
-# AMOLED black
+# Black theme
 KickTheme.applyWindow
 
 # Show exact counts
@@ -74,7 +74,7 @@ KickStats.onTimeUpdate
 # Player gestures: MainActivity's dispatchTouchEvent
 KickTouch.dispatch
 
-# Mute stitched live ads
+# Mute live ads
 KickAds.onMetadata
 KickAds.onMediaTailorEvent
 KickAds.muteRequest

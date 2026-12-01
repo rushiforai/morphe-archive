@@ -10,7 +10,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val BUTTON_PARAM_COUNT = 13
-private const val SELECTED_PARAM_INDEX = 3
+internal const val SELECTED_PARAM_INDEX = 3
 private const val MODIFIER_PARAM_INDEX = 4
 private const val EXPECTED_VARIANT_COUNT = 2
 private const val FUNCTION0_TYPE = "Lkotlin/jvm/functions/Function0;"
@@ -32,7 +32,7 @@ private val EXPECTED_EXACT_PARAMS = mapOf(
 )
 private val EXPECTED_OBJECT_INDICES = listOf(0, 4, 11)
 
-private fun isNavButtonVariant(method: Method): Boolean {
+internal fun isNavButtonVariant(method: Method): Boolean {
     val isStatic = (method.accessFlags and AccessFlags.STATIC.value) != 0
     val params = method.parameterTypes
     return isStatic &&

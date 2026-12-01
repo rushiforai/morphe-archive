@@ -1,6 +1,9 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
+ * Modified by lavinhoque33, 2026-11-30.
+ * Modified by dmitrcher, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-11-18.
  * Written by lavinhoque33, 2026-11-08.
@@ -27,14 +30,15 @@ import java.util.Set;
  * its {@code musicItemRendererDisplayPolicy} is {@link #GREY_OUT_POLICY}, its tap only toasts "Content is
  * unavailable", and its {@code playlistItemData} carries a {@code playlistSetVideoId} but no {@code videoId}.
  * Such a row keeps its place in the list as {@link #UNAVAILABLE}, so that the position of every later track stays
- * the one the app shows; it never has a copy. A row without a video id that is not greyed out is a malformed
- * page and fails the read.
+ * the one the app shows; it never has a copy. Playlist rows without a video id also keep their position,
+ * even when the service omits the greyed-out display policy. Album validation still rejects such rows.
  */
 final class PlaylistPage {
     /** Stands for the position of an unavailable track in a recorded track list; no video id looks like this. */
     static final String UNAVAILABLE = "-";
 
     private static final String GREY_OUT_POLICY = "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT";
+    private static final String REPLAY_MIX_PREFIX = "RDTMAK";
     private static final String[] ROW_RENDERERS = {
             "musicResponsiveListItemRenderer", "musicTwoColumnItemRenderer", "musicMultiRowListItemRenderer"};
 
@@ -52,6 +56,11 @@ final class PlaylistPage {
         return !UNAVAILABLE.equals(videoId);
     }
 
+    /** Whether the playlist is a generated Replay Mix, whose last continuation can answer with nothing at all. */
+    static boolean isReplayMix(@Nullable String playlistId) {
+        return playlistId != null && playlistId.startsWith(REPLAY_MIX_PREFIX);
+    }
+
     /** The tracks that can be downloaded, in order. */
     static List<String> available(List<String> tracks) {
         List<String> available = new ArrayList<>(tracks.size());
@@ -65,22 +74,28 @@ final class PlaylistPage {
 
     /** Read the entire current list before changing saved membership, including when resuming. */
     static List<String> readPlaylist(@Nullable String sourceId, JSONObject first, Browse browse) throws Exception {
-        return readPlaylist(sourceId, first, browse, false);
+        return readPlaylist(sourceId, first, browse, false, false);
+    }
+
+    /** As above; the rows of an album playlist all name a video unless the service greys them out. */
+    static List<String> readPlaylist(@Nullable String sourceId, boolean albumList, JSONObject first,
+                                     Browse browse) throws Exception {
+        return readPlaylist(sourceId, first, browse, false, albumList);
     }
 
     /** An album tag must come from the one unambiguous shelf for the verified album playlist. */
     static List<String> readAlbum(String sourceId, JSONObject first, Browse browse) throws Exception {
-        return readPlaylist(sourceId, first, browse, true);
+        return readPlaylist(sourceId, first, browse, true, true);
     }
 
     private static List<String> readPlaylist(@Nullable String sourceId, JSONObject first, Browse browse,
-                                             boolean album) throws Exception {
+                                             boolean album, boolean albumList) throws Exception {
         List<String> tracks = new ArrayList<>();
         Set<String> continuations = new HashSet<>();
         JSONObject response = first;
         boolean continuation = false;
         while (true) {
-            Page page = read(response, sourceId, continuation, album);
+            Page page = read(response, sourceId, continuation, album, albumList);
             tracks.addAll(page.videoIds());
             String token = page.continuation();
             if (token == null) return tracks;
@@ -92,16 +107,27 @@ final class PlaylistPage {
     }
 
     static Page read(JSONObject response) throws IOException {
-        return read(response, null, false, false);
+        return read(response, false);
     }
 
-    private static Page read(JSONObject response, @Nullable String source, boolean continuation, boolean album)
-            throws IOException {
+    /** The page of an album playlist, whose rows must all name a video unless the service greys them out. */
+    static Page read(JSONObject response, boolean albumList) throws IOException {
+        return read(response, null, false, false, albumList);
+    }
+
+    private static Page read(JSONObject response, @Nullable String source, boolean continuation, boolean album,
+                             boolean albumList) throws IOException {
         List<String> ids = new ArrayList<>();
         String[] next = new String[1];
         boolean[] found = new boolean[1];
-        collectShelves(response, ids, next, found, false, source, continuation, album);
-        if (!album && !found[0]) collectShelves(response, ids, next, found, true, source, continuation, false);
+        collectShelves(response, ids, next, found, false, source, continuation, album, albumList);
+        if (!album && !found[0]) {
+            collectShelves(response, ids, next, found, true, source, continuation, false, albumList);
+        }
+        // Replay Mix can end with an empty continuation response after a valid first page.
+        if (continuation && !album && isReplayMix(source) && ids.isEmpty() && next[0] == null) {
+            return new Page(ids, null);
+        }
         if (!found[0] || source != null && continuation && ids.isEmpty()) {
             throw new IOException("Music did not return a complete playlist shelf");
         }
@@ -110,7 +136,7 @@ final class PlaylistPage {
 
     private static void collectShelves(Object node, List<String> ids, String[] next, boolean[] found,
                                       boolean legacyShelf, @Nullable String source, boolean continuation,
-                                      boolean album)
+                                      boolean album, boolean albumList)
             throws IOException {
         if (node instanceof JSONObject object) {
             Iterator<String> keys = object.keys();
@@ -133,19 +159,20 @@ final class PlaylistPage {
                         JSONObject albumShelf = (JSONObject) value;
                         boolean identified = !albumShelf.optString("playlistId").isEmpty();
                         collectItems(albumShelf.optJSONArray(append ? "continuationItems" : "contents"),
-                                ids, next, true, source, identified);
-                        collectItems(albumShelf.optJSONArray("continuations"), ids, next, true, source, identified);
+                                ids, next, true, source, identified, true);
+                        collectItems(albumShelf.optJSONArray("continuations"), ids, next, true, source, identified,
+                                true);
                     } else {
-                        collectItems(value, ids, next, source != null, null, false);
+                        collectItems(value, ids, next, source != null, null, false, albumList);
                     }
                 } else if (!key.equals("header") && !key.equals("menu") && !key.equals("menus")
                         && !key.equals("frameworkUpdates") && !key.equals("musicCarouselShelfRenderer")) {
-                    collectShelves(value, ids, next, found, legacyShelf, source, continuation, album);
+                    collectShelves(value, ids, next, found, legacyShelf, source, continuation, album, albumList);
                 }
             }
         } else if (node instanceof JSONArray array) {
             for (int i = 0; i < array.length(); i++) {
-                collectShelves(array.opt(i), ids, next, found, legacyShelf, source, continuation, album);
+                collectShelves(array.opt(i), ids, next, found, legacyShelf, source, continuation, album, albumList);
             }
         }
     }
@@ -161,7 +188,8 @@ final class PlaylistPage {
     }
 
     private static void collectItems(Object node, List<String> ids, String[] next, boolean strict,
-                                     @Nullable String albumId, boolean identifiedShelf) throws IOException {
+                                     @Nullable String albumId, boolean identifiedShelf, boolean albumList)
+            throws IOException {
         if (node instanceof JSONObject object) {
             for (String key : ROW_RENDERERS) {
                 JSONObject row = object.optJSONObject(key);
@@ -175,7 +203,9 @@ final class PlaylistPage {
                     if (itemData == null && endpoint != null && endpoint.has("searchEndpoint")) return;
                     if (watch != null) id = watch.optString("videoId");
                 }
-                if (id.isEmpty() && !isGreyedOut(row)) throw new IOException("A playlist track has no video id");
+                if (id.isEmpty() && albumList && !isGreyedOut(row)) {
+                    throw new IOException("An album track has no video id");
+                }
                 if (strict && !id.isEmpty() && !RawAudioFiles.validId(id)) {
                     throw new IOException("A playlist track has an invalid video id");
                 }
@@ -205,11 +235,11 @@ final class PlaylistPage {
             }
             Iterator<String> keys = object.keys();
             while (keys.hasNext()) {
-                collectItems(object.opt(keys.next()), ids, next, strict, albumId, identifiedShelf);
+                collectItems(object.opt(keys.next()), ids, next, strict, albumId, identifiedShelf, albumList);
             }
         } else if (node instanceof JSONArray array) {
             for (int i = 0; i < array.length(); i++) {
-                collectItems(array.opt(i), ids, next, strict, albumId, identifiedShelf);
+                collectItems(array.opt(i), ids, next, strict, albumId, identifiedShelf, albumList);
             }
         }
     }

@@ -25,18 +25,59 @@ final class ZenSupport {
         if (qr == null) return;
         View row = app.template.extension.zalo.ui.ZaloUi.row(context, "☕ Mời Zen một ly cà phê",
             null, true, darkMode, null);
-        android.graphics.drawable.GradientDrawable highlight = new android.graphics.drawable.GradientDrawable();
-        highlight.setColor(darkMode ? 0xFF372D23 : 0xFFFFF2DA);
-        int radius = Math.round(12 * context.getResources().getDisplayMetrics().density);
-        highlight.setCornerRadius(radius);
-        highlight.setStroke(1, darkMode ? 0xFF66513A : 0xFFEBD7AF);
-        row.setBackground(new android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(0x227F531A), highlight, null));
         android.widget.TextView label = app.template.extension.zalo.ui.ZaloUi.rowTitle(row);
-        label.setTextColor(darkMode ? 0xFFFFDEA6 : 0xFF694211);
+        row.setBackgroundColor(app.template.extension.zalo.ui.ZaloUi.surface(context, darkMode));
+        row.setForeground(new CoffeeSparkles(row, darkMode));
         label.setTypeface(null, android.graphics.Typeface.BOLD);
         row.setOnClickListener(view -> show(context, qr, darkMode));
+        if (list.getParent() instanceof android.widget.ScrollView) {
+            android.widget.ScrollView scroll = (android.widget.ScrollView) list.getParent();
+            if (scroll.getParent() instanceof android.widget.LinearLayout) {
+                android.widget.LinearLayout page = (android.widget.LinearLayout) scroll.getParent();
+                page.addView(row, page.indexOfChild(scroll), new android.widget.LinearLayout.LayoutParams(-1, -2));
+                return;
+            }
+        }
         list.addView(row, 0);
+    }
+
+    private static final class CoffeeSparkles extends android.graphics.drawable.Drawable {
+        private final View row;
+        private final android.graphics.Paint paint = new android.graphics.Paint(3);
+        private final android.graphics.Path star = new android.graphics.Path();
+        private final float density;
+
+        CoffeeSparkles(View row, boolean dark) {
+            this.row = row;
+            density = row.getResources().getDisplayMetrics().density;
+            paint.setColor(dark ? 0xFFFFDC88 : 0xFFAE7600);
+        }
+
+        @Override public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect bounds = getBounds();
+            boolean animate = android.animation.ValueAnimator.areAnimatorsEnabled();
+            long time = android.os.SystemClock.uptimeMillis();
+            for (int index = 0; index < 3; index++) {
+                float x = bounds.right - (37 + index * 8) * density;
+                float y = bounds.exactCenterY() + (index == 1 ? -7 : 4) * density;
+                float pulse = animate ? (float) (0.55 + 0.45 * Math.sin(time / 280.0 + index * 1.7)) : 0.8f;
+                float size = (index == 1 ? 5 : 3) * density * (0.55f + 0.45f * pulse);
+                paint.setAlpha(Math.round(65 + pulse * 185));
+                star.reset();
+                star.moveTo(x, y - size);
+                star.quadTo(x + size * .2f, y - size * .2f, x + size, y);
+                star.quadTo(x + size * .2f, y + size * .2f, x, y + size);
+                star.quadTo(x - size * .2f, y + size * .2f, x - size, y);
+                star.quadTo(x - size * .2f, y - size * .2f, x, y - size);
+                star.close();
+                canvas.drawPath(star, paint);
+            }
+            if (animate && row.isShown()) row.postInvalidateDelayed(32);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     private static void show(Context context, Bitmap qr, boolean darkMode) {

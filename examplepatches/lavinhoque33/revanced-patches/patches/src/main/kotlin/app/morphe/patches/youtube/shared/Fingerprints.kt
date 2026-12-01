@@ -6,6 +6,7 @@
 
 package app.morphe.patches.youtube.shared
 
+import app.morphe.patcher.string
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
@@ -13,7 +14,6 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.opcode
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.string
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.getReference
 import app.morphe.patches.youtube.utils.navigation.YOUTUBE_MAIN_ACTIVITY_CLASS_TYPE
@@ -113,4 +113,11 @@ internal fun BytecodePatchContext.watchNextResultsFingerprint(
             type = RelatedItemSectionFingerprint.instructionMatches[1].fieldReference.definingClass,
         ),
     ),
+)
+
+/** Handles the raw renderer for a received push notification. */
+internal object PushNotificationReceivedFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "L"),
+    filters = listOf(string("Exception processing push notif renderer.")),
 )

@@ -133,6 +133,29 @@ public final class RecordingLibrary {
         return rows;
     }
 
+    private static void shareRecordings(Activity activity, java.util.Collection<Recording> selected) {
+        if (selected.isEmpty()) return;
+        ArrayList<Uri> streams = new ArrayList<>();
+        for (Recording row : selected) {
+            streams.add("file".equals(row.uri.getScheme())
+                ? RecordingShareProvider.uri(activity, new java.io.File(row.uri.getPath())) : row.uri);
+        }
+        android.content.Intent intent = new android.content.Intent(streams.size() == 1
+            ? android.content.Intent.ACTION_SEND : android.content.Intent.ACTION_SEND_MULTIPLE);
+        intent.setType("audio/*");
+        if (streams.size() == 1) intent.putExtra(android.content.Intent.EXTRA_STREAM, streams.get(0));
+        else intent.putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM, streams);
+        android.content.ClipData clip = android.content.ClipData.newRawUri("Bản ghi cuộc gọi", streams.get(0));
+        for (int i = 1; i < streams.size(); i++) clip.addItem(new android.content.ClipData.Item(streams.get(i)));
+        intent.setClipData(clip);
+        intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            activity.startActivity(android.content.Intent.createChooser(intent, "Chia sẻ bản ghi"));
+        } catch (RuntimeException failure) {
+            android.widget.Toast.makeText(activity, "Không thể chia sẻ bản ghi", android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private static String durationText(long millis) {
         if (millis <= 0) return "—";
         long seconds = millis / 1000;
@@ -167,6 +190,61 @@ public final class RecordingLibrary {
         });
     }
 
+    private static void styleSelectionBox(android.widget.CompoundButton box, int rim, boolean checked) {
+        box.setButtonDrawable(null);
+        box.setBackground(selectionBox(box.getContext(), rim, checked));
+        box.setGravity(android.view.Gravity.CENTER);
+        box.setPadding(0, 0, 0, 0);
+        box.setIncludeFontPadding(false);
+        box.setTextSize(15);
+        box.setTextColor(0xFFFFFFFF);
+        box.setText("");
+        box.setForeground(checked ? centeredCheck(box.getContext()) : null);
+    }
+
+    private static android.graphics.drawable.Drawable centeredCheck(Context context) {
+        return new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint paint = new android.graphics.Paint(3);
+            private final android.graphics.Path path = new android.graphics.Path();
+
+            @Override public void draw(android.graphics.Canvas canvas) {
+                float x = getBounds().exactCenterX(), y = getBounds().exactCenterY();
+                paint.setColor(0xFFFFFFFF);
+                paint.setStyle(android.graphics.Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(context, 2));
+                paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                path.reset();
+                path.moveTo(x - dp(context, 5), y);
+                path.lineTo(x - dp(context, 2), y + dp(context, 3));
+                path.lineTo(x + dp(context, 5), y - dp(context, 4));
+                canvas.drawPath(path, paint);
+            }
+
+            @Override public void setAlpha(int alpha) { }
+            @Override public void setColorFilter(android.graphics.ColorFilter filter) { }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    private static android.graphics.drawable.Drawable selectionBox(Context context, int rim, boolean checked) {
+        android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
+        circle.setCornerRadius(dp(context, 6));
+        circle.setColor(checked ? 0xFF2879EA : 0x00000000);
+        circle.setStroke(dp(context, 1), checked ? 0xFF2879EA : rim);
+        return new android.graphics.drawable.InsetDrawable(circle, dp(context, 14));
+    }
+
+    private static android.graphics.drawable.Drawable roundButton(Context context, int fill, int stroke) {
+        android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
+        circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        circle.setColor(fill);
+        circle.setStroke(dp(context, 1), stroke);
+        android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x5584BAFF), circle, null);
+        return new android.graphics.drawable.InsetDrawable(ripple, dp(context, 8));
+    }
+
     private static void show(Activity activity, String key, List<Recording> rows) {
         try {
             boolean dark = (activity.getResources().getConfiguration().uiMode & 0x30) == 0x20;
@@ -187,22 +265,43 @@ public final class RecordingLibrary {
             LinearLayout header = new LinearLayout(activity);
             header.setGravity(android.view.Gravity.CENTER_VERTICAL);
             header.setBackgroundColor(dark ? 0xFF173C65 : 0xFF0063D3);
-            Button back = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-            back.setText("‹");
-            back.setTextColor(0xFFFFFFFF);
+            ImageButton back = new ImageButton(activity, null, android.R.attr.borderlessButtonStyle) {
+                private final android.graphics.Paint arrow = new android.graphics.Paint(3);
+                private final android.graphics.Path chevron = new android.graphics.Path();
+
+                @Override protected void onDraw(android.graphics.Canvas canvas) {
+                    super.onDraw(canvas);
+                    float x = getWidth() / 2f, y = getHeight() / 2f;
+                    float dx = dp(getContext(), 4), dy = dp(getContext(), 7);
+                    x += dx * 0.25f;
+                    arrow.setColor(0xFFFFFFFF);
+                    arrow.setStyle(android.graphics.Paint.Style.STROKE);
+                    arrow.setStrokeWidth(dp(getContext(), 2));
+                    arrow.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                    arrow.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                    chevron.reset();
+                    chevron.moveTo(x + dx, y - dy);
+                    chevron.lineTo(x - dx, y);
+                    chevron.lineTo(x + dx, y + dy);
+                    canvas.drawPath(chevron, arrow);
+                }
+            };
+            back.setBackground(roundButton(activity, 0x22FFFFFF, 0x99FFFFFF));
             back.setContentDescription("Đóng bản ghi");
             header.addView(back, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
             TextView title = new TextView(activity);
-            title.setText("Bản ghi cuộc gọi");
+            title.setText("Danh sách ghi âm");
             title.setTextColor(0xFFFFFFFF);
             title.setTextSize(16);
             header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-            Button exit = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-            exit.setAllCaps(false);
-            exit.setText("Thoát chọn");
-            exit.setTextColor(0xFFFFFFFF);
-            exit.setVisibility(View.GONE);
-            header.addView(exit);
+            ImageButton share = new ImageButton(activity, null, android.R.attr.borderlessButtonStyle);
+            share.setImageResource(android.R.drawable.ic_menu_share);
+            share.setColorFilter(0xFFFFFFFF);
+            share.setContentDescription("Chia sẻ toàn bộ bản ghi");
+            share.setEnabled(!rows.isEmpty());
+            share.setOnClickListener(view -> shareRecordings(activity, rows));
+            header.setPadding(0, 0, dp(activity, 16), 0);
+            header.addView(share, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
             panel.addView(header);
 
             TextView count = new TextView(activity);
@@ -217,8 +316,12 @@ public final class RecordingLibrary {
             count.setText(rows.size() + " bản ghi · " + totalLabel
                 + (unknown == 0 ? "" : " · " + unknown + " chưa rõ thời lượng"));
             count.setTextColor(muted);
-            count.setPadding(dp(activity, 16), dp(activity, 8), dp(activity, 16), dp(activity, 12));
-            panel.addView(count);
+            count.setPadding(dp(activity, 22), dp(activity, 8), dp(activity, 16), dp(activity, 12));
+            LinearLayout summary = new LinearLayout(activity);
+            summary.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            summary.setMinimumHeight(dp(activity, 48));
+            summary.addView(count, new LinearLayout.LayoutParams(0, -2, 1));
+            panel.addView(summary);
             android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
             LinearLayout list = new LinearLayout(activity);
             list.setOrientation(LinearLayout.VERTICAL);
@@ -227,11 +330,10 @@ public final class RecordingLibrary {
             int red = dark ? 0xFFFFA8AD : 0xFFAA2532;
             LinearLayout actions = new LinearLayout(activity);
             actions.setGravity(android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
-            actions.setPadding(dp(activity, 12), 0, dp(activity, 12), 0);
-            Button selectAll = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-            selectAll.setAllCaps(false);
-            selectAll.setText("Chọn tất cả");
-            actions.addView(selectAll);
+            actions.setPadding(0, 0, dp(activity, 16), 0);
+            CheckBox selectAll = new CheckBox(activity);
+            styleSelectionBox(selectAll, muted, false);
+            selectAll.setContentDescription("Chọn tất cả");
             ImageButton trash = new ImageButton(activity, null, android.R.attr.borderlessButtonStyle);
             int trashIcon = activity.getResources().getIdentifier("zds_ic_delete_line_24", "drawable",
                 activity.getPackageName());
@@ -241,7 +343,11 @@ public final class RecordingLibrary {
             trash.setVisibility(View.GONE);
             actions.addView(trash, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
             actions.setVisibility(View.GONE);
-            panel.addView(actions);
+            LinearLayout.LayoutParams selectAllPlacement = new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48));
+            selectAllPlacement.setMarginStart(dp(activity, 22));
+            selectAll.setVisibility(View.GONE);
+            summary.addView(selectAll, 0, selectAllPlacement);
+            summary.addView(actions);
 
             List<CheckBox> choices = new ArrayList<>();
             List<Button> playButtons = new ArrayList<>();
@@ -259,11 +365,6 @@ public final class RecordingLibrary {
                 cardParams.setMargins(dp(activity, 12), 0, dp(activity, 12), dp(activity, 8));
                 list.addView(card, cardParams);
 
-                TextView number = new TextView(activity);
-                number.setText(String.valueOf(index + 1));
-                number.setTextColor(muted);
-                number.setGravity(android.view.Gravity.CENTER);
-                card.addView(number, new LinearLayout.LayoutParams(dp(activity, 38), -2));
                 LinearLayout details = new LinearLayout(activity);
                 details.setOrientation(LinearLayout.VERTICAL);
                 String date = android.text.format.DateFormat.format("dd/MM/yyyy · HH:mm", row.added * 1000).toString();
@@ -332,33 +433,34 @@ public final class RecordingLibrary {
 
                 Button playButton = new Button(activity, null, android.R.attr.borderlessButtonStyle);
                 playButton.setText("▶");
+                playButton.setTextColor(text);
+                playButton.setBackground(roundButton(activity, dark ? 0x33458DDC : 0x222758A2,
+                    dark ? 0x807DB4F1 : 0x807494B8));
                 playButtons.add(playButton);
                 playButton.setContentDescription("Nghe bản ghi " + date);
 
                 card.addView(playButton, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
                 CheckBox choice = new CheckBox(activity);
-                choice.setButtonDrawable(null);
-                choice.setBackground(null);
-                choice.setGravity(android.view.Gravity.CENTER);
-                choice.setText("○");
-                choice.setTextColor(muted);
-                choice.setTextSize(23);
+                styleSelectionBox(choice, muted, false);
                 choice.setContentDescription("Chọn bản ghi " + (index + 1));
                 choices.add(choice);
                 choice.setVisibility(View.GONE);
                 choice.setOnCheckedChangeListener((button, checked) -> {
                     if (checked) selected.add(row);
                     else selected.remove(row);
-                    button.setText(checked ? "●" : "○");
-                    button.setTextColor(checked ? (dark ? 0xFF7EB3FF : 0xFF0068DF) : muted);
+                    styleSelectionBox(button, muted, checked);
                     trash.setVisibility(selected.isEmpty() ? View.GONE : View.VISIBLE);
-                    selectAll.setText(selected.size() == rows.size() ? "Bỏ chọn tất cả" : "Chọn tất cả");
+
+                    selectAll.setContentDescription(selected.size() == rows.size() ? "Bỏ chọn tất cả" : "Chọn tất cả");
+                    selectAll.setChecked(selected.size() == rows.size());
+                    styleSelectionBox(selectAll, muted, selectAll.isChecked());
                 });
-                card.addView(choice, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
+                card.addView(choice, 0, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
                 View.OnLongClickListener enterSelection = view -> {
                     playback.close();
                     actions.setVisibility(View.VISIBLE);
-                    exit.setVisibility(View.VISIBLE);
+                    selectAll.setVisibility(View.VISIBLE);
+                    count.setPadding(0, count.getPaddingTop(), count.getPaddingRight(), count.getPaddingBottom());
                     for (CheckBox item : choices) item.setVisibility(View.VISIBLE);
                     for (Button item : playButtons) item.setVisibility(View.GONE);
                     choice.setChecked(true);
@@ -376,7 +478,7 @@ public final class RecordingLibrary {
                 playButton.setOnClickListener(onRowClick);
             }
             selectAll.setOnClickListener(view -> {
-                boolean check = selected.size() != rows.size();
+                boolean check = selectAll.isChecked();
                 for (CheckBox choice : choices) choice.setChecked(check);
             });
             Runnable exitSelection = () -> {
@@ -385,10 +487,10 @@ public final class RecordingLibrary {
                     choice.setVisibility(View.GONE);
                 }
                 actions.setVisibility(View.GONE);
-                exit.setVisibility(View.GONE);
+                count.setPadding(dp(activity, 22), count.getPaddingTop(), count.getPaddingRight(), count.getPaddingBottom());
                 for (Button item : playButtons) item.setVisibility(View.VISIBLE);
             };
-            exit.setOnClickListener(view -> exitSelection.run());
+
             back.setOnClickListener(view -> {
                 if (actions.getVisibility() == View.VISIBLE) exitSelection.run();
                 else page.dismiss();
@@ -398,6 +500,7 @@ public final class RecordingLibrary {
                 if (event.getAction() == android.view.KeyEvent.ACTION_UP && !event.isCanceled()) exitSelection.run();
                 return true;
             });
+
             trash.setOnClickListener(view -> {
                 if (!selected.isEmpty()) confirmDelete(activity, key, new ArrayList<>(selected), page);
             });

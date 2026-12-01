@@ -117,4 +117,5 @@ object Constants {
     val SANITIZE_SHARE_LINKS = Feature("sanitize_share_links", "Clean share links", "Privacy")
     val BLOCK_TRACKING = Feature("block_tracking", "Disable analytics", "Privacy")
     val ANONYMOUS_PROFILE_VIEWING = Feature("anonymous_profile_viewing", "Anonymous profile viewing", "Privacy")
+    val BLOCK_FINGERPRINTING = Feature("block_fingerprinting", "Block device fingerprinting", "Privacy")
 }

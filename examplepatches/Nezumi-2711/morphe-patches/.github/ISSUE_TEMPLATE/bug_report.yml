@@ -37,8 +37,9 @@ body:
   - type: textarea
     attributes:
       label: Error logs
-      description: Exceptions can be captured by running `logcat | grep AndroidRuntime` in a shell.
-      render: shell
+      description: |
+        Right after the problem happens, open Nezumi's Settings, scroll to the bottom and tap **Export log**.
+        Then drag the exported `nezumi-log-*.txt` file into this field to attach it.
   - type: textarea
     attributes:
       label: Solution

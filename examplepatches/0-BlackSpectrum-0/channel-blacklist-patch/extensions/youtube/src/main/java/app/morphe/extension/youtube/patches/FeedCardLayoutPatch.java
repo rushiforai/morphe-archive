@@ -1277,10 +1277,13 @@ public class FeedCardLayoutPatch {
                                                                 button(icons.save, "", saveOnTap),
                                                                 button(icons.saved, "", saveOnTap)))
                                                         .setAddToPlaylistEntityKey(saveEntityKey)));
-                                if (FeedCardWatchLaterLayout.MENU_BUTTON_HIDDEN) {
-                                    // Long press on the card opens the menu, so the button has no icon.
-                                    metadata.setMenuButton(ButtonViewModelHolder.newBuilder()
-                                            .setButtonViewModel(button("", data.getMenuAccessibilityText(), menuOnTap)));
+                                if (FeedCardWatchLaterLayout.isMenuRemoved() && menuOnTap.hasInnertubeCommand()) {
+                                    // The three dot button takes the room of the channel, the views and the date,
+                                    // so it is removed. A long press on the card runs its command,
+                                    // see FeedVideoActionsPatch.
+                                    metadata.clearMenuButton();
+                                    FeedCardWatchLaterLayout.rememberMenu(contentId,
+                                            menuOnTap.getInnertubeCommand().toByteArray());
                                 }
                             }
                         }
@@ -3092,6 +3095,23 @@ public class FeedCardLayoutPatch {
         String label = rendererContext.getAccessibilityContext().getLabel();
         LockupMetadataViewModel metadata = lockupViewModel.getMetadata().getLockupMetadataViewModel();
         final int contentType = lockupViewModel.getContentType();
+        if (WATCH_LATER_LAYOUT && contentType == LOCKUP_CONTENT_TYPE_VIDEO && !isCardLabel(label)) {
+            // The cards that YouTube sends have their own buttons, so they get the buttons of the layout,
+            // without the three dot button, the same as the converted cards.
+            LockupViewModel withButtons = withWatchLaterButtons(lockupViewModel);
+            if (withButtons != null) {
+                lockupViewModel = withButtons;
+                metadata = lockupViewModel.getMetadata().getLockupMetadataViewModel();
+                card = card.toBuilder()
+                        .setViewModel(card.getViewModel().toBuilder().setLockupViewModel(lockupViewModel))
+                        .build();
+                converted = componentType.toBuilder()
+                        .setModel(model.toBuilder().setLockupModel(card))
+                        .build();
+                componentType = converted;
+                model = converted.getModel();
+            }
+        }
         if (ACTION_BUTTONS && contentType == LOCKUP_CONTENT_TYPE_VIDEO) {
             // The save button shows only the videos saved in the app session, see onCardSaveButton().
             for (ActionButton button : metadata.getActionButtonsList()) {
@@ -3395,5 +3415,87 @@ public class FeedCardLayoutPatch {
         final int hashStart = uri.indexOf('|', template.length());
         return hashStart == template.length() || (hashStart > 0
                 && TEMPLATE_SUFFIX_PATTERN.matcher(uri.substring(template.length(), hashStart)).matches());
+    }
+
+    /**
+     * The "Cards with like, dislike and save to Watch later buttons" layout for the cards that YouTube sends:
+     * like, dislike, comment and save to Watch later buttons, built the same as the buttons of the converted
+     * cards, and no three dot button.
+     *
+     * @return The card with the buttons of the layout, or null to keep the card as it is.
+     */
+    @Nullable
+    private static LockupViewModel withWatchLaterButtons(LockupViewModel lockupViewModel)
+            throws InvalidProtocolBufferException {
+        final String contentId = lockupViewModel.getContentId();
+        String[] watchLaterIcons = FeedCardWatchLaterLayout.getIcons();
+        LockupMetadataViewModel metadata = lockupViewModel.getMetadata().getLockupMetadataViewModel();
+        InnertubeCommandHolder menuOnTap = metadata.getMenuButton().getButtonViewModel().getOnTap();
+        ByteString cardOnTap = lockupViewModel.getRendererContext().getCommandContext().getOnTap();
+        if (watchLaterIcons == null || contentId.length() != 11 || cardOnTap.isEmpty()
+                || !menuOnTap.hasInnertubeCommand()) {
+            return null;
+        }
+
+        // The command of the 'Save to Watch later' item of the menu.
+        // Without the item, such as in some menus, the button opens the menu.
+        PlaylistQueueRenderer.NavigationEndpoint watchLaterCommand = findWatchLaterCommand(
+                PlaylistQueueRenderer.Menu.parseFrom(menuOnTap.getInnertubeCommand().getOpenPopupAction().getPopup())
+                        .getMenuRenderer());
+        InnertubeCommandHolder saveOnTap = menuOnTap;
+        if (watchLaterCommand != null) {
+            saveOnTap = InnertubeCommandHolder.newBuilder()
+                    .setInnertubeCommand(InnertubeCommand.parseFrom(watchLaterCommand.toByteString()))
+                    .build();
+        }
+
+        final String likeIcon = watchLaterIcons[0];
+        final String likedIcon = watchLaterIcons[1];
+        final String commentIcon = watchLaterIcons[2];
+        final String saveIcon = watchLaterIcons[3];
+        final String savedIcon = watchLaterIcons[4];
+        FeedCardWatchLaterLayout.Counts counts = FeedCardWatchLaterLayout.getCounts(contentId);
+        String entityKey = videoEntityKey(contentId, LIKE_STATUS_ENTITY_TYPE);
+        String saveEntityKey = videoEntityKey(contentId, SAVE_TO_PLAYLIST_LIST_ENTITY_TYPE);
+
+        LockupMetadataViewModel.Builder newMetadata = metadata.toBuilder()
+                .clearActionButtons()
+                .clearTitleStyle()
+                .addActionButtons(ActionButton.newBuilder()
+                        .setLikeButtonViewModel(LikeButtonViewModel.newBuilder()
+                                .setToggleButtonViewModel(toggleButton(
+                                        titled(button(likeIcon, "",
+                                                likeCommand(contentId, LIKE_STATUS_LIKE)), counts.like),
+                                        titled(button(likedIcon, "",
+                                                likeCommand(contentId, LIKE_STATUS_INDIFFERENT)), counts.like)))
+                                .setLikeStatusEntityKey(entityKey)
+                                .setLikeStatusEntity(LikeStatusEntity.newBuilder()
+                                        .setKey(entityKey)
+                                        .setLikeStatus(LIKE_STATUS_INDIFFERENT))
+                                .setLikeCountEnabled(1)))
+                .addActionButtons(ActionButton.newBuilder()
+                        .setButtonViewModel(titled(button(
+                                FeedCardWatchLaterLayout.getDislikeIcon(),
+                                str("morphe_feed_card_layout_dislike"),
+                                likeCommand(contentId, FeedCardWatchLaterLayout.LIKE_STATUS_DISLIKE)),
+                                counts.dislike)))
+                .addActionButtons(ActionButton.newBuilder()
+                        .setButtonViewModel(button(commentIcon,
+                                str("morphe_feed_card_layout_comments") + COMMENT_BUTTON_LABEL_MARKER,
+                                InnertubeCommandHolder.parseFrom(cardOnTap))))
+                .addActionButtons(ActionButton.newBuilder()
+                        .setAddToPlaylistButtonViewModel(AddToPlaylistButtonViewModel.newBuilder()
+                                .setToggleButtonViewModel(toggleButton(
+                                        button(saveIcon, "", saveOnTap),
+                                        button(savedIcon, "", saveOnTap)))
+                                .setAddToPlaylistEntityKey(saveEntityKey)));
+        if (FeedCardWatchLaterLayout.isMenuRemoved()) {
+            // A long press on the card runs the command of the removed button, see FeedVideoActionsPatch.
+            newMetadata.clearMenuButton();
+            FeedCardWatchLaterLayout.rememberMenu(contentId, menuOnTap.getInnertubeCommand().toByteArray());
+        }
+        return lockupViewModel.toBuilder()
+                .setMetadata(lockupViewModel.getMetadata().toBuilder().setLockupMetadataViewModel(newMetadata))
+                .build();
     }
 }

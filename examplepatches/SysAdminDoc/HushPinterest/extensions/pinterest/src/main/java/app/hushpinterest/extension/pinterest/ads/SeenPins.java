@@ -48,6 +48,23 @@ public final class SeenPins {
     /** How long a seen pin stays out, one of {@link #DURATIONS}. Anything else reads as forever. */
     public static final StringSetting FOR = new StringSetting("hushpinterest_seen_pins_for", FOREVER, false, false);
 
+    /** No limit on the pins remembered, short of the store's own of {@link Integer#MAX_VALUE}. */
+    public static final String UNLIMITED = "unlimited";
+    /** The limits Seen pins to remember lists, then a number typed in. */
+    public static final String[] LIMITS = {"1000", "10000", "50000", "100000", "1000000", UNLIMITED};
+    public static final int MIN_LIMIT = 100;
+    public static final int MAX_LIMIT = 100_000_000;
+    /** Bytes a remembered pin takes on the phone. */
+    public static final int BYTES_PER_PIN = SeenPinStore.LINE;
+
+    /**
+     * How many seen pins are remembered before the oldest go (#54): a number from {@link #MIN_LIMIT}
+     * to {@link #MAX_LIMIT}, or {@link #UNLIMITED}. Anything else reads as 50,000, the limit before
+     * there was a choice.
+     */
+    public static final StringSetting KEEP = new StringSetting("hushpinterest_seen_pins_limit",
+            String.valueOf(SeenPinStore.DEFAULT_LIMIT), false, false);
+
     /** How many of the pins the last pages brought are remembered as candidates for a sighting. */
     static final int BROUGHT_LIMIT = 4_000;
     static final int HOME = 1;
@@ -212,6 +229,29 @@ public final class SeenPins {
     static int minute() {
         Long forced = nowForTests;
         return (int) TimeUnit.MILLISECONDS.toMinutes(forced != null ? forced : System.currentTimeMillis());
+    }
+
+    /** The most pins remembered, by {@link #KEEP}. */
+    public static int limit() {
+        return limitOf(Utils.settingsReady() ? KEEP.get() : null);
+    }
+
+    /** The limit [value] stands for: {@link Integer#MAX_VALUE} for unlimited, 50,000 for anything unreadable. */
+    public static int limitOf(String value) {
+        if (UNLIMITED.equals(value)) return Integer.MAX_VALUE;
+        try {
+            long limit = Long.parseLong(value == null ? "" : value.trim());
+            if (limit >= MIN_LIMIT && limit <= MAX_LIMIT) return (int) limit;
+        } catch (NumberFormatException notANumber) {
+            // Falls through to the default.
+        }
+        return SeenPinStore.DEFAULT_LIMIT;
+    }
+
+    /** Saves a new limit, [value] as {@link #KEEP} holds it; a lower one forgets the oldest pins past it shortly. */
+    public static void keep(String value) {
+        KEEP.save(value);
+        SeenPinStore.limitChanged();
     }
 
     /** How many pins are remembered as seen. */

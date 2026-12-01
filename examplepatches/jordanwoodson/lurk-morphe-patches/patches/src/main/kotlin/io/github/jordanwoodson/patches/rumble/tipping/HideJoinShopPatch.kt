@@ -10,8 +10,7 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 @Suppress("unused")
 val hideJoinShopPatch = bytecodePatch(
     name = "Hide Join and Shop buttons",
-    description = "Hides the Join (paid channel membership) and Shop (a creator's store) buttons next to Follow on " +
-        "channels and videos, each with its own switch. Starts off. Turn them on in Lurk settings > Interface.",
+    description = "Hides the Join and Shop buttons on channels and videos.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, actionButtonsPatch)

@@ -27,6 +27,8 @@ public final class GboardClipboardSettings {
     static final String PREF_KEY_EXCLUDE_PINNED = "pref_clipboard_exclude_pinned";
 
     public static final String PREF_KEY_CLIPBOARD_ENABLED = "pref_clipboard_enabled";
+
+    public static final String PREF_KEY_CLIPBOARD_CLEAR_ALL_BUTTON = "pref_clipboard_clear_all_button";
     public static final String PREF_KEY_CLIPBOARD_SHOW_COUNTDOWN =
             "pref_clipboard_show_countdown";
     public static final String PREF_KEY_CLIPBOARD_SHOW_CREATION_TIME =
@@ -53,6 +55,8 @@ public final class GboardClipboardSettings {
             "pref_clipboard_content_max_lines_custom";
 
     public static final boolean DEFAULT_CLIPBOARD_ENABLED = true;
+
+    public static final boolean DEFAULT_CLIPBOARD_CLEAR_ALL_BUTTON = true;
     public static final boolean DEFAULT_CLIPBOARD_SHOW_COUNTDOWN = true;
     public static final boolean DEFAULT_CLIPBOARD_SHOW_CREATION_TIME = false;
     public static final boolean DEFAULT_CLIPBOARD_SHOW_ORDER_INDEX = true;
@@ -152,6 +156,16 @@ public final class GboardClipboardSettings {
     public static boolean readClipboardEnabled(SharedPreferences preferences) {
         return readBooleanPreference(preferences, PREF_KEY_CLIPBOARD_ENABLED,
                 DEFAULT_CLIPBOARD_ENABLED);
+    }
+
+    public static boolean readClipboardClearAllButton(Context context) {
+        SharedPreferences preferences = context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+        return readClipboardClearAllButton(preferences);
+    }
+
+    public static boolean readClipboardClearAllButton(SharedPreferences preferences) {
+        return readBooleanPreference(preferences, PREF_KEY_CLIPBOARD_CLEAR_ALL_BUTTON,
+                DEFAULT_CLIPBOARD_CLEAR_ALL_BUTTON);
     }
 
     public static boolean readClipboardShowCountdown(Context context) {

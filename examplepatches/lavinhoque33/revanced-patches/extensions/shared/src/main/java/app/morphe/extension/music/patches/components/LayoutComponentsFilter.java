@@ -48,7 +48,27 @@ public final class LayoutComponentsFilter extends Filter {
                 "music_downloads_shelf.e"
         );
 
-        addPathCallbacks(yourDownloadsShelf);
+        final StringFilterGroup horizontalShelves = new StringFilterGroup(
+                Settings.HIDE_HORIZONTAL_SHELVES,
+                "music_horizontal_shelf.e"
+        );
+
+        final StringFilterGroup listShelves = new StringFilterGroup(
+                Settings.HIDE_LIST_SHELVES,
+                "music_list_item_carousel.e"
+        );
+
+        final StringFilterGroup newFromShelf = new StringFilterGroup(
+                Settings.HIDE_NEW_FROM_SHELF,
+                "music_action_card_shelf.e"
+        );
+
+        addPathCallbacks(
+                horizontalShelves,
+                listShelves,
+                newFromShelf,
+                yourDownloadsShelf
+        );
 
         // Download button under the description of a podcast episode in episode lists.
         podcastEpisodeDownloadButton = new StringFilterGroup(

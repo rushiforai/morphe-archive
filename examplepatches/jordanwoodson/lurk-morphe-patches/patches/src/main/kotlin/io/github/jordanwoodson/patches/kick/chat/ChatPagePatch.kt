@@ -50,8 +50,8 @@ internal val kickChatPagePatch = bytecodePatch {
 
 /**
  * The chat page's messages to the app, through react-native-webview's bridge: KickChat takes the ones Lurk's page
- * script sends (7TV catalogs, Chat keywords batches) and leaves every other one to Kick. A WebView's destruction ends
- * its page's authority. Third-party emotes and Chat keywords depend on this.
+ * script sends (7TV catalogs, Chat filters batches) and leaves every other one to Kick. A WebView's destruction ends
+ * its page's authority. Third-party emotes and Chat filters depend on this.
  */
 internal val kickChatBridgePatch = bytecodePatch {
     compatibleWith(COMPATIBILITY_KICK)

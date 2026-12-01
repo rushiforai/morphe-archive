@@ -26,8 +26,9 @@ val cardScoreToBottomPatch = patch(
     name = "Move the card score to the bottom",
     description = "Splits the score line out of the post description in the list, compact and " +
             "smaller card layouts, then stretches the text over the full row height: the title sits " +
-            "at the top, the points and comments at the bottom, and the author line and flair share " +
-            "the space between them. Full card layouts are unchanged."
+            "at the top, the points and comments at the bottom, and the author line fills the space " +
+            "between them. The post's flair moves onto the score line, right-aligned after the " +
+            "comments. Full card layouts are unchanged."
 ) {
     compatibleWith(SYNC_FOR_REDDIT)
 
@@ -49,17 +50,37 @@ val cardScoreToBottomPatch = patch(
 
                 // Equal gaps between the lines that the title and the score sit between.
                 description.setAttribute("android:layout_marginTop", "4.0dip")
-                flair.setAttribute("android:layout_marginTop", "4.0dip")
 
-                // The score line is moved here at runtime, after the flair.
-                wrapper.insertChild(flair.index + 1, "TextView") {
-                    setAttribute("android:tag", "syncit_card_score")
-                    setAttribute("android:visibility", "gone")
+                // The score line is moved here at runtime, left of the flair.
+                val bottom = wrapper.insertChild(description.index + 1, "LinearLayout") {
+                    setAttribute("android:tag", "syncit_card_bottom")
+                    setAttribute("android:orientation", "horizontal")
                     setAttribute("android:layout_width", "fill_parent")
                     setAttribute("android:layout_height", "wrap_content")
                     setAttribute("android:layout_marginTop", "4.0dip")
+                    setAttribute("android:gravity", "center_vertical")
+                }
+
+                bottom.appendChild("TextView") {
+                    setAttribute("android:tag", "syncit_card_score")
+                    setAttribute("android:visibility", "gone")
+                    setAttribute("android:layout_width", "0.0dip")
+                    setAttribute("android:layout_weight", "1.0")
+                    setAttribute("android:layout_height", "wrap_content")
+                    setAttribute("android:gravity", "center_vertical|start")
                     setAttribute("android:includeFontPadding", "false")
                 }
+
+                // The chip group is copied into the bottom row and the original is removed, so
+                // its id stays unique while still being found by the holder.
+                val inlineFlair = bottom.appendCopy(flair)
+                inlineFlair.setAttribute("android:layout_width", "wrap_content")
+                inlineFlair.setAttribute("android:layout_height", "wrap_content")
+                inlineFlair.setAttribute("android:layout_gravity", "center_vertical")
+                inlineFlair.setAttribute("android:layout_marginStart", "8.0dip")
+                inlineFlair.setAttribute("android:layout_marginEnd", "8.0dip")
+                inlineFlair.removeAttribute("android:layout_marginTop")
+                flair.remove()
             }
         }
 

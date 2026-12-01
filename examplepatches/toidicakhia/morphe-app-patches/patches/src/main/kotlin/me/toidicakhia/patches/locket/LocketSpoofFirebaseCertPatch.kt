@@ -25,6 +25,7 @@ val locketSpoofFirebaseCertPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    dependsOn(locketExtraMenuPatch)
 
     val originalCert by stringOption(
         key = "originalCertSha1",

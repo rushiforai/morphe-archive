@@ -345,6 +345,7 @@ fun ResourcePatchContext.copyResourcesWithRename(
 
 /**
  * Generates each preference's own drawable so a mapped alias can override its shared RVX glyph.
+ * The drawables are named after the preference key, with [iconSuffix] after the icon name.
  * Stock vectors are copied, not referenced: their theme tint must match the RVX template without
  * changing the original drawable used by native settings. Their viewport, paths and size stay intact.
  */
@@ -353,6 +354,7 @@ fun ResourcePatchContext.copyPreferenceIconsWithStockGlyphs(
     resourceMap: Map<String, String>,
     stockIcons: Map<String, String>,
     iconKeys: Set<String>,
+    iconSuffix: String = "",
     resolveStockIconName: (String) -> String,
 ) {
     var mappedCount = 0
@@ -361,7 +363,7 @@ fun ResourcePatchContext.copyPreferenceIconsWithStockGlyphs(
     } == true
 
     if (!stockFamilyAvailable) {
-        printWarn("YouTube icon style: this app has no experimental settings icons; using rounded RVX icons.")
+        printInfo("YouTube icon style: this app has no experimental settings icons; using rounded RVX icons.")
     }
 
     resourceMap.filterKeys { it in iconKeys }.forEach { (key, value) ->
@@ -374,7 +376,7 @@ fun ResourcePatchContext.copyPreferenceIconsWithStockGlyphs(
         }
 
         val stockName = stockIcons[key]
-        val targetDrawable = "res/drawable/${key}_icon.xml"
+        val targetDrawable = "res/drawable/${key}_icon$iconSuffix.xml"
 
         if (stockFamilyAvailable && stockName != null &&
             copyStockPreferenceIcon(stockName, targetDrawable, resolveStockIconName)

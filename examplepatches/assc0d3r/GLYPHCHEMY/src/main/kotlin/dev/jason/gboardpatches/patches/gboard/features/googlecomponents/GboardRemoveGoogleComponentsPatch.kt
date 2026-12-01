@@ -16,6 +16,20 @@ import org.w3c.dom.Element
  * backup attributes. This repo already ships that behaviour as its own "Disable Cloud Backup"
  * patch, and duplicating it would give one behaviour two owners - the same reason two GinType
  * patches are mapped onto existing ones instead of being copied.
+ *
+ * Two names differ from Noam's list, which was read on 18.5.4. Both classes still exist on 18.8.1,
+ * so they are corrected rather than dropped, and the list stays one name per declared component:
+ *
+ * - `...sanitycheckeval.nwpp13n.examplestoreservice.NwpSanityCheckEvalExampleStoreService`: the
+ *   list spelled the acronym `NWP`, but both the 18.6.3 and the 18.8.1 manifest declare `Nwp`.
+ * - `com.google.android.gms.learning.internal.training.InAppTrainingService`: the list had the
+ *   shorter `com.google.gms` package, and 18.8.1 moved the class to `com.google.android.gms`.
+ *
+ * With that, this patch removes all 16 from a stock 18.8.1 manifest. In a whole-suite run it removes
+ * fewer, because "Block App Hijacking" (on by default) takes 11 of the same entries first; the log
+ * therefore names both what it removed and what was already absent. Absence alone cannot tell drift
+ * from an earlier removal, so the drift check is the standalone count - 16 of 16 on a stock
+ * manifest - and the fail-closed guarantee stays where it is: no reviewed component may survive.
  */
 
 internal val gboardRemoveGoogleComponentsPatch = resourcePatch(
@@ -48,12 +62,12 @@ private val GOOGLE_COMPONENTS = setOf(
     "com.google.android.apps.inputmethod.libs.trainingcache.replaycache.precomputedfeature.speech." +
         "examplestoreservice.SpeechPrecomputedFeatureExampleStoreService",
     "com.google.android.apps.inputmethod.libs.trainingcache.replaycache.sanitycheckeval.nwpp13n." +
-        "examplestoreservice.NWPSanityCheckEvalExampleStoreService",
+        "examplestoreservice.NwpSanityCheckEvalExampleStoreService",
     "com.google.android.libraries.inputmethod.trainingcache.localcomputation." +
         "LocalComputationResultHandlingService",
     "com.google.android.libraries.inputmethod.trainingcache.trainer.dynamictrainer." +
         "FederatedResultHandlingService",
-    "com.google.gms.learning.internal.training.InAppTrainingService",
+    "com.google.android.gms.learning.internal.training.InAppTrainingService",
 )
 
 private val COMPONENT_TAGS = setOf("activity", "activity-alias", "service", "receiver", "provider")
@@ -83,12 +97,22 @@ internal fun applyGboardRemoveGoogleComponentsManifest(document: Document) {
                 .map { component -> component.tagName + "=" + androidAttribute(component, "name") }
                 .joinToString(", ")
     }
+    val removed = components.map { component -> androidAttribute(component, "name")!! }.toSet()
     components.forEach { component -> component.parentNode.removeChild(component) }
     println(
         "[Remove Google components] Removed ${components.size} of ${GOOGLE_COMPONENTS.size} " +
-            "reviewed components: " +
-            components.joinToString(", ") { component -> androidAttribute(component, "name")!! },
+            "reviewed components: " + removed.sorted().joinToString(", "),
     )
+    // Not an error: another patch of the bundle ("Block App Hijacking") removes several of these
+    // before this one runs, and an entry this patch did not remove is only drift when nothing else
+    // is in play. Naming them keeps that visible instead of hiding it in the count.
+    val alreadyAbsent = GOOGLE_COMPONENTS - removed
+    if (alreadyAbsent.isNotEmpty()) {
+        println(
+            "[Remove Google components] Not declared by this manifest: " +
+                alreadyAbsent.sorted().joinToString(", "),
+        )
+    }
 
     // Google package visibility. Intent-based <queries> such as other keyboards stay.
     manifest.childElements("queries")

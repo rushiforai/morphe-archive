@@ -5,16 +5,20 @@
 
 package app.fakh.patches.github
 
+import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
 import app.fakh.patches.github.shared.Constants.SHOW_REPOSITORY_AGE
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -191,25 +195,17 @@ val showRepositoryAgePatch = patch(
 
     execute {
         register(SHOW_REPOSITORY_AGE)
-        var model: String? = null
-        val queries = mutableListOf<Pair<String, String>>()
-        val parsers = mutableListOf<String>()
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val read = method.instructions.mapNotNull { it.string }
-                if (read.any { DETAILS in it }) queries += classDef.type to method.name
-                if (method.name == "toString" && "Repository(name=" in read && ", forkCount=" in read) {
-                    model = classDef.type
-                }
-                // The fragment's parser lists its field names; its serializer only writes them.
-                if (method.name == "<clinit>" && "contributorsCount" in read && "viewerBlockedByOwner" in read &&
-                    classDef.methods.any { other -> other.instructions.any { it.selectsName } }
-                ) {
-                    parsers += classDef.type
-                }
-            }
+        val queries = methodsWith(string(DETAILS, StringComparisonType.CONTAINS)).map { (classDef, method) ->
+            classDef.type to method.name
         }
-        val repository = model ?: throw PatchException("Repository model not found")
+        val repository = methodsWith(string("Repository(name=", StringComparisonType.EQUALS)) { method, _ ->
+            method.name == "toString" && method.instructions.any { it.string == ", forkCount=" }
+        }.lastOrNull()?.first?.type ?: throw PatchException("Repository model not found")
+        // The fragment's parser lists its field names; its serializer only writes them.
+        val parsers = methodsWith(string("contributorsCount", StringComparisonType.EQUALS)) { method, classDef ->
+            method.name == "<clinit>" && method.instructions.any { it.string == "viewerBlockedByOwner" } &&
+                classDef.methods.any { other -> other.instructions.any { it.selectsName } }
+        }.map { it.first.type }
         if (queries.isEmpty() || queries.size != parsers.size) {
             throw PatchException("Repository queries and parsers do not match: $queries, $parsers")
         }
@@ -228,14 +224,9 @@ val showRepositoryAgePatch = patch(
             }
         }
         val statsRow = stats ?: throw PatchException("Stars and forks composable not found")
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val calls = method.instructions.mapNotNull { it.method }
-                if (calls.any { it.smali == statsRow.smali } && calls.any { it.isIconRow(statsRow.types[4]) }) {
-                    headers += classDef.type to method.name
-                }
-            }
-        }
+        methodsWith(methodCall(statsRow)) { method, _ ->
+            method.instructions.any { it.method?.isIconRow(statsRow.types[4]) == true }
+        }.forEach { (classDef, method) -> headers += classDef.type to method.name }
         val (headerType, headerName) = headers.singleOrNull()
             ?: throw PatchException("Repository header not found: $headers")
 

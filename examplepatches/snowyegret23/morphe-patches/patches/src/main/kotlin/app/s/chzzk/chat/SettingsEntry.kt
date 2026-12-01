@@ -48,7 +48,7 @@ internal fun BytecodePatchContext.addSettingsEntry() {
         return-void
     """.trimIndent())
     screen.methods.add(entry)
-    val minified = packageMetadata.versionName == "3.18.0"
+    val minified = packageMetadata.versionName in setOf("3.18.0", "3.18.1")
     val latest = minified || packageMetadata.versionName == "3.17.0"
     val listOwner = if (minified) "Lr2;" else if (latest) "Ld1;" else if (packageMetadata.versionName in listOf("3.15.0", "3.15.2", "3.16.0")) "Lx0;" else "Lu0;"
     val list = mutableClassDefBy(listOwner).methods.single { method ->

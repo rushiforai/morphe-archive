@@ -77,7 +77,7 @@ Davam et düyməsinə toxun və optimallaşdırma dəyişikliklərinə razı ol"
     <string name="morphe_custom_seekbar_thumb_scale_type_entry_original">Orijinal ölçü</string>
     <string name="morphe_custom_seekbar_thumb_scale_type_title">Baş barmaq ölçüsü</string>
     <string name="morphe_custom_seekbar_thumb_title">Fərdi çevirmə cizgisi baş barmağını aktivləşdir</string>
-    <string name="morphe_dearrow_about_summary">"DeArrow diqqətçəkən başlıqları və miniatürləri daha dəqiq və daha az sensasiyalı olan kütləvi variantlarla əvəzləyir. Başlıqlar icma tərəfindən yazılır və səsverməyə qoyulur, miniatürlər isə videodan götürülmüş kadrlar olur
+    <string name="morphe_dearrow_about_summary">"DeArrow diqqətçəkən başlıqları və miniatürləri daha dəqiq və daha az sensasiyalı olan ictimai variantlarla əvəzləyir. Başlıqlar icma tərəfindən yazılır və səsverməyə qoyulur, miniatürlər isə videodan götürülmüş kadrlar olur
 
 ​Videolar parçalanmış video ID-sinin qısa prefiksi vasitəsilə sorğulanır, beləliklə server tam olaraq hansı videoya baxdığınızı bilə bilmir. Əgər videonun DeArrow miniatürü yoxdursa, orijinal və ya kadr çəkilişi göstərilir"</string>
     <string name="morphe_dearrow_casual_mode_min_votes_summary">Orijinal başlığı göstərmək üçün \'gülməli\' və ya \'yaradıcı\' kimi tək kateqoriyada adi səs sayı</string>
@@ -86,7 +86,7 @@ Davam et düyməsinə toxun və optimallaşdırma dəyişikliklərinə razı ol"
     <string name="morphe_dearrow_casual_mode_title">Təsadüfi rejim</string>
     <string name="morphe_dearrow_error">DeArrow müvəqqəti mövcud deyil (status kodu: %s)</string>
     <string name="morphe_dearrow_error_generic">DeArrow müvəqqəti olaraq mövcud deyil</string>
-    <string name="morphe_dearrow_titles_icon_summary">Kütləvi mənbəli video başlıqlarında DeArrow işarəsini göstərir</string>
+    <string name="morphe_dearrow_titles_icon_summary">İcma mənbəli başlıq və ya miniatürü olan videoların başlığında DeArrow simvolunu göstərir. Orijinal başlıq və miniatürü görmək üçün simvola toxun</string>
     <string name="morphe_dearrow_titles_icon_title">DeArrow işarəsini göstər</string>
     <string name="morphe_dearrow_titles_title">DeArrow başlıqları</string>
     <string name="morphe_disable_auto_feed_refresh_summary">Axınların köhnəldikdən sonra avtomatik yenilənməsinin qarşısını alır</string>
@@ -180,15 +180,15 @@ Məhdudiyyətlər:
     <string name="morphe_hide_player_flyout_audio_track_not_available">"'Audio Trek' menyusu gizlidir
 
 'Audio Trek' menyusunu göstərmək üçün 'Video yayımların saxtalaşdırı' 'Android Studio' və 'Android VR Downgraded' istisna olmaqla istənilən qəbulediciyə dəyişdir"</string>
-    <string name="morphe_hide_player_flyout_on_the_go_title">\"Yolda\" menyusunu gizlət</string>
+    <string name="morphe_hide_player_flyout_on_the_go_title">\"Yolüstü\" menyusunu gizlət</string>
     <string name="morphe_hide_podcasts_menu_title">Podkastlar menyusunu gizlət</string>
-    <string name="morphe_hide_post_comment_button_title">Şərhlər düyməsini gizlət</string>
+    <string name="morphe_hide_post_comment_button_title">Şərh düyməsin gizlət</string>
     <string name="morphe_hide_post_comments_preview_summary">Postların altındakı şərhlərin önizləməsini gizlədir</string>
     <string name="morphe_hide_post_comments_preview_title">Şərhlərin önizləməsini gizlət</string>
     <string name="morphe_hide_post_dislike_button_summary">Məcburi tərtibat ilə düymənin boşluğu qalır</string>
     <string name="morphe_hide_post_dislike_button_title">Bəyənməmə düyməsini gizlət</string>
-    <string name="morphe_hide_post_like_dislike_buttons_title">Bəyənmə və bəyənməmə düymələrini gizlət</string>
-    <string name="morphe_hide_post_share_button_summary">Post şəkillərinin yükləmə düyməsi paylaş düyməsi ilə yanaşı olduğu üçün o da gizlədilir</string>
+    <string name="morphe_hide_post_like_dislike_buttons_title">Bəyənmə və Bəyənməmə düymələrini gizlət</string>
+    <string name="morphe_hide_post_share_button_summary">Post şəkillərinin yükləmə düyməsi Paylaş düyməsi ilə yanaşı olduğu üçün o da gizlədilir</string>
     <string name="morphe_hide_post_share_button_title">Paylaş düyməsini gizlət</string>
     <string name="morphe_hide_privacy_tos_footer_title">Hüquqi və məxfilik alt yazıların gizlət</string>
     <string name="morphe_hide_shopping_menu_title">Alış-veriş menyusunu gizlət</string>
@@ -240,7 +240,7 @@ Bunu düzəltmək üçün 'Video yayımlarını saxtalaşdır'-ı aktivləşdir 
     <string name="morphe_navigation_bar_glass_opacity_summary">Şüşə fəaliyyət cərgəsinin şəffaflıq dərəcəsini tənzimlə (0 şəffaf, 100 qeyri-şəffaf)</string>
     <string name="morphe_navigation_bar_glass_opacity_title">Şüşə tutqunluğu</string>
     <string name="morphe_navigation_bar_glass_size_button_spacing">Düymə boşluğu</string>
-    <string name="morphe_navigation_bar_glass_size_buttons_shown">Göstərilən düymələr: %2$s ədəddən %1$s \'si</string>
+    <string name="morphe_navigation_bar_glass_size_buttons_shown">Göstərilən düymələr: %1$s / %2$s</string>
     <string name="morphe_navigation_bar_glass_size_height">Hündürlük</string>
     <string name="morphe_navigation_bar_glass_size_summary">Şüşə fəaliyyət zolağının hündürlüyünü, enini və düymə boşluğunu önizləmə ilə tənzimlə. Ekranın eninə uyuşmayan düymələr gizlədilir</string>
     <string name="morphe_navigation_bar_glass_size_title">Şüşə fəaliyyət zolağının ölçüsü</string>
@@ -254,10 +254,10 @@ Bunu düzəltmək üçün 'Video yayımlarını saxtalaşdır'-ı aktivləşdir 
     <string name="morphe_oauth2_connection_failure_auth_not_approved">VR-a daxil olmaq olmur, veb sayt təsdiqlənməsi qəbul edilməyib</string>
     <string name="morphe_oauth2_connection_failure_generic">OAuth2 keçici olaraq əlçatan deyil</string>
     <string name="morphe_oauth2_connection_failure_status">OAuth2 keçici olaraq əlçatan deyil (vəziyyət %s)</string>
-    <string name="morphe_oauth2_connection_failure_status_400">Android VR girişi sonlandı, VR-a təkrar daxil olmağa cəhd et</string>
+    <string name="morphe_oauth2_connection_failure_status_400">\'Android VR\' girişi sonlandı, VR-a təkrar daxil olmağa cəhd et</string>
     <string name="morphe_oauth2_connection_failure_timeout">OAuth2 keçici olaraq əlçatan deyil (API vaxtı bitdi)</string>
     <string name="morphe_oauth2_toast_invalid">Token-dəki etibarsız VR girişi, VR-a təkrar daxil olmağa cəhd et</string>
-    <string name="morphe_oauth2_toast_reset">Android VR-dan Çıxıldı</string>
+    <string name="morphe_oauth2_toast_reset">\'Android VR\'-dan Çıxıldı</string>
     <string name="morphe_open_channel_of_live_avatar_summary">Kanalın profilinə toxunduqda canlı yayımın açılmasın əngəlləyir</string>
     <string name="morphe_open_channel_of_live_avatar_title">Canlı profildən kanalı aç</string>
     <string name="morphe_open_videos_fullscreen_title">Videoları tam ekran rejimində aç</string>
@@ -309,7 +309,7 @@ Bunu düzəltmək üçün 'Video yayımlarını saxtalaşdır'-ı aktivləşdir 
     <string name="morphe_remember_livestream_position_summary">Cari canlı mövqeyə keçmək əvəzinə, davam edən canlı yayımlar üçün oynatma mövqeyinizi xatırlayır və davam etdirir</string>
     <string name="morphe_remember_livestream_position_title">Canlı yayımın oynatma mövqeyini xatırla</string>
     <string name="morphe_remember_livestream_position_user_dialog_message">Bu xüsusiyyət 24/7 canlı yayımlar və \"həmişə aktiv\" olan digər yayımlarla işləmir</string>
-    <string name="morphe_replace_links_with_shortener_summary">Videoları qısaldılan youtu.be URL formatın istifadə etməyə zorlayır</string>
+    <string name="morphe_replace_links_with_shortener_summary">Videoları qısaldılan \'youtu.be\' URL formatın istifadə etməyə zorlayır</string>
     <string name="morphe_replace_links_with_shortener_title">Paylaşma keçidlərini youtu.be-yə dəyişdir</string>
     <string name="morphe_replace_music_with_youtube_summary_off">Paylaşılan keçidlər music.youtube.com istifadə edir</string>
     <string name="morphe_replace_music_with_youtube_summary_on">Paylaşılan keçidlər youtube.com istifadə edir</string>
@@ -372,7 +372,7 @@ Bunu düzəltmək üçün 'Video yayımlarını saxtalaşdır'-ı aktivləşdir 
     <string name="morphe_spoof_video_streams_av1_summary_on">"Video kodlayıcı AVC (H.264), VP9 və ya AV1-dir
 
 Oynatma ilişə bilər və ya kadrlar buraxıla bilər"</string>
-    <string name="morphe_spoof_video_streams_av1_title">\'Android VR\' / visionOS AV1-ə icazə ver</string>
+    <string name="morphe_spoof_video_streams_av1_title">\'Android VR\' / \'visionOS\' AV1-ə icazə ver</string>
     <string name="morphe_spoof_video_streams_av1_user_dialog_message">"Bu tənzimləməni aktivləşdirmək proqram təminatlı AV1 kodlayıcı istifadə edə bilər
 
 Video oynatma AV1 ilə ilişə bilər və ya kadrlar buraxıla bilər"</string>
@@ -386,10 +386,10 @@ Video oynatma AV1 ilə ilişə bilər və ya kadrlar buraxıla bilər"</string>
     <string name="morphe_spoof_video_streams_player_js_variant_title">Oynadıcı JavaScript seçimi</string>
     <string name="morphe_spoof_video_streams_screen_summary">Oynatma problemlərin önləmək üçün qəbuledici saxtakarlığını tənzimlə</string>
     <string name="morphe_spoof_video_streams_screen_title">Video yayımların saxtalaşdır</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Android VR-a daxil olunmayıb. Daxil olmaq üçün bura toxun</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Bu xüsusiyyəti istifadə etmək üçün, \"İlkin qəbuledici\"-ni Android VR-a dəyişdir</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Hazırda Android VR-a daxil olunub</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Android VR girişi</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' ayrıca giriş tələb edir. Davam etmək üçün buraya toxun</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Bu xüsusiyyəti istifadə etmək üçün, \"İlkin qəbuledici\"-ni \'Android VR\'-a dəyişdir</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Hazırda \'Android VR\'-a daxil olunub</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">\'Android VR\' girişi</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Aktivləşdirmə kodu: %s
 
 1. \"Cihazı əlaqələndir\" veb saytını açmaq üçün aşağıda \"Veb saytı aç\"-a toxun
@@ -398,11 +398,11 @@ Video oynatma AV1 ilə ilişə bilər və ya kadrlar buraxıla bilər"</string>
 4. \"YouTube VR-a Giriş-ə\" icazə ver-ə toxun
 5. \"Cihaz qoşuldu\" məlumatına çatandan sonra bu tətbiqə qayıdın"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Təlimatlar</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Android VR-a daxil olmaq bəzi istifadəçilər üçün oynatma problemlərini düzəldə bilər
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"'Android VR'-a daxil olmaq bəzi istifadəçilər üçün oynatma problemlərini düzəldə bilər
 
 Daxil olmaq üçün aşağıda davam et-i vurun"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Çıxış et</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Android VR-a Giriş Et</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">\'Android VR\'-a Giriş Et</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_success_dialog_message">"Təsdiqlənmə saxlanıldı
 
 • RVX tənzimləmələriniz Android VR təsdiqlənməsini idxal/ixrac etməyəcək
@@ -790,9 +790,8 @@ Məhdudiyyətlər:
     <string name="revanced_hide_keyword_content_about_summary">"Ev / Abunəliklər / Axtarış / Şərhlər açar söz ifadələrinə uyğun məzmunu gizlətmək üçün filtrlənir
 
 Məhdudiyyətlər:
-• Shorts kanal adına görə gizlədilə bilməz
-• Bəzi UI elementləri gizlədilməyə bilər
-• Açar söz axtarışı heç bir nəticə göstərməyə bilər"</string>
+• Bəzi Shorts-lar kanal adına görə gizlədilə bilməz
+• Bəzi UI elementləri gizlədilməyə bilər"</string>
     <string name="revanced_hide_keyword_content_about_title">Açar söz filtrləməsi haqqında</string>
     <string name="revanced_hide_keyword_content_about_whole_words_summary">​Açar sözü/ifadəni qoşa dırnaq işarəsinə almaq, video başlıqlarının və kanal adlarının qismən uyğunlaşmasına mane olacaq&lt;br&gt;&lt;br&gt;Məsələn,&lt;b&gt;&lt;br&gt;\"ai\"&lt;/b&gt; bu videonu gizlədəcək: &lt;b&gt;How does AI work?&lt;/b&gt;&lt;br&gt;ancaq bunu gizlətməyəcək: &lt;b&gt;What does fair use mean?&lt;/b&gt;</string>
     <string name="revanced_hide_keyword_content_about_whole_words_title">Bütöv sözləri uyğunlaşdır</string>
@@ -800,11 +799,9 @@ Məhdudiyyətlər:
     <string name="revanced_hide_keyword_content_home_summary_off">Ev bölməsindəki videolar açar sözlərlə filtrlənmir</string>
     <string name="revanced_hide_keyword_content_home_summary_on">Ev bölməsindəki videolar açar sözlərlə filtrlənir</string>
     <string name="revanced_hide_keyword_content_home_title">Ev videolarını açar sözlərə görə gizlət</string>
-    <string name="revanced_hide_keyword_content_phrases_summary">"Gizlətmək üçün açar sözlər və ifadələri yeni sətirlərlə ayrılmış şəkildə qeyd et
+    <string name="revanced_hide_keyword_content_phrases_summary">"Gizlədiləcək açar sözləri və ifadələri yeni sətirlərlə ayıraraq daxil edin
 
-Açar sözlər video başlıqlarında və ya kanal adlarında görünən hər hansı mətn ola bilər
-
-Ortada böyük hərflər olan sözlər tam uyğunlaşmalıdır (məsələn., iPhone, TikTok, LeBlanc)"</string>
+Açar sözlər video başlıqlarında görünən istənilən mətn ola bilər. @İstifadəçiAdı açar sözü müəyyən yaradıcıların bütün məzmununu gizlədir"</string>
     <string name="revanced_hide_keyword_content_phrases_title">Gizlədiləcək açar sözlər</string>
     <string name="revanced_hide_keyword_content_search_summary_off">Axtarış nəticələri açar sözlərə görə çeşidlənmir</string>
     <string name="revanced_hide_keyword_content_search_summary_on">Axtarış nəticələri açar sözlərə görə çeşidlənir</string>
@@ -956,7 +953,7 @@ Ortada böyük hərflər olan sözlər tam uyğunlaşmalıdır (məsələn., iPh
     <string name="revanced_hide_surveys_title">Təftişləri gizlət</string>
     <string name="revanced_hide_ticket_shelf_summary_off">Bilet bölməsi görünür</string>
     <string name="revanced_hide_ticket_shelf_summary_on">Bilet bölməsi gizlidir</string>
-    <string name="revanced_hide_ticket_shelf_title">Bilet bölməsin gizlət</string>
+    <string name="revanced_hide_ticket_shelf_title">Bilet bölməsini gizlət</string>
     <string name="revanced_hide_timed_reactions_summary_off">Zamanlanmış reaksiyalar göstərilir</string>
     <string name="revanced_hide_timed_reactions_summary_on">Zamanlanmış reaksiyalar gizlədilir</string>
     <string name="revanced_hide_timed_reactions_title">Vaxtlı reaksiyaları gizlət</string>
@@ -1244,7 +1241,7 @@ Sizin istifadəçi Id-niz parol kimidir və heç vaxt paylaşmaq olmaz
     <string name="revanced_sb_skip_button_selfpromo">Öz reklamın ötür</string>
     <string name="revanced_sb_skip_button_sponsor">Sponsoru ötür</string>
     <string name="revanced_sb_skip_button_unsubmitted">Bölümü ötür</string>
-    <string name="revanced_sb_skip_ignore">Qapadın</string>
+    <string name="revanced_sb_skip_ignore">Qapat</string>
     <string name="revanced_sb_skip_seekbaronly">Çevirmə cizgisində göstər</string>
     <string name="revanced_sb_skip_showbutton">Ötürmə düyməsini göstər</string>
     <string name="revanced_sb_skipped_filler">Əlaqəsiz ötürüldü</string>
@@ -1432,4 +1429,92 @@ Ekranın sağ tərəfində düzünə sürüşdürərək səs səviyyəsini tənz
     <string name="revanced_copy_select_text_success">Mətn buferə köçürüldü</string>
     <string name="revanced_copy_select_text_summary">Video təsvirini və ya postu seçmək və onun istənilən hissəsini köçürmək üçün ona toxunub saxla</string>
     <string name="revanced_copy_select_text_title">Təsvirlərin və postların mətnini seç</string>
+    <string name="morphe_dearrow_account_connection_failure">Hesab təfərrüatları müvəqqəti əlçatan deyil</string>
+    <string name="morphe_dearrow_account_thumbnails">Siz &lt;b&gt;%s&lt;/b&gt; miniatür təqdim etmisiniz</string>
+    <string name="morphe_dearrow_account_thumbnails_summary">Miniatürlərinizə baxmaq üçün bura toxunun</string>
+    <string name="morphe_dearrow_account_titles">Siz &lt;b&gt;%s&lt;/b&gt; başlıq təqdim etmisiniz</string>
+    <string name="morphe_dearrow_account_titles_summary">Başlıqlarınıza baxmaq üçün bura toxunun</string>
+    <string name="morphe_dearrow_account_username_change">İstifadəçi adınızı dəyişmək üçün bura toxunun. İstifadəçi adı SponsorBlock-dakı ilə eynidir</string>
+    <string name="morphe_dearrow_account_username_change_error">İstifadəçi adını dəyişdirmək olmur: Status: %1$s %2$s</string>
+    <string name="morphe_dearrow_clean_up_titles_summary">DeArrow başlığı olmayan videoların adlarını təmizləyir. Baş hərflərlə olan sözlər normal formaya salınır, emojilər, bəzəkli mətn və təkrarlanan nida işarələri silinir</string>
+    <string name="morphe_dearrow_clean_up_titles_title">Başlıqları təmizlə</string>
+    <string name="morphe_dearrow_guidelines_summary">Təlimatlar başlıq və miniatürlərin təqdim edilməsi və səs verilməsi üçün qaydalar və tövsiyələr ehtiva edir</string>
+    <string name="morphe_dearrow_guidelines_title">Təlimatlar</string>
+    <string name="morphe_dearrow_private_user_id_invalid">Şəxsi istifadəçi ID-si ən azı 30 simvol uzunluğunda olmalıdır</string>
+    <string name="morphe_dearrow_private_user_id_summary">SponsorBlock kimi eyni istifadəçi ID-si. Bu gizli saxlanılmalıdır. Bu, parol kimidir və heç kimlə paylaşılmamalıdır. Kimsə bunu bilsə, onlar sizi təqlid edə bilər</string>
+    <string name="morphe_dearrow_private_user_id_title">Şəxsi istifadəçi ID-niz</string>
+    <string name="morphe_dearrow_submitting_title">Başlıqlar və miniatürlər təqdim olunur</string>
+    <string name="morphe_dearrow_vote_button_summary">DeArrow başlıqlarına və miniatürlərinə səs vermək və ya yenilərini təqdim etmək üçün video oynadıcının yuxarısına düymə əlavə edir</string>
+    <string name="morphe_dearrow_vote_button_title">DeArrow düyməsini göstər</string>
+    <string name="morphe_dearrow_vote_current_frame_content">%s \'dəki kadrı miniatür kimi təqdim etsin?</string>
+    <string name="morphe_dearrow_vote_current_frame_playing">Video oynadılır. Gördüyünüz kadrı göndərmək üçün əvvəlcə videonu dayandırın</string>
+    <string name="morphe_dearrow_vote_downvoted">Mənfi səs DeArrow-a göndərildi</string>
+    <string name="morphe_dearrow_vote_failed_code">Səsi təqdim edə bilmədi (status kodu: %s)</string>
+    <string name="morphe_dearrow_vote_failed_connection">Səsi təqdim etmək olmadı. Bağlantınızı yoxlayın və yenidən cəhd edin</string>
+    <string name="morphe_dearrow_vote_failed_locked">Bu kilidlənib və yalnız VIP istifadəçilər mənfi səs verə bilər</string>
+    <string name="morphe_dearrow_vote_failed_rate_limit">Bu video üçün səsvermə hələ davam edir. Bir az sonra yenidən cəhd et</string>
+    <string name="morphe_dearrow_vote_failed_reason">DeArrow səsi qəbul etmədi: %s</string>
+    <string name="morphe_dearrow_vote_fetch_failed">Bu videonun başlıqlarını və miniatürlərini yükləmək olmadı</string>
+    <string name="morphe_dearrow_vote_frame_step">%s s</string>
+    <string name="morphe_dearrow_vote_loading">Yüklənir…</string>
+    <string name="morphe_dearrow_vote_locked">Kilidlənib</string>
+    <string name="morphe_dearrow_vote_new_thumbnail">Yeni miniatür</string>
+    <string name="morphe_dearrow_vote_new_title">Yeni başlıq</string>
+    <string name="morphe_dearrow_vote_new_title_hint">Başlıq yaz</string>
+    <string name="morphe_dearrow_vote_no_titles">Hələlik başlıq yoxdur. Birinci olmaq üçün başlıq təqdim et</string>
+    <string name="morphe_dearrow_vote_original_thumbnail">Orijinal miniatür</string>
+    <string name="morphe_dearrow_vote_original_title">Orijinal başlıq</string>
+    <string name="morphe_dearrow_vote_score">Hesab: %s</string>
+    <string name="morphe_dearrow_vote_submit">Təqdim et</string>
+    <string name="morphe_dearrow_vote_thumbnail_time">%s \'də kadr</string>
+    <string name="morphe_dearrow_vote_thumbnails">Miniatürlər</string>
+    <string name="morphe_dearrow_vote_time_step_summary">Miniatürü təqdim edərkən dəqiq vaxt tənzimləmə düymələrinin irəli-geri çəkmə sayı (millisaniyə ilə)</string>
+    <string name="morphe_dearrow_vote_time_step_title">Vaxt tənzimləmə aralığı</string>
+    <string name="morphe_dearrow_vote_title">DeArrow</string>
+    <string name="morphe_dearrow_vote_titles">Başlıqlar</string>
+    <string name="morphe_dearrow_vote_unverified">Təsdiqlənməmiş</string>
+    <string name="morphe_dearrow_vote_upvoted">Səs DeArrow-a təqdim edildi</string>
+    <string name="morphe_debug_save_push_notifications_summary">Alınan təkan bildirişlərini tətbiq məlumatlarındakı bir faylda saxlayır. Fayl bildiriş mətnləri və kanal adları kimi şəxsi məlumatı ehtiva edə bilər</string>
+    <string name="morphe_debug_save_push_notifications_title">Təkan bildirişlərini saxla</string>
+    <string name="morphe_debug_saved_push_notifications_cleared">Saxlanılan təkan bildirişləri silindi</string>
+    <string name="morphe_debug_saved_push_notifications_count">Saxlanılan təkan bildirişləri: %s</string>
+    <string name="morphe_debug_saved_push_notifications_export_failed">Təkan bildirişlərini ixrac etmək olmadı</string>
+    <string name="morphe_debug_saved_push_notifications_export_success">Təkan bildirişləri uğurla ixrac edildi</string>
+    <string name="morphe_debug_saved_push_notifications_none_found">Saxlanılmış təkan bildirişləri tapılmadı</string>
+    <string name="morphe_debug_saved_push_notifications_summary">Saxlanılan təkan bildirişlərini ixrac et və ya sil</string>
+    <string name="morphe_debug_saved_push_notifications_title">Saxlanılan təkan bildirişlərini ixrac et</string>
+    <string name="morphe_enhanced_ambient_mode_blur_summary">Videonun yanındakı işıq nə qədər bulanıq olsun. 0 olduqda videonun formalarını qoruyur</string>
+    <string name="morphe_enhanced_ambient_mode_blur_title">İşıq bulanıqlığı</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_summary">İşığın videoya uyğunlaşması nə qədər çəkir. 0 təyin edildikdə videonu anında izləyir</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_title">İşığın hamarlanması</string>
+    <string name="morphe_enhanced_ambient_mode_strength_summary">Baxış səhifəsində və qara zolaqlarda işığın nə qədər güclü olması</string>
+    <string name="morphe_enhanced_ambient_mode_strength_title">İşıq gücü</string>
+    <string name="morphe_fix_status_bar_layout_summary">Status zolağının tərtibatını sabit saxlayır, beləliklə o, yuxarı zolaqları örtmür və oynadıcı yuxarısında boş yer saxlamır. Tətbiq çöksə və ya yuxarı zolaqlar yanlış görünsə, bunu qapat</string>
+    <string name="morphe_fix_status_bar_layout_title">Üst cərgələri örtən status panelini düzəlt</string>
+    <string name="morphe_offline_video_quality_1440p">Quad HD (1440p)</string>
+    <string name="morphe_shorts_download_flyout_title">Yüklə</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">Könüllü: Hesabınızla videoları oynatmaq üçün YouTube veb saytına daxil olun. Davam etmək üçün bura toxun</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">Bu xüsusiyyəti istifadə etmək üçün, \"İlkin qəbuledici\"-ni \'Mobil Web\'-ə dəyişdir</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">Hazırda \'Mobil Web\'-ə daxil olunub</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">Mobil Web Girişi</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"​'Mobile Web' videoları hesabdan çıxmış və ya YouTube veb saytına daxil olmuş vəziyyətdə oynadır
+
+​• Daxil olduqda hesab tələb edən videolar, məsələn, yaş məhdudiyyətli videolar oynadıla bilər
+• Google giriş səhifəsi bu tətbiqdə açılır
+• Giriş yalnız oynatdığınız videoları əldə etmək üçün istifadə olunur
+• Giriş yalnız bu cihazda saxlanılır
+
+​Daxil olmaq üçün aşağıdakı davam edinə toxun"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">\'Mobil Web\'-ə Daxil Ol</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"Giriş saxlanıldı
+
+​• RVX tənzimləmələriniz 'Mobile Web' girişini idxal/ixrac etməyəcək
+• Google girişi sonlandırarsa, siz təkrar daxil olana qədər videolar hesabdan çıxmış kimi oynadılır
+• Çıxmaq bu cihazı həm də YouTube veb saytından çıxarır"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">Mobile Web girişinin vaxtı bitdi, \'Mobile Web\'-ə təkrar daxil olmağa cəhd et</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">\'Mobile Web\'-dən Çıxıldı</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">\'Android System WebView\' mövcud deyil. Daxil olmaq üçün quraşdır və ya aktivləşdir</string>
+    <string name="morphe_ungroup_notifications_title">Bildirişləri qrupdan çıxar</string>
+    <string name="morphe_video_action_bar_layout_entry_2">Klassik Tək Cərgə</string>
+    <string name="morphe_video_action_bar_layout_title">Video fəaliyyət cərgəsi tərtibatı</string>
 </resources>

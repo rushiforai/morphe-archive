@@ -764,6 +764,19 @@ A day	Bir gün
 A week	Bir hafta
 A month	Bir ay
 Forever	Sonsuza dek
+# context: a Feed row under Hide pins you've already seen (#54). Tapping it opens a list of how many seen pins are kept before the oldest are forgotten: counts like 1,000 or 1,000,000, Unlimited, or a number the person types.
+Seen pins to remember	Hatırlanacak görülen pin sayısı
+# context: Seen pins to remember's row text when Unlimited is chosen. %1$d is 12, the bytes one pin takes; %2$s is a file size like 12 MB.
+No limit, up to about 2 billion pins. Each takes %1$d bytes on the phone, so a million take about %2$s.	Sınır yok, yaklaşık 2 milyar pine kadar. Her biri telefonda %1$d bayt yer kaplar, yani bir milyon pin yaklaşık %2$s tutar.
+# context: Seen pins to remember's row text. %1$s is the chosen count, like 50,000; %2$s is the file size that many take, like 600 kB.
+Up to %1$s pins, about %2$s on the phone. Past that, the oldest you've seen go first.	En fazla %1$s pin, telefonda yaklaşık %2$s. Bunu aşınca en eski gördüklerin önce silinir.
+# context: choices in Seen pins to remember after the counts: keep every seen pin, or type a number
+Unlimited	Sınırsız
+Type a number	Sayı yaz
+# context: the number box from Seen pins to remember, and its toast when what was typed is out of range. %1$s is 100 and %2$s is 100,000,000, written with the language's digit grouping.
+Type a number from %1$s to %2$s.	%1$s ile %2$s arasında bir sayı yaz.
+# context: toast when the number box from Seen pins to remember can't open
+Couldn't open the number box. Try again.	Sayı kutusu açılamadı. Tekrar dene.
 # context: a Feed row under Hide pins you've already seen (#52). A tap forgets every pin the person has seen, so they can show again; the next tap brings them back. It acts at once and opens nothing.
 Forget pins you've seen	Gördüğün pinleri unut
 # context: toast after a second tap on Forget pins you've seen puts back the pins the first tap forgot
@@ -843,7 +856,7 @@ Removes the creator's whole row, picture and name included, from under a pin you
 Hide pin title and description	Pin başlığını ve açıklamasını gizle
 Removes the title and description under a pin you open. The likes and comments bar stays, and so do the posted date and image size when they're on. The change shows on the next pin you open.	Açtığın pinin altındaki başlığı ve açıklamayı kaldırır. Beğeni ve yorum çubuğu kalır, açıksa paylaşım tarihi ve görsel boyutu da kalır. Değişiklik açtığın bir sonraki pinde görünür.
 Show image size	Görsel boyutunu göster
-Shows a picture's width and height under it when you open a pin, beside the posted date when that's on. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload. Videos show nothing. The change shows on the next pin you open.	Bir pin açtığında görselin genişliğini ve yüksekliğini altında, açıksa paylaşım tarihinin yanında gösterir. Pinterest'in uygulamaya gönderdiği en büyük kopyayı okur, bu kopya yüklenen orijinalden küçük olabilir. Videolarda hiçbir şey görünmez. Değişiklik açtığın bir sonraki pinde görünür.
+Shows a picture's size under it when you open a pin, beside the posted date when that's on. Pick width and height, file size or both in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload. Videos show nothing. The change shows on the next pin you open.	Bir pin açtığında görselin boyutunu altında, açıksa paylaşım tarihinin yanında gösterir. Sonraki satırda genişlik ve yükseklik, dosya boyutu ya da ikisini seç. Pinterest'in uygulamaya gönderdiği en büyük kopyayı okur, bu kopya yüklenen orijinalden küçük olabilir. Videolarda hiçbir şey görünmez. Değişiklik açtığın bir sonraki pinde görünür.
 Hide blue highlight ring	Mavi vurgu halkasını gizle
 # context: Pin page switch. Save is Pinterest's own Save button, under its label in this language.
 Stops the thick blue ring Pinterest draws over buttons such as Save to point out a feature.	Pinterest'in bir özelliği göstermek için Kaydet gibi düğmelerin üzerine çizdiği kalın mavi halkayı durdurur.
@@ -913,11 +926,47 @@ Black account card in settings	Ayarlarda siyah hesap kartı
 Black Refine your search rows	Siyah "Aramanı daralt" satırları
 Font file	Yazı tipi dosyası
 Copying the font file	Yazı tipi dosyası kopyalanıyor
-No font picked yet. Pick a .ttf or .otf file.	Henüz yazı tipi seçilmedi. Bir .ttf veya .otf dosyası seç.
+No font picked yet. Use the system font or pick a .ttf or .otf file.	Henüz yazı tipi seçilmedi. Sistem yazı tipini kullan ya da bir .ttf veya .otf dosyası seç.
 A font file is picked. Tap to pick another.	Bir yazı tipi dosyası seçili. Başkasını seçmek için dokun.
 %1$s is picked. Tap to pick another.	%1$s seçili. Başkasını seçmek için dokun.
 Font file saved. Restart Pinterest to see it.	Yazı tipi dosyası kaydedildi. Görmek için Pinterest'i yeniden başlat.
+# context: Font file's row text for Custom font (#55) when the phone's own system font is picked in place of a font file. System font means the font the phone uses everywhere, as set in Android's display settings.
+The system font is picked. Tap to pick a font file instead.	Sistem yazı tipi seçili. Bunun yerine bir yazı tipi dosyası seçmek için dokun.
+# context: the two choices Font file offers for Custom font (#55): the phone's own system font, or a font file the person picks with Android's file picker
+System font	Sistem yazı tipi
+Pick a font file	Yazı tipi dosyası seç
+# context: toast after System font is chosen for Custom font (#55)
+System font picked. Restart Pinterest to see it.	Sistem yazı tipi seçildi. Görmek için Pinterest'i yeniden başlat.
+# context: toast when the choice of System font for Custom font couldn't be saved
+Couldn't pick the system font. Try again.	Sistem yazı tipi seçilemedi. Tekrar dene.
 That file is too large to be a font. Nothing was changed.	Bu dosya bir yazı tipi olamayacak kadar büyük. Hiçbir şey değiştirilmedi.
 That isn't a font file Android can use. Nothing was changed.	Android bu yazı tipi dosyasını kullanamıyor. Hiçbir şey değişmedi.
 Custom font	Özel yazı tipi
-Shows Pinterest's text in the font file you pick below. Icons keep their own font. Restart Pinterest to see the change.	Pinterest'teki yazıları aşağıda seçtiğin yazı tipi dosyasıyla gösterir. Simgeler kendi yazı tiplerini korur. Değişikliği görmek için Pinterest'i yeniden başlat.
+Shows Pinterest's text in the font you pick below, the system font or a font file. Icons keep their own font. Restart Pinterest to see the change.	Pinterest'teki yazıları aşağıda seçtiğin yazı tipiyle, sistem yazı tipiyle ya da bir yazı tipi dosyasıyla gösterir. Simgeler kendi yazı tiplerini korur. Değişikliği görmek için Pinterest'i yeniden başlat.
+# context: a Pin page switch under Hide Remix button on pins. Pinterest's own chip on the picture of a pin made in its Shuffles app reads Made with Shuffles (Pinterest string shuffles_closeup_made_with_shuffles); use that language's label for it.
+Hide Made with Shuffles	Shuffles ile yapıldı etiketini gizle
+Takes the Made with Shuffles label off the picture of a pin made in Pinterest's Shuffles app. The change shows on the next pin you open.	Pinterest'in Shuffles uygulamasında yapılan bir pinin görselinden Shuffles ile yapıldı etiketini kaldırır. Değişiklik açtığın bir sonraki pinde görünür.
+# context: an Interface switch under Hide pin title and description. It takes the title off every pin in the grids (Home, search results, boards, related pins), not the pin page.
+Hide titles under grid pins	Izgaradaki pinlerin altındaki başlıkları gizle
+Takes the title off the pins in Home, search, boards and related pins, with no space left behind. The change shows the next time a list loads.	Ana sayfa, arama, panolar ve ilgili pinlerdeki pinlerin başlığını boşluk bırakmadan kaldırır. Değişiklik bir liste bir sonraki yüklendiğinde görünür.
+# context: an Interface switch. The menu button is the three dots under each pin in the grids, which open the pin's menu.
+Hide the menu button under grid pins	Izgaradaki pinlerin altındaki menü düğmesini gizle
+Takes the three dots off the pins in Home, search, boards and related pins. Long-press a pin to open its menu. The change shows the next time a list loads.	Ana sayfa, arama, panolar ve ilgili pinlerdeki pinlerden üç noktayı kaldırır. Menüsünü açmak için bir pine basılı tut. Değişiklik bir liste bir sonraki yüklendiğinde görünür.
+# context: a Feed row under Pinterest's own AI setting that opens a choice. It picks what the line Pinterest shows on a pin page for an AI-labeled pin says: Pinterest's own text, just the short word for AI, or nothing.
+AI label	Yapay zeka etiketi
+%s. What a pin page shows for a pin Pinterest labels as made or changed with AI. The change shows on the next pin you open.	%s. Pinterest'in yapay zekayla yapılmış ya da değiştirilmiş olarak etiketlediği bir pinin sayfasında gösterilen metin. Değişiklik açtığın bir sonraki pinde görünür.
+# context: a choice under AI label: keep the text Pinterest sends for the label.
+Pinterest's label	Pinterest'in etiketi
+# context: a choice under AI label, and the text the pin page then shows in place of Pinterest's label. Use the shortest common abbreviation for artificial intelligence in that language.
+AI	YZ
+# context: a choice under AI label: the pin page shows no AI label at all.
+No label	Etiket yok
+# context: an Interface row under Show image size that opens a choice of what that line shows: the picture's width and height, its file size, or both.
+Image size shows	Görsel boyutunda gösterilen
+%s. The file size is for the copy Pinterest sends the app, which can be smaller than the original upload. HushPinterest asks Pinterest's image server for it once per pin.	%s. Dosya boyutu Pinterest'in uygulamaya gönderdiği kopyanın boyutudur, bu kopya yüklenen orijinalden küçük olabilir. HushPinterest bunu her pin için bir kez Pinterest'in görsel sunucusuna sorar.
+# context: a choice under Image size shows, the default.
+Width and height	Genişlik ve yükseklik
+# context: a choice under Image size shows: the size in kB or MB of the picture's file.
+File size	Dosya boyutu
+# context: a choice under Image size shows.
+Width, height and file size	Genişlik, yükseklik ve dosya boyutu

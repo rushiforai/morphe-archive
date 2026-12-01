@@ -66,12 +66,12 @@ public final class KickPlayer {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Normal latency
+    // Disable low latency
 
     /**
      * Injection point: the start of DataSourceUtilsKt.buildKickPlayerV3MediaSource(Context, VideoSource). Kick's
      * low-latency mode is the live configuration it gives a live stream's source: a short target offset from the live
-     * edge for Media3 and a rewrite of the HLS playlist that plays its prefetch segments. Normal latency drops it, so
+     * edge for Media3 and a rewrite of the HLS playlist that plays its prefetch segments. Disable low latency drops it, so
      * Media3 keeps the distance the playlist asks for.
      */
     public static void normalLatency(Object source) {

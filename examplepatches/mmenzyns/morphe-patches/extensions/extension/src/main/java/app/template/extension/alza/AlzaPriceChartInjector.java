@@ -27,6 +27,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class AlzaPriceChartInjector {
     private static final String TAG = "MorpheAlza";
@@ -42,6 +44,13 @@ public class AlzaPriceChartInjector {
     public static final String PREF_SHOW_BENEFIT_PRICES = "show_benefit_prices";
     public static final String PREF_USE_FXALZA = "use_fxalza_links";
     public static final String PREF_CLEAN_SHARED_LINKS = "clean_shared_links";
+
+    private static final Pattern ALZA_URL_PATTERN =
+            Pattern.compile("https?://(?:www\\.|m\\.)?alza\\.(cz|sk)/([^\\s\"'<>]+)");
+    private static final Pattern PRODUCT_PATH_PATTERN =
+            Pattern.compile("-d\\d+\\.htm(?![a-z0-9])", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PRODUCT_QUERY_PATTERN =
+            Pattern.compile("[?&]dq=\\d+");
     public static final String PREF_PROMO_ALZAPLUS = "benefit_promo_alzaplus";
     public static final String PREF_PROMO_CASHBACK = "benefit_promo_cashback";
     public static final String PREF_PROMO_TRADE_IN = "benefit_promo_trade_in";
@@ -590,9 +599,32 @@ public class AlzaPriceChartInjector {
     public static String rewriteUrlToFxAlzaIfEnabled(String text) {
         if (text == null) return null;
         if (!isFxAlzaLinksEnabled()) return text;
-        String result = text.replaceAll("https?://(?:www\\.|m\\.)?alza\\.cz/([^\\s\"'<>]+)", "https://fxalza.cz/$1");
-        result = result.replaceAll("https?://(?:www\\.|m\\.)?alza\\.sk/([^\\s\"'<>]+)", "https://sk.fxalza.cz/$1");
-        return result;
+        Matcher matcher = ALZA_URL_PATTERN.matcher(text);
+        StringBuffer result = new StringBuffer();
+        while (matcher.find()) {
+            String replacement = matcher.group();
+            String path = matcher.group(2);
+            // fxalza.cz supports only product pages; keep categories, search etc. untouched
+            if (isProductUrl(path)) {
+                String host = "sk".equalsIgnoreCase(matcher.group(1)) ? "sk.fxalza.cz" : "fxalza.cz";
+                replacement = "https://" + host + "/" + path;
+            }
+            matcher.appendReplacement(result, Matcher.quoteReplacement(replacement));
+        }
+        matcher.appendTail(result);
+        return result.toString();
+    }
+
+    private static boolean isProductUrl(String pathAndQuery) {
+        int fragmentStart = pathAndQuery.indexOf('#');
+        String withoutFragment = fragmentStart >= 0
+                ? pathAndQuery.substring(0, fragmentStart)
+                : pathAndQuery;
+        int queryStart = withoutFragment.indexOf('?');
+        String path = queryStart >= 0 ? withoutFragment.substring(0, queryStart) : withoutFragment;
+        String query = queryStart >= 0 ? withoutFragment.substring(queryStart) : "";
+        return PRODUCT_PATH_PATTERN.matcher(path).find()
+                || PRODUCT_QUERY_PATTERN.matcher(query).find();
     }
 
     public static String processSharedText(String text) {

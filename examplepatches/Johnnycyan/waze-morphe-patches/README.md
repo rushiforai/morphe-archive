@@ -23,9 +23,12 @@ sources to Morphe Manager and patch each app with patches from both in one go.
    - Turn on **Use ElevenLabs for navigation voice**.
    - Enter your ElevenLabs **API key**.
    - Pick a voice with **Choose from my voices**, or paste any **Voice ID**.
+   - **Add this voice to favorites** keeps it under **Favorite voices**; tap a favorite to switch to it.
    - The **model** defaults to `eleven_v4_turbo`. **Choose model** lists
      the others.
    - **Stability**, **Similarity** and **Speed** are ElevenLabs' voice settings.
+   - **Volume** makes the ElevenLabs voice up to 12 dB quieter or louder. It edits the MP3's own
+     gain values, so it costs no extra credits; loud voices can distort when raised.
    - Tap **Test voice** to hear a sample, then tap **Save**.
 4. Waze only: in **Voice & sound → Waze voice**, select a voice marked **Including street names**.
    Only those voices give Waze the instruction text that ElevenLabs reads out.
@@ -148,6 +151,9 @@ default), so they work behind a Cloudflare Tunnel, which caps each request at 10
 | `SECRET_KEY` | generated | signs session cookies; generated into `/data/secret_key` when unset |
 | `POLL_SECONDS` | `600` | how often to check for a new candidate |
 | `NOTIFY_TOKEN` | empty | lets the pipeline announce a new candidate at once (see below); empty disables `/api/notify` |
+| `GOTIFY_URL` | empty | Gotify server, e.g. `https://gotify.example.com`; with `GOTIFY_TOKEN`, sends one message per candidate that needs an APK uploaded |
+| `GOTIFY_TOKEN` | empty | token of a Gotify application created for the worker |
+| `PUBLIC_URL` | empty | the worker page's address; the message links to it and tapping it opens it |
 | `PATCH_NAME` | `ElevenLabs voice for navigation` | patch the worker applies to verify |
 | `WAZE_CERT_SHA256` | Waze's cert | expected signing certificates of Waze uploads, comma-separated |
 | `MAPS_CERT_SHA256` | Google's cert and its rotated key | expected signing certificates of Google Maps uploads, comma-separated |

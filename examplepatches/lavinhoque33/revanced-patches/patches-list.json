@@ -1,5 +1,5 @@
 {
-  "version": "v1.54.0",
+  "version": "v1.56.0",
   "patches": [
     {
       "name": "Add to queue",
@@ -486,41 +486,6 @@
         ]
       },
       "options": []
-    },
-    {
-      "name": "Custom Shorts action buttons",
-      "description": "Changes, at compile time, the icon of the action buttons of the Shorts player.",
-      "use": true,
-      "dependencies": [
-        "ResourcePatch",
-        "ResourcePatch"
-      ],
-      "compatiblePackages": {
-        "com.google.android.youtube": [
-          "21.39.525",
-          "21.45.90",
-          "21.13.164",
-          "20.05.46"
-        ]
-      },
-      "options": [
-        {
-          "key": "iconType",
-          "title": "Shorts icon style ",
-          "description": "The style of the icons for the action buttons in the Shorts player.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "cairo",
-          "values": {
-            "Cairo": "cairo",
-            "Outline": "outline",
-            "OutlineCircle": "outlinecircle",
-            "Round": "round",
-            "YoutubeOutline": "youtubeoutline",
-            "YouTube": "youtube"
-          }
-        }
-      ]
     },
     {
       "name": "Custom branding for YouTube",
@@ -1091,6 +1056,9 @@
         "BytecodePatch",
         "ResourcePatch",
         "BytecodePatch",
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": {
@@ -1297,6 +1265,7 @@
       "description": "Adds an option to disable captions from being automatically enabled.",
       "use": true,
       "dependencies": [
+        "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
@@ -2016,7 +1985,8 @@
           "values": {
             "ReVanced MicroG": "app.revanced",
             "Original MicroG": "com.google",
-            "Vanced MicroG": "com.mgoogle"
+            "Vanced MicroG": "com.mgoogle",
+            "Reseam GmsCore": "app.reseam"
           }
         },
         {
@@ -2100,7 +2070,8 @@
           "values": {
             "ReVanced MicroG": "app.revanced",
             "Original MicroG": "com.google",
-            "Vanced MicroG": "com.mgoogle"
+            "Vanced MicroG": "com.mgoogle",
+            "Reseam GmsCore": "app.reseam"
           }
         },
         {
@@ -2273,6 +2244,7 @@
         "BytecodePatch",
         "ResourcePatch",
         "ResourcePatch",
+        "ResourcePatch",
         "BytecodePatch",
         "ResourcePatch"
       ],
@@ -2294,6 +2266,7 @@
       "use": true,
       "dependencies": [
         "ResourcePatch",
+        "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
         "ResourcePatch",
@@ -2854,7 +2827,7 @@
     },
     {
       "name": "Overlay buttons",
-      "description": "Adds options to display useful overlay buttons in the video player.",
+      "description": "Adds options to display useful overlay buttons in the video player, and to change their icons and spacing.",
       "use": true,
       "dependencies": [
         "BytecodePatch",
@@ -2877,52 +2850,7 @@
           "20.05.46"
         ]
       },
-      "options": [
-        {
-          "key": "iconType",
-          "title": "Icon type",
-          "description": "The icon type.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "rounded",
-          "values": {
-            "Bold": "bold",
-            "Rounded": "rounded",
-            "Thin": "thin"
-          }
-        },
-        {
-          "key": "bottomMargin",
-          "title": "Bottom margin",
-          "description": "The bottom margin for the overlay buttons and timestamp.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "2.5dip",
-          "values": {
-            "Default": "2.5dip",
-            "Minimum": "0.1dip",
-            "Wider": "5.0dip"
-          }
-        },
-        {
-          "key": "widerButtonsSpace",
-          "title": "Wider between-buttons space",
-          "description": "Prevent adjacent button presses by increasing the horizontal spacing between buttons.",
-          "required": true,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "changeTopButtons",
-          "title": "Change top buttons",
-          "description": "Change the icons at the top of the player.",
-          "required": true,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
       "name": "Override YouTube Music buttons",
@@ -3240,8 +3168,7 @@
         "BytecodePatch",
         "ResourcePatch",
         "BytecodePatch",
-        "ResourcePatch",
-        "BytecodePatch"
+        "ResourcePatch"
       ],
       "compatiblePackages": {
         "com.google.android.apps.youtube.music": [
@@ -3262,8 +3189,7 @@
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch",
-        "ResourcePatch",
-        "BytecodePatch"
+        "ResourcePatch"
       ],
       "compatiblePackages": {
         "com.google.android.youtube": [
@@ -3719,6 +3645,7 @@
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": {
@@ -3729,20 +3656,7 @@
           "20.05.46"
         ]
       },
-      "options": [
-        {
-          "key": "rvxSettingsLabel",
-          "title": "RVX settings label",
-          "description": "The name of the RVX settings menu.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "RVX",
-          "values": {
-            "ReVanced Extended": "ReVanced Extended",
-            "RVX": "RVX"
-          }
-        }
-      ]
+      "options": []
     },
     {
       "name": "Settings for YouTube Music",
@@ -3840,6 +3754,7 @@
       "description": "Adds an optional toolbar settings button. Tap for YouTube Music settings; hold for RVX settings.",
       "use": true,
       "dependencies": [
+        "ResourcePatch",
         "ResourcePatch"
       ],
       "compatiblePackages": {
@@ -4402,6 +4317,7 @@
         "BytecodePatch",
         "BytecodePatch",
         "ResourcePatch",
+        "BytecodePatch",
         "ResourcePatch"
       ],
       "compatiblePackages": {
@@ -4698,11 +4614,10 @@
     },
     {
       "name": "Visual preferences icons for YouTube",
-      "description": "Adds icons to specific preferences in the settings.",
+      "description": "Adds icons to the preferences in the settings, with the icon style and the RVX menu icon in the app.",
       "use": true,
       "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch"
+        "ResourcePatch"
       ],
       "compatiblePackages": {
         "com.google.android.youtube": [
@@ -4712,48 +4627,7 @@
           "20.05.46"
         ]
       },
-      "options": [
-        {
-          "key": "settingsMenuIcon",
-          "title": "RVX settings menu icon",
-          "description": "The icon for the RVX settings menu.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "extension",
-          "values": {
-            "Extension": "extension",
-            "Gear": "gear",
-            "YT alt": "yt_alt",
-            "ReVanced": "revanced",
-            "ReVanced Colored": "revanced_colored",
-            "RVX Letters": "rvx_letters",
-            "RVX Letters Bold": "rvx_letters_bold"
-          }
-        },
-        {
-          "key": "applyToAll",
-          "title": "Apply to all settings menu",
-          "description": "Add icons to the native settings entry and the RVX settings screens.\n\nTrue (default): also add icons to individual settings inside RVX sub-screens.\n\nFalse: icons only on parent screens and About rows for Regular and Bold styles.\n\nYouTube style shows icons on rows that open a settings screen and on About rows.\nTrue also adds icons to SponsorBlock's duration and segment step rows in this style.",
-          "required": true,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "iconStyle",
-          "title": "Icon style",
-          "description": "The icon design, weight and size. YouTube uses the app's rounded settings icons at stock size,\nwith rounded RVX fallbacks where unavailable.\nIts RVX entry uses YouTube's magic wand when available.\n\nIndividual setting icons require Apply to all settings menu = true.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "regular",
-          "values": {
-            "Regular": "regular",
-            "Bold": "bold",
-            "Bold (stock size)": "bold_stock",
-            "YouTube": "youtube"
-          }
-        }
-      ]
+      "options": []
     },
     {
       "name": "Visual preferences icons for YouTube Music",

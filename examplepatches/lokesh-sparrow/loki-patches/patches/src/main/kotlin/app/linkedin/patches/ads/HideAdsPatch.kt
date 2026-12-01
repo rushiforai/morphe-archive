@@ -33,6 +33,7 @@ val hideAdsPatch = bytecodePatch(
     description = "Removes sponsored (promoted) posts from the feed.",
     default = true
 ) {
+    category("Ads")
     compatibleWith(COMPATIBILITY_LINKEDIN)
 
     dependsOn(sduiComponentFilterPatch)

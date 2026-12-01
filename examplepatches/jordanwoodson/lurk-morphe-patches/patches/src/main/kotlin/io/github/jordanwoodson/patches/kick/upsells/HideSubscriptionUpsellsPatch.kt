@@ -17,8 +17,7 @@ private const val KEY = "hide_subscription_upsells"
 @Suppress("unused")
 val hideSubscriptionUpsellsPatch = bytecodePatch(
     name = "Hide subscription upsells",
-    description = "Hides channel Subscribe and Gift a Sub buttons and the leaderboard gift-subscription prompt. " +
-        "Keeps the existing subscribed indicator. Starts off. Turn it on in Lurk settings > Interface." + OTA_UPDATES_OFF,
+    description = "Hides Subscribe, Gift a Sub and gift subscription prompts." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickHermesPatch)

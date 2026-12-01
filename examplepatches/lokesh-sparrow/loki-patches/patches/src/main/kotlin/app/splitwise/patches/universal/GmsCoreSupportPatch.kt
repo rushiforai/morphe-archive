@@ -11,9 +11,7 @@ import app.splitwise.patches.shared.Constants.COMPATIBILITY_SPLITWISE
 @Suppress("unused")
 val gmsCoreSupportPatch = appGmsCoreSupportPatch(
     name = "GmsCore support (Splitwise)",
-    description = "Routes Google sign-in, Google Drive and Firebase push through MicroG-RE (GmsCore) instead of Google " +
-        "Play services. Signs the push registration with Splitwise's original certificate, so notifications still " +
-        "arrive on a re-signed build, and keeps receipt OCR on real Play services. MicroG-RE has to be installed " +
-        "and signed in to a Google account.",
+    description = "Google sign-in, Drive and notifications work through MicroG-RE instead of Google Play " +
+        "services. MicroG-RE must be installed and signed in.",
     compatibility = COMPATIBILITY_SPLITWISE,
 )

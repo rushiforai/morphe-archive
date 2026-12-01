@@ -89,7 +89,7 @@ internal fun BytecodePatchContext.addLocalFeaturesHooks() {
     val channelIds = listOf("StreamingMicroChannel", "StreamingMicroChannelPersonal",
         "StreamingChannelPersonal", "StreamingChannelDetail").map { channelType ->
         val type = chzzkType("${COMMUNITY}data/core/entity/channel/$channelType;")
-        if (packageMetadata.versionName !in setOf("1.3.0", "1.4.0", "1.5.0") || channelType != "StreamingMicroChannel") {
+        if (packageMetadata.versionName !in setOf("1.3.0", "1.4.0", "1.5.0", "1.5.1") || channelType != "StreamingMicroChannel") {
             getter(type, "channelId")
         } else {
             val owner = mutableClassDefBy(type)
@@ -180,9 +180,10 @@ internal fun BytecodePatchContext.addLocalFeaturesHooks() {
         return-object v0
     """)
 
+    val minifiedModels = packageMetadata.versionName in setOf("3.18.0", "3.18.1", "1.5.0", "1.5.1")
     val listMethods = mutableListOf<Pair<String, String>>()
     val filterTypes = (channelIds.map { it.definingClass } + listOf(itemType, followingRow, microType, livePlayable)).toMutableSet()
-    if (packageMetadata.versionName == "3.18.0") {
+    if (minifiedModels) {
         do {
             val before = filterTypes.size
             classDefForEach { type ->
@@ -191,7 +192,7 @@ internal fun BytecodePatchContext.addLocalFeaturesHooks() {
         } while (filterTypes.size != before)
     }
     classDefForEach { definition ->
-        val minifiedListFields = if (packageMetadata.versionName == "3.18.0") definition.fields.filter { field ->
+        val minifiedListFields = if (minifiedModels) definition.fields.filter { field ->
             field.type == "Ljava/util/List;" && field.annotations.any { annotation ->
                 annotation.type == "Ldalvik/annotation/Signature;" && annotation.elements.any { element ->
                     (element.value as? ArrayEncodedValue)?.value?.any {
@@ -206,7 +207,7 @@ internal fun BytecodePatchContext.addLocalFeaturesHooks() {
                     method.implementation?.instructions?.any {
                         it.getReference<FieldReference>()?.let { field ->
                             field.definingClass == definition.type && field.type == "Ljava/util/List;" &&
-                                (packageMetadata.versionName != "3.18.0" || field.name in minifiedListFields)
+                                (!minifiedModels || field.name in minifiedListFields)
                         } == true
                     } == true
             }.forEach { listMethods.add(definition.type to it.name) }
@@ -283,7 +284,7 @@ internal fun BytecodePatchContext.addLocalFeaturesHooks() {
                 (instruction.opcode.setsWideRegister() && destination?.plus(1) == receiver))
         }) { "CHZZK detail constructor receiver was overwritten before capture" }
         val exit = instructions.withIndex().single { it.value.opcode == Opcode.RETURN_VOID }.index
-        check(if (packageMetadata.versionName in setOf("1.3.0", "1.4.0", "1.5.0")) lastWrite.index + 1 < exit else lastWrite.index + 1 == exit)
+        check(if (packageMetadata.versionName in setOf("1.3.0", "1.4.0", "1.5.0", "1.5.1")) lastWrite.index + 1 < exit else lastWrite.index + 1 == exit)
         constructor.addInstructions(lastWrite.index + 1,
             "invoke-static/range {v$receiver .. v$receiver}, $FOLLOWING->captureDetail(Ljava/lang/Object;)V")
     }

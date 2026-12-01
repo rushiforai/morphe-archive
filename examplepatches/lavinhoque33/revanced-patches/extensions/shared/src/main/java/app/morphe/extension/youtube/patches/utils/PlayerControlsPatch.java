@@ -5,7 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
- * Modified by lavinhoque33, 2026-11-22
+ * Modified by lavinhoque33, 2026-11-30
  */
 
 package app.morphe.extension.youtube.patches.utils;
@@ -23,6 +23,7 @@ import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceType;
 import app.morphe.extension.shared.utils.ResourceUtils;
@@ -375,5 +376,21 @@ public class PlayerControlsPatch {
         return Settings.RESTORE_OLD_PLAYER_BUTTONS.get()
                 || !ExtendedUtils.IS_20_31_OR_GREATER
                 || ExtendedUtils.isSpoofingToLessThan("20.31.00");
+    }
+
+    /**
+     * For a setting of the old player buttons: the modern controls take their icons from the app's own icon set and
+     * place the overlay buttons beside the fullscreen button, so the setting would do nothing there and is left out.
+     */
+    public static final class OldPlayerButtonsAvailability implements Setting.Availability {
+        @Override
+        public boolean isAvailable() {
+            return restoreOldPlayerButtons();
+        }
+
+        @Override
+        public boolean isVisible() {
+            return isAvailable();
+        }
     }
 }

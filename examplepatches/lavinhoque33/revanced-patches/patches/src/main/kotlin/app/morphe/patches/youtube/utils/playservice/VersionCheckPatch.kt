@@ -198,11 +198,17 @@ var is_21_36_or_greater : Boolean by Delegates.notNull()
     private set
 var is_21_39_or_greater : Boolean by Delegates.notNull()
     private set
+var is_21_40_or_greater : Boolean by Delegates.notNull()
+    private set
 var is_21_41_or_greater : Boolean by Delegates.notNull()
     private set
 var is_21_42_or_greater : Boolean by Delegates.notNull()
     private set
 var is_21_43_or_greater : Boolean by Delegates.notNull()
+    private set
+var is_21_45_or_greater : Boolean by Delegates.notNull()
+    private set
+var is_21_46_or_greater : Boolean by Delegates.notNull()
     private set
 
 val versionCheckPatch = resourcePatch(
@@ -313,8 +319,11 @@ val versionCheckPatch = resourcePatch(
         is_21_35_or_greater = isEqualsOrGreaterThan("21.35.00")
         is_21_36_or_greater = isEqualsOrGreaterThan("21.36.00")
         is_21_39_or_greater = isEqualsOrGreaterThan("21.39.00")
+        is_21_40_or_greater = isEqualsOrGreaterThan("21.40.00")
         is_21_41_or_greater = isEqualsOrGreaterThan("21.41.00")
         is_21_42_or_greater = isEqualsOrGreaterThan("21.42.00")
         is_21_43_or_greater = isEqualsOrGreaterThan("21.43.00")
+        is_21_45_or_greater = isEqualsOrGreaterThan("21.45.00")
+        is_21_46_or_greater = isEqualsOrGreaterThan("21.46.00")
     }
 }

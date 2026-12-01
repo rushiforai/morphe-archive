@@ -1,8 +1,9 @@
 package app.danielthemaniel.patches.pokeraid
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 
 private const val ANDROID_XML_NAMESPACE =
@@ -17,7 +18,7 @@ private const val DAILY_REWARD_STATUS_ACTION =
 private const val DAILY_REWARD_CLAIM_ACTION =
     "app.danielthemaniel.pokeraid.DAILY_REWARD_CLAIM"
 
-private val dailyRewardBackgroundStatusManifestPatchV4 = resourcePatch {
+private val dailyRewardBackgroundStatusManifestPatchV4 = patch {
     compatibleWith(COMPATIBILITY_POKERAID)
 
     execute {
@@ -98,7 +99,7 @@ private val dailyRewardBackgroundStatusManifestPatchV4 = resourcePatch {
 }
 
 @Suppress("unused")
-val dailyRewardBackgroundStatusPatchV4 = bytecodePatch(
+val dailyRewardBackgroundStatusPatchV4 = patch(
     name = "Daily Reward Background Auto-Claim",
     description = "Checks daily reward eligibility and automatically claims it (bypassing ads) if available. Invoke by sending intent as broadcast, with action app.danielthemaniel.pokeraid.CHECK_DAILY_REWARD, and package me.pokeraid.",
     default = true,

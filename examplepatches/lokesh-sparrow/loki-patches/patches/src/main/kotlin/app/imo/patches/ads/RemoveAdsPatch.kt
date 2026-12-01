@@ -54,6 +54,7 @@ val removeAdsPatch = bytecodePatch(
         "to go ad-free.",
     default = true,
 ) {
+    category("Ads")
     compatibleWith(COMPATIBILITY_IMO)
     dependsOn(imoSignaturePatch)
     dependsOn(menuFlagPatch("app.loki.menu.hideads"))

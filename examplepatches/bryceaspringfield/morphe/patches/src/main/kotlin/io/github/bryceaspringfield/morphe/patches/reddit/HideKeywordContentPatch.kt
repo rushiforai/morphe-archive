@@ -651,6 +651,7 @@ val mediaOptionsPatch = bytecodePatch(
         hideModRecruitment()
         skipContentWarnings()
         hideNotificationPrompts()
+        rollingNumbers()
         noHaptics()
     }
 }
@@ -1147,4 +1148,48 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hideModRecruitment() {
         """
     )
     logger.warning("Hide moderator recruitment banner: hooked ${method.name}")
+}
+
+private const val COUNTING_LABEL_ANIMATION = "CountingLabelKt"
+
+private fun isCountingLabel(method: Method): Boolean {
+    val implementation = method.implementation ?: return false
+    return AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+            (method.parameterTypes.size == 8 || method.parameterTypes.size == 9) &&
+            method.parameterTypes[1].toString() == "Ljava/lang/Number;" &&
+            method.parameterTypes[4].toString() == "Z" &&
+            implementation.instructions.any {
+                it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type.orEmpty()
+                        .contains(COUNTING_LABEL_ANIMATION)
+            }
+}
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.rollingNumbers() {
+    val found = mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>()
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith("Lapp/morphe/") || classDef.type.startsWith("Lio/github/bryceaspringfield/")) {
+            return@classDefForEach
+        }
+        if (classDef.methods.any { isCountingLabel(it) }) found.add(classDef)
+    }
+    var hooked = 0
+    found.forEach { classDef ->
+        mutableClassDefBy(classDef).methods.forEach { method ->
+            if (!isCountingLabel(method)) return@forEach
+            method.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range { p4 .. p4 }, $EXTENSION_CLASS->rollingNumbers(Z)Z
+                    move-result p4
+                    nop
+                """
+            )
+            hooked++
+        }
+    }
+    if (hooked == 0) {
+        logger.warning("Could not find the rolling animation of the counting label; the switch does nothing")
+        return
+    }
+    logger.info("Rolling number animation: hooked $hooked counting labels")
 }

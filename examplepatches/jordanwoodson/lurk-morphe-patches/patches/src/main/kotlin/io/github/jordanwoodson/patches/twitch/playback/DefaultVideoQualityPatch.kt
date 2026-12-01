@@ -34,16 +34,14 @@ private val QUALITIES = linkedMapOf("Twitch's default" to "0", "Source" to "1", 
 @Suppress("unused")
 val defaultVideoQualityPatch = bytecodePatch(
     name = "Default video quality",
-    description = "Starts playback at the selected rendition when available, with Source as the default. " +
-        "Saved player choices, including Auto, take priority. Unavailable renditions use Twitch's fallback. " +
-        "A lower rendition for metered networks (mobile data, or Wi-Fi marked as metered) can be chosen in Lurk " +
-        "settings > Playback > On mobile data; it's the same as on Wi-Fi until then.",
+    description = "Sets the starting video quality, with a separate choice for mobile data. Saved player choices " +
+        "take priority.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
     val quality by stringOption(key = "quality", default = "1", values = QUALITIES,
-        title = "Default rendition", description = "Rendition to use before a player quality is saved.", required = true) {
+        title = "Default rendition", description = "Starting quality before you save a choice in the player.", required = true) {
         it in QUALITIES.values
     }
     execute {

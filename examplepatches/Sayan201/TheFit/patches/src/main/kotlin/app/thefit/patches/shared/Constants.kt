@@ -14,6 +14,15 @@ object Constants {
                 isExperimental = true
             ),
             AppTarget(
+                version = "2.9.26-61-g13aad85571"
+            ),
+            AppTarget(
+                version = "v2.9.26-61-g13aad85571"
+            ),
+            AppTarget(
+                version = "2.9.26"
+            ),
+            AppTarget(
                 version = "2.9.25-97-gf8b4dff77d"
             ),
             AppTarget(

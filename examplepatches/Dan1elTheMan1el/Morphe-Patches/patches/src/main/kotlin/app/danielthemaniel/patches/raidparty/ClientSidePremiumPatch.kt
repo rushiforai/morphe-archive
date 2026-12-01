@@ -1,7 +1,8 @@
 package app.danielthemaniel.patches.raidparty
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 
 private const val USER = "Lnet/tinywhale/pokemon/models/User;"
 
@@ -32,7 +33,7 @@ private const val USER = "Lnet/tinywhale/pokemon/models/User;"
  * Those require a genuine subscription. This is strictly a local unlock.
  */
 @Suppress("unused")
-val clientSidePremiumPatch = bytecodePatch(
+val clientSidePremiumPatch = patch(
     name = "Client-Side Premium",
     description = "Removes ads, the join wait, and premium UI locks by forcing the local premium flag. " +
         "Server features (boss-subscription notifications, premium visible to others) are unaffected.",

@@ -1,3 +1,28 @@
+## [1.22.0](https://github.com/mben25/morphe-patches/compare/v1.21.0...v1.22.0) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **Masareef:** remove the leftover Masareef references that broke the build ([4b8e535](https://github.com/mben25/morphe-patches/commit/4b8e535fbc01c7de2ab0a8fd67ed94410ec9f65b))
+
+### ✨ New Features
+
+* **Masareef:** remove the Masareef patches ([3ed2773](https://github.com/mben25/morphe-patches/commit/3ed27731f9e32efcc4962f365897e65e08da5b71))
+
+### 🚀 Updated App Support
+
+* **DeviceInfo:** support version 3.4.4.7 ([ac3422f](https://github.com/mben25/morphe-patches/commit/ac3422f0909f484f0362383638e79155056ed0d8))
+* **MT Capsule:** support version 20.0 ([3848e23](https://github.com/mben25/morphe-patches/commit/3848e23532ac782740cecc0e571415a010268900))
+* **SigStick:** support version 5.28.1 ([41bbfb8](https://github.com/mben25/morphe-patches/commit/41bbfb85a7bdeee0d9e1e33a82eb2000bc26fb32))
+* **Speedtest by Ookla:** support version 7.1.5 ([07d128d](https://github.com/mben25/morphe-patches/commit/07d128dc0471f1732aef3c9fe7d5c1d28683bc9a))
+* **Windy:** support version 51.4.4 ([8bd0494](https://github.com/mben25/morphe-patches/commit/8bd049417438a29429d2105570525a9192696eeb))
+
+## [1.21.0](https://github.com/mben25/morphe-patches/compare/v1.20.0...v1.21.0) (2026-11-30)
+
+### ✨ New Features
+
+* remove the AliExpress, Infinity for Reddit+ & Infinity for Reddit (Patreon) patches ([89f90cc](https://github.com/mben25/morphe-patches/commit/89f90cc082f0e91d216fa8da70db6f0a0d6f7e79))
+* remove the AliExpress, Infinity for Reddit+ & Infinity for Reddit (Patreon) patches ([5f9b89b](https://github.com/mben25/morphe-patches/commit/5f9b89b92a144cb1e7f27c6cf783cfcea8b21073))
+
 ## [1.20.0](https://github.com/mben25/morphe-patches/compare/v1.19.3...v1.20.0) (2026-11-13)
 
 ### ✨ New Features

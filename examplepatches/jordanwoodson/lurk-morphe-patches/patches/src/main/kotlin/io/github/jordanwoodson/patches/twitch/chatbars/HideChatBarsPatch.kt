@@ -19,9 +19,7 @@ private const val HIDE_INPUT = "chat_hide_input"
 @Suppress("unused")
 val hideChatBarsPatch = bytecodePatch(
     name = "Hide chat header and input",
-    description = "Adds a switch that hides the \"Chat\" header above the chat column in landscape and a choice that " +
-        "hides the message input under chat, in landscape or always, so chat only shows messages. Native live chat. " +
-        "Twitch's layout stays until changed in Lurk settings > Chat.",
+    description = "Hides the native chat header in landscape and the message box in the orientations you choose.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

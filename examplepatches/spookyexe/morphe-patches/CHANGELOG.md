@@ -1,3 +1,9 @@
+## [1.1.2](https://github.com/spookyexe/morphe-patches/compare/v1.1.1...v1.1.2) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* Beeline Signature spoof on Android 17+ & bump ([6f83276](https://github.com/spookyexe/morphe-patches/commit/6f8327614c7c68f9b3e3f94283394f1942d923f2))
+
 ## [1.1.2-dev.1](https://github.com/spookyexe/morphe-patches/compare/v1.1.1...v1.1.2-dev.1) (2026-11-29)
 
 ### 🐛 Bug Fixes

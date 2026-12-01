@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-24.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -21,6 +22,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
@@ -38,19 +40,33 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
     private final Rect panel = new Rect();
     private final RectF pathBounds = new RectF();
     private final float[] corners = new float[8];
+    private final int baseColor;
+    private final boolean dark;
     private final int rimAlpha;
     private float radius;
+    private GlassVideoRate rate = GlassVideoRate.SMOOTH;
     private boolean roundBottom;
     private int renderVersion;
     private int opacity;
     private int alpha = 255;
+    @Nullable private GlassVideoTone.VideoSample tintedBy;
+    private boolean tintStarted;
+    private int shownColor;
+    private float shownOpacity;
+    private int fromColor;
+    private float fromOpacity;
+    private int targetColor;
+    private float targetOpacity;
+    private long transitionStartedAt;
 
     GlassPanelDrawable(@Nullable Drawable stock, int background, boolean dark) {
         this.stock = stock;
+        this.dark = dark;
 
         float white = dark ? 0.08f : 0.6f;
-        fill.setColor(Color.rgb(raised(Color.red(background), white), raised(Color.green(background), white),
-                raised(Color.blue(background), white)));
+        baseColor = Color.rgb(raised(Color.red(background), white), raised(Color.green(background), white),
+                raised(Color.blue(background), white));
+        shownColor = fromColor = targetColor = baseColor;
         rim.setColor(dark ? Color.WHITE : Color.BLACK);
         rimAlpha = dark ? 0x30 : 0x18;
         rim.setStyle(Paint.Style.STROKE);
@@ -61,7 +77,15 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
         return Math.round(channel + (255 - channel) * white);
     }
 
-    boolean configure(Rect bounds, float radius, boolean roundBottom, int opacity, @Nullable BlurRegion backdrop) {
+    /**
+     * @param videoTint when the backdrop holds a playing video, tint the glass with its colors instead of the
+     *                  plain glass color, and raise the tint only as far as the menu text needs to stay readable.
+     * @param rate      how long the fill takes to glide to a new tint of the video.
+     * @return true when the panel's outline changed
+     */
+    boolean configure(Rect bounds, float radius, boolean roundBottom, int opacity, @Nullable BlurRegion backdrop,
+                      boolean videoTint, GlassVideoRate rate) {
+        this.rate = rate;
         boolean geometryChanged = !panel.equals(bounds) || this.radius != radius || this.roundBottom != roundBottom;
         if (geometryChanged) {
             panel.set(bounds);
@@ -69,15 +93,64 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
             this.roundBottom = roundBottom;
             updatePaths();
         }
+        GlassVideoTone.VideoSample sample = videoTint && backdrop != null ? backdrop.videoSample() : null;
+        boolean tintChanged = retint(opacity, sample);
         int nextVersion = backdrop == null ? 0 : backdrop.renderVersion();
         boolean outlineChanged = geometryChanged || this.opacity != opacity;
-        if (outlineChanged || this.backdrop != backdrop || renderVersion != nextVersion) {
+        if (outlineChanged || tintChanged || this.backdrop != backdrop || renderVersion != nextVersion) {
             this.opacity = opacity;
             this.backdrop = backdrop;
             renderVersion = nextVersion;
             updateAlpha();
         }
         return outlineChanged;
+    }
+
+    /** Aims the fill at the video's tint, or back at the plain glass tint. True when the aim changed. */
+    private boolean retint(int opacity, @Nullable GlassVideoTone.VideoSample sample) {
+        if (tintStarted && this.opacity == opacity && tintedBy == sample) return false;
+
+        int color = baseColor;
+        float aimedOpacity = opacity / 100f;
+        if (sample != null) {
+            color = GlassVideoTone.tintColor(sample, dark);
+            aimedOpacity = GlassVideoTone.readableOpacity(aimedOpacity, sample.readabilityLuma(dark), color, dark);
+        }
+
+        // The very first fill is the plain glass; only a change that involves a video glides.
+        if (!tintStarted) shownOpacity = opacity / 100f;
+        boolean glide = tintStarted && (sample != null || tintedBy != null);
+        tintStarted = true;
+        tintedBy = sample;
+        if (color == targetColor && aimedOpacity == targetOpacity) return false;
+
+        fromColor = shownColor;
+        fromOpacity = shownOpacity;
+        targetColor = color;
+        targetOpacity = aimedOpacity;
+        transitionStartedAt = SystemClock.uptimeMillis();
+        if (!glide) {
+            shownColor = color;
+            shownOpacity = aimedOpacity;
+        }
+        return true;
+    }
+
+    /** Moves the fill along its glide to the aimed tint. True while it has not arrived. */
+    private boolean advanceTint() {
+        if (shownColor == targetColor && shownOpacity == targetOpacity) return false;
+
+        float progress = (SystemClock.uptimeMillis() - transitionStartedAt) / (float) rate.tintGlideMs;
+        if (progress >= 1f) {
+            shownColor = targetColor;
+            shownOpacity = targetOpacity;
+        } else {
+            float eased = rate.easeTint(progress);
+            shownColor = GlassVideoTone.blend(fromColor, targetColor, eased);
+            shownOpacity = fromOpacity + (targetOpacity - fromOpacity) * eased;
+        }
+        applyFill();
+        return shownColor != targetColor || shownOpacity != targetOpacity;
     }
 
     private void updatePaths() {
@@ -106,6 +179,7 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
             if (stock != null) stock.draw(canvas);
             return;
         }
+        boolean animating = advanceTint();
         if (stock != null && !getBounds().equals(panel)) {
             int save = canvas.save();
             canvas.clipOutPath(shape);
@@ -115,11 +189,12 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
         if (backdrop != null) {
             int save = canvas.save();
             canvas.clipPath(shape);
-            backdrop.draw(canvas);
+            animating |= backdrop.draw(canvas);
             canvas.restoreToCount(save);
         }
         canvas.drawPath(shape, fill);
         canvas.drawPath(border, rim);
+        if (animating) invalidateSelf();
     }
 
     @Override
@@ -180,9 +255,14 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
     }
 
     private void updateAlpha() {
-        fill.setAlpha(alpha * opacity / 100);
+        applyFill();
         rim.setAlpha(alpha * rimAlpha / 255);
         invalidateSelf();
+    }
+
+    private void applyFill() {
+        fill.setColor(shownColor);
+        fill.setAlpha(Math.round(alpha * shownOpacity));
     }
 
     @Override

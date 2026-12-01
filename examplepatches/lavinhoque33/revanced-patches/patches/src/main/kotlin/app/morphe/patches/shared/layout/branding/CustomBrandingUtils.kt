@@ -1,4 +1,15 @@
 /*
+ * Inspired by Morphe.
+ * Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches
+ *
+ * Original hard forked code:
+ * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ */
+
+/*
  * Copyright (C) 2026 anddea
  *
  * This file is part of the revanced-patches project:
@@ -9,6 +20,7 @@
  * - COOLak (https://github.com/COOLak)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30
  * Modified by lavinhoque33, 2026-11-29
  * Modified by lavinhoque33, 2026-11-25
  *
@@ -41,17 +53,6 @@
  *    user interface (e.g., in an "About" or "Credits" section).
  */
 
-/*
- * Inspired by Morphe.
- * Copyright 2026 Morphe.
- * https://github.com/MorpheApp/morphe-patches
- *
- * Original hard forked code:
- * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
- *
- * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
- */
-
 package app.morphe.patches.shared.layout.branding
 
 import app.morphe.patcher.patch.Option
@@ -64,9 +65,7 @@ import app.morphe.patches.shared.mapping.hasResourceId
 import app.morphe.util.DEFAULT_PREFERENCE_ICON_SIZE_DP
 import app.morphe.util.STOCK_PREFERENCE_ICON_SIZE_DP
 import app.morphe.util.FilesCompat
-import app.morphe.util.ResourceGroup
 import app.morphe.util.Utils.printWarn
-import app.morphe.util.copyResources
 import app.morphe.util.doRecursively
 import app.morphe.util.findElementByAttributeValueOrThrow
 import app.morphe.util.inputStreamFromBundledResource
@@ -94,6 +93,13 @@ private const val ORIGINAL_ICON_KEY = "original"
 private const val CUSTOM_ICON_KEY = "custom"
 private const val RESEAM_ICON_KEY = "reseam"
 private const val RESEAM_RESOURCE_ROOT = "shared/custombranding/$RESEAM_ICON_KEY"
+
+/**
+ * Reseam draws its mark across the whole 108dp adaptive canvas. Its own launcher XML insets the foreground and
+ * monochrome layers by this share of every side so the mark stays clear of the launcher mask.
+ */
+private const val RESEAM_LAYER_INSET = "10.857%"
+
 private const val CUSTOM_ICON_LABEL = "Custom"
 private const val SYSTEM_SPLASH_ALIAS_SUFFIX = "_system"
 private const val SYSTEM_SPLASH_THEME_SEPARATOR = "__"
@@ -311,11 +317,6 @@ internal fun ResourcePatchContext.applyCustomBranding(
     require(config.namePresetLabels.size == 4) {
         "Custom branding expects four preset app names."
     }
-
-    copyResources(
-        "shared/custombranding",
-        ResourceGroup("layout", "morphe_icon_list_item.xml"),
-    )
 
     val keptPresets = config.icons.filter { it.key == appIcon || it.key in includedIconKeys }
     keptPresets.forEach { icon ->
@@ -1039,19 +1040,27 @@ private fun ResourcePatchContext.copyReseamAdaptiveLayers() {
             "mipmap-$density/$launcherName.png",
         )
     }
-    writeAdaptiveLauncher(reseamBrandingIcon, "drawable", "mipmap-anydpi-v26")
+    writeAdaptiveLauncher(reseamBrandingIcon, "drawable", "mipmap-anydpi-v26", RESEAM_LAYER_INSET)
 }
 
 private fun ResourcePatchContext.writeAdaptiveLauncher(
     icon: BrandingIcon,
     layerType: String,
     resourceDirectory: String,
+    layerInset: String? = null,
 ) {
     val adaptiveIconDirectory = get("res/$resourceDirectory").also(File::mkdirs)
+    val foregroundLayer = adaptiveLayerElement(
+        "foreground",
+        "@$layerType/${IconResource.ADAPTIVE_FOREGROUND.named(icon.key)}",
+        layerInset,
+    )
     val monochromeLayer = if (icon.hasMonochromeLayers) {
-        "                <monochrome android:drawable=\"@drawable/${
-            IconResource.ADAPTIVE_MONOCHROME.named(icon.key)
-        }\" />\n"
+        adaptiveLayerElement(
+            "monochrome",
+            "@drawable/${IconResource.ADAPTIVE_MONOCHROME.named(icon.key)}",
+            layerInset,
+        )
     } else {
         ""
     }
@@ -1060,10 +1069,20 @@ private fun ResourcePatchContext.writeAdaptiveLauncher(
         """<?xml version="1.0" encoding="utf-8"?>
             <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
                 <background android:drawable="@$layerType/${IconResource.ADAPTIVE_BACKGROUND.named(icon.key)}" />
-                <foreground android:drawable="@$layerType/${IconResource.ADAPTIVE_FOREGROUND.named(icon.key)}" />
-$monochromeLayer            </adaptive-icon>
+$foregroundLayer$monochromeLayer            </adaptive-icon>
         """.trimIndent(),
     )
+}
+
+/** One indented adaptive-icon layer line, wrapped in an `<inset>` when [inset] is set. */
+private fun adaptiveLayerElement(tag: String, drawable: String, inset: String?): String {
+    if (inset == null) {
+        return "                <$tag android:drawable=\"$drawable\" />\n"
+    }
+
+    return "                <$tag>\n" +
+        "                    <inset android:drawable=\"$drawable\" android:inset=\"$inset\" />\n" +
+        "                </$tag>\n"
 }
 
 private fun ResourcePatchContext.copyReseamHeaders(config: CustomBrandingConfig) {

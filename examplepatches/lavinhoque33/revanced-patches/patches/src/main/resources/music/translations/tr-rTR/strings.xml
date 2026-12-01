@@ -66,7 +66,7 @@ Adımlar:
 2. DevTools → Application → Cookies → music.apple.com bölümünü açın
 3. \"media-user-token\" değerini kopyalayın"</string>
     <string name="morphe_music_apple_music_token_title">Apple Music Media-user-token</string>
-    <string name="morphe_music_apple_music_token_toast_cleared">Spotify: geçersiz sp_dc — lütfen kontrol edip tekrar deneyin</string>
+    <string name="morphe_music_apple_music_token_toast_cleared">Apple Music: media-user-token temizlendi</string>
     <string name="morphe_music_apple_music_token_toast_invalid">Apple Music: geçersiz medya-kullanıcı-belirtici - lütfen kontrol edip tekrar deneyin</string>
     <string name="morphe_music_apple_music_token_toast_saved">Apple Music: media-user-token kaydedildi</string>
     <string name="morphe_music_apple_token_optional_hint">Apple Music tokeni isteğe bağlıdır. Bu token yoksa, Lyrically yedek seçenek olarak kullanılacak</string>
@@ -76,7 +76,7 @@ Adımlar:
     <string name="morphe_music_crossfade_about_credit_title">Takdir</string>
     <string name="morphe_music_crossfade_about_how_summary">"Crossfade, bir şarkının sonunu sonrakinin başlangıcıyla üst üste bindirir, sürenizi ve eğrinizi kullanır
 
-Otomatik ilerleme ve manuel atlama üzerinde çalışır, her birinin kendi anahtarı vardır. Otomatik ilerlemede, karışım şarkı bitmeden birkaç saniye önce başlar.″,"</string>
+Otomatik ilerleme ve manuel atlama üzerinde çalışır, her birinin kendi anahtarı vardır. Otomatik ilerlemede, karışım şarkı bitmeden birkaç saniye önce başlar"</string>
     <string name="morphe_music_crossfade_about_how_title">Nasıl çalışır</string>
     <string name="morphe_music_crossfade_about_known_summary">"İlk şarkı olarak ayarlanan — veya mevcut kuyruğun dışından başlatılan — müzik videosu yalnızca ses modu devreye girmeden önce kısa bir süre video olarak görünebilir
 
@@ -116,7 +116,7 @@ SABR oynatma (video akışlarını taklit etme kapalı)"</string>
     <string name="morphe_music_crossfade_resumed_toast">Geçiş devam ettirildi</string>
     <string name="morphe_music_crossfade_screen_summary">Parçaları yumuşak bir şekilde birbirine karıştırır</string>
     <string name="morphe_music_crossfade_screen_title">Geçiş</string>
-    <string name="morphe_music_crossfade_session_control_summary">Karıştırma düğmesine uzun basarak geçiş duraklatılır veya devam ettirilir</string>
+    <string name="morphe_music_crossfade_session_control_summary">Geçişi duraklatmak veya devam ettirmek için karıştırma düğmesine uzun basın</string>
     <string name="morphe_music_crossfade_session_control_title">Oturum kontrolü</string>
     <string name="morphe_music_deezer_arl_dialog_instruction">"Deezer'dan arl çerezini yapıştırın
 
@@ -165,10 +165,10 @@ Adımlar:
     <string name="morphe_music_lyrics_ai_config_status_invalid_url">Temel URL http:// veya https:// ile başlamalıdır</string>
     <string name="morphe_music_lyrics_ai_config_status_validating">Bağlantı doğrulanıyor…</string>
     <string name="morphe_music_lyrics_ai_config_test_connection">Bağlantıyı test et</string>
-    <string name="morphe_music_lyrics_ai_config_toast_saved">Çeviri &amp; Romanizasyon ayarları kaydedildi</string>
+    <string name="morphe_music_lyrics_ai_config_toast_saved">Ayarlar kaydedildi</string>
     <string name="morphe_music_lyrics_ai_prompt_dialog_hint">Yer tutucular: {task}, {language}, {title}, {artist}, {count}, {lines}. Bilinmeyenler yazıldığı gibi bırakılır</string>
     <string name="morphe_music_lyrics_ai_prompt_dialog_title">İstem Şablonu</string>
-    <string name="morphe_music_lyrics_ai_prompt_toast_endpoint_invalid">İstem kaydedildi, ancak AI uç noktası henüz kullanılabilir değil. Önce AI ayarlarından yapılandırın</string>
+    <string name="morphe_music_lyrics_ai_prompt_toast_endpoint_invalid">Ayarlar kaydedildi, ancak yapay zeka uç noktası henüz kullanılamıyor</string>
     <string name="morphe_music_lyrics_ai_prompt_toast_reset">İstem sıfırlandı</string>
     <string name="morphe_music_lyrics_ai_prompt_toast_saved">İstem kaydedildi</string>
     <string name="morphe_music_lyrics_allow_transliteration_summary">Şarkı sözü kaynağından Latin olmayan okumalara izin ver; kapalıyken yalnızca Latin harflerini, aksanlı harfleri ve ses tonu rakamlarını koru</string>
@@ -196,16 +196,16 @@ Adımlar:
     <string name="morphe_music_lyrics_force_center_summary">AÇIK tüm satırları ortaya koyar ve kaynak hizalamayı, düet yanları dahil görmezden gelir; KAPALI şarkı sözlerinin istediği hizalamayı korur</string>
     <string name="morphe_music_lyrics_force_center_title">Şarkı sözlerini her zaman ortaya hizala</string>
     <string name="morphe_music_lyrics_hide_info_summary">Şarkı sözlerinin altında gösterilen künye satırını gizle</string>
-    <string name="morphe_music_lyrics_hide_info_title">Yenile</string>
+    <string name="morphe_music_lyrics_hide_info_title">Katkı satırını gizle</string>
     <string name="morphe_music_lyrics_hide_played_summary">Şu anda çalınan satırın üzerindeki şarkı sözü satırlarını gizle</string>
-    <string name="morphe_music_lyrics_hide_played_title">Satırı gizle</string>
+    <string name="morphe_music_lyrics_hide_played_title">Okunmuş şarkı sözlerini gizle</string>
     <string name="morphe_music_lyrics_hide_unplayed_summary">Şu anda çalınan satırın altındaki şarkı sözlerini gizle</string>
     <string name="morphe_music_lyrics_hide_unplayed_title">Okunmamış şarkı sözlerini gizle</string>
     <string name="morphe_music_lyrics_keep_screen_on_summary">Şarkı sözleri paneli açıkken ekranın kapanmasını önler</string>
     <string name="morphe_music_lyrics_keep_screen_on_title">Şarkı sözlerini görüntülerken ekranı açık tut</string>
     <string name="morphe_music_lyrics_line_scale_summary">Şu an söylenmeyen her satırı biraz daha küçük çizer, üstüne karartma efekti uygular</string>
     <string name="morphe_music_lyrics_line_scale_title">Etkin olmayan satırları küçült</string>
-    <string name="morphe_music_lyrics_local_romanization_dict_building">Okuma %1$s: %2$s%%</string>
+    <string name="morphe_music_lyrics_local_romanization_dict_building">%1$s okunuyor: %2$s%%</string>
     <string name="morphe_music_lyrics_local_romanization_dict_chinese">Çince kelimeler (pinyin-pro, ~17 MB)</string>
     <string name="morphe_music_lyrics_local_romanization_dict_cldr">Yunan, Slav Kiril alfabesi (Rusça, Ukraynaca, Bulgarca, Sırpça, Beyaz Rusça, Makedonca dahil), Gürcü, Ermeni, İbranice, Arapça, Amharca ve Süryanice transkripsiyon (CLDR, ~0.5 MB)</string>
     <string name="morphe_music_lyrics_local_romanization_dict_failed">İndirme başarısız oldu - yeniden denemek için bunu kapatıp tekrar açın</string>
@@ -215,7 +215,7 @@ Adımlar:
     <string name="morphe_music_lyrics_local_romanization_download_started">Okuma sözlükleri indiriliyor…</string>
     <string name="morphe_music_lyrics_local_romanization_summary">Zamanlanmış şarkı sözünün her kelimesini okur (kelime senkronizasyonu açık); Korece için indirme gerekmez; on dört yazı sistemi tek bir CLDR indirmesini paylaşır; Han karakterleri Rime Kelime Listesi tarafından, kelime tablosu dili kapsadığında okunur</string>
     <string name="morphe_music_lyrics_local_romanization_title">Yerel Romanizasyon ve Hizalama</string>
-    <string name="morphe_music_lyrics_mediasession_summary">Mevcut satırı kilit ekranı, Android Auto ve Bluetooth\'ta gösterir. Android 11 veya daha yenisini gerektirir</string>
+    <string name="morphe_music_lyrics_mediasession_summary">Mevcut satırı kilit ekranında, Android Auto\'da ve Bluetooth\'ta gösterir</string>
     <string name="morphe_music_lyrics_mediasession_title">Kilit ekranında MediaSession şarkı sözlerini göster</string>
     <string name="morphe_music_lyrics_mini_artist_max_label">Maksimum ekran süresi (ms)</string>
     <string name="morphe_music_lyrics_mini_artist_min_label">Minimum ekran süresi (ms)</string>
@@ -237,7 +237,7 @@ Uzun şarkı sözlerini dengeli iki yarıya bölün. 0, bölmeyi devre dışı b
 Her iki sınır için de geçerlidir. 1,75 değerinde, dört tam genişlikteki karakter 7 olarak sayılır"</string>
     <string name="morphe_music_lyrics_mini_next_offset_ms_summary">Mini oynatıcı ve MediaSession\'da sonraki satırın ne zaman gösterileceğini kaydırır. Satırlar geç görünüyorsa, örneğin kilit ekranında, negatif bir değer kullanın</string>
     <string name="morphe_music_lyrics_mini_next_offset_ms_title">Mini oynatıcı ve MediaSession zamanlama ofseti</string>
-    <string name="morphe_music_lyrics_mini_track_format_summary">Mini oynatıcı ve MediaSession\'da şarkı sözleriyle birlikte gösterilen parçanın formatı. {t} başlığı, {a} sanatçıyı ve {v} (şarkı sözü kaynağı sağladığında Akustik gibi) versiyonu temsil eder. İki iki nokta üst üste arasındaki metin, yalnızca içindeki tüm değişkenlerin bir değeri olduğunda gösterilir; düz iki nokta üst üste için \\: yazın. Her satır, şarkı sözleri değiştikçe sırayla gösterilir</string>
+    <string name="morphe_music_lyrics_mini_track_format_summary">Mini oynatıcı ve MediaSession\'da şarkı sözleriyle birlikte gösterilen parçanın formatı. {t} başlığı, {a} sanatçıyı ve {v} (şarkı sözü kaynağı sağladığında Akustik gibi) versiyonu temsil eder. Nokta üst üste arasındaki metin, yalnızca içindeki tüm değişkenlerin bir değeri olduğunda gösterilir; düz iki nokta üst üste için \\: yazın. Her satır, şarkı sözleri değiştikçe sırayla gösterilir</string>
     <string name="morphe_music_lyrics_mini_track_format_title">Şarkı başlığı/sanatçı formatı</string>
     <string name="morphe_music_lyrics_miniplayer_summary">Mevcut satırı mini oynatıcıda gösterir, parça ismi ise alt başlığa taşınır</string>
     <string name="morphe_music_lyrics_miniplayer_title">Mini oynatıcıda şarkı sözlerini göster</string>
@@ -306,7 +306,7 @@ Her liste sizin kelime-okuma tablonuz olan ve aşağıdaki gibi satırları içe
     <string name="morphe_music_lyrics_search_empty">Bir şarkı adı ve bir sanatçı girin</string>
     <string name="morphe_music_lyrics_search_no_providers">Etkin sağlayıcılardan hiçbiri başka şarkıları arayamıyor</string>
     <string name="morphe_music_lyrics_search_title_hint">Şarkı adı</string>
-    <string name="morphe_music_lyrics_show_copy_button_summary">Orijinal şarkı sözlerini düz metin olarak kopyalamak için dokunun; ham şarkı sözleri kaynak dosyasını İndirilenlere kaydetmek için basılı tutun</string>
+    <string name="morphe_music_lyrics_show_copy_button_summary">Orijinal şarkı sözlerini düz metin olarak kopyalamak için dokunun; ham şarkı sözleri kaynak dosyasını ve dönüştürülmüş bir TTML dosyasını İndirilenlere kaydetmek için basılı tutun</string>
     <string name="morphe_music_lyrics_show_copy_button_title">Kopyala düğmesini göster</string>
     <string name="morphe_music_lyrics_show_refresh_button_summary">Sonraki şarkı sözleri adayına geçmek için dokunun, şarkı sözlerini şarkı başlığı ve sanatçı ile aramak için basılı tutun</string>
     <string name="morphe_music_lyrics_show_refresh_button_title">Yenile düğmesini göster</string>
@@ -327,7 +327,7 @@ Her liste sizin kelime-okuma tablonuz olan ve aşağıdaki gibi satırları içe
     <string name="morphe_music_lyrics_split_background_title">Arka plan vokallerini ayrı göster</string>
     <string name="morphe_music_lyrics_strip_trailing_punctuation_summary">Şarkı sözü satırlarının sonundaki noktaları, virgülleri, iki noktaları ve noktalı virgülleri kaldırır. Soru işaretleri, ünlem işaretleri, üç noktalar, tırnaklar ve parantezler korunur</string>
     <string name="morphe_music_lyrics_strip_trailing_punctuation_title">Sondaki noktalama işaretlerini kaldır</string>
-    <string name="morphe_music_lyrics_swap_trans_roma_summary">Şarkı sözlerinin altındaki çeviri ve romanizasyonun görüntüleme sırasını değiştirir</string>
+    <string name="morphe_music_lyrics_swap_trans_roma_summary">Çeviriyi şarkı sözlerinin üzerine taşır; okunuş ve romanizasyon altta kalır</string>
     <string name="morphe_music_lyrics_swap_trans_roma_title">Çeviri ve okunuşun yerini değiştir</string>
     <string name="morphe_music_lyrics_tap_to_seek_summary">Şarkıdaki o ana atlamak için bir satıra dokunun, parmağınızın altındaki kelimeyi veya parmağınız bir satırda değilse bütün satırı kopyalamak için basılı tutun. Kapatmak her iki hareketi devre dışı bırakır</string>
     <string name="morphe_music_lyrics_tap_to_seek_title">Satıra dokun ve basılı tut</string>
@@ -356,7 +356,7 @@ Her liste sizin kelime-okuma tablonuz olan ve aşağıdaki gibi satırları içe
     <string name="morphe_music_lyrics_translate_hide">Çevrildi</string>
     <string name="morphe_music_lyrics_translate_only">Yalnızca çevrilmiş</string>
     <string name="morphe_music_lyrics_translated_by_ai">Çeviren: %s</string>
-    <string name="morphe_music_lyrics_translated_by_google">Yenile</string>
+    <string name="morphe_music_lyrics_translated_by_google">Google tarafından çevrildi</string>
     <string name="morphe_music_lyrics_translating">Çeviriliyor…</string>
     <string name="morphe_music_lyrics_translation_language_title">Çeviri dili</string>
     <string name="morphe_music_lyrics_translation_provider_title">Çeviri</string>
@@ -393,7 +393,7 @@ Adımlar:
 3. Çerez dizesini tamamen kopyalayın (noktalı virgülle ayrılmış anahtar=değer çiftleri)
 
 Gerekli çerezler: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAPISID, LOGIN_INFO"</string>
-    <string name="morphe_music_youtube_cookies_title">YouTube: çerezler kaydedildi</string>
+    <string name="morphe_music_youtube_cookies_title">YouTube çerezleri</string>
     <string name="morphe_music_youtube_cookies_toast_cleared">YouTube: çerezler temizlendi</string>
     <string name="morphe_music_youtube_cookies_toast_invalid">YouTube: geçersiz çerezler - lütfen kontrol edip tekrar deneyin</string>
     <string name="morphe_music_youtube_cookies_toast_saved">YouTube: çerezler kaydedildi</string>
@@ -401,10 +401,10 @@ Gerekli çerezler: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAPISI
     <string name="morphe_oauth2_connection_failure_auth_not_approved">VR oturumu açılamadı, web sitesi kimlik doğrulaması onaylanmadı</string>
     <string name="morphe_oauth2_connection_failure_generic">OAuth2 geçici olarak kullanılamıyor</string>
     <string name="morphe_oauth2_connection_failure_status">OAuth2 geçici olarak kullanılamıyor (durum %s)</string>
-    <string name="morphe_oauth2_connection_failure_status_400">Android VR oturum süresi doldu, VR\'da tekrar oturum açmayı deneyin</string>
+    <string name="morphe_oauth2_connection_failure_status_400">\'Android VR\' oturum süresi doldu, VR\'da tekrar oturum açmayı deneyin</string>
     <string name="morphe_oauth2_connection_failure_timeout">OAuth2 geçici olarak kullanılamıyor (API zaman aşımına uğradı)</string>
     <string name="morphe_oauth2_toast_invalid">Geçersiz VR oturum açma belirteci, VR\'da tekrar oturum açmayı deneyin</string>
-    <string name="morphe_oauth2_toast_reset">Android VR oturumu kapatıldı</string>
+    <string name="morphe_oauth2_toast_reset">\'Android VR\' oturumu kapatıldı</string>
     <string name="morphe_playback_in_feeds_entry_off">Kapalı</string>
     <string name="morphe_replace_music_with_youtube_summary">Paylaşılan bağlantılarda music.youtube.com adresini youtube.com ile değiştirir</string>
     <string name="morphe_replace_music_with_youtube_summary_off">Paylaşılan bağlantılar music.youtube.com kullanır</string>
@@ -441,10 +441,10 @@ Gerekli çerezler: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAPISI
     <string name="morphe_spoof_video_streams_client_type_title">Varsayılan istemci</string>
     <string name="morphe_spoof_video_streams_no_clients_toast">Hiçbir istemci akışı alınamadı</string>
     <string name="morphe_spoof_video_streams_screen_summary">Oynatma sorunlarını önlemek için istemci video akışlarını taklit et</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Android VR oturumu açılmadı. Oturum açmak için buraya dokunun</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Bu özelliği kullanmak için \'Varsayılan istemci\'yi Android VR olarak değiştirin</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Şu anda Android VR oturumu açık</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Android VR oturum açma</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' ayrı bir oturum açma işlemi gerektirir. Devam etmek için buraya dokunun</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Bu özelliği kullanmak için \'Varsayılan istemci\'yi \'Android VR\' olarak değiştirin</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Şu anda \'Android VR\' oturumu açık</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">\'Android\' VR oturum açma</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Etkinleştirme kodu: %s
 
 1. 'Bir cihaz bağlayın' web sitesini açmak için aşağıdaki 'Web sitesini aç'a dokunun 
@@ -453,11 +453,11 @@ Gerekli çerezler: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAPISI
 4. 'YouTube VR erişimine izin ver' seçeneğine dokunun 
 5. 'Cihaz bağlandı' mesajını gördükten sonra bu uygulamaya dönün"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Talimatlar</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Android VR'de oturum açmak, bazı kullanıcılar için oynatma sorunlarını çözebilir
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"'Android VR'da oturum açmak, bazı kullanıcılar için oynatma sorunlarını çözebilir
 
-Oturum açmak için, devam et butonuna basın"</string>
+Oturum açmak için aşağıdan devam'a basın"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Çıkış yap</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Android VR\'da oturum aç</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">\'Android VR\'da oturum açın</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_success_dialog_message">"Kimlik doğrulama kaydedildi
 
 • RVX ayarlarınız, Android VR kimlik doğrulamasını içe/dışa aktarmaz 
@@ -793,9 +793,9 @@ Lütfen web sitesinden %2$s dosyasını indirin"</string>
     <string name="revanced_remember_shuffle_state_title">Karıştır durumunu hatırlar</string>
     <string name="revanced_remember_video_quality_auto_mobile">Varsayılan mobil veri kalitesini Otomatik olarak değiştirme</string>
     <string name="revanced_remember_video_quality_auto_wifi">Varsayılan Wi-Fi kalitesini Otomatik olarak değiştirme</string>
-    <string name="revanced_remember_video_quality_last_selected_summary">Seçili video kalitesini hatırlar</string>
-    <string name="revanced_remember_video_quality_last_selected_title">Video kalitesi değişimlerini hatırla</string>
-    <string name="revanced_remember_video_quality_last_selected_toast_summary">Varsayılan video kalitesini değiştirirken bir tost bildirimi göster</string>
+    <string name="revanced_remember_video_quality_last_selected_summary">Manuel kalite seçiminizi gelecekteki tüm videolara uygular</string>
+    <string name="revanced_remember_video_quality_last_selected_title">Video kalitesini hatırla</string>
+    <string name="revanced_remember_video_quality_last_selected_toast_summary">Yeni bir varsayılan kalite kaydedildiğinde bir bildirim gösterir</string>
     <string name="revanced_remember_video_quality_mobile">Mobil ağda varsayılan video kalitesi %s olarak değiştiriliyor</string>
     <string name="revanced_remember_video_quality_none">Kalite ayarlanamadı</string>
     <string name="revanced_remember_video_quality_wifi">Wi-Fi\'da varsayılan video kalitesi %s olarak değiştiriliyor</string>
@@ -968,7 +968,7 @@ APl anahtarının nasıl verileceğini görmek için tıklayın"</string>
     <string name="revanced_settings_search_no_results_summary">Başka bir anahtar kelime deneyin</string>
     <string name="revanced_settings_search_no_results_title">\'%s\' için sonuç bulunamadı</string>
     <string name="revanced_settings_search_recent_searches">Son aramalar</string>
-    <string name="revanced_settings_search_remove">Arama geçmişinden kaldırılsın mı</string>
+    <string name="revanced_settings_search_remove">Arama geçmişinden kaldır</string>
     <string name="revanced_settings_search_remove_message">Arama geçmişinden kaldırılsın mı?</string>
     <string name="revanced_settings_search_tips_summary">"• Bir yola gitmek için ona dokunun
 • Bir ayara gitmek için üzerine uzun basın
@@ -1051,4 +1051,101 @@ APl anahtarının nasıl verileceğini görmek için tıklayın"</string>
     <string name="morphe_music_playlist_ready">%2$d parçadan %1$d tanesi hazır</string>
     <string name="morphe_music_playlist_resume">%2$d parçadan %1$d tanesi hazır · Devam et</string>
     <string name="morphe_music_playlist_partial_failed">%2$d parçadan %1$d tanesi hazır (%3$d başarısız) · Devam et</string>
+    <string name="morphe_music_downloads_pause">Duraklat</string>
+    <string name="morphe_music_downloads_resume">Devam et</string>
+    <string name="morphe_music_downloads_paused">İndirme duraklatıldı</string>
+    <string name="morphe_music_downloads_resume_wait">Biraz bekleyin veya bağlantınızı kontrol edin</string>
+    <string name="morphe_music_lyrics_ai_config_base_url_presets">Hizmet ön ayarları</string>
+    <string name="morphe_music_lyrics_ai_config_reasoning_effort">Muhakeme çabası</string>
+    <string name="morphe_music_lyrics_ai_config_ruby_prompt_label">Ruby İstemi (Kana)</string>
+    <string name="morphe_music_lyrics_ai_section_apply">Bölümleri uygula</string>
+    <string name="morphe_music_lyrics_ai_section_detecting">Tespit ediliyor</string>
+    <string name="morphe_music_lyrics_ai_section_failed">Yapay zeka bu parça için bölümleri tespit edemedi</string>
+    <string name="morphe_music_lyrics_ai_section_no_text">Bölümleri tespit edecek şarkı sözü yok</string>
+    <string name="morphe_music_lyrics_blur_inactive_summary">Şu anda söylenmeyen her satırı hafifçe bulanıklaştırır, uzaklaştıkça bu etki artar (Android 12 ve sonrası). Android 12 öncesinde aktif olmayan satırlar net kalır</string>
+    <string name="morphe_music_lyrics_blur_inactive_title">Aktif olmayan satırları bulanıklaştır</string>
+    <string name="morphe_music_lyrics_current">Şu andaki</string>
+    <string name="morphe_music_lyrics_device_unavailable">Bu cihaz dosyası için şarkı sözleri mevcut değil</string>
+    <string name="morphe_music_lyrics_duet_opposite_side_summary">Düet şarkılarda ikinci şarkıcıyı karşı kenara yerleştirir. Her iki şarkıcıyı da aynı tarafta tutmak için kapatın</string>
+    <string name="morphe_music_lyrics_duet_opposite_side_title">Karşı taraf düet hizalaması</string>
+    <string name="morphe_music_lyrics_focus_spotlight_summary">Söylenen satırdan ne kadar uzaksa, aktif olmayan her satırı o kadar fazla karartır. Kapalıyken, tüm aktif olmayan satırlar aynı şekilde karartılır</string>
+    <string name="morphe_music_lyrics_focus_spotlight_title">Uzak satırları daha fazla karart</string>
+    <string name="morphe_music_lyrics_gap_dots_summary">Uzun enstrümantal aralar sırasında satırlar arasında, ara bittikçe dolan üç nokta gösterir</string>
+    <string name="morphe_music_lyrics_gap_dots_title">Enstrümantal ara noktalarını göster</string>
+    <string name="morphe_music_lyrics_han_form_summary">Açık olduğunda, sözleri Basitleştirilmiş ve Geleneksel yazı arasında dönüştürmek için çeviri hedef dilinizi takip eder</string>
+    <string name="morphe_music_lyrics_han_form_title">Çince form dönüştürme</string>
+    <string name="morphe_music_lyrics_relax_scroll_summary">Şarkı sözü kaydırma animasyonunu yavaşlatır ve aktif olmayan satırları tam boyutlu tutar</string>
+    <string name="morphe_music_lyrics_relax_scroll_title">Rahatlatılmış kaydırma</string>
+    <string name="morphe_music_lyrics_romanization_provider_icu">ICU Transliteratörü</string>
+    <string name="morphe_music_lyrics_romanization_provider_rime">Rime Kelime Listesi</string>
+    <string name="morphe_music_lyrics_romanize_language_none">Yok</string>
+    <string name="morphe_music_lyrics_romanized_by_local">Okunuşu sağlayan: %s</string>
+    <string name="morphe_music_lyrics_ruby_language_title">Ruby Hedefi</string>
+    <string name="morphe_music_lyrics_search_google">Google ile ara</string>
+    <string name="morphe_music_lyrics_section_display_title">Görünüm</string>
+    <string name="morphe_music_lyrics_section_panel_title">Panel</string>
+    <string name="morphe_music_lyrics_section_sync_title">Senkronizasyon</string>
+    <string name="morphe_music_lyrics_show_current_button_summary">Şarkı sözleri elle kaydırılırken, söylenen satıra geri dönen bir düğme gösterir</string>
+    <string name="morphe_music_lyrics_show_current_button_title">\"Şu an\" düğmesini göster</string>
+    <string name="morphe_music_lyrics_source_advice_summary">Sadece kullandığınız sağlayıcıları etkinleştirin veya varsayılanı koruyun; sürekli istekler küçük topluluk şarkı sözü sitelerini aşırı yükleyebilir</string>
+    <string name="morphe_music_lyrics_spring_scroll_summary">Şarkı sözlerini yay fiziği ile kaydırır ve her satırı bir üsttekinin biraz arkasına taşır. Yavaş cihazlarda pil tasarrufu yapmak için kapatın</string>
+    <string name="morphe_music_lyrics_spring_scroll_title">Yaylı kaydırmayı kullan</string>
+    <string name="morphe_music_lyrics_with_ruby_provider">%1$s (%2$s ile)</string>
+    <string name="morphe_music_lyrics_word_smooth_sweep_summary">Söylendiği sırada her kelimeyi yumuşak bir geçiş, parlama ve hafif bir yükselme ile vurgular. Pil tasarrufu yapmak veya daha yavaş cihazlarda keskin bir dolgu sağlamak için kapatın</string>
+    <string name="morphe_music_lyrics_word_smooth_sweep_title">Senkronize edilen kelimeleri pürüzsüzce hareketlendir</string>
+    <string name="morphe_music_lyrics_written_by">Yazan: %s</string>
+    <string name="morphe_music_miniplayer_glass_album_tint_summary">Cam mini oynatıcıyı, çalan şarkının albüm kapağı rengiyle renklendirir</string>
+    <string name="morphe_music_miniplayer_glass_album_tint_title">Albüm kapağı rengi</string>
+    <string name="morphe_music_miniplayer_glass_artwork_padding_title">Kapak resmi boşluğu</string>
+    <string name="morphe_music_miniplayer_glass_blur_summary">Cam mini oynatıcının arkasındaki sayfanın ne kadar bulanık olacağı (Android 14 ve sonrası). 0 değerinde sayfa net görünür ve Android 14 öncesinde sayfa örtülür</string>
+    <string name="morphe_music_miniplayer_glass_blur_title">Cam bulanıklığı</string>
+    <string name="morphe_music_miniplayer_glass_corner_radius_title">Köşe yarıçapı</string>
+    <string name="morphe_music_miniplayer_glass_hide_progress_bar_summary">Cam mini oynatıcının altındaki ilerleme çubuğunu gizler</string>
+    <string name="morphe_music_miniplayer_glass_hide_progress_bar_title">İlerleme çubuğunu gizle</string>
+    <string name="morphe_music_miniplayer_glass_light_summary">Daha hafif ve daha net bir cam için, cam mini oynatıcıyı koyu renk yerine beyaza boyar</string>
+    <string name="morphe_music_miniplayer_glass_light_title">Açık renkli cam</string>
+    <string name="morphe_music_miniplayer_glass_opacity_title">Opaklık</string>
+    <string name="morphe_music_miniplayer_glass_rim_title">Kenar parlaklığı</string>
+    <string name="morphe_music_miniplayer_glass_spinning_artwork_summary">Cam mini oynatıcının kapak resmini yuvarlak yapar ve bir şarkı çalarken bir plak gibi döndürür</string>
+    <string name="morphe_music_miniplayer_glass_spinning_artwork_title">Dönen kapak resmi</string>
+    <string name="morphe_music_miniplayer_glass_style_title">Cam mini oynatıcı stili</string>
+    <string name="morphe_music_miniplayer_glass_summary">Yüzer mini oynatıcıyı yuvarlak, yarı saydam bir cam kart olarak gösterir</string>
+    <string name="morphe_music_miniplayer_glass_title">Cam efektini etkinleştir</string>
+    <string name="morphe_music_miniplayer_screen_summary">Mini oynatıcının stilini, düğmelerini ve hareketlerini değiştirin</string>
+    <string name="morphe_music_miniplayer_screen_title">Mini oynatıcı</string>
+    <string name="morphe_music_navigation_bar_glass_album_tint_summary">Cam navigasyon çubuğunu, çalan şarkının albüm kapağı rengiyle renklendirir</string>
+    <string name="morphe_music_navigation_bar_glass_blur_summary">Cam navigasyon çubuğunun arkasındaki sayfanın ne kadar bulanık olacağı (Android 14 ve sonrası). 0 değerinde sayfa net görünür ve Android 14 öncesinde sayfa örtülür</string>
+    <string name="morphe_music_navigation_bar_glass_hide_indicator_summary">Cam navigasyon çubuğunun seçili düğmesinin arkasındaki yuvarlak vurguyu gizler</string>
+    <string name="morphe_music_navigation_bar_glass_hide_indicator_title">Seçili düğme göstergesini gizle</string>
+    <string name="morphe_music_navigation_bar_glass_light_summary">Daha açık ve net bir cam için, cam gezinme çubuğunu koyu yerine beyaza boyar</string>
+    <string name="morphe_music_navigation_bar_glass_preview_home">Ana Sayfa</string>
+    <string name="morphe_music_navigation_bar_glass_size_button_spacing">Düğme aralığı</string>
+    <string name="morphe_music_navigation_bar_glass_size_buttons_shown">Gösterilen düğmeler: %2$s düğmeden %1$s tanesi</string>
+    <string name="morphe_music_navigation_bar_glass_size_height">Yükseklik</string>
+    <string name="morphe_music_navigation_bar_glass_size_title">Cam navigasyon çubuğu boyutu ve stili</string>
+    <string name="morphe_music_navigation_bar_glass_size_width">Maksimum genişlik</string>
+    <string name="morphe_music_navigation_bar_glass_summary">Gezinme çubuğunu yüzen, yuvarlak, yarı saydam bir kapsül olarak gösterir</string>
+    <string name="morphe_music_navigation_bar_glass_title">Cam gezinme çubuğunu etkinleştir</string>
+    <string name="morphe_settings_music_lyrics_metadata_title">Filtreler</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">İsteğe bağlı: Videoları hesabınızla oynatmak için YouTube web sitesinde oturum açın. Devam etmek için buraya dokunun</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">Bu özelliği kullanmak için \'Varsayılan istemci\'yi \'Mobil Web\' olarak değiştirin</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">Şu anda \'Mobil Web\' oturumu açık</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">Mobil Web oturum açma</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"'Mobil Web', videoları oturum açmadan veya YouTube web sitesinde oturum açmış şekilde oynatır
+
+• Oturum açıldığında, yaş kısıtlamalı videolar gibi hesap gerektiren videolar oynatılabilir
+• Google oturum açma sayfası bu uygulamada açılır
+• Oturum açma işlemi yalnızca oynattığınız videoları almak için kullanılır
+• Oturum açma bilgileri yalnızca bu cihazda kaydedilir
+
+Oturum açmak için aşağıdan devam'a basın"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">\'Mobil Web\' ile oturum açın</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"Oturum açma kaydedildi
+
+• RVX ayarlarınız 'Mobil Web' oturum açma işlemini içe/dışa aktarmayacaktır
+• Google oturumu sonlandırırsa, tekrar oturum açana kadar videolar oturum açılmamış olarak oynatılır
+• Oturumu kapatmak, bu cihazın YouTube web sitesindeki oturumunu da kapatır"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">Mobil Web oturum süresi doldu, \'Mobil Web\' ile tekrar oturum açmayı deneyin</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">\'Mobil Web\' oturumu kapatıldı</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">\'Android System WebView\' mevcut değil. Oturum açmak için yükleyin veya etkinleştirin</string>
 </resources>

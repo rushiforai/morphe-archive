@@ -45,6 +45,13 @@ jobs:
       - name: Make scripts executable
         run: chmod +x ./build.sh
 
+      # The bundle ships the committed extension dexes, not the Java sources they are compiled
+      # from, so a tag must not publish a dex that predates its sources. The fingerprint needs no
+      # Android SDK and no GitHub Packages token, and it runs before the build spends time on an
+      # artefact that cannot be shipped.
+      - name: Verify the committed extension dexes match their sources
+        run: python3 tools/check-extension-fingerprint.py
+
       # The version comes from the ref, never from the working tree, and the tree must already
       # agree with it: build.sh names the bundle from gradle.properties, so a checkout whose
       # version differs from the tag ships the artifact under the wrong name. That used to be

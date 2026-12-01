@@ -23,8 +23,7 @@ internal object FormatNumberFingerprint : Fingerprint(
 @Suppress("unused")
 val exactCountsPatch = bytecodePatch(
     name = "Show exact counts",
-    description = "Shows viewer and follower counts in full, such as 306,112 followers instead of 306.1K. Starts " +
-        "off. Turn it on in Lurk settings > Interface.",
+    description = "Shows full viewer and follower counts.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickSettingsPatch)

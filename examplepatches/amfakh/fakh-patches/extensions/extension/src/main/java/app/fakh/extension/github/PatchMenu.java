@@ -55,6 +55,11 @@ public final class PatchMenu {
                 for (String section : sections) {
                     row.invoke(null, screen, OPENS + section, I18n.tr(section), null, null);
                 }
+                Object backup = helper("fakhHeader").invoke(null, screen, I18n.tr("Backup"), true);
+                row.invoke(null, backup, Backup.EXPORT, I18n.tr("Export settings"), null, null);
+                row.invoke(null, backup, Backup.IMPORT, I18n.tr("Import settings"), null, null);
+                row.invoke(null, backup, Backup.RESET, I18n.tr("Reset to defaults"), null, null);
+                row.invoke(null, backup, Backup.REPORT, I18n.tr("Copy diagnostic report"), null, null);
                 return true;
             }
             // What the rows go into: the screen, or the header of their group.

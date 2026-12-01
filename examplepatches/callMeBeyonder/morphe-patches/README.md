@@ -16,7 +16,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.21.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.21.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;33 patches total
+> **[v1.22.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.22.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;34 patches total
 
 **Apps at a glance:**
 
@@ -27,7 +27,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [C25K](#app-c25k) | 144.27 | APK |  | 1 |
 | [Carbon](#app-carbon) | 2.77.6010 | XAPK |  | 1 |
 | [Couch to 10K](#app-couch-to-10k) | 117.19 | APK |  | 1 |
-| [CRICFy TV](#app-cricfy-tv) | 7.3<br>7.4 | APK |  | 4 |
+| [CRICFy TV](#app-cricfy-tv) | 7.5 | APK |  | 5 |
 | [Crossrope](#app-crossrope) | 9.3.9 | XAPK |  | 1 |
 | [Gym Day](#app-gym-day) | 1.62.0 | APK |  | 2 |
 | [Half Marathon 13.1](#app-half-marathon-13-1) | 96.03 | APK |  | 1 |
@@ -128,19 +128,20 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 <a id="app-cricfy-tv"></a>
 <details>
-<summary>CRICFy TV&nbsp;&nbsp;•&nbsp;&nbsp;4 patches&nbsp;&nbsp;•&nbsp;&nbsp;APK</summary>
+<summary>CRICFy TV&nbsp;&nbsp;•&nbsp;&nbsp;5 patches&nbsp;&nbsp;•&nbsp;&nbsp;APK</summary>
 <br>
 
 **Supported versions:**
 
-| 7.3 | 7.4 |
-| :---: | :---: |
+| 7.5 |
+| :---: |
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | **Bypass integrity check**<br>*(off by default)* | Disables the native tamper check that makes a re-signed build fail to decrypt the server configuration on startup. |  |
+| **Fix next/previous channel buttons** | Makes the player's on-screen next/previous buttons and the TV remote's channel up/down keys switch through every channel of the list in order, instead of cycling a shuffled subset or not switching at all. |  |
 | **Remove ads** | Removes the sponsor ads (banner and gate screens) and the full-screen ads. The locked channel dialog is kept. |  |
-| **Remove bandwidth sharing (CashRaven)** | Disables the CashRaven P2P bandwidth-sharing SDK: no opt-in, no background sharing service, no restart on boot, and the sharing menu entry is hidden. |  |
+| **Remove bandwidth sharing (CashRaven)** | Disables the CashRaven P2P bandwidth-sharing SDK: no opt-in, no consent dialog, no background sharing service, no restart on boot, and the sharing menu entry is hidden. |  |
 | **Remove unnecessary permissions** | Removes the boot-persistence, advertising-ID, install-referrer and package-query permissions the patched build no longer needs. |  |
 
 </details>

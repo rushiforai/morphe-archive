@@ -11,6 +11,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-11-29.
+ * Modified by lavinhoque33, 2026-11-30.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -60,10 +61,6 @@ import app.morphe.patches.music.utils.playservice.versionCheckPatch
 import app.morphe.patches.music.utils.resourceid.colorGrey
 import app.morphe.patches.music.utils.resourceid.sharedResourceIdPatch
 import app.morphe.patches.music.utils.resourceid.text1
-import app.morphe.patches.music.utils.resourceid.ytFillSamples
-import app.morphe.patches.music.utils.resourceid.ytFillYouTubeMusic
-import app.morphe.patches.music.utils.resourceid.ytOutlineSamples
-import app.morphe.patches.music.utils.resourceid.ytOutlineYouTubeMusic
 import app.morphe.patches.music.utils.settings.CategoryType
 import app.morphe.patches.music.utils.settings.ResourceUtils.updatePatchStatus
 import app.morphe.patches.music.utils.settings.addPreferenceWithIntent
@@ -72,17 +69,12 @@ import app.morphe.patches.music.utils.settings.addTextPreference
 import app.morphe.patches.music.utils.settings.settingsPatch
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.util.Utils.printWarn
-import app.morphe.util.REGISTER_TEMPLATE_REPLACEMENT
-import app.morphe.util.findMutableClassOrThrow
-import app.morphe.util.findMutableMethodOf
 import app.morphe.util.fingerprint.matchOrThrow
 import app.morphe.util.fingerprint.methodOrThrow
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import app.morphe.util.indexOfFirstLiteralInstructionOrThrow
-import app.morphe.util.replaceLiteralInstructionCall
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -93,21 +85,6 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val FLAG = "android:layout_weight"
 private const val RESOURCE_FILE_PATH = "res/layout/image_with_text_tab.xml"
-
-internal fun supportsNavigationThemeIconMaps(versionName: String, fields: Iterable<Field>): Boolean {
-    if (versionName >= "7.17.00") return true
-
-    var matchingMaps = 0
-    for (field in fields) {
-        if (field.type != "Ljava/util/EnumMap;") continue
-
-        when (field.name) {
-            "b", "c", "e", "f" -> matchingMaps++
-        }
-    }
-
-    return matchingMaps == 4
-}
 
 private val navigationBarComponentsResourcePatch = resourcePatch(
     description = "navigationBarComponentsResourcePatch"
@@ -143,28 +120,6 @@ val navigationBarComponentsPatch = bytecodePatch(
     )
 
     execute {
-        /**
-         * Hook theme class constructor to dynamically override mappings
-         */
-        // 9.40: constructor no longer holds the drawable literals; fall back to the class of the helper that does.
-        val themeMethod = runCatching { ThemeMapConstructorFingerprint.method }.getOrNull()
-            ?: findMutableClassOrThrow(ThemeMapHelperFingerprint.method.definingClass).methods.first {
-                it.name == "<init>"
-            }
-        val themeClass = findMutableClassOrThrow(themeMethod.definingClass)
-        if (supportsNavigationThemeIconMaps(packageMetadata.versionName, themeClass.fields)) {
-            themeClass.findMutableMethodOf(themeMethod).apply {
-                val returnIndex = indexOfFirstInstructionOrThrow(Opcode.RETURN_VOID)
-                addInstruction(
-                    returnIndex,
-                    "invoke-static/range {p0 .. p0}, " +
-                            "$NAVIGATION_CLASS_DESCRIPTOR->onThemeClassInit(Ljava/lang/Object;)V"
-                )
-            }
-        } else {
-            printWarn("Skipping navigation icon remapping: this legacy Music theme lacks the b/c/e/f icon maps.")
-        }
-
         /**
          * Enable custom navigation bar color
          */
@@ -215,8 +170,6 @@ val navigationBarComponentsPatch = bytecodePatch(
                     val pivotTabIndex = fingerprint.instructionMatches.last().index
                     val pivotTabRegister =
                         getInstruction<FiveRegisterInstruction>(pivotTabIndex).registerC
-                    val enumIndex = fingerprint.instructionMatches[7].index
-                    val enumRegister = getInstruction<OneRegisterInstruction>(enumIndex).registerA
                     val labelIndex = fingerprint.instructionMatches[3].index
                     val labelRegister = getInstruction<OneRegisterInstruction>(labelIndex).registerA
 
@@ -224,19 +177,6 @@ val navigationBarComponentsPatch = bytecodePatch(
                     val spannedIndex = if (replacementEnabled) indexOfSetTextInstruction(this) else -1
                     val spannedRegister = if (replacementEnabled) {
                         getInstruction<FiveRegisterInstruction>(spannedIndex).registerD
-                    } else {
-                        -1
-                    }
-                    val iconIndex = if (replacementEnabled) {
-                        indexOfFirstInstructionOrThrow {
-                            opcode == Opcode.INVOKE_VIRTUAL &&
-                                    getReference<MethodReference>()?.name == "setImageResource"
-                        }
-                    } else {
-                        -1
-                    }
-                    val iconRegister = if (replacementEnabled) {
-                        getInstruction<FiveRegisterInstruction>(iconIndex).registerD
                     } else {
                         -1
                     }
@@ -307,18 +247,8 @@ val navigationBarComponentsPatch = bytecodePatch(
                                 move-result-object v$spannedRegister
                                 """
                         )
-                        addInstruction(
-                            iconIndex, """
-                                invoke-static {v$iconRegister}, $NAVIGATION_CLASS_DESCRIPTOR->replaceNavigationIcon(I)I
-                                move-result v$iconRegister
-                                """
-                        )
                     }
 
-                    addInstruction(
-                        enumIndex + 1,
-                        "invoke-static {v$enumRegister}, $NAVIGATION_CLASS_DESCRIPTOR->setLastAppNavigationEnum(Ljava/lang/Enum;)V"
-                    )
                     addInstruction(
                         labelIndex + 1,
                         "invoke-static {v$labelRegister}, $NAVIGATION_CLASS_DESCRIPTOR->hideNavigationLabel(Landroid/widget/TextView;)V"
@@ -360,7 +290,6 @@ val navigationBarComponentsPatch = bytecodePatch(
 
                     val enumIndex = it.instructionMatches.first().index + 3
                     val enumRegister = getInstruction<OneRegisterInstruction>(enumIndex).registerA
-                    val insertEnumIndex = indexOfFirstInstructionOrThrow(Opcode.AND_INT_LIT8) - 2
 
                     val pivotTabIndex = indexOfGetVisibilityInstruction(this)
                     val pivotTabRegister =
@@ -389,26 +318,7 @@ val navigationBarComponentsPatch = bytecodePatch(
                             move-result-object v$spannedRegister
                             """
                     )
-
-                    addInstruction(
-                        insertEnumIndex,
-                        "invoke-static {v$enumRegister}, $NAVIGATION_CLASS_DESCRIPTOR->setLastAppNavigationEnum(Ljava/lang/Enum;)V"
-                    )
                 }
-            }
-
-            val smaliInstruction = """
-                invoke-static {v$REGISTER_TEMPLATE_REPLACEMENT}, $NAVIGATION_CLASS_DESCRIPTOR->replaceNavigationIcon(I)I
-                move-result v$REGISTER_TEMPLATE_REPLACEMENT
-                """
-
-            arrayOf(
-                ytFillSamples,
-                ytFillYouTubeMusic,
-                ytOutlineSamples,
-                ytOutlineYouTubeMusic,
-            ).forEach { literal ->
-                replaceLiteralInstructionCall(literal, smaliInstruction)
             }
         }
 
@@ -424,6 +334,9 @@ val navigationBarComponentsPatch = bytecodePatch(
             printWarn("Hide Search tab: native Search pivot hook unavailable on ${packageMetadata.versionName}.")
         }
         val samplesTabRestorable = pivotItem != null && installSamplesTabFactory(pivotItem)
+        if (installNavigationIconTypeHooks(pivotRenderer) == 0) {
+            printWarn("Replace navigation buttons: the tab icons cannot be replaced on ${packageMetadata.versionName}.")
+        }
 
         addSwitchPreference(
             CategoryType.NAVIGATION,
@@ -435,6 +348,7 @@ val navigationBarComponentsPatch = bytecodePatch(
             "revanced_custom_navigation_bar_color_value",
             "revanced_enable_custom_navigation_bar_color"
         )
+        addSwitchPreference(CategoryType.NAVIGATION, "revanced_swipe_navigation", "false")
         addSwitchPreference(
             CategoryType.NAVIGATION,
             "revanced_hide_navigation_home_button",

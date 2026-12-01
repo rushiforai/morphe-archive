@@ -1,3 +1,9 @@
+## [2.0.2](https://github.com/brandonp2412/instagram-patches/compare/v2.0.1...v2.0.2) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* support Instagram 457 notification and author comment patches ([5eaaeb4](https://github.com/brandonp2412/instagram-patches/commit/5eaaeb4967ab3db6b8bfacf2ba8c972646f76f54))
+
 ## [2.0.1](https://github.com/brandonp2412/instagram-patches/compare/v2.0.0...v2.0.1) (2026-11-29)
 
 ### 🐛 Bug Fixes

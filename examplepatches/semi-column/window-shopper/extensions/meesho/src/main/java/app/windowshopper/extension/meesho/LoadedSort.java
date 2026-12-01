@@ -167,11 +167,12 @@ public final class LoadedSort {
             String version = activity.getPackageManager()
                 .getPackageInfo(activity.getPackageName(), 0).versionName;
             boolean older = "29.9".equals(version);
-            if (!older && !"30.0".equals(version)) {
+            boolean latest = "30.1".equals(version);
+            if (!older && !"30.0".equals(version) && !latest) {
                 throw new IllegalStateException("Unsupported Meesho version");
             }
             Class<?> home = Class.forName("com.meesho.supply.home.HomeFragment");
-            Class<?> card = Class.forName(older ? "z6e" : "tx.p0");
+            Class<?> card = Class.forName(older ? "z6e" : latest ? "sx.i0" : "tx.p0");
             Class<?> catalog = Class.forName("com.meesho.discovery.api.catalog.model.Catalog");
             Class<?> summary = Class.forName("com.meesho.discovery.api.product.model.ReviewSummary");
             Object value = fragment instanceof Activity ? cardList(fragment, card)

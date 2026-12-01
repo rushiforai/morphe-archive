@@ -1,0 +1,68 @@
+package app.template.extension.xswipe;
+
+import android.view.SurfaceView;
+import android.view.TextureView;
+import android.view.View;
+
+/**
+ * Decides whether a video surface belongs to the full-screen video viewer, as opposed to the small
+ * inline video of a tweet / tweet detail screen.
+ *
+ * The inline video is inset (side margins) and sits near the top, under the tweet header. The viewer's
+ * video spans the full window width (or the full height in landscape) and is centred in the window.
+ * The position is computed without the drag transform, so the answer does not change while the video
+ * is being dragged.
+ */
+final class ViewerRules {
+    private ViewerRules() { }
+
+    private static final float FULL_WIDTH = 0.97f;    // portrait viewer: video spans the window width
+    private static final float FULL_HEIGHT = 0.90f;   // landscape viewer / tall video: spans the height
+    private static final float CENTER_TOL = 0.07f;    // allowed distance of the video centre from the window centre
+
+    /** True while the swipe patch itself is moving the video (drag + its settle animation). */
+    static volatile boolean dragHold;
+    static volatile long dragUntil;
+
+    static boolean patchMoving() {
+        return dragHold || android.os.SystemClock.uptimeMillis() < dragUntil;
+    }
+
+    static void dragEnded() {
+        dragHold = false;
+        dragUntil = android.os.SystemClock.uptimeMillis() + 900;
+    }
+
+    static boolean isViewerSurface(View v, int dw, int dh) {
+        if (!(v instanceof SurfaceView || v instanceof TextureView)) return false;
+        if (dw <= 0 || dh <= 0 || !v.isShown()) return false;
+        int w = v.getWidth(), h = v.getHeight();
+        if (w <= 0 || h <= 0) return false;
+        if (!(w >= dw * FULL_WIDTH || h >= dh * FULL_HEIGHT)) return false;
+
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        // centre of the video without the drag's translation (scale is around the centre, so it keeps it)
+        float cx = loc[0] + w * v.getScaleX() / 2f - v.getTranslationX();
+        float cy = loc[1] + h * v.getScaleY() / 2f - v.getTranslationY();
+        return Math.abs(cx - dw / 2f) <= dw * CENTER_TOL && Math.abs(cy - dh / 2f) <= dh * CENTER_TOL;
+    }
+
+    /** Debug: one log line per surface of the window, to see why none was accepted. */
+    static void dump(View v, int dw, int dh, int[] budget) {
+        try {
+            if (v == null || budget[0]-- <= 0) return;
+            if (v instanceof SurfaceView || v instanceof TextureView) {
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                android.util.Log.d("XSwipe", "surface " + v.getClass().getSimpleName() + " " + v.getWidth() + "x"
+                        + v.getHeight() + " at " + loc[0] + "," + loc[1] + " shown=" + v.isShown()
+                        + " window=" + dw + "x" + dh + " accepted=" + isViewerSurface(v, dw, dh));
+            }
+            if (v instanceof android.view.ViewGroup) {
+                android.view.ViewGroup g = (android.view.ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) dump(g.getChildAt(i), dw, dh, budget);
+            }
+        } catch (Throwable ignored) { }
+    }
+}

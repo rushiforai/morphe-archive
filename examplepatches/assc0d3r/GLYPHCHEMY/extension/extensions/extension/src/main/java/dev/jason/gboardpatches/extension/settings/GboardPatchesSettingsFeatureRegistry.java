@@ -13,6 +13,7 @@ import dev.jason.gboardpatches.extension.clipboard.GboardClipboardSettingsFeatur
 import dev.jason.gboardpatches.extension.keyboard.GboardAiVoiceSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardLayoutSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature;
+import dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeySettingsFeature;
 
 public final class GboardPatchesSettingsFeatureRegistry {
     private static final String TAG = "GboardPatches";
@@ -36,6 +37,7 @@ public final class GboardPatchesSettingsFeatureRegistry {
                 new GboardLanguageModelSettingsFeature(context),
                 new GboardKeyboardToolsSettingsGroupFeature(context),
                 new GboardKeyboardLayoutSettingsGroupFeature(context),
+                new GboardSwiftKeySettingsFeature(context),
                 new GboardClipboardSettingsFeature(),
                 new GboardMoreSettingsGroupFeature(context)));
     }

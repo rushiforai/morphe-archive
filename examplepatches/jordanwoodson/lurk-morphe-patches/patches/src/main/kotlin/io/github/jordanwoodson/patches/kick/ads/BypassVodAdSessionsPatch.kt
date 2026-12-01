@@ -14,10 +14,8 @@ private const val KEY = "bypass_vod_ad_sessions"
 
 @Suppress("unused")
 val bypassVodAdSessionsPatch = bytecodePatch(
-    name = "Bypass VOD ad sessions",
-    description = "Experimental: uses the original VOD URL instead of requesting a separate ad-session manifest. " +
-        "Does not remove ads stitched into live streams. Not selected by default; once included, its switch starts " +
-        "off. Turn it on in Lurk settings > Playback." + OTA_UPDATES_OFF,
+    name = "Skip VOD ad sessions",
+    description = "Plays recorded streams from their original video URL. Experimental." + OTA_UPDATES_OFF,
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
@@ -53,7 +51,7 @@ val bypassVodAdSessionsPatch = bytecodePatch(
         kickSettings.add(
             SwitchSetting(
                 KEY,
-                "Bypass VOD ad sessions (experimental)",
+                "Skip VOD ad sessions (experimental)",
                 "Use the original VOD URL. Turn off if VOD or live rewind fails. Live ads are unaffected.",
                 Section.PLAYBACK,
                 default = false,

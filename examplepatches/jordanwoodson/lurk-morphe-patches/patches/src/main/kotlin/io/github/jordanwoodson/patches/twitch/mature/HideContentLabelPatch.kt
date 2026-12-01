@@ -23,9 +23,7 @@ private const val BASE_VIEW_DELEGATE = "Ltv/twitch/android/core/mvp/viewdelegate
 @Suppress("unused")
 val hideContentLabelPatch = bytecodePatch(
     name = "Hide content label",
-    description = "Hides the \"Intended for certain audiences\" label at the top of the player on streams with content " +
-        "labels. It doesn't skip the content warning; Hide mature content warning does that. Starts off. Turn it on " +
-        "in Lurk settings > Interface.",
+    description = "Hides the audience label at the top of the player.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

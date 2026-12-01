@@ -63,6 +63,21 @@ public final class ImageNgDialogs {
         for(ImageNgFeatures candidate:catalog)if(selected.matches(candidate,similar))n++;
         return n;
     }
+    /** Resolve the exact selected thumbnail on the existing IO worker.
+     * A missing cache entry never substitutes a different image or writes a rule.
+     * The caller must supply the board/number/variant from the selected Dart model.
+     */
+    public static void showCachedRegistration(Activity a, ImageNgCatalogIndex.Key key,
+            ImageNgCatalogIndex index, Runnable onChanged) {
+        if (!active(a)) return;
+        if (key == null || index == null) {
+            Toast.makeText(a, "画像の特徴量を取得できませんでした。", Toast.LENGTH_LONG).show();
+            return;
+        }
+        run(a, () -> ImageNgCacheLookup.extract(a.getApplicationContext(), key), selected ->
+            showRegistration(a, key.board, selected, index.candidates(key.board, key.variant), onChanged), null);
+    }
+
     /**
      * Call on the main thread. Catalog candidates must be features for the
      * current board only. Unknown/uncomputed candidates are not claimed to

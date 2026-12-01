@@ -6,7 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -78,7 +78,7 @@ private fun String.toSmaliStringLiteral(): String =
         .replace("\r", "\\r")
 
 @Suppress("unused")
-val startWithPokeGenieKeyboardPatch = bytecodePatch(
+val startWithPokeGenieKeyboardPatch = patch(
     name = "Start with PokeGenie keyboard",
     description = "Adds my PokeGenie-inspired keyboard design on fresh setup and makes it the portrait text-input default.",
     default = true,

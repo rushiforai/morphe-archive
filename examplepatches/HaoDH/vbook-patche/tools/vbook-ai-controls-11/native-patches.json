@@ -34453,6 +34453,16 @@
     "baseSha256": "84856c1a5f2dc37be242488b3746523aa06b4316aa8fc8067aae930c1266d2b8",
     "edits": [
       {
+        "start": 1730,
+        "end": 1731,
+        "old": [
+          "    invoke-static {v4, p1, p2}, Lxc7;->p(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;\n"
+        ],
+        "new": [
+          "    invoke-static {v4, p1, p2}, Lhaodh/SpeechText;->join(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;\n"
+        ]
+      },
+      {
         "start": 2534,
         "end": 2536,
         "old": [

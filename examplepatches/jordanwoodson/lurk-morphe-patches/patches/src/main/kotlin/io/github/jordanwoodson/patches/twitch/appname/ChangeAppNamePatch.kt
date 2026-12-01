@@ -6,8 +6,8 @@ import io.github.jordanwoodson.patches.shared.apps.changeAppName
 
 @Suppress("unused")
 val changeAppNamePatch = resourcePatch(
-    name = "Change app name",
-    description = "Changes the name shown under Twitch's launcher icon and in Android's settings.",
+    name = "Rename app",
+    description = "Sets the name shown in the launcher and Android settings when you patch the app.",
     default = false,
 ) {
     changeAppName(TWITCH)

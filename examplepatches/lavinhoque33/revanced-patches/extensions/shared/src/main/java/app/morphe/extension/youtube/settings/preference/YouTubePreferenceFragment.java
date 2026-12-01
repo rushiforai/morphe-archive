@@ -1,8 +1,18 @@
 /*
+ * Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches
+ *
+ * Original hard forked code:
+ * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ */
+
+/*
  * Original author(s):
  * - anddea (https://github.com/anddea)
  * - COOLak (https://github.com/COOLak)
- * Modified by lavinhoque33, 2026-11-29.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 
 package app.morphe.extension.youtube.settings.preference;
@@ -37,6 +47,7 @@ import app.morphe.extension.youtube.patches.voiceovertranslation.VotApiClient;
 import app.morphe.extension.youtube.patches.voiceovertranslation.TranslationPlaybackController;
 import app.morphe.extension.youtube.returnyoutubedislike.ReturnYouTubeDislike;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.settings.icons.SettingsIcons;
 import app.morphe.extension.youtube.settings.YouTubeActivityHook;
 import app.morphe.extension.youtube.utils.ExtendedUtils;
 
@@ -97,6 +108,7 @@ public class YouTubePreferenceFragment extends ToolbarPreferenceFragment {
 
         try {
             preferenceScreen = getPreferenceScreen();
+            SettingsIcons.apply(preferenceScreen);
             glassMiniplayerPreference = findPreference(Settings.MINIPLAYER_GLASS.key);
             if (glassMiniplayerPreference != null) {
                 glassMiniplayerParent = glassMiniplayerPreference.getParent();
@@ -105,6 +117,7 @@ public class YouTubePreferenceFragment extends ToolbarPreferenceFragment {
             Utils.sortPreferenceGroups(preferenceScreen);
 
             setPreferenceScreenToolbar(preferenceScreen);
+            bindSeekbarThumbPreferences();
 
             // Import / Export
             setBackupRestorePreference();
@@ -121,6 +134,17 @@ public class YouTubePreferenceFragment extends ToolbarPreferenceFragment {
         } catch (Exception ex) {
             Logger.printException(() -> "initialize failure", ex);
         }
+    }
+
+    private void bindSeekbarThumbPreferences() {
+        if (!(findPreference(Settings.CUSTOM_SEEKBAR_THUMB_FILE.key) instanceof CustomSeekbarThumbPreference thumb)) {
+            return;
+        }
+        thumb.bindPicker(this);
+        findPreference("morphe_custom_seekbar_thumb_reset").setOnPreferenceClickListener(preference -> {
+            thumb.resetThumb();
+            return true;
+        });
     }
 
     @Override
@@ -247,6 +271,9 @@ public class YouTubePreferenceFragment extends ToolbarPreferenceFragment {
     @Override
     protected void onPostToolbarSetup(Toolbar toolbar, Dialog preferenceScreenDialog) {
         HideStatusBarPatch.hideStatusBar(preferenceScreenDialog);
+
+        // The back arrow of the selected icon style, not the regular one of the shared toolbar.
+        toolbar.setNavigationIcon(SettingsIcons.getBackButtonDrawable());
 
         if (YouTubeActivityHook.searchViewController != null
                 && YouTubeActivityHook.searchViewController.isSearchActive()) {
@@ -442,8 +469,9 @@ public class YouTubePreferenceFragment extends ToolbarPreferenceFragment {
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (requestCode == CustomSeekbarThumbPreference.PICK_THUMB_REQUEST_CODE) {
-            CustomSeekbarThumbPreference.handleActivityResult(getActivity(), resultCode, data);
+        if (requestCode == CustomSeekbarThumbPreference.PICK_THUMB_REQUEST_CODE
+                && findPreference(Settings.CUSTOM_SEEKBAR_THUMB_FILE.key) instanceof CustomSeekbarThumbPreference thumb) {
+            thumb.handleActivityResult(resultCode, data);
         }
     }
 }

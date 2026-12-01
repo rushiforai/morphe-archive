@@ -14,14 +14,15 @@
 package app.morphe.patches.youtube.misc.backgroundplayback
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.OpcodesFilter
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.string
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.shared.mapping.ResourceType
 import app.morphe.patches.shared.mapping.resourceLiteral
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -283,4 +284,58 @@ internal object MediaSessionArtworkStateFingerprint : Fingerprint(
         opcode(Opcode.CONST_16, location = MatchAfterImmediately())
     ),
     custom = { _, classDef -> classDef.interfaces.isNotEmpty() }
+)
+
+/** Reads whether the account currently allows background playback. */
+internal object BackgroundPlaybackSettingAllowedFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Z",
+    parameters = listOf("L", "L", "L"),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/media/AudioManager;", name = "isWiredHeadsetOn"),
+        methodCall(definingClass = "Landroid/media/AudioManager;", name = "isBluetoothA2dpOn"),
+        methodCall(definingClass = "Landroid/media/AudioManager;", name = "isBluetoothScoOn"),
+    ),
+)
+
+/** Searches calls to the flag accessor on YouTube 21.29 and older. */
+context(_: BytecodePatchContext)
+internal fun automaticForegroundPlaybackResumeFlagAccessorCallFingerprint(classType: String) = Fingerprint(
+    definingClass = classType,
+    filters = listOf(
+        methodCall(reference = AutomaticForegroundPlaybackResumeFeatureFlagFingerprint.originalMethod),
+    ),
+)
+
+context(_: BytecodePatchContext)
+internal fun backgroundPlaybackSettingFingerprint() = Fingerprint(
+    classFingerprint = BackgroundPlaybackSettingAllowedFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_INTERFACE,
+            returnType = "Lcom/google/protobuf/MessageLite;",
+            parameters = listOf(),
+        ),
+        methodCall(reference = BackgroundPlaybackSettingAllowedFingerprint.originalMethod),
+    ),
+)
+
+/** Selects the constructor that receives the account settings store and audio manager. */
+internal fun backgroundPlaybackSettingConstructorFingerprint(
+    settingClassType: String,
+    settingStoreType: String,
+    audioManagerType: String,
+) = Fingerprint(
+    definingClass = settingClassType,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    filters = listOf(methodCall(opcode = Opcode.INVOKE_DIRECT, name = "<init>")),
+    custom = { method, _ ->
+        val parameters = method.parameterTypes
+        parameters.size >= 2 &&
+                parameters[0].toString() == settingStoreType &&
+                parameters[1].toString() == audioManagerType
+    },
 )

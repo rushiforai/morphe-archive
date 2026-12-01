@@ -3,7 +3,7 @@ package app.mrcool.patches.smartlauncher.apphiding
 import app.morphe.patcher.Fingerprint
 
 internal object AppPageQuickSettingsFingerprint : Fingerprint(
-    definingClass = "Llu8;",
+    definingClass = "Lku8;",
     name = "d",
     parameters = listOf("I", "Z"),
     returnType = "Ljava/util/LinkedList;"
@@ -12,7 +12,7 @@ internal object AppPageQuickSettingsFingerprint : Fingerprint(
 internal object ComposePopupFingerprint : Fingerprint(
     definingClass = "Lww0;",
     name = "o",
-    parameters = listOf("Lku8;", "Loy4;", "Ld67;", "Ljava/lang/String;", "Lj67;", "J", "Ll;", "Lc62;", "I"),
+    parameters = listOf("Lju8;", "Lny4;", "Lc67;", "Ljava/lang/String;", "Li67;", "J", "Ll;", "La62;", "I"),
     returnType = "V"
 )
 
@@ -31,7 +31,7 @@ internal object CategoryBarTouchFingerprint : Fingerprint(
 )
 
 internal object CategoryHoldFingerprint : Fingerprint(
-    definingClass = "Lnl1;",
+    definingClass = "Lll1;",
     name = "run",
     parameters = listOf(),
     returnType = "V"

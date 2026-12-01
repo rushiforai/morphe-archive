@@ -2,7 +2,6 @@ package app.lchanc3.extension.jptt;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import androidx.preference.PreferenceManager;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -22,6 +21,9 @@ import java.util.Set;
  * are <em>not</em> in it: {@code LoginActivity} keeps those in a file of its own
  * ({@code com.joshua.jptt.logininfo}), which this never opens.
  *
+ * <p>That file is opened by name rather than through {@code PreferenceManager},
+ * which JPTT 3.9.8 and later ship only under an obfuscated name.
+ *
  * <p>Types are written out beside each value rather than inferred on the way
  * back. JSON has one number type and Android has four, so a round trip through
  * plain JSON would turn a {@code long} into an {@code int} and a
@@ -34,7 +36,9 @@ public final class SettingsBackup {
     private static final int MAX_BYTES = 4 * 1024 * 1024;
 
     public static SharedPreferences preferences(Context context) {
-        return PreferenceManager.getDefaultSharedPreferences(context);
+        // What PreferenceManager.getDefaultSharedPreferences() opens.
+        return context.getSharedPreferences(
+                context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
     }
 
     /** Every setting, as the JSON written to the file the user picked. */

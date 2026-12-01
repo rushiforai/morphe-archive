@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30
  * Modified by lavinhoque33, 2026-11-25
  *
  * ------------------------------------------------------------------------
@@ -119,6 +120,8 @@ private const val SPLASH_THEME_NO_ICON_SUFFIX = "_no_icon"
 private const val SPLASH_THEME_PARENT = "@style/Theme.YouTubeMusic"
 private const val PRECOMPILED_THEME_QUALIFIER_BASE = 801
 private const val DEFAULT_DARK_THEME_COLOR = "#FF0F0F0F"
+private const val THEME_COLOR_LIST_PREFERENCE =
+    "app.morphe.extension.music.settings.preference.MusicThemeColorListPreference"
 
 // These are the native YT Music dark-palette values. On Android 11+ the extension redefines the
 // runtime colors with a ResourcesLoader table that it builds for the IDs assigned below.
@@ -494,7 +497,12 @@ val darkThemePatch = resourcePatch(
             addLightThemeEntry()
         }
 
-        addListPreference(CategoryType.GENERAL, "morphe_dark_theme", setSummary = false)
+        addListPreference(
+            CategoryType.GENERAL,
+            "morphe_dark_theme",
+            setSummary = false,
+            tag = THEME_COLOR_LIST_PREFERENCE,
+        )
         addCustomPreference(
             CategoryType.GENERAL,
             "morphe_dark_theme_custom_color",

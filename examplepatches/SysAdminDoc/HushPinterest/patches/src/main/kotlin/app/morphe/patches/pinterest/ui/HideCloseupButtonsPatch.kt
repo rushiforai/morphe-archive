@@ -51,6 +51,7 @@ internal const val CLOSEUP_REMIX_HOOK = "$CLOSEUP_BUTTONS->remix(Landroid/view/V
 internal const val CLOSEUP_ACTION_BAR_HOOK = "$CLOSEUP_BUTTONS->actionBar(Landroid/view/View;)V"
 internal const val CLOSEUP_VISIT_SITE_HOOK = "$CLOSEUP_BUTTONS->visitSite(Landroid/view/View;)V"
 internal const val CLOSEUP_SAVE_BUTTON_HOOK = "$CLOSEUP_BUTTONS->saveButton(Landroid/view/View;)V"
+internal const val CLOSEUP_SHUFFLES_HOOK = "$CLOSEUP_BUTTONS->shuffles(I)I"
 
 /** Pinterest's own button class. The Save button on a pin is one, and the extension knows it by its id. */
 internal const val GESTALT_BUTTON = "Lcom/pinterest/gestalt/button/view/GestaltButton;"
@@ -67,6 +68,9 @@ internal const val CLOSEUP_CAROUSEL_LENS_ID = "carousel_flashlight_button"
 
 /** The Remix button's id, passed to the call that makes it. */
 internal const val CLOSEUP_REMIX_ID = "collages_remix_closeup_button"
+
+/** The text of the Made with Shuffles chip on a pin's picture, read only by the step that adds it. */
+internal const val CLOSEUP_SHUFFLES_LABEL = "shuffles_closeup_made_with_shuffles"
 
 /** The id the comment button in the row under a pin's picture gives itself. */
 internal const val CLOSEUP_COMMENTS_ID = "action_module_comments_icon"
@@ -245,6 +249,39 @@ private fun BytecodePatchContext.madeAt(method: Method, body: List<Instruction>,
         if (call.writes(id)) return null
     }
     return null
+}
+
+/** Where a pin's picture has [register] answer whether the pin was made with Shuffles, at [index]. */
+internal class ShufflesAnswer(val method: Method, val index: Int, val register: Int)
+
+private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
+
+/**
+ * Every step that adds the Made with Shuffles chip: the methods reading [CLOSEUP_SHUFFLES_LABEL].
+ * Each asks a static check whether the pin was made with Shuffles and adds the chip only on a yes,
+ * so the answer is the last `move-result` of a boolean static call before the label. A step that
+ * asks nothing that way is left out with a warning.
+ */
+internal fun BytecodePatchContext.shufflesAnswers(): List<ShufflesAnswer> {
+    val answers = mutableListOf<ShufflesAnswer>()
+    classDefForEach { owner ->
+        if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
+        owner.methods.forEach { method ->
+            val body = method.instructions()
+            val label = body.indexOfFirst { it.readsId(CLOSEUP_SHUFFLES_LABEL) }
+            if (label < 0) return@forEach
+            val answer = (label - 1 downTo 1).firstOrNull { at ->
+                body[at].opcode == Opcode.MOVE_RESULT && body[at - 1].opcode in STATIC_CALLS &&
+                    ((body[at - 1] as ReferenceInstruction).reference as MethodReference).returnType == "Z"
+            }
+            if (answer == null) {
+                patchLog.warning("$PATCH: ${method.definingClass}->${method.name} adds Made with Shuffles without asking about the pin")
+                return@forEach
+            }
+            answers += ShufflesAnswer(method, answer, (body[answer] as OneRegisterInstruction).registerA)
+        }
+    }
+    return answers
 }
 
 /** True when the instruction puts a new value in [register]. */
@@ -428,7 +465,7 @@ val hideCloseupButtonsPatch = bytecodePatch(
     name = PATCH,
     description = "Lets you hide the buttons on a pin you open, each with its own switch. That covers the back arrow and " +
         "the visual search (lens) button that float over the picture, the like, comment, share and more buttons under it, " +
-        "the Remix button and the Visit site button. Another switch keeps the lens but drops its glow and the Search " +
+        "the Remix button, the Visit site button and the Made with Shuffles chip. Another switch keeps the lens but drops its glow and the Search " +
         "image label Pinterest puts on it for your first pins each day. Two more rows draw the red Save button smaller " +
         "or paint it a color you pick, and another gives Pinterest's other red buttons, like Follow, that color too. " +
         "Your phone's back gesture still leaves the pin, and Search image in the pin menu " +
@@ -444,6 +481,7 @@ val hideCloseupButtonsPatch = bytecodePatch(
         requireStatusMethod("closeupSearchLabel")
         requireStatusMethod("closeupActionBar")
         requireStatusMethod("closeupRemix")
+        requireStatusMethod("closeupShuffles")
         requireStatusMethod("closeupVisitSite")
         requireStatusMethod("closeupSaveButton")
         val backs = buttonSites(CLOSEUP_BACK_ID)
@@ -502,6 +540,15 @@ val hideCloseupButtonsPatch = bytecodePatch(
         }
         if (remixes.isEmpty()) patchLog.warning("$PATCH: nothing makes the Remix button. Hide Remix button isn't in this build.")
         val remix = remixes.isNotEmpty() && takesHook("Hide Remix button", remixes.map { it.view }.distinct())
+        // The chip is added only when the pin answers that it was made with Shuffles, so the answer
+        // is changed right after it's taken, on the path from the call alone.
+        val shuffles = shufflesAnswers().filter { answer ->
+            val next = mutable(answer.method).implementation!!.instructions[answer.index + 1] as BuilderInstruction
+            if (next.location.labels.isEmpty()) return@filter true
+            patchLog.warning("$PATCH: ${answer.method.definingClass}->${answer.method.name} branches past the Shuffles answer")
+            false
+        }
+        if (shuffles.isEmpty()) patchLog.warning("$PATCH: nothing adds Made with Shuffles. Hide Made with Shuffles isn't in this build.")
         // A row is handed over from its constructor's this register right after its parent's
         // constructor, before D8 can reuse that register.
         fun handedOver(group: String, rows: List<ButtonRow>): List<ButtonRow> {
@@ -550,6 +597,20 @@ val hideCloseupButtonsPatch = bytecodePatch(
                 method.addInstructionsAtControlFlowLabel(style.index, "invoke-static/range { v${style.register} .. v${style.register} }, $CLOSEUP_SAVE_BUTTON_HOOK")
             }
         }
+        for (answer in shuffles) {
+            val method = mutable(answer.method)
+            val call = if (answer.register > 15) {
+                "invoke-static/range { v${answer.register} .. v${answer.register} }, $CLOSEUP_SHUFFLES_HOOK"
+            } else {
+                "invoke-static { v${answer.register} }, $CLOSEUP_SHUFFLES_HOOK"
+            }
+            inserts += answer.index + 1 to {
+                method.addInstructions(answer.index + 1, """
+                    $call
+                    move-result v${answer.register}
+                """)
+            }
+        }
         for (read in labels) {
             val method = mutable(read.method)
             inserts += read.index + 1 to {
@@ -571,6 +632,7 @@ val hideCloseupButtonsPatch = bytecodePatch(
         enableCapability("closeupButtons")
         if (labels.isNotEmpty()) enableCapability("closeupSearchLabel")
         if (remix) enableCapability("closeupRemix")
+        if (shuffles.isNotEmpty()) enableCapability("closeupShuffles")
         if (actions.isNotEmpty()) enableCapability("closeupActionBar")
         if (visits.isNotEmpty()) enableCapability("closeupVisitSite")
         if (style != null) enableCapability("closeupSaveButton")

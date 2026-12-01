@@ -3,6 +3,7 @@ package dev.vortexnode.sbrowserx.extension;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -13,6 +14,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.CheckBox;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -24,8 +26,8 @@ import java.lang.reflect.Method;
  * Shown once on first launch after updating SBrowserX.
  */
 public final class SBrowserXChangelogDialog {
-    public static final String CURRENT_VERSION = "1.4.2";
-    private static final String ACK_KEY_VERSION = "1.4.2-release";
+    public static final String CURRENT_VERSION = "1.4.3";
+    private static final String ACK_KEY_VERSION = "1.4.3-release";
     private static volatile boolean sShowing = false;
 
     private SBrowserXChangelogDialog() {}
@@ -117,8 +119,37 @@ public final class SBrowserXChangelogDialog {
             cards.setOrientation(LinearLayout.VERTICAL);
 
             if (hPromo != null && !hPromo.isEmpty() && promoBody != null && !promoBody.isEmpty()) {
-                cards.addView(buildSectionCard(act, d, promoBg, promoBorder,
-                        night ? 0xFF60A5FA : 0xFF0381FE, textPrimary, hPromo, promoBody, Math.max(2, dp(d, 1))));
+                LinearLayout promoCard = buildSectionCard(act, d, promoBg, promoBorder,
+                        night ? 0xFF60A5FA : 0xFF0381FE, textPrimary, hPromo, promoBody, Math.max(2, dp(d, 1)));
+                if (!freshInstall) {
+                    try {
+                        Bitmap previewBmp = SBrowserXChangelogPreview.decodeCustomTabsPreview();
+                        if (previewBmp != null && !previewBmp.isRecycled()) {
+                            FrameLayout imgWrap = new FrameLayout(act);
+                            GradientDrawable wrapBg = new GradientDrawable();
+                            wrapBg.setCornerRadius(dp(d, 14));
+                            wrapBg.setColor(night ? 0xFF0F1117 : 0xFFE5E7EB);
+                            wrapBg.setStroke(Math.max(1, dp(d, 1)), night ? 0x2EFFFFFF : 0x22000000);
+                            imgWrap.setBackground(wrapBg);
+                            imgWrap.setClipToOutline(true);
+                            LinearLayout.LayoutParams wrapLp = new LinearLayout.LayoutParams(
+                                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                            wrapLp.topMargin = dp(d, 12);
+                            imgWrap.setLayoutParams(wrapLp);
+
+                            ImageView iv = new ImageView(act);
+                            iv.setImageBitmap(previewBmp);
+                            iv.setAdjustViewBounds(true);
+                            iv.setMaxHeight(dp(d, 300));
+                            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                            iv.setLayoutParams(new FrameLayout.LayoutParams(
+                                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+                            imgWrap.addView(iv);
+                            promoCard.addView(imgWrap);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+                cards.addView(promoCard);
             }
             if (hAdded != null && !hAdded.isEmpty() && addedBody != null && !addedBody.isEmpty()) {
                 cards.addView(buildSectionCard(act, d, cardBg, cardBorder,
@@ -269,7 +300,7 @@ public final class SBrowserXChangelogDialog {
         } catch (Throwable ignored) {}
     }
 
-    private static View buildSectionCard(
+    private static LinearLayout buildSectionCard(
             Activity act, float d, int bgColor, int strokeColor, int headerColor,
             int bodyColor, String header, String body, int strokePx
     ) {

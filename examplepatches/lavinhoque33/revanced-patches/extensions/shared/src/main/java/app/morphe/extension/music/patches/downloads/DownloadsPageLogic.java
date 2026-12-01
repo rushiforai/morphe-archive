@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-08.
@@ -301,7 +302,7 @@ final class DownloadsPageLogic {
     }
 
     @Nullable
-    private static String playlistTapSourceId(CodedInputStream command) throws IOException {
+    static String playlistTapSourceId(CodedInputStream command) throws IOException {
         if (!seek(command, lengthDelimitedTag(BROWSE_ENDPOINT))) return null;
 
         int limit = command.pushLimit(command.readRawVarint32());

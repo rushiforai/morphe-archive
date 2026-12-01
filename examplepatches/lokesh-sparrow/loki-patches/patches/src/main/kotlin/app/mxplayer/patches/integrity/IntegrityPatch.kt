@@ -86,7 +86,7 @@ internal val integrityPatch = rawResourcePatch {
         for (abi in abis.sorted()) {
             val target = TARGETS[abi]
                 ?: throw PatchException("MX Player Pro's $LIBRARY for $abi is not a build this patch knows.")
-            val file = get("lib/$abi/$LIBRARY", copy = false)
+            val file = get("lib/$abi/$LIBRARY", copy = true)
             val bytes = file.readBytes()
             val hash = bytes.sha256()
             if (hash == target.patchedSha256) {

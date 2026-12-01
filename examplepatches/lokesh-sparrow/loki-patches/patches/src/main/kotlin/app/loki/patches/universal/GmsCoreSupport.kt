@@ -562,6 +562,8 @@ internal fun appGmsCoreSupportPatch(
     description: String,
     compatibility: Compatibility,
     default: Boolean = false,
+    /** Heading in Morphe Manager; only apps whose patches are grouped pass one. */
+    category: String? = null,
     /** Steps only this app needs; they belong to this patch, never to a separate tick the user could remove. */
     extra: (BytecodePatchContext.() -> Unit)? = null,
 ) = bytecodePatch(
@@ -569,6 +571,7 @@ internal fun appGmsCoreSupportPatch(
     description = description,
     default = default,
 ) {
+    if (category != null) category(category)
     compatibleWith(compatibility)
     dependsOn(gmsCoreSupportResourcePatch)
     dependsOn(menuPatch)

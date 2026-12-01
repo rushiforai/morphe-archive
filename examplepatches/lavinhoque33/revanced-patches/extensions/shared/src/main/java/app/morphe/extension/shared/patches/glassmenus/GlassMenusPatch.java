@@ -10,6 +10,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-29.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -62,6 +63,11 @@ public final class GlassMenusPatch {
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
     static boolean isEnabled() {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SharedYouTubeSettings.GLASS_MENUS.get();
+    }
+
+    /** True when this build has glass menus and the user turned them on, so menus show glass, not a solid fill. */
+    public static boolean isActive() {
+        return isPatchIncluded() && isEnabled();
     }
 
     public static void onBottomSheetStarting(@Nullable Dialog dialog) {

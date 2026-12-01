@@ -78,7 +78,8 @@ if (!patched.subarray(0, 8).equals(hermesMagic) || patched.readUInt32LE(8) !== o
 if (!patched.includes(Buffer.from('dev.orca.app.morphe.fonts')) || !patched.includes(Buffer.from('morphe-font')))
   throw Error('Generated bundle is missing the font picker screen')
 // Home's drawn picture is backed by the device copy the patch adds; the bytecode keeps both.
-for (const name of ['keptAvatarUri', 'keepAvatar', 'morphe-bot-avatars']) {
+// Notifications find a bot's picture through the homes file the listing writes.
+for (const name of ['keptAvatarUri', 'keepAvatar', 'morphe-bot-avatars', 'noteBotHomes', 'homes.json']) {
   if (!patched.includes(Buffer.from(name))) throw Error(`Generated bundle is missing ${name}`)
 }
 

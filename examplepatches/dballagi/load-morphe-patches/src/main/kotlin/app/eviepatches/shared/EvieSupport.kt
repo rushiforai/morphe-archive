@@ -40,7 +40,7 @@ private fun ResourcePatchContext.requireMinimumSdk(minimum: Int) {
     }
 }
 
-private val evieMinimumSdkPatch = resourcePatch {
+internal val evieMinimumSdkPatch = resourcePatch {
     execute { requireMinimumSdk(26) }
 }
 

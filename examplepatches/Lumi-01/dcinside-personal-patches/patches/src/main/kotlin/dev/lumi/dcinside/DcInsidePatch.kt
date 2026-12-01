@@ -675,9 +675,21 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.applyRepackagedCleanup
         name = "g0",
         parameters = listOf("Ljava/lang/String;"),
         returnType = "V",
-    ).method.collapseBeforeReturn("""
-        invoke-static/range {p0 .. p0}, Llocal/privacy/AdSlotCollapser;->collapseGalleryAds(Ljava/lang/Object;)V
-    """.trimIndent())
+    ).method.apply {
+        // With ad loading disabled, bypass the gallery-only quick-ad setup
+        // instead of constructing its controller with an empty placement list.
+        addInstructionsWithLabels(0, """
+            invoke-static {}, Llocal/privacy/AdSlotCollapser;->skipGalleryQuickAd()Z
+            move-result v0
+            if-eqz v0, :continue_gallery_quick_ad
+            return-void
+            :continue_gallery_quick_ad
+            nop
+        """.trimIndent())
+        collapseBeforeReturn("""
+            invoke-static/range {p0 .. p0}, Llocal/privacy/AdSlotCollapser;->collapseGalleryAds(Ljava/lang/Object;)V
+        """.trimIndent())
+    }
     Fingerprint(
         definingClass = "Lq58;",
         name = "h",

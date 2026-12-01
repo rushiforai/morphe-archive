@@ -30,13 +30,8 @@ private const val AIRSHIP = "Lcom/urbanairship/UAirship;"
 
 @Suppress("unused")
 val blockCookieNoticePatch = bytecodePatch(
-    name = "Block cookie notice",
-    description = "Stops Rumble's Ketch consent SDK from loading, so the cookie notice never appears and no " +
-        "consent is recorded, and ignores consent recorded earlier. AppsFlyer, Firebase Analytics, Crashlytics, " +
-        "Firebase Performance and the Facebook SDK's app events then stay off, as before anyone consents. " +
-        "Push notifications keep working: Airship, Rumble's push service, still starts after a restart, with " +
-        "only the essential purpose Rumble asks for and its own analytics off. Settings > Data Consent no " +
-        "longer opens.",
+    name = "Hide cookie notice",
+    description = "Hides the consent prompt and keeps consent-based trackers off, even after earlier consent.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)
@@ -79,7 +74,7 @@ val blockCookieNoticePatch = bytecodePatch(
         rumbleSettings.add(
             SwitchSetting(
                 KEY,
-                "Block cookie notice",
+                "Hide cookie notice",
                 "After restarting: no Ketch consent notice and no consent recorded. Push notifications still " +
                     "work, without Airship's analytics.",
                 Section.PRIVACY,
@@ -152,7 +147,7 @@ private fun BytecodePatchContext.startAirshipOnly() {
         requireLocals(4)
         // The field reads and writes on the service are four-bit forms.
         val self = thisRegister()
-        requireLowRegisters("Block cookie notice: Airship start", self)
+        requireLowRegisters("Hide cookie notice: Airship start", self)
         addInstructionsIfEnabled(
             KEY,
             """

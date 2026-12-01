@@ -30,8 +30,7 @@ private const val KEY = "chat_timestamps"
 @Suppress("unused")
 val chatTimestampsPatch = bytecodePatch(
     name = "Chat timestamps",
-    description = "Shows the time each live chat message was sent in front of the sender's name. On by " +
-        "default. Turn it off in Lurk settings > Chat.",
+    description = "Shows when each chat message was sent.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch, chatEntityPatch)

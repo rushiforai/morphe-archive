@@ -566,10 +566,8 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
 @Suppress("unused")
 val gmsCoreSupportPatch = bytecodePatch(
     name = "GmsCore support (Truecaller)",
-    description = "Routes Google sign-in, the Google Drive backup of contacts and call logs, and Firebase push " +
-        "through MicroG-RE (GmsCore) instead of Google Play services. Signs the FCM registration with " +
-        "Truecaller's original certificate, so notifications still arrive on a re-signed build. MicroG-RE has to " +
-        "be installed and signed in to a Google account.",
+    description = "Google sign-in, Drive backup and notifications work through MicroG-RE instead of Google Play " +
+        "services. MicroG-RE must be installed and signed in.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_TRUECALLER)

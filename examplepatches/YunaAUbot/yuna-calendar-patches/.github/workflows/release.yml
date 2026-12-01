@@ -1,0 +1,21 @@
+name: Build Morphe patches
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: python3 scripts/build_public.py
+      - run: python3 tests/verify_defaults.py
+      - run: python3 tests/verify_source.py
+      - run: python3 tests/verify_bundle.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morphe-patch-bundle
+          path: patches/build/libs/*.mpp

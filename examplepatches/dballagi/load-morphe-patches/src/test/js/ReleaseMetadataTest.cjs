@@ -28,6 +28,7 @@ test("Manager release metadata names the built bundle and describes its public p
         "Menu themes",
         "Minimal launcher",
         "Offline mode",
+        "Optimize resources",
         "Optional permissions",
         "Per-app icon size",
         "Remove ads",

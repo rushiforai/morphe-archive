@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-4.1.1276-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-25-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APK%20%28Android%2010%2B%29-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Me%20panel-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.linkedin.android`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.6.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.6.1)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.linkedin.android`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.7.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.7.1)
 
 **🎯 Supported versions:** `4.1.1272` · `4.1.1276`
 <!-- HEADER_END -->
@@ -93,8 +93,8 @@ The colors are read when the app is patched, and a few older screens in LinkedIn
 <!-- PATCHES_START -->
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |---|---|---|
-| **AMOLED black bars** | Turns the dark top bar, bottom bar, side menu and the other screens the app draws pure black, matching the feed that the AMOLED black setting already covers. Needs Material You. |  |
-| **Anonymous profile viewing** | Adds an option (off by default, experimental) to visit profiles without being listed in "Who viewed your profile": the analytics events of profile pages are not sent. |  |
+| **AMOLED black bars** | Makes the top and bottom bars, side menu and other app screens pure black, matching the feed. Needs Material You. |  |
+| **Anonymous profile viewing** | Optional and experimental: visit profiles without showing up in "Who viewed your profile". |  |
 | **Block tracking** | Adds a switch (off by default) that stops most of LinkedIn's analytics events from being sent. |  |
 | **Copy text** | Long press a post, comment or any other text to select and copy it in place, like on Reddit. |  |
 | **Dark app icon** | Black launcher icon with the white "in", instead of LinkedIn's blue. Chosen when patching: a launcher icon cannot switch with dark mode on its own. |  |
@@ -102,15 +102,15 @@ The colors are read when the app is patched, and a few older screens in LinkedIn
 | **Disable screenshot share sheet** | Taking a screenshot of a post no longer opens LinkedIn's share sheet. |  |
 | **Download media** | Puts a download button in the full screen photo, video and document viewer; documents (PDFs and carousels) are saved as a single PDF. |  |
 | **Expand posts** | Adds a switch (off by default) that opens long posts already expanded. |  |
-| **Feed filters** | Adds a set of filters that are off until turned on in Loki Patches: focus mode, celebrations, job cards, reposts, posts from other people's activity, "Recommended for you", video posts, games, the "New posts" pill and "See translation". |  |
-| **GmsCore support (LinkedIn)** | Routes "Continue with Google" and Firebase push through MicroG-RE (GmsCore) instead of Google Play services. Signs the FCM registration with LinkedIn's original certificate, so notifications still arrive on a re-signed build. MicroG-RE has to be installed and signed in to a Google account. |  |
+| **Feed filters** | Adds filters, off until turned on: focus mode, celebrations, job cards, reposts, "Recommended for you", videos, games and more. |  |
+| **GmsCore support (LinkedIn)** | Continue with Google and notifications work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in. |  |
 | **Hide ads** | Removes sponsored (promoted) posts from the feed. |  |
 | **Hide bottom tabs** | Adds switches to take My Network, Jobs and More out of the bottom bar (More is hidden by default). |  |
 | **Hide Premium upsells** | Drops the Premium and AI upsell cards and banners, on profiles and in the Me panel too. |  |
 | **Hide promoted jobs** | Drops promoted job listings from the Jobs tab and from job searches. |  |
 | **Hide suggested posts** | Drops the "Suggested" posts from people outside your network. |  |
 | **Keep feed on reopen** | Keeps your place in the feed when you come back to LinkedIn, instead of reloading it. Pull down or tap the "New posts" button to load new posts. |  |
-| **Material You** | Takes the colors from your wallpaper (Android 12+): the accent replaces LinkedIn blue and the green of the selected filters, and the backgrounds, cards, bars and borders become Material 3 surfaces. Some screens LinkedIn draws from its servers may keep their own colors. |  |
+| **Material You** | Takes LinkedIn's colors from your wallpaper (Android 12+). Some screens LinkedIn sends from its servers keep their own colors. |  |
 | **Messaging** | Drops sponsored messages from the inbox, and adds an optional ghost mode that sends no typing indicators and no read receipts. |  |
 | **Open links directly** | Skips LinkedIn's safety/go warning page and opens external links straight away. |  |
 | **Post menu items** | Adds Copy text, Download photos and videos, and Save document as PDF to the ⋯ menu of posts. |  |

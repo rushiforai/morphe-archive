@@ -30,7 +30,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction11x
  * - `CashRavenService.onStartCommand(...)` returns `START_NOT_STICKY` if the system
  *   ever restarts the (previously running) service,
  * - `CrBootReceiver.onReceive(...)` becomes a no-op, so nothing is re-armed on boot,
- * - the drawer menu entry that opens the sharing/consent flow is hidden.
+ * - the drawer menu entry that opens the sharing/consent flow is hidden,
+ * - `CashRaven.requestConsent(...)` reports `CrConsentResult.DISMISSED` instead of showing
+ *   the SDK's "Share your bandwidth" dialog on first launch.
  *
  * The SDK classes are readable (not R8-renamed) because the library ships with its
  * own keep rules; a build without them (SDK dropped upstream) makes this patch a
@@ -40,8 +42,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction11x
 val removeCashRavenPatch = bytecodePatch(
     name = "Remove bandwidth sharing (CashRaven)",
     description = "Disables the CashRaven P2P bandwidth-sharing SDK: no opt-in, no " +
-        "background sharing service, no restart on boot, and the sharing menu entry is " +
-        "hidden.",
+        "consent dialog, no background sharing service, no restart on boot, and the " +
+        "sharing menu entry is hidden.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRICFY_TV)
@@ -82,6 +84,31 @@ val removeCashRavenPatch = bytecodePatch(
                 """
                     const/4 v0, 0x2
                     return v0
+                """,
+            )
+            patched++
+        }
+
+        // The SDK's own consent dialog ("Share your bandwidth with Cash Raven") is shown by
+        // `CashRaven.requestConsent(Activity, Boolean, CrConsentListener)`. Report the same
+        // result the dialog returns on "Not now" so the app continues as if it was dismissed.
+        // `p0` (this) is used as scratch: the method may declare no spare registers.
+        mutableMethodOrNull(
+            classType = "Lio/cashraven/sdk/CashRaven;",
+            name = "requestConsent",
+            returnType = "V",
+            parameters = listOf(
+                "Landroid/app/Activity;",
+                "Z",
+                "Lio/cashraven/sdk/CrConsentListener;",
+            ),
+        )?.let { method ->
+            method.addInstructions(
+                0,
+                """
+                    sget-object p0, Lio/cashraven/sdk/CrConsentResult;->DISMISSED:Lio/cashraven/sdk/CrConsentResult;
+                    invoke-interface {p3, p0}, Lio/cashraven/sdk/CrConsentListener;->onConsent(Lio/cashraven/sdk/CrConsentResult;)V
+                    return-void
                 """,
             )
             patched++

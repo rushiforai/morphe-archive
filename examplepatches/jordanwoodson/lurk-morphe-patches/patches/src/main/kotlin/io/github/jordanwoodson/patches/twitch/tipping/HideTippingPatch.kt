@@ -13,8 +13,7 @@ import io.github.jordanwoodson.patches.twitch.shared.twitchHermesPatch
 @Suppress("unused")
 val hideTippingPatch = bytecodePatch(
     name = "Hide Bits tipping",
-    description = "Hides chat Bits buttons, Bits purchase cards, the cheering tray and one-tap Bits controls. " +
-        "Keeps normal chat and Bits messages sent by other viewers.",
+    description = "Hides Bits purchase buttons and cheering controls in chat.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)

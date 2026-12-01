@@ -9,6 +9,8 @@ import android.annotation.SuppressLint;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Rect;
+import android.graphics.Typeface;
+import android.widget.TextView;
 import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.RoundRectShape;
 import android.view.Gravity;
@@ -173,6 +175,24 @@ public class SheetBottomDialog {
 
         return mainLayout;
     }
+
+    /**
+     * Creates a centered bold title for a sheet.
+     */
+    public static TextView createTitle(Context context, String text, int fgColor) {
+        TextView tv = new TextView(context);
+        tv.setText(text);
+        tv.setTextSize(18);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setTextColor(fgColor);
+        tv.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, Dim.dp8, 0, Dim.dp16);
+        tv.setLayoutParams(params);
+        return tv;
+    }
+
 
     /**
      * A custom {@link LinearLayout} that provides drag-to-dismiss functionality for a {@link SlideDialog}.

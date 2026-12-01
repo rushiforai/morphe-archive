@@ -58,7 +58,7 @@ public final class ChatBoundaryProbe {
         setting("emotes_7tv",true);
         System.out.println("PASS: native WebView lifecycle, scoped disposal and late catalog guards");
     }
-    /** Chat keywords: the page's line batches through the real KickChat and ChatFilter, verdicts back to the page. */
+    /** Chat filters: the page's line batches through the real KickChat and ChatFilter, verdicts back to the page. */
     static void keywords()throws Exception {
         Class<?> chat=c(CHAT);Class<?>[] pageTypes={WebView.class,String.class},messageTypes={WebView.class,String.class,String.class};
         setting("emotes_7tv",false);setting("chat_keywords",true);setting("chat_highlight_mentions",true);
@@ -99,7 +99,7 @@ public final class ChatBoundaryProbe {
         setting("chat_keywords",false);
         ProbeSupport.check(Boolean.FALSE.equals(call(chat,"onMessage",messageTypes,view,batch.toString(),view.url)),"with keywords and 7TV off the bridge message is left to Kick");
         call(chat,"onPageDisposed",new Class<?>[]{WebView.class},view);
-        System.out.println("PASS: Chat keywords batches, ChatFilter verdicts, page and origin guards");
+        System.out.println("PASS: Chat filters batches, ChatFilter verdicts, page and origin guards");
     }
     /** Chat timestamps, text size and compact chat reach the page as options, each only when set. */
     static void look()throws Exception {
@@ -170,17 +170,17 @@ public final class ChatBoundaryProbe {
         ProbeSupport.check(json.equals(call(body,"string",new Class<?>[]{})),"peek preserves unread response body");
     }
     /**
-     * Anonymous chat: with its switch on, KickHttp refuses what posts to a chat on Kick's API (a message, a reply or a
+     * Guest chat: with its switch on, KickHttp refuses what posts to a chat on Kick's API (a message, a reply or a
      * quick emote, and a celebration's action) before it reaches the network, and lets everything else through; with
      * it off (and 7TV off) no interceptor is added.
      */
     static void anonymous()throws Exception {
-        if(!ProbeSupport.registered("chat_anonymous")){System.out.println("SKIP: Anonymous chat isn't in this APK");return;}
+        if(!ProbeSupport.registered("chat_anonymous")){System.out.println("SKIP: Guest chat isn't in this APK");return;}
         setting("emotes_7tv",false);setting("chat_anonymous",true);
         Object b=builder();
         call(c(HTTP),"withInterceptor",new Class<?>[]{c("okhttp3.OkHttpClient$Builder")},b);
         List<?> interceptors=(List<?>)call(call(b,"build",new Class<?>[]{}),"interceptors",new Class<?>[]{});
-        ProbeSupport.check(interceptors.size()==1,"Anonymous chat adds one interceptor");
+        ProbeSupport.check(interceptors.size()==1,"Guest chat adds one interceptor");
         Object interceptor=interceptors.get(0);
         Object body=call(c("okhttp3.RequestBody"),"create",new Class<?>[]{c("okhttp3.MediaType"),String.class},null,"{}");
         String[][] cases={
@@ -210,15 +210,15 @@ public final class ChatBoundaryProbe {
                 outcome="blocked";
             }
             ProbeSupport.check(outcome.equals(each[2]) && proceeds[0]==(outcome.equals("sent")?1:0),
-                "Anonymous chat: "+each[0]+" "+each[1]+" was "+outcome+" with "+proceeds[0]+" proceeds");
+                "Guest chat: "+each[0]+" "+each[1]+" was "+outcome+" with "+proceeds[0]+" proceeds");
         }
         setting("chat_anonymous",false);
         b=builder();
         call(c(HTTP),"withInterceptor",new Class<?>[]{c("okhttp3.OkHttpClient$Builder")},b);
         interceptors=(List<?>)call(call(b,"build",new Class<?>[]{}),"interceptors",new Class<?>[]{});
-        ProbeSupport.check(interceptors.isEmpty(),"Anonymous chat off: no interceptor");
+        ProbeSupport.check(interceptors.isEmpty(),"Guest chat off: no interceptor");
         setting("emotes_7tv",true);
-        System.out.println("PASS: Anonymous chat refuses chat sends on Kick's API and passes everything else; off adds nothing");
+        System.out.println("PASS: Guest chat refuses chat sends on Kick's API and passes everything else; off adds nothing");
     }
     public static void main(String[] args){ProbeSupport.run("Kick native response-to-page options",()->{
         try(ZipFile apk=new ZipFile(args[0])){

@@ -87,15 +87,23 @@ final class RecordingSaver {
 
     private static String fileBase(Context context, String peerName, boolean outgoing, long when) {
         String template = app.template.extension.zalo.settings.NezumiPrefs.of(context)
-            .getString("recording_filename_template", "{name}_{direction}_{date}");
+            .getString("recording_filename_template", "Cuoc_goi_{name}_{date}_{direction}");
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date(when));
-        String value = template.replace("{name}", peerName == null || peerName.isEmpty() ? "call" : peerName)
-            .replace("{direction}", outgoing ? "out" : "in").replace("{date}", stamp);
+        String value = template.replace("{name}", peerName == null || peerName.isEmpty() ? "Khong_ro" : peerName)
+            .replace("{direction}", outgoing ? "OUT" : "IN").replace("{date}", stamp);
         value = value.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim().replaceAll("^[. ]+|[. ]+$", "");
-        if (value.isEmpty()) value = "call_" + stamp;
+        value = cleanExportName(value);
+        if (value.isEmpty()) value = "Cuoc_goi_" + stamp;
         if (value.length() > 110) value = value.substring(0, 110);
         return value;
     }
+    static String cleanExportName(String value) {
+        return java.text.Normalizer.normalize(value.replace('đ', 'd').replace('Đ', 'D'),
+                java.text.Normalizer.Form.NFD)
+            .replaceAll("\\p{M}+", "").replaceAll("[^a-zA-Z0-9._-]+", "_")
+            .replaceAll("_+", "_").replaceAll("^[._]+|[._]+$", "");
+    }
+
     // ---- WAV parsing ----
 
     private static Wav parse(File file) throws IOException {

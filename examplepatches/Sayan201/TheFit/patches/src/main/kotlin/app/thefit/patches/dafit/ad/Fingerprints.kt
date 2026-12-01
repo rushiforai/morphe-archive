@@ -9,7 +9,7 @@ import com.android.tools.smali.dexlib2.Opcode
 /**
  * Matches `BandExtendProvider.getExtendList()Ljava/util/List;` which loads `ExtendMenuModel`
  * ad and promotional entries from `BandConfig.getExtendMenu()`.
- * Present in both v2.8.4 and v2.9.25+.
+ * Present in v2.8.4, v2.9.25 and v2.9.26 (`classes7.dex`).
  */
 internal object BandExtendListFingerprint : Fingerprint(
     definingClass = "Lcom/crrepa/band/my/model/band/provider/BandExtendProvider;",
@@ -20,7 +20,8 @@ internal object BandExtendListFingerprint : Fingerprint(
 )
 
 /**
- * v2.9.25+: Centralized AdConfig manager (`Lcom/crrepa/band/my/ad/a;`) boolean and lifecycle methods.
+ * Centralized AdConfig manager (`Lcom/crrepa/band/my/ad/a;`) boolean and lifecycle methods.
+ * Unchanged name/shape in v2.9.25 and v2.9.26 (`classes7.dex`).
  */
 internal object AdConfigIsShowAdFingerprint : Fingerprint(
     definingClass = "Lcom/crrepa/band/my/ad/a;",
@@ -95,7 +96,9 @@ internal object AdConfigUpdateConfigFingerprint : Fingerprint(
 )
 
 /**
- * v2.9.25+: Google MobileAds & mediation initialization manager (`Lcom/crrepa/band/my/ad/AdInitializationManager;`).
+ * Google MobileAds & mediation initialization manager
+ * (`Lcom/crrepa/band/my/ad/AdInitializationManager;`).
+ * v2.9.26 adds a WebView lock probe before `MobileAds.initialize()`; the signatures are unchanged.
  */
 internal object AdInitializationCanLoadFingerprint : Fingerprint(
     definingClass = "Lcom/crrepa/band/my/ad/AdInitializationManager;",
@@ -130,27 +133,54 @@ internal object AdInitializationStartMobileAdsFingerprint : Fingerprint(
 )
 
 /**
- * v2.9.25+: UI ad rendering methods across Device Settings, Today Health tab, and Watch Face Store.
+ * v2.9.26: UI ad rendering methods across Device Settings, Today health tab and Watch Face Store.
+ *
+ * The view interfaces (`hD`, `fE`) declare the same method names with the same signatures, so a
+ * fingerprint without a filter resolves to *two* matches and fails patcher validation. Each
+ * fingerprint below is pinned to the concrete fragment with a filter on an instruction that only
+ * the implementation contains.
+ */
+
+/**
+ * Device Settings promo banner renderer (`Ez.renderAdView(RequestCreator, String)`).
+ * Filter: `ImageView.setOnClickListener(...)` at the end of the body.
  */
 internal object BandSettingRenderAdViewFingerprint : Fingerprint(
     name = "renderAdView",
     accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = "V",
-    parameters = listOf("Lcom/squareup/picasso/RequestCreator;", "Ljava/lang/String;")
+    parameters = listOf("Lcom/squareup/picasso/RequestCreator;", "Ljava/lang/String;"),
+    filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, name = "setOnClickListener")
+    )
 )
 
+/**
+ * Device Settings Google/AdQuanta banner container renderer (`Ez.renderGoogleAdView(boolean)`).
+ * Filter: the `AdInitializationManager.canLoadGoogleAds` gate in the implementation body.
+ */
 internal object BandSettingRenderGoogleAdViewFingerprint : Fingerprint(
     name = "renderGoogleAdView",
     accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = "V",
-    parameters = listOf("Z")
+    parameters = listOf("Z"),
+    filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, name = "canLoadGoogleAds")
+    )
 )
 
+/**
+ * Today tab banner renderer (`cE.renderAdView(boolean)`).
+ * Filter: the `BaseAdView.setAdUnitId` call in the implementation body.
+ */
 internal object BandTodayRenderAdViewFingerprint : Fingerprint(
     name = "renderAdView",
     accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = "V",
-    parameters = listOf("Z")
+    parameters = listOf("Z"),
+    filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, name = "setAdUnitId")
+    )
 )
 
 internal object StoreWatchFaceRenderAdViewFingerprint : Fingerprint(
@@ -159,6 +189,22 @@ internal object StoreWatchFaceRenderAdViewFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = "V",
     parameters = emptyList()
+)
+
+/**
+ * v2.9.26: promotional `BannerView` loader used by Home > Training, User Settings and the watch
+ * face list (`classes12.dex`). `loadInto` is the only entry point the UI callers use; returning
+ * void leaves every `BannerView` hidden (it hides itself on attach when it has no data).
+ */
+internal object BannerAdLoaderLoadIntoFingerprint : Fingerprint(
+    definingClass = "Lcom/moyoung/dafit/module/common/adbanner/c;",
+    name = "loadInto",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Lcom/moyoung/dafit/module/common/adbanner/BannerView;"
+    )
 )
 
 /**

@@ -3,13 +3,14 @@ package app.danielthemaniel.patches.campfire
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.Compatibility
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
@@ -45,7 +46,7 @@ private const val CERT_SPOOF = "Lapp/danielthemaniel/patches/campfire/extension/
 private const val STOCK_CERT_SHA1 = "321187995bc7cdc2b5fc91b11a96e2baa8602c62"
 
 @Suppress("unused")
-val gmsCoreSupportPatch = bytecodePatch(
+val gmsCoreSupportPatch = patch(
     name = "microG-RE support (Google sign-in)",
     description = "Routes Google Play Services to MicroG-RE (app.revanced.android.gms) so Google " +
         "sign-in and push notifications work on the re-signed app. Install MicroG-RE, add your " +
@@ -385,7 +386,7 @@ private fun gmsCoreManifestPatch(
     stockPackage: String,
     stockCertSha1: String,
     rewriteManifest: Boolean = false,
-) = resourcePatch {
+) = patch {
     compatibleWith(compatibility)
     execute {
         document("AndroidManifest.xml").use { document ->
@@ -431,7 +432,7 @@ private fun gmsCoreManifestPatch(
  * Bytecode half. [skipClass] gets a class type descriptor; return true for classes whose
  * strings must never be touched (our own extensions are always skipped).
  */
-private fun BytecodePatchContext.applyGmsCoreSupport(skipClass: (String) -> Boolean = { false }) {
+private fun applyGmsCoreSupport(skipClass: (String) -> Boolean = { false }) {
     // 1. Rewrite GMS package / action / authority / permission / capability strings to the
     //    app.revanced.* vendor so binds resolve to MicroG-RE. commonTransform mirrors
     //    Morphe's GmsCore-support patch; contentUrisTransform handles content:// authorities.

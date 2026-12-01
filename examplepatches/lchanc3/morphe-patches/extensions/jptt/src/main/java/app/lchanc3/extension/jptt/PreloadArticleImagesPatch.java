@@ -8,25 +8,16 @@ import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
+import android.os.SystemClock;
 import android.util.Log;
-
-import com.facebook.datasource.BaseDataSubscriber;
-import com.facebook.datasource.DataSource;
-import com.facebook.drawee.backends.pipeline.Fresco;
-import com.facebook.imagepipeline.common.Priority;
-import com.facebook.imagepipeline.core.ImagePipeline;
-import com.facebook.imagepipeline.request.ImageRequestBuilder;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Downloads every image of the article being read into Fresco's cache up front,
@@ -50,6 +41,9 @@ public final class PreloadArticleImagesPatch {
     /** Give up on one image rather than wedging the queue behind it. */
     private static final long FETCH_TIMEOUT_SECONDS = 90;
 
+    /** How often a drainer looks at whether its image has arrived. */
+    private static final long POLL_INTERVAL_MS = 50;
+
     private static final LinkedHashSet<String> requestedUrls = new LinkedHashSet<>();
 
     private static final ArrayDeque<String> queue = new ArrayDeque<>();
@@ -62,14 +56,6 @@ public final class PreloadArticleImagesPatch {
      * the setting therefore takes effect on the next start, not this one.
      */
     private static ExecutorService workerPool;
-
-    /** The callback only releases the latch, so it can run on the calling thread. */
-    private static final Executor inlineExecutor = new Executor() {
-        @Override
-        public void execute(Runnable command) {
-            command.run();
-        }
-    };
 
     private static synchronized ExecutorService workerPool() {
         if (workerPool == null) {
@@ -212,57 +198,63 @@ public final class PreloadArticleImagesPatch {
     /**
      * Fetches one image and blocks this drainer until it is done, so each
      * drainer only ever holds one image in memory.
+     *
+     * <p>It looks every {@link #POLL_INTERVAL_MS} rather than subscribing to the
+     * data source: a subscriber would have to implement Fresco's DataSubscriber,
+     * whose name changes with every obfuscated build. The request goes ahead
+     * whether or not anyone subscribes, and a drainer is a background thread
+     * that has nothing else to do in the meantime.
      */
     private static void fetchAndWait(final String url) throws InterruptedException {
-        ImagePipeline pipeline = Fresco.getImagePipeline();
-
         // Low priority, so an image the user is actually looking at is fetched
         // first. The encoded image is what Fresco keeps on disk, so this is also
         // what makes scrolling back to an image instant.
-        DataSource dataSource = pipeline.fetchEncodedImage(
-                ImageRequestBuilder.newBuilderWithSource(Uri.parse(url))
-                        .setRequestPriority(Priority.LOW)
-                        .build(),
-                null);
-
-        final CountDownLatch done = new CountDownLatch(1);
-
-        dataSource.subscribe(new BaseDataSubscriber() {
-            @Override
-            protected void onNewResultImpl(DataSource dataSource) {
-                if (dataSource.isFinished()) {
-                    done.countDown();
+        Object dataSource = fetchEncodedImage(Uri.parse(url));
+        try {
+            long deadline = SystemClock.uptimeMillis() + FETCH_TIMEOUT_SECONDS * 1000;
+            while (!isFinished(dataSource)) {
+                if (SystemClock.uptimeMillis() > deadline) {
+                    forgetUrl(url);
+                    return;
                 }
-                // Fresco has cached the image and closes the data source for us.
+                Thread.sleep(POLL_INTERVAL_MS);
             }
-
-            @Override
-            protected void onFailureImpl(DataSource dataSource) {
+            if (hasFailed(dataSource)) {
                 // Allow a later attempt; the image may just have timed out.
                 forgetUrl(url);
-                done.countDown();
             }
-
-            @Override
-            public void onCancellation(DataSource dataSource) {
-                // Release the drainer now instead of after FETCH_TIMEOUT_SECONDS.
-                forgetUrl(url);
-                done.countDown();
-            }
-
-            @Override
-            public void onProgressUpdate(DataSource dataSource) {
-                // Must be declared here: BaseDataSubscriber in the APK has no
-                // implementation to inherit, so leaving this out means an
-                // AbstractMethodError on Fresco's network thread, which no
-                // catch in this class can see and which takes the app down.
-            }
-        }, inlineExecutor);
-
-        if (!done.await(FETCH_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-            dataSource.close();
-            forgetUrl(url);
+        } finally {
+            // Fresco has cached the image by now; closing lets go of the bytes
+            // the data source still holds, or cancels a request given up on.
+            close(dataSource);
         }
+    }
+
+    // Bridges into Fresco, whose names change with every obfuscated build. The
+    // patch writes their bodies, from the calls FrescoRegionDecoder.init() makes;
+    // see Bridges.kt in the patches. Not private, so that nothing inlines them.
+
+    /**
+     * {@code Fresco.getImagePipeline().fetchEncodedImage(ImageRequestBuilder
+     * .newBuilderWithSource(uri).setRequestPriority(Priority.LOW).build(), null)}.
+     */
+    static Object fetchEncodedImage(Uri uri) {
+        throw new UnsupportedOperationException("Written while patching");
+    }
+
+    /** {@code DataSource.isFinished()}. */
+    static boolean isFinished(Object dataSource) {
+        throw new UnsupportedOperationException("Written while patching");
+    }
+
+    /** {@code DataSource.hasFailed()}. */
+    static boolean hasFailed(Object dataSource) {
+        throw new UnsupportedOperationException("Written while patching");
+    }
+
+    /** {@code DataSource.close()}. */
+    static void close(Object dataSource) {
+        throw new UnsupportedOperationException("Written while patching");
     }
 
     /**

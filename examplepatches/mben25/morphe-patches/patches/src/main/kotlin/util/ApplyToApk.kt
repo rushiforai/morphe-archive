@@ -3,31 +3,16 @@
  * it only applies the patches in this project to an APK on disk and prints the result,
  * so fingerprint regressions are caught without going through Manager or the CLI.
  *
- * Usage: ./gradlew :patches:applyToApk --args "<apk> [outputDexDir] [--patches=mtcapsule|masareef|deviceinfo|stayfree|salaat|windy|aliexpress|speedtest|infinity|gcontacts|sigstick|packagename]"
- *
- * The infinity set additionally accepts --client-id=, --redirect-uri= and --user-agent=
- * to supply the patch options that Manager would otherwise prompt for.
+ * Usage: ./gradlew :patches:applyToApk --args "<apk> [outputDexDir] [--patches=mtcapsule|deviceinfo|stayfree|salaat|windy|speedtest|gcontacts|sigstick|packagename]"
  */
 
 package util
 
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
-import app.aliexpress.patches.ads.hideSponsoredItemsPatch
-import app.aliexpress.patches.ads.removeAdsPatch as aliexpressRemoveAdsPatch
-import app.aliexpress.patches.analytics.disableAnalyticsPatch as aliexpressDisableAnalyticsPatch
-import app.aliexpress.patches.coupons.removeCouponsPopupPatch
-import app.aliexpress.patches.media.enableImageSavingPatch
-import app.aliexpress.patches.notifications.disablePromotionsNotificationsPatch
-import app.aliexpress.patches.splash.disableSplashScreenPatch
-import app.aliexpress.patches.theme.amoledDarkModePatch
-import app.aliexpress.patches.tracking.removeAffiliateTrackingPatch
-import app.aliexpress.patches.updates.disableForcedUpdatesPatch
 import app.deviceinfo.patches.ads.removeAllAdsPatch
 import app.gcontacts.patches.microg.microgSupportPatch as gcontactsMicrogSupportPatch
 import app.gcontacts.patches.theme.amoledDarkThemePatch as gcontactsAmoledDarkThemePatch
-import app.infinity.patches.api.modifyLoginWebViewPatch as infinityModifyLoginWebViewPatch
-import app.infinity.patches.api.spoofClientPatch as infinitySpoofClientPatch
 import app.deviceinfo.patches.ads.removeFacebookAudienceNetworkInitPatch
 import app.deviceinfo.patches.settings.hidePrivacyPolicyLinkPatch
 import app.deviceinfo.patches.settings.hideRemoveAdsButtonPatch
@@ -38,26 +23,6 @@ import app.deviceinfo.patches.telemetry.disableAllTelemetryPatch as deviceinfoDi
 import app.deviceinfo.patches.telemetry.removeAdServicesAttributionPatch
 import app.deviceinfo.patches.telemetry.removeAdvertisingIdPatch as deviceinfoRemoveAdvertisingIdPatch
 import app.deviceinfo.patches.telemetry.removeFirebaseComponentDiscoveryPatch
-import app.masareef.patches.ads.removeAdsPatch
-import app.masareef.patches.branding.amoledDarkThemePatch
-import app.masareef.patches.branding.fillAdaptiveIconPatch
-import app.masareef.patches.integrity.bypassLicenseCheckPatch
-import app.masareef.patches.subscription.unlockProPatch as masareefUnlockProPatch
-import app.masareef.patches.telemetry.deactivateFirebaseAnalyticsPatch
-import app.masareef.patches.telemetry.deactivateFirebaseCrashlyticsPatch
-import app.masareef.patches.telemetry.deactivateFirebasePerfPatch
-import app.masareef.patches.telemetry.disableAllTelemetryPatch
-import app.masareef.patches.telemetry.disableFacebookAdsPatch
-import app.masareef.patches.telemetry.disableFacebookAnalyticsPatch
-import app.masareef.patches.telemetry.disableFirebaseMessagingAnalyticsPatch
-import app.masareef.patches.telemetry.disableFirebaseSessionsPatch
-import app.masareef.patches.telemetry.disableGoogleAdsTrackingPatch
-import app.masareef.patches.telemetry.removeAdsServicesPatch
-import app.masareef.patches.telemetry.removeAdvertisingIdPatch
-import app.masareef.patches.telemetry.removeAppMeasurementPatch
-import app.masareef.patches.telemetry.removeCrashlyticsServicesPatch
-import app.masareef.patches.telemetry.removeFacebookServicesPatch
-import app.masareef.patches.telemetry.removeGoogleAnalyticsPatch
 import app.mtcapsule.patches.mtisland.unlockProPatch
 import app.salaat.patches.integrity.neutralizeSignatureCheckPatch
 import app.salaat.patches.location.fixMicrogLocationPatch
@@ -116,20 +81,6 @@ fun main(args: Array<String>) {
 
     Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = temporaryFiles)).use { patcher ->
         patcher += when (patchSet) {
-            "masareef" -> setOf(
-                bypassLicenseCheckPatch,
-                removeAdsPatch,
-                amoledDarkThemePatch,
-                fillAdaptiveIconPatch,
-                masareefUnlockProPatch,
-                disableAllTelemetryPatch,
-                removeAdvertisingIdPatch,
-                removeAppMeasurementPatch,
-                removeGoogleAnalyticsPatch,
-                removeCrashlyticsServicesPatch,
-                removeAdsServicesPatch,
-            )
-
             "deviceinfo" -> setOf(
                 removeAllAdsPatch,
                 removeFacebookAudienceNetworkInitPatch,
@@ -178,26 +129,6 @@ fun main(args: Array<String>) {
                 fixMicrogLocationPatch,
             )
 
-            // The spoof patch requires an OAuth client ID. Manager prompts for it; here a
-            // syntactically valid placeholder is injected so the fingerprints still get
-            // exercised. Override with --client-id=<22 chars> to verify a real credential.
-            "infinity" -> {
-                val placeholderClientId = args
-                    .firstOrNull { it.startsWith("--client-id=") }
-                    ?.substringAfter('=')
-                    ?: "AAAAAAAAAAAAAAAAAAAAAA"
-                infinitySpoofClientPatch.options["client-id"] = placeholderClientId
-
-                // Optional, so the non-default branches of the patch can be exercised too.
-                args.firstOrNull { it.startsWith("--redirect-uri=") }?.let {
-                    infinitySpoofClientPatch.options["redirect-uri"] = it.substringAfter('=')
-                }
-                args.firstOrNull { it.startsWith("--user-agent=") }?.let {
-                    infinitySpoofClientPatch.options["user-agent"] = it.substringAfter('=')
-                }
-
-                setOf(infinitySpoofClientPatch, infinityModifyLoginWebViewPatch)
-            }
 
             // Universal; Manager prompts for the name. Override with --package-name=<name>.
             "packagename" -> {
@@ -227,18 +158,6 @@ fun main(args: Array<String>) {
                 speedtestDisableAllTelemetryPatch,
             )
 
-            "aliexpress" -> setOf(
-                amoledDarkModePatch,
-                aliexpressRemoveAdsPatch,
-                hideSponsoredItemsPatch,
-                disableSplashScreenPatch,
-                removeCouponsPopupPatch,
-                disableForcedUpdatesPatch,
-                disablePromotionsNotificationsPatch,
-                aliexpressDisableAnalyticsPatch,
-                removeAffiliateTrackingPatch,
-                enableImageSavingPatch,
-            )
 
             else -> setOf(unlockProPatch)
         }

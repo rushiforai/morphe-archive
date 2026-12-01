@@ -53,6 +53,7 @@ public final class LiquidGlassNav {
 
     private static final String TAG = "LiquidGlassNav";
     private static final int SIDE_MARGIN_DP = 16;
+    private static final float DOCK_WIDTH_FRACTION = 0.80f;
     private static final int BOTTOM_GAP_DP = 12;
     /** Below maintab_tip_container's 8dp, so tips and showcases still draw over the pill. */
     private static final int LIGHT_ELEVATION_DP = 4;
@@ -74,7 +75,231 @@ public final class LiquidGlassNav {
 
     /** Wrapped screens, keyed by their MainTabFrameLayout root. */
     private static final Map<View, Screen> SCREENS = new WeakHashMap<>();
+    private static final Map<LiquidGlassView, Boolean> HEADERS = new WeakHashMap<>();
     private static Method bottomSpacingGetter;
+
+    static void registerHeader(LiquidGlassView header) {
+        HEADERS.put(header, Boolean.TRUE);
+        applyHeaderLook(header, GlassConfig.fromPrefs(header.getContext()));
+    }
+
+    private static void applyHeaderLook(LiquidGlassView header, GlassConfig config) {
+        boolean dark = ZaloUi.isDarkMode(header.getContext());
+        applyLook(header, header.getContext(), config, dark);
+        header.setLensHairline(true);
+        header.setBackdropBaseColor(dark ? 0xFF202124 : 0xFFFFFFFF);
+        if ("zen_search_glass".equals(header.getTag())) {
+            header.setBackdropBaseColor(0);
+            int rgb = dark ? 0x001A2532 : 0x00FFFFFF;
+            header.setTints((Math.min(config.tintAlpha(dark), 135) << 24) | rgb,
+                (dark ? 0x42 : 0x4D) << 24 | rgb, dark ? 0x44FFFFFF : 0x4025374D);
+            android.graphics.drawable.GradientDrawable outline = new android.graphics.drawable.GradientDrawable();
+            outline.setCornerRadius(dp(header, 18));
+            outline.setColor(android.graphics.Color.TRANSPARENT);
+            outline.setStroke(dp(header, 1), dark ? 0x55FFFFFF : 0x4D25374D);
+            header.setForeground(outline);
+        }
+    }
+
+    private static View findMainSearch(View view) {
+        if (view.getClass().getName().equals("com.zing.zalo.ui.maintab.MainTabSearchBar")) return view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int index = 0; index < group.getChildCount(); index++) {
+            View match = findMainSearch(group.getChildAt(index));
+            if (match != null) return match;
+        }
+        return null;
+    }
+
+    private static void installSearchGlass(ViewGroup frame) {
+        View search = findMainSearch(frame);
+        if (search != null) installSearchGlass(frame, search);
+    }
+
+    private static void installSearchGlass(ViewGroup frame, View search) {
+        ViewGroup actionBar = null;
+        for (android.view.ViewParent parent = search.getParent(); parent instanceof ViewGroup;
+                parent = parent.getParent()) {
+            if (parent.getClass().getName().equals("com.zing.zalo.zview.actionbar.ActionBar")) {
+                actionBar = (ViewGroup) parent;
+                break;
+            }
+        }
+        if (actionBar == null) return;
+        if (actionBar.findViewWithTag("zen_search_glass") != null) {
+            applySearchStatusBar(actionBar);
+            return;
+        }
+        LiquidGlassView glass = new LiquidGlassView(search.getContext());
+        glass.setTag("zen_search_glass");
+        glass.setCornerRadius(dp(search, 18));
+        FrameLayout.LayoutParams placement = new FrameLayout.LayoutParams(-1, dp(search, 36), Gravity.CENTER_VERTICAL);
+        placement.leftMargin = dp(search, 8);
+        placement.rightMargin = dp(search, 8);
+        View pager = directChild(frame, id(frame, "pager"));
+        glass.setBackdropSource(pager);
+        if (pager != null) pager.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        glass.setSampleBelowSource(true);
+        glass.setDynamicBackground(true);
+        actionBar.addView(glass, 0, placement);
+        actionBar.setBackground(null);
+        actionBar.setForeground(null);
+        for (View branch = search; branch != actionBar; branch = (View) branch.getParent()) {
+            branch.setBackground(null);
+            if (branch instanceof ViewGroup) branch.setForeground(null);
+        }
+        boolean dark = ZaloUi.isDarkMode(search.getContext());
+        tintSearchControls(actionBar, dark ? 0xFFF3F7FD : android.graphics.Color.BLACK);
+        registerHeader(glass);
+        SearchButtonGlass groupGlass = new SearchButtonGlass(actionBar, pager, "action_bar_group_tab_btn", "action_bar_group_call_btn");
+        SearchButtonGlass qrGlass = new SearchButtonGlass(actionBar, pager, "action_bar_qrcode");
+        SearchButtonGlass addGlass = new SearchButtonGlass(actionBar, pager, "action_bar_plus_btn", "action_bar_add_friend_btn", "action_bar_new_chat_btn");
+        SearchButtonGlass settingsGlass = new SearchButtonGlass(actionBar, pager, "action_bar_setting_btn");
+        applySearchStatusBar(actionBar);
+        final View statusAnchor = actionBar;
+        ViewTreeObserver.OnPreDrawListener statusSync = new ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                if (glass.isShown()) {
+                    groupGlass.update();
+                    qrGlass.update();
+                    addGlass.update();
+                    settingsGlass.update();
+                    if (statusAnchor.hasWindowFocus()) applySearchStatusBar(statusAnchor);
+                    if (!ZaloUi.isDarkMode(search.getContext())) ensureDarkSearchIcons(statusAnchor);
+                }
+                return true;
+            }
+        };
+        glass.getViewTreeObserver().addOnPreDrawListener(statusSync);
+        glass.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) {
+                view.getViewTreeObserver().addOnPreDrawListener(statusSync);
+            }
+            @Override public void onViewDetachedFromWindow(View view) {
+                ViewTreeObserver observer = view.getViewTreeObserver();
+                if (observer.isAlive()) observer.removeOnPreDrawListener(statusSync);
+            }
+        });
+    }
+
+    private static final class SearchButtonGlass {
+        private final ViewGroup host;
+        private final View pager;
+        private final int[] ids;
+        private final int[] hostPosition = new int[2];
+        private final int[] buttonPosition = new int[2];
+        private LiquidGlassView circle;
+        private View styledButton;
+        private android.graphics.drawable.Drawable originalForeground;
+
+        SearchButtonGlass(ViewGroup host, View pager, String... resources) {
+            this.host = host;
+            this.pager = pager;
+            ids = new int[resources.length];
+            for (int i = 0; i < resources.length; i++) ids[i] = id(host, resources[i]);
+        }
+
+        void update() {
+            View button = null;
+            for (int resourceId : ids) {
+                View candidate = resourceId == 0 ? null : host.findViewById(resourceId);
+                if (candidate != null && candidate.isShown() && candidate.getWidth() > 0) {
+                    button = candidate;
+                    break;
+                }
+            }
+            if (styledButton != button) {
+                if (styledButton != null) styledButton.setForeground(originalForeground);
+                styledButton = button;
+                if (button != null) {
+                    originalForeground = button.getForeground();
+                    boolean dark = ZaloUi.isDarkMode(button.getContext());
+                    android.graphics.drawable.GradientDrawable rim = new android.graphics.drawable.GradientDrawable();
+                    rim.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                    rim.setColor(android.graphics.Color.TRANSPARENT);
+                    rim.setStroke(dp(button, 1), dark ? 0x88FFFFFF : 0x66354C66);
+                    android.graphics.drawable.LayerDrawable centered = new android.graphics.drawable.LayerDrawable(
+                        new android.graphics.drawable.Drawable[] {rim});
+                    centered.setLayerSize(0, dp(button, 36), dp(button, 36));
+                    centered.setLayerGravity(0, Gravity.CENTER);
+                    button.setForeground(centered);
+                    for (android.view.ViewParent parent = button.getParent(); parent instanceof ViewGroup && parent != host;
+                            parent = parent.getParent()) {
+                        if (parent.getClass().getName().endsWith(".ActionBarMenu")) {
+                            ((View) parent).setBackground(null);
+                            ((View) parent).setForeground(null);
+                        }
+                    }
+                }
+            }
+            if (button == null) {
+                if (circle != null) circle.setVisibility(View.INVISIBLE);
+                return;
+            }
+            if (circle == null) {
+                int size = dp(host, 36);
+                circle = new LiquidGlassView(host.getContext());
+                circle.setCornerRadius(size / 2f);
+                circle.setBackdropSource(pager);
+                circle.setSampleBelowSource(true);
+                circle.setDynamicBackground(true);
+                circle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                host.addView(circle, 0, new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.LEFT));
+                registerHeader(circle);
+                circle.setLensHairline(false);
+            }
+            if (circle.getVisibility() != View.VISIBLE) circle.setVisibility(View.VISIBLE);
+            host.getLocationInWindow(hostPosition);
+            button.getLocationInWindow(buttonPosition);
+            float x = buttonPosition[0] - hostPosition[0] + (button.getWidth() - circle.getLayoutParams().width) / 2f;
+            float y = buttonPosition[1] - hostPosition[1] + (button.getHeight() - circle.getLayoutParams().height) / 2f;
+            // ActionBar may lay out custom children with a vertical inset.
+            // Translation must be relative to the circle actual layout origin.
+            float translationX = x - circle.getLeft();
+            float translationY = y - circle.getTop();
+            if (circle.getTranslationX() != translationX) circle.setTranslationX(translationX);
+            if (circle.getTranslationY() != translationY) circle.setTranslationY(translationY);
+        }
+    }
+    private static void applySearchStatusBar(View actionBar) {
+        boolean dark = ZaloUi.isDarkMode(actionBar.getContext());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && actionBar.getWindowInsetsController() != null) {
+            int flag = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+            android.view.WindowInsetsController controller = actionBar.getWindowInsetsController();
+            int appearance = dark ? 0 : flag;
+            if ((controller.getSystemBarsAppearance() & flag) != appearance) {
+                controller.setSystemBarsAppearance(appearance, flag);
+            }
+        }
+    }
+    private static final android.graphics.ColorFilter BLACK_SEARCH_ICON =
+        new android.graphics.PorterDuffColorFilter(android.graphics.Color.BLACK, android.graphics.PorterDuff.Mode.SRC_IN);
+
+    private static void ensureDarkSearchIcons(View view) {
+        if (view instanceof android.widget.ImageView) {
+            android.widget.ImageView icon = (android.widget.ImageView) view;
+            if (icon.getColorFilter() != BLACK_SEARCH_ICON) icon.setColorFilter(BLACK_SEARCH_ICON);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int index = 0; index < group.getChildCount(); index++) ensureDarkSearchIcons(group.getChildAt(index));
+        }
+    }
+
+    private static void tintSearchControls(View view, int color) {
+        if (view instanceof android.widget.ImageView) ((android.widget.ImageView) view).setColorFilter(color);
+        if (view instanceof android.widget.TextView) {
+            android.widget.TextView text = (android.widget.TextView) view;
+            text.setTextColor(color);
+            text.setHintTextColor(color);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int index = 0; index < group.getChildCount(); index++) tintSearchControls(group.getChildAt(index), color);
+        }
+    }
+
     private static boolean bottomSpacingLookupFailed;
 
     /** Recreates the Activity so the main screen is inflated again with the new setting. */
@@ -92,6 +317,7 @@ public final class LiquidGlassNav {
     public static void applyConfig(Context context) {
         try {
             GlassConfig config = GlassConfig.fromPrefs(context);
+            for (LiquidGlassView header : new ArrayList<>(HEADERS.keySet())) applyHeaderLook(header, config);
             for (Screen screen : new ArrayList<>(SCREENS.values())) {
                 try {
                     screen.applyConfig(config);
@@ -115,23 +341,23 @@ public final class LiquidGlassNav {
         public static final int MAX_REFRACT_DP = 24;
         public static final int MAX_TINT = 80;
         public static final int MAX_DISPERSION = 100;
-        public static final int DEFAULT_BLUR_DP = 2;
-        public static final int DEFAULT_REFRACT_DP = 14;
-        /** 0x60 / 255 and 0x48 / 255, rounded to whole percent. */
-        public static final int DEFAULT_TINT_LIGHT = 38;
+        public static final int DEFAULT_BLUR_DP = 8;
+        public static final int DEFAULT_REFRACT_DP = 24;
+
+        public static final int DEFAULT_TINT_LIGHT = 80;
         public static final int DEFAULT_TINT_DARK = 28;
-        /** Percent of {@link #FULL_DISPERSION}; 44 % = 0.22. */
-        public static final int DEFAULT_DISPERSION = 44;
+
+        public static final int DEFAULT_DISPERSION = 100;
         /** Shader dispersion at 100 %. */
         public static final float FULL_DISPERSION = 0.5f;
 
-        /** Look presets: Clear, Balanced (= the defaults), Frosted; {blur, refract, tintLight, tintDark, dispersion}. */
+        /** Look presets: Clear, Balanced, Frosted; {blur, refract, tintLight, tintDark, dispersion}. */
         public static final int PRESET_CLEAR = 0;
         public static final int PRESET_BALANCED = 1;
         public static final int PRESET_FROSTED = 2;
         private static final int[][] PRESETS = {
             { 0, 18, 24, 18, 60 },
-            { DEFAULT_BLUR_DP, DEFAULT_REFRACT_DP, DEFAULT_TINT_LIGHT, DEFAULT_TINT_DARK, DEFAULT_DISPERSION },
+            { 2, 14, 38, 28, 44 },
             { 6, 6, 65, 55, 15 },
         };
 
@@ -251,18 +477,30 @@ public final class LiquidGlassNav {
         view.setLensHairline(true);
         view.setElevation(dp(view, LIGHT_ELEVATION_DP));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            view.setOutlineAmbientShadowColor(0x26000000);
-            view.setOutlineSpotShadowColor(0x40000000);
+            view.setOutlineAmbientShadowColor(dark ? 0x44000000 : 0x33000000);
+            view.setOutlineSpotShadowColor(dark ? 0x66000000 : 0x48000000);
         }
     }
 
     // ==================== hooks ====================
 
+    private static void selectInitialMessages(View pager) {
+        try {
+            Class<?> tabs = Class.forName("y5f", false, pager.getClass().getClassLoader());
+            Object model = tabs.getMethod("h").invoke(null);
+            int messages = (Integer) tabs.getMethod("k").invoke(model);
+            if (messages >= 0) pager.getClass().getMethod("setCurrentItem", int.class, boolean.class)
+                .invoke(pager, messages, false);
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            NezumiLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "initial Messages selection failed", failure);
+        }
+    }
+
     /** End of MainTabView.onCreateView; {@code root} is the inflated MainTabFrameLayout. */
     public static void wrap(View root) {
         try {
             if (!(root instanceof ViewGroup) || SCREENS.containsKey(root)) return;
-            if (!NezumiPrefs.bool(root.getContext(), NezumiPrefs.LIQUID_GLASS_NAV, true)) return;
+
             ViewGroup frame = (ViewGroup) root;
             View tab = directChild(frame, id(root, "sliding_tabs"));
             View pager = directChild(frame, id(root, "pager"));
@@ -270,9 +508,18 @@ public final class LiquidGlassNav {
                 NezumiLog.w(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "tab bar or pager not found, keeping the original bar");
                 return;
             }
+            selectInitialMessages(pager);
+            if (!NezumiPrefs.bool(root.getContext(), NezumiPrefs.LIQUID_GLASS_NAV, true)) return;
             Screen screen = new Screen(frame, tab, pager);
             screen.install();
             SCREENS.put(root, screen);
+            frame.post(() -> {
+                try {
+                    installSearchGlass(frame);
+                } catch (RuntimeException | LinkageError failure) {
+                    NezumiLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "search glass setup failed", failure);
+                }
+            });
         } catch (RuntimeException | LinkageError failure) {
             NezumiLog.e(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "wrap failed, keeping the original bar", failure);
         }
@@ -345,6 +592,7 @@ public final class LiquidGlassNav {
         void install() {
             Context context = frame.getContext();
             LiquidGlassView view = new LiquidGlassView(context);
+            view.setTag("zen_blue_dock");
             view.setElevation(0f);
             view.setCornerRadius(barHeight / 2f);
             view.setBackdropSource(pager);
@@ -389,6 +637,10 @@ public final class LiquidGlassNav {
                 throw failure;
             }
             glass = view;
+            if (view.isAttachedToWindow()) {
+                observer = frame.getViewTreeObserver();
+                observer.addOnGlobalLayoutListener(this);
+            }
             view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override
                 public void onViewAttachedToWindow(View attached) {
@@ -436,6 +688,13 @@ public final class LiquidGlassNav {
             }
         }
 
+        private int dockWidth() {
+            int available = frame.getWidth() - frame.getPaddingLeft() - frame.getPaddingRight();
+            return available > sideMargin * 2
+                ? Math.min(Math.round(available * DOCK_WIDTH_FRACTION), available - sideMargin * 2)
+                : ViewGroup.LayoutParams.MATCH_PARENT;
+        }
+
         /** Bottom area covered by the pill, plus its gap and the navigation-bar inset. */
         private int overlap() {
             return barHeight + bottomGap + Math.max(0, inset);
@@ -443,6 +702,12 @@ public final class LiquidGlassNav {
 
         @Override
         public void onGlobalLayout() {
+            ViewGroup.LayoutParams params = glass.getLayoutParams();
+            int width = dockWidth();
+            if (params.width != width) {
+                params.width = width;
+                glass.setLayoutParams(params);
+            }
             updateMultiSelect();
             scheduleWalk();
         }
@@ -605,7 +870,8 @@ public final class LiquidGlassNav {
             }
         }
         if (!resolved) color = dark ? DARK_BOTTOM_NAV : LIGHT_BOTTOM_NAV;
-        int rgb = color & 0x00FFFFFF;
+        int rgb = !dark && "zen_blue_dock".equals(view.getTag()) ? 0x000068FF
+            : dark ? color & 0x00FFFFFF : 0x00FFFFFF;
         int lensAlpha = config.tintAlpha(dark);
         int glassAlpha = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? lensAlpha : FLAT_TINT_ALPHA;
         int hairline = dark ? 0x26FFFFFF : 0x14000000;

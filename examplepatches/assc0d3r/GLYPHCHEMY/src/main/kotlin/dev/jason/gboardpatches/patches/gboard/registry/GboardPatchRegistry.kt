@@ -17,6 +17,7 @@ import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAc
 import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAccessPointsMenuFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.atmention.gboardAtMentionSuggestionsPatch
+import dev.jason.gboardpatches.patches.gboard.features.swiftkey.gboardSwiftKeyModePatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreFeatureMarkerPatch
@@ -97,6 +98,9 @@ import dev.jason.gboardpatches.patches.gboard.features.symbolfooter.gboardSymbol
 import dev.jason.gboardpatches.patches.gboard.features.symbolfooter.gboardSymbolFooterOrderFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.secondtoolbar.gboardSecondToolbarFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.secondtoolbar.gboardSecondToolbarLifecyclePatch
+import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowPanelLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
@@ -113,6 +117,14 @@ import dev.srwi.gintype.patches.gboard.registry.gintypeMultiglidePatch
 import dev.srwi.gintype.patches.gboard.registry.gintypeThiccTopBarPatch
 import dev.srwi.gintype.patches.gboard.registry.gintypeTypingEffectsPatch
 import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadPreferencePatch
+import dev.jason.gboardpatches.patches.gboard.features.clipboardhistory.gboardClipboardHistoryPatch
+import dev.jason.gboardpatches.patches.gboard.features.crashreporter.gboardCrashReporterPatch
+import dev.jason.gboardpatches.patches.gboard.features.bottomrow.gboardSpaceBarRowHeightPatch
+import dev.jason.gboardpatches.patches.gboard.features.appicon.gboardCustomAppIconResourcePatch
+import dev.jason.gboardpatches.patches.gboard.features.playstoreupdates.gboardDisablePlayStoreUpdatesResourcePatch
+import dev.jason.gboardpatches.patches.gboard.features.textshortcuts.gboardTextShortcutsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardSmoothSuggestionsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardWhatsAppEnterFeatureMarkerPatch
 
 @Suppress("unused")
 val gboardLanguageModelVersionsPatch = gboardPublicResourcePatch(
@@ -473,10 +485,10 @@ val gboardCustomSymbolsPatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
-val gboardCustomTopRowSwipePatch = gboardPublicResourcePatch(
-    featureId = "swipeable_custom_top_row",
-    name = "Swipeable Custom Top Row",
-    description = "滑動鍵盤第一排，在原生列與可自訂文字/JavaScript 列之間切換\nSwipe the keyboard top row to switch between the stock row and a customizable text/JavaScript row.",
+val gboardCustomTopRowSwipePatch = gboardDirectResourcePatch(
+    name = "Snippets & Scripts",
+    description = "透過工具列懸浮面板輸入常用文字片段或執行 JavaScript 腳本\n" +
+        "Insert saved text snippets or run JavaScript scripts from the toolbar floating panel.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -484,6 +496,25 @@ val gboardCustomTopRowSwipePatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardTopRowSwipeFeatureMarkerPatch,
+        gboardTopRowPanelLifecyclePatch,
+        gboardAccessPointContributions1803Patch,
+    )
+}
+
+@Suppress("unused")
+val gboardSecondToolbarRowPatch = gboardDirectResourcePatch(
+    name = "Second Toolbar Row",
+    description = "新增常駐的第二排 Gboard 工具列按鈕，打字出現候選字時也不會消失\n" +
+        "Keep a persistent second row of Gboard toolbar buttons visible even while typing.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardSecondToolbarFeatureMarkerPatch,
+        gboardSecondToolbarLifecyclePatch,
+        gboardAccessPointContributions1803Patch,
     )
 }
 
@@ -959,6 +990,34 @@ val gboardRemoveGoogleComponentsPublicPatch = gboardDirectResourcePatch(
     dependsOn(gboardRemoveGoogleComponentsPatch)
 }
 
+// Ported from ImNoammm/Noams-Morphe-Patches. Their settings screen lets the window be changed at
+// runtime; here it is a patch option, so no part of their extension is carried.
+@Suppress("unused")
+val gboardClipboardHistoryPublicPatch = gboardDirectResourcePatch(
+    name = "Clipboard history",
+    description = "延長剪貼簿歷史保留時間：永久，或指定小時數。\n" +
+        "Keep clipboard history longer: forever, or a chosen number of hours.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(gboardClipboardHistoryPatch)
+}
+
+// Ported from ImNoammm/Noams-Morphe-Patches. Their settings screen lets the share be changed at
+// runtime; here it is a patch option, and the row scaling lives in this repo's own extension.
+@Suppress("unused")
+val gboardSpaceBarRowHeightPublicPatch = gboardDirectResourcePatch(
+    name = "Space bar row height",
+    description = "縮短空白鍵所在的鍵盤底排，讓鍵盤佔用更少螢幕。\n" +
+        "Shrink the keyboard row that holds the space bar so the keyboard takes less of the screen.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(gboardSpaceBarRowHeightPatch)
+}
+
 object GboardPublishedPatchCatalog {
     val morpheRegistrations: Set<Patch> = linkedSetOf(
         gboardZhuyinSlideInputPatch,
@@ -978,6 +1037,7 @@ object GboardPublishedPatchCatalog {
         gboardZhuyinQuickTraditionalSimplifiedTogglePatch,
         gboardCustomSymbolsPatch,
         gboardCustomTopRowSwipePatch,
+        gboardSecondToolbarRowPatch,
         gboardBackupRestorePatch,
         gboardDeveloperOptionsPatch,
         gboardSymbolsFooterOrderPatch,
@@ -1004,8 +1064,17 @@ object GboardPublishedPatchCatalog {
         gintypeThiccTopBarPatch,
         gintypeCustomHoldPopupsPatch,
         gintypeTypingEffectsPatch,
+        gboardCustomAppIconResourcePatch,
+        gboardDisablePlayStoreUpdatesResourcePatch,
+        gboardTextShortcutsFeatureMarkerPatch,
+        gboardSmoothSuggestionsFeatureMarkerPatch,
+        gboardWhatsAppEnterFeatureMarkerPatch,
         gboardAtMentionSuggestionsPatch,
+        gboardSwiftKeyModePatch,
         gboardRemoveGoogleComponentsPublicPatch,
+        gboardClipboardHistoryPublicPatch,
+        gboardSpaceBarRowHeightPublicPatch,
+        gboardCrashReporterPatch,
     ).filterTo(linkedSetOf()) { patch -> patch.name != null }
 
     fun publishedInventory(version: String): String {

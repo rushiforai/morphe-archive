@@ -305,6 +305,10 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                 }
                 // Pinterest's Gen AI interests cut AI pins where they're picked, before any list reaches the hook.
                 feed.addPreference(mark(pinterestAiSetting(context), SettingsIcons.OPENING));
+                // The pin's label getter has a hook of its own, so a build without it has no row for it (#48).
+                if (PatchFamily.Capability.AI_LABEL.installed()) {
+                    feed.addPreference(mark(new AiLabelPreference(context), SettingsIcons.SETTINGS));
+                }
             }
             patchToggle(feed, context, build, PatchFamily.HIDE_SHOPPING, Settings.HIDE_SHOPPING,
                     L10n.t("Hide shopping and product pins"), L10n.t("Hides product pins, shopping stories, featured "
@@ -341,6 +345,7 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                             SettingsIcons.BLOCK));
                 }
                 feed.addPreference(mark(new SeenPinsForPreference(context), SettingsIcons.SETTINGS));
+                feed.addPreference(mark(new SeenPinsLimitPreference(context), SettingsIcons.SETTINGS));
                 feed.addPreference(mark(forgetSeenPinsRow(context), SettingsIcons.DELETE));
             }
             // Its own hooks, on the list hook and the pin's feedback bubble: no row where neither went in.
@@ -655,6 +660,11 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                         L10n.t("Hides the Remix button on a pin you open. The change shows on the next pin you open.")),
                         SettingsIcons.BLOCK));
             }
+            if (build.contains(PatchFamily.HIDE_CLOSEUP_BUTTONS) && PatchFamily.Capability.CLOSEUP_SHUFFLES.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.HIDE_CLOSEUP_SHUFFLES, L10n.t("Hide Made with Shuffles"),
+                        L10n.t("Takes the Made with Shuffles label off the picture of a pin made in Pinterest's "
+                            + "Shuffles app. The change shows on the next pin you open.")), SettingsIcons.BLOCK));
+            }
             if (build.contains(PatchFamily.HIDE_CLOSEUP_BUTTONS) && PatchFamily.Capability.CLOSEUP_VISIT_SITE.installed()) {
                 ui.addPreference(mark(toggle(context, Settings.HIDE_CLOSEUP_VISIT_SITE, L10n.t("Hide Visit site button on pins"),
                         L10n.t("Hides the Visit site button under a pin that links to a website. The change shows on "
@@ -685,11 +695,26 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                     L10n.t("Removes the title and description under a pin you open. The likes and comments bar stays, "
                         + "and so do the posted date and image size when they're on. The change shows on the next pin "
                         + "you open."), SettingsIcons.BLOCK);
+            // The grid's title and its "..." button each have a hook of their own (#57).
+            if (build.contains(PatchFamily.HIDE_PIN_DESCRIPTION) && PatchFamily.Capability.GRID_TITLES.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.HIDE_GRID_TITLES, L10n.t("Hide titles under grid pins"),
+                        L10n.t("Takes the title off the pins in Home, search, boards and related pins, with no space "
+                            + "left behind. The change shows the next time a list loads.")), SettingsIcons.BLOCK));
+            }
+            if (build.contains(PatchFamily.HIDE_PIN_DESCRIPTION) && PatchFamily.Capability.GRID_MENU_BUTTON.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.HIDE_GRID_MENU_BUTTON, L10n.t("Hide the menu button under grid pins"),
+                        L10n.t("Takes the three dots off the pins in Home, search, boards and related pins. Long-press "
+                            + "a pin to open its menu. The change shows the next time a list loads.")), SettingsIcons.BLOCK));
+            }
             patchToggle(ui, context, build, PatchFamily.SHOW_IMAGE_SIZE, Settings.SHOW_IMAGE_SIZE,
                     L10n.t("Show image size"),
-                    L10n.t("Shows a picture's width and height under it when you open a pin, beside the posted date "
-                        + "when that's on. It reads the largest copy Pinterest sends the app, which can be smaller "
-                        + "than the original upload. Videos show nothing. The change shows on the next pin you open."), SettingsIcons.TOOLS);
+                    L10n.t("Shows a picture's size under it when you open a pin, beside the posted date when that's "
+                        + "on. Pick width and height, file size or both in the next row. It reads the largest copy "
+                        + "Pinterest sends the app, which can be smaller than the original upload. Videos show "
+                        + "nothing. The change shows on the next pin you open."), SettingsIcons.TOOLS);
+            if (build.contains(PatchFamily.SHOW_IMAGE_SIZE) && PatchFamily.Capability.IMAGE_SIZE.installed()) {
+                ui.addPreference(mark(new ImageSizeShowsPreference(context), SettingsIcons.SETTINGS));
+            }
             patchToggle(ui, context, build, PatchFamily.SWIPE_TO_CLOSE_PINS, Settings.SWIPE_TO_CLOSE_PINS,
                     L10n.t("Swipe down to close pins"),
                     L10n.t("Close a pin you opened by pulling it down. Pinterest built this gesture but only gives it to "
@@ -750,8 +775,8 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                     SettingsIcons.OPENING);
             patchToggle(ui, context, build, PatchFamily.CUSTOM_FONT, Settings.CUSTOM_FONT,
                     L10n.t("Custom font"),
-                    L10n.t("Shows Pinterest's text in the font file you pick below. Icons keep their own font. "
-                        + "Restart Pinterest to see the change."), SettingsIcons.TOOLS);
+                    L10n.t("Shows Pinterest's text in the font you pick below, the system font or a font file. "
+                        + "Icons keep their own font. Restart Pinterest to see the change."), SettingsIcons.TOOLS);
             if (build.contains(PatchFamily.CUSTOM_FONT)) {
                 ui.addPreference(mark(new FontFilePreference(this, context), SettingsIcons.TOOLS));
             }

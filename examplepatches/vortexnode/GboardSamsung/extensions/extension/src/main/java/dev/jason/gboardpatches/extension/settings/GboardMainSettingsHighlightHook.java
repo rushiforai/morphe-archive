@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Settings entry whenever any child setting or support item remains unread.
  */
 public final class GboardMainSettingsHighlightHook {
-    private static final String DOT_SUFFIX = " \u2022";
+    private static final String DOT_SUFFIX = " \u25CF";
     private static final int LIGHT_DOT_COLOR = 0xFF00ACC1;
     private static final int DARK_DOT_COLOR = 0xFF26C6DA;
     private static final AtomicBoolean INSTALLED = new AtomicBoolean(false);

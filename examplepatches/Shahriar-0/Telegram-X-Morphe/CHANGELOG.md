@@ -1,3 +1,25 @@
+## [1.1.2](https://github.com/Shahriar-0/Telegram-X-Morphe/compare/v1.1.1...v1.1.2) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **telegramx:** remove universals ([260ebe2](https://github.com/Shahriar-0/Telegram-X-Morphe/commit/260ebe2506f26f5ad3833a47262c9db9c653e257))
+
+## [1.1.1](https://github.com/Shahriar-0/Telegram-X-Morphe/compare/v1.1.0...v1.1.1) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **monet:** remove as default since it's not working in new versions ([fabc811](https://github.com/Shahriar-0/Telegram-X-Morphe/commit/fabc8112067c7889af4492ec558896b7935b80a0))
+
+## [1.1.0](https://github.com/Shahriar-0/Telegram-X-Morphe/compare/v1.0.0...v1.1.0) (2026-11-30)
+
+### ✨ New Features
+
+* monet support ([ec7299c](https://github.com/Shahriar-0/Telegram-X-Morphe/commit/ec7299c7d82da5596eeebdcaee5e05dbbd186f3b))
+
+### 🚀 Updated App Support
+
+* add Telegram X 0.29.2.1834 ARM64 support ([8fa582b](https://github.com/Shahriar-0/Telegram-X-Morphe/commit/8fa582ba349e6e5be9fac759fc98c3baed578b35))
+
 ## 1.0.0 (2026-10-21)
 
 ### 🐛 Bug Fixes

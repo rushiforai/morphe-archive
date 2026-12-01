@@ -29,10 +29,8 @@ private const val KEY = "mute_stitched_ads"
 
 @Suppress("unused")
 val muteStitchedAdsPatch = bytecodePatch(
-    name = "Mute stitched ads",
-    description = "While an ad break that Twitch's server stitched into a stream plays, mutes the player and " +
-        "covers the video with black, then restores both when the stream returns. Works in the native and " +
-        "React Native players. The ad still plays and the break isn't shorter.",
+    name = "Mute live ads",
+    description = "Mutes the sound and covers the video until a live ad break ends.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -94,7 +92,7 @@ val muteStitchedAdsPatch = bytecodePatch(
         // return to a pool) ends the break. The extension covers the view the session is attached to.
         hookRnPlaybackSession()
 
-        twitchSettings.add(SwitchSetting(KEY, "Mute stitched ads",
+        twitchSettings.add(SwitchSetting(KEY, "Mute live ads",
             "Mute and black out ad breaks stitched into streams. The ad still plays for its full length.",
             Section.PLAYBACK))
     }

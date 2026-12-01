@@ -5,7 +5,7 @@ Usage: python3 tests/kick/test_http.py
 Requires the configured JDK; no APK, Android SDK or device. bin/test-kick-chat runs the same class against the
 app's real OkHttp on ART; this check covers what that probe can't see, the toast.
 
-Anonymous chat: with the switch on, a POST to Kick's message, reply and celebration endpoints fails as an I/O
+Guest chat: with the switch on, a POST to Kick's message, reply and celebration endpoints fails as an I/O
 error without reaching the network, and a toast on the main thread says why (issue 110: Kick's own answer to the
 failure is "We encountered an issue sending your message. Please retry."). Refusals within two seconds share one
 toast; everything else passes through without one; no context, no main looper or a toast that throws change
@@ -73,7 +73,7 @@ import java.io.IOException;
 import okhttp3.*;
 
 public class KickHttpProbe {
-    static final String NOTICE = "Anonymous chat is on: sending is disabled";
+    static final String NOTICE = "Guest chat is on: sending is disabled";
     static int proceeds;
     static void check(boolean ok, String what) { if (!ok) throw new AssertionError(what); }
 
@@ -109,7 +109,7 @@ public class KickHttpProbe {
 
         Settings.values.put("chat_anonymous", "true");
         Interceptor anonymous = interceptor();
-        check(anonymous != null, "Anonymous chat adds the interceptor");
+        check(anonymous != null, "Guest chat adds the interceptor");
         String send = "https://kick.com/api/v2/messages/send/123";
         check(request(anonymous, "POST", send, "{}").equals("blocked"), "a message is refused");
         check(Toast.shown.equals(java.util.List.of(NOTICE)), "the refusal says why: " + Toast.shown);
@@ -145,11 +145,11 @@ public class KickHttpProbe {
         Settings.values.put("emotes_7tv", "true");
         Interceptor sevenTv = interceptor();
         check(sevenTv != null, "7TV emotes adds the interceptor");
-        check(request(sevenTv, "POST", send, "{}").equals("sent"), "sends pass while Anonymous chat is off");
+        check(request(sevenTv, "POST", send, "{}").equals("sent"), "sends pass while Guest chat is off");
         check(request(sevenTv, "GET", "https://kick.com/api/v2/channels/xqc", "{\"id\":668}").equals("sent"), "a channel response passes");
         check(KickChat.channels.equals(java.util.List.of("{\"id\":668}")), "only the channel response is read: " + KickChat.channels);
-        check(Toast.shown.size() == 3, "no toast without Anonymous chat");
-        System.out.println("PASS: KickHttp refuses chat sends for Anonymous chat with one toast saying why, and passes the rest");
+        check(Toast.shown.size() == 3, "no toast without Guest chat");
+        System.out.println("PASS: KickHttp refuses chat sends for Guest chat with one toast saying why, and passes the rest");
     }
 }
 '''

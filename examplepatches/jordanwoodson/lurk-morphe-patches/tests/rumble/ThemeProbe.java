@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * AMOLED black: runs the theme color set's constructor and the palette's static initializer the patch hooked.
+ * Black theme: runs the theme color set's constructor and the palette's static initializer the patch hooked.
  * Rumble's surface grey (#1B2127) becomes black while the switch is on and near-black with Near-black surfaces;
  * the divider grey (#283139) and every other color stay.
  */
@@ -16,12 +16,12 @@ public final class ThemeProbe {
     private static final long NEAR_BLACK = 0xFF0B0B0CL;
 
     public static void main(String[] args) {
-        ProbeSupport.run("AMOLED black surfaces in the theme colors and the palette", ThemeProbe::run);
+        ProbeSupport.run("Black theme surfaces in the theme colors and the palette", ThemeProbe::run);
     }
 
     private static void run() throws Exception {
         if (!ProbeSupport.registered("amoled_black")) {
-            System.out.println("AMOLED black is not included: nothing to check");
+            System.out.println("Black theme is not included: nothing to check");
             return;
         }
 

@@ -27,11 +27,7 @@ private const val CAMPAIGN = "Ltv/twitch/android/shared/drops/pub/models/UserDro
 @Suppress("unused")
 val keepDropsBannerPatch = bytecodePatch(
     name = "Keep Drops banner",
-    description = "Keeps Twitch's \"Twitch Drops\" banner above chat in the native player for as long as you watch a " +
-        "channel with Drops, the way the React Native player keeps its Drops card, instead of removing it after a " +
-        "minute. Expand it for the campaign and its end date, then View Details for each Drop and how to earn it, " +
-        "or Dismiss to remove it. Twitch shows Drops only to a signed-in account. Starts on; turn it off in Lurk " +
-        "settings > Chat.",
+    description = "Keeps the Drops banner above chat while you watch an eligible channel.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

@@ -6,6 +6,7 @@
 
 package app.morphe.patches.expertraw.misc.compat
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -100,6 +101,13 @@ private object GppmProviderIsDisabledFingerprint : Fingerprint(
     strings = listOf("ENABLE_GPPM")
 )
 
+private object CameraApplicationOnCreateFingerprint : Fingerprint(
+    definingClass = "$APP/CameraApplication;",
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf(),
+)
+
 private fun Instruction.methodKey(): String? {
     if (this !is ReferenceInstruction) return null
     val ref = reference as? MethodReference ?: return null
@@ -128,6 +136,9 @@ val signatureCompatibilityPatch = patch(
     dependsOn(sharedExtensionPatch)
 
     execute {
+        // Re-signed app loses Samsung's hidden-API exemption; native code reads hidden fields.
+        CameraApplicationOnCreateFingerprint.method.addInstruction(0, "invoke-static {}, $SAFE_SYS->exemptHiddenApis()V")
+
         // region Route privileged calls in app code through the extension wrappers.
 
         val sites = mutableMapOf<String, MutableList<Pair<String, Int>>>() // class -> (method id, index)

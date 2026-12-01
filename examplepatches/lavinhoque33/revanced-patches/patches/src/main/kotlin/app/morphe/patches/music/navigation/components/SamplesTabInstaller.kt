@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Written by lavinhoque33, 2026-11-29.
  */
 package app.morphe.patches.music.navigation.components
@@ -18,10 +19,12 @@ private const val REGISTRY = "Lcom/google/protobuf/ExtensionRegistryLite;"
 
 /**
  * Music versions whose app opens the Samples feed from a seedless reel command and tells the feed of the tab apart
- * from the preview of a song, album or playlist by the tab the command names. Music 6.20 has no Samples feed at all,
- * and the 8.x builds were not checked for this behavior, so they keep the bar as the server sends it.
+ * from the preview of a song, album or playlist by the tab the command names. The 8.x builds share the pivot item,
+ * the reel command and the tab handling of 9.15 apart from their obfuscated names. Music 6.20 has no Samples feed
+ * at all, so it keeps the bar as the server sends it.
  */
-private val SAMPLES_TAB_VERSIONS = setOf("9.15.51", "9.40.51", "9.45.51")
+private val SAMPLES_TAB_VERSIONS =
+    setOf("8.12.54", "8.28.54", "8.30.54", "9.15.51", "9.40.51", "9.45.51")
 
 private fun skip(reason: String): Boolean {
     printInfo("Restore Samples tab: skipped, $reason")
@@ -36,7 +39,7 @@ private fun skip(reason: String): Boolean {
 internal fun BytecodePatchContext.installSamplesTabFactory(item: MutableClass): Boolean {
     val version = packageMetadata.versionName
     if (version !in SAMPLES_TAB_VERSIONS) {
-        return skip("it is available on YouTube Music 9.15 and newer, not on $version.")
+        return skip("it is available on ${SAMPLES_TAB_VERSIONS.joinToString()}, not on $version.")
     }
 
     val default = item.fields.singleOrNull { it.type == item.type && AccessFlags.STATIC.isSet(it.accessFlags) }

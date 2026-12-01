@@ -12,11 +12,7 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 @Suppress("unused")
 val thirdPartyEmotesPatch = bytecodePatch(
     name = "Third-party emotes",
-    description = "Adds optional 7TV emotes to chat, the native picker and autocomplete, with zero-width layers " +
-        "and live set updates. Sends the channel owner's Kick user ID to 7tv.io, asks again every 5 minutes while " +
-        "the chat is open, keeps a websocket to events.7tv.io open for the channel's emote sets and loads images " +
-        "from cdn.7tv.app, so 7TV can see which channels you watch and for how long. Starts off. Turn it on in " +
-        "Lurk settings > Chat." + OTA_UPDATES_OFF,
+    description = "Adds 7TV emotes to chat, the picker and autocomplete. 7TV receives the channel owner's ID." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     // Kick's chat page only knows the channel ID, and 7TV knows channels by their owner's user ID: KickHttp reads both
@@ -29,9 +25,8 @@ val thirdPartyEmotesPatch = bytecodePatch(
             SwitchSetting(
                 "emotes_7tv",
                 "7TV emotes",
-                "Shows 7TV in chat, picker and autocomplete. Sends the channel owner's Kick user ID to 7tv.io every " +
-                    "5 minutes and keeps a connection to events.7tv.io while chat is open, so 7TV can see which " +
-                    "channels you watch and for how long.",
+                "Adds 7TV emotes to chat, the picker and autocomplete. 7TV receives the channel owner's ID and " +
+                    "can see how long chat stays open.",
                 Section.CHAT,
                 default = false,
                 restart = true,

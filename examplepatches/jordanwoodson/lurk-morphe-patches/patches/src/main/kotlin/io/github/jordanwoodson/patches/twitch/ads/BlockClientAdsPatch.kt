@@ -26,8 +26,7 @@ import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 @Suppress("unused")
 val blockClientAdsPatch = bytecodePatch(
     name = "Block client ads",
-    description = "Declines ads handled by Twitch's native client ad eligibility check using its existing " +
-        "not eligible result. Does not remove ads stitched into streams by the server or guarantee ad-free playback.",
+    description = "Declines ads that Twitch checks for in the native player.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

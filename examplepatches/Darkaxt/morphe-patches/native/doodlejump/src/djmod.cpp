@@ -90,6 +90,7 @@ constexpr uintptr_t kResetLevel        = 0x2ee3b0;
 constexpr uintptr_t kRecyclePlatform   = 0x2f36b0;
 constexpr uintptr_t kRecycleBonus      = 0x2f9054;
 constexpr uintptr_t kAsCollectible     = 0x2e68c0; // CollectibleObject* (void* special), null if not one
+constexpr uintptr_t kMultiObjectProxyVtbl = 0x742e50; // vptr of MultiObjectProxy (platform +0x40 egg+coin group)
 constexpr uintptr_t kRecycleMonster    = 0x2f9218;
 constexpr uintptr_t kRecycleUFO        = 0x2f9538;
 constexpr uintptr_t kUpdateGameplay    = 0x2f5c60;
@@ -219,6 +220,23 @@ struct Vec2 {
 
 // Endless Fall & 3-Lives state
 static std::vector<SavedPlatform> g_belowScreen;
+#ifdef DJ_DIAG
+#include <cstdio>
+// Ring of recent platform save/restore/spawn events, dumped when overlapping platforms appear.
+struct DiagEv { char tag; int type; float x, wy, py, wnow; void* p; };
+static DiagEv g_ev[256]; static unsigned g_evN = 0;
+static void diag_ev(char tag, int type, float x, float wy, float py, float wnow, void* p) {
+    g_ev[g_evN++ & 255] = DiagEv{tag, type, x, wy, py, wnow, p};
+}
+static void diag_dump_ring() {
+    unsigned start = g_evN > 256 ? g_evN - 256 : 0;
+    for (unsigned i = start; i < g_evN; ++i) {
+        const DiagEv& e = g_ev[i & 255];
+        __android_log_print(ANDROID_LOG_INFO, "DJDiag", "EV#%u %c t=%d x=%.1f wy=%.1f py=%.1f wnow=%.1f p=%p",
+                            i, e.tag, e.type, e.x, e.wy, e.py, e.wnow, e.p);
+    }
+}
+#endif
 static const void* g_doodlerSprite = nullptr;  // sprite renderWorld last drew for the Doodler
 static int   g_lives             = kMaxLives;
 static float g_lifeRecoverTarget = 0.0f;
@@ -512,6 +530,10 @@ static void spawn_single_use_bridge(void* game, float new_y, bool fade_in) {
     fn_platformReset(p);
     fn_platformSetType(p, 3); // single-use disappearing platform
     field<float>(p, offsets::kPlatX)         = pick_non_overlapping_x(game, new_y);
+#ifdef DJ_DIAG
+    diag_ev('B', 3, field<float>(p, offsets::kPlatX), field<float>(game, offsets::kWorldY) + new_y, new_y,
+            field<float>(game, offsets::kWorldY), p);
+#endif
     field<float>(p, offsets::kPlatY)         = new_y;
     field<int>(p, offsets::kPlatMoveMode)    = 0;
     field<float>(p, offsets::kPlatMoveSpeed) = 0.0f;
@@ -842,6 +864,9 @@ static void scroll_down_with_history(void* game, float scroll_down) {
         field<float>(p, offsets::kPlatMoveSpeed) = sp.moveSpeed;
 
         insert_platform_sorted(game, p);
+#ifdef DJ_DIAG
+        diag_ev('R', sp.type, sp.x, sp.worldY, sp.worldY - cur_world_y, cur_world_y, p);
+#endif
         g_belowScreen.pop_back();
         restored++;
     }
@@ -860,7 +885,10 @@ static void scroll_down_with_history(void* game, float scroll_down) {
         }
         // Spawn strictly below the visible area (y = -12) whenever the lowest landable
         // platform has risen >= 105 units above the bottom edge while falling down.
-        if (min_y >= 105.0f && cur_world_y > 10.0f &&
+        // Skip it when a saved platform sits just below: it is restored within a few frames and
+        // would land on top of the bridge.
+        bool saved_just_below = !g_belowScreen.empty() && g_belowScreen.back().worldY >= cur_world_y - 120.0f;
+        if (min_y >= 105.0f && cur_world_y > 10.0f && !saved_just_below &&
             (field<void**>(game, offsets::kPoolEnd) - field<void**>(game, offsets::kPoolBegin)) > 12) {
             spawn_single_use_bridge(game, -12.0f, false);
         }
@@ -912,8 +940,14 @@ static RecycleFn orig_recycleCollectible = nullptr;
 static void hook_recycleCollectible(void* mgr, void* obj) {
     uintptr_t caller = reinterpret_cast<uintptr_t>(__builtin_return_address(0)) - g_base;
     if (obj) {
-        __android_log_print(ANDROID_LOG_INFO, "DJDiag", "RECYCLE caller=0x%lx kind=%d y=%.1f obj=%p",
-                            static_cast<unsigned long>(caller), special_get_kind(obj), special_get_y(obj), obj);
+        int k = special_get_kind(obj);
+        long pfree = -1;
+        if (k >= 0 && k <= 16) {
+            uint8_t* pool = static_cast<uint8_t*>(mgr) + 24 * k;
+            pfree = static_cast<long>(*reinterpret_cast<void***>(pool + 8) - *reinterpret_cast<void***>(pool));
+        }
+        __android_log_print(ANDROID_LOG_INFO, "DJDiag", "RECYCLE caller=0x%lx kind=%d y=%.1f obj=%p poolfree=%ld",
+                            static_cast<unsigned long>(caller), k, special_get_y(obj), obj, pfree);
     }
     orig_recycleCollectible(mgr, obj);
 }
@@ -938,12 +972,28 @@ static bool free_list_has_headroom(uint8_t* pool) {
     return (e - b) >= kCollectiblePoolMinFree;
 }
 
-// Coin standing on `plat` (platform +0x40 holds either a bonus or a collectible), or null.
-static void* platform_coin(void* game, void* plat) {
+// Collectibles standing on `plat`, written to out[0..max) (count returned). Platform +0x40 holds
+// a bonus, a single collectible, or a MultiObjectProxy (kind 10, e.g. an Easter egg with a coin)
+// whose children vector sits at +0x10/+0x18. Only children still in the specials list count.
+static int platform_coins(void* game, void* plat, void** out, int max) {
     void* att = field<void*>(plat, 0x40);
-    if (att && list_contains(game, offsets::kSpecialsBegin, offsets::kSpecialsEnd, att) &&
-        fn_asCollectible(att)) return att;
-    return nullptr;
+    if (!att || max <= 0) return 0;
+    if (*reinterpret_cast<void**>(att) == reinterpret_cast<void*>(g_base + offsets::kMultiObjectProxyVtbl)) {
+        int n = 0;
+        void** b = field<void**>(att, 0x10);
+        void** e = field<void**>(att, 0x18);
+        for (void** it = b; it < e && n < max; ++it) {
+            void* c = *it;
+            if (c && list_contains(game, offsets::kSpecialsBegin, offsets::kSpecialsEnd, c) &&
+                fn_asCollectible(c)) out[n++] = c;
+        }
+        return n;
+    }
+    if (list_contains(game, offsets::kSpecialsBegin, offsets::kSpecialsEnd, att) && fn_asCollectible(att)) {
+        out[0] = att;
+        return 1;
+    }
+    return 0;
 }
 
 static void hook_cullOffscreen(void* game) {
@@ -964,7 +1014,7 @@ static void hook_cullOffscreen(void* game) {
     // away under gravity) before recycling the platform. Keep such a platform together with its coin.
     void* parked[64];
     int n_parked = 0;
-    void* coin_plats[64];  // parked platforms carrying a coin, with that coin
+    void* coin_plats[64];  // parked platforms carrying coins/eggs, one entry per collectible
     void* plat_coins[64];
     int n_coin_plats = 0;
     {
@@ -986,11 +1036,18 @@ static void hook_cullOffscreen(void* game) {
                 n_bonus -= 1;
             } else if (p && p != protected_plat && py < -6.0f && py >= -kPlatformParkMargin &&
                        n_parked < 64) {
-                void* coin = platform_coin(game, p);
-                uint8_t* pool = coin ? special_free_list(game, coin) : nullptr;
-                if (pool && free_list_has_headroom(pool)) {
-                    coin_plats[n_coin_plats] = p;
-                    plat_coins[n_coin_plats++] = coin;
+                void* coins[8];
+                int nc = platform_coins(game, p, coins, n_coin_plats + 8 <= 64 ? 8 : 64 - n_coin_plats);
+                bool ok = nc > 0;
+                for (int k = 0; k < nc && ok; ++k) {
+                    uint8_t* pool = special_free_list(game, coins[k]);
+                    ok = pool && free_list_has_headroom(pool);
+                }
+                if (ok) {
+                    for (int k = 0; k < nc; ++k) {
+                        coin_plats[n_coin_plats] = p;
+                        plat_coins[n_coin_plats++] = coins[k];
+                    }
                     parked[n_parked++] = p;
                     continue;
                 }
@@ -1002,7 +1059,13 @@ static void hook_cullOffscreen(void* game) {
 
     void** begin = field<void**>(game, offsets::kPlatformsBegin);
     void** end   = field<void**>(game, offsets::kPlatformsEnd);
-    for (void** it = begin; it < end; ++it) {
+    // Below-screen platforms to remember for the way back down. Vanilla cull removes them only
+    // from the bottom of the list, so one further up can sit below the screen for several frames
+    // (or fall through it after breaking); record each one once, when the cull really removes it.
+    struct CullCandidate { void* plat; SavedPlatform sp; };
+    CullCandidate cand[64];
+    int n_cand = 0;
+    for (void** it = begin; it < end && n_cand < 64; ++it) {
         void* p = *it;
         if (!p || p == protected_plat) continue;
         float py = field<float>(p, offsets::kPlatY);
@@ -1013,33 +1076,13 @@ static void hook_cullOffscreen(void* game) {
         if (type == 2 && broken != 0) continue;
         if (type == 3 && field<int>(p, 0x5c) != 0) continue; // don't save already-used single-use platforms
 
-        SavedPlatform sp;
-        sp.worldY    = cur_world_y + py;
-        sp.x         = field<float>(p, offsets::kPlatX);
-        sp.type      = type;
-        sp.moveMode  = field<int>(p, offsets::kPlatMoveMode);
-        sp.moveSpeed = field<float>(p, offsets::kPlatMoveSpeed);
-
-        // Insert in sorted ascending worldY order (avoiding near-duplicate entries)
-        auto ins = std::lower_bound(
-            g_belowScreen.begin(), g_belowScreen.end(), sp.worldY,
-            [](const SavedPlatform& a, float wy) { return a.worldY < wy; });
-        bool dup = false;
-        if (ins != g_belowScreen.end() &&
-            std::fabs(ins->worldY - sp.worldY) < 2.0f &&
-            std::fabs(ins->x - sp.x) < 4.0f) {
-            dup = true;
-        }
-        if (!dup && ins != g_belowScreen.begin()) {
-            auto prev = ins - 1;
-            if (std::fabs(prev->worldY - sp.worldY) < 2.0f &&
-                std::fabs(prev->x - sp.x) < 4.0f) {
-                dup = true;
-            }
-        }
-        if (!dup) {
-            g_belowScreen.insert(ins, sp);
-        }
+        CullCandidate& c = cand[n_cand++];
+        c.plat         = p;
+        c.sp.worldY    = cur_world_y + py;
+        c.sp.x         = field<float>(p, offsets::kPlatX);
+        c.sp.type      = type;
+        c.sp.moveMode  = field<int>(p, offsets::kPlatMoveMode);
+        c.sp.moveSpeed = field<float>(p, offsets::kPlatMoveSpeed);
     }
 
     // Keep bonuses, alive monsters, UFOs, and black holes persistent below the screen
@@ -1124,7 +1167,91 @@ static void hook_cullOffscreen(void* game) {
         }
     }
 
+#ifdef DJ_DIAG
+    // Egg/coin attachment trace: once per object as it nears the bottom, who carries it.
+    static void* s_seen[64]; static int s_seenN = 0;
+    static void* s_tumbled[64]; static int s_tumN = 0;
+    auto diag_scan = [&](const char* tag, bool tumble_only) {
+        void** sb = field<void**>(game, offsets::kSpecialsBegin);
+        void** se = field<void**>(game, offsets::kSpecialsEnd);
+        auto log_obj = [&](void* s) {
+            int k = special_get_kind(s);
+            if (k < 0 || k > 16 || !fn_asCollectible(s)) return;
+            float y = special_get_y(s);
+            uint8_t tum = field<uint8_t>(s, 0x68);
+            bool seen = std::find(s_seen, s_seen + s_seenN, s) != s_seen + s_seenN;
+            bool tseen = std::find(s_tumbled, s_tumbled + s_tumN, s) != s_tumbled + s_tumN;
+            if (tumble_only) {
+                if (!tum || tseen) return;
+                s_tumbled[s_tumN++ % 64] = s; if (s_tumN >= 64) s_tumN = 0;
+            } else {
+                if (y > 40.0f || seen) return;
+                s_seen[s_seenN++ % 64] = s; if (s_seenN >= 64) s_seenN = 0;
+            }
+            void* owner = nullptr; int where = 0;
+            for (void** it = field<void**>(game, offsets::kPlatformsBegin); it < field<void**>(game, offsets::kPlatformsEnd); ++it)
+                if (*it && field<void*>(*it, 0x40) == s) { owner = *it; where = 1; break; }
+            if (!owner) for (int i = 0; i < n_parked; ++i) if (field<void*>(parked[i], 0x40) == s) { owner = parked[i]; where = 2; break; }
+            bool sp = std::find(parked_specials, parked_specials + n_parked_specials, s) != parked_specials + n_parked_specials;
+            __android_log_print(ANDROID_LOG_INFO, "DJDiag",
+                "%s kind=%d y=%.1f tum=%d sp=%d owner=%p where=%d oy=%.1f otype=%d prot=%d",
+                tag, k, y, tum, sp ? 1 : 0, owner, where,
+                owner ? field<float>(owner, offsets::kPlatY) : 0.0f,
+                owner ? field<int>(owner, offsets::kPlatType) : -1,
+                owner == protected_plat ? 1 : 0);
+        };
+        for (void** it = sb; it < se; ++it) if (*it) log_obj(*it);
+        for (int i = 0; i < n_parked_specials; ++i) log_obj(parked_specials[i]);
+    };
+    {
+        static void* s_attSeen[32]; static int s_attN = 0;
+        for (void** it = field<void**>(game, offsets::kPlatformsBegin); it < field<void**>(game, offsets::kPlatformsEnd); ++it) {
+            void* p = *it;
+            if (!p || field<float>(p, offsets::kPlatY) > 20.0f) continue;
+            void* att = field<void*>(p, 0x40);
+            if (!att) continue;
+            if (std::find(s_attSeen, s_attSeen + 32, att) != s_attSeen + 32) continue;
+            s_attSeen[s_attN++ % 32] = att; if (s_attN >= 32) s_attN = 0;
+            uintptr_t vt = reinterpret_cast<uintptr_t>(*reinterpret_cast<void**>(att)) - g_base;
+            bool insp = list_contains(game, offsets::kSpecialsBegin, offsets::kSpecialsEnd, att);
+            bool inb = list_contains(game, offsets::kBonusesBegin, offsets::kBonusesEnd, att);
+            char buf[256]; int n = 0;
+            for (int off = 0; off < 0x140 && n < 200; off += 8) {
+                void* q = field<void*>(att, off);
+                if (q && list_contains(game, offsets::kSpecialsBegin, offsets::kSpecialsEnd, q))
+                    n += snprintf(buf + n, sizeof(buf) - n, " +0x%x->k%d", off, special_get_kind(q));
+            }
+            buf[n] = 0;
+            __android_log_print(ANDROID_LOG_INFO, "DJDiag", "ATT plat=%p py=%.1f ptype=%d att=%p vt=0x%lx insp=%d inb=%d kind=%d refs:%s",
+                p, field<float>(p, offsets::kPlatY), field<int>(p, offsets::kPlatType), att,
+                static_cast<unsigned long>(vt), insp, inb, insp ? special_get_kind(att) : -1, buf);
+        }
+    }
+    diag_scan("NEAR", false);
+    diag_scan("TUMBLE_PRE", true);
+#endif
     orig_cullOffscreen(game);
+
+#ifdef DJ_DIAG
+    diag_scan("TUMBLE_POST", true);
+#endif
+
+    for (int i = 0; i < n_cand; ++i) {
+        if (list_contains(game, offsets::kPlatformsBegin, offsets::kPlatformsEnd, cand[i].plat)) continue;
+        const SavedPlatform& sp = cand[i].sp;
+        // Insert in sorted ascending worldY order (avoiding near-duplicate entries)
+        auto ins = std::lower_bound(
+            g_belowScreen.begin(), g_belowScreen.end(), sp.worldY,
+            [](const SavedPlatform& a, float wy) { return a.worldY < wy; });
+        bool dup = (ins != g_belowScreen.end() &&
+                    std::fabs(ins->worldY - sp.worldY) < 2.0f && std::fabs(ins->x - sp.x) < 4.0f) ||
+                   (ins != g_belowScreen.begin() &&
+                    std::fabs((ins - 1)->worldY - sp.worldY) < 2.0f && std::fabs((ins - 1)->x - sp.x) < 4.0f);
+        if (!dup) g_belowScreen.insert(ins, sp);
+#ifdef DJ_DIAG
+        diag_ev(dup ? 'd' : 'S', sp.type, sp.x, sp.worldY, sp.worldY - cur_world_y, cur_world_y, cand[i].plat);
+#endif
+    }
 
     if (n_parked_specials) {
         // Slots were freed above and the cull only shrinks the list, so this never overflows.
@@ -1164,6 +1291,41 @@ static void hook_cullOffscreen(void* game) {
                             n_parked_specials, (int)(se - sb),
                             (se > sb && *sb) ? special_get_y(*sb) : 0.0f,
                             (se > sb && *sb) ? special_get_kind(*sb) : -1);
+    }
+#endif
+
+#ifdef DJ_DIAG
+    {
+        static int s_dumps = 0;
+        static int s_cool = 0;
+        if (s_cool > 0) --s_cool;
+        void** b = field<void**>(game, offsets::kPlatformsBegin);
+        void** e = field<void**>(game, offsets::kPlatformsEnd);
+        int hits = 0;
+        for (void** i = b; i < e; ++i) {
+            if (!*i) continue;
+            for (void** j = i + 1; j < e; ++j) {
+                if (!*j) continue;
+                float dy = std::fabs(field<float>(*i, offsets::kPlatY) - field<float>(*j, offsets::kPlatY));
+                float dx = std::fabs(field<float>(*i, offsets::kPlatX) - field<float>(*j, offsets::kPlatX));
+                if (dy < 10.0f && dx < 20.0f) {
+                    if (s_cool == 0 && hits < 12) {
+                        __android_log_print(ANDROID_LOG_INFO, "DJDiag",
+                            "OVERLAP a=%p t=%d x=%.1f y=%.1f br=%d u5c=%d mm=%d | b=%p t=%d x=%.1f y=%.1f br=%d u5c=%d mm=%d wnow=%.1f",
+                            *i, field<int>(*i, offsets::kPlatType), field<float>(*i, offsets::kPlatX), field<float>(*i, offsets::kPlatY),
+                            field<int>(*i, offsets::kPlatBroken), field<int>(*i, 0x5c), field<int>(*i, offsets::kPlatMoveMode),
+                            *j, field<int>(*j, offsets::kPlatType), field<float>(*j, offsets::kPlatX), field<float>(*j, offsets::kPlatY),
+                            field<int>(*j, offsets::kPlatBroken), field<int>(*j, 0x5c), field<int>(*j, offsets::kPlatMoveMode),
+                            cur_world_y);
+                    }
+                    ++hits;
+                }
+            }
+        }
+        if (hits && s_cool == 0) {
+            if (s_dumps < 3) { ++s_dumps; diag_dump_ring(); }
+            s_cool = 300;
+        }
     }
 #endif
 

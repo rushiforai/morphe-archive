@@ -115,7 +115,7 @@ public final class GboardTopRowSwipeSettingsFeatureTest {
     @Test
     public void enabledPreviewVideoAssetExists() {
         Assert.assertTrue(Files.exists(java.nio.file.Path.of(
-                "..", "..", "patches", "src", "main", "resources",
+                "..", "..", "..", "src", "main", "resources",
                 "settings-previews", "keyboard",
                 "gboard_top_row_swipe_enabled_preview.mp4")));
     }

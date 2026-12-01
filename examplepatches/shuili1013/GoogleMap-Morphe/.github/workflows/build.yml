@@ -1,0 +1,72 @@
+name: Build patches
+
+# Manual runs build the bundle and leave it as a workflow artifact.
+# Pushing a v* tag also attaches it to the matching GitHub release, which is what
+# patches-bundle.json points Morphe at. Pushes to main do not publish anything.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The Morphe patcher plugin lives in GitHub Packages; settings.gradle.kts falls back to
+      # these variables when the gpr.user / gpr.key Gradle properties are absent.
+      # The Android SDK the extension modules need is preinstalled on the runner image.
+      - name: Build the bundle
+        working-directory: patch
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Find the bundle
+        id: bundle
+        run: |
+          file=$(ls patch/patches/build/libs/patches-*.mpp | head -1)
+          version=$(grep '^version=' patch/gradle.properties | cut -d= -f2)
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          ls -l "$file"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patches-${{ steps.bundle.outputs.version }}
+          path: ${{ steps.bundle.outputs.file }}
+          if-no-files-found: error
+
+      # A tag must match the version in gradle.properties, otherwise patches-bundle.json would
+      # point at a file name the release does not have.
+      - name: Check the tag matches gradle.properties
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="${{ steps.bundle.outputs.version }}"
+          if [ "$tag" != "$version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version=$version in patch/gradle.properties" >&2
+            exit 1
+          fi
+
+      - name: Attach the bundle to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Automated build of $GITHUB_REF_NAME."
+          gh release upload "$GITHUB_REF_NAME" "${{ steps.bundle.outputs.file }}" --clobber

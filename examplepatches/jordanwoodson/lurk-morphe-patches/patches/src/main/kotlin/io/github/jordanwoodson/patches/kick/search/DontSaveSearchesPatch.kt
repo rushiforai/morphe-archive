@@ -14,8 +14,7 @@ private const val KEY = "no_search_history"
 @Suppress("unused")
 val dontSaveSearchesPatch = bytecodePatch(
     name = "Don't save searches",
-    description = "Stops Kick from saving what you search for on this device. Searches you saved earlier stay " +
-        "until you remove them. On by default. Turn it off in Lurk settings > Privacy." + OTA_UPDATES_OFF,
+    description = "Stops Kick from saving new searches on this device." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickHermesPatch)

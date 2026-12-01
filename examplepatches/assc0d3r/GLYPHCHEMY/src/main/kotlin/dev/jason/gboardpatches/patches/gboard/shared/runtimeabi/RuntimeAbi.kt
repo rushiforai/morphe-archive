@@ -11,6 +11,8 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     LANGUAGE_MODELS_RUNTIME_AFTER_ENGINE_REMOVED("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->afterEngineRemoved(Ljava/lang/Object;Ljava/lang/Object;)V"),
     LANGUAGE_MODELS_RUNTIME_BEFORE_DECODER_RESET("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->beforeDecoderReset(Ljava/lang/Object;)V"),
 
+    BOTTOM_ROW_RUNTIME_HEIGHT("Ldev/jason/gboardpatches/extension/bottomrow/GboardBottomRowRuntime;->height(Landroid/view/View;II)I"),
+
     CLIPBOARD_RUNTIME_ABORT_ITEM_BIND("Ldev/jason/gboardpatches/extension/clipboard/GboardClipboardRuntime;->abortItemBind()V"),
     CLIPBOARD_RUNTIME_RESOLVE_COLUMN_COUNT("Ldev/jason/gboardpatches/extension/clipboard/GboardClipboardRuntime;->resolveColumnCount(Ljava/lang/Object;I)I"),
     CLIPBOARD_RUNTIME_AFTER_LAYOUT("Ldev/jason/gboardpatches/extension/clipboard/GboardClipboardRuntime;->afterLayout(Ljava/lang/Object;)V"),
@@ -31,6 +33,13 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     ACCESS_POINTS_MENU_RUNTIME_COMPLETE_DRAG("Ldev/jason/gboardpatches/extension/accesspointsmenu/GboardAccessPointsMenuRuntime;->completeDrag(Landroid/view/View;)V"),
     EDITING_ACCESS_POINTS_START("Ldev/jason/gboardpatches/extension/editingaccesspoints/GboardEditingAccessPointsRuntime;->start(Ljava/lang/Object;)V"),
     EDITING_ACCESS_POINTS_END("Ldev/jason/gboardpatches/extension/editingaccesspoints/GboardEditingAccessPointsRuntime;->end()V"),
+    TOP_ROW_PANEL_START("Ldev/jason/gboardpatches/extension/toprowswipe/GboardTopRowPanelRuntime;->start(Ljava/lang/Object;)V"),
+    TOP_ROW_PANEL_END("Ldev/jason/gboardpatches/extension/toprowswipe/GboardTopRowPanelRuntime;->end()V"),
+    SECOND_TOOLBAR_START("Ldev/jason/gboardpatches/extension/secondtoolbar/GboardSecondToolbarLifecycleRuntime;->start(Ljava/lang/Object;)V"),
+    SECOND_TOOLBAR_END("Ldev/jason/gboardpatches/extension/secondtoolbar/GboardSecondToolbarLifecycleRuntime;->end()V"),
+
+    SHIFT_DELETE_RUNTIME_REMAP_INPUT("Ldev/jason/gboardpatches/extension/shiftdelete/GboardShiftDeleteRuntime;->remapInput(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
+    SHIFT_DELETE_RUNTIME_ON_TOUCH_EVENT("Ldev/jason/gboardpatches/extension/shiftdelete/GboardShiftDeleteRuntime;->onTouchEvent(Landroid/view/MotionEvent;)V"),
     ACCESS_POINT_COUNT_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/accesspointcount/GboardAccessPointCountRuntime;->applyFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
     ACCESSIBILITY_LAYOUT_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE("Ldev/jason/gboardpatches/extension/accessibilitylayout/GboardAccessibilityLayoutRuntime;->applyOverriddenFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
     ACCESS_POINT_CONTRIBUTIONS_AFTER_CONTROLLER_CREATED("Ldev/jason/gboardpatches/extension/accesspoint/GboardAccessPointContributionsRuntime;->afterControllerCreated(Ljava/lang/Object;Landroid/content/Context;)V"),
@@ -175,6 +184,8 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     AT_MENTION_RUNTIME_ON_TEXT_CANDIDATES_UPDATED("Ldev/jason/gboardpatches/extension/atmention/AtMentionStripRuntime;->onTextCandidatesUpdated(Ljava/lang/Object;Z)Z"),
     AT_MENTION_RUNTIME_TRY_SUPPLY_NATIVE_CANDIDATES_FROM_DELEGATE("Ldev/jason/gboardpatches/extension/atmention/AtMentionStripRuntime;->trySupplyNativeCandidatesFromDelegate(Ljava/lang/Object;I)Z"),
     AT_MENTION_RUNTIME_TRY_HANDLE_NATIVE_CANDIDATE_EVENT("Ldev/jason/gboardpatches/extension/atmention/AtMentionStripRuntime;->tryHandleNativeCandidateEvent(Ljava/lang/Object;Ljava/lang/Object;)Z"),
+    CLIPBOARD_CLEAR_ALL_RUNTIME_SYNC("Ldev/jason/gboardpatches/extension/clipboard/GboardClipboardClearAllEntry;->syncFromKeyboard(Ljava/lang/Object;)V"),
+    CANDIDATE_EMOJI_RUNTIME_ADJUST_CANDIDATE_PAINT("Ldev/jason/gboardpatches/extension/emoji/GboardCandidateEmojiRuntime;->adjustCandidatePaint(Landroid/widget/TextView;Landroid/text/TextPaint;)V"),
 }
 
 internal data class RuntimeAbi(

@@ -90,7 +90,7 @@ class SwipeControlsConfigurationProvider {
         leftZoneAction != SwipeZoneAction.OFF || rightZoneAction != SwipeZoneAction.OFF ||
             topZoneAction != SwipeZoneAction.OFF || bottomZoneAction != SwipeZoneAction.OFF
 
-    internal val portraitSwipeEnabled: Boolean
+    private val portraitSwipeEnabled: Boolean
         get() = Settings.SWIPE_PORTRAIT.get()
 
     /** Orientation and the visible player bounds are checked by the host before accepting a touch. */

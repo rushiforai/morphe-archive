@@ -11,8 +11,11 @@ import android.view.View;
 import androidx.annotation.Nullable;
 
 import java.lang.reflect.Field;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
@@ -79,6 +82,16 @@ public final class Ads {
     static final String SHOPPING_SPOTLIGHT = "shopping_spotlight";
     static final String SHOPPING_SPOTLIGHT_CONSTANT = SHOPPING_SPOTLIGHT.toUpperCase(Locale.ROOT);
 
+    /**
+     * Story types of a module that holds nothing but ads, drawn as a row of its own in Search and
+     * under a pin (#48). Pinterest names each one for its placement, so any other type, an ad
+     * loader or an editorial header included, stays.
+     */
+    private static final Set<String> AD_ONLY_STORIES = new HashSet<>(Arrays.asList(
+            "search_sta_ads_module", "search_1p_ad_only_module", "search_3p_ad_only_module",
+            "search_branded_ads_only_module", "search_premium_merchant_ads_only_module",
+            "search_grid_ads_only_module", "related_pins_premium_merchant_ads_only_module"));
+
     /** Whether the switch is on and the settings can be read; never throws. */
     static boolean active() {
         try {
@@ -102,7 +115,15 @@ public final class Ads {
         }
         if (ModelFields.isSet(fields, item, AD_PAYLOAD)) return true;
         if (isSponsoredBoard(ModelFields.read(fields, item, FEATURED_BOARD))) return true;
-        return isSpotlight(ModelFields.read(fields, item, STORY_TYPE));
+        Object story = ModelFields.read(fields, item, STORY_TYPE);
+        return isSpotlight(story) || isAdOnlyModule(story);
+    }
+
+    /** True for a module story whose type says it holds only ads, as JSON text or an enum constant. */
+    static boolean isAdOnlyModule(@Nullable Object story) {
+        String name = story instanceof Enum ? ((Enum<?>) story).name()
+                : story instanceof String ? (String) story : null;
+        return name != null && AD_ONLY_STORIES.contains(name.toLowerCase(Locale.ROOT));
     }
 
     /** True when a board's featured placement says an advertiser paid for it. */

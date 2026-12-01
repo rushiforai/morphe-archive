@@ -1,3 +1,27 @@
+## [1.10.0](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.9.0...v1.10.0) (2026-11-30)
+
+### ✨ New Features
+
+* **bale:** add edit history, deleted-message marker, full ad removal and phone hiding ([7141957](https://github.com/ggYasin/ggyasin-morphe-patches/commit/71419573b0e98da8837425b945d6597e04683f1b))
+
+## [1.10.0-dev.1](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.9.0...v1.10.0-dev.1) (2026-11-30)
+
+### ✨ New Features
+
+* **bale:** add edit history, deleted-message marker, full ad removal and phone hiding ([7141957](https://github.com/ggYasin/ggyasin-morphe-patches/commit/71419573b0e98da8837425b945d6597e04683f1b))
+
+## [1.9.0](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.8.0...v1.9.0) (2026-11-30)
+
+### ✨ New Features
+
+* **bale:** add privacy, kept-message, content and ad patches for Bale 10.05.08 ([26bf22d](https://github.com/ggYasin/ggyasin-morphe-patches/commit/26bf22d3520d4a5a29e9fa26edfca4d03107b27f))
+
+## [1.9.0-dev.1](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.8.0...v1.9.0-dev.1) (2026-11-30)
+
+### ✨ New Features
+
+* **bale:** add privacy, kept-message, content and ad patches for Bale 10.05.08 ([26bf22d](https://github.com/ggYasin/ggyasin-morphe-patches/commit/26bf22d3520d4a5a29e9fa26edfca4d03107b27f))
+
 ## [1.8.0](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.7.0...v1.8.0) (2026-10-26)
 
 ### ✨ New Features

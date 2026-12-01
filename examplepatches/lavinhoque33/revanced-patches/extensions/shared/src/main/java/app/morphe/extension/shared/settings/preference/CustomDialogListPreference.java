@@ -44,6 +44,8 @@
 
 package app.morphe.extension.shared.settings.preference;
 
+import java.util.function.IntConsumer;
+
 import android.app.Dialog;
 import android.content.Context;
 import android.os.Build;
@@ -178,6 +180,7 @@ public class CustomDialogListPreference extends ListPreference {
             return entries;
         }
 
+        // Entries can be a String[], which cannot hold the spans added here.
         CharSequence[] marked = Arrays.copyOf(entries, entries.length, CharSequence[].class);
         for (int i = 0, length = Math.min(entries.length, entryValues.length); i < length; i++) {
             if (newEntryValues.contains(entryValues[i].toString())) {
@@ -270,7 +273,20 @@ public class CustomDialogListPreference extends ListPreference {
      */
     public static Dialog createListDialog(Context context, String title,
                                           CharSequence[] entries, CharSequence[] entryValues,
-                                          @Nullable String selectedValue, java.util.function.IntConsumer onSelected) {
+                                          @Nullable String selectedValue, IntConsumer onSelected) {
+        return createListDialog(context, title, entries, entryValues, selectedValue, onSelected,
+                null, null);
+    }
+
+    /**
+     * @param neutralText  The text of an extra button, or null for none.
+     * @param neutralClick What the extra button does.
+     */
+    public static Dialog createListDialog(Context context, String title,
+                                          CharSequence[] entries, CharSequence[] entryValues,
+                                          @Nullable String selectedValue, IntConsumer onSelected,
+                                          @Nullable CharSequence neutralText,
+                                          @Nullable Runnable neutralClick) {
         // Create ListView.
         ListView listView = new ListView(context);
         listView.setId(android.R.id.list);
@@ -307,8 +323,8 @@ public class CustomDialogListPreference extends ListPreference {
                 null,
                 null,
                 () -> {}, // Cancel button action.
-                null,
-                null,
+                neutralText == null ? null : neutralText.toString(),
+                neutralClick,
                 true
         );
 
@@ -336,15 +352,8 @@ public class CustomDialogListPreference extends ListPreference {
     protected void showDialog(Bundle state) {
         Context context = getContext();
 
-        CharSequence[] allEntries = getEntriesForDialog();
-        CharSequence[] allEntryValues = getEntryValues();
-        boolean hideCustomTheme = shouldHideCustomThemeEntry(allEntryValues);
-        final CharSequence[] entriesToShow = hideCustomTheme
-                ? Arrays.copyOf(allEntries, allEntries.length - 1)
-                : allEntries;
-        final CharSequence[] entryValues = hideCustomTheme
-                ? Arrays.copyOf(allEntryValues, allEntryValues.length - 1)
-                : allEntryValues;
+        final CharSequence[] entriesToShow = withoutHiddenEntries(getEntriesForDialog());
+        final CharSequence[] entryValues = withoutHiddenEntries(getEntryValues());
 
         // Create ListView.
         ListView listView = new ListView(context);
@@ -429,11 +438,28 @@ public class CustomDialogListPreference extends ListPreference {
     }
 
     /**
+     * Drops the entries the dialog must not offer. Entries and entry values stay aligned because
+     * both are trimmed the same way.
+     */
+    protected final CharSequence[] withoutHiddenEntries(CharSequence[] items) {
+        if (items == null || items.length == 0 || !hidesCustomThemeEntry()) {
+            return items;
+        }
+
+        return Arrays.copyOf(items, items.length - 1);
+    }
+
+    /**
      * Android 8–10 support only the precompiled theme presets. Keep the trailing Custom row out
      * of both theme selectors because arbitrary runtime colors require ResourcesLoader (API 30).
      */
-    private boolean shouldHideCustomThemeEntry(CharSequence[] entryValues) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R || entryValues.length == 0) {
+    private boolean hidesCustomThemeEntry() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return false;
+        }
+
+        CharSequence[] entryValues = getEntryValues();
+        if (entryValues == null || entryValues.length == 0) {
             return false;
         }
 

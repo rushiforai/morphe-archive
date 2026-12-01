@@ -242,6 +242,20 @@ public final class GlassBlur {
         return out;
     }
 
+    public static Object plainBarModifier(Object modifier) {
+        try {
+            int maxLift = liftPx();
+            updateBarSlide(-maxLift);
+            GlassSearch.onBarSlide(0f, false);
+            if (maxLift <= 0) {
+                return modifier;
+            }
+            return GlassNavPatch.padding(modifier, 0f, 0f, 0f, maxLift / GlassNavPatch.getDensity(), 0);
+        } catch (Throwable ignored) {
+            return modifier;
+        }
+    }
+
     static void drawBar(Object scope, float left, float top, float cw, float ch, float radius) {
         try {
             if (recording != null) {

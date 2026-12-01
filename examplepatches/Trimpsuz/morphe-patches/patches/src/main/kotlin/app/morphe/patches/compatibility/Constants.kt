@@ -27,4 +27,13 @@ object Constants {
             )
         )
     )
+
+    val TWITTER = Compatibility(
+        packageName = "com.twitter.android",
+        name = "X",
+        appIconColor = 0x000000,
+        targets = listOf(
+            AppTarget(version = "12.46.1-prod.01", versionCode = 312461001),
+        ),
+    )
 }

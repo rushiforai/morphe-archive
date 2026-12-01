@@ -1,3 +1,39 @@
+## [1.7.10](https://github.com/Darkaxt/morphe-patches/compare/v1.7.9...v1.7.10) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **thelonging:** restore intro camera patch ([0650073](https://github.com/Darkaxt/morphe-patches/commit/0650073912aec3cbcd605784c54a2e3ff8b42b36))
+
+## [1.7.9](https://github.com/Darkaxt/morphe-patches/compare/v1.7.8...v1.7.9) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **thelonging:** remove intro camera patch that letterboxed the whole game to 16:9 ([74770f5](https://github.com/Darkaxt/morphe-patches/commit/74770f56ad50eff6223528fc4ca412c29dffb2b8))
+
+## [1.7.8](https://github.com/Darkaxt/morphe-patches/compare/v1.7.7...v1.7.8) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **doodlejump:** no bottom safety bridge over a platform about to be restored ([a5d9478](https://github.com/Darkaxt/morphe-patches/commit/a5d947864e743cd5b09ac4d911ead0f476f8c727))
+
+## [1.7.7](https://github.com/Darkaxt/morphe-patches/compare/v1.7.6...v1.7.7) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **doodlejump:** keep Easter egg/coin groups below the screen ([c286426](https://github.com/Darkaxt/morphe-patches/commit/c2864260287cc345334b8caf237d80795f9fdc34))
+
+## [1.7.7](https://github.com/Darkaxt/morphe-patches/compare/v1.7.6...v1.7.7) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **doodlejump:** keep Easter egg/coin groups below the screen ([c286426](https://github.com/Darkaxt/morphe-patches/commit/c2864260287cc345334b8caf237d80795f9fdc34))
+
+## [1.7.6](https://github.com/Darkaxt/morphe-patches/compare/v1.7.5...v1.7.6) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **doodlejump:** record each culled platform once ([f80f026](https://github.com/Darkaxt/morphe-patches/commit/f80f0260f4f781dc5be9ffd7db155e1b6028a8ae))
+
 ## [1.7.5](https://github.com/Darkaxt/morphe-patches/compare/v1.7.4...v1.7.5) (2026-11-29)
 
 ### 🐛 Bug Fixes

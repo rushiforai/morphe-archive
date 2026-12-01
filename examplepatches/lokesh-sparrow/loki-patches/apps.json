@@ -117,6 +117,24 @@
       "menu": "Settings page",
       "highlights": "🚫📸🔑",
       "blurb": "IMO without ads, with screenshots allowed"
+    },
+    "com.openai.chatgpt": {
+      "name": "ChatGPT",
+      "slug": "chatgpt",
+      "category": "AI assistants",
+      "file": "APKM",
+      "menu": "Settings",
+      "highlights": "🚫🕵️🧹",
+      "blurb": "ChatGPT without sponsored cards, tracking or upgrade nags"
+    },
+    "com.google.android.inputmethod.latin": {
+      "name": "Gboard",
+      "slug": "gboard",
+      "category": "Keyboards",
+      "file": "APKM",
+      "menu": "Loki Patches in the app list",
+      "highlights": "✨🎨📋",
+      "blurb": "Pixel features and look on any phone, installs next to your Gboard"
     }
   }
 }

@@ -4,8 +4,16 @@
     <string name="accessibility_settings_edu_opt_out_text">Các điều khiển của bạn đã được sửa đổi vì dịch vụ trợ năng đang bật</string>
     <string name="gms_core_dialog_continue_text">Tiếp tục</string>
     <string name="gms_core_dialog_dismiss_text">Không hiển thị lại nữa</string>
-    <string name="gms_core_dialog_not_whitelisted_not_allowed_in_background_message">"microG không có quyền chạy nền.\n\nHãy làm theo hướng dẫn \"Don\"t kill my app\" dành cho điện thoại của bạn và áp dụng các bước đó cho cài đặt microG.\n\nĐiều này cần thiết cho ứng dụng hoạt động"</string>
-    <string name="gms_core_dialog_not_whitelisted_using_battery_optimizations_message">"Bạn cần tắt tối ưu hóa pin để tránh phát sinh lỗi.\n\nĐừng lo, tắt tối ưu hóa pin cho microG sẽ không làm hao pin hơn.\n\nBấm tiếp tục để tắt tối ưu hóa"</string>
+    <string name="gms_core_dialog_not_whitelisted_not_allowed_in_background_message">"microG không có quyền chạy nền
+
+Hãy làm theo hướng dẫn \"Don't kill my app\" dành cho điện thoại của bạn và áp dụng các bước đó cho cài đặt microG
+
+Điều này cần thiết để ứng dụng hoạt động"</string>
+    <string name="gms_core_dialog_not_whitelisted_using_battery_optimizations_message">"Bạn cần tắt tối ưu hóa pin để tránh phát sinh lỗi
+
+Đừng lo, tắt tối ưu hóa pin cho microG sẽ không làm hao pin hơn
+
+Bấm tiếp tục để tắt tối ưu hóa"</string>
     <string name="gms_core_dialog_open_website_text">Mở trang web</string>
     <string name="gms_core_dialog_title">Yêu cầu thực hiện</string>
     <string name="gms_core_offline_account_login_error">Nếu gần đây bạn đã cập nhật thông tin tài khoản của mình, hãy gỡ và cài lại GmsCore</string>
@@ -88,7 +96,7 @@ Video được yêu cầu bằng một tiền tố ngắn của ID video đã b�
     <string name="morphe_dearrow_casual_mode_title">Chế độ thông thường</string>
     <string name="morphe_dearrow_error">DeArrow tạm thời không khả dụng (mã trạng thái: %s)</string>
     <string name="morphe_dearrow_error_generic">DeArrow tạm thời không khả dụng</string>
-    <string name="morphe_dearrow_titles_icon_summary">Hiển thị biểu tượng DeArrow trên các tiêu đề video do cộng đồng đóng góp</string>
+    <string name="morphe_dearrow_titles_icon_summary">Hiển thị biểu tượng DeArrow trên tiêu đề của các video có tiêu đề hoặc hình thu nhỏ được đóng góp bởi cộng đồng. Nhấn vào biểu tượng để hiển thị tiêu đề và hình thu nhỏ gốc</string>
     <string name="morphe_dearrow_titles_icon_title">Hiển thị biểu tượng DeArrow</string>
     <string name="morphe_dearrow_titles_summary">Thay thế tiêu đề video bằng các tiêu đề do cộng đồng đóng góp trên DeArrow</string>
     <string name="morphe_dearrow_titles_title">Tiêu đề DeArrow</string>
@@ -193,7 +201,7 @@ Danh sách được tải xuống từ GitHub và video được lọc trên thi
     <string name="morphe_hide_post_dislike_button_summary">Với bố cục Bắt buộc, khoảng trống của nút sẽ được giữ lại</string>
     <string name="morphe_hide_post_dislike_button_title">Ẩn nút Không thích</string>
     <string name="morphe_hide_post_like_dislike_buttons_title">Ẩn nút Thích và Không thích</string>
-    <string name="morphe_hide_post_share_button_summary">Nút tải xuống hình ảnh của bài viết được vẽ cạnh nút chia sẻ, nên nó cũng bị ẩn theo</string>
+    <string name="morphe_hide_post_share_button_summary">Nút tải xuống hình ảnh của bài viết được vẽ cạnh nút Chia sẻ, vì vậy nó cũng bị ẩn</string>
     <string name="morphe_hide_post_share_button_title">Ẩn nút Chia sẻ</string>
     <string name="morphe_hide_privacy_tos_footer_title">Ẩn chính sách quyền riêng tư và điều khoản dịch vụ</string>
     <string name="morphe_hide_shopping_menu_title">Ẩn menu Mua sắm</string>
@@ -262,10 +270,10 @@ Danh sách được tải xuống từ GitHub và video được lọc trên thi
     <string name="morphe_oauth2_connection_failure_auth_not_approved">Không thể đăng nhập vào VR vì xác thực qua trang web không được chấp thuận</string>
     <string name="morphe_oauth2_connection_failure_generic">OAuth2 tạm thời không khả dụng</string>
     <string name="morphe_oauth2_connection_failure_status">OAuth2 tạm thời không khả dụng (trạng thái %s)</string>
-    <string name="morphe_oauth2_connection_failure_status_400">Phiên đăng nhập Android VR đã hết hạn, hãy thử đăng nhập lại vào VR</string>
+    <string name="morphe_oauth2_connection_failure_status_400">\'Phiên đăng nhập Android VR đã hết hạn, hãy thử đăng nhập lại vào VR</string>
     <string name="morphe_oauth2_connection_failure_timeout">OAuth2 tạm thời không khả dụng (API đã hết thời gian chờ)</string>
     <string name="morphe_oauth2_toast_invalid">Mã đăng nhập VR không hợp lệ, hãy thử đăng nhập lại vào VR</string>
-    <string name="morphe_oauth2_toast_reset">Đã đăng xuất khỏi Android VR</string>
+    <string name="morphe_oauth2_toast_reset">Đã đăng xuất khỏi \'Android VR\'</string>
     <string name="morphe_open_channel_of_live_avatar_summary">Không mở video phát trực tiếp khi bấm vào ảnh đại diện của kênh</string>
     <string name="morphe_open_channel_of_live_avatar_title">Mở kênh khi bấm vào ảnh đại diện có sự kiện trực tiếp</string>
     <string name="morphe_open_videos_fullscreen_title">Mở video ở chế độ toàn màn hình</string>
@@ -327,7 +335,7 @@ Nếu bạn là người dùng YouTube Premium, thì có thể không cần đ�
     <string name="morphe_remember_livestream_position_summary">Đối với các luồng phát trực tiếp đang diễn ra, tính năng này sẽ ghi nhớ vị trí phát của bạn và tiếp tục phát từ đó thay vì tua đến vị trí hiện tại của luồng trực tiếp</string>
     <string name="morphe_remember_livestream_position_title">Ghi nhớ vị trí phát trên luồng phát trực tiếp</string>
     <string name="morphe_remember_livestream_position_user_dialog_message">Tính năng này không hoạt động với các luồng phát trực tiếp 24/7 và các luồng khác ở chế độ \'luôn bật\'</string>
-    <string name="morphe_replace_links_with_shortener_summary">Buộc các video dùng định dạng youtu.be</string>
+    <string name="morphe_replace_links_with_shortener_summary">Buộc các video dùng định dạng URL \'youtu.be\' rút gọn</string>
     <string name="morphe_replace_links_with_shortener_title">Đổi liên kết chia sẻ thành youtu.be</string>
     <string name="morphe_replace_music_with_youtube_summary_off">Liên kết chia sẻ bắt đầu bằng music.youtube.com</string>
     <string name="morphe_replace_music_with_youtube_summary_on">Liên kết chia sẻ bắt đầu bằng youtube.com</string>
@@ -390,7 +398,7 @@ Nếu bạn là người dùng YouTube Premium, thì có thể không cần đ�
     <string name="morphe_spoof_video_streams_av1_summary_on">"Codec video là AVC (H.264), VP9 hoặc AV1
 
 Quá trình phát có thể bị giật hoặc tụt khung hình"</string>
-    <string name="morphe_spoof_video_streams_av1_title">Cho phép \"Android VR\" / visionOS AV1</string>
+    <string name="morphe_spoof_video_streams_av1_title">Cho phép AV1 \'Android VR\' / \'visionOS\'</string>
     <string name="morphe_spoof_video_streams_av1_user_dialog_message">"Bật cài đặt này có thể sử dụng giải mã AV1 bằng phần mềm
 
 Phát video bằng AV1 có thể bị giật hoặc tụt khung hình"</string>
@@ -404,10 +412,10 @@ Phát video bằng AV1 có thể bị giật hoặc tụt khung hình"</string>
     <string name="morphe_spoof_video_streams_player_js_variant_title">Biến thể JavaScript của trình phát</string>
     <string name="morphe_spoof_video_streams_screen_summary">Cấu hình giả mạo client nhằm tránh lỗi khi phát</string>
     <string name="morphe_spoof_video_streams_screen_title">Giả mạo luồng phát video</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Chưa đăng nhập Android VR. Bấm vào đây để đăng nhập</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Để dùng tính năng này, thay đổi \"Client mặc định\" thành Android VR</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Đã đăng nhập vào Android VR</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Đăng nhập Android VR</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' yêu cầu đăng nhập riêng. Nhấn vào đây để tiếp tục</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Để sử dụng tính năng này, hãy thay đổi \'Client mặc định\' thành \'Android VR\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Hiện đang đăng nhập vào \'Android VR\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Đăng nhập VR \'Android\'</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Mã kích hoạt: %s
 
 1. Bấm \"Mở trang web\" dưới đây để mở trang web \"Kết nối thiết bị\"
@@ -416,11 +424,11 @@ Phát video bằng AV1 có thể bị giật hoặc tụt khung hình"</string>
 4. Bấm \"Cho phép\" YouTube VR truy cập
 5. Quay lại ứng dụng sau khi nhận được thông báo \"Kết nối thiết bị thành công\""</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_title">Hướng dẫn</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Đăng nhập Android VR có thể sửa lỗi phát cho một số người dùng
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Đăng nhập vào 'Android VR' có thể khắc phục sự cố phát cho một số người dùng
 
-Bấm tiếp tục bên dưới để đăng nhập"</string>
+Để đăng nhập, hãy nhấn tiếp tục bên dưới"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_reset">Đăng xuất</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Đăng nhập vào Android VR</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Đăng nhập vào \'Android VR\'</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_success_dialog_message">"Đã lưu xác thực
 
 • Các cài đặt RVX của bạn sẽ không nhập/xuất xác thực Android VR
@@ -440,7 +448,7 @@ Nếu bạn đã mua gói Premium thì cài đặt này có thể không cần t
     <string name="morphe_spoof_video_streams_user_dialog_message">Tắt cài đặt này có thể gây ra lỗi khi phát</string>
     <string name="morphe_stable_caption_blocks_summary">Nhóm các phụ đề tự động đơn ngôn ngữ thành các khối ổn định, dễ đọc. Phụ đề song ngữ luôn sử dụng các khối. Một số từ có thể xuất hiện trước khi được nói</string>
     <string name="morphe_stable_caption_blocks_title">Các khối phụ đề ổn định</string>
-    <string name="morphe_swap_save_and_queue_actions_summary">Chạm để xem các tùy chọn hàng đợi, chạm và giữ để lưu vào Watch later</string>
+    <string name="morphe_swap_save_and_queue_actions_summary">Chạm để xem các tùy chọn hàng đợi, chạm và giữ để lưu vào Xem sau</string>
     <string name="morphe_swap_save_and_queue_actions_title">Đổi chỗ Lưu và tùy chọn Hàng chờ</string>
     <string name="morphe_tablet_layout_in_player_summary">"Khôi phục bố cục trình phát cũ
 
@@ -483,7 +491,7 @@ Bấm vào đây để truy cập MyMemory.translated.net"</string>
     <string name="morphe_vot_mymemory_quota_message_with_email">Bạn đã dùng hết hạn mức dịch miễn phí của MyMemory cho hôm nay (5.000 ký tự). Hãy chuyển sang dịch vụ dịch khác hoặc thử lại vào ngày mai</string>
     <string name="morphe_vot_mymemory_quota_next_available">Có thể thử lại vào lúc %s</string>
     <string name="morphe_vot_mymemory_quota_title">Đã đạt giới hạn dịch hàng ngày của MyMemory</string>
-    <string name="morphe_vot_openrouter_api_key_summary">Nhập khóa API OpenRouter.\nTạo khóa tại OpenRouter.ai &gt; Workspace &gt; API Keys</string>
+    <string name="morphe_vot_openrouter_api_key_summary">Khóa API OpenRouter của bạn. Tạo khóa tại OpenRouter.ai &gt; Workspace &gt; API Keys</string>
     <string name="morphe_vot_openrouter_api_key_title">Khóa API OpenRouter</string>
     <string name="morphe_vot_openrouter_credits_message">Đã đạt giới hạn sử dụng OpenRouter. Hãy nạp thêm số dư hoặc tăng giới hạn chi tiêu của khóa tại OpenRouter.ai</string>
     <string name="morphe_vot_openrouter_credits_title">Đã đạt giới hạn số dư OpenRouter</string>
@@ -661,7 +669,7 @@ Hạn chế: Nút Quay lại trên thanh công cụ có thể không hoạt đ�
     <string name="revanced_custom_playback_speed_menu_type_summary_off">Mục tốc độ phát kiểu cũ được sử dụng</string>
     <string name="revanced_custom_playback_speed_menu_type_title">Kiểu mục tốc độ phát tùy chỉnh</string>
     <string name="revanced_custom_playback_speeds_invalid">Tốc độ phát tùy chỉnh phải nhỏ hơn %s</string>
-    <string name="revanced_custom_playback_speeds_parse_exception">Tốc độ phát lại tùy chỉnh không hợp lệ</string>
+    <string name="revanced_custom_playback_speeds_parse_exception">Tốc độ phát tùy chỉnh không hợp lệ</string>
     <string name="revanced_custom_playback_speeds_summary">Nhập tùy chọn tốc độ phát mà bạn thích</string>
     <string name="revanced_custom_playback_speeds_title">Tốc độ phát tùy chỉnh</string>
     <string name="revanced_custom_player_overlay_opacity_invalid_toast">Độ mờ của lớp phủ trình phát phải nằm trong khoảng 0 - 100</string>
@@ -1290,9 +1298,8 @@ Hạn chế: Các bình luận chữ xanh không dùng kiểu chữ mặc địn
     <string name="revanced_hide_keyword_content_about_summary">"Trang chủ / Kênh đăng ký / Tìm kiếm / Bình luận được lọc để ẩn nội dung khớp với cụm từ khóa
 
 Hạn chế:
-• Không thể ẩn Shorts theo tên kênh
-• Một số thành phần giao diện có thể không bị ẩn
-• Khi tìm kiếm từ khóa đó có thể không cho kết quả nào"</string>
+• Một số Shorts không thể ẩn theo tên kênh
+• Một số thành phần giao diện có thể không bị ẩn"</string>
     <string name="revanced_hide_keyword_content_about_title">Giới thiệu về bộ lọc từ khóa</string>
     <string name="revanced_hide_keyword_content_about_whole_words_summary">Đặt từ hoặc cụm từ cần lọc trong dấu ngoặc kép sẽ ngăn chặn các kết quả chỉ trùng một phần với tiêu đề video và tên kênh&lt;br&gt;&lt;br&gt;Ví dụ,&lt;br&gt;&lt;b&gt;\"ai\"&lt;/b&gt; sẽ ẩn video: &lt;b&gt;AI hoạt động ra sao?&lt;/b&gt;&lt;br&gt;nhưng sẽ không ẩn: &lt;b&gt;Hai lai nghĩa là gì?&lt;/b&gt;</string>
     <string name="revanced_hide_keyword_content_about_whole_words_title">Khớp toàn bộ từ</string>
@@ -1304,9 +1311,7 @@ Hạn chế:
     <string name="revanced_hide_keyword_content_home_title">Ẩn video Trang chủ theo từ khóa</string>
     <string name="revanced_hide_keyword_content_phrases_summary">"Nhập từ khóa và cụm từ cần ẩn, mỗi dòng một từ/cụm từ
 
-Từ khóa ở đây là bất kỳ văn bản nào mà bạn thấy trong tiêu đề video hoặc tên kênh
-
-Từ có chữ in hoa ở giữa phải được nhập chính xác (ví dụ: iPhone, TikTok, LeBlanc)"</string>
+Từ khóa có thể là bất kỳ văn bản nào hiển thị trong tiêu đề video. Từ khóa @UserName sẽ ẩn tất cả nội dung từ những nhà sáng tạo cụ thể"</string>
     <string name="revanced_hide_keyword_content_phrases_title">Từ khóa để ẩn</string>
     <string name="revanced_hide_keyword_content_search_summary_off">Kết quả tìm kiếm không được lọc bằng từ khóa</string>
     <string name="revanced_hide_keyword_content_search_summary_on">Kết quả tìm kiếm đã được lọc bằng từ khóa</string>
@@ -2419,7 +2424,7 @@ Nếu bạn chưa muốn gửi đoạn nổi bật, hãy bấm Hủy và đánh 
     <string name="revanced_sb_segments_interaction_sum">Một lời nhắc ngắn rằng hãy thích, đăng ký hoặc theo dõi họ ở giữa nội dung. Nếu nó dài hoặc về một điều gì đó cụ thể, nó nên phân loại vào Tự quảng cáo</string>
     <string name="revanced_sb_segments_intro">Chuyển cảnh / Hoạt ảnh intro</string>
     <string name="revanced_sb_segments_intro_sum">Một khoảng thời gian không có nội dung thực tế. Có thể là tạm dừng, khung hình tĩnh hoặc hoạt ảnh lặp lại. Không bao gồm các phần chuyển cảnh chứa thông tin</string>
-    <string name="revanced_sb_segments_nomusic">Âm nhạc nhưng không có nhạc</string>
+    <string name="revanced_sb_segments_nomusic">Âm nhạc: Phần không có nhạc</string>
     <string name="revanced_sb_segments_nomusic_sum">Chỉ dành cho video âm nhạc. Phần của video âm nhạc nhưng không có nhạc, mà cũng không được phân loại vào danh mục khác</string>
     <string name="revanced_sb_segments_outro">Thẻ kết thúc / Credit</string>
     <string name="revanced_sb_segments_outro_sum">Danh đề hoặc khi màn hình kết thúc của YouTube xuất hiện. Không dành cho phần kết có chứa thông tin</string>
@@ -2456,7 +2461,7 @@ ID người dùng của bạn giống như mật khẩu và không bao giờ đ�
     <string name="revanced_sb_skip_button_sponsor">Bỏ qua nhà tài trợ</string>
     <string name="revanced_sb_skip_button_unsubmitted">Bỏ qua phân đoạn</string>
     <string name="revanced_sb_skip_ignore">Tắt</string>
-    <string name="revanced_sb_skip_seekbaronly">Đã hiển thị trên thanh tiến trình</string>
+    <string name="revanced_sb_skip_seekbaronly">Hiện trên thanh tiến trình</string>
     <string name="revanced_sb_skip_showbutton">Hiện nút Bỏ qua</string>
     <string name="revanced_sb_skipped_filler">Đã bỏ qua đoạn lạc đề</string>
     <string name="revanced_sb_skipped_highlight">Đã bỏ qua đến phần nổi bật</string>
@@ -2693,7 +2698,7 @@ Hạn chế: Tiêu đề video sẽ biến mất khi nhấn vào"</string>
     <string name="revanced_spoof_app_version_title">Giả mạo phiên bản ứng dụng</string>
     <string name="revanced_spoof_app_version_user_dialog_message">"Phiên bản ứng dụng sẽ được giả mạo thành một phiên bản cũ hơn
 
-Giúp thay đổi giao diện và tính năng của ứng dụng, nhưng đồng thời cũng có thể xảy ra một số lỗi không xác định
+Thao tác này sẽ thay đổi giao diện và tính năng của ứng dụng, nhưng đồng thời cũng có thể xảy ra một số lỗi không xác định
 
 Nếu muốn tắt tính năng này sau đó, bạn nên xóa dữ liệu ứng dụng để tránh vỡ giao diện"</string>
     <string name="revanced_spoof_device_dimensions_summary">Bật tính năng này có thể mở khóa chất lượng video cao hơn</string>
@@ -3019,4 +3024,92 @@ Tự động phát hiện</string>
     <string name="revanced_copy_select_text_title">Chọn văn bản của mô tả và bài đăng</string>
     <string name="morphe_custom_branding_apply_to_rvx_settings_summary">Sử dụng biểu tượng ứng dụng đã chọn cho mục cài đặt RVX khi có sẵn</string>
     <string name="morphe_custom_branding_apply_to_rvx_settings_title">Sử dụng biểu tượng trong cài đặt RVX</string>
+    <string name="morphe_dearrow_account_connection_failure">Chi tiết tài khoản tạm thời không khả dụng</string>
+    <string name="morphe_dearrow_account_thumbnails">Bạn đã gửi &lt;b&gt;%s&lt;/b&gt; hình thu nhỏ</string>
+    <string name="morphe_dearrow_account_thumbnails_summary">Chạm vào đây để xem các hình thu nhỏ của bạn</string>
+    <string name="morphe_dearrow_account_titles">Bạn đã gửi &lt;b&gt;%s&lt;/b&gt; tiêu đề</string>
+    <string name="morphe_dearrow_account_titles_summary">Chạm vào đây để xem các tiêu đề của bạn</string>
+    <string name="morphe_dearrow_account_username_change">Nhấn vào đây để thay đổi tên người dùng của bạn. Tên người dùng này giống với tên trên SponsorBlock</string>
+    <string name="morphe_dearrow_account_username_change_error">Không thay đổi được tên người dùng: Trạng thái: %1$s %2$s</string>
+    <string name="morphe_dearrow_clean_up_titles_summary">Dọn dẹp tiêu đề của các video không có tiêu đề DeArrow. Các từ viết hoa sẽ được chuyển thành chữ thường, đồng thời các biểu tượng cảm xúc, văn bản cách điệu và các dấu chấm than lặp lại sẽ bị xóa</string>
+    <string name="morphe_dearrow_clean_up_titles_title">Dọn dẹp tiêu đề</string>
+    <string name="morphe_dearrow_guidelines_summary">Hướng dẫn bao gồm các quy tắc và mẹo để gửi và bình chọn cho tiêu đề và hình thu nhỏ</string>
+    <string name="morphe_dearrow_guidelines_title">Hướng dẫn</string>
+    <string name="morphe_dearrow_private_user_id_invalid">Mã riêng tư phải dài ít nhất 30 ký tự</string>
+    <string name="morphe_dearrow_private_user_id_summary">Cùng ID người dùng với SponsorBlock. Thông tin này nên được giữ bí mật. Nó giống như một mật khẩu và không nên chia sẻ với bất kỳ ai. Nếu ai đó có được mã này, họ có thể mạo danh bạn</string>
+    <string name="morphe_dearrow_private_user_id_title">Mã người dùng riêng tư</string>
+    <string name="morphe_dearrow_submitting_title">Đang gửi tiêu đề và hình thu nhỏ</string>
+    <string name="morphe_dearrow_vote_button_summary">Thêm một nút vào phía trên trình phát video để bình chọn cho tiêu đề và hình thu nhỏ của DeArrow, hoặc gửi những mục mới</string>
+    <string name="morphe_dearrow_vote_button_title">Hiện nút DeArrow</string>
+    <string name="morphe_dearrow_vote_current_frame_content">Gửi khung hình tại %s làm hình thu nhỏ?</string>
+    <string name="morphe_dearrow_vote_current_frame_playing">Video đang phát. Để gửi khung hình bạn đang thấy, hãy tạm dừng video trước</string>
+    <string name="morphe_dearrow_vote_downvoted">Đã gửi bình chọn không đồng ý lên DeArrow</string>
+    <string name="morphe_dearrow_vote_failed_code">Không thể gửi lượt bình chọn (mã trạng thái: %s)</string>
+    <string name="morphe_dearrow_vote_failed_connection">Không thể gửi lượt bình chọn. Vui lòng kiểm tra kết nối mạng và thử lại</string>
+    <string name="morphe_dearrow_vote_failed_locked">Nội dung này đã bị khóa và chỉ người dùng VIP mới có thể bình chọn không thích</string>
+    <string name="morphe_dearrow_vote_failed_rate_limit">Một lượt bình chọn cho video này vẫn đang được xử lý. Vui lòng thử lại sau giây lát</string>
+    <string name="morphe_dearrow_vote_failed_reason">DeArrow không chấp nhận bình chọn: %s</string>
+    <string name="morphe_dearrow_vote_fetch_failed">Không thể tải tiêu đề và hình thu nhỏ của video này</string>
+    <string name="morphe_dearrow_vote_frame_step">%s giây</string>
+    <string name="morphe_dearrow_vote_loading">Đang tải…</string>
+    <string name="morphe_dearrow_vote_locked">Đã khóa</string>
+    <string name="morphe_dearrow_vote_new_thumbnail">Hình thu nhỏ mới</string>
+    <string name="morphe_dearrow_vote_new_title">Tiêu đề mới</string>
+    <string name="morphe_dearrow_vote_new_title_hint">Nhập tiêu đề</string>
+    <string name="morphe_dearrow_vote_no_titles">Chưa có tiêu đề nào. Hãy gửi tiêu đề để trở thành người đầu tiên</string>
+    <string name="morphe_dearrow_vote_original_thumbnail">Hình thu nhỏ gốc</string>
+    <string name="morphe_dearrow_vote_original_title">Tiêu đề gốc</string>
+    <string name="morphe_dearrow_vote_score">Điểm: %s</string>
+    <string name="morphe_dearrow_vote_submit">Gửi</string>
+    <string name="morphe_dearrow_vote_thumbnail_time">Khung hình tại %s</string>
+    <string name="morphe_dearrow_vote_thumbnails">Hình thu nhỏ</string>
+    <string name="morphe_dearrow_vote_time_step_summary">Mức tua của các nút điều chỉnh thời gian tinh chỉnh khi gửi hình thu nhỏ (tính bằng mili giây)</string>
+    <string name="morphe_dearrow_vote_time_step_title">Mức tua thời gian</string>
+    <string name="morphe_dearrow_vote_title">DeArrow</string>
+    <string name="morphe_dearrow_vote_titles">Tiêu đề</string>
+    <string name="morphe_dearrow_vote_unverified">Chưa xác minh</string>
+    <string name="morphe_dearrow_vote_upvoted">Đã gửi bình chọn lên DeArrow</string>
+    <string name="morphe_debug_save_push_notifications_summary">Lưu các thông báo đẩy nhận được vào một tệp trong dữ liệu ứng dụng. Tệp này có thể bao gồm thông tin riêng tư, chẳng hạn như nội dung thông báo và tên kênh</string>
+    <string name="morphe_debug_save_push_notifications_title">Lưu thông báo đẩy</string>
+    <string name="morphe_debug_saved_push_notifications_cleared">Đã xóa các thông báo đẩy đã lưu</string>
+    <string name="morphe_debug_saved_push_notifications_count">Số thông báo đẩy đã lưu: %s</string>
+    <string name="morphe_debug_saved_push_notifications_export_failed">Xuất thông báo đẩy thất bại</string>
+    <string name="morphe_debug_saved_push_notifications_export_success">Đã xuất thông báo đẩy thành công</string>
+    <string name="morphe_debug_saved_push_notifications_none_found">Không tìm thấy thông báo đẩy nào được lưu</string>
+    <string name="morphe_debug_saved_push_notifications_summary">Xuất hoặc xóa các thông báo đẩy đã lưu</string>
+    <string name="morphe_debug_saved_push_notifications_title">Xuất các thông báo đẩy đã lưu</string>
+    <string name="morphe_enhanced_ambient_mode_blur_summary">Mức độ làm mờ của ánh sáng xung quanh video. Với giá trị 0, ánh sáng sẽ giữ nguyên hình khối của video</string>
+    <string name="morphe_enhanced_ambient_mode_blur_title">Làm mờ ánh sáng</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_summary">Thời gian ánh sáng phản hồi theo video. Với giá trị 0, ánh sáng sẽ bám sát video</string>
+    <string name="morphe_enhanced_ambient_mode_smoothing_title">Làm mượt ánh sáng</string>
+    <string name="morphe_enhanced_ambient_mode_strength_summary">Độ mạnh của ánh sáng trên trang đồng hồ và các thanh màu đen</string>
+    <string name="morphe_enhanced_ambient_mode_strength_title">Cường độ ánh sáng</string>
+    <string name="morphe_fix_status_bar_layout_summary">Giữ bố cục thanh trạng thái nhất quán, để thanh này không che các thanh trên cùng và không để khoảng trống phía trên trình phát. Tắt tùy chọn này nếu ứng dụng bị lỗi hoặc các thanh trên cùng hiển thị sai</string>
+    <string name="morphe_fix_status_bar_layout_title">Sửa thanh trạng thái che các thanh trên cùng</string>
+    <string name="morphe_offline_video_quality_1440p">Quad HD (1440p)</string>
+    <string name="morphe_shorts_download_flyout_title">Tải về</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">Tùy chọn: đăng nhập vào trang web YouTube để phát video bằng tài khoản của bạn. Nhấn vào đây để tiếp tục</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">Để sử dụng tính năng này, hãy thay đổi \'Client mặc định\' thành \'Mobile Web\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">Hiện đang đăng nhập vào \'Mobile Web\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">Đăng nhập Web di động</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"'Web cho di động' phát các video khi chưa đăng nhập hoặc đã đăng nhập vào trang web YouTube
+
+• Khi đã đăng nhập, các video yêu cầu tài khoản có thể được phát, chẳng hạn như các video bị hạn chế độ tuổi
+• Trang đăng nhập Google sẽ mở trong ứng dụng này
+• Việc đăng nhập chỉ được sử dụng để lấy các video bạn phát
+• Việc đăng nhập chỉ được lưu trên thiết bị này
+
+Để đăng nhập, hãy nhấn tiếp tục bên dưới"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">Đăng nhập vào \'Mobile Web\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"Đã lưu đăng nhập
+
+• Cài đặt RVX của bạn sẽ không nhập/xuất đăng nhập 'Web cho di động'
+• Nếu Google kết thúc phiên đăng nhập, các video sẽ được phát ở chế độ chưa đăng nhập cho đến khi bạn đăng nhập lại
+• Đăng xuất cũng sẽ đăng xuất thiết bị này khỏi trang web YouTube"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">Phiên đăng nhập Web cho di động đã hết hạn, hãy thử đăng nhập lại vào \'Web cho di động\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">Đã đăng xuất khỏi \'Mobile Web\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">\'Android System WebView\' không khả dụng. Hãy cài đặt hoặc bật nó để đăng nhập</string>
+    <string name="morphe_ungroup_notifications_title">Hủy nhóm thông báo</string>
+    <string name="morphe_video_action_bar_layout_entry_2">Một hàng Cổ điển</string>
+    <string name="morphe_video_action_bar_layout_title">Bố cục thanh thao tác video</string>
 </resources>

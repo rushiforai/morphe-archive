@@ -4,9 +4,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.*
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // Adapted from dowjames/morphe-patches, commit ea93ea28fc2e329e0bdcaa72aba888998f92ca10.
 // GPL-3.0. Attribution and the upstream notice are in THIRD_PARTY_NOTICES.md.
@@ -35,20 +32,7 @@ val policeAlertDistancePatch = bytecodePatch(
         )) if (manager.methods.count { it.name == name && it.parameterTypes.map(CharSequence::toString) == parameters && it.returnType == result } != 1)
             throw PatchException("Native distance config API missing: $name")
         val sync = configSynced()
-        val native = mutableClassDefBy("Lcom/waze/NativeManager;")
-        val start = native.methods.singleOrNull { it.name == "onlineInit" && it.parameterTypes.isEmpty() && it.returnType == "V" }
-            ?: throw PatchException("Waze native startup missing")
-        val instructions = start.implementation?.instructions?.toList() ?: throw PatchException("Waze startup has no bytecode")
-        val ready = instructions.mapIndexedNotNull { index, instruction ->
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            index.takeIf { instruction.opcode == Opcode.SPUT_BOOLEAN && field?.definingClass == "Lcom/waze/NativeManager;" && field.name == "sAppStarted" }
-        }.singleOrNull() ?: throw PatchException("Native-ready startup flag missing")
-        fun nativeCall(name: String) = instructions.indexOfFirst {
-            val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
-            ref?.definingClass == "Lcom/waze/NativeManager;" && ref.name == name
-        }
-        if (nativeCall("AppInitNTV") !in 0 until ready || nativeCall("AppStartNTV") <= ready)
-            throw PatchException("Unexpected Waze native startup order")
+        val (start, ready) = nativeStartup()
         val syncReturns = sync.implementation?.instructions?.mapIndexedNotNull { i, instruction ->
             i.takeIf { instruction.opcode == Opcode.RETURN_VOID }
         }.orEmpty()

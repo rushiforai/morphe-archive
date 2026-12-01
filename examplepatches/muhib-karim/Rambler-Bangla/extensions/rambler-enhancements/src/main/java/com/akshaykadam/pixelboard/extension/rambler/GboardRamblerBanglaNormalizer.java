@@ -74,6 +74,28 @@ public final class GboardRamblerBanglaNormalizer {
         {"কীবোর্ড এ", "কিবোর্ডে"},
         {"ফোন এ", "ফোনে"},
         {"অ্যাপ এ", "অ্যাপে"},
+        // Pattern repairs, not word swaps: each one only fires where the form that reached the
+        // transcript cannot be what was said.
+        // a) "বারি" (water) is a real word, so it is never rewritten bare. Next to a movement verb
+        //    it cannot mean water, and recognition regularly returns it for "বাড়ি" (home).
+        // b) "জর্জ" (George) is a name; repeated like this it is never what was said, and
+        //    recognition returns it for "জোরে জোরে" (loudly). The repetition is the guard, so a
+        //    genuine single "জর্জ" stays untouched. Longest phrase first: otherwise the generic
+        //    rule rewrites the tail and "অনেকের" (of many) is left wrong.
+        {"অনেকের জর্জ জর্জ", "অনেক জোরে জোরে"},
+        {"অনেকের জর্জ", "অনেক জোরে"},
+        {"জর্জ জর্জ", "জোরে জোরে"},
+        {"জর্জ করে", "জোরে করে"},
+        {"বারি যাব", "বাড়ি যাব"},
+        {"বারি যাবো", "বাড়ি যাবো"},
+        {"বারি যাও", "বাড়ি যাও"},
+        {"বারি যাওয়া", "বাড়ি যাওয়া"},
+        {"বারি যাচ্ছ", "বাড়ি যাচ্ছ"},
+        {"বারি যেতে", "বাড়ি যেতে"},
+        {"বারি থেকে", "বাড়ি থেকে"},
+        {"বারি ফির", "বাড়ি ফির"},
+        {"বারিতে", "বাড়িতে"},
+        {"বারির", "বাড়ির"},
         {"বৈশাখ মাশ", "বৈশাখ মাস"},
         {"জ্যৈষ্ঠ মাশ", "জ্যৈষ্ঠ মাস"},
         {"আষাঢ় মাশ", "আষাঢ় মাস"},

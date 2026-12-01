@@ -16,6 +16,18 @@ import retrofit2.Invocation;
 
 public final class UnclutterTest {
     @Test
+    public void customTabsKeepNativeSlotsAndStopRebuilding() {
+        List<Integer> current = Arrays.asList(1, 2, 3, 4, 5);
+        List<Integer> wanted = Arrays.asList(3, 1, 5);
+        List<Integer> arranged = NavTabs.arrange(current, wanted);
+        assert arranged.equals(Arrays.asList(3, 1, 5, 2, 4));
+        assert NavTabs.arrange(arranged, wanted).equals(arranged);
+        assert NavTabs.arrange(current, Collections.emptyList()).equals(current);
+        assert NavTabs.arrange(Arrays.asList(1, 2, 3, 4), Arrays.asList(5, 3))
+            .equals(Arrays.asList(5, 3, 1, 2, 4));
+    }
+
+    @Test
     public void profileDividerIgnoresNullAndUnrelatedRows() {
         assert !Settings.profileRow(null);
         assert !Settings.profileRow(new Object());
@@ -25,13 +37,88 @@ public final class UnclutterTest {
     public void importRejectsBadConfigBeforeSaving() {
         for (String bad : new String[] {"nope", "{}", "{\"app\":\"window-shopper-meesho\"}",
             "{\"app\":\"window-shopper-meesho\",\"features\":{\"SHOP_RATINGS\":\"yes\"}}",
-            "{\"app\":\"window-shopper-meesho\",\"features\":{},\"tabs\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"]}"}) {
+            "{\"app\":\"window-shopper-meesho\",\"features\":{},\"tabs\":[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\"]}",
+            "{\"app\":\"window-shopper-meesho\",\"features\":{},\"rating_filter\":{\"minimum_rating\":5.1,\"minimum_rating_count\":0,\"keep_unrated\":true}}",
+            "{\"app\":\"window-shopper-meesho\",\"features\":{},\"rating_filter\":{\"minimum_rating\":4,\"minimum_rating_count\":1.5,\"keep_unrated\":true}}",
+            "{\"app\":\"window-shopper-meesho\",\"features\":{},\"rating_filter\":{\"minimum_rating\":\"4\",\"minimum_rating_count\":50,\"keep_unrated\":true}}",
+            "{\"app\":\"window-shopper-meesho\",\"features\":{},\"rating_filter\":{\"minimum_rating\":4,\"minimum_rating_count\":2147483648,\"keep_unrated\":true}}"}) {
             try {
                 Settings.importJson(bad);
                 throw new AssertionError("Accepted " + bad);
             } catch (org.json.JSONException expected) {
             }
         }
+    }
+
+    @Test
+    public void ratingFilterUsesProductEvidenceAndKeepsPaginationAndVariants() throws Exception {
+        String input = """
+            {"cursor":"page-2","count":999,"products":[
+              {"product":{"id":1,"catalog_reviews_summary":{"type":"product","average_rating":4.0,"rating_count":50},
+                 "products":[{"id":100,"name":"size variant"}]}},
+              {"product":{"id":2,"catalog_reviews_summary":{"type":"product","average_rating":3.9,"rating_count":900}}},
+              {"catalog":{"id":3,"catalog_reviews_summary":{"average_rating":4.9,"rating_count":49}}},
+              {"product":{"id":4,"catalog_reviews_summary":{"type":"supplier","average_rating":5,"rating_count":9999}}},
+              {"product":{"id":5}},
+              {"product":{"id":6,"catalog_reviews_summary":{"average_rating":0,"rating_count":0}}},
+              {"product":{"id":7,"catalog_reviews_summary":{"average_rating":4.1,"rating_count":51}}}
+            ]}
+            """;
+        Unclutter.Filters flags = new Unclutter.Filters(false, false, false, false, false);
+        flags.ratingFilter = true;
+        flags.minRating = 4;
+        flags.minRatingCount = 50;
+        flags.keepUnrated = false;
+        JSONObject filtered = new JSONObject(transform(input, "/api/1.0/feed/search/data", flags));
+        JSONArray products = filtered.getJSONArray("products");
+        assert products.length() == 2;
+        assert products.getJSONObject(0).getJSONObject("product").getInt("id") == 1;
+        assert products.getJSONObject(1).getJSONObject("product").getInt("id") == 7;
+        assert products.getJSONObject(0).getJSONObject("product").getJSONArray("products").length() == 1;
+        assert filtered.getString("cursor").equals("page-2") && filtered.getInt("count") == 999;
+        flags.keepUnrated = true;
+        assert new JSONObject(transform(input, "/api/1.0/clp", flags)).getJSONArray("products").length() == 5;
+        flags.keepUnrated = false;
+        flags.minRating = 4.1;
+        flags.minRatingCount = 51;
+        assert new JSONObject(transform(input, "/api/3.0/catalogs", flags)).getJSONArray("products").length() == 1;
+        flags.minRating = 5;
+        assert new JSONObject(transform(input, "/api/1.0/search/products", flags)).getJSONArray("products").length() == 0;
+        flags.ratingFilter = false;
+        assert transform(input, "/api/1.0/search/products", flags).equals(input);
+        flags.ratingFilter = true;
+        for (String path : new String[] {"/api/1.0/feed", "/api/1.0/product/dynamic", "/api/1.0/catalog/products"}) {
+            assert new JSONObject(transform(input, path, flags)).getJSONArray("products").length() == 7;
+        }
+        Request request = new Request.Builder().url("https://prod.meeshoapi.com/api/1.0/search/products").build();
+        Response response = new Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+            .code(200).message("OK").body(ResponseBody.create(MediaType.get("application/json"), input)).build();
+        Response result = filter(response, flags);
+        assert result.request() == request;
+        assert new JSONObject(result.body().string()).getString("cursor").equals("page-2");
+    }
+
+    @Test
+    public void ratingFilterPreservesNonProductComponents() throws Exception {
+        Unclutter.Filters flags = new Unclutter.Filters(false, false, false, false, false);
+        flags.ratingFilter = true;
+        flags.minRating = 4;
+        flags.minRatingCount = 50;
+        flags.keepUnrated = false;
+        String input = """
+            {"dynamic_components":[
+              {"banner":{"component_props":{"model":{"id":1,"name":"heading"}}}},
+              {"card":{"component_props":{"model":{"id":2,"name":"unrated","min_product_price":123}}}},
+              {"card":{"component_props":{"model":{"id":3,"name":"rated","catalog_reviews_summary":
+                {"type":"product","average_rating":4,"rating_count":50}}}}}
+            ],"catalogs":[{"id":4,"name":"unrated"}]}
+            """;
+        JSONObject filtered = new JSONObject(transform(input, "/api/1.0/feed/search/data", flags));
+        assert filtered.getJSONArray("dynamic_components").length() == 2;
+        assert filtered.getJSONArray("dynamic_components").getJSONObject(0).has("banner");
+        assert filtered.getJSONArray("dynamic_components").getJSONObject(1).getJSONObject("card")
+            .getJSONObject("component_props").getJSONObject("model").getInt("id") == 3;
+        assert filtered.getJSONArray("catalogs").length() == 0;
     }
 
     private static String transform(String text, String path, boolean... f) throws Exception {

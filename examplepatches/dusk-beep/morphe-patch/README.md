@@ -1,107 +1,98 @@
-# Focus Guard Patches
+# 🛡️ Focus Guard Patches
 
-A small custom patch set for Morphe. The first patch targets Firefox Android **160.0** and adds friction to disabling or uninstalling **LeechBlock NG** through Firefox's extension-management API.
+Custom [Morphe](https://github.com/MorpheApp) patches that add friction to defeating your own focus tools in Firefox for Android: they block attempts to disable or uninstall **LeechBlock NG**, and lock Firefox to a **custom DNS-over-HTTPS resolver** so DNS settings cannot be switched away from it.
 
 > This repository is independently maintained and is not affiliated with, endorsed by, or an official project of Morphe, Mozilla, or the LeechBlock developer.
 
-## Current patch
+## ❓ About
 
-| Patch | Target | Behaviour |
-|---|---|---|
-| Protect LeechBlock NG | Firefox Android `org.mozilla.firefox` `160.0` | Rejects disable and uninstall requests for the LeechBlock NG extension ID; leaves other extension IDs on the original code path. |
+The patch set currently contains two patches, both for Firefox (`org.mozilla.firefox`):
 
-The patch uses the LeechBlock NG add-on ID `leechblockng@proginosko.com`.
+| Patch | Behaviour |
+|---|---|
+| Protect LeechBlock NG | Rejects disable and uninstall requests and keeps private browsing access enabled for the LeechBlock NG add-on ID; other add-ons keep working normally. |
+| DNS filter | Forces a custom DNS-over-HTTPS resolver in strict (TRR-only) mode with an empty exclusion list, and makes the settings screen report maximum DNS protection. |
 
-### Limitations
+The patches are deliberately **Firefox-version independent**: every code address, register number, parameter position and callback shape is derived at patch time from the methods the fingerprints match. When Firefox changes something the patches cannot verify, they fail with a clear `PatchException` naming what changed instead of guessing — they never patch a method partially or based on assumptions. 160.0 is the version the patches were developed and audited against; any other version is advertised as experimental.
 
-This is deliberate friction, not a tamper-proof control. It does not prevent:
+### How to use these patches
 
-- clearing Firefox app data or deleting the Firefox profile;
-- uninstalling Firefox, replacing its APK, or installing a different browser;
-- disabling site access/permissions or otherwise interfering with LeechBlock outside the two patched engine methods;
-- bypasses added by future Mozilla changes or alternate extension-management code paths.
+Add this repo url to Morphe Manager: `https://github.com/dusk-beep/morphe-patch`
 
-The patch is intentionally compatible only with Firefox `160.0`. Do not broaden the compatibility declaration until a new APK has been audited and tested.
+## 🩹 Patches list
 
-## Build
+<!-- PATCHES_START -->
+> **[v0.2.0](https://github.com/dusk-beep/morphe-patch/releases/tag/v0.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
-Prerequisites:
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**Firefox**](PATCHES.md#firefox-orgmozillafirefox) | 2 | `160.0` | [`org.mozilla.firefox`](https://play.google.com/store/apps/details?id=org.mozilla.firefox) |
+<!-- PATCHES_END -->
 
-- JDK 21
-- Gradle 9.8.2
-- A GitHub token with `read:packages` access if the Morphe package registry requires authentication
+## 🚀 Getting development started
 
-Configure package credentials in your user-level `~/.gradle/gradle.properties`, not in this repository:
+To start developing on these patches:
 
-```properties
-gpr.user=YOUR_GITHUB_USERNAME
-gpr.key=YOUR_GITHUB_TOKEN
-```
+1. Set up your development environment, including adding a GitHub PAT with `read:packages` access to `~/.gradle/gradle.properties` as described in the [Morphe documentation](https://github.com/MorpheApp/morphe-patcher/blob/main/docs/2_1_setup.md):
 
-Then run:
+   ```properties
+   gpr.user=YOUR_GITHUB_USERNAME
+   gpr.key=YOUR_GITHUB_TOKEN
+   ```
 
-```sh
-gradle :patches:buildAndroid --no-daemon
-```
+2. Update the [README.md](README.md) and the `about` block in [patches/build.gradle.kts](patches/build.gradle.kts) if you fork this repository.
 
-The output `.mpp` bundle is written to `patches/build/libs/`.
+## 🧑‍💻 Dev usage
 
-The repository intentionally does not include a Gradle wrapper binary. CI installs the pinned Gradle version using `gradle/actions/setup-gradle`; local builds should use the same Gradle version.
+* **Make all changes to the `dev` branch** (or work on `main` only; the release workflow handles both).
+* Build the patches locally with `./gradlew buildAndroid`. The `.mpp` bundle is written to `patches/build/libs/`.
+* Apply the bundle locally with [Morphe Desktop](https://github.com/MorpheApp) like any other patch bundle.
+* Always use [semantic commit](https://www.conventionalcommits.org) messages. To keep it simple, use only three types:
+  * `feat: Added a new feature`
+  * `fix: Some problem now fixed`
+  * `chore: Random change you do not want in the user facing changelog`
+* Commits of `fix:` and `feat:` automatically generate new (pre-)releases; `chore:` does not create a release.
+* **Always use semantic release ([release.yml](.github/workflows/release.yml))**. Do not create releases by hand: many generated files (`patches-list.json`, `README.md`, `CHANGELOG.md`, `patches-bundle.json`) must stay in sync and the workflow handles all of them.
 
-## Import into Morphe Manager
+## 🧪 Patch behaviour and error handling
 
-1. Build the `.mpp` file, or download the `focus-guard-patches-mpp` artifact from a successful GitHub Actions run.
-2. In Morphe Manager, import the `.mpp` file as a patch bundle.
-3. Patch the **original, unmodified Firefox 160.0 APK**.
-4. Keep a backup of Firefox data before installing the patched build. A patched APK has a different signing certificate from Mozilla's official APK, so it may require replacing the existing installation; export/bookmark-sync important data first.
-5. Test both disable and uninstall attempts against LeechBlock, then test that a different extension can still be disabled and removed.
+The patches are written to fail loudly and never silently:
 
-## Validation
+* All fingerprints are resolved and verified **before** anything is modified, and all mismatches are reported together, so a Firefox update can never leave the app half patched.
+* Each fingerprint must match **exactly one** method. An ambiguous match aborts the patch instead of patching the first hit.
+* When the error callback of a GeckoEngine method can be verified to implement a Kotlin `Function0`/`Function1`/`Function2` interface, a rejected disable/uninstall is reported through it so the add-ons manager shows an error. If the callback shape or the required registers cannot be verified, the operation is still blocked, but not reported; the patch logs a warning.
+* The DNS patch skips only the *cosmetic* settings-screen part (with a warning) if Firefox renames that getter; the enforced DNS behavior is unaffected.
 
-### Automated tests
+### What the patches do not do
 
-```sh
-python -m unittest discover -s tests -v
-```
+This is deliberate friction, not a tamper-proof control. The patches do not prevent:
 
-These tests validate the source-level patch contract and the Firefox 160.0 DEX layout recorded from the APK audited for this patch. The optional uploaded-APK integration test is skipped unless `FIREFOX_160_APK` is set.
-
-### Audit an APK directly
-
-The DEX audit tool uses only Python's standard library:
-
-```sh
-python tools/firefox160_dex_audit.py /path/to/org.mozilla.firefox_160.0.apk
-```
-
-To run the optional integration test against that APK:
-
-```sh
-FIREFOX_160_APK=/path/to/org.mozilla.firefox_160.0.apk python -m unittest discover -s tests -v
-```
-
-The audit checks the manifest package/version, exact GeckoEngine method descriptors, access flags, parameter/register counts, `WebExtension.id`, both callback adapter interface types (`Function1`/`Function2`), and the uninstall error callback's real DEX register order (`extensionId: String`, then `Throwable`).
+* clearing Firefox app data or deleting the Firefox profile;
+* uninstalling Firefox, replacing its APK, or installing a different browser;
+* disabling site access or otherwise interfering with LeechBlock outside the patched engine methods;
+* bypasses added by future Mozilla changes or alternate extension-management code paths.
 
 ### Post-patch device validation
 
-CI can prove that the patch project builds. It cannot prove runtime behaviour on your device. After applying the patch, verify all of the following manually:
+CI proves the patch project builds; it cannot prove runtime behaviour on your device. After applying the patch, verify:
 
 1. LeechBlock NG remains enabled after attempting to disable it.
 2. LeechBlock NG remains installed after attempting to uninstall it.
-3. The add-ons manager reports/handles the rejected operation without crashing Firefox.
-4. A non-LeechBlock extension can still be disabled and uninstalled normally.
+3. The add-ons manager handles the rejected operations without crashing Firefox.
+4. A non-LeechBlock add-on can still be disabled and uninstalled normally.
 5. Firefox restarts and normal browsing still work.
+6. DNS queries still resolve, and switching the DNS/DoH settings in Firefox has no effect.
 
-If any test fails, do not rely on the patch as a restriction.
+If any of these fail, do not rely on the patch as a restriction, and please open an issue with your exact Firefox version.
 
-## Development notes
+## 🛠️ Building locally
 
-- The patch resolves both fingerprints before changing either method. A signature mismatch should fail the patch instead of patching a guessed method.
-- The disable path invokes Firefox's existing `Function1` failure callback with an `IllegalStateException`.
-- The uninstall path invokes Firefox's existing `Function2` failure callback with the extension ID string and an `IllegalStateException`. The ID-string argument was verified in the Firefox 160.0 synthetic error adapter.
-- No extra DEX registers are allocated; the inserted code uses existing local/parameter registers.
-- Target APK audit details are in [`docs/FIREFOX_160_AUDIT.md`](docs/FIREFOX_160_AUDIT.md).
+* Run `./gradlew buildAndroid`
+* The built patches `.mpp` file is found in `patches/build/libs/`
+* Patch the `.mpp` file using [Morphe Desktop](https://github.com/MorpheApp) like any other patch bundle.
 
-## License
+See the [Morphe documentation](https://github.com/MorpheApp/morphe-patcher/blob/main/docs) for more information.
 
-GPL-3.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+## 📜 License
+
+Focus Guard Patches are licensed under the [GNU General Public License v3.0](LICENSE). See [NOTICE](NOTICE) for attribution details.

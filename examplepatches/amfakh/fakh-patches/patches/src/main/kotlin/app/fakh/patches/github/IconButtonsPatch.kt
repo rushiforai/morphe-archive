@@ -5,12 +5,14 @@
 
 package app.fakh.patches.github
 
+import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
 import app.fakh.patches.github.shared.Constants.ICON_ONLY_BUTTONS
 import app.fakh.patches.github.shared.Constants.ICON_ONLY_LIST_BUTTON
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -51,6 +53,19 @@ private object CommitButtonFingerprint : Fingerprint(
 private object ListButtonFingerprint : Fingerprint(
     filters = listOf(resourceLiteral(ResourceType.STRING, "lists_add_to_list")),
 )
+
+/** The content of a repository's Star button, shown with that text while the repository isn't starred. */
+private object StarButtonFingerprint : Fingerprint(
+    filters = listOf(resourceLiteral(ResourceType.STRING, "repository_star_button")),
+)
+
+/** Whether this upper-cases a text. */
+private val Instruction.isUpperCase
+    get() = method?.let { it.definingClass == STRING && it.name == "toUpperCase" } == true
+
+/** Whether this is the padding around a button's text: `(start, top, end, bottom)` with its default mask. */
+private val Instruction.isTextPadding
+    get() = method?.types == listOf("F", "F", "F", "F", "I")
 
 /** Whether this draws an icon: `(painter, contentDescription, Modifier, tint, Composer, Int, Int)`. */
 private val Instruction.isIcon
@@ -176,13 +191,10 @@ val iconOnlyButtonsPatch = patch(
 
     execute {
         register(ICON_ONLY_BUTTONS)
-        val contents = mutableListOf<Pair<String, String>>()
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val instructions = method.implementation?.instructions?.toList() ?: return@forEach
-                if (buttonContent(instructions) != null) contents += classDef.type to method.name
-            }
-        }
+        // The content upper-cases its text, so only the methods that call toUpperCase are looked at.
+        val contents = methodsWith(methodCall(definingClass = STRING, name = "toUpperCase")) { method, _ ->
+            buttonContent(method.instructions) != null
+        }.map { (classDef, method) -> classDef.type to method.name }
         if (contents.isEmpty()) throw PatchException("Button content not found")
         contents.forEach { (type, name) ->
             val method = mutableClassDefBy(type).methods.first {
@@ -234,9 +246,9 @@ val iconOnlyButtonsPatch = patch(
 }
 
 /**
- * The places that stretch the Add to list button: the row of Star and Add to list weighs that button, and the
- * repository header weighs the whole row. Each pair is a method and the index of its call that takes the weight's fill
- * flag last.
+ * The places that stretch the Star and Add to list buttons: their row weighs Add to list, or Star while the repository
+ * isn't starred, and the repository header weighs the whole row. Each pair is a method and the index of its call that
+ * takes the weight's fill flag last, the later places of a method first.
  */
 private fun listWeights(): List<Pair<Method, Int>> {
     val content = ListButtonFingerprint.method.definingClass
@@ -271,7 +283,12 @@ private fun listWeights(): List<Pair<Method, Int>> {
         call?.returnType == weight && call.types.takeLast(2) == listOf("F", "Z")
     }
     val header = one("the repository header") { it.callAt(wrapper) >= 0 && it.weighsAt() >= 0 }
-    return listOf(row to rowWeightAt, header to header.weighsAt())
+    val rowWeights = row.instructions.indices.filter {
+        val call = row.instructions[it].method
+        call?.definingClass == weight && call.name == "<init>" && call.types == listOf("F", "Z")
+    }
+    if (rowWeights.size != 2) throw PatchException("Add to list button: ${rowWeights.size} weights in its row")
+    return rowWeights.reversed().map { row to it } + (header to header.weighsAt())
 }
 
 /** Has the extension decide the fill flag that the call at [index] takes as its last argument. */
@@ -290,11 +307,38 @@ private fun MutableMethod.decideFill(index: Int) {
     )
 }
 
+/**
+ * Has the extension decide the text of a repository button, upper-cased at [upperAt], and the space between it and the
+ * icon, which the padding at [paddingAt] makes.
+ */
+private fun MutableMethod.decideText(upperAt: Int, paddingAt: Int) {
+    val instructions = implementation!!.instructions.toList()
+    val label = (instructions[upperAt + 1] as OneRegisterInstruction).registerA
+    val padding = instructions[paddingAt] as? Instruction35c
+        ?: throw PatchException("Repository button: padding registers not found")
+    val gap = padding.registerC
+    if (gap in listOf(padding.registerD, padding.registerE, padding.registerF)) {
+        throw PatchException("Repository button: the start padding shares its register")
+    }
+
+    // From the later place to the earlier one, so the earlier one stays where it was found.
+    listOf(
+        paddingAt to """
+            invoke-static/range { v$gap .. v$gap }, $BUTTONS->listGap(F)F
+            move-result v$gap
+        """,
+        upperAt + 2 to """
+            invoke-static/range { v$label .. v$label }, $BUTTONS->listText($STRING)$STRING
+            move-result-object v$label
+        """,
+    ).sortedByDescending { it.first }.forEach { (at, smali) -> addInstructions(at, smali) }
+}
+
 @Suppress("unused")
-val iconOnlyListButtonPatch = patch(
-    name = "Icon-only Add to list button",
-    description = "Shows the Add to list button of a repository without its text, as small as the icon buttons beside " +
-        "it.",
+val iconOnlyRepositoryButtonsPatch = patch(
+    name = "Icon-only repository buttons",
+    description = "Shows the Star and Add to list buttons of a repository without their text, as small as the icon " +
+        "buttons beside them.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
@@ -305,44 +349,34 @@ val iconOnlyListButtonPatch = patch(
     execute {
         register(ICON_ONLY_LIST_BUTTON)
 
-        // The content upper-cases its label, then makes the padding that keeps the label away from the icon.
-        val method = ListButtonFingerprint.method
-        val instructions = method.implementation!!.instructions.toList()
-        val upperAt = (ListButtonFingerprint.instructionMatches.first().index until instructions.size).firstOrNull {
-            val call = instructions[it].method
-            call?.definingClass == STRING && call.name == "toUpperCase"
-        } ?: throw PatchException("Add to list button: the upper-casing of its text not found")
-        val paddingAt = (upperAt until instructions.size).firstOrNull {
-            instructions[it].method?.types == listOf("F", "F", "F", "F", "I")
-        } ?: throw PatchException("Add to list button: the padding of its text not found")
-        val label = (instructions[upperAt + 1] as OneRegisterInstruction).registerA
-        val padding = instructions[paddingAt] as? Instruction35c
-            ?: throw PatchException("Add to list button: padding registers not found")
-        val gap = padding.registerC
-        if (gap in listOf(padding.registerD, padding.registerE, padding.registerF)) {
-            throw PatchException("Add to list button: the start padding shares its register")
-        }
-
         listWeights().forEach { (weighed, at) ->
             mutableClassDefBy(weighed.definingClass).methods.single {
                 it.name == weighed.name && it.parameterTypes == weighed.parameterTypes
             }.decideFill(at)
         }
 
-        // From the later place to the earlier one, so the earlier one stays where it was found.
-        method.addInstructions(
-            paddingAt,
-            """
-                invoke-static/range { v$gap .. v$gap }, $BUTTONS->listGap(F)F
-                move-result v$gap
-            """,
-        )
-        method.addInstructions(
-            upperAt + 2,
-            """
-                invoke-static/range { v$label .. v$label }, $BUTTONS->listText($STRING)$STRING
-                move-result-object v$label
-            """,
-        )
+        // Add to list upper-cases its label, then makes the padding that keeps the label away from the icon.
+        ListButtonFingerprint.let { fingerprint ->
+            val method = fingerprint.method
+            val instructions = method.implementation!!.instructions.toList()
+            val upperAt = (fingerprint.instructionMatches.first().index until instructions.size)
+                .firstOrNull { instructions[it].isUpperCase }
+                ?: throw PatchException("Add to list button: the upper-casing of its text not found")
+            val paddingAt = (upperAt until instructions.size).firstOrNull { instructions[it].isTextPadding }
+                ?: throw PatchException("Add to list button: the padding of its text not found")
+            method.decideText(upperAt, paddingAt)
+        }
+
+        // Star makes that padding first, then reads and upper-cases its label.
+        StarButtonFingerprint.let { fingerprint ->
+            val method = fingerprint.method
+            val instructions = method.implementation!!.instructions.toList()
+            val literalAt = fingerprint.instructionMatches.first().index
+            val upperAt = (literalAt until instructions.size).firstOrNull { instructions[it].isUpperCase }
+                ?: throw PatchException("Star button: the upper-casing of its text not found")
+            val paddingAt = (literalAt downTo 0).firstOrNull { instructions[it].isTextPadding }
+                ?: throw PatchException("Star button: the padding of its text not found")
+            method.decideText(upperAt, paddingAt)
+        }
     }
 }

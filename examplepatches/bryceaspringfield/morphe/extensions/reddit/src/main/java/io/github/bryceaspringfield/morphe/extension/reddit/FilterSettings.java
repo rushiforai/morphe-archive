@@ -70,7 +70,16 @@ final class FilterSettings {
     static final String MORPHE_LOADER = "morphe_loader";
     static final String MORPHE_LOGO = "morphe_logo";
     static final String SAY_SUBREDDITS = "say_subreddits";
+    static final String AMOLED = "amoled";
     static final String LAUNCHERS_BEFORE = "launchers_before";
+    static final String SCREEN_REFRESH_RATE = "screen_refresh_rate";
+    static final String REFRESH_RATE_DEFAULT = "default";
+    static final String REFRESH_RATE_60 = "60";
+    static final String REFRESH_RATE_90 = "90";
+    static final String REFRESH_RATE_120 = "120";
+    static final String[] REFRESH_RATE_KEYS = {REFRESH_RATE_DEFAULT, REFRESH_RATE_60, REFRESH_RATE_90, REFRESH_RATE_120};
+    static final String[] REFRESH_RATE_LABELS = {"Default", "60", "90", "120"};
+    static final String DISABLE_QUIC = "disable_quic";
 
     // Where the post filters apply.
     static final String PLACES = "places";
@@ -107,12 +116,30 @@ final class FilterSettings {
 
     // Navigation.
     static final String HIDE_INBOX_TAB = "hide_inbox_tab";
+    static final String START_PAGE = "start_page";
+    static final String START_PAGE_HOME = "home";
+    static final String START_PAGE_POPULAR = "popular";
+    static final String START_PAGE_LATEST = "latest";
+    static final String START_PAGE_SUBREDDIT = "subreddit";
+    static final String START_PAGE_SUBREDDIT_NAME = "start_page_subreddit";
+
+    static String startPage() {
+        String page = getString(START_PAGE, START_PAGE_HOME);
+        if (page.equals(START_PAGE_POPULAR) || page.equals(START_PAGE_LATEST) || page.equals(START_PAGE_SUBREDDIT)) {
+            return page;
+        }
+        return START_PAGE_HOME;
+    }
+
     static final String HIDE_MENU_BADGE = "hide_menu_badge";
     static final String HIDE_TOASTS = "hide_toasts";
     static final String HIDE_NOTIFICATION_PROMPTS = "hide_notification_prompts";
     static final String HIDE_MOD_RECRUITMENT = "hide_mod_recruitment";
+    static final String HIDE_SNACKBARS = "hide_snackbars";
+    static final String HIDE_CROSSPOST_SUGGESTIONS = "hide_crosspost_suggestions";
     static final String NO_HAPTICS = "no_haptics";
     static final String KEEP_BARS = "keep_bars_shown";
+    static final String NO_ROLLING_NUMBERS = "no_rolling_numbers";
     static final String CAPTIONS_ON = "captions_on_by_default";
     static final String MEDIA_LINKS = "media_links_in_app";
     static final String NO_NSFW_BLUR = "no_nsfw_caution";

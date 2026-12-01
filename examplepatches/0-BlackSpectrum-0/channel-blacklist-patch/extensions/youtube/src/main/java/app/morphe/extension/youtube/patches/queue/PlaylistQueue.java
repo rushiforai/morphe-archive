@@ -106,7 +106,10 @@ public final class PlaylistQueue {
     }
 
     static PlaylistQueue fromSavedVideoIds(List<String> videoIds, int selectedIndex, int repeatMode) {
-        List<Entry> entries = videoIds.stream().map(videoId -> new Entry(videoId, videoId)).toList();
+        List<Entry> entries = new ArrayList<>(videoIds.size());
+        for (String videoId : videoIds) {
+            entries.add(new Entry(videoId, videoId));
+        }
         return new PlaylistQueue(entries, selectedIndex, repeatMode, null, entries.size(), null);
     }
 

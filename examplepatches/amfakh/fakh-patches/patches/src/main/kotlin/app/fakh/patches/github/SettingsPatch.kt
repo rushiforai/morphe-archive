@@ -7,6 +7,7 @@ package app.fakh.patches.github
 
 import app.fakh.patches.shared.featuresPatch
 import app.fakh.patches.shared.useStore
+import app.fakh.patches.linkedin.shared.bundleVersion
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -398,6 +399,9 @@ internal val githubSettingsPatch = patch {
             )
         }
         addChoiceSheets(api, build)
+        // The bundle version, shown in the report the Backup rows copy.
+        mutableClassDefBy("Lapp/fakh/extension/github/Backup;").methods.first { it.name == "patchesVersion" }
+            .addInstructions(0, "const-string v0, \"${bundleVersion()}\"\nreturn-object v0")
     }
 }
 

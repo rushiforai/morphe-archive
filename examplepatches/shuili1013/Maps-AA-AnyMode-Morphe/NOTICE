@@ -24,6 +24,18 @@ Modified by shuili1013 (2026-11-08) for Google Maps 26.44.06.1006895251:
 The Dutch App Patches Maps features are themselves based on bearinmind patches
 (https://github.com/bearinmindcat/morphe-patches).
 
+Ungoogled Maps AA (DutchPharaoh)
+(https://github.com/DutchPharaoh/Ungoogled-Maps-AA-DutchPharaoh)
+Copyright (C) DutchPharaoh and contributors. Licensed under GPLv3, as a fork of this
+project. Merged back here (2026-12-01):
+  - extensions/maps-gearslip: ProjectionRenderer.java, the Android Auto scroll fix.
+    Android Auto reports only scroll distances, so a synthetic drag that always started
+    at the centre of the surface panned the map instead of scrolling a list such as
+    Settings or Report incident. The drag now starts on the topmost visible scrollable
+    view when one is shown (ProjectionRenderer.scrollableView).
+  - .github/workflows/build.yml is adapted from that fork's workflow; this project
+    publishes only from a v* tag rather than from every push to main.
+
 Morphe  (https://github.com/MorpheApp) - patcher and patches template.
 
 This project does not distribute any Google APK.

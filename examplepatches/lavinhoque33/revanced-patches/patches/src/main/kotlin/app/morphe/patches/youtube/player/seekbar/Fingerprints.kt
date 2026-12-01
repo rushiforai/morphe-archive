@@ -12,8 +12,8 @@ package app.morphe.patches.youtube.player.seekbar
 
 import app.morphe.patches.shared.VideoStreamingDataToStringFingerprint
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterLast
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.OpcodesFilter
 import app.morphe.patcher.anyInstruction
@@ -454,10 +454,9 @@ internal object StoryboardFrameRegionFingerprint : Fingerprint(
             parameters = listOf("I"),
             returnType = "Landroid/graphics/Rect;"
         ),
-        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        opcode(opcode = Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
         methodCall(
-            definingClass = "Landroid/graphics/BitmapRegionDecoder;",
-            name = "decodeRegion"
+            smali = $$"Landroid/graphics/BitmapRegionDecoder;->decodeRegion(Landroid/graphics/Rect;Landroid/graphics/BitmapFactory$Options;)Landroid/graphics/Bitmap;"
         ),
         string("Storyboard regionDecoder.decodeRegion exception - ")
     )
@@ -521,12 +520,10 @@ internal object SeekbarBigBoardsUpdateLegacyFingerprint : Fingerprint(
     )
 )
 
-internal object ShortsDisableSeekbarThumbnailsFeatureFlagFingerprint : Fingerprint(
-    filters = listOf(
-        literal(45787901)
-    )
-)
-
+/**
+ * Where the full screen seek preview handles a scrub start (1), move (2) or end (3, 4).
+ * A scrub start shows the preview, then seeks it, and that is the last call of the seek method.
+ */
 internal object SeekbarBigBoardsScrubFingerprint : Fingerprint(
     classFingerprint = SeekbarBigBoardsScaleTypeFingerprint,
     returnType = "V",
@@ -538,6 +535,12 @@ internal object SeekbarBigBoardsScrubFingerprint : Fingerprint(
             parameters = listOf("J"),
             returnType = "V"
         )
+    )
+)
+
+internal object ShortsDisableSeekbarThumbnailsFeatureFlagFingerprint : Fingerprint(
+    filters = listOf(
+        literal(45787901)
     )
 )
 

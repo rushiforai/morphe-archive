@@ -1,3 +1,15 @@
+## [1.29.1](https://github.com/ahmedyarub/morphe-patches/compare/v1.29.0...v1.29.1) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **Instagram:** Auto not interested picks "Not interested in this topic" ([d25c649](https://github.com/ahmedyarub/morphe-patches/commit/d25c649e1f21793e9f87e8b3a6de06994511ef5a))
+
+## [1.29.1-dev.1](https://github.com/ahmedyarub/morphe-patches/compare/v1.29.0...v1.29.1-dev.1) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **Instagram:** Auto not interested picks "Not interested in this topic" ([d25c649](https://github.com/ahmedyarub/morphe-patches/commit/d25c649e1f21793e9f87e8b3a6de06994511ef5a))
+
 ## [1.29.0](https://github.com/ahmedyarub/morphe-patches/compare/v1.28.0...v1.29.0) (2026-11-24)
 
 ### ✨ New Features

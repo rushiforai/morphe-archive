@@ -1,3 +1,22 @@
+## [1.6.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.5.0...v1.6.0) (2026-12-01)
+
+### ✨ New Features
+
+* **SmartLauncher:** support 6.6 build 030 ([c42570b](https://github.com/MrCool-888/mrcool-patches/commit/c42570b79923be343023599653dd96f5b08dadf2))
+* **WallpaperStudio:** unlock Pro and remove paywall and analytics ([32934c1](https://github.com/MrCool-888/mrcool-patches/commit/32934c16a29da89f4a802e1c6c4556fdecdb808f))
+
+## [1.6.0-dev.2](https://github.com/MrCool-888/mrcool-patches/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-01)
+
+### ✨ New Features
+
+* **SmartLauncher:** support 6.6 build 030 ([c42570b](https://github.com/MrCool-888/mrcool-patches/commit/c42570b79923be343023599653dd96f5b08dadf2))
+
+## [1.6.0-dev.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.5.0...v1.6.0-dev.1) (2026-11-30)
+
+### ✨ New Features
+
+* **WallpaperStudio:** unlock Pro and remove paywall and analytics ([32934c1](https://github.com/MrCool-888/mrcool-patches/commit/32934c16a29da89f4a802e1c6c4556fdecdb808f))
+
 ## [1.5.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.4.0...v1.5.0) (2026-11-29)
 
 ### ✨ New Features

@@ -254,7 +254,7 @@ public final class AdsProbe {
         check(errors.size() == 1, "Switched-off RN video ad player reported an error");
         System.out.println("PASS: AdEdgeApi Result.error and pass-through, RN ad URL filter, brand survey state, RN VAST noAd/off");
 
-        // Mute stitched ads, native player: the real metadata handler and stream load.
+        // Mute live ads, native player: the real metadata handler and stream load.
         // Names from the APK's locators; the overlay's hidden state, which no patch matches, is the stateless object
         // beside the located playing state.
         Class<?> nativeType = Class.forName(ProbeLocators.type("twitch.match.native_ad_cue"));

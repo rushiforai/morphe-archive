@@ -18,8 +18,7 @@ private const val KEY = "disable_autoplay"
 @Suppress("unused")
 val disableAutoplayPatch = rawResourcePatch(
     name = "Disable autoplay",
-    description = "Starts Kick's feed previews switched off. Existing preferences and Kick's own " +
-        "autoplay switch keep working. Does not change intentionally opened streams." + OTA_UPDATES_OFF,
+    description = "Turns off feed previews by default." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickHermesPatch)

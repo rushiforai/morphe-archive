@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-25
  */
@@ -15,6 +16,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.music.flyoutmenu.components.menuItemFingerprint
 import app.morphe.patches.music.flyoutmenu.components.menuItemIconFingerprint
 import app.morphe.patches.music.utils.extension.Constants.UTILS_PATH
@@ -75,7 +77,103 @@ internal fun BytecodePatchContext.installMusicLightNativeChromeHooks() {
     installMusicLightFlyoutIcons()
     installMusicLightShareGlyphs()
     installMusicLightQueueTitles()
+    runCatching { installMusicLightExploreHeader() }.onFailure {
+        printWarn("Music light theme: the Explore header color is unavailable (${it.message}).")
+    }
+    runCatching { installMusicLightSortFilterButton() }.onFailure {
+        printWarn("Music light theme: the sort filter button colors are unavailable (${it.message}).")
+    }
 }
+
+/** The Explore sub-pages paint the title holder with a stock black that no Light resource override reaches. */
+private fun BytecodePatchContext.installMusicLightExploreHeader() {
+    val holders = Fingerprint(
+        name = "<init>",
+        filters = listOf(
+            resourceLiteral(ResourceType.LAYOUT, "music_two_line_header"),
+            resourceLiteral(ResourceType.COLOR, "ytm_color_black"),
+        ),
+    ).matchAllOrNull().orEmpty()
+    if (holders.isEmpty()) {
+        printWarn("Music light theme: the Explore header presenter is unavailable.")
+        return
+    }
+
+    val exploreColor = "$MUSIC_LIGHT_THEME_CLASS_DESCRIPTOR->exploreHeaderColorResource(I)I"
+    for (holder in holders) {
+        val color = holder.instructionMatches.last()
+        val register = (color.instruction as OneRegisterInstruction).registerA
+        holder.method.addInstructions(
+            color.index + 1,
+            """
+                invoke-static/range {v$register .. v$register}, $exploreColor
+                move-result v$register
+            """,
+        )
+    }
+}
+
+/**
+ * The Charts country pill and the Library sort pill bind a white title and chevron in code, against a
+ * translucent white fill that the Light drawable override replaces. Nothing else inflates that layout.
+ */
+private fun BytecodePatchContext.installMusicLightSortFilterButton() {
+    val owners = Fingerprint(
+        name = "<init>",
+        filters = listOf(resourceLiteral(ResourceType.LAYOUT, "music_sort_filter_button")),
+    ).matchAllOrNull().orEmpty().distinctBy { it.originalClassDef.type }
+    if (owners.isEmpty()) {
+        printWarn("Music light theme: the sort filter button presenter is unavailable.")
+        return
+    }
+
+    val binder = Fingerprint(
+        returnType = "V",
+        filters = listOf(
+            resourceLiteral(ResourceType.STYLE, "YtmTitle02"),
+            methodCall(
+                definingClass = "Landroid/widget/TextView;",
+                name = "setTextAppearance",
+                parameters = listOf("I"),
+                location = MatchAfterImmediately(),
+            ),
+        ),
+    )
+    val titleStyle = getResourceId(ResourceType.STYLE, "YtmTitle02")
+    val colorLiterals = listOf("ytm_icon_color_active", "yt_white1_opacity70")
+        .map { getResourceId(ResourceType.COLOR, it) }
+        .filter { it >= 0 }
+
+    for (owner in owners) {
+        val match = binder.matchAllOrNull(owner.originalClassDef)?.singleOrNull()
+        val call = match?.instructionMatches?.lastOrNull()?.instruction as? FiveRegisterInstruction
+        if (match == null || call == null) {
+            printWarn("Music light theme: the sort filter button binder is unavailable.")
+            continue
+        }
+
+        // Chevron color, and the flat variant's text and chevron color. Apply the later edit first.
+        val method = match.method
+        colorLiterals.map { method.indexOfFirstLiteralInstruction(it) }
+            .filter { method.isGetColorLiteral(it) }
+            .sortedDescending()
+            .forEach { index ->
+                method.insertLiteralOverride(index, "$MUSIC_LIGHT_THEME_CLASS_DESCRIPTOR->sortFilterColor(I)I")
+            }
+
+        // The title appearance is reapplied on each bind and replaces the layout's color; restyle it after.
+        val title = method.indexOfFirstLiteralInstruction(titleStyle)
+        method.addInstruction(
+            title + 2,
+            "invoke-static/range {v${call.registerC} .. v${call.registerC}}, " +
+                "$MUSIC_LIGHT_THEME_CLASS_DESCRIPTOR->styleSortFilterTitle(Landroid/widget/TextView;)V",
+        )
+    }
+}
+
+private fun MutableMethod.isGetColorLiteral(index: Int) = index >= 0 &&
+    getInstruction(index + 1).getReference<MethodReference>()?.name == "getColor" &&
+    getInstruction(index + 2).opcode == Opcode.MOVE_RESULT
 
 private fun BytecodePatchContext.installMusicLightQueueTitles() {
     val owners = Fingerprint(

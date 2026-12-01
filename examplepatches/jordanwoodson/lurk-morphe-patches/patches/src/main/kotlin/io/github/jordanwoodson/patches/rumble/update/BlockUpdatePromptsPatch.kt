@@ -15,9 +15,7 @@ private const val KEY = "block_update_prompts"
 @Suppress("unused")
 val blockUpdatePromptsPatch = bytecodePatch(
     name = "Block update prompts",
-    description = "Stops the \"update required\" screen and the \"new version available\" dialog that Rumble " +
-        "turns on remotely, so a patched version keeps working when Rumble raises its minimum version. Update " +
-        "by patching a newer version. On by default. Turn it off in Lurk settings > Interface.",
+    description = "Hides optional and required app update prompts.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

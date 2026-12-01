@@ -1,7 +1,7 @@
 # jagjordi Patches
 
 Patches for use with Morphe. The bundle contains four Flightradar24 patches, one CalTopo
-patch and one universal patch.
+patch, one YouTube patch and one universal patch.
 
 ## About
 
@@ -77,6 +77,27 @@ flying; airport names, codes and time zones come from the airport list the app d
 Arrival times are not available without the server. With an account signed in the server
 bookmarks are used as before, and bookmarks saved while logged out stay on the device.
 
+### TubeBeam Cast
+
+[TubeBeam](https://github.com/jagjordi/tubebeam) is a phone app that plays a YouTube link in
+SmartTube on an Android TV. This patch puts it behind the Cast button of YouTube, so a video
+can be sent without going through the share sheet. With TubeBeam installed, tapping the Cast
+button while a video is open shows three entries:
+
+- Send to TV plays the video on the TV and pauses it on the phone.
+- Queue on TV adds the video to the playback queue of SmartTube.
+- Cast to a device opens the Cast dialog of YouTube.
+
+The Cast button is also shown when no Cast device is on the network, because the TV does not
+have to be one. Without TubeBeam installed, or with no video open, the Cast button behaves as
+in the unpatched app. With several TVs set up, the TV picker of TubeBeam appears after the tap.
+
+The patch is off by default and works on its own. Applied together with the Morphe YouTube
+patches, it uses their video information, which adds the playback position to the link, so the
+TV continues where the phone was, and tells an open video from one that was closed. Without
+them the video starts from the beginning, and the entries are offered for the last video
+played until another one starts. The hooks were checked against YouTube 21.23.492.
+
 ### Bypass private DNS
 
 Universal patch. It installs a DNS-over-HTTPS resolver into every OkHttp client the app
@@ -117,7 +138,7 @@ Automated builds for a non-rooted device are published by
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.28.0](https://github.com/jagjordi/morphe-patches/releases/tag/v1.28.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.29.0](https://github.com/jagjordi/morphe-patches/releases/tag/v1.29.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
 <details open>
 <summary>📦 Flightradar24&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -133,6 +154,21 @@ Automated builds for a non-rooted device are published by
 | [Open data for premium fields](#open-data-for-premium-fields) | Fills the aircraft panel fields that the Flightradar24 server withholds from non-subscribers using open data: extended Mode S values (IAS, TAS, Mach, outside air temperature, GPS altitude and wind) from the adsb.lol and adsb.fi public APIs, serial number and aircraft age from the OpenSky Network aircraft database, and the flight information region from VATSpy boundaries. The aircraft and FIR data are downloaded once a month from a GitHub release. Values the server does send are never replaced. | • Open data bundle URL<br>• ADS-B aggregator URL |
 | [Open weather radar](#open-weather-radar) | Draws the precipitation radar layers (global, North American and Australian) from RainViewer's public radar tiles when Flightradar24 does not issue weather credentials to the account. Layers that have no open source (satellite cloud, forecast wind, icing, turbulence and lightning) are left as they are. | • Radar index URL |
 | [Unlock Business Premium](#unlock-business-premium) | Unlocks Business-tier features in Flightradar24: ad-free experience, weather layers, ATC routes, 3D view, flight history playback, unlimited saved locations and the country of registration. Works with or without a Flightradar24 account. Serial number and aircraft age stay locked because the server never sends them to non-subscribers. | • Google Maps API key |
+
+</details>
+
+<details open>
+<summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 21.23.492 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [TubeBeam Cast](#tubebeam-cast) | Adds TubeBeam to the Cast button. With the TubeBeam app installed, tapping the Cast button while a video is open offers to send the video to SmartTube on an Android TV or to add it to the queue of the TV, next to the usual Cast dialog. The Cast button is also shown when no Cast device is on the network. |  |
 
 </details>
 

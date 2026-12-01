@@ -1,24 +1,34 @@
+/*
+ * Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches
+ *
+ * Original hard forked code:
+ * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ */
+
 package app.morphe.extension.youtube.patches.components;
 
 import static app.morphe.extension.youtube.utils.ExtendedUtils.IS_20_22_OR_GREATER;
 
 import org.apache.commons.lang3.StringUtils;
-
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
+import com.google.protobuf.MessageLite;
+import java.util.List;
+import app.morphe.extension.youtube.patches.utils.ProtoNode;
 import com.facebook.litho.ComponentHost;
 import com.facebook.litho.TextContent;
-import com.google.protobuf.MessageLite;
-
-import java.util.List;
-
 import app.morphe.extension.shared.utils.Logger;
-import app.morphe.extension.youtube.patches.utils.ProtoNode;
+
+
+
+
+
 
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroup;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroupList;

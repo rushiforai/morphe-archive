@@ -33,9 +33,7 @@ private const val KEY = "keep_screen_on_paused"
 @Suppress("unused")
 val keepScreenOnPausedPatch = bytecodePatch(
     name = "Keep screen on while paused",
-    description = "Keeps the screen on while a video is paused in the player, as it is during playback. When " +
-        "the video ends or you leave the player, the screen can turn off again. Starts off. Turn it on in Lurk " +
-        "settings > Playback.",
+    description = "Keeps the screen awake while a video is paused.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
     dependsOn(settingsPatch)

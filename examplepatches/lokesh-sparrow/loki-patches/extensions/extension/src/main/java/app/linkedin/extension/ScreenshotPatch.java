@@ -16,4 +16,9 @@ public final class ScreenshotPatch {
     public static boolean skipRegistration() {
         return Settings.disableScreenshotSheet();
     }
+
+    /** Injected at the top of the capture callback: true means a screenshot opens nothing. */
+    public static boolean skipCapture() {
+        return Settings.disableScreenshotSheet();
+    }
 }

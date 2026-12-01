@@ -14,6 +14,7 @@ import java.util.Locale;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
@@ -49,20 +50,74 @@ public final class CallRecorder {
     private static String peerName;
     private static boolean outgoing;
     private static boolean nextOutgoing;
+    /** The current call already had its one auto-start chance (or was recorded by hand). */
+    private static boolean autoHandled;
+
+    /** Delay before the auto-start check, so vsv.onCallState has refreshed the call model. */
+    private static final long AUTO_START_DELAY_MS = 300;
+    private static final Runnable AUTO_START = CallRecorder::maybeAutoStart;
 
     // Hooks from vsv.onMakeCall / onIncomingCall (direction of the call that is starting).
-    public static void onMakeCall() { nextOutgoing = true; }
+    public static void onMakeCall() {
+        nextOutgoing = true;
+        newCallStarting();
+    }
 
-    public static void onIncomingCall() { nextOutgoing = false; }
+    public static void onIncomingCall() {
+        nextOutgoing = false;
+        newCallStarting();
+    }
 
     /** Hook at the start of vsv.onCallState(int). 6 = call ended. */
     public static void onCallState(int state) {
-        if (state == 6) stop();
+        if (state == 6) {
+            stop();
+            resetAuto();
+            return;
+        }
+        // Zalo refreshes the call model in the rest of this method; check it once that has run.
+        MAIN.removeCallbacks(AUTO_START);
+        MAIN.postDelayed(AUTO_START, AUTO_START_DELAY_MS);
     }
 
     /** Safety net from CallService.onDestroy. */
     public static void onCallEnded() {
         stop();
+        resetAuto();
+    }
+
+    private static synchronized void resetAuto() {
+        autoHandled = false;
+        MAIN.removeCallbacks(AUTO_START);
+    }
+
+    /**
+     * A new call is being set up. Zalo also delivers onIncomingCall while a call is active (it then
+     * answers busy), so only re-arm auto-start when no call is in progress.
+     */
+    private static void newCallStarting() {
+        if (isRecording() || connectedStrict()) return;
+        resetAuto();
+    }
+
+    /** Auto-record: start once per call, as soon as it is connected (state 5), if the option is on. */
+    private static void maybeAutoStart() {
+        try {
+            synchronized (CallRecorder.class) {
+                if (autoHandled || recording) return;
+            }
+            Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
+            if (!NezumiPrefs.bool(context, NezumiPrefs.CALL_RECORDING_AUTO, false)) return;
+            if (!connectedStrict() || peerHandle() == null) return;
+            synchronized (CallRecorder.class) {
+                if (autoHandled || recording) return;
+                autoHandled = true;
+            }
+            NezumiLog.i(Patch.CALL_RECORDING, TAG, "auto-record start");
+            start(context);
+        } catch (Throwable failure) {
+            NezumiLog.e(Patch.CALL_RECORDING, TAG, "auto-record failed", failure);
+        }
     }
 
     public static synchronized boolean isRecording() {
@@ -106,6 +161,8 @@ public final class CallRecorder {
             wavFile = file;
             startedAt = System.currentTimeMillis();
             recording = true;
+            // A manual stop later in this call must not be undone by auto-record.
+            autoHandled = true;
             NezumiLog.i(Patch.CALL_RECORDING, TAG, "start " + file);
         } catch (Throwable failure) {
             NezumiLog.e(Patch.CALL_RECORDING, TAG, "start failed", failure);
@@ -184,6 +241,17 @@ public final class CallRecorder {
         } catch (Throwable failure) {
             NezumiLog.w(Patch.CALL_RECORDING, TAG, "connected check failed, assuming connected", failure);
             return true;
+        }
+    }
+
+    /** Like {@link #isConnected()} but false when the model cannot be read (auto-record must not guess). */
+    private static boolean connectedStrict() {
+        try {
+            Object model = callModel();
+            return model != null && (Boolean) model.getClass().getMethod(CALL_MODEL_CONNECTED).invoke(model);
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "connected check failed, not auto-recording", failure);
+            return false;
         }
     }
 

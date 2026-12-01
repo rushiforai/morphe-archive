@@ -2,8 +2,10 @@ package app.danielthemaniel.patches.pokegenie
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
@@ -308,7 +310,7 @@ private val GMS_AUTHORITIES = setOf(
     "com.google.settings",
 )
 
-private val gmsCoreManifestPatch = resourcePatch {
+private val gmsCoreManifestPatch = patch {
     compatibleWith(COMPATIBILITY_POKEGENIE)
     execute {
         document("AndroidManifest.xml").use { document ->
@@ -338,7 +340,7 @@ private val gmsCoreManifestPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val gmsCoreSupportPatch = bytecodePatch(
+val gmsCoreSupportPatch = patch(
     name = "microG-RE support (Google sign-in)",
     description = "Routes Google Play Services to MicroG-RE (app.revanced.android.gms) and pins " +
         "Poke Genie's legacy sign-in path so Google sign-in works on the re-signed app. Install " +

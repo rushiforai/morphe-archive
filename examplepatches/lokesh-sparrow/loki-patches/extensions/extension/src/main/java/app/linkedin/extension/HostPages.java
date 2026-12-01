@@ -32,6 +32,8 @@ final class HostPages {
         boolean tasker = pkg.startsWith("net.dinglisch.android.taskerm");
         boolean photos = pkg.startsWith("com.google.android.apps.photos");
         boolean imo = pkg.startsWith("com.imo.android.imoimhd");
+        boolean chatgpt = pkg.startsWith("com.openai.chatgpt");
+        boolean gboard = pkg.startsWith("com.google.android.inputmethod.latin");
 
         if (on(context, "app.loki.menu.premium")) pages.add(premium(splitwise, truecaller, docScanner, tasker));
         if (splitwise && on(context, "app.loki.menu.amoled")) pages.add(appearance(context));
@@ -40,10 +42,20 @@ final class HostPages {
         if (mx && (on(context, "app.loki.menu.license") || on(context, "app.loki.menu.codec"))) {
             pages.add(player(context));
         }
-        if (on(context, "app.loki.menu.ads") || on(context, "app.loki.menu.analytics")
+        if (chatgpt) {
+            for (SettingsActivity.Page page : new SettingsActivity.Page[] {chatgptPrivacy(context), chatgptChats(context)}) {
+                if (page != null) pages.add(page);
+            }
+        }
+        if (gboard) {
+            for (SettingsActivity.Page page : new SettingsActivity.Page[] {gboardPage(context)}) {
+                if (page != null) pages.add(page);
+            }
+        }
+        if (!chatgpt && !gboard && (on(context, "app.loki.menu.ads") || on(context, "app.loki.menu.analytics")
                 || on(context, "app.loki.menu.adid") || on(context, "app.loki.menu.proads")
                 || on(context, "app.loki.menu.hideads") || (imo && on(context, "app.loki.menu.screenshots"))
-                || (truecaller && on(context, "app.loki.menu.anonview"))) {
+                || (truecaller && on(context, "app.loki.menu.anonview")))) {
             pages.add(privacy(context));
         }
         if (imo) {
@@ -55,6 +67,61 @@ final class HostPages {
         }
         if (on(context, "app.loki.menu.gmscore")) pages.add(signIn(truecaller));
         if (on(context, "app.loki.menu.clone")) pages.add(clone(context));
+    }
+
+    /** Gboard: the three groups of features, each a switch the patched keyboard reads on every flag lookup. */
+    private static SettingsActivity.Page gboardPage(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Keyboard", IconDrawable.WRENCH);
+        imoToggle(context, page, "app.loki.menu.gboardfeatures", "Pixel features",
+                "Grammar check, Scan Text, Writing Tools and Rambler voice typing.", "gboard_features", true);
+        imoToggle(context, page, "app.loki.menu.gboardlook", "Pixel look",
+                "Rounded keys, Google Sans and bigger emoji.", "gboard_look", true);
+        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Clipboard history",
+                "Keep unpinned clips from 1 hour up to 30 days or forever (set it in Gboard's clipboard settings).", "gboard_clipboard", true);
+        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Delete copied passwords after 1 hour",
+                "Passwords and codes copied from password managers or bank apps leave the clipboard after an hour, whatever the keep setting.",
+                app.loki.extension.GboardClipboard.SENSITIVE, true);
+        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Clean links when copied",
+                "Removes trackers (utm_, fbclid, si, X's s and t, Amazon ref) from links you copy, using ClearURLs' rules. "
+                        + "Works while Gboard (Loki) is your keyboard.", app.loki.extension.GboardLinks.SWITCH, true);
+        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Update link rules daily",
+                "Once a day, fetches ClearURLs' newest rules (37 KB, only when they changed). Off keeps the built-in copy.",
+                app.loki.extension.GboardLinks.UPDATE, true);
+        imoToggle(context, page, "app.loki.menu.gboardfeatures", "Pass as a Pixel 9 Pro",
+                "Gboard tells Google it runs on a Pixel 9 Pro, so Writing Tools and Rambler are offered. Only Gboard sees it.",
+                app.loki.extension.GboardDevice.SWITCH, true);
+        imoToggle(context, page, "app.loki.menu.gboardfeatures", "Writing Tools always through Google's server",
+                "Off: phones with Google's on-device AI (AICore) use it, all others use Google's server. On: always the server.",
+                app.loki.extension.GboardGenAi.SERVER, false);
+        imoToggle(context, page, "app.loki.menu.gboardincognito", "Always incognito",
+                "Gboard learns nothing you type and keeps no history. Turns voice typing and Rambler off.", "gboard_incognito", false);
+        if (context instanceof SettingsActivity) {
+            SettingsActivity screen = (SettingsActivity) context;
+            if (on(context, "app.loki.menu.gboardclipboard")) {
+                page.shown("Clips in history",
+                        () -> "Recent clips shown: " + app.loki.extension.GboardClipboard.countLabel(
+                                app.loki.extension.GboardClipboard.count(context)) + ". Pinned clips: up to 100.",
+                        screen::pickClipCount, SettingsActivity.YES);
+            }
+            if (on(context, "app.loki.menu.gboardincognito")) {
+                page.shown("Incognito in chosen apps", () -> {
+                    int count = app.loki.extension.GboardIncognito.apps(context).size();
+                    return count == 0 ? "None. Tap to pick apps such as banking or chat apps."
+                            : count + (count == 1 ? " app. Voice typing works everywhere else." : " apps. Voice typing works everywhere else.");
+                }, screen::pickIncognitoApps, SettingsActivity.YES);
+            }
+            if (on(context, "app.loki.menu.gboardramblerstop")) {
+                page.shown("Rambler auto-stop",
+                        () -> "Stop listening after: " + app.loki.extension.GboardRambler.label(
+                                app.loki.extension.GboardRambler.seconds(context)),
+                        screen::pickRamblerStop, SettingsActivity.YES);
+            }
+            page.act("Back up learned words", "Saves the words Gboard learned and your personal dictionary to a file.",
+                    screen::backupGboardWords);
+            page.act("Restore learned words", "Puts the words from a backup back. Replaces Gboard's current words.",
+                    screen::restoreGboardWords);
+        }
+        return page.rows.isEmpty() ? null : page;
     }
 
     /** One IMO switch: shown only when its patch is in this install, stored where the patched code reads it. */
@@ -70,6 +137,47 @@ final class HostPages {
                 LokiSwitches.set(context, key, on);
             }
         }, true); // IMO reads these when it starts, so the screen offers a restart after a change.
+    }
+
+    /** ChatGPT: each switch is shown only when its patch is in this install. */
+    private static SettingsActivity.Page chatgptPrivacy(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Privacy", IconDrawable.SHIELD);
+        imoToggle(context, page, "app.loki.menu.hideads", "Hide ads",
+                "Removes sponsored cards under answers and in search.", "chatgpt_ads", true);
+        imoToggle(context, page, "app.loki.menu.telemetry", "Block telemetry",
+                "Stops crash reports, usage tracking and app events being sent.",
+                "chatgpt_telemetry", true);
+        imoToggle(context, page, "app.loki.menu.tempchat", "Temporary chats by default",
+                "New chats are not saved to history or used for training.",
+                "chatgpt_tempchat", true);
+        return page.rows.isEmpty() ? null : page;
+    }
+
+    private static SettingsActivity.Page chatgptChats(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Chats", IconDrawable.CHAT);
+        imoToggle(context, page, "app.loki.menu.promos", "Hide upgrade prompts",
+                "Hides Try Plus and trial pop-ups and the Upgrade rows and banners.",
+                "chatgpt_promos", true);
+        imoToggle(context, page, "app.loki.menu.followups", "Hide follow-up suggestions",
+                "Hides the suggested next questions under answers.", "chatgpt_followups", true);
+        imoToggle(context, page, "app.loki.menu.plaincopy", "Copy as plain text",
+                "Copied answers come without ** stars, # headings or link marks. Code is kept as is.",
+                "chatgpt_plaincopy", true);
+        imoToggle(context, page, "app.loki.menu.extbrowser", "Open links in your browser",
+                "Links open in your own browser app instead of ChatGPT's built-in tab.", "chatgpt_browser", true);
+        if (on(context, "app.loki.menu.mdexport")) {
+            page.toggle("Share after export", "After Export as Markdown (in a chat's ⋮ menu) saves the file to "
+                    + "Downloads/ChatGPT, opens the Share sheet.", new SettingsActivity.Toggle() {
+                public boolean get() {
+                    return LokiSwitches.imo("chatgpt_exportshare", true);
+                }
+
+                public void set(boolean on) {
+                    LokiSwitches.set(context, "chatgpt_exportshare", on);
+                }
+            }, false);
+        }
+        return page.rows.isEmpty() ? null : page;
     }
 
     /** What IMO's screens show. A switch that is off puts IMO back to how it behaves unpatched. */

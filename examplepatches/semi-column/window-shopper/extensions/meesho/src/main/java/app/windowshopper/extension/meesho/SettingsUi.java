@@ -141,6 +141,7 @@ public final class SettingsUi {
             for (Settings.Feature feature : Settings.Feature.values()) {
                 if (feature.category == category) preferences.addView(featureRow(activity, feature, changed));
             }
+            if (category == 1) preferences.addView(ratingFilterRow(activity, changed));
             if (category == 2) preferences.addView(tabsRow(activity, changed));
             preferences.addView(divider(activity));
         }
@@ -375,6 +376,71 @@ public final class SettingsUi {
         row.setOnClickListener(view -> { if (available) tabsDialog(activity, () -> { refresh.run(); changed.run(); }); });
         if (!available) row.setAlpha(0.55f);
         return row;
+    }
+
+    private static View ratingFilterRow(Activity activity, Runnable changed) {
+        boolean available = Unclutter.ratingFilter();
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(activity, 16), dp(activity, 12), dp(activity, 16), dp(activity, 12));
+        row.setMinimumHeight(dp(activity, 72));
+        row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x149F2089),
+            new ColorDrawable(Color.WHITE), null));
+        row.addView(text(activity, "Rating filter limits", 17, INK, false));
+        TextView detail = text(activity, "", 14, MUTED, false);
+        detail.setPadding(0, dp(activity, 4), 0, 0);
+        row.addView(detail);
+        Runnable refresh = () -> detail.setText(!available
+            ? "Not included in this APK. Select its patch before building."
+            : Settings.minRating() + "+ stars, " + Settings.minRatingCount() + "+ ratings; "
+                + (Settings.keepUnrated() ? "keep" : "hide") + " unrated products");
+        refresh.run();
+        row.setOnClickListener(view -> {
+            if (available) ratingFilterDialog(activity, () -> { refresh.run(); changed.run(); });
+        });
+        if (!available) row.setAlpha(0.55f);
+        return row;
+    }
+
+    private static void ratingFilterDialog(Activity activity, Runnable done) {
+        LinearLayout form = new LinearLayout(activity);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(activity, 24), 0, dp(activity, 24), 0);
+        form.addView(text(activity, "Minimum product rating (0-5)", 14, MUTED, false));
+        EditText rating = new EditText(activity);
+        rating.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        rating.setText(Double.toString(Settings.minRating()));
+        rating.setContentDescription("Minimum product rating");
+        form.addView(rating);
+        form.addView(text(activity, "Minimum number of product ratings", 14, MUTED, false));
+        EditText count = new EditText(activity);
+        count.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        count.setText(Integer.toString(Settings.minRatingCount()));
+        count.setContentDescription("Minimum number of product ratings");
+        form.addView(count);
+        CheckBox unrated = new CheckBox(activity);
+        unrated.setText("Keep products with missing or no product ratings");
+        unrated.setChecked(Settings.keepUnrated());
+        form.addView(unrated);
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("Rating filter limits")
+            .setMessage("Applies only when Filter by product ratings is on. Filters loaded search/category pages, "
+                + "not the whole catalogue. A page may become empty; no extra pages are fetched.")
+            .setView(form).setPositiveButton("Save", null).setNegativeButton("Cancel", null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            try {
+                if (!Settings.saveRatingFilter(Double.parseDouble(rating.getText().toString().trim()),
+                        Integer.parseInt(count.getText().toString().trim()), unrated.isChecked())) {
+                    Toast.makeText(activity, "Could not save rating filter limits", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                done.run();
+                dialog.dismiss();
+            } catch (IllegalArgumentException error) {
+                Toast.makeText(activity, "Use a rating from 0 to 5 and a whole rating count of 0 or more",
+                    Toast.LENGTH_LONG).show();
+            }
+        }));
+        dialog.show();
     }
 
     private static void tabsDialog(Activity activity, Runnable done) {

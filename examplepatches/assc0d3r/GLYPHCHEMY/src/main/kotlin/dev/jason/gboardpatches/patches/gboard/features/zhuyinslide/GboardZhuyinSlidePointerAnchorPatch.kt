@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.jason.gboardpatches.patches.gboard.shared.GboardPointerOwnerRegisterContract
+import dev.jason.gboardpatches.patches.gboard.shared.GboardPointerTargets
 import dev.jason.gboardpatches.patches.gboard.shared.GboardPointerOwnerFeature
 import dev.jason.gboardpatches.patches.gboard.shared.GboardPointerOwnerFeatureSpec
 import dev.jason.gboardpatches.patches.gboard.shared.GboardPointerOwnerTransformationContext
@@ -28,7 +29,7 @@ internal val ZHUYIN_SLIDE_CLEAR_POINTER_DELEGATE = """
 
 internal val gboardZhuyinSlidePointerAnchorTransformation =
     GboardPointerOwnerTransformationAdapter { context ->
-        context.pointerOwnerMethod.applyZhuyinSlidePointerDelegate()
+        context.pointerOwnerMethod.applyZhuyinSlidePointerDelegate(context.targets)
         context.injectPointerCleanup()
 }
 
@@ -42,15 +43,15 @@ internal val gboardZhuyinSlidePointerAnchorPatch = gboardPointerOwnerFeaturePatc
     spec = gboardZhuyinSlidePointerAnchorSpec,
 )
 
-internal fun MutableMethod.applyZhuyinSlidePointerDelegate() {
-    val finish = GboardVersionBindings.pointerFinish
+internal fun MutableMethod.applyZhuyinSlidePointerDelegate(targets: GboardPointerTargets) {
+    val finish = targets.pointerFinish
     val rCallIndex = indexOfFirstMethodCall(
         definingClass = finish.ownerDescriptor,
         name = finish.name,
         returnType = finish.returnType,
         parameterTypes = finish.parameterTypes,
     )
-    val preReset = GboardVersionBindings.pointerPreReset
+    val preReset = targets.pointerPreReset
     val acCallIndex = indexOfFirstMethodCall(
         definingClass = preReset.ownerDescriptor,
         name = preReset.name,

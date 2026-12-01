@@ -276,11 +276,35 @@ public final class RichTextToolbar {
                 : dimension("min_height_input_row", dp(48));
             toggle.setPadding(dp(8), 0, dp(8), 0);
             toggle.setActive(open);
-            functions.addView(toggle, 0, new LinearLayout.LayoutParams(width, height));
-            if (placements.next()) {
-                NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "Aa: added at 0 of " + functions.getChildCount()
-                    + " size=" + width + "x" + height + " active=" + open + " placements=" + placements.count());
+            View more = functionButton(functions, "new_chat_input_btn_attach");
+            View voice = functionButton(functions, "new_chat_input_btn_show_voice");
+            View gallery = functionButton(functions, "new_chat_input_btn_show_gallery");
+            int position = more != null ? functions.indexOfChild(more) + 1
+                : voice != null ? functions.indexOfChild(voice)
+                : gallery != null ? functions.indexOfChild(gallery) : 0;
+            int compactWidth = Math.min(width > 0 ? width : dp(48), dp(44));
+            functions.addView(toggle, position, new LinearLayout.LayoutParams(compactWidth, height));
+            for (View button : new View[] {more, gallery}) {
+                if (button == null) continue;
+                LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) button.getLayoutParams();
+                if (params.width > compactWidth) params.width = compactWidth;
+                params.setMarginStart(0);
+                params.setMarginEnd(0);
+                button.setLayoutParams(params);
             }
+            if (placements.next()) {
+                NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "Aa: added at " + position + " of " + functions.getChildCount()
+                    + " size=" + compactWidth + "x" + height + " active=" + open + " placements=" + placements.count());
+            }
+        }
+
+        private View functionButton(LinearLayout functions, String resource) {
+            int id = context.getResources().getIdentifier(resource, "id", context.getPackageName());
+            View button = id == 0 ? null : functions.findViewById(id);
+            while (button != null && button.getParent() != functions) {
+                button = button.getParent() instanceof View ? (View) button.getParent() : null;
+            }
+            return button;
         }
 
         private void onToggleClicked() {

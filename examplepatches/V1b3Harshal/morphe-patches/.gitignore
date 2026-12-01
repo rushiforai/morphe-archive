@@ -1,0 +1,11 @@
+# Local toolchain downloaded by tools/*.sh
+.tools/
+# Build output
+dist/
+# App bundles used for testing
+*.apk
+*.xapk
+*.apks
+# Signing key
+morphe-signing.key
+.DS_Store

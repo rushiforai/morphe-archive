@@ -2,6 +2,185 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [32.9.0] - 2026-12-01
+
+**Rambler now learns from your corrections — safely.**
+
+Ported abotmaker's Auto-Learn From My Fixes engine (v1.3.5) with the protections the recent dictionary
+blowout taught us.
+
+- **Two-consistent-corrections rule:** a fix is promoted only when the *same* `heard → meant` correction
+  has been seen twice, with **zero contradicting** corrections, and exactly one intended meaning. A
+  single correction is a candidate, never a rule.
+- **Opt-in, default off.** Setting `Learn from my fixes`, under Voice dictionary (MUSE_STATS).
+- **Cannot bloat the dictionary:** it refuses to record once `MAX_WORDS = 500` is reached, every write
+  goes through the same bridge (so the ceiling always applies), and it promotes at most **5 words per
+  session** (session resets on key hide or field switch).
+- **Never learns in sensitive fields** — reuses the existing password/PIN/incognito guard, plus a
+  defence-in-depth flag so a span left over from a normal field cannot learn after a PIN field.
+- **Visible and clearable:** learned words appear under Stored words, and "Clear all voice dictionary
+  words" now also clears the learner's records, so a cleared word cannot come back.
+- Deliberate deviation from upstream: deletions are **not** treated as fixes. Deleting dictated text says
+  nothing about intended spelling and is how a learner starts inventing rules.
+- 13 unit tests: default-off, one-correction-does-nothing, two-corrections-learns, contradiction blocks,
+  ceiling refusal, sensitive fields, session budget, failing backend never throws, and more.
+
+### Not verified on device
+Whether the surrounding-text reflection resolves on Gboard 18.5.4, the polling cost on the IME thread,
+and whether seeding reaches Gboard's UserFeatureCache. The 13 tests have not yet run under Robolectric in
+CI at the time of writing.
+
+## [32.8.1] - 2026-12-01
+
+**A bloated biasing dictionary can no longer wreck dictation.**
+
+Root cause of "contact names keep coming into my dictation": `RamblerContactsRuntime.MAX_NAMES`
+was **1000**, so a large address book seeded every contact into Rambler's MUSE_STATS dictionary.
+A real report measured it: **1004 entries, 867 multi-word contact phrases, 120 single-token names,
+zero Bengali words**. Every one competed with the words being spoken, so the recogniser returned
+names instead.
+
+- Contact seeding cap **1000 → 100**.
+- New hard ceiling on the dictionary itself: **`RamblerMuseStatsBridge.MAX_WORDS = 500`**. Past it,
+  adds are refused (and a bulk add is trimmed to the remaining room) instead of silently degrading
+  recognition. This also protects against importing a typing dictionary again.
+- Settings now shows **"Dictionary is large"** / **"Dictionary is full"** with the stored count and
+  the limit, explaining why a big list hurts.
+- Tests: `RamblerDictionaryCeilingTest` (3 cases: sane ceilings, refusal at the ceiling, bulk add
+  trimmed to exactly the limit).
+
+If you were affected: **Clear all voice dictionary words**, turn **Use dictionary words** off, and
+deselect the **Rambler Contact Names** patch so it does not re-seed.
+
+## [32.8.0] - 2026-12-01
+
+**The dictionary now contains everyday inflected words — the real cause of most "spelling mistakes".**
+
+The shipped valid-lexicon had 89,557 stems but almost no inflections: `সন্ধ্যায়`, `রাস্তায়`, `ফোনটা`,
+`দামও`, `ঘরটা`, and most `-ের / -টা / -ায় / -ও / -রা` forms were absent. Since the repair engine's first
+question is "is this a valid word?", everyday speech kept failing it.
+
+- Lexicon **89,557 → 144,558 words** (+55,001 inflected forms, **0 removed**), produced by
+  `scripts/build_bangla_lexicon.py` — never hand-edited. The generator first proved it reproduces the
+  previous blob byte-for-byte, and three runs give an identical result.
+- Morphophonemics are real, not a suffix glued on: `ঘরের`, `রাস্তার`/`রাস্তায়`, `বাড়ির`/`বাড়িতে`,
+  `মেয়ের`. Verb forms are excluded by requiring a nominal-exclusive suffix as evidence, so `খেয়েছে`
+  cannot make the verb `খেয়েছ` expansionable.
+- **Corpus out-of-vocabulary rate: 6.02% → 2.08%.**
+- 13 regression tests for the new stage; suite 119 → 132, all green.
+
+**Gboard's own Voice correction list is now reachable.**
+Rambler forced 4 of Gboard's 6 voice-dictionary flags; the two gating the **Voice correction list**
+screen and its **Import/Export** menu were missing:
+`enable_rambler_voice_correction_list_setting`, `enable_rambler_voice_correction_list_import_export`.
+Both are now forced, matching upstream, so you can see and export what the recogniser has learned to
+correct.
+
+**Personalization — a correction to the record.** An audit of GboardWu, nl-morphe, PixelBoard and
+abotmaker found that **no** project forces Gboard's personalized neural rescoring
+(`enable_personalized_neural_rescoring_model`); that flag exists only in Rambler's own withdrawn
+patch. The personalization that genuinely ships is the dictionary + contact-biasing family, which is
+what this release unlocks.
+
+**Base version:** Gboard 18.5.4 stays the verified target. Upstream has moved to 18.8.0-beta, where a
+parameter type changes (`Lwim` → `Lauco`) and produces a silent VerifyError — toolbar and mic vanish
+without a crash. Migrating is a separate, larger piece of work.
+
+## [32.7.0] - 2026-11-30
+
+**Dictation accuracy becomes measurable, and Gboard's own personalization becomes available.**
+
+Nine releases of fixes went out judged by ear. This release adds the two things needed to improve
+accuracy honestly rather than by guesswork.
+
+### Phase 0 — measurement
+- `tests/dictation/bangla_eval.jsonl`: 65 real utterances (50 Bengali, 15 mixed Bangla-English).
+- `scripts/score_dictation.py`: stdlib-only scorer reporting word error rate and splitting errors into
+  the three classes that matter — **valid-but-wrong word**, **malformed spelling**, **missing token**.
+- 19 unit tests, including the shipped-lexicon decode and a fail-closed line-count check.
+
+### Phase 1 — personalized rescoring: designed, not shipped
+Gboard 18.5.4 does contain its own on-device personalized neural rescoring for speech
+(`enable_personalized_neural_rescoring_model`, `..._loader`), which is the mechanism behind "it gets
+better the more you use it". A patch to force those flags was written and then **withdrawn from this
+release**: its own fail-closed test did not hold, and it broke the developer-options loader test. It
+will ship only once it compiles, its tests prove the fail-closed paths, and the flag override is
+confirmed on device. Shipping an unverified flag override would risk changing behaviour for everyone.
+
+### Phase 2 — design, with numbers
+- `docs/CONTEXT-REPAIR-DESIGN.md`: built and benchmarked for real on 7.46M Bengali tokens from two
+  Leipzig corpora. Findings that changed the plan:
+  - a unigram back-off scores **0 % precision** — it always prefers the more frequent homophone;
+  - with positive bigram evidence only (count ≥ 5, ratio ≥ 8): **55 % recall at 99.998 % precision**;
+  - model cost ≈ **0.87 MB** in the APK, 0.66 µs per decision, so latency is a non-issue;
+  - **register mismatch**: `বাড়ি → যাব` occurs once and `বারি → যাব` never in formal corpora, so the
+    flagship bug may not be fixable from news text. That is why the model is designed but not shipped.
+- Also corrected: `জোরে` is missing from the shipped lexicon while `জর্জ` is present, which is the
+  real reason dictation prefers the wrong word.
+
+### Interim repairs
+- `বারি` + movement verb → `বাড়ি`; repeated `জর্জ` → `জোরে জোরে` (longest phrase first).
+
+## [32.6.11] - 2026-11-30
+
+**Two transcription repairs for words that are valid Bengali but not what was said.**
+
+Dictation occasionally returns a real word where the intended word was different. Those cannot be
+caught by a spell checker, because nothing is misspelt — so these are narrow *pattern* rules, each
+firing only where the written form cannot be what was spoken:
+
+- `বারি` (water) before a movement verb becomes `বাড়ি` (home): `বারি যাব → বাড়ি যাব`. A bare
+  `বারি` is left alone, because water is a real thing to talk about.
+- Repeated `জর্জ` (George) becomes `জোরে জোরে` (loudly): `অনেকের জর্জ জর্জ → অনেক জোরে জোরে`. A
+  single `জর্জ` is a name and is preserved.
+
+Regression tests: `GboardRamblerBanglaNormalizerRepairTest`.
+
+## [32.6.10] - 2026-11-30
+
+**Applying a re-cased suggestion now adds the trailing space, like a normal Gboard suggestion.**
+
+The strip commits the re-cased word itself (delete the surrounding word, insert the new casing), so
+Gboard's own post-suggestion spacing never ran and consecutive words ended up glued together. A space
+is now committed after the word, unless the next character already separates it or is sentence
+punctuation that must stay attached (`,` `.` `;` `:` `!` `?` `)` `]` `}` `'` `"` `…` and the Bengali
+danda).
+
+- **New switch** under SwiftKey Mode: **Space after an applied suggestion**, on by default so a
+  fresh install matches Gboard. It exists because the strip commits the re-cased word itself, which
+  bypasses Gboard's own commit path — Gboard's auto-space preference therefore cannot drive it.
+  (Gboard's `enable_auto_space_setting` is an experiment flag, not a user preference, so there is
+  nothing to read.)
+
+Regression test: `committedWordGetsATrailingSpaceLikeGboardsOwnSuggestions`.
+
+## [32.6.9] - 2026-11-30
+
+**Turning off only the Shift-casing switch leaves every other strip feature working.**
+
+- The one-shot strip restore on disable now runs only when a casing was actually active. Previously
+  it could force a needless Gboard re-render the first time a key was pressed even if the casing
+  switch had never been used.
+- Confirmed by inspection that the restore is scoped: it is guarded by
+  `RamblerSwiftKeyStripRecase.hasMutations()` and only rewrites candidates we re-cased, so
+  **@-mentions, full-emails, 1-digit prefixes and text-expansion shortcuts are untouched**. Those
+  remain gated by their own switches, not by the Shift-casing one.
+- Documentation consolidated: `docs/PROJECT_BRAIN.md` now carries a single current Status block
+  instead of one per release, and README/site/bundle/patch list all read 32.6.9.
+
+## [32.6.8] - 2026-11-30
+
+**SwiftKey Mode is now fully inert when switched off, and labelled experimental.**
+
+- Turning SwiftKey Mode off (or its Shift-casing switch off) now clears the casings we appended
+  and restores Gboard's own suggestion strip, then stops touching anything. Previously the enabled
+  flags were read correctly but the re-cased entries stayed on the strip, so Gboard's normal Shift /
+  Caps Lock behaviour looked broken even with the feature disabled.
+- The restore runs once per disable, not on the ordinary third Shift tap — a forced strip recompute
+  mid-word is what left the strip blank there.
+- The Shift-casing toggle is now explicitly marked **EXPERIMENTAL — still buggy** in Settings, and
+  says what it actually does and that leaving it off gives stock Gboard behaviour.
+
 ## [32.6.7] - 2026-11-30
 
 **Suggestion strip stays Gboard's own; Shift casings are appended after it.**

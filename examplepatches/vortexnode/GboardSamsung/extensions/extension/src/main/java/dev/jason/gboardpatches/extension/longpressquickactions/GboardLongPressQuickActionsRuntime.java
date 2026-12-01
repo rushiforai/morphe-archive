@@ -6,6 +6,7 @@ import android.util.Log;
 import android.view.View;
 import android.view.inputmethod.InputConnection;
 import dev.jason.gboardpatches.extension.core.input.GboardEditorActions;
+import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsRuntime;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -127,6 +128,10 @@ public final class GboardLongPressQuickActionsRuntime {
                     selectedCode,
                     GboardLongPressQuickActionsRuntimeSettings.isDisableEnterOneHandedEnabled())) {
                 logInfo(ACTION_LOG_COUNT, 30, "suppressed long-press Enter one-handed mode");
+                return true;
+            }
+            if (GboardTextShortcutsRuntime.maybeHandleInputEvent(
+                    service, actionTypeName, pressText, selectedCode)) {
                 return true;
             }
             boolean enabled = GboardLongPressQuickActionsRuntimeSettings.isEnabled();

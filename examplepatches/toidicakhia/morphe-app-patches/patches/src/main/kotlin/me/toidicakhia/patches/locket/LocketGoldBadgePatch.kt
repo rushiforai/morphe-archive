@@ -94,6 +94,7 @@ val locketGoldBadgePatch = resourcePatch(
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    dependsOn(locketExtraMenuPatch)
 
     execute {
         val bundle = get(HERMES_BUNDLE_PATH)

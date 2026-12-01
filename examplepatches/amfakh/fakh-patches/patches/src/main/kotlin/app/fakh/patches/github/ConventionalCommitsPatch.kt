@@ -5,12 +5,15 @@
 
 package app.fakh.patches.github
 
+import app.fakh.patches.shared.classesPrinting
+import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
 import app.fakh.patches.github.shared.Constants.CONVENTIONAL_COMMITS
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
@@ -63,35 +66,35 @@ private fun headlineOf(model: String) =
 /** The calls that put [title] on a text view. */
 private fun titleViews(title: FieldReference): List<TitleView> {
     val found = mutableListOf<TitleView>()
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
-            val instructions = method.instructions
-            for (index in 1 until instructions.size) {
-                if (instructions[index].method?.smali != SET_TEXT) continue
-                val call = instructions[index] as? FiveRegisterInstruction ?: continue
-                val read = instructions[index - 1]
-                if (read.opcode != Opcode.IGET_OBJECT || read.field?.smali != title.smali) continue
-                if ((read as TwoRegisterInstruction).registerA != call.registerD) continue
-                found += TitleView(
-                    classDef.type,
-                    method.name + method.parameterTypes.joinToString(""),
-                    index,
-                    call.registerC,
-                )
-            }
+    methodsWith(
+        fieldAccess(
+            definingClass = title.definingClass,
+            name = title.name,
+            type = title.type,
+            opcode = Opcode.IGET_OBJECT,
+        ),
+    ).forEach { (classDef, method) ->
+        val instructions = method.instructions
+        for (index in 1 until instructions.size) {
+            if (instructions[index].method?.let { it.name == "setText" && it.smali == SET_TEXT } != true) continue
+            val call = instructions[index] as? FiveRegisterInstruction ?: continue
+            val read = instructions[index - 1]
+            if (read.opcode != Opcode.IGET_OBJECT || read.field != title) continue
+            if ((read as TwoRegisterInstruction).registerA != call.registerD) continue
+            found += TitleView(
+                classDef.type,
+                method.name + method.parameterTypes.joinToString(""),
+                index,
+                call.registerC,
+            )
         }
     }
     return found
 }
 
-/** Whether one of the class's toString strings is [text]. */
-private fun ClassDef.printsAs(text: String) =
-    methods.any { method -> method.name == "toString" && method.instructions.any { it.string == text } }
-
 /** The only class whose toString has [text]. */
 private fun modelPrinting(text: String): ClassDef {
-    val found = mutableListOf<ClassDef>()
-    classDefForEach { if (it.printsAs(text)) found += it }
+    val found = classesPrinting(text)
     return found.singleOrNull() ?: throw PatchException("Expected one class printing $text, found ${found.size}")
 }
 
@@ -163,7 +166,7 @@ private fun addLabelMethod(title: ClassDef, formatter: Method) {
     addPillLambda(function3, composer, image)
 
     var style: ClassDef? = null
-    classDefForEach { classDef -> if (classDef.printsAs("SpanStyle(color=")) style = classDef }
+    classesPrinting("SpanStyle(color=").lastOrNull()?.let { style = it }
     val span = style ?: throw PatchException("Text span style not found")
     val create = span.methods.singleOrNull { method ->
         method.name == "<init>" && method.parameterTypes.size == 15 &&
@@ -519,7 +522,9 @@ private fun labelListsAndPages(title: ClassDef, formatter: String) {
         }
         composables += drawing.filter { method ->
             method.parameterTypes.any { it.toString() == STRING } &&
-                method.instructions.any { it.method?.smali == FROM_HTML } &&
+                method.instructions.any {
+                    it.method?.let { call -> call.name == "fromHtml" && call.smali == FROM_HTML } == true
+                } &&
                 method.instructions.any { it.buildsInlineContent() }
         }
         // The two overloads of Material's text, which end in three integers: the formatted one also takes the images,
@@ -573,18 +578,11 @@ private fun labelListsAndPages(title: ClassDef, formatter: String) {
         titleString(inbox, 0) to true,
         titleString(header, 3) to false,
     ).forEach { (field, inList) ->
-        val readers = mutableListOf<Pair<String, String>>()
-        classDefForEach { classDef ->
-            if (classDef.type == field.definingClass) return@classDefForEach
-            classDef.methods.forEach { method ->
-                // A list's title is also copied between models, so only what draws it counts.
-                if (method.instructions.any { it.field?.smali == field.smali } &&
-                    (!inList || method.instructions.any { it.method?.smali in drawn })
-                ) {
-                    readers += classDef.type to method.name + method.parameterTypes.joinToString("")
-                }
-            }
-        }
+        val reads = fieldAccess(definingClass = field.definingClass, name = field.name, type = field.type)
+        val readers = methodsWith(reads) { method, classDef ->
+            // A list's title is also copied between models, so only what draws it counts.
+            classDef.type != field.definingClass && (!inList || method.instructions.any { it.method?.smali in drawn })
+        }.map { (classDef, method) -> classDef.type to method.name + method.parameterTypes.joinToString("") }
         if (readers.isEmpty()) throw PatchException("Nothing draws ${field.smali}")
         readers.forEach { (type, signature) ->
             val method = mutableClassDefBy(type).methods.first {
@@ -627,22 +625,17 @@ val conventionalCommitsPatch = patch(
         // The list of commits formats a title where it reads it from a commit. The timeline sets it on a text view.
         val composed = mutableListOf<Triple<String, String, List<Int>>>()
         val formatters = mutableSetOf<String>()
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val instructions = method.instructions
-                if (instructions.none { it.field?.definingClass == commit && it.opcode == Opcode.IGET_OBJECT }) {
-                    return@forEach
-                }
-                val calls = instructions.indices.filter { index ->
-                    instructions[index].method?.let {
-                        it.returnType == title.type && it.parameterTypes.map(CharSequence::toString) == listOf(STRING)
-                    } == true && instructions.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
-                        instructions.subList(maxOf(0, index - 12), index).any { it.field?.definingClass == commit }
-                }
-                if (calls.isNotEmpty()) {
-                    composed += Triple(classDef.type, method.name + method.parameterTypes.joinToString(""), calls)
-                    calls.forEach { formatters += instructions[it].method!!.smali }
-                }
+        methodsWith(fieldAccess(definingClass = commit, opcode = Opcode.IGET_OBJECT)).forEach { (classDef, method) ->
+            val instructions = method.instructions
+            val calls = instructions.indices.filter { index ->
+                instructions[index].method?.let {
+                    it.returnType == title.type && it.parameterTypes.map(CharSequence::toString) == listOf(STRING)
+                } == true && instructions.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+                    instructions.subList(maxOf(0, index - 12), index).any { it.field?.definingClass == commit }
+            }
+            if (calls.isNotEmpty()) {
+                composed += Triple(classDef.type, method.name + method.parameterTypes.joinToString(""), calls)
+                calls.forEach { formatters += instructions[it].method!!.smali }
             }
         }
         val timeline = titleViews(headlineOf(row.type))

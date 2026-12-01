@@ -46,6 +46,16 @@ jobs:
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --no-edit
           fi
 
+          # Keep repository-owned workflows unchanged. This also avoids requiring the
+          # token's special "workflow" permission when upstream edits CI files.
+          while IFS= read -r -d '' workflow_file; do
+            if git cat-file -e "$base_sha:$workflow_file" 2>/dev/null; then
+              git checkout "$base_sha" -- "$workflow_file"
+            else
+              git rm -f -- "$workflow_file"
+            fi
+          done < <(git diff --name-only -z "$base_sha" -- .github/workflows)
+
           # Protect MRX custom patch source files from future upstream changes or deletions.
           git checkout "$base_sha" -- \
             extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/components/BlockChannelsFilter.java \
@@ -74,7 +84,8 @@ jobs:
 
           category = Path('extensions/reddit/src/main/java/app/morphe/extension/reddit/settings/preference/categories/MiscellaneousPreferenceCategory.java')
           text = category.read_text()
-          text = re.sub(r'\s*if \(RedgifsAudioPatch\.isPatchIncluded\(\)\) \{.*?\n\s*\}\n', '\n', text, flags=re.S)
+          text = text.replace('import app.morphe.extension.reddit.patches.RedgifsAudioPatch;\n', '')
+          text = re.sub(r'\s*if \(RedgifsAudioPatch\.isPatchIncluded\(\) \{.*?\n\s*\}\n', '\n', text, flags=re.S)
           text = text.replace('                RedgifsAudioPatch.isPatchIncluded() ||\n', '')
           category.write_text(text)
 

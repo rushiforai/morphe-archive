@@ -1,16 +1,27 @@
 # Zen Patches cho Zalo
 
-**Zen 34** hỗ trợ **Zalo 26.11.01** trên Android ARM64. Các bản vá được phát triển từ Nezumi và Zeldris, cùng các tính năng riêng của Zen.
+**Zen 2.0.12** hỗ trợ **Zalo 26.11.01** trên Android ARM64. Các bản vá được phát triển từ Nezumi và Zeldris, cùng các tính năng riêng của Zen.
 
 - [Thêm nguồn Zen vào Morphe](https://morphe.software/add-source?github=MrZen287/zensetting-patches)
-- [Tải Zen 34 (.mpp)](https://github.com/MrZen287/zensetting-patches/releases/download/v1.8.0-zen.34/patches-1.8.0-zen.34.mpp)
+- [Tải Zen 2.0.12 (.mpp)](https://github.com/MrZen287/zensetting-patches/releases/download/v2.0.12/patches-2.0.12.mpp)
 - [Danh sách bản vá và tùy chọn](patches-list.json)
+
+## Mới trong 2.0.7 · Zalo Liquid Glass
+
+Zalo Liquid Glass cho Zalo 26.11.01 trên Android ARM64.
+
+- Dock nổi căn giữa, thu còn khoảng 80% chiều rộng. Thứ tự Danh bạ → Tin nhắn → Khám phá → Tôi. Mở mặc định Tin nhắn.
+- Kính xanh trượt giữa các tab hội thoại. Dock có sao lấp lánh khi chạm hoặc kéo để đổi tab. Thêm kính cho thanh tìm kiếm chính, QR và dấu cộng.
+- Giữ huy hiệu số tin chưa đọc, bỏ quầng đỏ. Ẩn huy hiệu N đỏ ở Khám phá.
+- Thanh soạn xếp theo thứ tự … → Aa → mic → ảnh, giữ kích thước gốc của mic.
+- Mặc định kính mới gồm độ mờ 8 dp, khúc xạ 24 dp, độ phủ sáng 80% và ánh cầu vồng 100%.
+- Mục mời cà phê đồng màu nền với phần cài đặt và có sao lấp lánh.
 
 ## So sánh tính năng
 
-Bảng liệt kê đủ 45 bản vá Zen 34, gồm 44 bản vá bật mặc định và tùy chọn tạo bản Zalo thứ hai. Hai cột đối chiếu chỉ tính các bản vá khai báo hỗ trợ Zalo 26.11.01 trong [Nezumi 1.9.0-dev.5](https://github.com/Nezumi-2711/morphe-patches/releases/tag/v1.9.0-dev.5) và [Zeldris 1.14.0](https://github.com/zeldrisho/morphe-patches/releases/tag/v1.14.0). **✓** là có bản vá cùng tên hoặc cùng nguồn. **Tương đương** là tính năng có phạm vi gần nhau. **—** là chưa thấy mục tương ứng trong danh sách đối chiếu.
+Bảng liệt kê đủ 46 bản vá Zen 2.0.12, gồm 45 bản vá bật mặc định và tùy chọn tạo bản Zalo thứ hai. Hai cột đối chiếu chỉ tính các bản vá khai báo hỗ trợ Zalo 26.11.01 trong [Nezumi 1.9.0-dev.5](https://github.com/Nezumi-2711/morphe-patches/releases/tag/v1.9.0-dev.5) và [Zeldris 1.14.0](https://github.com/zeldrisho/morphe-patches/releases/tag/v1.14.0). **✓** là có bản vá cùng tên hoặc cùng nguồn. **Tương đương** là tính năng có phạm vi gần nhau. **—** là chưa thấy mục tương ứng trong danh sách đối chiếu.
 
-| Tính năng | Zen 34 | Nezumi | Zeldris | Mô tả trong Zen |
+| Tính năng | Zen 2.0.12 | Nezumi | Zeldris | Mô tả trong Zen |
 | --- | --- | --- | --- | --- |
 | Biểu tượng tìm kiếm lấp lánh | Bật | — | — | Đổi hiệu ứng kính lúp khi có tin nhắn ẩn. |
 | Bảng chọn cảm xúc | Bật | ✓ | ✓ | Mở rộng lựa chọn cảm xúc cho tin nhắn. |
@@ -19,7 +30,7 @@ Bảng liệt kê đủ 45 bản vá Zen 34, gồm 44 bản vá bật mặc đ�
 | Bỏ quyền mã quảng cáo | Bật | — | ✓ | Xóa quyền truy cập mã quảng cáo Android. |
 | Chặn quảng cáo | Bật | — | ✓ | Tắt các vị trí quảng cáo được bản vá hỗ trợ. |
 | Cửa sổ chat nổi | Bật | ✓ | — | Hiện cửa sổ chat nổi thay cho bong bóng Android. |
-| Ghi âm cuộc gọi | Bật | ✓ | — | Tự ghi âm cuộc gọi 1–1 và mở bản ghi từ hội thoại. |
+| Ghi âm cuộc gọi | Bật | ✓ | — | Ghi tự động hoặc dùng nút tròn để bắt đầu và dừng ghi thủ công. |
 | Giữ quyền mở media hết hạn | Bật | — | ✓ | Giữ khả năng mở ảnh và video còn lưu trên máy. |
 | Giữ tin nhắn đã thu hồi | Bật | ✓ | ✓ | Giữ bản tin nhắn đã nhận trên thiết bị khi người gửi thu hồi. |
 | Gửi ảnh chất lượng gốc | Bật | ✓ | Tương đương | Thêm tùy chọn gửi ảnh dưới dạng tệp gốc. |
@@ -31,6 +42,7 @@ Bảng liệt kê đủ 45 bản vá Zen 34, gồm 44 bản vá bật mặc đ�
 | Nhật ký lỗi Zen | Bật | ✓ | — | Ghi lỗi và cho phép xuất nhật ký trong Pro Setting. |
 | Nền đen màn hình gọi | Bật | — | — | Thêm tùy chọn nền đen khi gọi ở chế độ tối. |
 | Sao lưu Drive qua microG | Bật | ✓ | Tương đương | Hỗ trợ đăng nhập và sao lưu Google Drive khi dùng microG. |
+| Tab hội thoại tùy chọn | Bật | — | — | Tạo tối đa 8 tab có màu và số tin chưa đọc, kéo thả để sắp xếp. |
 | Thanh điều hướng kính lỏng | Bật | ✓ | — | Biến thanh tab thành dock nổi, làm mờ nội dung cuộn phía sau. Có thể bật, tắt và tùy chỉnh trong Pro Setting. |
 | Thông báo tin nhắn người lạ | Bật | — | ✓ | Cho phép nhận thông báo khi người lạ nhắn tin. |
 | Tùy chỉnh bảo vệ trò chuyện | Bật | ✓ | — | Thêm tùy chọn điều chỉnh giới hạn bảo vệ trong hội thoại. |
@@ -56,4 +68,4 @@ Bảng liệt kê đủ 45 bản vá Zen 34, gồm 44 bản vá bật mặc đ�
 | Ẩn trạng thái đã nhận | Bật | ✓ | — | Thêm tùy chọn ẩn xác nhận đã nhận tin. |
 | Ẩn trạng thái đã xem | Bật | ✓ | Tương đương | Thêm tùy chọn ẩn xác nhận đã xem tin nhắn. |
 | Ẩn tài khoản OA | Bật | ✓ | — | Tùy chỉnh hiển thị hội thoại OA trong tab Tin nhắn. |
-| Ẩn zBusiness, zCloud và zStyle | Bật | — | — | Ẩn ba mục quảng bá trong tab Cá nhân và thêm lối vào Pro Setting. |
+| Ẩn zBusiness và zStyle | Bật | — | — | Ẩn zBusiness và zStyle trong tab Cá nhân và thêm lối vào Pro Setting. |

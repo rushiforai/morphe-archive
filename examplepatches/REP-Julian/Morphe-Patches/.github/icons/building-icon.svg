@@ -1,0 +1,7 @@
+<svg width="36" height="36" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+  <rect x="2" y="2" width="32" height="32" rx="9" fill="#0f172a" stroke="#f59e0b" stroke-width="1.4"/>
+  <path d="M13 14l-4 4 4 4M23 14l4 4-4 4" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 12l-4 12" stroke="#38bdf8" stroke-width="2" stroke-linecap="round">
+    <animate attributeName="opacity" values="0.5;1;0.5" dur="2.2s" repeatCount="indefinite"/>
+  </path>
+</svg>

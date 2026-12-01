@@ -74,6 +74,10 @@ For an Android TV app, use the [TV patch source](docs/android-tv.md) instead.
 
 The patches do not unlock paid content. For a few apps, a patch hides the paywall screen, and [What the patches do](docs/patches.md) lists them.
 
+## Support
+
+These patches are free and will stay free. If they save you time and you would like to support the work, you can [buy me a coffee](https://buymeacoffee.com/steven). It is optional, and it unlocks nothing.
+
 ## Credits
 
 Some patches are phone ports of [ajstrick81's Android TV patches](https://github.com/ajstrick81/morphe-androidtv-patches), and the original hook designs are their work. For Android TV apps that neither this source nor [TV Morphe Patches](https://github.com/semicoloncolonel/tv-morphe-patches) lists, use the original project. [NOTICE](NOTICE) lists every project these patches build on.

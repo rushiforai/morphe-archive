@@ -1,11 +1,14 @@
 package app.eviepatches
 
 import app.eviepatches.extension.BackupArchive
+import app.eviepatches.extension.BackupPreferences
 import app.eviepatches.extension.FolderColours
 import app.eviepatches.extension.IconSearch
 import app.eviepatches.extension.MinimalLauncher
 import app.eviepatches.extension.EviePreferences
 import app.eviepatches.patches.compatibility.OLD_PREDICATE
+import app.eviepatches.shared.ResourceOptimization
+import app.eviepatches.shared.evieMinimumSdkPatch
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.apk.ApkUtils.applyTo
@@ -16,6 +19,7 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.reandroid.apk.ApkModule
 import com.reandroid.arsc.coder.ValueCoder
 import com.reandroid.arsc.value.ValueType
 import kotlinx.coroutines.flow.toList
@@ -30,6 +34,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
@@ -38,6 +46,10 @@ import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import java.util.zip.CRC32
+import java.util.zip.Deflater
+import java.util.zip.DeflaterOutputStream
+import java.util.zip.InflaterInputStream
 import kotlin.math.pow
 import org.w3c.dom.Element
 import kotlinx.serialization.json.Json
@@ -125,20 +137,24 @@ class EviePatchesTest {
         val bundle = File(requireNotNull(System.getProperty("bbc.patches.bundle")))
         val names = setOf("64-bit compatibility", "Transparent system bars", "Local backup and restore",
             "Fix icon search", "Menu themes", "Folder icon colour", "Per-app icon size", "Optional permissions", "Offline mode",
-            "Minimal launcher")
-        for ((index, originalSelection) in (names.map { setOf(it) } + listOf(names)).withIndex()) {
+            "Minimal launcher", "Optimize resources")
+        val combinedOutputs = mutableMapOf<Boolean, File>()
+        val selections = names.filter { it != "Optimize resources" }.map { setOf(it) } +
+            listOf(names - "Optimize resources", names)
+        for ((index, originalSelection) in selections.withIndex()) {
             val offlineSelection = if ("Minimal launcher" in originalSelection) originalSelection + "Offline mode" else originalSelection
             val selection = if ("Offline mode" in offlineSelection)
                 offlineSelection + setOf("Local backup and restore", "Optional permissions") else offlineSelection
             val all = loadPatchesFromJar(setOf(bundle))
-            assertEquals(13, all.size)
+            assertEquals(14, all.size)
             val exported = all.filter { it.compatibility?.single()?.packageName == "is.shortcut" }
             assertEquals(names, exported.map { it.name }.toSet())
             for (patch in exported) {
                 val expectedSdk = if (patch.name in setOf("Local backup and restore", "Offline mode", "Minimal launcher")) 30 else 26
                 assertEquals(expectedSdk, patch.compatibility!!.single().targets.single().minSdk, patch.name)
             }
-            val selected = exported.filter { it.name in selection }.toSet()
+            val selected = exported.filter { it.name in selection }
+                .sortedBy { it.name == "Optimize resources" }.toSet()
             val requested = selected.toMutableSet()
             requested += resourcePatch {
                 dependsOn(*selected.toTypedArray())
@@ -147,6 +163,28 @@ class EviePatchesTest {
                         val sdk = xml.getElementsByTagName("uses-sdk").item(0) as Element
                         assertEquals(if ("Local backup and restore" in selection) "30" else "26",
                             sdk.getAttribute("android:minSdkVersion"))
+                        val activities = xml.getElementsByTagName("activity")
+                        assertEquals("64-bit compatibility" !in selection, (0 until activities.length).any {
+                            (activities.item(it) as Element).getAttribute("android:name") ==
+                                "com.voxel.simplesearchlauncher.activity.IncludeRecentsActivity"
+                        })
+                        for (name in listOf(
+                            "com.evie.sidescreen.personalize.PersonalizeActivity",
+                            "com.evie.sidescreen.personalize.PersonalizeSearchActivity",
+                            "com.evie.sidescreen.personalize.onboarding.PersonalizeOnboardingActivity",
+                            "com.evie.sidescreen.topicdetail.TopicDetailActivity",
+                            "com.evie.sidescreen.relatedcontent.RelatedArticlesActivity",
+                            "com.evie.sidescreen.relatedcontent.RelatedVideosActivity",
+                            "com.evie.sidescreen.webviewer.WebViewerActivity",
+                            "com.evie.sidescreen.webviewer.RelatedTopicsActivity",
+                            "com.evie.sidescreen.youtube.YouTubeWarmerIntentService",
+                        )) {
+                            val components = xml.getElementsByTagName("*")
+                            val component = (0 until components.length).map { components.item(it) as Element }
+                                .single { it.getAttribute("android:name") == name }
+                            assertEquals("Offline mode" in selection,
+                                component.getAttribute("android:enabled") == "false", name)
+                        }
                     }
                 }
             }
@@ -355,6 +393,9 @@ class EviePatchesTest {
                 apk.copyTo(output)
                 patcher.get().applyTo(output)
             }
+            if (originalSelection.size >= names.size - 1) {
+                combinedOutputs["Optimize resources" in originalSelection] = output
+            }
             ZipFile(output).use { zip ->
                 val promotions = zip.entries().asSequence().filter {
                     it.name.substringAfterLast('/').startsWith("upgrade_") &&
@@ -446,6 +487,22 @@ class EviePatchesTest {
                 }
             }
             val offline = "Offline mode" in selection
+            val restore = dex.single { it.type == "Lapp/eviepatches/extension/EvieBackupActivity;" }
+                .methods.single { it.name == "restore" }.implementation!!.instructions
+                .filterIsInstance<ReferenceInstruction>().map { it.reference.toString() }
+            val budgetCheck = restore.indexOfFirst { it.contains("BackupPreferences;->read(") }
+            val domParse = restore.indexOfFirst { it.contains("JSONObject;-><init>(Ljava/lang/String;)") }
+            assertTrue(budgetCheck >= 0 && budgetCheck < domParse,
+                "Preferences resource checks must run before DOM parsing")
+            for (mutation in listOf("->snapshot(", "->pendingFile(", "->restoreDatabase(")) {
+                assertTrue(domParse < restore.indexOfFirst { it.contains(mutation) },
+                    "Preferences parsing must precede $mutation")
+            }
+            val webClick = dex.single { it.type == "Lcom/evie/search/recyclerview/presenter/WebItemPresenter;" }
+                .methods.single { it.name == "onItemClick" }.implementation!!.instructions
+            assertTrue(webClick.filterIsInstance<ReferenceInstruction>().any {
+                it.reference.toString().contains("LinkResolver;->resolve(")
+            }, "Offline hardening must preserve external search dispatch")
             val upgradeResume = dex.single { it.type == "Lcom/voxel/launcher3/Launcher;" }
                 .methods.single { it.name == "onResume" }.implementation!!.instructions
             assertEquals(!offline, upgradeResume.any {
@@ -684,6 +741,7 @@ class EviePatchesTest {
                 }
             assertEquals("Folder icon colour" in selection, folder)
         }
+        assertResourceOptimization(combinedOutputs.getValue(false), combinedOutputs.getValue(true))
     }
 
     private fun luminance(colour: String): Double {
@@ -750,6 +808,216 @@ class EviePatchesTest {
                 output.closeEntry()
             }
         }
+    }
+
+    private fun rejectPreferences(json: String) {
+        val input = workDir.resolve("rejected-prefs.json").apply { writeText(json) }
+        assertThrows(IOException::class.java) { BackupPreferences.read(input) }
+        val output = workDir.resolve("unchanged-prefs.json").apply { writeText("unchanged") }
+        assertThrows(IOException::class.java) { BackupPreferences.write(output, json) }
+        assertEquals("unchanged", output.readText(), "Rejected exports must not overwrite an existing file")
+    }
+
+    @Test
+    fun `resource pruning keeps languages densities and every supported Android version`() {
+        val retained = listOf("res/layout-v21/panel.xml", "res/layout-v31/panel.xml",
+            "res/layout-land-v24/panel.xml", "res/layout-fr/panel.xml",
+            "res/drawable-hdpi/icon.png", "res/drawable-xhdpi/icon.png",
+            "res/layout-v28/newer.xml", "res/layout/newer.xml", "res/layout/only.xml")
+        val superseded = listOf("res/layout/panel.xml", "res/layout-v16/panel.xml", "res/layout-land/panel.xml")
+        assertEquals(superseded.toSet(), ResourceOptimization.supersededVariants(retained + superseded).toSet())
+    }
+
+    private fun pngChunks(bytes: ByteArray): List<Pair<String, ByteArray>> {
+        val chunks = mutableListOf<Pair<String, ByteArray>>()
+        DataInputStream(ByteArrayInputStream(bytes, 8, bytes.size - 8)).use { input ->
+            while (input.available() > 0) {
+                val length = input.readInt()
+                val type = ByteArray(4).also(input::readFully)
+                val data = ByteArray(length).also(input::readFully)
+                assertEquals(CRC32().apply { update(type); update(data) }.value.toInt(), input.readInt())
+                chunks += String(type, Charsets.US_ASCII) to data
+            }
+        }
+        return chunks
+    }
+
+    private fun assertPngUnchanged(before: ByteArray, after: ByteArray) {
+        val a = pngChunks(before)
+        val b = pngChunks(after)
+        val metadataA = a.filter { it.first != "IDAT" }
+        val metadataB = b.filter { it.first != "IDAT" }
+        assertEquals(metadataA.map { it.first }, metadataB.map { it.first })
+        metadataA.zip(metadataB).forEach { (x, y) -> assertArrayEquals(x.second, y.second, x.first) }
+        fun pixels(chunks: List<Pair<String, ByteArray>>) = InflaterInputStream(ByteArrayInputStream(
+            ByteArrayOutputStream().apply { chunks.filter { it.first == "IDAT" }.forEach { write(it.second) } }.toByteArray(),
+        )).use { it.readBytes() }
+        assertArrayEquals(pixels(a), pixels(b))
+    }
+
+    @Test
+    fun `PNG recompression preserves image data and Android metadata and rejects corrupt chunks`() {
+        val pixels = ByteArray(16_384) { (it % 32).toByte() }
+        val deflater = Deflater(Deflater.NO_COMPRESSION)
+        val image = try {
+            ByteArrayOutputStream().apply {
+                DeflaterOutputStream(this, deflater).use { it.write(pixels) }
+            }.toByteArray()
+        } finally { deflater.end() }
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use { out ->
+            out.write(byteArrayOf(137.toByte(), 80, 78, 71, 13, 10, 26, 10))
+            for ((type, data) in listOf(
+                "IHDR" to ByteBuffer.allocate(13).putInt(127).putInt(128).put(byteArrayOf(8, 0, 0, 0, 0)).array(),
+                "npTc" to byteArrayOf(0, 1, 2, 3),
+                "tEXt" to "license\u0000retained".toByteArray(),
+                "IDAT" to image.copyOfRange(0, image.size / 2),
+                "IDAT" to image.copyOfRange(image.size / 2, image.size),
+                "IEND" to byteArrayOf(),
+            )) {
+                val name = type.toByteArray(Charsets.US_ASCII)
+                out.writeInt(data.size)
+                out.write(name)
+                out.write(data)
+                out.writeInt(CRC32().apply { update(name); update(data) }.value.toInt())
+            }
+        }
+        val original = bytes.toByteArray()
+        val optimized = ResourceOptimization.png(original)
+        assertTrue(optimized.size < original.size)
+        assertPngUnchanged(original, optimized)
+        assertArrayEquals(optimized, ResourceOptimization.png(optimized), "Recompression must be idempotent")
+        val corrupt = original.clone().apply { this[30] = (this[30].toInt() xor 1).toByte() }
+        for (invalid in listOf(corrupt, original.copyOf(original.size - 1), byteArrayOf(1, 2, 3))) {
+            assertThrows(IllegalArgumentException::class.java) { ResourceOptimization.png(invalid) }
+        }
+    }
+
+    @Test
+    fun `Manager resource optimization reduces APK size without modifying code native libraries or resource identities`() {
+        val original = File("apks/evie/base.apk")
+        val bundle = File(requireNotNull(System.getProperty("bbc.patches.bundle")))
+        val optimizedPatch = loadPatchesFromJar(setOf(bundle)).single { it.name == "Optimize resources" }
+        val outputs = listOf(false, true).map { optimize ->
+            val output = workDir.resolve("size-$optimize.apk")
+            Patcher(PatcherConfig(original, workDir.resolve("size-work-$optimize"), validate = true)).use { patcher ->
+                patcher += if (optimize) setOf(optimizedPatch) else setOf(evieMinimumSdkPatch)
+                runBlocking { patcher.invoke().toList() }.forEach {
+                    assertNull(it.exception, it.exception?.stackTraceToString())
+                }
+                original.copyTo(output)
+                patcher.get().applyTo(output)
+            }
+            output
+        }
+        val (baseline, optimized) = outputs
+        assertResourceOptimization(baseline, optimized)
+    }
+
+    private fun assertResourceOptimization(baseline: File, optimized: File) {
+        val removed = ZipFile(baseline).use { zip ->
+            ResourceOptimization.supersededVariants(zip.entries().asSequence().map { it.name }.toList()).toSet()
+        }
+        assertTrue(removed.size >= 60, "Expected superseded resource files to be physically removed")
+        var imageSavings = 0L
+        ZipFile(baseline).use { before ->
+            ZipFile(optimized).use { after ->
+                val entries = before.entries().asSequence().filter {
+                    !it.isDirectory && !it.name.startsWith("META-INF/")
+                }.toList()
+                assertEquals(entries.map { it.name }.toSet() - removed, after.entries().asSequence().filter {
+                    !it.isDirectory && !it.name.startsWith("META-INF/")
+                }.map { it.name }.toSet())
+                for (entry in entries) {
+                    if (entry.name in removed || entry.name in setOf("AndroidManifest.xml", "resources.arsc")) continue
+                    val a = before.getInputStream(entry).use { it.readBytes() }
+                    val updated = after.getEntry(entry.name)
+                    val b = after.getInputStream(updated).use { it.readBytes() }
+                    if (entry.name.endsWith(".png") && !entry.name.endsWith(".9.png")) {
+                        assertPngUnchanged(a, b)
+                        imageSavings += entry.compressedSize - updated.compressedSize
+                    } else assertArrayEquals(a, b, entry.name)
+                }
+            }
+        }
+        fun resourceFiles(apk: File): Map<Pair<Int, String>, Pair<String, String>> =
+            ApkModule.loadApkFile(apk).use { module ->
+                module.listResFiles().flatMap { file ->
+                    file.iterator().asSequence().map {
+                        (it.resourceId to it.resConfig.qualifiers) to (it.name to it.valueAsString)
+                    }.toList()
+                }.toMap()
+            }
+        val baselineResources = resourceFiles(baseline)
+        val optimizedResources = resourceFiles(optimized)
+        assertEquals(baselineResources.filterValues { it.second !in removed }, optimizedResources,
+            "Only superseded configurations may change; every retained ID, name, qualifier and path must match")
+        assertEquals(baselineResources.keys.map { it.first }.toSet(), optimizedResources.keys.map { it.first }.toSet())
+        assertTrue(imageSavings > 10_000, "PNG recompression must measurably reduce compressed payload")
+        assertTrue(baseline.length() - optimized.length() > 30_000, "Final APK must shrink by at least 30 KB")
+        println("Resource optimization: ${baseline.length()} -> ${optimized.length()} bytes; PNG saving $imageSavings bytes")
+    }
+
+    @Test
+    fun `preference byte budget accepts its UTF8 boundary and rejects oversized imports and exports`() {
+        for (contents in listOf("a".repeat(BackupPreferences.MAX_BYTES - 2),
+                "\u00e9".repeat((BackupPreferences.MAX_BYTES - 2) / 2))) {
+            val json = "\"$contents\""
+            assertEquals(BackupPreferences.MAX_BYTES, json.toByteArray().size)
+            val file = workDir.resolve("boundary-prefs.json")
+            BackupPreferences.write(file, json)
+            assertEquals(json, BackupPreferences.read(file))
+            rejectPreferences("$json ")
+        }
+    }
+
+    @Test
+    fun `preference budgets include deeply nested and numerous ignored fields before DOM parsing`() {
+        val file = workDir.resolve("budget-prefs.json")
+        val nested = """{"ignored":${"[".repeat(BackupPreferences.MAX_DEPTH - 1)}0${"]".repeat(BackupPreferences.MAX_DEPTH - 1)}}"""
+        BackupPreferences.write(file, nested)
+        assertEquals(nested, BackupPreferences.read(file))
+        rejectPreferences("""{"ignored":${"[".repeat(BackupPreferences.MAX_DEPTH)}0${"]".repeat(BackupPreferences.MAX_DEPTH)}}""")
+
+        val values = List((BackupPreferences.MAX_TOKENS - 8) / 2) { "0" }.joinToString(",")
+        val tokens = """{"ignored":[[],$values]}"""
+        BackupPreferences.write(file, tokens)
+        assertEquals(tokens, BackupPreferences.read(file))
+        rejectPreferences("""{"ignored":[[0],$values]}""")
+        rejectPreferences("""{"ignored":[${",".repeat(BackupPreferences.MAX_TOKENS)}]}""")
+    }
+
+    @Test
+    fun `preference preflight preserves exported types escaped strings and unknown native keys`() {
+        val json = """
+            {"format":"load-patches-evie","version":1,"preferences":[
+              {"name":"settings_storage","values":{
+                "native_bool":{"type":"boolean","value":true},
+                "native_int":{"type":"int","value":-2147483648},
+                "native_long":{"type":"long","value":9223372036854775807},
+                "native_float":{"type":"float","value":1.25e-3},
+                "native_string":{"type":"string","value":"brackets [ { } ] quote \" slash \\ unicode \u00e9"},
+                "native_set":{"type":"strings","value":["a","b","]{\"\\"]}}},
+              {"name":"another_group","values":{}}],
+              "unknown_metadata":{"nullable":null,"list":[false,{},[]]}}
+        """.trimIndent()
+        Json.parseToJsonElement(json)
+        val file = workDir.resolve("roundtrip-prefs.json")
+        BackupPreferences.write(file, json)
+        assertEquals(json, BackupPreferences.read(file))
+    }
+
+    @Test
+    fun `preference preflight rejects malformed encoding and unsafe lenient JSON syntax`() {
+        for (json in listOf("""{"ignored":[}""", """{"ignored":"unterminated}""",
+                """{"ignored":"\q"}""", """{"ignored":"\u12"}""",
+                """{"ignored":/* comment */0}""", """{'ignored':0}""")) {
+            rejectPreferences(json)
+        }
+        val file = workDir.resolve("invalid-encoding.json").apply {
+            writeBytes(byteArrayOf(0x22, 0xc3.toByte(), 0x28, 0x22))
+        }
+        assertThrows(IOException::class.java) { BackupPreferences.read(file) }
     }
 
     @Test

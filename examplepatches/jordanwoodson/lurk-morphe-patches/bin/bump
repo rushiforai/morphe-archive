@@ -144,8 +144,7 @@ echo
 if grep -q '^SHA gate' "$out/summary.txt" && [[ -z "$pin" ]]; then
     echo "Next: bin/bump $slug $version --pin, so the Hermes edits run against the new bundle."
 elif ! passed patches; then
-    echo "Next: fix the patches above (docs/$slug.md says how each one finds its code; bin/hermes-find searches"
-    echo "a bin/decompile hermes directory for moved Hermes patterns), then run bin/bump again."
+    echo "Check each failed patch and its fingerprints. Use bin/hermes-find for Hermes changes, then rerun bin/bump."
 elif cut -f2 "$stages" | grep -qx FAIL; then
     echo "Next: every patch applies; fix what the failed stages above report, then run bin/bump again."
 elif grep -q "AppTarget(version = \"$version\"" "$constants"; then

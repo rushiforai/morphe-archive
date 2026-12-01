@@ -6,6 +6,7 @@
  *
  * Modified by lavinhoque33, 2026-10-13.
  * Modified by lavinhoque33, 2026-11-19.
+ * Modified by lavinhoque33, 2026-11-30.
  */
 
 package app.morphe.extension.shared.spoof.requests;
@@ -74,6 +75,12 @@ public final class PlayerRoutes {
     ).compile();
 
     private static final String YT_API_URL = "https://youtubei.googleapis.com/youtubei/v1/";
+
+    /**
+     * InnerTube of the website. The API host ignores the cookies of a web sign in,
+     * so a signed in Mobile Web request uses the website host, as the website does.
+     */
+    private static final String WEB_API_URL = MwebSiteSession.ORIGIN + "/youtubei/v1/";
 
     private static final int CONNECTION_TIMEOUT_MILLISECONDS = 10 * 1000;
 
@@ -205,6 +212,15 @@ public final class PlayerRoutes {
 
     static HttpURLConnection getPlayerResponseConnectionFromRoute(ClientType clientType,
                                                                   boolean includeVideoDetails) throws IOException {
+        return getPlayerResponseConnectionFromRoute(clientType, includeVideoDetails, false);
+    }
+
+    /**
+     * @param webSignIn If the request is made with the cookies of a web sign in.
+     */
+    static HttpURLConnection getPlayerResponseConnectionFromRoute(ClientType clientType,
+                                                                  boolean includeVideoDetails,
+                                                                  boolean webSignIn) throws IOException {
         Route.CompiledRoute route;
         if (!clientType.usePlayerEndpoint) {
             route = includeVideoDetails
@@ -215,7 +231,7 @@ public final class PlayerRoutes {
                     ? GET_PLAYER_STREAMING_DATA_WITH_DETAILS
                     : GET_PLAYER_STREAMING_DATA;
         }
-        var connection = Requester.getConnectionFromCompiledRoute(YT_API_URL, route);
+        var connection = Requester.getConnectionFromCompiledRoute(webSignIn ? WEB_API_URL : YT_API_URL, route);
 
         connection.setRequestProperty("Content-Type", "application/json");
         connection.setRequestProperty("User-Agent", clientType.getUserAgent());

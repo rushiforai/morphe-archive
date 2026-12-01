@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-24.
  * Modified by lavinhoque33, 2026-11-05.
  * Written by lavinhoque33, 2026-10-10.
@@ -220,9 +221,11 @@ final class OfflinePlayerScreen implements OfflineScreens.Screen, OfflinePlayer.
         }
         speedButton = button("speed", str("revanced_offline_player_speed"));
         speedButton.setOnClickListener(v -> showSpeedMenu());
+        speedButton.setOnLongClickListener(v -> resetSpeed());
         top.addView(speedButton);
         aspectButton = button("aspect", str("revanced_offline_player_aspect"));
         aspectButton.setOnClickListener(v -> cycleAspectMode());
+        aspectButton.setOnLongClickListener(v -> resetAspectMode());
         top.addView(aspectButton);
         overlay.addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
@@ -262,6 +265,9 @@ final class OfflinePlayerScreen implements OfflineScreens.Screen, OfflinePlayer.
         final int side = Utils.dipToPixels(12);
         bottom.setPadding(side, 0, 0, Utils.dipToPixels(4));
         position = text(13, Color.WHITE);
+        position.setGravity(Gravity.CENTER_VERTICAL);
+        position.setMinHeight(Utils.dipToPixels(48));
+        position.setOnClickListener(v -> toggleRemainingTime());
         bottom.addView(position);
         seekBar = new SeekBar(activity);
         styleSeekBar(seekBar);
@@ -270,7 +276,8 @@ final class OfflinePlayerScreen implements OfflineScreens.Screen, OfflinePlayer.
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 if (fromUser) {
-                    position.setText(OfflineLibraryScreen.formatDuration(progress * OfflinePlayer.getDuration() / 1000));
+                    final long total = OfflinePlayer.getDuration();
+                    position.setText(positionText(progress * total / 1000, total));
                 }
             }
 
@@ -386,7 +393,7 @@ final class OfflinePlayerScreen implements OfflineScreens.Screen, OfflinePlayer.
             case MotionEvent.ACTION_DOWN -> {
                 swipeClaimed = false;
                 Rectangle viewport = fullscreenSwipe.viewport(view);
-                boolean verticalZoneReserved = swipes != null && swipes.begin(view, event, fullscreen, viewport);
+                boolean verticalZoneReserved = swipes != null && swipes.begin(view, event, viewport);
                 fullscreenSwipe.begin(event, viewport, fullscreen, verticalZoneReserved);
             }
             case MotionEvent.ACTION_MOVE -> {
@@ -621,6 +628,19 @@ final class OfflinePlayerScreen implements OfflineScreens.Screen, OfflinePlayer.
         }
     }
 
+    /** Long press on the speed button: back to the remembered speed, or to normal speed when already there. */
+    private boolean resetSpeed() {
+        final float current = OfflinePlayer.getSpeed();
+        final float target = OfflinePlaybackOptions.resetSpeed(Settings.REMEMBER_PLAYBACK_SPEED_LAST_SELECTED.get(),
+                Settings.DEFAULT_PLAYBACK_SPEED.get(), current);
+        if (current == target || OfflinePlayer.setSpeed(target)) {
+            Utils.showToastShort(str("revanced_overlay_button_speed_dialog_reset", String.valueOf(target)));
+        }
+
+        scheduleHide();
+        return true;
+    }
+
     private void dismissSpeedMenu() {
         if (speedMenu != null) speedMenu.dismiss();
     }
@@ -658,7 +678,16 @@ final class OfflinePlayerScreen implements OfflineScreens.Screen, OfflinePlayer.
 
     /** The next mode of the cycle, saved so the next video and the next start use it too. */
     private void cycleAspectMode() {
-        final AspectMode mode = currentAspectMode().next();
+        applyAspectMode(currentAspectMode().next());
+    }
+
+    /** Long press on the aspect ratio button. */
+    private boolean resetAspectMode() {
+        applyAspectMode(AspectMode.FIT);
+        return true;
+    }
+
+    private void applyAspectMode(AspectMode mode) {
         Settings.OFFLINE_ASPECT_MODE.save(mode.name());
         fitVideo();
         Utils.showToastShort(str(mode.labelKey()));
@@ -707,10 +736,25 @@ final class OfflinePlayerScreen implements OfflineScreens.Screen, OfflinePlayer.
         final long current = OfflinePlayer.getPosition();
         duration.setText(OfflineLibraryScreen.formatDuration(total));
         if (!userSeeking) {
-            position.setText(OfflineLibraryScreen.formatDuration(current));
+            position.setText(positionText(current, total));
             seekBar.setProgress(total > 0 ? (int) (current * 1000 / total) : 0);
         }
         subtitles.update(OfflinePlayer.getCurrent(), current);
+    }
+
+    /** The time left with a minus sign when the remaining time is shown, the elapsed time otherwise. */
+    private static String positionText(long positionMillis, long durationMillis) {
+        if (!Settings.OFFLINE_REMAINING_TIME.get()) return OfflineLibraryScreen.formatDuration(positionMillis);
+
+        long remaining = OfflinePlaybackOptions.remainingMillis(positionMillis, durationMillis);
+        return "-" + OfflineLibraryScreen.formatDuration(remaining);
+    }
+
+    /** Tap on the time left of the seekbar, saved like the aspect mode. */
+    private void toggleRemainingTime() {
+        Settings.OFFLINE_REMAINING_TIME.save(!Settings.OFFLINE_REMAINING_TIME.get());
+        updateProgress();
+        scheduleHide();
     }
 
     // endregion
@@ -734,11 +778,8 @@ final class OfflinePlayerScreen implements OfflineScreens.Screen, OfflinePlayer.
         // LicenseActivity may be recreated; the new screen restores presentation and reattaches.
         if (this.fullscreen != fullscreen) {
             fullscreenSwipe.cancel();
-            if (swipes != null) {
-                swipes.finish(false);
-                if (!fullscreen) swipes.saveBrightness();
-                else if (resumed) swipes.restoreBrightness(true);
-            }
+            // The brightness stays as swiped: the swipe zones work in portrait and landscape alike.
+            if (swipes != null) swipes.finish(false);
         }
 
         this.fullscreen = fullscreen;
@@ -844,7 +885,7 @@ final class OfflinePlayerScreen implements OfflineScreens.Screen, OfflinePlayer.
         handler.post(progressTicker);
         if (OfflinePlayer.isPlaying()) handler.post(subtitleTicker);
         applyFullscreen(fullscreen);
-        if (swipes != null) swipes.restoreBrightness(fullscreen);
+        if (swipes != null) swipes.restoreBrightness();
     }
 
     @Override

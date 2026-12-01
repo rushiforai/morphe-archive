@@ -1,3 +1,15 @@
+## [1.2.0](https://github.com/Trimpsuz/morphe-patches/compare/v1.1.0...v1.2.0) (2026-11-30)
+
+### ✨ New Features
+
+* twitter furifont patch ([#21](https://github.com/Trimpsuz/morphe-patches/issues/21)) ([3da4e51](https://github.com/Trimpsuz/morphe-patches/commit/3da4e5129b7715d8171713368b5d16dc4dd063f6))
+
+## [1.2.0-dev.1](https://github.com/Trimpsuz/morphe-patches/compare/v1.1.0...v1.2.0-dev.1) (2026-11-30)
+
+### ✨ New Features
+
+* twitter furifont patch ([#21](https://github.com/Trimpsuz/morphe-patches/issues/21)) ([3da4e51](https://github.com/Trimpsuz/morphe-patches/commit/3da4e5129b7715d8171713368b5d16dc4dd063f6))
+
 ## [1.1.0](https://github.com/Trimpsuz/morphe-patches/compare/v1.0.1...v1.1.0) (2026-10-27)
 
 ### ✨ New Features

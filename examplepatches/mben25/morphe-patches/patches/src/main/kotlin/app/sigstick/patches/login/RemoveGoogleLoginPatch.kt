@@ -1,37 +1,26 @@
 package app.sigstick.patches.login
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.sigstick.patches.shared.Constants.COMPATIBILITY_SIGSTICK
-import app.sigstick.patches.shared.indexOfCall
-import app.sigstick.patches.shared.nopCall
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 
 /**
- * `GoogleLoginBtn(SettingsViewModel, Composer, I)V` — the only entry to Credential Manager's
- * "Sign in with Google" (`launchCredManButtonUI`) → `AccountService.signInWithCredential`. Shown
- * in Settings and on the sticker / single detail screens. Returning before
- * `startRestartGroup` drops the whole composable group, so callers stay balanced.
- * The app keeps running on its Firebase anonymous account (`signInAnonymously`).
+ * `GoogleLoginBtn(SettingsViewModel, Composer, I)V` (R8: `tl/a.b` in 5.28.1) — the only entry
+ * to Credential Manager's "Sign in with Google" → `AccountService.signInWithCredential`, and
+ * the only method holding the "Google Login" icon description. Shown in Settings and on the
+ * sticker / single detail screens. Returning before `startRestartGroup` drops the whole
+ * composable group, so callers stay balanced. The app keeps its Firebase anonymous account.
  */
 private object GoogleLoginBtnFingerprint : Fingerprint(
-    definingClass = "Lcom/sigstick/myapp/ui/components/settings/GoogleLoginBtnKt;",
-    name = "GoogleLoginBtn",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     returnType = "V",
-)
-
-/**
- * Settings' account card: `GoogleLoginBtn` → `SectionDivider` → `CurrentSubscriptionButton`.
- * Matched on the call sequence rather than the `SettingsScreen$lambda$10$2$0` name.
- */
-private object AccountSectionFingerprint : Fingerprint(
-    definingClass = "Lcom/sigstick/myapp/ui/screen/account/SettingsScreenKt;",
-    filters = listOf(
-        methodCall(name = "GoogleLoginBtn"),
-        methodCall(name = "SectionDivider"),
-        methodCall(name = "CurrentSubscriptionButton"),
-    ),
+    strings = listOf("Google Login"),
 )
 
 @Suppress("unused")
@@ -45,11 +34,26 @@ val removeGoogleLoginPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_SIGSTICK)
 
     execute {
-        GoogleLoginBtnFingerprint.method.addInstruction(0, "return-void")
+        val loginBtn = GoogleLoginBtnFingerprint.method
+
+        // Settings' account card: GoogleLoginBtn → SectionDivider(I, Composer) →
+        // CurrentSubscriptionButton. The other two callers are not followed by a static
+        // (I, Composer)V call, so this matches only the card.
+        val accountSection = Fingerprint(
+            filters = listOf(
+                methodCall(loginBtn),
+                methodCall(
+                    parameters = listOf("I", loginBtn.parameterTypes[1].toString()),
+                    returnType = "V",
+                    opcode = Opcode.INVOKE_STATIC,
+                    location = MatchAfterImmediately(),
+                ),
+            ),
+        )
+
+        loginBtn.addInstruction(0, "return-void")
 
         // Without this the account card would open on a lone divider.
-        AccountSectionFingerprint.method.apply {
-            nopCall("SectionDivider", indexOfCall("GoogleLoginBtn"))
-        }
+        accountSection.let { it.method.replaceInstruction(it.instructionMatches[1].index, "nop") }
     }
 }

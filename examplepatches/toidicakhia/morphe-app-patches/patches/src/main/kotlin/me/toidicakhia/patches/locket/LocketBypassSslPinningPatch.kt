@@ -31,6 +31,7 @@ val locketBypassSslPinningPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     dependsOn(trustUserCertificatesPatch)
+    dependsOn(locketExtraMenuPatch)
 
     execute {
         LocketCertificatePinnerCheckFingerprint.match().method.returnEarly()

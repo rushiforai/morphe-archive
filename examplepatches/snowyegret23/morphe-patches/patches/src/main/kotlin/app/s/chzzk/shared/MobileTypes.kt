@@ -2,12 +2,14 @@ package app.s.chzzk.shared
 
 import app.morphe.patcher.patch.BytecodePatchContext
 
-// CHZZK 3.18.0 and TV 1.5.0 minify application classes, including model and Compose owners.
+// CHZZK 3.18.x and TV 1.5.x minify application classes, including model and Compose owners.
 // Keep the names used by earlier releases at call sites; each hook validates its member contract.
 internal fun BytecodePatchContext.chzzkType(type: String): String =
     when (packageMetadata.versionName) {
         "3.18.0" -> mobile318Types[type] ?: type
+        "3.18.1" -> (mobile318Types[type] ?: type).let { mobile3181Types[it] ?: it }
         "1.5.0" -> tv150Types[type] ?: type
+        "1.5.1" -> (tv150Types[type] ?: type).let { tv151Types[it] ?: it }
         else -> type
     }
 
@@ -129,4 +131,64 @@ private val tv150Types = mapOf(
     "Lcom/navercorp/game/android/community/ui/common/ui/chat/message/streaming/entity/StreamingChatMessageType;" to "Lnk2;",
     "Lcom/navercorp/game/android/community/ui/common/ui/chat/message/streaming/util/StreamingNicknameKt;" to "Lzs2;",
     "Lcom/navercorp/game/android/community/ui/common/ui/overlayplayerend/live/streaming/StreamingLiveDetail;" to "Lzn2;",
+)
+
+private val mobile3181Types = mapOf(
+    "La09;" to "Lb09;",
+    "Lb99;" to "Lc99;",
+    "Lbr8;" to "Lar8;",
+    "Lcw8;" to "Ldw8;",
+    "Ld34;" to "Le34;",
+    "Lh14;" to "Lj14;",
+    "Lh19;" to "Li19;",
+    "Lh54;" to "Li54;",
+    "Lhx8;" to "Lix8;",
+    "Lhy8;" to "Liy8;",
+    "Li0;" to "Lh0;",
+    "Lis8;" to "Lhs8;",
+    "Liy7;" to "Ljy7;",
+    "Liy8;" to "Ljy8;",
+    "Liz8;" to "Ljz8;",
+    "Ljx3;" to "Lkx3;",
+    "Lk19;" to "Ll19;",
+    "Lk1a;" to "Ll1a;",
+    "Lkw8;" to "Llw8;",
+    "Lkx3;" to "Llx3;",
+    "Lly8;" to "Lmy8;",
+    "Lmq8;" to "Llq8;",
+    "Lmx8;" to "Lnx8;",
+    "Lo89;" to "Lp89;",
+    "Lot9;" to "Lpt9;",
+    "Loz3;" to "Lqz3;",
+    "Lpq8;" to "Loq8;",
+    "Lq89;" to "Lr89;",
+    "Lts9;" to "Lus9;",
+    "Ltx8;" to "Lux8;",
+    "Lup8;" to "Ltp8;",
+    "Lv28;" to "Lw28;",
+    "Lw89;" to "Lx89;",
+    "Lwq3;" to "Lxq3;",
+    "Lww8;" to "Lxw8;",
+    "Lxw8;" to "Lyw8;",
+    "Ly69;" to "Lz69;",
+    "Lyq3;" to "Lzq3;",
+    "Lzq3;" to "Lar3;",
+    "Lzz3;" to "Lb04;",
+)
+
+private val tv151Types = mapOf(
+    "Laq0;" to "Lbq0;",
+    "Lc0;" to "Ld0;",
+    "Lcg1;" to "Lbg1;",
+    "Lgh2;" to "Lfh2;",
+    "Lh60;" to "Lg60;",
+    "Lq43;" to "Lp43;",
+    "Lqu2;" to "Lpu2;",
+    "Lqx;" to "Lpx;",
+    "Lru2;" to "Lqu2;",
+    "Lrx;" to "Lqx;",
+    "Lst2;" to "Lrt2;",
+    "Ltu2;" to "Lsu2;",
+    "Lvt2;" to "Lut2;",
+    "Lzs2;" to "Lys2;",
 )

@@ -189,6 +189,8 @@ public final class RamblerTextPipeline {
             String pkg = editorInfo == null ? null : editorInfo.packageName;
             RamblerFlagRuntime.onActivePackageChanged(ctx, pkg);
             syncActiveGboardKeyboard(agenticExtension);
+            // Settle any in-flight auto-learn span when the field changes (opt-in, fail-closed).
+            RamblerLearnedFixesTracker.onFieldChanged(ctx, editorInfo);
         } catch (Throwable throwable) {
             logWarningSafely("onExtensionActivate hook failed", throwable);
         }
@@ -385,6 +387,12 @@ public final class RamblerTextPipeline {
             ProcessedCommit result = transformText(ctx, text, editorInfo, packageName);
 
             RamblerDictationStats.onDictationCommitted(ctx, result.text);
+
+            // Auto "learn from my fixes" (opt-in; default OFF). Records the dictated span so a
+            // later manual correction can be classified. Wrapped by the tracker, which never
+            // throws and never acts in password/PIN/incognito fields.
+            RamblerLearnedFixesTracker.onDictationCommitted(
+                    ctx, pcn, editorInfo, text, result.text);
 
             // Also learn any @handles / @domains dictated via Rambler voice typing
             // (fail-closed: skipped in password/incognito fields).

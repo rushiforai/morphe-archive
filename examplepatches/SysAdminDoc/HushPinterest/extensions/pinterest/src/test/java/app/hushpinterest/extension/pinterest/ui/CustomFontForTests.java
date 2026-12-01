@@ -104,7 +104,7 @@ public final class CustomFontForTests {
     public static void reset() {
         Context context = Utils.getContext();
         if (context != null) {
-            for (String name : new String[] {CustomFont.KEPT, CustomFont.KEPT_NAME, CustomFont.PART}) {
+            for (String name : new String[] {CustomFont.KEPT, CustomFont.KEPT_NAME, CustomFont.PART, CustomFont.SYSTEM}) {
                 //noinspection ResultOfMethodCallIgnored
                 new File(context.getFilesDir(), name).delete();
             }

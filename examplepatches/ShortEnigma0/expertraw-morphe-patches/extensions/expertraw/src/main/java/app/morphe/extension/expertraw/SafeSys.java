@@ -29,11 +29,25 @@ import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Executor;
+import org.lsposed.hiddenapibypass.HiddenApiBypass;
 
 /** Framework calls that need Samsung-signature permissions: SecurityException -> no-op / default. */
 @SuppressWarnings({"unused", "deprecation"})
 public final class SafeSys {
     private SafeSys() {}
+
+    /**
+     * A re-signed app loses Samsung's hidden-API exemption. libnativeutils-jni reads the hidden
+     * ImageReader mNativeBuffer field over JNI; once the OS blocks it (One UI 9 / targetSdk 37)
+     * the app aborts on the first frame. Called from CameraApplication.onCreate.
+     */
+    public static void exemptHiddenApis() {
+        try {
+            HiddenApiBypass.addHiddenApiExemptions("");
+        } catch (Throwable t) {
+            Log.e(PpBypass.TAG, "hidden API exemption failed", t);
+        }
+    }
 
     public static boolean isExternalStorageManager() {
         return true;

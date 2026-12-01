@@ -23,6 +23,7 @@
  * This file is the product of multiple backports between ReVanced and RVX.
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -347,13 +348,19 @@ public abstract class BaseSearchViewController {
             return false;
         });
 
-        // Set bold icon if needed.
         MenuItem search = toolbar.getMenu().findItem(ID_ACTION_SEARCH);
-        search.setIcon(getSearchIconDrawable());
+        search.setIcon(createSearchIcon());
         search.setContentDescription(String.format(
                 getString("revanced_settings_search_title"),
                 SettingsNamePatch.getSettingsName()
         ));
+    }
+
+    /**
+     * The icon of the search action of the toolbar, in the color of the toolbar.
+     */
+    protected Drawable createSearchIcon() {
+        return getSearchIconDrawable();
     }
 
     /**
@@ -681,9 +688,21 @@ public abstract class BaseSearchViewController {
         statusPreference.setTitle(title);
         statusPreference.setSummary(summary);
         statusPreference.setSelectable(false);
-        statusPreference.setIcon(DRAWABLE_REVANCED_SETTINGS_SEARCH_ICON);
+        final int statusIcon = getStatusIconIdentifier();
+        if (statusIcon != 0) {
+            statusPreference.setIcon(statusIcon);
+        }
         filteredSearchItems.add(new BaseSearchResultItem.PreferenceSearchItem(
                 statusPreference, "", Collections.emptyList()));
+    }
+
+    /**
+     * The icon of the row that shows there are no results. It is a plain drawable, as the row does not tint it.
+     *
+     * @return The resource of the icon, or 0 for a row without one.
+     */
+    protected int getStatusIconIdentifier() {
+        return DRAWABLE_REVANCED_SETTINGS_SEARCH_ICON;
     }
 
     /** Restores the results list and releases the loading animation when it is no longer visible. */

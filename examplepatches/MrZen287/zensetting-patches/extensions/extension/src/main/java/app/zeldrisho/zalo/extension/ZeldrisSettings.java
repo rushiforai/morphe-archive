@@ -24,6 +24,14 @@ public final class ZeldrisSettings {
 
   private ZeldrisSettings() {}
 
+  public static boolean isDiscoveryHidden(Context context) {
+    return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(DISCOVERY, false);
+  }
+
+  public static void setDiscoveryHidden(Context context, boolean hidden) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(DISCOVERY, hidden).apply();
+  }
+
   private static Context appContext() {
     try {
       return (Context) Class.forName("com.zing.zalo.MainApplication")

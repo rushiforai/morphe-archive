@@ -37,6 +37,10 @@ public final class ZeldrisSettingsContent {
    * already added. Preference and locale access before setup may still throw runtime exceptions.
    */
   public static View build(LinearLayout parent) {
+    return build(parent, false);
+  }
+
+  public static View build(LinearLayout parent, boolean omitDiscovery) {
     Context context = parent.getContext();
     SharedPreferences preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     boolean vi = isVietnamese(context);
@@ -49,16 +53,20 @@ public final class ZeldrisSettingsContent {
       LinearLayout temporary = new LinearLayout(context);
       LayoutInflater.from(context).inflate(layout, temporary, true);
       if (hasNavigationSettings()) {
-        View discovery = temporary.findViewById(privacy);
         View timeline = temporary.findViewById(messages);
-        if (discovery == null || timeline == null) return parent;
-        configure(discovery, vi ? "Ẩn Khám phá" : "Hide Discovery", "hide_discovery",
-            "zds_ic_more_grid_line_24", false, preferences, vi);
+        if (timeline == null) return parent;
+        if (!omitDiscovery) {
+          View discovery = temporary.findViewById(privacy);
+          if (discovery != null) {
+            configure(discovery, vi ? "Ẩn Khám phá" : "Hide Discovery", "hide_discovery",
+                "zds_ic_more_grid_line_24", false, preferences, vi);
+            ((ViewGroup) discovery.getParent()).removeView(discovery);
+            parent.addView(discovery);
+          }
+        }
         configure(timeline, vi ? "Ẩn Nhật ký" : "Hide Timeline", "hide_timeline",
             "zds_ic_new_feed_line_24", false, preferences, vi);
-        ((ViewGroup) discovery.getParent()).removeView(discovery);
         ((ViewGroup) timeline.getParent()).removeView(timeline);
-        parent.addView(discovery);
         parent.addView(timeline);
         int contactsId = context.getResources().getIdentifier("itemContact", "id", context.getPackageName());
         View contacts = temporary.findViewById(contactsId);

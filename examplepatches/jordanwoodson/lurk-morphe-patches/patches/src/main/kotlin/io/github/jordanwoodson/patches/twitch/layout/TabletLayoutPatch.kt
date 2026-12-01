@@ -33,10 +33,7 @@ private val READ_LOCATORS = mapOf("isTablet" to "form_factor_read", "is_tablet" 
 @Suppress("unused")
 val tabletLayoutPatch = bytecodePatch(
     name = "Tablet layout",
-    description = "Adds a switch that makes Twitch treat the phone as a tablet: Home and the player rotate, the " +
-        "player shows chat beside the video in landscape, and a navigation rail on the left replaces the bottom " +
-        "bar in landscape (and in portrait too with a second switch). Applies after a restart. Starts off. Turn " +
-        "it on in Lurk settings > Interface.",
+    description = "Uses the tablet layout on phones, with side-by-side chat and a navigation rail in landscape.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -94,8 +91,7 @@ val tabletLayoutPatch = bytecodePatch(
                     "landscape, and a navigation rail replaces the bottom bar in landscape.",
                 Section.INTERFACE, default = false, restart = true),
             SwitchSetting("tablet_rail_portrait", "Navigation rail in portrait",
-                "Keep the navigation rail when the phone is upright too. Signed in, Twitch opens its Following " +
-                    "sidebar next to the rail, which covers most of the screen until it's closed.",
+                "Shows the navigation rail in portrait. Signed in, Twitch also opens the Following sidebar.",
                 Section.INTERFACE, default = false, parent = "tablet_layout", restart = true),
         )
     }

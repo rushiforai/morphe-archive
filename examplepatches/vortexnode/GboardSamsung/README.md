@@ -189,12 +189,12 @@ Built as a focused downstream fork of [jasonwu1994/Gboard-patches](https://githu
 
 ---
 
-## 🧩 Active Patch Catalog (37 patches)
+## 🧩 Active Patch Catalog (40 patches)
 
 **4 GboardSamsung-exclusive patches** + **33 curated upstream patches** (enhanced with our exclusive options). Expand any category below:
 
 <details>
-<summary><b>✨ Samsung One UI Experience (3 exclusive patches)</b></summary>
+<summary><b>✨ Samsung One UI Experience (6 exclusive patches)</b></summary>
 
 - **Custom App Icon** — Adaptive Light/Dark GboardSamsung launcher icon fitted inside One UI's squircle safe zone.
 - **Samsung Spacebar Gestures** — Swipe spacebar to switch languages with 3 selectable modes (Samsung One UI fixed order, Gboard recent-first, Free direction), long-press for **2D cursor control** (left/right/up/down), and optional `< Language >` chevrons.

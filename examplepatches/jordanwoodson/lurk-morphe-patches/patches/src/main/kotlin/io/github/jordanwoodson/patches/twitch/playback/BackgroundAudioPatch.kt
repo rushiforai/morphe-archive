@@ -17,9 +17,7 @@ import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 @Suppress("unused")
 val backgroundAudioPatch = bytecodePatch(
     name = "Background audio",
-    description = "Keeps streams and videos playing as audio when you leave the app, using Twitch's own " +
-        "\"Continue Playing Audio in the Background\" with its audio-only stream and media notification. Changes " +
-        "only the default, Never in Twitch: a choice made in Twitch's settings still wins.",
+    description = "Makes audio continue by default when you leave a stream or video.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

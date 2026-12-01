@@ -13,6 +13,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Privacy | Disable analytics | Stops Detik Analytics from recording screens and events, keeps the Android ID out of article pages, and turns off Firebase Analytics, Crashlytics, Performance and Sessions. |
 | Feature | Merge article pages | Shows every page of a multi-page article in one continuous article, without the page numbers. |
 | Feature | Stop autoplay | Stops the videos and live streams embedded in articles from playing on their own. They play when tapped. |
+| Fix | Fix push notifications | Makes breaking news notifications arrive in the patched app. |
 | Theme | Static Milidetik icon | Replaces the animated Milidetik navigation bar icon with a static monochrome icon. |
 | Theme | Themed icon | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
@@ -40,6 +41,12 @@ out the row of page numbers. A page that repeats the cover image leaves it out.
 
 The 20detik player embedded in an article, for a video or a live stream, starts by itself, muted. Its page turns that off
 when the URL carries `smartautoplay=false`, so **Stop autoplay** sets the parameter on each player URL in the article body.
+
+detikcom's Firebase API key only accepts requests from the app's original signing certificate, so the patched app is
+refused by Firebase Installations, never gets a push token and never registers with detikcom's push server. **Fix push
+notifications** sends the original certificate's SHA-1 in Firebase's certificate header instead. Push runs on the phone's
+own Play services; the app has no Google sign-in, so it does not need GmsCore. An app that was patched without this fix
+keeps its old token, so clear the app's data once after updating to get a new one.
 
 The Milidetik tab leaves its menu icon empty and overlays an auto-playing Lottie view on the navigation bar. **Static
 Milidetik icon** disables that overlay and gives the tab a static monochrome vector icon that follows the light and dark

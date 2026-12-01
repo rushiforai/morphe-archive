@@ -3,10 +3,12 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
- * Modified by lavinhoque33, 2026-11-13
+ * Modified by lavinhoque33, 2026-11-13.
  */
 
 package app.morphe.extension.music.patches.lyrics.requests;
+
+import app.morphe.extension.music.patches.lyrics.LyricsManager;
 
 import androidx.annotation.Nullable;
 
@@ -20,6 +22,7 @@ import java.util.List;
 
 import app.morphe.extension.music.patches.lyrics.Lyrics;
 import app.morphe.extension.music.patches.lyrics.LyricsLine;
+import app.morphe.extension.music.patches.lyrics.MiniLyricsTimeline;
 import app.morphe.extension.music.patches.lyrics.TrackInfo;
 import app.morphe.extension.music.shared.VideoInformation;
 import app.morphe.extension.shared.utils.Logger;
@@ -49,7 +52,8 @@ public final class YTMusicProvider implements LyricsProvider {
         body.put("playlistId", "RDAMVM" + videoId);
 
         // WEB_REMIX rejects the Android account headers captured by Downloads.
-        final HttpURLConnection conn = postInnertube(NEXT_URL, body.toString(), WEB_REMIX_VERSION);
+        final HttpURLConnection conn = postInnertube(NEXT_URL, body.toString(),
+                WEB_REMIX_VERSION);
         try {
             final int code = conn.getResponseCode();
             if (code != Requester.HTTP_STATUS_CODE_SUCCESS) {
@@ -63,7 +67,7 @@ public final class YTMusicProvider implements LyricsProvider {
     }
 
     @Nullable
-    private static String extractLyricsBrowseId(JSONObject response) {
+    static String extractLyricsBrowseId(JSONObject response) {
         try {
             final JSONArray tabs = response
                     .getJSONObject("contents")
@@ -175,7 +179,7 @@ public final class YTMusicProvider implements LyricsProvider {
     }
 
     @Nullable
-    private static String parseSourceProvider(String sourceMessage) {
+    static String parseSourceProvider(String sourceMessage) {
         if (sourceMessage.startsWith("Source: ")) {
             final String provider = sourceMessage.substring(8).trim();
             return provider.isEmpty() ? null : provider;
@@ -184,7 +188,7 @@ public final class YTMusicProvider implements LyricsProvider {
     }
 
     @Nullable
-    private static JSONObject navigateTimedLyricsModel(JSONObject response) {
+    static JSONObject navigateTimedLyricsModel(JSONObject response) {
         try {
             return response
                     .getJSONObject("contents")
@@ -202,7 +206,7 @@ public final class YTMusicProvider implements LyricsProvider {
     }
 
     @Nullable
-    private static String extractPlainTextLyrics(JSONObject response) {
+    static String extractPlainTextLyrics(JSONObject response) {
         try {
             final JSONArray sectionContents = response
                     .getJSONObject("contents")
@@ -239,7 +243,7 @@ public final class YTMusicProvider implements LyricsProvider {
         return null;
     }
 
-    private static List<LyricsLine> parseTimedLyrics(JSONArray timedArray) {
+    static List<LyricsLine> parseTimedLyrics(JSONArray timedArray) {
         final List<LyricsLine> lines = new ArrayList<>();
         for (int i = 0; i < timedArray.length(); i++) {
             JSONObject entry = timedArray.optJSONObject(i);
@@ -253,12 +257,23 @@ public final class YTMusicProvider implements LyricsProvider {
             JSONObject cueRange = entry.optJSONObject("cueRange");
             final long startMs = parseTimestamp(cueRange, "startTimeMilliseconds");
             final long endMs = parseTimestamp(cueRange, "endTimeMilliseconds");
+            if (MiniLyricsTimeline.isInstrumentalMarker(text)) {
+                if (!lines.isEmpty() && startMs != LyricsLine.NO_TIME) {
+                    final int lastIdx = lines.size() - 1;
+                    final LyricsLine last = lines.get(lastIdx);
+                    if (last.endTimeMs() == LyricsLine.NO_TIME && startMs > last.startTimeMs()) {
+                        lines.set(lastIdx, new LyricsLine(
+                                last.startTimeMs(), startMs, last.text(), last.words()));
+                    }
+                }
+                continue;
+            }
             lines.add(new LyricsLine(startMs, endMs, text, List.of()));
         }
         return lines;
     }
 
-    private static long parseTimestamp(JSONObject cueRange, String key) {
+    static long parseTimestamp(JSONObject cueRange, String key) {
         if (cueRange == null) {
             return LyricsLine.NO_TIME;
         }
@@ -320,7 +335,8 @@ public final class YTMusicProvider implements LyricsProvider {
     public FetchResult fetch(TrackInfo track) throws Exception {
         final String videoId = VideoInformation.getVideoId();
         if (videoId.isEmpty()) {
-            // Metadata can arrive before the video ID hook; do not cache a transient miss.
+            // Metadata can start a lookup before the video ID hook runs.
+            // Throw so LyricsManager does not cache this attempt as "no lyrics".
             throw new IOException("YTMusic lyrics lookup requires a video ID");
         }
 

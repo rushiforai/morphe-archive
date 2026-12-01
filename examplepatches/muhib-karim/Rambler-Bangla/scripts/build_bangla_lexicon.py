@@ -43,7 +43,117 @@ EXTRA_VALID_SPOKEN = [
     "পুরা", "পুরাটা", "আসতেছে", "আসতেছি", "করতেছে", "করতেছি", "বলতেছে",
     "বলতেছি", "লিখতেছে", "লিখতেছি", "দেখতেছে", "দেখতেছি", "খুশি", "পোশাক",
     "রাইট", "নাও", "সেয়িং", "রিটেন", "শুড", "অ্যাজ", "ওয়েল", "সাপোজড",
+    # "জোরে" (loudly / forcefully) is everyday spoken Bangla, yet neither OpenBangla nor
+    # bn_BD lists it, while the name "জর্জ" (George) IS listed. Without the adverb the
+    # recogniser's out-of-vocabulary repair snaps "জোরে" to the higher-frequency name, so
+    # dictation writes "জর্জ" for "জোরে". The root "জোর" is already in the sources; only
+    # the locative/adverbial form is missing.
+    "জোরে",
 ]
+
+
+# --- Productive nominal inflection -----------------------------------------------
+# Every source above is a ROOT dictionary: it lists ঘর, রাস্তা, ফোন but not ঘরের,
+# রাস্তায়, ফোনটা, দামও. The repair engine's first question is "is this a valid
+# word?", so a missing everyday inflection both blocks repair and invites a
+# mis-repair, and the spoken corpus cannot fill the gap on its own (most of these
+# forms sit below the f >= 25 admission bar or lose the homophone-skeleton race).
+# So the inflected surface forms are generated from stems that are already valid.
+#
+# Stem SELECTION is evidence-driven, never a hand-written word list. A stem is
+# expanded only when the spoken corpus already attests an inflected form built on
+# it with a NOMINAL-EXCLUSIVE suffix. Bengali spells the locative (-ে) and the
+# emphatic (-ও) exactly like finite verb endings (করে, খেয়েছে, বলো), so those are
+# deliberately kept OUT of the evidence test: the corpus word খেয়েছে then proves
+# nothing about the verb stem খেয়েছ, while ঘরের proves ঘর is a nominal. This is
+# what keeps finite verb forms out of the stem set and the generated forms clean.
+INFLECTION_EVIDENCE_SUFFIXES = (
+    "ের", "র", "টা", "টি", "টার", "টায়", "টির", "টিতে", "টাকে", "টাও", "টাই",
+    "কে", "গুলো", "গুলোর", "গুলিতে", "রা", "দের", "েরও",
+)
+
+_VOWEL_SIGNS = frozenset(
+    "\u09be\u09bf\u09c0\u09c1\u09c2\u09c3\u09c4\u09c7\u09c8\u09cb\u09cc"
+)
+_INDEPENDENT_VOWELS = frozenset(
+    "\u0985\u0986\u0987\u0988\u0989\u098a\u098b\u098f\u0990\u0993\u0994"
+)
+_HASANTA = "\u09cd"
+_ALL_FINALS = frozenset(
+    ("cons", "aa", "i", "ii", "e", "o", "vowel", "indv")
+)
+
+# (suffix, stem-final classes it may attach to). The alternation is the real
+# Bengali morphophonemics, not a blanket append: an া-final stem takes -র/-য়
+# (রাস্তার, রাস্তায়), an ি-final stem takes -র/-তে (বাড়ির, বাড়িতে), and only a
+# consonant-final stem takes the vowel-initial genitive -ের (ঘরের). Because every
+# other suffix starts with a consonant, a generated form can never open with a bare
+# vowel sign, stack two vowel signs, or append anything after a hasanta.
+_NOMINAL_INFLECTIONS = (
+    ("ের", ("cons",)),                       # ঘরের, শেষের, ফোনের
+    ("র", ("aa", "i", "ii", "e", "o", "vowel")),  # রাস্তার, বাড়ির, মেয়ের
+    ("ে", ("cons",)),                        # ঘরে, অফিসে, শেষে
+    ("তে", ("i", "ii")),                     # বাড়িতে, নদীতে
+    ("য়", ("aa",)),                         # রাস্তায়, সন্ধ্যায়
+    ("টা", _ALL_FINALS),                     # ঘরটা, ফোনটা, রাস্তাটা
+    ("ও", _ALL_FINALS),                      # দামও, দুধও, রাস্তাও
+    ("কে", ("cons", "aa", "i", "ii", "vowel")),   # দিদিকে, ঘরকে
+    ("গুলো", _ALL_FINALS),                   # কলগুলো, ফলগুলো
+)
+# Longest form worth keeping; the base lexicon itself caps roots at 14.
+_MAX_INFLECTED_LEN = 18
+
+
+def stem_final_class(word):
+    """Morphophonemic class of a stem's final character."""
+    last = word[-1]
+    if last == "\u09be":
+        return "aa"
+    if last == "\u09bf":
+        return "i"
+    if last == "\u09c0":
+        return "ii"
+    if last == "\u09c7":
+        return "e"
+    if last == "\u09cb":
+        return "o"
+    if last in _VOWEL_SIGNS:
+        return "vowel"
+    if last in _INDEPENDENT_VOWELS:
+        return "indv"
+    return "cons"
+
+
+def inflectable_stems(valid, freq):
+    """Stems already valid AND proven to inflect nominally by the spoken corpus."""
+    stems = set()
+    for word in freq:
+        for suffix in INFLECTION_EVIDENCE_SUFFIXES:
+            if len(word) > len(suffix) and word.endswith(suffix):
+                stem = word[: -len(suffix)]
+                if stem in valid:
+                    stems.add(stem)
+    return stems
+
+
+def expand_inflections(valid, freq):
+    """Add productive inflected forms of nominally-attested valid stems.
+
+    Deterministic and purely additive: nothing is ever removed or rewritten, and
+    the caller unions the result into the valid set.
+    """
+    added = set()
+    for stem in inflectable_stems(valid, freq):
+        cls = stem_final_class(stem)
+        if stem.endswith(_HASANTA):
+            continue  # an appended suffix would strand the hasanta
+        for suffix, allowed in _NOMINAL_INFLECTIONS:
+            if cls not in allowed:
+                continue
+            form = stem + suffix
+            if len(form) <= _MAX_INFLECTED_LEN:
+                added.add(form)
+    return added - valid
 
 
 def load_sources():
@@ -125,6 +235,12 @@ def load_sources():
     for w in bd_words:
         if w not in excluded and 2 <= len(w) <= 14:
             lean_valid.add(w)
+    stem_count = len(lean_valid)
+
+    # Everyday inflected forms generated from those roots (see _NOMINAL_INFLECTIONS).
+    # Purely additive: lean_valid is a subset of the result by construction.
+    inflected = expand_inflections(lean_valid, freq)
+    lean_valid |= inflected
     all_sorted = sorted(lean_valid)
 
     # Prefix-delta encode all_sorted
@@ -141,7 +257,14 @@ def load_sources():
     spoken_gz = gzip.compress("\n".join(spoken_ranked).encode("utf-8"), compresslevel=9, mtime=0)
     valid_gz = gzip.compress("\n".join(pdelta).encode("utf-8"), compresslevel=9, mtime=0)
 
-    return spoken_ranked, all_sorted, spoken_gz, valid_gz
+    return (
+        spoken_ranked,
+        all_sorted,
+        spoken_gz,
+        valid_gz,
+        stem_count,
+        len(inflected),
+    )
 
 
 def split_b64(raw_bytes):
@@ -150,7 +273,7 @@ def split_b64(raw_bytes):
 
 
 def main():
-    spoken_ranked, all_sorted, spoken_gz, valid_gz = load_sources()
+    spoken_ranked, all_sorted, spoken_gz, valid_gz, stem_count, inflected_count = load_sources()
     spoken_chunks = split_b64(spoken_gz)
     valid_chunks = split_b64(valid_gz)
 
@@ -161,7 +284,8 @@ def main():
         " * Generated compressed Bengali orthography lexicon data.",
         " *",
         f" * <p>Spoken frequency-ranked words: {len(spoken_ranked)} ({len(spoken_gz)} B gzip).</p>",
-        f" * <p>All authoritative valid Bengali words: {len(all_sorted)} ({len(valid_gz)} B gzip, prefix-delta).</p>",
+        f" * <p>All authoritative valid Bengali words: {len(all_sorted)} ({len(valid_gz)} B gzip, prefix-delta),",
+        f" * of which {inflected_count} are productive inflected forms generated from {stem_count} stems.</p>",
         " *",
         " * <p>Sources: OpenBangla Keyboard dictionary (GPL-3.0), LibreOffice bn_BD Hunspell dictionary",
         " * (GPL-2.0+/LGPL/MPL), and HermitDave FrequencyWords bn_full (MIT / CC-BY-SA). Generated by",
@@ -196,7 +320,7 @@ def main():
     print(
         f"GENERATED {OUT_JAVA}: spoken={len(spoken_ranked)} ({len(spoken_gz)}B gz, {len(spoken_chunks)} chunks), "
         f"valid={len(all_sorted)} ({len(valid_gz)}B gz, {len(valid_chunks)} chunks), "
-        f"java_size={os.path.getsize(OUT_JAVA)}B"
+        f"stems={stem_count} inflected_added={inflected_count} java_size={os.path.getsize(OUT_JAVA)}B"
     )
 
 

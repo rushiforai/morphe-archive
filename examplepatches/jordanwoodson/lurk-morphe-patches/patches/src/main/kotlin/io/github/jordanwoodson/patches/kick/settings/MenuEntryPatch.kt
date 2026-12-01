@@ -35,8 +35,7 @@ private const val LINK = "lurk://settings"
 @Suppress("unused")
 val lurkMenuEntryPatch = bytecodePatch(
     name = "Lurk in account menu",
-    description = "Adds a Lurk row to Kick's account menu (tap your profile picture while signed in), which opens " +
-        "Lurk settings. Pause Lurk leaves it on. Turn it off in Lurk settings > Advanced." + OTA_UPDATES_OFF,
+    description = "Adds a link to Lurk settings in the signed-in account menu." + OTA_UPDATES_OFF,
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickSettingsPatch, kickHermesPatch)

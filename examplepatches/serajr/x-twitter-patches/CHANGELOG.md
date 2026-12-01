@@ -1,3 +1,15 @@
+## [1.122.0](https://github.com/serajr/x-twitter-patches/compare/v1.121.0...v1.122.0) (2026-11-30)
+
+## [1.122.0-dev.1](https://github.com/serajr/x-twitter-patches/compare/v1.121.0...v1.122.0-dev.1) (2026-11-30)
+
+## [1.121.0](https://github.com/serajr/x-twitter-patches/compare/v1.120.0...v1.121.0) (2026-11-30)
+
+## [1.121.0-dev.1](https://github.com/serajr/x-twitter-patches/compare/v1.120.0...v1.121.0-dev.1) (2026-11-30)
+
+## [1.120.0](https://github.com/serajr/x-twitter-patches/compare/v1.119.0...v1.120.0) (2026-11-30)
+
+## [1.120.0-dev.1](https://github.com/serajr/x-twitter-patches/compare/v1.119.0...v1.120.0-dev.1) (2026-11-30)
+
 ## [1.119.0](https://github.com/serajr/x-twitter-patches/compare/v1.118.0...v1.119.0) (2026-11-28)
 
 ## [1.119.0-dev.1](https://github.com/serajr/x-twitter-patches/compare/v1.118.0...v1.119.0-dev.1) (2026-11-28)

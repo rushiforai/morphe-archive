@@ -1,8 +1,9 @@
 package app.danielthemaniel.patches.defit
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import org.w3c.dom.Element
 
@@ -15,7 +16,7 @@ import org.w3c.dom.Element
  * title on 0.9.3. This hidden dependency reapplies our custom header from a
  * resource in onResume(). 0.8.2a is left untouched.
  */
-private val customBranding093BytecodePatch = bytecodePatch {
+private val customBranding093BytecodePatch = patch {
     compatibleWith(COMPATIBILITY_DEFIT)
 
     execute {
@@ -59,7 +60,7 @@ private val customBranding093BytecodePatch = bytecodePatch {
 }
 
 @Suppress("unused")
-val customBrandingPatch = resourcePatch(
+val customBrandingPatch = patch(
     name = "Custom Branding",
     description = "Changes DeFit's app name, header title, and displayed version.",
     default = true,

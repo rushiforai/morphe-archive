@@ -17,9 +17,8 @@ private val CLASS_ATTRIBUTES = listOf("name", "targetActivity", "backupAgent", "
 @Suppress("unused")
 val clonePatch = resourcePatch(
     name = "Change package name",
-    description = "Changes the package name by adding a suffix (\".loki\" by default), so the patched app installs " +
-        "next to the original app instead of replacing it. Some apps check their own package name and need a small " +
-        "extra patch to run under the new one.",
+    description = "Adds a suffix (\".loki\" by default) to the package name, so the app installs next to the " +
+        "original. Some apps need an extra patch to run.",
     default = false,
 ) {
     dependsOn(recordOriginalAppPatch)
@@ -35,6 +34,16 @@ val clonePatch = resourcePatch(
 
     execute {
         renamePackage(suffix!!)
+        // Only this patch records the flag: an app's own install-alongside patch (Gboard, Google Photos) renames the
+        // package too, but must not show "Change package name" as applied when the user never ticked it.
+        document("AndroidManifest.xml").use { document ->
+            (document.getElementsByTagName("application").item(0) as Element).appendChild(
+                document.createElement("meta-data").also {
+                    it.setAttribute("android:name", "app.loki.menu.clone")
+                    it.setAttribute("android:value", "true")
+                },
+            )
+        }
     }
 }
 
@@ -79,12 +88,6 @@ internal fun app.morphe.patcher.patch.ResourcePatchContext.renamePackage(suffix:
         }
 
         root.setAttribute("package", new)
-        (document.getElementsByTagName("application").item(0) as Element).appendChild(
-            document.createElement("meta-data").also {
-                it.setAttribute("android:name", "app.loki.menu.clone")
-                it.setAttribute("android:value", "true")
-            },
-        )
     }
     return authorities
 }

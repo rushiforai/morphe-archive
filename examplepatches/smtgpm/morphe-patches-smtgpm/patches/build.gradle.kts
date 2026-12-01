@@ -15,7 +15,7 @@ group = "app.smtgpm"
 patches {
     about {
         name = "smtgpm patches"
-        description = "Patches for Belote.com, for use with Morphe"
+        description = "Patches for Belote.com and French Tarot, for use with Morphe"
         source = "git@github.com:smtgpm/morphe-patches-smtgpm.git"
         author = "smtgpm"
         contact = "https://github.com/smtgpm/morphe-patches-smtgpm/issues"

@@ -25,8 +25,7 @@ private object TheatreRouteDecisionFingerprint : Fingerprint(
 @Suppress("unused")
 val useNativePlayerPatch = bytecodePatch(
     name = "Use native player",
-    description = "Always opens live channels in Twitch's native player, never the React Native \"Ultralight\" player " +
-        "a server experiment can switch some users to. Most Lurk playback, chat and ad patches hook the native player.",
+    description = "Opens live channels in Twitch's native player.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

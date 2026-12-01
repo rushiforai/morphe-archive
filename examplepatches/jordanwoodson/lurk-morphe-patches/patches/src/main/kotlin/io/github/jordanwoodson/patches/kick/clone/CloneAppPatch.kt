@@ -7,8 +7,7 @@ import io.github.jordanwoodson.patches.shared.apps.cloneApp
 @Suppress("unused")
 val cloneAppPatch = resourcePatch(
     name = "Clone app",
-    description = "Installs Kick under another package name alongside the original, with separate sign-in " +
-        "and settings. Sharing sign-in with Kick's broadcaster app may not work after re-signing.",
+    description = "Choose a package name when patching to install a second copy with separate settings and sign-in.",
     default = false,
 ) {
     cloneApp(KICK)

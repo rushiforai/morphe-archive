@@ -7,6 +7,7 @@ package app.fakh.patches.genius
 
 import app.fakh.patches.genius.shared.Constants.COMPATIBILITY_GENIUS
 import app.fakh.patches.shared.disableFacebookAppEvents
+import app.fakh.patches.shared.facebookAppEventsPatch
 import app.fakh.patches.shared.firebase.firebaseManifestPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
@@ -40,7 +41,7 @@ val disableAnalyticsPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_GENIUS)
     category("Privacy")
-    dependsOn(firebaseManifestPatch(), analyticsManifestPatch)
+    dependsOn(firebaseManifestPatch(), analyticsManifestPatch, facebookAppEventsPatch)
 
     execute {
         var stubbed = 0

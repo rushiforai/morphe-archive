@@ -58,13 +58,8 @@ private fun Fingerprint.located(description: String, name: String) =
 @Suppress("unused")
 val disableAnalyticsPatch = bytecodePatch(
     name = "Disable analytics",
-    description = "Turns off Firebase Analytics, Insider (start-up, events and queued uploads), Datadog (its " +
-        "start-up, so its view, action, log and trace calls go nowhere), Mux and Datazoom player analytics, and " +
-        "Google PAL nonce requests. Kick's own API requests still run, including the playback request that returns " +
-        "the stream. A second switch, Block device fingerprinting, stops FingerprintJS Pro, which Kick uses to " +
-        "identify this device when you sign up, for age checks and when a signed-in session starts; it starts off " +
-        "because sign-up and age checks can fail while it is on. Disable analytics is on by default; turn it off in " +
-        "Lurk settings > Privacy and restart Kick. This does not remove video ads.",
+    description = "Blocks third-party analytics, player tracking and Google PAL requests. Device fingerprinting has " +
+        "a separate switch.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickSettingsPatch, firebaseStartsDisabledPatch)

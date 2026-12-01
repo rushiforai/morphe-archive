@@ -1,3 +1,15 @@
+## [1.8.3](https://github.com/RikoDEV/morphed-pl/compare/v1.8.2...v1.8.3) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* add Lidl Plus 17.14.7 support ([74e9bf1](https://github.com/RikoDEV/morphed-pl/commit/74e9bf1c2781959df84c90df2827e28f7ab7b6ee))
+
+## [1.8.2](https://github.com/RikoDEV/morphed-pl/compare/v1.8.1...v1.8.2) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* skip extension classes in whole-app lookups ([04e5579](https://github.com/RikoDEV/morphed-pl/commit/04e5579877d73ea70f61b0ddd8eb7106a063199f)), closes [#40](https://github.com/RikoDEV/morphed-pl/issues/40)
+
 ## [1.8.1](https://github.com/RikoDEV/morphed-pl/compare/v1.8.0...v1.8.1) (2026-11-28)
 
 ### 🐛 Bug Fixes

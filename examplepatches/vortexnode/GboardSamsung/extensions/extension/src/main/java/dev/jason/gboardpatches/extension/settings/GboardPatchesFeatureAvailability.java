@@ -71,6 +71,12 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.samsung_spacebar_gestures";
     public static final String FEATURE_TOOLBAR_ROUND_CHIPS =
             "dev.jason.gboardpatches.feature.toolbar_round_chips";
+    public static final String FEATURE_TEXT_SHORTCUTS =
+            "dev.jason.gboardpatches.feature.text_shortcuts";
+    public static final String FEATURE_SMOOTH_SUGGESTIONS =
+            "dev.jason.gboardpatches.feature.smooth_suggestions";
+    public static final String FEATURE_WHATSAPP_ENTER_KEY =
+            "dev.jason.gboardpatches.feature.whatsapp_enter_key";
 
     public static final String FEATURE_LANGUAGE_MODELS = "dev.jason.gboardpatches.feature.language_models";
 

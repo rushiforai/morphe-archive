@@ -3,7 +3,7 @@ group = "app.mrcool"
 patches {
     about {
         name = "MrCool Patches"
-        description = "OpenBubbles Wear integration, Smart Launcher, and Icon Pack Studio patches"
+        description = "OpenBubbles Wear integration, Smart Launcher, Icon Pack Studio, and Wallpaper Studio patches"
         source = "https://github.com/MrCool-888/mrcool-patches"
         author = "MrCool-888"
         contact = "na"

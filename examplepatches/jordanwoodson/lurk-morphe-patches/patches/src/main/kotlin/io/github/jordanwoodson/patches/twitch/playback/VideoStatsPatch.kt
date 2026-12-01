@@ -25,9 +25,7 @@ private const val STATS = "Lio/github/jordanwoodson/extension/shared/twitch/Twit
 @Suppress("unused")
 val videoStatsPatch = bytecodePatch(
     name = "Show video stats",
-    description = "Adds the video stats button Twitch shows only to its staff to the native player: latency to " +
-        "the broadcaster, bitrate, buffer, dropped frames, codecs and server, and for live streams the stream's " +
-        "uptime, from the stream age Twitch's playlist already carries. Everything shown is local to the player.",
+    description = "Shows bitrate, buffering, dropped frames and live delay in the native player.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)

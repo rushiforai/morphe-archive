@@ -624,7 +624,7 @@ internal fun sharedLithoFilterPatch(
             // scrolling, the copy shows another item, which stays over the list. The position of the current
             // header is used instead.
             val stickyHeadersClass = StickyHeadersFingerprint.classDef
-            stickyHeaderCreateFingerprint(stickyHeadersClass.type).matchSingle().let {
+            StickyHeaderCreateFingerprint.let {
                 val currentId = it.instructionMatches.last().methodReference
                 val headerList = stickyHeaderCurrentIdFingerprint(currentId.definingClass, currentId.name).matchSingle()
                 val headerIndexField = headerList.instructionMatches[0].fieldReference
@@ -684,26 +684,26 @@ internal fun sharedLithoFilterPatch(
                 val observerType = it.instructionMatches[0].fieldReference.type
 
                 val notifyItemsRemoved = ObservableListRemoveFingerprint
-                    .matchSingle().instructionMatches.first().methodReference.let { notify ->
+                    .instructionMatches.first().methodReference.let { notify ->
                         if (notify.parameterTypes.size == 2) {
                             notify
                         } else {
                             listNotifyItemRemovedFingerprint(notify.definingClass, notify.name)
-                                .matchSingle().instructionMatches.first().methodReference
+                                .instructionMatches.first().methodReference
                         }
                     }
                 val itemsRemovedMethodName = listNotifyItemsRemovedFingerprint(
                     notifyItemsRemoved.definingClass,
                     notifyItemsRemoved.name
-                ).matchSingle().instructionMatches.first().methodReference.name
+                ).instructionMatches.first().methodReference.name
 
                 listObserverItemsRemovedFingerprint(observerType, itemsRemovedMethodName)
-                    .matchSingle().method.addInstruction(
+                    .method.addInstruction(
                         0,
                         "invoke-static { p0, p1, p2 }, $EXTENSION_CLASS->onListItemsRemoved(Ljava/lang/Object;II)V"
                     )
 
-                listObserverReloadFingerprint(observerType).matchSingle().method.addInstruction(
+                listObserverReloadFingerprint(observerType).method.addInstruction(
                     0,
                     "invoke-static { p0 }, $EXTENSION_CLASS->onListReloaded(Ljava/lang/Object;)V"
                 )
@@ -720,6 +720,52 @@ internal fun sharedLithoFilterPatch(
                         """
                             invoke-static { v$observerRegister, v$positionRegister }, $EXTENSION_CLASS->getScrollPosition(Ljava/lang/Object;I)I
                             move-result v$positionRegister
+                        """
+                    )
+                }
+            }
+
+            // endregion
+
+            // region Filtered views
+
+            // A filtered view of a list, such as the related videos of the watch page in landscape, keeps the
+            // positions of its items in the list. When items are removed from the list, the view notifies its
+            // observers before it moves back the positions of its items after them. The watch page reads the
+            // view during the notification, which then reads past the end of the list and throws, and the view
+            // never moves the positions back. The next read of the view, such as when the device is rotated, then
+            // crashes the app. So the positions are moved back before the observers are notified.
+            FilteredListViewItemsRemovedFingerprint.let {
+                it.method.apply {
+                    val positionsField = it.instructionMatches[0].fieldReference
+                    val notifyIndex = it.instructionMatches[3].index
+                    val notifyMethod = it.instructionMatches[3].methodReference
+                    val notifyCall = getInstruction<FiveRegisterInstruction>(notifyIndex)
+                    val viewRegister = notifyCall.registerC
+                    val startRegister = notifyCall.registerD
+                    val countRegister = notifyCall.registerE
+                    // The number of items removed from the list.
+                    val removedCountRegister = implementation!!.registerCount - 1
+                    val positionsRegister = getFreeRegisterProvider(
+                        notifyIndex,
+                        1,
+                        viewRegister,
+                        startRegister,
+                        countRegister,
+                        removedCountRegister
+                    ).getFreeRegister()
+
+                    // The notification keeps its labels, and the method returns after it.
+                    replaceInstruction(
+                        notifyIndex,
+                        "iget-object v$positionsRegister, v$viewRegister, $positionsField"
+                    )
+                    addInstructions(
+                        notifyIndex + 1,
+                        """
+                            invoke-static { v$positionsRegister, v$startRegister, v$removedCountRegister }, $EXTENSION_CLASS->moveFilteredViewPositionsBack(Ljava/util/ArrayList;II)V
+                            invoke-virtual { v$viewRegister, v$startRegister, v$countRegister }, $notifyMethod
+                            return-void
                         """
                     )
                 }

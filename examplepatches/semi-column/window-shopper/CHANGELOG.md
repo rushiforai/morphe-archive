@@ -1,3 +1,9 @@
+## [0.3.0](https://github.com/semi-column/window-shopper/compare/v0.2.0...v0.3.0) (2026-11-30)
+
+### ✨ New Features
+
+* add privacy and product browsing controls ([f10721b](https://github.com/semi-column/window-shopper/commit/f10721b61de330e1401a616f4837bba49f41aea8))
+
 ## [0.2.0](https://github.com/semi-column/window-shopper/compare/v0.1.0...v0.2.0) (2026-11-20)
 
 ### ✨ New Features

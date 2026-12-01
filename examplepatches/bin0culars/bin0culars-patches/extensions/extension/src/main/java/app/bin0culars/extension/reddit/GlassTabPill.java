@@ -28,7 +28,7 @@ final class GlassTabPill {
                 @Override
                 public Object invoke(Object scope) {
                     try {
-                        if (!GlassTopTabs.isTabsActive()) {
+                        if (!GlassTopTabs.isCapsuleActive()) {
                             GlassNavPatch.drawContent(scope);
                             return null;
                         }
@@ -66,7 +66,7 @@ final class GlassTabPill {
 
     static Object tabIndicatorModifier(Object modifier) {
         try {
-            if (modifier == null || !GlassTopTabs.isTabsActive()) {
+            if (modifier == null || !GlassTopTabs.isCapsuleActive()) {
                 return modifier;
             }
             WeakReference<Object> ref = homePagerRef;

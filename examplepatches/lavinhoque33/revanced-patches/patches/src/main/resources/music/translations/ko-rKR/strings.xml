@@ -167,14 +167,14 @@ SABR 프로토콜을 사용하여 재생하는 경우 (동영상 스트림 속�
     <string name="morphe_music_lyrics_ai_config_status_validating">연결 유효성을 검사하는 중…</string>
     <string name="morphe_music_lyrics_ai_config_summary">API 키, 모델, 엔드포인트 및 프롬프트를 구성할수 있습니다</string>
     <string name="morphe_music_lyrics_ai_config_test_connection">연결 테스트</string>
-    <string name="morphe_music_lyrics_ai_config_toast_saved">번역 및 로마자 표기 설정을 저장하였습니다</string>
+    <string name="morphe_music_lyrics_ai_config_toast_saved">설정이 저장되었습니다</string>
     <string name="morphe_music_lyrics_ai_prompt_dialog_hint">자리 표시자: {task}, {language}, {title}, {artist}, {count}, {lines}. 알 수 없는 항목은 입력한 그대로 유지됩니다</string>
     <string name="morphe_music_lyrics_ai_prompt_dialog_title">프롬프트 템플릿</string>
-    <string name="morphe_music_lyrics_ai_prompt_toast_endpoint_invalid">프롬프트가 저장되었지만 AI 엔드포인트는 아직 사용할 수 없습니다. 먼저 AI 설정에서 구성하세요</string>
+    <string name="morphe_music_lyrics_ai_prompt_toast_endpoint_invalid">설정이 저장되었지만, 아직 AI 엔드포인트를 사용할 수 없습니다</string>
     <string name="morphe_music_lyrics_ai_prompt_toast_reset">프롬프트 초기화</string>
     <string name="morphe_music_lyrics_ai_prompt_toast_saved">프롬프트 저장됨</string>
     <string name="morphe_music_lyrics_allow_transliteration_summary">가사 소스에서 제공하는 비라틴 문자 발음을 허용합니다; 이 설정을 비활성화하면 라틴 문자, 악센트가 있는 문자 및 성조 숫자만 유지합니다</string>
-    <string name="morphe_music_lyrics_allow_transliteration_title">음역 활성화하기</string>
+    <string name="morphe_music_lyrics_allow_transliteration_title">음역 활성화</string>
     <string name="morphe_music_lyrics_clear_cache_done">%s MB를 삭제하였습니다</string>
     <string name="morphe_music_lyrics_clear_cache_summary">기기에 저장된 가사 %s MB를 삭제합니다</string>
     <string name="morphe_music_lyrics_clear_cache_title">저장된 가사 지우기</string>
@@ -196,7 +196,7 @@ SABR 프로토콜을 사용하여 재생하는 경우 (동영상 스트림 속�
     <string name="morphe_music_lyrics_force_capitalize_summary">각 가사 줄의 첫 글자를 대문자로 표시합니다</string>
     <string name="morphe_music_lyrics_force_capitalize_title">첫 글자 대문자로 표시</string>
     <string name="morphe_music_lyrics_force_center_summary">활성화하면 듀엣 파트의 좌우 배치를 포함하여 원본 정렬 설정을 무시하고 모든 가사를 가운데에 표시합니다. 비활성화하면 가사에 지정된 정렬 방식을 유지합니다</string>
-    <string name="morphe_music_lyrics_force_center_title">항상 가사 가운데 정렬하기</string>
+    <string name="morphe_music_lyrics_force_center_title">항상 가사 가운데 정렬</string>
     <string name="morphe_music_lyrics_hide_info_summary">가사 아래에 표시되는 크레딧 라인을 숨깁니다</string>
     <string name="morphe_music_lyrics_hide_info_title">크레딧 라인 숨기기</string>
     <string name="morphe_music_lyrics_hide_played_summary">현재 재생 중인 줄 위의 가사 줄을 숨깁니다</string>
@@ -206,7 +206,7 @@ SABR 프로토콜을 사용하여 재생하는 경우 (동영상 스트림 속�
     <string name="morphe_music_lyrics_keep_screen_on_summary">가사 패널이 열려 있는 동안 화면이 꺼지지 않도록 방지합니다</string>
     <string name="morphe_music_lyrics_keep_screen_on_title">가사 보는 동안 화면 켜두기</string>
     <string name="morphe_music_lyrics_line_scale_summary">현재 노래가 재생되고 있지 않은 모든 가사 줄을 어둡게 표시하는 것에 더해, 글자 크기도 약간 작게 표시합니다</string>
-    <string name="morphe_music_lyrics_line_scale_title">비활성 가사 줄 축소하기</string>
+    <string name="morphe_music_lyrics_line_scale_title">비활성 가사 줄 축소</string>
     <string name="morphe_music_lyrics_local_romanization_dict_building">%1$s 읽는 중: %2$s%%</string>
     <string name="morphe_music_lyrics_local_romanization_dict_chinese">중국 단어 (pinyin-pro, ~17 MB)</string>
     <string name="morphe_music_lyrics_local_romanization_dict_cldr">그리스어, 슬라브어 키릴 문자 (러시아, 우크라이나, 불가리아, 세르비아, 벨라루시, 마케도니아 포함), 조지아어, 아르메니아어, 히브리어, 아랍어, 암하라어, 시리아어 음차 (CLDR, ~0.5 MB)</string>
@@ -217,7 +217,7 @@ SABR 프로토콜을 사용하여 재생하는 경우 (동영상 스트림 속�
     <string name="morphe_music_lyrics_local_romanization_download_started">읽기 사전을 다운로드 중…</string>
     <string name="morphe_music_lyrics_local_romanization_summary">시간이 지정된 가사의 각 단어를 읽습니다 (단어 단위 동기화 활성화). 한국어는 별도의 다운로드가 필요하지 않습니다. 14개 문자 체계는 하나의 CLDR 다운로드 파일을 공유합니다. 한자는 Rime 단어 목록의 단어 표가 해당 언어를 지원하는 경우 읽을 수 있습니다</string>
     <string name="morphe_music_lyrics_local_romanization_title">로컬 로마자 표기 및 정렬</string>
-    <string name="morphe_music_lyrics_mediasession_summary">잠금 화면, Android Auto 및 블루투스에서 현재 가사 줄을 표시합니다. Android 11 이상이 필요합니다</string>
+    <string name="morphe_music_lyrics_mediasession_summary">잠금 화면, Android Auto 및 블루투스에서 현재 재생 중인 가사를 표시합니다</string>
     <string name="morphe_music_lyrics_mediasession_title">잠금 화면에 MediaSession 가사 표시</string>
     <string name="morphe_music_lyrics_mini_artist_max_label">최대 화면 표시 시간 (ms)</string>
     <string name="morphe_music_lyrics_mini_artist_min_label">최소 화면 표시 시간 (ms)</string>
@@ -309,12 +309,12 @@ Rime 단어 목록에서 읽어 올 단어 목록에 체크한 다음 '저장'�
     <string name="morphe_music_lyrics_search_empty">노래 제목과 아티스트를 입력하세요</string>
     <string name="morphe_music_lyrics_search_no_providers">활성화된 제공자 중 다른 노래를 검색할 수 있는 곳이 없습니다</string>
     <string name="morphe_music_lyrics_search_title_hint">노래 제목</string>
-    <string name="morphe_music_lyrics_show_copy_button_summary">버튼을 탭하여 원본 가사를 일반 텍스트로 복사할 수 있고, 길게 탭하면 원본 가사 소스 파일을 다운로드에 저장할 수 있습니다</string>
+    <string name="morphe_music_lyrics_show_copy_button_summary">탭하여 원본 가사를 일반 텍스트로 복사하고, 길게 눌러 원본 가사 소스 파일과 변환된 TTML 파일을 다운로드에 저장하세요</string>
     <string name="morphe_music_lyrics_show_copy_button_title">복사 버튼 표시</string>
     <string name="morphe_music_lyrics_show_refresh_button_summary">버튼을 탭하여 다음 우선순위의 가사 제공자로 전환할 수 있고, 길게 탭하면 노래 제목과 아티스트로 가사를 검색할 수 있습니다</string>
     <string name="morphe_music_lyrics_show_refresh_button_title">새로고침 버튼 표시</string>
     <string name="morphe_music_lyrics_show_romanize_button_summary">로마자 표기 또는 음역 기능을 켜거나 끄려면 탭하세요; 로마자 표기 또는 음역 결과만 표시하려면 길게 탭하세요. 활성화된 로마자 표기 제공자를 설정된 순서대로 사용합니다</string>
-    <string name="morphe_music_lyrics_show_romanize_button_title">로마자 표기 버튼 표시</string>
+    <string name="morphe_music_lyrics_show_romanize_button_title">로마자 표기 또는 음역 버튼 표시하기</string>
     <string name="morphe_music_lyrics_show_ruby_button_summary">버튼을 탭하여 가사 위에 루비 읽기 표시를 켜거나 끌 수 있습니다. 길게 누르면 히라가나와 가타카나가 전환됩니다. 활성화된 루비 제공자를 설정된 순서대로 사용합니다</string>
     <string name="morphe_music_lyrics_show_ruby_button_title">루비 버튼 표시하기</string>
     <string name="morphe_music_lyrics_show_section_summary">가사에 절 또는 후렴과 같은 작은 태그를 붙여 각 새로운 섹션을 표시합니다</string>
@@ -330,7 +330,7 @@ Rime 단어 목록에서 읽어 올 단어 목록에 체크한 다음 '저장'�
     <string name="morphe_music_lyrics_split_background_title">백그라운드 보컬 별도 표시</string>
     <string name="morphe_music_lyrics_strip_trailing_punctuation_summary">가사 줄 끝에 있는 마침표, 쉼표, 콜론 및 세미콜론을 제거합니다. 물음표, 느낌표, 말줄임표, 따옴표 및 괄호는 유지됩니다</string>
     <string name="morphe_music_lyrics_strip_trailing_punctuation_title">끝 문장 부호 제거</string>
-    <string name="morphe_music_lyrics_swap_trans_roma_summary">가사 아래의 번역과 로마자 표기 표시 순서를 바꿉니다</string>
+    <string name="morphe_music_lyrics_swap_trans_roma_summary">번역을 가사 위에 표시합니다; 독음과 로마자 표기는 아래에 유지됩니다</string>
     <string name="morphe_music_lyrics_swap_trans_roma_title">번역과 로마자 표기 위치 바꾸기</string>
     <string name="morphe_music_lyrics_tap_to_seek_summary">가사 한 줄을 탭하면 노래의 해당 부분으로 이동하고, 길게 탭하면 손가락이 위치한 단어를 복사합니다. 단어 위가 아닌 곳을 길게 탭하면 해당 줄 전체가 복사됩니다. 비활성화하면 두 기능 모두 사용할 수 없습니다</string>
     <string name="morphe_music_lyrics_tap_to_seek_title">가사를 탭하여 구간 이동</string>
@@ -368,7 +368,7 @@ Rime 단어 목록에서 읽어 올 단어 목록에 체크한 다음 '저장'�
     <string name="morphe_music_lyrics_translation_target_language">"번역 대상 언어:
 %s"</string>
     <string name="morphe_music_lyrics_use_ai_section_summary">제공자가 후렴이나 절과 같은 섹션 레이블을 제공하지 않는 경우에만 사용되며, 이때 OpenAI 호환 모델이 해당 구간을 자동으로 감지합니다. 해당 행을 편집하면 프롬프트도 함께 열립니다</string>
-    <string name="morphe_music_lyrics_use_ai_section_title">AI로 섹션 감지하기</string>
+    <string name="morphe_music_lyrics_use_ai_section_title">AI로 섹션 감지</string>
     <string name="morphe_music_lyrics_word_sync_summary">가능한 경우 단어 단위로 표시되는 가사를 우선합니다. 가사에 단어별 타이밍 정보가 포함되어 있으면, 음악에 맞춰 각 단어 음절을 순서대로 강조 표시합니다</string>
     <string name="morphe_music_lyrics_word_sync_title">동기화된 단어 또는 음절 강조 표시</string>
     <string name="morphe_music_musixmatch_token_dialog_hint">사용자 토큰</string>
@@ -415,10 +415,10 @@ LOGIN_INFO"</string>
     <string name="morphe_oauth2_connection_failure_auth_not_approved">VR에 로그인할 수 없습니다. 웹사이트 인증이 승인되지 않았습니다</string>
     <string name="morphe_oauth2_connection_failure_generic">OAuth2를 일시적으로 사용할 수 없습니다</string>
     <string name="morphe_oauth2_connection_failure_status">OAuth2을 일시적으로 사용할 수 없습니다 (상태 코드: %s)</string>
-    <string name="morphe_oauth2_connection_failure_status_400">Android VR 로그인이 만료되었습니다. VR에 다시 로그인하세요</string>
+    <string name="morphe_oauth2_connection_failure_status_400">\'Android VR\' 로그인이 만료되었습니다. VR에 다시 로그인하세요</string>
     <string name="morphe_oauth2_connection_failure_timeout">OAuth2를 일시적으로 사용할 수 없습니다 (API 시간 초과)</string>
     <string name="morphe_oauth2_toast_invalid">잘못된 VR 로그인 토큰입니다. 다시 VR에 로그인하세요</string>
-    <string name="morphe_oauth2_toast_reset">Android VR에서 로그아웃되었습니다</string>
+    <string name="morphe_oauth2_toast_reset">\'Android VR\'에서 로그아웃되었습니다</string>
     <string name="morphe_playback_in_feeds_entry_off">사용 안함</string>
     <string name="morphe_potoken_provider_expired_dialog_message">이 버전에 내장된 PotHelper 토큰이 더 이상 작동하지 않습니다
 
@@ -443,7 +443,7 @@ YouTube Premium 사용자는 이 설정이 필요하지 않을 수 있습니다"
     <string name="morphe_sanitize_sharing_links_title">추적 쿼리를 제거한 링크 공유</string>
     <string name="morphe_sb_new_segment_choose_category">구간 카테고리를 선택하세요</string>
     <string name="morphe_sb_new_segment_confirm_submit">제출</string>
-    <string name="morphe_sb_new_segment_start_is_before_end">구간의 시작 또는 끝을 잘못 설정하였습니다</string>
+    <string name="morphe_sb_new_segment_start_is_before_end">시작은 끝보다 앞이어야 합니다</string>
     <string name="morphe_sb_new_segment_title">새 SponsorBlock 구간</string>
     <string name="morphe_settings_menu_copy_path">복사됨: %s</string>
     <string name="morphe_settings_menu_filter_picker_empty">목록을 생성하려면 일반 앱 설정 화면을 한 번 실행해야 합니다</string>
@@ -453,7 +453,7 @@ YouTube Premium 사용자는 이 설정이 필요하지 않을 수 있습니다"
     <string name="morphe_settings_name_empty_warning">이름을 비워 둘 수 없습니다</string>
     <string name="morphe_settings_name_title">RVX 설정 이름</string>
     <string name="morphe_settings_new_indicator_days_summary">업데이트로 추가된 설정 및 옵션 옆에 점이 표시되는 기간을 지정할 수 있습니다 (일수)</string>
-    <string name="morphe_settings_new_indicator_days_title">새 설정 강조 표시하기</string>
+    <string name="morphe_settings_new_indicator_days_title">새 설정 강조 표시</string>
     <string name="morphe_settings_save">저장</string>
     <string name="morphe_skip_silence_minimum_pause_summary">최소 이 시간 이상 일시 정지하는 경우에만 단축됩니다. 다음 동영상이 시작될 때 적용됩니다</string>
     <string name="morphe_skip_silence_minimum_pause_title">최소 일시 정지 길이</string>
@@ -467,9 +467,9 @@ YouTube Premium 사용자는 이 설정이 필요하지 않을 수 있습니다"
     <string name="morphe_spoof_video_streams_client_type_title">기본 클라이언트</string>
     <string name="morphe_spoof_video_streams_no_clients_toast">클라이언트 스트림을 가져올 수 없습니다</string>
     <string name="morphe_spoof_video_streams_screen_summary">클라이언트 동영상 스트림을 속여서 재생 문제를 방지할 수 있습니다</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Android VR에 로그인되어 있지 않습니다 \n로그인하려면 여기를 탭하세요</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">이 기능을 사용하려면, \'동영상 스트림 속이기\'에서 \'기본 클라이언트\'를 \'Android VR\'로 변경하세요</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">현재 Android VR에 로그인되어 있습니다</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\'은 별도의 로그인이 필요합니다. 계속하려면 여기를 탭하세요</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">이 기능을 사용하려면 \'기본 클라이언트\'를 \'Android VR\'로 변경하세요</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">현재 \'Android VR\'에 로그인되어 있습니다</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Android VR에 로그인</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"활성화 코드: %s
 
@@ -824,9 +824,9 @@ YouTube Premium 사용자라면 이 설정은 필요하지 않을 수 있습니�
     <string name="revanced_remember_shuffle_state_title">셔플 상태 저장</string>
     <string name="revanced_remember_video_quality_auto_mobile">모바일 네트워크에서의 기본 동영상 품질 값을 자동으로 변경합니다</string>
     <string name="revanced_remember_video_quality_auto_wifi">Wi-Fi에서의 기본 동영상 품질 값을 자동으로 변경합니다</string>
-    <string name="revanced_remember_video_quality_last_selected_summary">동영상 품질 값을 변경할 때마다 저장합니다</string>
-    <string name="revanced_remember_video_quality_last_selected_title">동영상 품질 저장 활성화</string>
-    <string name="revanced_remember_video_quality_last_selected_toast_summary">기본 동영상 화질 값으로 변경되었을 때, 팝업 메시지를 표시합니다</string>
+    <string name="revanced_remember_video_quality_last_selected_summary">동영상 화질 값을 변경할 때마다 기본 동영상 화질으로 저장합니다</string>
+    <string name="revanced_remember_video_quality_last_selected_title">동영상 화질 저장하기</string>
+    <string name="revanced_remember_video_quality_last_selected_toast_summary">기본 동영상 화질 값을 변경할 때마다 알림을 표시합니다</string>
     <string name="revanced_remember_video_quality_mobile">모바일 네트워크에서의 기본 동영상 품질 값을 %s으로 변경합니다</string>
     <string name="revanced_remember_video_quality_none">동영상 품질을 설정할 수 없습니다</string>
     <string name="revanced_remember_video_quality_wifi">Wi-Fi에서의 기본 동영상 품질 값을 %s으로 변경합니다</string>
@@ -977,7 +977,7 @@ API Key를 발급받는 방법을 보려면 여기를 탭하세요"</string>
     <string name="revanced_settings_import_export_title">설정 가져오기 / 내보내기</string>
     <string name="revanced_settings_import_failed">설정을 가져올 수 없습니다: %s</string>
     <string name="revanced_settings_import_reset">RVX 설정을 기본값으로 초기화합니다</string>
-    <string name="revanced_settings_import_success">%s 개의 설정을 가져왔습니다</string>
+    <string name="revanced_settings_import_success">설정 %s개를 가져왔습니다</string>
     <string name="revanced_settings_navigate_up">위로 이동</string>
     <string name="revanced_settings_reset">초기화</string>
     <string name="revanced_settings_reset_color">색상 초기화</string>
@@ -1078,4 +1078,101 @@ API Key를 발급받는 방법을 보려면 여기를 탭하세요"</string>
     <string name="morphe_music_playlist_ready">%2$d곡 중 %1$d곡 준비됨</string>
     <string name="morphe_music_playlist_resume">%2$d곡 중 %1$d곡 준비됨 · 계속 다운로드</string>
     <string name="morphe_music_playlist_partial_failed">%2$d곡 중 %1$d곡 준비됨(%3$d곡 실패) · 계속 다운로드</string>
+    <string name="morphe_music_downloads_pause">일시중지</string>
+    <string name="morphe_music_downloads_resume">계속</string>
+    <string name="morphe_music_downloads_paused">다운로드 일시중지됨</string>
+    <string name="morphe_music_downloads_resume_wait">잠시 기다리거나 연결을 확인하세요</string>
+    <string name="morphe_music_lyrics_ai_config_base_url_presets">서비스 프리셋</string>
+    <string name="morphe_music_lyrics_ai_config_reasoning_effort">추론 강도</string>
+    <string name="morphe_music_lyrics_ai_config_ruby_prompt_label">루비 프롬프트 (카나)</string>
+    <string name="morphe_music_lyrics_ai_section_apply">섹션 적용</string>
+    <string name="morphe_music_lyrics_ai_section_detecting">감지하는 중</string>
+    <string name="morphe_music_lyrics_ai_section_failed">AI가 이 트랙의 구간을 감지하지 못했습니다</string>
+    <string name="morphe_music_lyrics_ai_section_no_text">감지할 섹션을 구분할 가사가 없습니다</string>
+    <string name="morphe_music_lyrics_blur_inactive_summary">현재 노래하고 있지 않은 모든 줄을 부드럽게 흐리게 처리하며, 멀어질수록 더 흐리게 표시합니다 (Android 12 및 이후 버전). Android 12 이전 버전에서는 비활성 줄이 선명하게 유지됨</string>
+    <string name="morphe_music_lyrics_blur_inactive_title">비활성 줄 흐리게 처리</string>
+    <string name="morphe_music_lyrics_current">현재</string>
+    <string name="morphe_music_lyrics_device_unavailable">이 기기 파일에서는 가사를 사용할 수 없습니다</string>
+    <string name="morphe_music_lyrics_duet_opposite_side_summary">듀엣 곡에서 두 번째 가수를 반대쪽 가장자리에 배치합니다. 두 가수 모두 같은 쪽에 유지하려면 이 설정을 끔</string>
+    <string name="morphe_music_lyrics_duet_opposite_side_title">듀엣 반대편 정렬</string>
+    <string name="morphe_music_lyrics_focus_spotlight_summary">현재 노래하고 있는 줄에서 멀어질수록 비활성 줄을 더 어둡게 표시합니다. 껐을 때는 모든 비활성 줄이 동일하게 어둡게 표시됨</string>
+    <string name="morphe_music_lyrics_focus_spotlight_title">먼 줄을 더 어둡게 표시</string>
+    <string name="morphe_music_lyrics_gap_dots_summary">긴 간주 동안 줄 사이에 세 개의 점을 표시하며, 간주가 끝날 때까지 점이 채워짐</string>
+    <string name="morphe_music_lyrics_gap_dots_title">간주 점 표시</string>
+    <string name="morphe_music_lyrics_han_form_summary">이 기능을 활성화하면 번역 대상 언어에 맞춰 가사를 중국어 간체 또는 번체로 변환합니다</string>
+    <string name="morphe_music_lyrics_han_form_title">중국어 간체/번체 변환</string>
+    <string name="morphe_music_lyrics_relax_scroll_summary">가사 스크롤 애니메이션 속도를 늦추고 비활성 라인을 전체 크기로 유지합니다</string>
+    <string name="morphe_music_lyrics_relax_scroll_title">여유로운 스크롤</string>
+    <string name="morphe_music_lyrics_romanization_provider_icu">ICU 음역기</string>
+    <string name="morphe_music_lyrics_romanization_provider_rime">Rime 단어 목록</string>
+    <string name="morphe_music_lyrics_romanize_language_none">없음</string>
+    <string name="morphe_music_lyrics_romanized_by_local">%s에 의해 로마자 표기됨</string>
+    <string name="morphe_music_lyrics_ruby_language_title">루비 대상</string>
+    <string name="morphe_music_lyrics_search_google">Google로 검색</string>
+    <string name="morphe_music_lyrics_section_display_title">디스플레이</string>
+    <string name="morphe_music_lyrics_section_panel_title">패널</string>
+    <string name="morphe_music_lyrics_section_sync_title">동기화</string>
+    <string name="morphe_music_lyrics_show_current_button_summary">가사를 직접 스크롤하는 동안, 현재 노래하고 있는 줄로 바로 이동하는 버튼을 표시합니다</string>
+    <string name="morphe_music_lyrics_show_current_button_title">현재 위치 버튼 표시하기</string>
+    <string name="morphe_music_lyrics_source_advice_summary">사용하는 제공자만 활성화하거나 기본값을 유지하세요 - 지속적인 요청은 소규모 커뮤니티 가사 사이트에 과부하를 줄 수 있습니다</string>
+    <string name="morphe_music_lyrics_spring_scroll_summary">스프링 물리 효과를 사용하여 가사를 스크롤하며, 각 줄을 위쪽 줄보다 약간 뒤에 배치합니다. 성능이 낮은 기기에서 배터리를 절약하려면 이 기능을 끄십시오</string>
+    <string name="morphe_music_lyrics_spring_scroll_title">스프링 스크롤 사용</string>
+    <string name="morphe_music_lyrics_with_ruby_provider">%1$s (%2$s 포함)</string>
+    <string name="morphe_music_lyrics_word_smooth_sweep_summary">노래가 나올 때 각 단어를 부드러운 스윕, 글로우 및 약간의 리프트 효과로 강조합니다. 배터리를 절약하거나 성능이 낮은 기기에서 선명한 채우기를 사용하려면 이 기능을 끄십시오</string>
+    <string name="morphe_music_lyrics_word_smooth_sweep_title">동기화된 단어를 부드럽게 애니메이션 처리</string>
+    <string name="morphe_music_lyrics_written_by">작성자: %s</string>
+    <string name="morphe_music_miniplayer_glass_album_tint_summary">재생 중인 곡의 앨범 아트 색상으로 글래스 미니 플레이어에 색조를 입힘</string>
+    <string name="morphe_music_miniplayer_glass_album_tint_title">앨범 아트 색조</string>
+    <string name="morphe_music_miniplayer_glass_artwork_padding_title">아트워크 패딩</string>
+    <string name="morphe_music_miniplayer_glass_blur_summary">글래스 미니 플레이어 뒤의 페이지가 얼마나 블러 처리되는지 설정합니다(Android 14 이상). 0으로 설정하면 페이지가 선명하게 보이며, Android 14 이전 버전에서는 페이지가 가려짐</string>
+    <string name="morphe_music_miniplayer_glass_blur_title">글래스 블러</string>
+    <string name="morphe_music_miniplayer_glass_corner_radius_title">모서리 곡률</string>
+    <string name="morphe_music_miniplayer_glass_hide_progress_bar_summary">글래스 미니 플레이어 하단의 진행 표시줄을 숨김</string>
+    <string name="morphe_music_miniplayer_glass_hide_progress_bar_title">진행 표시줄 숨기기</string>
+    <string name="morphe_music_miniplayer_glass_light_summary">글래스 미니 플레이어를 어두운 색 대신 흰색으로 색조를 입혀 더 밝고 투명한 글래스로 만듦</string>
+    <string name="morphe_music_miniplayer_glass_light_title">밝은 글래스</string>
+    <string name="morphe_music_miniplayer_glass_opacity_title">불투명도</string>
+    <string name="morphe_music_miniplayer_glass_rim_title">테두리 밝기</string>
+    <string name="morphe_music_miniplayer_glass_spinning_artwork_summary">글래스 미니 플레이어의 아트워크를 둥글게 만들고, 곡이 재생되는 동안 레코드처럼 회전시킴</string>
+    <string name="morphe_music_miniplayer_glass_spinning_artwork_title">회전하는 아트워크</string>
+    <string name="morphe_music_miniplayer_glass_style_title">글래스 미니 플레이어 스타일</string>
+    <string name="morphe_music_miniplayer_glass_summary">플로팅 미니 플레이어를 둥글고 반투명한 글래스 카드로 표시함</string>
+    <string name="morphe_music_miniplayer_glass_title">글래스 효과 활성화</string>
+    <string name="morphe_music_miniplayer_screen_summary">미니 플레이어의 스타일, 버튼 및 제스처를 변경함</string>
+    <string name="morphe_music_miniplayer_screen_title">미니 플레이어</string>
+    <string name="morphe_music_navigation_bar_glass_album_tint_summary">재생 중인 곡의 앨범 아트 색상으로 글래스 내비게이션 바에 색조를 입힘</string>
+    <string name="morphe_music_navigation_bar_glass_blur_summary">글래스 내비게이션 바 뒤의 페이지가 얼마나 블러 처리되는지 설정합니다(Android 14 이상). 0으로 설정하면 페이지가 선명하게 보이며, Android 14 이전 버전에서는 페이지가 가려짐</string>
+    <string name="morphe_music_navigation_bar_glass_hide_indicator_summary">글래스 내비게이션 바에서 선택된 버튼 뒤의 둥근 강조 표시를 숨김</string>
+    <string name="morphe_music_navigation_bar_glass_hide_indicator_title">선택된 버튼 표시기 숨기기</string>
+    <string name="morphe_music_navigation_bar_glass_light_summary">더 밝고 투명한 느낌을 위해 글래스 탐색 바의 색상을 어두운 색 대신 흰색으로 설정합니다</string>
+    <string name="morphe_music_navigation_bar_glass_preview_home">홈</string>
+    <string name="morphe_music_navigation_bar_glass_size_button_spacing">버튼 간격</string>
+    <string name="morphe_music_navigation_bar_glass_size_buttons_shown">표시된 버튼: %2$s개 중 %1$s개</string>
+    <string name="morphe_music_navigation_bar_glass_size_height">높이</string>
+    <string name="morphe_music_navigation_bar_glass_size_title">글래스 내비게이션 바 크기 및 스타일</string>
+    <string name="morphe_music_navigation_bar_glass_size_width">최대 너비</string>
+    <string name="morphe_music_navigation_bar_glass_summary">탐색 바를 플로팅 형태의 둥글고 반투명한 캡슐 모양으로 표시합니다</string>
+    <string name="morphe_music_navigation_bar_glass_title">글래스 하단바 활성화하기</string>
+    <string name="morphe_settings_music_lyrics_metadata_title">필터</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary">선택 사항: 계정으로 동영상을 재생하려면 YouTube 웹사이트에 로그인하세요. 여기를 탭하여 계속하세요</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_disabled">이 기능을 사용하려면 \'기본 클라이언트\'를 \'모바일 웹\'으로 변경하세요</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_summary_signed_in">현재 \'모바일 웹\'에 로그인되어 있습니다</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_about_title">모바일 웹 로그인</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_not_signed_in_message">"'모바일 웹'은 로그아웃 상태 또는 YouTube 웹사이트에 로그인한 상태로 동영상을 재생합니다
+
+• 로그인하면 연령 제한 동영상과 같이 계정이 필요한 동영상을 재생할 수 있습니다
+• 이 앱에서 Google 로그인 페이지가 열립니다
+• 로그인은 재생할 동영상을 가져오는 용도로만 사용됩니다
+• 로그인 정보는 이 기기에만 저장됩니다
+
+로그인하려면 아래의 계속을 누르세요"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_dialog_title">\'모바일 웹\'에 로그인</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_success_dialog_message">"로그인이 저장되었습니다
+
+• RVX 설정에서 '모바일 웹' 로그인은 가져오기/내보내기를 지원하지 않습니다
+• Google 로그인이 종료되면 다시 로그인할 때까지 로그아웃 상태로 동영상이 재생됩니다
+• 로그아웃하면 이 기기의 YouTube 웹사이트에서도 로그아웃됩니다"</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_expired">모바일 웹 로그인이 만료되었습니다. \'모바일 웹\'에 다시 로그인하세요</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_signed_out">\'모바일 웹\'에서 로그아웃되었습니다</string>
+    <string name="morphe_spoof_video_streams_sign_in_mweb_toast_webview_missing">\'Android System WebView\'를 사용할 수 없습니다. 로그인하려면 설치하거나 활성화하세요</string>
 </resources>

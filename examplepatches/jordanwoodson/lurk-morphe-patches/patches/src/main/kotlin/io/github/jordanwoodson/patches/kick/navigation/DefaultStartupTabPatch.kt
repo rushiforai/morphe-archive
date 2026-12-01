@@ -12,9 +12,8 @@ import io.github.jordanwoodson.patches.shared.settings.Section
 
 @Suppress("unused")
 val defaultStartupTabPatch = bytecodePatch(
-    name = "Default startup tab",
-    description = "Adds a choice of the screen Kick opens on instead of Home: Browse or Following. Links and " +
-        "notifications still open what they point to. Starts on Home. Choose another in Lurk settings > Interface.",
+    name = "Startup tab",
+    description = "Opens Kick on Home, Browse or Following.",
 ) {
     compatibleWith(COMPATIBILITY_KICK)
     dependsOn(kickSettingsPatch)
@@ -28,7 +27,7 @@ val defaultStartupTabPatch = bytecodePatch(
         kickSettings.add(
             ChoiceSetting(
                 "default_tab",
-                "Default startup tab",
+                "Startup tab",
                 "The screen Kick opens on. Following needs an account.",
                 Section.INTERFACE,
                 "0",

@@ -15,6 +15,8 @@ function execute() {
         local_api_key:{title:'API key (nếu server yêu cầu)',subtitle:'Phần lớn server local không cần key — để trống là được. Chỉ nhập nếu bạn đặt API key cho server (vd llama-server --api-key).',default:'',mode:'input',format:'text'},
         request_timeout:{title:'Thời gian chờ mỗi chương (giây)',subtitle:'Để trống dùng mặc định 600 giây. Tăng nếu model chạy chậm trên CPU. Tối đa 1800.',default:'',mode:'input',format:'number'},
         auto_split:{title:'Tự chia nhỏ khi chương bị cắt',subtitle:'Khi model trả kết quả bị cắt vì chương quá dài (context nhỏ), tự chia đôi chương và biên tập từng nửa trên cùng server rồi ghép lại.',default:'true',mode:'toggle'},
+        temperature:{title:'Độ sáng tạo (temperature)',subtitle:'0–2, để trống = 0.2 (bám sát bản gốc). Tăng nhẹ (0.4–0.7) nếu câu văn quá cứng. Đổi giá trị sẽ tạo kết quả mới cho chương chưa lưu với giá trị đó.',default:'',mode:'input',format:'text'},
+        few_shot:{title:'Thêm ví dụ mẫu cho model nhỏ',subtitle:'Gửi kèm 3 cặp câu convert → biên tập cho Groq, Cloudflare, Tùy chỉnh và PC local để model nhỏ hiểu cách sửa. Không áp dụng cho DeepSeek/Gemini/OpenRouter. Không làm mất cache.',default:'true',mode:'toggle'},
         use_memory:{title:'Dùng bộ nhớ cục bộ',subtitle:'Áp dụng tên nhân vật, địa điểm, thuật ngữ đã lưu của từng truyện. Chỉ gửi các mục liên quan trong đoạn.',default:'true',mode:'toggle'},
         auto_memory:{title:'Tự ghi nhớ trong lúc biên tập',subtitle:'Lấy tối đa 8 tên/thuật ngữ từ chính lượt biên tập, không gọi thêm lượt riêng. Không tự sửa mục đã lưu.',default:'true',mode:'toggle'},
         shared_glossary:{title:'Tên / thuật ngữ dùng chung (mọi truyện)',subtitle:'Áp dụng cho tất cả truyện. Ví dụ: cách xưng hô, tên riêng, thuật ngữ muốn thống nhất. Bản riêng của từng truyện ưu tiên hơn khi khác nhau.',default:'',mode:'input',format:'text'},
@@ -32,7 +34,7 @@ function execute() {
     }
     config.ce_advanced = {title:'Hiện cài đặt nâng cao',subtitle:'Hiện prompt và bộ nhớ tên dùng chung; cài đặt đã lưu vẫn áp dụng khi ẩn.',default:'false',mode:'toggle'};
     if (ceConfig('ce_advanced','false') !== 'true') {
-        var advanced = ['auto_memory','shared_glossary','ce_shared_memory','system_prompt','editing_prompts'];
+        var advanced = ['temperature','few_shot','auto_memory','shared_glossary','ce_shared_memory','system_prompt','editing_prompts'];
         for (var i=0; i<advanced.length; i++) delete config[advanced[i]];
         if (id) {
             delete config.ce_characters; delete config.ce_places; delete config.ce_terms;

@@ -1,3 +1,19 @@
+# [1.9.0](https://github.com/lchanc3/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-01)
+
+### 新功能
+
+* **JPTT:** Add Disable Facebook tracking
+
+### 修正
+
+* **JPTT:** Stop taking a photo to upload from crashing
+* **JPTT:** Support JPTT 3.9.8, and only the latest release
+
+### 其他
+
+* Remove Play GIFs, JPTT 3.9.8 plays GIFs itself
+
+
 # [1.8.0](https://github.com/lchanc3/morphe-patches/compare/v1.7.0...v1.8.0) (2026-11-14)
 
 ### 新功能

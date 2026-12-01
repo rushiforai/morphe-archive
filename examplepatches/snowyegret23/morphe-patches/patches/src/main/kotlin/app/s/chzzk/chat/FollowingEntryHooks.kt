@@ -57,14 +57,14 @@ internal fun BytecodePatchContext.addFollowingEntryHooks() {
     """.trimIndent())
     settings.methods.remove(original)
     settings.methods.add(render)
-    if (packageMetadata.versionName in setOf("1.3.0", "1.4.0", "1.5.0")) {
+    if (packageMetadata.versionName in setOf("1.3.0", "1.4.0", "1.5.0", "1.5.1")) {
         addTvFollowingEntry()
         return
     }
     addProfileFollowEntry()
     val candidates = mutableListOf<String>()
     classDefForEach { owner ->
-        if (packageMetadata.versionName == "3.18.0" || owner.type.startsWith(FOLLOWING)) {
+        if (packageMetadata.versionName in setOf("3.18.0", "3.18.1") || owner.type.startsWith(FOLLOWING)) {
             owner.methods.filter { method ->
                 method.name == "invoke" && method.parameterTypeNames ==
                     List(3) { "Ljava/lang/Object;" } && method.implementation?.instructions?.let { instructions ->

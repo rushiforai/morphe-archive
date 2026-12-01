@@ -37,6 +37,11 @@ This is a modified version of Morphe Patches. Changes by ShortEnigma0, 2026:
 - Added a standalone APK patcher (standalone-patcher/), original work licensed GPL-3.0-only.
 - Removed the YouTube, YouTube Music and Reddit patches and extensions.
 
+Third-party code:
+- LSPosed AndroidHiddenApiBypass (https://github.com/LSPosed/AndroidHiddenApiBypass),
+  Apache License 2.0. Bundled in the Expert RAW extension and, as smali, in
+  standalone-patcher/smali/hiddenapibypass/.
+
 =============
 
 DMCA & Legal Notice

@@ -15,6 +15,33 @@ BASE = "https://www.apkmirror.com"
 LISTING = BASE + "/apk/waze/waze-gps-maps-traffic-alerts-live-navigation/"
 
 
+def fixture_plan(version, force=False):
+    """Explicit, non-publishing test input; never a fallback for live discovery."""
+    if not force:
+        raise ValueError("A pinned fixture requires --force; fixture builds never publish")
+    fixtures = json.loads(Path(__file__).with_name("compatibility_fixtures.json").read_text())
+    fixture = next((item for item in fixtures if item["version"] == version), None)
+    if fixture is None:
+        raise ValueError("Unknown pinned fixture version")
+    if fixture.get("unsupported_patches"):
+        raise ValueError("The primary test fixture must support all eight patches; older versions remain in the compatibility matrix")
+    return {"version": version, "version_code": fixture["version_code"],
+            "extension": fixture.get("extension", ".apkm"),
+            "tag": f"waze-{version}-{fixture['version_code']}-patches-{BUNDLE_SERIES}",
+            "fixture_version": version, "fixture_url": fixture["url"], "fixture_sha256": fixture["sha256"],
+            "skip": False, "publish": False, "source_tag": "",
+            "reason": f"Pinned Waze {version} compatibility test; artifacts only, no release or source update."}
+
+
+def download_fixture(metadata, destination):
+    from build import fetch_fixture
+    expected = fixture_plan(metadata["fixture_version"], force=True)
+    if any(metadata.get(key) != value for key, value in expected.items()):
+        raise ValueError("Pinned fixture metadata changed; refusing download")
+    fetch_fixture({"version": expected["version"], "url": expected["fixture_url"],
+                   "sha256": expected["fixture_sha256"]}, destination)
+
+
 def page(session, url):
     if urlparse(url).hostname != "www.apkmirror.com":
         raise ValueError("Unexpected metadata host")
@@ -132,13 +159,17 @@ def main():
     parser.add_argument("command", choices=["check", "download"])
     parser.add_argument("--metadata", default="build/upstream.json")
     parser.add_argument("--force", action="store_true")
+    parser.add_argument("--fixture-version", help="Pinned version for forced tests without live upstream discovery")
     args = parser.parse_args()
     session = requests.Session(impersonate="chrome")
     metadata_path = Path(args.metadata)
     if args.command == "check":
-        metadata = discover(session)
-        repository = os.environ["GITHUB_REPOSITORY"]
-        metadata.update(release_plan(metadata, published_waze_releases(repository), args.force))
+        if args.fixture_version:
+            metadata = fixture_plan(args.fixture_version, args.force)
+        else:
+            metadata = discover(session)
+            repository = os.environ["GITHUB_REPOSITORY"]
+            metadata.update(release_plan(metadata, published_waze_releases(repository), args.force))
         metadata_path.parent.mkdir(parents=True, exist_ok=True)
         metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
         print(json.dumps(metadata, indent=2))
@@ -150,7 +181,10 @@ def main():
     else:
         metadata = json.loads(metadata_path.read_text())
         path = Path("downloads") / f"waze-{metadata['version']}-original-arm64{metadata['extension']}"
-        download(session, metadata, path)
+        if metadata.get("fixture_version"):
+            download_fixture(metadata, path)
+        else:
+            download(session, metadata, path)
         metadata["input"] = str(path)
         metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
         print(f"Downloaded {path} ({path.stat().st_size:,} bytes)")

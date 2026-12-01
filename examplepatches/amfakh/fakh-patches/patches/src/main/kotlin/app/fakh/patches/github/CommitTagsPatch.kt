@@ -7,14 +7,20 @@ package app.fakh.patches.github
 
 import app.fakh.patches.github.shared.Constants.SHOW_COMMIT_TAGS
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
+import app.fakh.patches.shared.classesPrinting
+import app.fakh.patches.shared.methodsWith
+import app.fakh.patches.shared.printingStart
 import app.fakh.patches.shared.register
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -126,33 +132,21 @@ val showTagsOnCommitsPatch = patch(
     execute {
         register(SHOW_COMMIT_TAGS)
 
-        val queries = mutableListOf<Pair<String, String>>()
-        val parsers = mutableListOf<String>()
-        var commitModel: String? = null
-        var metaItem: String? = null
-        var formattedTitle: String? = null
-
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val read = method.instructions.mapNotNull { it.string }
-                if (read.any { REPO_ANCHOR in it && "history(first: 25" in it }) {
-                    queries += classDef.type to method.name
-                }
-                if (method.name == "<clinit>" && read == listOf("gitObject") &&
-                    classDef.methods.any { other -> other.instructions.any { it.selectsName } }
-                ) {
-                    parsers += classDef.type
-                }
-                if (method.name == "toString" && "SimpleCommit(id=" in read) commitModel = classDef.type
-                if (method.name == "toString" && read.any { it.startsWith("EmojiInlineContent(annotatedText=") }) {
-                    formattedTitle = classDef.type
-                }
-                if (method.name == "toString" && "SimpleMetadataItem(text=" in read) metaItem = classDef.type
+        val queries = methodsWith(string(REPO_ANCHOR, StringComparisonType.CONTAINS)) { method, _ ->
+            method.instructions.any { instruction ->
+                instruction.string?.let { REPO_ANCHOR in it && "history(first: 25" in it } == true
             }
-        }
-        val commitType = commitModel ?: throw PatchException("SimpleCommit model not found")
-        val itemType = metaItem ?: throw PatchException("SimpleMetadataItem not found")
-        val titleType = formattedTitle ?: throw PatchException("Formatted title model not found")
+        }.map { (classDef, method) -> classDef.type to method.name }
+        val parsers = methodsWith(string("gitObject", StringComparisonType.EQUALS)) { method, classDef ->
+            method.name == "<clinit>" && method.instructions.mapNotNull { it.string } == listOf("gitObject") &&
+                classDef.methods.any { other -> other.instructions.any { it.selectsName } }
+        }.map { it.first.type }
+        val commitType = classesPrinting("SimpleCommit(id=").lastOrNull()?.type
+            ?: throw PatchException("SimpleCommit model not found")
+        val itemType = classesPrinting("SimpleMetadataItem(text=").lastOrNull()?.type
+            ?: throw PatchException("SimpleMetadataItem not found")
+        val titleType = printingStart("EmojiInlineContent(annotatedText=").lastOrNull()
+            ?: throw PatchException("Formatted title model not found")
         if (queries.isEmpty() || parsers.isEmpty()) {
             throw PatchException("Commits queries or repository parsers not found: $queries, $parsers")
         }
@@ -204,16 +198,9 @@ val showTagsOnCommitsPatch = patch(
         fun Instruction.padsSideways() = method?.let {
             it.returnType == modifier && it.types == listOf(modifier, "F", "F", "I")
         } == true
-        classDefForEach { classDef ->
-            classDef.methods.forEach { m ->
-                val body = m.instructions
-                if (body.any { it.field?.definingClass == itemType && it.opcode == Opcode.IGET_OBJECT } &&
-                    body.any { it.padsSideways() }
-                ) {
-                    paddedChips += classDef.type to m.name + m.parameterTypes.joinToString("")
-                }
-            }
-        }
+        methodsWith(fieldAccess(definingClass = itemType, opcode = Opcode.IGET_OBJECT)) { m, _ ->
+            m.instructions.any { it.padsSideways() }
+        }.forEach { (classDef, m) -> paddedChips += classDef.type to m.name + m.parameterTypes.joinToString("") }
         val (chipOwnerType, chipSig) = paddedChips.singleOrNull()
             ?: throw PatchException("Expected one padded chip composable, found $paddedChips")
         val padded = mutableClassDefBy(chipOwnerType).methods.first {
@@ -242,17 +229,11 @@ val showTagsOnCommitsPatch = patch(
 
         // The commit row composable (`a0` case 20) reads a commit, composes, and formats the commit's title.
         val commitRows = mutableListOf<Pair<String, String>>()
-        classDefForEach { classDef ->
-            classDef.methods.forEach { m ->
-                val body = m.instructions
-                if (body.any { it.field?.definingClass == commitType && it.opcode == Opcode.IGET_OBJECT } &&
-                    body.any { it.method?.definingClass == composer } &&
-                    body.any { it.method?.returnType == titleType && it.method?.types == listOf(STRING) }
-                ) {
-                    commitRows += classDef.type to m.name + m.parameterTypes.joinToString("")
-                }
-            }
-        }
+        methodsWith(fieldAccess(definingClass = commitType, opcode = Opcode.IGET_OBJECT)) { m, _ ->
+            val body = m.instructions
+            body.any { it.method?.definingClass == composer } &&
+                body.any { it.method?.returnType == titleType && it.method?.types == listOf(STRING) }
+        }.forEach { (classDef, m) -> commitRows += classDef.type to m.name + m.parameterTypes.joinToString("") }
         val (rowOwnerType, rowSig) = commitRows.singleOrNull()
             ?: throw PatchException("Expected one commit list row composable, found $commitRows")
         val rowOwner = mutableClassDefBy(rowOwnerType)

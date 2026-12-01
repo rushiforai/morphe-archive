@@ -7,10 +7,10 @@ import app.morphe.patches.all.misc.fix.changepackageinstaller.changePackageInsta
 import arpit.morphe.patches.radarbot.shared.Constants.COMPATIBILITY_RADARBOT
 
 /**
- * Early return for the premium getter: `true`, unconditionally.
+ * Early return for a premium getter: `true`, unconditionally.
  *
- * Injected at index 0, so the `r[1] || r[2]` licence test behind it is dead code. The
- * method is a static with no parameters and `.locals 4`, so `v0` is free to clobber.
+ * Injected at index 0, so the licence-array test behind it is dead code. Both getters are
+ * static, take no parameters and have spare locals, so `v0` is free to clobber.
  */
 private const val PREMIUM_TRUE_BLOCK = """
     const/4 v0, 0x1
@@ -20,8 +20,9 @@ private const val PREMIUM_TRUE_BLOCK = """
 /**
  * Unlocks Radarbot premium on 9.35.9.
  *
- * Every premium gate in the app funnels through this one getter (map layers, offline maps,
- * ad removal, speed-camera extras), so forcing it also drops the paywall banners.
+ * Both licence getters are forced, because the app gates different features on different
+ * ones (`h()Z` = `r[1] || r[2]`, `j()Z` = "any flag in `r[]`"). Forcing only one produces a
+ * build that launches and still shows the paywall.
  *
  * No root needed: 9.35.9 ships no PairIP/attestation layer, so a re-signed build runs as
  * installed. The installer spoof is kept only so the build still reports itself as a Play
@@ -38,12 +39,16 @@ val unlockPremiumPatch = bytecodePatch(
     dependsOn(changePackageInstallerPatch())
 
     execute {
-        val premiumGetter = PremiumGetterFingerprint.matchOrNull()?.method
-            ?: throw PatchException(
-                "Premium getter not found — unsupported Radarbot build. Only 9.35.9 " +
-                    "is supported; 9.35.29 is PairIP-shielded and cannot be patched."
+        val getters = listOf(
+            "h" to PremiumFlagsFingerprint,
+            "j" to PremiumAnyFlagFingerprint,
+        ).map { (name, fingerprint) ->
+            fingerprint.matchOrNull()?.method ?: throw PatchException(
+                "Premium getter $name() not found — unsupported Radarbot build. Only " +
+                    "9.35.9 is supported; 9.35.29 is PairIP-shielded and cannot be patched."
             )
+        }
 
-        premiumGetter.addInstructions(0, PREMIUM_TRUE_BLOCK)
+        getters.forEach { it.addInstructions(0, PREMIUM_TRUE_BLOCK) }
     }
 }

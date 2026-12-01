@@ -5,13 +5,14 @@
 
 package app.fakh.patches.github
 
+import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
 import app.fakh.patches.github.shared.Constants.WHITESPACE_MARKS as WHITESPACE_SWITCH
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -99,13 +100,8 @@ internal val codeTextPatch = patch {
  * the callers of [converter] that first pick its syntax colors by that type.
  */
 private fun keepSignColumns(converter: MethodReference) {
-    val callers = mutableListOf<Pair<String, String>>()
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
-            if (method.instructions.any { it.method?.smali == converter.smali }) {
-                callers += classDef.type to method.name + method.types.joinToString("")
-            }
-        }
+    val callers = methodsWith(methodCall(converter)).map { (classDef, method) ->
+        classDef.type to method.name + method.types.joinToString("")
     }
     val hooked = callers.count { (type, signature) ->
         val method = mutableClassDefBy(type).methods.first { it.name + it.types.joinToString("") == signature }

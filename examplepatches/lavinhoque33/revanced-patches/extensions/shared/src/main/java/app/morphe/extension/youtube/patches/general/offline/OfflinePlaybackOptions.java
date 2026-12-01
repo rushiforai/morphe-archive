@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Written by lavinhoque33, 2026-11-24.
  */
 package app.morphe.extension.youtube.patches.general.offline;
@@ -26,6 +27,19 @@ final class OfflinePlaybackOptions {
 
     static boolean shouldRememberSpeed(boolean remember, float configured, float accepted) {
         return remember && configured != accepted;
+    }
+
+    /**
+     * The speed a long press on the speed button goes back to: the remembered speed unless it is already
+     * playing, normal speed otherwise. This is the rule of the speed button of the player.
+     */
+    static float resetSpeed(boolean remember, float configured, float current) {
+        return remember && configured != current && PlaybackSpeedValues.isPlayable(configured) ? configured : 1f;
+    }
+
+    /** The time left, rounded like the shown times so that elapsed plus left always equals the total. */
+    static long remainingMillis(long positionMillis, long durationMillis) {
+        return Math.max(0, durationMillis / 1000 - positionMillis / 1000) * 1000;
     }
 
     static float[] speedChoices(float[] sortedPresets, float current) {

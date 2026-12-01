@@ -1,0 +1,123 @@
+# Belote.com patch targets, described by name so they survive game updates.
+#
+# Read by the patches at patch time (shared/il2cpp) and by tools/check_update.py.
+# Every line is whitespace separated. Class names are full IL2CPP names; a nested
+# type is written Outer/Inner, and * matches any run of characters (for compiler
+# generated names such as <ContAnim>d__22 or <CollectFree>b__55_0). Every pattern
+# must match exactly one thing, otherwise patching stops with a clear message.
+#
+# Kinds used by the native hook payload (native/belote), in this order:
+#   method <id> <class> <method> <argc> [overload#]  address of a method
+#   export <id> <symbol>                             exported libil2cpp.so function
+#   flag   <id> <class> <method> <argc>              the method's lazy-init flag byte (.bss)
+#   field  <id> <class> <field>                      instance field offset
+#   const  <id> <value> <class> <method> <argc>      offset of a generic base-class field;
+#                                                    the method must contain ldr x?, [x?, #value]
+#   hook   <id> <class> <method> <argc> [overload#]  method hooked by the payload (hook_<id>)
+#   cave   <id> <class> <method> <argc>              never-called method the payload is written over
+#
+# Plain instruction edits, grouped by the patch that applies them:
+#   entry   <group> <class> <method> <argc> <word>...       replace the first instructions
+#   float   <group> <class> <method> <argc> <reg> <old> <new> <which> <count>
+#           float literal loaded into s<reg> (fmov #imm, or ldr from .rodata) with value <old>:
+#           <which> is "all" or a 1-based occurrence, <count> the number of such loads expected
+#   movzf   <group> <class> <method> <argc> <old> <new>     32-bit movz of a float constant
+#   takebranch <group> <class> <method> <argc> <callee-class> <callee-method> <callee-argc>
+#           the tbz/tbnz/cbz/cbnz right after the call becomes an unconditional branch
+
+# --- Functions the payload calls -------------------------------------------
+method ActivityBonusManager_IsAvailable     Belote.Managers.ActivityBonusManager IsAvailable 1
+method ActivityBonusManager_GetRewardSlot   Belote.Managers.ActivityBonusManager GetRewardSlot 1
+method ActivityBonusManager_Claim           Belote.Managers.ActivityBonusManager Claim 5
+method FortuneWheel_OnFreeClicked           Belote.UI.UIViewControllers.FortuneWheelUIViewController OnFreeClicked 0
+method FortuneWheel_OnCollectFreeClicked    Belote.UI.UIViewControllers.FortuneWheelUIViewController OnCollectFreeClicked 0
+method FortuneWheel_OnCloseClicked          Belote.UI.UIViewControllers.FortuneWheelUIViewController OnCloseClicked 0
+method System_Action_ctor                   System.Action .ctor 2
+method InventoryManager_FetchServerData     Belote.Managers.InventoryManager FetchServerData 0
+method VirtualCurrency_set_Amount           Belote.UI.Elements.VirtualCurrencyUIElement set_Amount 1
+method VirtualCurrency_AnimateAmount        Belote.UI.Elements.VirtualCurrencyUIElement AnimateAmount 3
+method MissionManager_ClaimMission          Belote.Managers.MissionManager ClaimMission 1
+export il2cpp_get_corlib                    il2cpp_get_corlib
+export il2cpp_class_from_name               il2cpp_class_from_name
+export il2cpp_class_get_method_from_name    il2cpp_class_get_method_from_name
+export il2cpp_object_get_class              il2cpp_object_get_class
+export il2cpp_object_new                    il2cpp_object_new
+export il2cpp_string_new                    il2cpp_string_new
+flag   claim_state                          Belote.Framework.Startup.StartupManagerFsmWeb DefineFsm 1
+
+# --- Field offsets the payload reads ---------------------------------------
+field  FW_BONUS_MGR          Belote.UI.UIViewControllers.FortuneWheelUIViewController activityBonusManager
+field  FW_HAS_FREE_REWARD    Belote.UI.UIViewControllers.FortuneWheelUIViewController hasFreeReward
+field  FW_IS_DISPOSED        Belote.UI.UIViewControllers.FortuneWheelUIViewController isDisposed
+field  FW_IS_SPINNING        Belote.UI.UIViewControllers.FortuneWheelUIViewController isSpinning
+field  MENU_BONUS_MGR        Belote.UI.UIViewControllers.MenuUIViewController activityBonusManager
+field  MENU_INVENTORY_MGR    Belote.UI.UIViewControllers.MenuUIViewController inventoryManager
+field  MENU_IS_DISPOSED      Belote.UI.UIViewControllers.MenuUIViewController isDisposed
+const  MENU_VIEW             0x20 Belote.UI.UIViewControllers.MenuUIViewController RefreshShop 0
+field  VIEW_SHOP_BUTTON      Belote.UI.UIViews.MenuUIView ShopButtonElement
+field  BUTTON_CURRENCY       Belote.UI.ButtonElements.VirtualCurrencyButtonElement VirtualCurrencyUIElement
+field  CURRENCY_AMOUNT       Belote.UI.Elements.VirtualCurrencyUIElement amount
+field  MM_MISSIONS           Belote.Managers.MissionManager <Missions>k__BackingField
+field  MISSION_GQL           Belote.Models.MissionModel MissionsResponseMission
+field  GQL_CLAIMED           Belote.Models.GraphQlMissionModel claimed
+field  GQL_GOAL              Belote.Models.GraphQlMissionModel goal
+field  GQL_ID                Belote.Models.GraphQlMissionModel id
+field  GQL_PROGRESS          Belote.Models.GraphQlMissionModel progress
+field  ASSET_INIT_STATE      Belote.Boot.StartupSpi/<AssetManagerInitialize>d__* <>1__state
+field  ASSET_INIT_ONLINE     Belote.Boot.StartupSpi/<AssetManagerInitialize>d__* online
+field  ASSET_INIT_CLOSURE    Belote.Boot.StartupSpi/<AssetManagerInitialize>d__* <>8__1
+field  ASSET_INIT_IS_ERROR   Belote.Boot.StartupSpi/<>c__DisplayClass42_0 isError
+
+# --- Hooked methods (trampoline orig_<id>, hook function hook_<id>) --------
+hook   wheel_show                 Belote.UI.UIViewControllers.FortuneWheelUIViewController Show 0
+hook   wheel_free_spin_completed  Belote.UI.UIViewControllers.FortuneWheelUIViewController OnFreeSpinCompleted 2
+hook   wheel_collect_done         Belote.UI.UIViewControllers.FortuneWheelUIViewController <CollectFree>b__* 0
+hook   menu_show                  Belote.UI.UIViewControllers.MenuUIViewController Show 1 1
+hook   menu_refresh_daily_bonus   Belote.UI.UIViewControllers.MenuUIViewController RefreshDailyBonus 0
+hook   menu_refresh_shop          Belote.UI.UIViewControllers.MenuUIViewController RefreshShop 0
+hook   mission_notification_a     Belote.Managers.MissionManager OnNotificationManagerMessage 1 1
+hook   mission_notification_b     Belote.Managers.MissionManager OnNotificationManagerMessage 1 2
+hook   mission_update_data        Belote.Managers.MissionManager UpdateDataMissions 1
+hook   asset_init_step            Belote.Boot.StartupSpi/<AssetManagerInitialize>d__* MoveNext 0
+
+# --- Where the payload lives: the WebGL-only startup flow ------------------
+cave   payload                    Belote.Framework.Startup.StartupManagerFsmWeb DefineFsm 1
+
+# --- Open packs automatically: auto open --------------------------------------
+entry  auto_open_packs  Belote.Managers.CollectionManager IsDebugAutoPackOpeningActive 0  0x52800020 0xd65f03c0
+movzf  auto_open_packs  Belote.Managers.CollectionManager .ctor 0  3.0 0.25
+
+# --- Open packs automatically: no pauses --------------------------------------
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionPackRewardsViewController/<ShowGrantedItems>d__* MoveNext 0  0 0.35  0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionPackRewardsViewController/<ShowGrantedItems>d__* MoveNext 0  0 0.1   0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionPackRewardsViewController/<ShowGrantedItems>d__* MoveNext 0  0 0.5   0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionMyPacksViewController/<ContAnim>d__* MoveNext 0           0 0.5   0     all 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionMyPacksViewController/<ContAnim>d__* MoveNext 0           0 0.8   0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionMyPacksViewController/<ContAnim>d__* MoveNext 0           1 0.5   0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionMyPacksViewController/<ContAnim>d__* MoveNext 0           0 0.35  0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionMyPacksViewController/<ContAnim>d__* MoveNext 0           0 0.4   0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionMyPacksViewController/<ShowPackOpening>d__* MoveNext 0    0 0.1   0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionUIViewController/<DistributePackRewards>d__* MoveNext 0   0 0.4   0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionUIViewController/<DistributePackRewards>d__* MoveNext 0   0 0.25  0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionUIViewController/<DistributePackRewards>d__* MoveNext 0   3 0.5   0.125 all 2
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionUIViewController/<DistributePackRewards>d__* MoveNext 0   0 0.1   0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionUIViewController/<DistributePackRewards>d__* MoveNext 0   0 0.2   0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionUIViewController/<DistributePackRewards>d__* MoveNext 0   0 1.0   0     all 4
+float  fast_pack_opening  Belote.UI.UIViews.CollectionDuplicatesUIView/<ShowRewards>d__* MoveNext 0                       0 0.8   0     all 2
+float  fast_pack_opening  Belote.UI.UIViews.CollectionDuplicatesUIView/<ShowRewards>d__* MoveNext 0                       0 0.5   0     1 1
+float  fast_pack_opening  Belote.UI.UIViews.CollectionDuplicatesUIView/<ShowRewards>d__* MoveNext 0                       0 0.4   0     1 1
+float  fast_pack_opening  Belote.UI.UIViews.CollectionDuplicatesUIView/<AnimateNewPacksToIcon>d__* MoveNext 0             0 0.3   0     1 1
+float  fast_pack_opening  Belote.UI.UIViews.CollectionDuplicatesUIView/<AnimateNewPacksToIcon>d__* MoveNext 0             0 0.4   0     1 1
+float  fast_pack_opening  Belote.UI.UIViews.CollectionDuplicatesUIView/<AnimateNewPacksToIcon>d__* MoveNext 0             3 0.6   0.125 1 1
+float  fast_pack_opening  Belote.UI.UIViews.CollectionDuplicatesUIView/<AnimateNewPacksToIcon>d__* MoveNext 0             0 0.2   0     1 1
+float  fast_pack_opening  Belote.UI.UIViews.CollectionDuplicatesUIView/<AnimateNewPacksToIcon>d__* MoveNext 0             0 0.5   0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionDuplicatesUIViewController/<ContAnim>d__* MoveNext 0      0 0.5   0     all 2
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionDuplicatesUIViewController/<ContAnim>d__* MoveNext 0      0 0.35  0     1 1
+float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionDuplicatesUIViewController/<ContAnim>d__* MoveNext 0      0 0.4   0     1 1
+
+# --- Remove full-screen ads ------------------------------------------------
+entry  remove_interstitial_ads  Belote.Tasks.InterstitialAdTask Load 0  0xd65f03c0
+takebranch remove_interstitial_ads  Belote.UI.UIViewControllers.MenuUIViewController OnTableTileTraining 2  Belote.Tasks.InterstitialAdTask get_IsLoaded 0
+
+# --- Fast game end -------------------------------------------------------------
+float  fast_game_end  Belote.UI.GameViewController/<GameEndDelayed>d__* MoveNext 0  0 1.0  0  1 1

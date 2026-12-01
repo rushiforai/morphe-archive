@@ -37,15 +37,15 @@ private const val NEXT = "autoplay_next_video_off"
 @Suppress("unused")
 val disableAutoplayPatch = bytecodePatch(
     name = "Disable autoplay",
-    description = "Stops the next recommended video and React Native feed clip from playing automatically, " +
-        "and defaults feed previews to Never. Manual Play and saved feed preview choices keep working.",
+    description = "Stops recommended videos and feed clips from playing automatically and turns off feed previews " +
+        "by default.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch, twitchHermesPatch)
     val feedPreviews by booleanOption(key = "feedPreviews", default = true, title = "Feed previews",
-        description = "Default feed previews to Never; existing Twitch preferences still take priority.")
+        description = "Turns off feed previews unless you have already chosen a setting.")
     val nextVideo by booleanOption(key = "nextVideo", default = true, title = "Next video",
-        description = "Stop automatic recommendations and feed clip advancement; manual playback still works.")
+        description = "Stops recommendations and feed clips from playing automatically.")
     execute {
         listOf(AutoplayPreferenceFingerprint, AutoplayObserverFingerprint).forEach { fingerprint ->
             val method = fingerprint.twitchMatch("autoplay preference fallback").method

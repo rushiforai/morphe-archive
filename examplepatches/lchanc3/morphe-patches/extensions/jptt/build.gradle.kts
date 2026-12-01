@@ -7,14 +7,10 @@ dependencies {
     compileOnly(project(":extensions:jptt:stub"))
 
     // Same idea, but these are real libraries JPTT bundles, so the signatures
-    // come from the library rather than from a hand written stub. The settings
-    // page is built out of androidx.preference, which the app's own settings
-    // screens already use.
-    compileOnly("androidx.preference:preference:1.2.1")
+    // come from the library rather than from a hand written stub. From 3.9.8 on
+    // the app obfuscates most of them, so only what keeps its name there can be
+    // used: Fragment, which the settings tab is, still does.
     compileOnly("androidx.fragment:fragment:1.8.5")
-    // The search history menu uses the same AlertDialog as the app, so it looks
-    // the same as the one the 最近搜尋 tab opens. JPTT ships appcompat 1.7.1.
-    compileOnly("androidx.appcompat:appcompat:1.7.1")
 }
 
 configure<ApplicationExtension> {

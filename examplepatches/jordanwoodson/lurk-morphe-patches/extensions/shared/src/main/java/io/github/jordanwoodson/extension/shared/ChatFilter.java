@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
- * Chat keywords, shared by the apps: the verdict on a chat message from the Lurk settings, whether it mentions
+ * Chat filters, shared by the apps: the verdict on a chat message from the Lurk settings, whether it mentions
  * you or has a highlight word (highlight) or a blocked word or sender (hide). The apps supply the signed-in
  * account and do the marking, hiding and tinting.
  */
@@ -139,7 +139,7 @@ public final class ChatFilter {
         }
     }
 
-    /** Whether Chat keywords is on. */
+    /** Whether Chat filters is on. */
     public static boolean enabled() {
         return Settings.isEnabled(KEY);
     }

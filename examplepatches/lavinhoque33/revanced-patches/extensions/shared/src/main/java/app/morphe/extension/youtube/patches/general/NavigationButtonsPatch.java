@@ -67,6 +67,7 @@ import java.util.Map;
 import java.util.Set;
 
 import app.morphe.extension.shared.settings.IntegerSetting;
+import app.morphe.extension.shared.patches.NavigationSwipe;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
@@ -85,6 +86,7 @@ import app.morphe.extension.youtube.innertube.GuideResponseOuterClass.CreationMo
 import app.morphe.extension.youtube.innertube.GuideResponseOuterClass.CreationModesSwitcherRendererHolder;
 import app.morphe.extension.youtube.innertube.GuideResponseOuterClass.BrowseEndpoint;
 import app.morphe.extension.youtube.innertube.GuideResponseOuterClass.NavigationType;
+import app.morphe.extension.youtube.innertube.GuideResponseOuterClass.PivotBarIconOnlyItemRendererBytes;
 import app.morphe.extension.youtube.innertube.GuideResponseOuterClass.PivotBarItemBytes;
 import app.morphe.extension.youtube.innertube.GuideResponseOuterClass.PivotBarItemRendererBytes;
 import app.morphe.extension.youtube.innertube.GuideResponseOuterClass.Runs;
@@ -201,6 +203,8 @@ public final class NavigationButtonsPatch {
             && !HIDE_NAVIGATION_BAR && !Settings.HIDE_NAVIGATION_LIBRARY_BUTTON.get()
             && Settings.YOU_BUTTON_ACCOUNT_SWITCHER.get();
     private static final boolean SHOW_WATCH_LATER_BUTTON = Settings.SHOW_WATCH_LATER_BUTTON.get();
+    private static final String SEARCH_PIVOT_IDENTIFIER = "morphe_search";
+    private static final String SETTINGS_PIVOT_IDENTIFIER = "morphe_settings";
     private static final String WATCH_LATER_PIVOT_IDENTIFIER = "morphe_watch_later";
     private static final String WATCH_LATER_BROWSE_ID = "VLWL";
 
@@ -675,6 +679,9 @@ public final class NavigationButtonsPatch {
                 if (navigationBarCoversSystemButtons && navigationBar instanceof PivotBarAccess access) {
                     int room = systemButtonsRoom;
                     view.post(() -> {
+                        if (room <= 0) {
+                            return;
+                        }
                         int navigationBarRoom = GlassNavigationBar.getFloatingRoom(
                                 navigationBar, setSlimStatusBarRoom(navigationBar, room));
                         access.patch_setSystemButtonsRoom(navigationBarRoom);
@@ -934,6 +941,65 @@ public final class NavigationButtonsPatch {
         }
     }
 
+    /** Injection point for the icon-only Home renderer. */
+    public static void createIconOnlyPivotBarItems(MessageLite messageLite) {
+        if (!SHOW_SEARCH_BUTTON && !SHOW_SETTINGS_BUTTON && !SHOW_WATCH_LATER_BUTTON) return;
+
+        try {
+            var renderer = PivotBarIconOnlyItemRendererBytes.parseFrom(messageLite.toByteArray());
+            var iconName = Icon.parseFrom(renderer.getIcon()).getYtIconType().name();
+            if (!NavigationBar.NavigationButton.HOME.ytEnumNames.contains(iconName)) return;
+
+            if (SHOW_SEARCH_BUTTON) {
+                pivotBarSearchRenderer = buildWatchLaterPivotBarItem(PivotBarItemBytes.newBuilder()
+                        .setPivotBarIconOnlyItemRenderer(renderer.toBuilder()
+                                .setPivotIdentifier(SEARCH_PIVOT_IDENTIFIER)
+                                .setAccessibility(Title.newBuilder()
+                                        .setRuns(Runs.newBuilder().setText(str("menu_search"))))
+                                .setIcon(Icon.newBuilder().setYtIconType(Utils.appIsUsingBoldIcons()
+                                        ? YTIconType.SEARCH_BOLD
+                                        : YTIconType.SEARCH_CAIRO).build().toByteString())
+                                .build().toByteString())
+                        .build().toByteArray());
+            }
+
+            if (SHOW_SETTINGS_BUTTON) {
+                pivotBarSettingsRenderer = buildWatchLaterPivotBarItem(PivotBarItemBytes.newBuilder()
+                        .setPivotBarIconOnlyItemRenderer(renderer.toBuilder()
+                                .setPivotIdentifier(SETTINGS_PIVOT_IDENTIFIER)
+                                .setAccessibility(Title.newBuilder()
+                                        .setRuns(Runs.newBuilder().setText(str("menu_settings"))))
+                                .setIcon(Icon.newBuilder().setYtIconType(YTIconType.SETTINGS_CAIRO)
+                                        .build().toByteString())
+                                .build().toByteString())
+                        .build().toByteArray());
+            }
+
+            if (SHOW_WATCH_LATER_BUTTON) {
+                // The tracking params and thumbnail belong to the home button.
+                pivotBarWatchLaterRenderer = buildWatchLaterPivotBarItem(PivotBarItemBytes.newBuilder()
+                        .setPivotBarIconOnlyItemRenderer(renderer.toBuilder()
+                                .setPivotIdentifier(WATCH_LATER_PIVOT_IDENTIFIER)
+                                .setNavigationEndpoint(NavigationEndpoint.newBuilder()
+                                        .setBrowseEndpoint(BrowseEndpoint.newBuilder().setBrowseId(WATCH_LATER_BROWSE_ID))
+                                        .build().toByteString())
+                                .setAccessibility(Title.newBuilder()
+                                        .setRuns(Runs.newBuilder().setText(str("revanced_change_start_page_entry_watch_later"))))
+                                // The Cairo icon has no drawable in some app versions.
+                                .setIcon(Icon.newBuilder().setYtIconType(YTIconType.WATCH_LATER)
+                                        .build().toByteString())
+                                .clearTargetId()
+                                .clearTrackingParams()
+                                .clearThumbnail()
+                                .setNavigationType(NavigationType.PIVOT_BAR_NAVIGATION_TYPE_SELECT_TAB_VALUE)
+                                .build().toByteString())
+                        .build().toByteArray());
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "createIconOnlyPivotBarItems failure", ex);
+        }
+    }
+
     /**
      * Method is modified during patching to create the navigation bar item with the factory of the app.
      *
@@ -942,6 +1008,16 @@ public final class NavigationButtonsPatch {
     @Nullable
     private static Object buildWatchLaterPivotBarItem(byte[] pivotBarItem) {
         return null;
+    }
+
+    /** Preserve the immutable-map contract of the newer icon table. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.Map withWatchLaterSelectedIcon(java.util.Map icons, Enum watchLaterIcon) {
+        if (!SHOW_WATCH_LATER_BUTTON) return icons;
+        java.util.Map copy = new java.util.HashMap(icons);
+        copy.put(watchLaterIcon, ResourceUtils.getIdentifier(
+                ResourceType.DRAWABLE, "morphe_watch_later_selected"));
+        return copy;
     }
 
     /**
@@ -1717,6 +1793,9 @@ public final class NavigationButtonsPatch {
      * Injection point.
      */
     public static void navigationTabCreated(NavigationButton button, View tabView) {
+        if (Settings.SWIPE_NAVIGATION.get()) {
+            NavigationSwipe.register(tabView);
+        }
         GlassNavigationBar.navigationTabCreated(button, tabView);
 
         if (SHOW_SETTINGS_BUTTON && button == NavigationButton.SETTINGS) {

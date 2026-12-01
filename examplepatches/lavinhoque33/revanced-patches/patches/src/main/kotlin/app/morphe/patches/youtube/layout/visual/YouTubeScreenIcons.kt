@@ -5,7 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-20
+ * Modified by lavinhoque33, 2026-11-30.
  * Written by lavinhoque33, 2026-10-30
  *
  * ------------------------------------------------------------------------
@@ -39,46 +39,17 @@
 
 package app.morphe.patches.youtube.layout.visual
 
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patches.shared.layout.branding.installYouTubeRvxSettingsIconLayout
 import app.morphe.patches.youtube.player.icons.originalAppPlayerIconName
-import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.util.*
 import app.morphe.util.Utils.printInfo
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.util.Utils.printWarn
 import org.w3c.dom.Element
 
 private const val RVX_PREFERENCES = "res/xml/revanced_prefs.xml"
-private const val ICON_ROW = "@layout/revanced_preference_stock_icon"
-private const val RESERVED_ROW = "@layout/revanced_preference_reserved_icon"
-private const val PLAIN_ROW = "@layout/revanced_preference_no_icon"
 
-internal lateinit var applyYouTubeRuntimeIconPolicy: () -> Unit
-
-/** Capture the extension context without changing any bytecode for the existing styles. */
-internal val youtubeScreenIconsBytecodePatch = bytecodePatch {
-    dependsOn(settingsPatch)
-
-    execute {
-        applyYouTubeRuntimeIconPolicy = {
-            val searchController = mutableClassDefBy {
-                it.type == "Lapp/morphe/extension/shared/settings/search/BaseSearchViewController;"
-            }
-            searchController.methods.first { it.name == "addNoResultsItem" }.apply {
-                removeInstruction(indexOfFirstInstructionOrThrow {
-                    getReference<MethodReference>()?.name == "setIcon"
-                })
-            }
-
-            // The YouTube style owns the native RVX entry; runtime branding must not replace the wand.
-            mutableClassDefBy {
-                it.type == "Lapp/morphe/extension/youtube/patches/general/FixPreferenceIconPatch;"
-            }.methods.first { it.name == "getRvxSettingsIconResourceIdentifier" }.returnEarly(0)
-        }
-    }
-}
+/** The suffix of the YouTube style icons, such as general_key_icon_youtube. */
+private const val YOUTUBE_STYLE_SUFFIX = "_youtube"
 
 private fun Element.preferenceKey() = getAttribute("android:key").removePrefix("@string/")
 
@@ -86,25 +57,13 @@ private fun Element.preferenceKey() = getAttribute("android:key").removePrefix("
 private fun Element.isIconRow() =
     tagName.endsWith("PreferenceScreen") || preferenceKey().startsWith("revanced_about_")
 
-/** Categories belong to their enclosing screen; nested screens are rows, not inline groups. */
-private fun screenRows(screen: Element): List<Element> = buildList {
-    fun collect(group: Element) {
-        group.childNodes.asSequence().filterIsInstance<Element>().forEach { child ->
-            if (child.tagName.endsWith("PreferenceCategory") ||
-                child.tagName.endsWith("PreferenceCategoryCompat")
-            ) {
-                collect(child)
-            } else {
-                add(child)
-            }
-        }
-    }
-
-    collect(screen)
-}
-
-/** Apply after all feature patches have populated the preference tree. */
-internal fun ResourcePatchContext.applyYouTubeScreenIcons(
+/**
+ * Adds the icons of the YouTube style, and the rows that go with them. The app shows them when the style is selected.
+ * Apply after all feature patches have populated the preference tree.
+ *
+ * @param runtimeIconKeys Rows that the app creates, which have an icon if every setting has one.
+ */
+internal fun ResourcePatchContext.addYouTubeScreenIcons(
     resourceMap: Map<String, String>,
     runtimeIconKeys: Set<String>,
 ) {
@@ -120,17 +79,28 @@ internal fun ResourcePatchContext.applyYouTubeScreenIcons(
     // Native main Settings entries retain their existing icons, including the legacy-menu runtime fix.
     iconKeys.addAll(youtubeStockIcons.keys.filter { it.endsWith("_key") })
     iconKeys.addAll(runtimeIconKeys)
-    copyPreferenceIconsWithStockGlyphs("youtube/visual/icons", resourceMap, youtubeStockIcons, iconKeys) {
+    copyPreferenceIconsWithStockGlyphs(
+        "youtube/visual/icons",
+        resourceMap,
+        youtubeStockIcons,
+        iconKeys,
+        YOUTUBE_STYLE_SUFFIX,
+    ) {
         originalAppPlayerIconName(it)
     }
 
     installScreenRowLayouts()
-    setRvxScreenIcons()
-    setNativeScreenIcons(iconKeys)
+    copyRvxSettingsMagicWand()
 }
 
 private fun ResourcePatchContext.installScreenRowLayouts() {
     val iconLayout = get("res/layout/revanced_preference_stock_icon.xml")
+    val materialLayout = get("res/layout/preference_material.xml")
+    if (!iconLayout.exists() || !materialLayout.exists()) {
+        printWarn("YouTube icon style: the stock settings row was not found; keeping the current spacing.")
+        return
+    }
+
     iconLayout.copyTo(get("res/layout/revanced_preference_reserved_icon.xml"), overwrite = true)
     document("res/layout/revanced_preference_reserved_icon.xml").use { document ->
         document.doRecursively { node ->
@@ -141,9 +111,7 @@ private fun ResourcePatchContext.installScreenRowLayouts() {
         }
     }
 
-    get("res/layout/preference_material.xml").copyTo(
-        get("res/layout/revanced_preference_no_icon.xml"), overwrite = true,
-    )
+    materialLayout.copyTo(get("res/layout/revanced_preference_no_icon.xml"), overwrite = true)
     document("res/layout/revanced_preference_no_icon.xml").use { document ->
         document.getElementsByTagName("include").asSequence().filterIsInstance<Element>()
             .filter { it.getAttribute("layout") == "@layout/image_frame" }.toList().forEach {
@@ -152,68 +120,18 @@ private fun ResourcePatchContext.installScreenRowLayouts() {
     }
 }
 
-private fun ResourcePatchContext.setRvxScreenIcons() {
-    document(RVX_PREFERENCES).use { document ->
-        document.doRecursively { node ->
-            if (node !is Element || !node.tagName.endsWith("PreferenceScreen")) return@doRecursively
+/** The YouTube style has the app's magic wand for the RVX entry, where the app has one. */
+private fun ResourcePatchContext.copyRvxSettingsMagicWand() {
+    val entryIcon = "res/drawable/revanced_settings_key_icon$YOUTUBE_STYLE_SUFFIX.xml"
+    val hasMagicWand = copyStockPreferenceIcon("magic_wand", entryIcon) { originalAppPlayerIconName(it) }
 
-            val rows = screenRows(node)
-            val iconCount = rows.count { it.isIconRow() }
-            val hasIcons = iconCount != 0
-            printInfo("YouTube icon rows: ${node.preferenceKey().ifEmpty { "RVX root" }} = $iconCount")
-
-            rows.forEach { row ->
-                row.removeAttribute("android:icon")
-                if (row.isIconRow()) {
-                    val key = row.preferenceKey()
-                    check(get("res/drawable/${key}_icon.xml").exists()) { "Missing screen icon for $key" }
-                    row.setAttribute("android:icon", "@drawable/${key}_icon")
-                    row.setAttribute("android:layout", ICON_ROW)
-                } else {
-                    row.setAttribute("android:layout", if (hasIcons) RESERVED_ROW else PLAIN_ROW)
-                }
-            }
-        }
+    // The glyph already has its final stock geometry, unlike the Cairo icons of the other styles.
+    if (hasMagicWand) {
+        get(entryIcon).copyTo(
+            get("res/drawable/revanced_settings_cairo_key_icon$YOUTUBE_STYLE_SUFFIX.xml"),
+            overwrite = true,
+        )
     }
-}
-
-private fun ResourcePatchContext.setNativeScreenIcons(iconKeys: Set<String>) {
-    val hasMagicWand = copyStockPreferenceIcon("magic_wand", "res/drawable/revanced_settings_key_icon.xml") {
-        originalAppPlayerIconName(it)
-    }
-    installYouTubeRvxSettingsIconLayout(STOCK_PREFERENCE_ICON_SIZE_DP)
-
-    // The shared installer shrinks branding groups; these glyphs already have their final stock geometry.
-    get("res/drawable/revanced_settings_key_icon.xml").copyTo(
-        get("res/drawable/revanced_settings_cairo_key_icon.xml"), overwrite = true,
-    )
 
     printInfo("YouTube RVX entry icon: ${if (hasMagicWand) "magic wand" else "selected RVX fallback"}.")
-
-    arrayOf("settings_fragment.xml", "settings_fragment_cairo.xml", "settings_fragment_legacy.xml").forEach { file ->
-        val path = "res/xml/$file"
-        if (!get(path).exists()) return@forEach
-
-        document(path).use { document ->
-            document.doRecursively { node ->
-                if (node !is Element || node.tagName.endsWith("PreferenceCategory")) return@doRecursively
-
-                val key = node.preferenceKey()
-                if (key == "revanced_settings_key") {
-                    if (file == "settings_fragment_cairo.xml") {
-                        node.removeAttribute("android:icon")
-                        node.removeAttribute("android:iconTint")
-                        node.removeAttribute("app:iconTint")
-                        node.setAttribute("android:layout", "@layout/revanced_preference_with_icon")
-                        node.setAttribute("app:iconSpaceReserved", "true")
-                    } else {
-                        node.setAttribute("android:icon", "@drawable/revanced_settings_key_icon")
-                    }
-                } else if (key in iconKeys && file != "settings_fragment_cairo.xml") {
-                    check(get("res/drawable/${key}_icon.xml").exists()) { "Missing native screen icon for $key" }
-                    node.setAttribute("android:icon", "@drawable/${key}_icon")
-                }
-            }
-        }
-    }
 }

@@ -36,24 +36,15 @@ private const val PRESENTER_BASE = "Ltv/twitch/android/core/mvp/presenter/RxPres
 @Suppress("unused")
 val autoClaimDropsPatch = bytecodePatch(
     name = "Auto-claim Drops",
-    description = "Adds a switch that claims a Drop for your account as soon as Twitch's drops notification in a " +
-        "channel shows it as claimable, by pressing that notification's Claim button for you: the same claim " +
-        "request and the same \"claim\" analytics event a tap sends (Disable analytics blocks the event). Each " +
-        "drop is claimed once per app start. Needs a signed-in account and the notification, which shows while " +
-        "you watch a channel with Drops; drops earned elsewhere stay in your inventory. Time-based Drops " +
-        "progress from the watch-time event Disable analytics blocks, so while this is on that one event still " +
-        "goes; every other analytics event stays blocked. Checked against " +
-        "Twitch's code on Android's runtime, not yet with a real account. Starts off. Turn it on in Lurk " +
-        "settings > Chat.",
+    description = "Claims ready Drops from channel notifications and sends the watch time needed to earn them.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
     execute {
         autoClaimDrops()
         twitchSettings.add(SwitchSetting("drops_auto_claim", "Auto-claim Drops",
-            "Claim a Drop for your account as soon as the channel's drops notification shows it as claimable. " +
-                "Needs a signed-in account. Also sends the watch-time event that progresses Drops, which Disable " +
-                "analytics otherwise blocks.", Section.CHAT, default = false))
+            "Claims Drops from channel notifications while signed in. Sends the watch time Twitch needs to award " +
+                "them.", Section.CHAT, default = false))
     }
 }
 

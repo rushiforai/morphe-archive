@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-11-30.
  * Written by lavinhoque33, 2026-10-29
  */
 
@@ -23,15 +24,24 @@ fun ResourcePatchContext.makeSettingsToolbarIconsBold() {
             return@forEach
         }
 
-        document(drawable).use { document ->
-            val paths = document.getElementsByTagName("path")
-            for (index in 0 until paths.length) {
-                (paths.item(index) as? Element)?.apply {
-                    setAttribute("android:strokeColor", getAttribute("android:fillColor"))
-                    // These toolbar vectors use a 24-unit viewport, not the preference icons' 960 units.
-                    setAttribute("android:strokeWidth", "1")
-                    setAttribute("android:strokeLineJoin", "round")
-                }
+        makeSettingsToolbarIconBold(drawable)
+    }
+}
+
+/**
+ * Thickens a vector of the toolbar of the settings.
+ *
+ * @param drawable path of the drawable, relative to the decoded APK, e.g. `res/drawable/icon.xml`.
+ */
+fun ResourcePatchContext.makeSettingsToolbarIconBold(drawable: String) {
+    document(drawable).use { document ->
+        val paths = document.getElementsByTagName("path")
+        for (index in 0 until paths.length) {
+            (paths.item(index) as? Element)?.apply {
+                setAttribute("android:strokeColor", getAttribute("android:fillColor"))
+                // These toolbar vectors use a 24-unit viewport, not the preference icons' 960 units.
+                setAttribute("android:strokeWidth", "1")
+                setAttribute("android:strokeLineJoin", "round")
             }
         }
     }

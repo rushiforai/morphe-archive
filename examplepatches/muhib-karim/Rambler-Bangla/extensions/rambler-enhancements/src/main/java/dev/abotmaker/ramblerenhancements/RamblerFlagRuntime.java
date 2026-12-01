@@ -53,6 +53,12 @@ public final class RamblerFlagRuntime {
     public static final String SHOW_CLEAR_ALL_FLAG = "show_clear_all_corrected_words_settings";
     public static final String SEND_WORDS_FLAG = "enable_user_contact_biasing";
     public static final String FEATURE_CACHE_FLAG = "enable_user_feature_cache";
+    /** Rambler settings layout that links the voice correction list screen (upstream parity). */
+    public static final String CORRECTION_LIST_SETTING_FLAG =
+            "enable_rambler_voice_correction_list_setting";
+    /** Import (add words) and export menu of the voice correction list (upstream parity). */
+    public static final String CORRECTION_LIST_IMPORT_EXPORT_FLAG =
+            "enable_rambler_voice_correction_list_import_export";
 
     // Cursor-aware & append-only editing
     public static final String CURSOR_AWARENESS_FLAG = "jetson_enable_cursor_awareness";
@@ -427,6 +433,8 @@ public final class RamblerFlagRuntime {
             case SHOW_DICTIONARY_SETTINGS_FLAG:
             case SHOW_CLEAR_ALL_FLAG:
             case FEATURE_CACHE_FLAG:
+            case CORRECTION_LIST_SETTING_FLAG:
+            case CORRECTION_LIST_IMPORT_EXPORT_FLAG:
                 return RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
                         ? enableBoolean(rawValue)
                         : rawValue;

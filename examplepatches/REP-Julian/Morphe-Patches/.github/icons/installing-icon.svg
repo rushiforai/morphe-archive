@@ -1,0 +1,7 @@
+<svg width="36" height="36" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+  <rect x="2" y="2" width="32" height="32" rx="9" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"/>
+  <path d="M18 10v10M14 16l4 4 4-4" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <animateTransform attributeName="transform" type="translate" values="0 -1.5;0 1.5;0 -1.5" dur="2s" repeatCount="indefinite"/>
+  </path>
+  <path d="M11 24h14" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

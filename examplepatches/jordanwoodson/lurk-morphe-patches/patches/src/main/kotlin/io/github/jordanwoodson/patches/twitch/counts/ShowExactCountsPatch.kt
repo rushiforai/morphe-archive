@@ -17,9 +17,7 @@ private const val INTERFACE = "Lio/github/jordanwoodson/extension/shared/twitch/
 @Suppress("unused")
 val showExactCountsPatch = bytecodePatch(
     name = "Show exact counts",
-    description = "Shows viewer and follower counts in full, such as 24,213 viewers instead of 24.2K, wherever " +
-        "Twitch's own screens write them. The signed-in Home feed, which is React Native, keeps its short counts. " +
-        "Starts off. Turn it on in Lurk settings > Interface.",
+    description = "Shows full viewer and follower counts on native screens.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

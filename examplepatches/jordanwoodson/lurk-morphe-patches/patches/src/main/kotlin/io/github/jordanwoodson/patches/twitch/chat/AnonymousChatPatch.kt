@@ -33,11 +33,8 @@ private const val LOGIN_RESTRICTION =
 
 @Suppress("unused")
 val anonymousChatPatch = bytecodePatch(
-    name = "Anonymous chat",
-    description = "Adds a switch that reads chat as an anonymous guest, the way Twitch does when signed out, " +
-        "while the rest of the app stays signed in, so you aren't listed among a channel's chatters. Sending " +
-        "chat messages is disabled while it's on. The switch applies after a restart. Starts off. Turn it on in " +
-        "Lurk settings > Chat.",
+    name = "Guest chat",
+    description = "Opens read-only guest chat while you stay signed in.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch, twitchHermesPatch)
@@ -50,7 +47,7 @@ val anonymousChatPatch = bytecodePatch(
         // signed-in user. Its chat client already refuses to send without a token.
         twitchHermes.replace("chatAuthOptions", KEY, hex("89 03 01 b2 09 03"), hex("89 03 01 b0 09 03"),
             defaultEnabled = false)
-        twitchSettings.add(SwitchSetting(KEY, "Anonymous chat",
+        twitchSettings.add(SwitchSetting(KEY, "Guest chat",
             "Read chat as a guest so you aren't listed as a chatter. Sending messages is disabled while this is on.",
             Section.CHAT, default = false, restart = true))
     }

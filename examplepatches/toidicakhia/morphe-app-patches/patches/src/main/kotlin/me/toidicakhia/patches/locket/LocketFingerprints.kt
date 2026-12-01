@@ -45,3 +45,39 @@ val locketCertProducerFingerprints = certProducers.map { (owner, methodName) ->
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
     )
 }
+
+/** Locket's single React Native host. Used to install the Extra menu entry point. */
+internal object LocketMainActivityOnResumeFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/MainActivity;",
+    name = "onResume",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** Receives the synthetic profile-menu deep link while Locket is running. */
+internal object LocketMainActivityOnNewIntentFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/MainActivity;",
+    name = "onNewIntent",
+    parameters = listOf("Landroid/content/Intent;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** Initializes the Extra settings before React Native reads module constants. */
+internal object LocketMainApplicationOnCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/MainApplication;",
+    name = "onCreate",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** RNFirebaseConfigModule's synchronous constants map. */
+internal object LocketRemoteConfigGetConstantsFingerprint : Fingerprint(
+    definingClass = "Lio/invertase/firebase/config/ReactNativeFirebaseConfigModule;",
+    name = "getConstants",
+    parameters = emptyList(),
+    returnType = "Ljava/util/Map;",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)

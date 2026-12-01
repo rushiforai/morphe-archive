@@ -60,6 +60,13 @@ public class PinMenuRowsTest {
         strings.put("overflow_menu_see_more_ai", "See more AI");
         strings.put("overflow_menu_see_less", "See less");
         strings.put("contextmenu_unfollow_board", "Unfollow %1$s");
+        // 14.45.0's sheet reads these two for a creator's pin, and the next three to hide a pin.
+        strings.put("pin_overflow_follow_user", "Follow %1$s");
+        strings.put("pin_overflow_unfollow_user", "Stop following %1$s");
+        strings.put("hide_pin_option_wrong_skin_tone", "Not the right skin tone");
+        strings.put("hide_pin_option_wrong_body_type", "Not the right body type");
+        strings.put("hide_pin_option_wrong_hair_pattern", "Not the right hair pattern");
+        strings.put("grid_actions_third_party_gma_waista", "Why this ad?");
         List<String> names = new ArrayList<>(strings.keySet());
         Resources original = base.getResources();
         Resources resources = new Resources(base.getAssets(), original.getDisplayMetrics(), original.getConfiguration()) {
@@ -139,6 +146,35 @@ public class PinMenuRowsTest {
         measure();
         assertEquals(View.GONE, board.getVisibility());
         assertEquals("the title's own words aren't enough", View.VISIBLE, other.getVisibility());
+    }
+
+    @Test public void followAndUnfollowFoldApart() {
+        View follow = row("Follow Jane");
+        View unfollow = row("Unfollow Jane");
+        View stop = row("Stop following Jane");
+        pick("follow");
+        measure();
+        assertEquals(View.GONE, follow.getVisibility());
+        assertEquals("Unfollow has its own row in the list", View.VISIBLE, unfollow.getVisibility());
+        assertEquals(View.VISIBLE, stop.getVisibility());
+        pick("unfollow");
+        measure();
+        assertEquals(View.VISIBLE, follow.getVisibility());
+        assertEquals(View.GONE, unfollow.getVisibility());
+        assertEquals("the sheet's own Unfollow title folds too", View.GONE, stop.getVisibility());
+    }
+
+    @Test public void theHideReasonsAndPartnerAdRowsCanBePicked() {
+        View skin = row("Not the right skin tone");
+        View body = row("Not the right body type");
+        View hair = row("Not the right hair pattern");
+        View partner = row("Why this ad?");
+        pick("wrong_skin_tone", "wrong_body_type", "why_ad");
+        measure();
+        assertEquals(View.GONE, skin.getVisibility());
+        assertEquals(View.GONE, body.getVisibility());
+        assertEquals(View.VISIBLE, hair.getVisibility());
+        assertEquals(View.GONE, partner.getVisibility());
     }
 
     @Test public void hushRowsFoldByTheTitlesTheyAreBuiltWith() {
@@ -302,7 +338,8 @@ public class PinMenuRowsTest {
             labels.add(choice.label);
             keys.add(choice.key);
         }
-        assertTrue(labels.toString(), labels.containsAll(Arrays.asList("Save", "Share", "See more", "See less", "Unfollow")));
+        assertTrue(labels.toString(), labels.containsAll(Arrays.asList("Save", "Share", "See more", "See less", "Unfollow",
+                "Follow", "Not the right skin tone", "Not the right body type", "Not the right hair pattern")));
         assertTrue(labels.contains(L10n.t("Why you're seeing this pin")));
         assertFalse("this build has no such string", keys.contains("report"));
         assertFalse("the Download pins patch isn't in this build", keys.contains("download_pin"));

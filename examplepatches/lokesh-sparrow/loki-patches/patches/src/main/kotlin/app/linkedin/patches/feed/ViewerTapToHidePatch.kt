@@ -37,6 +37,7 @@ val viewerTapToHidePatch = bytecodePatch(
     description = "Tap a video or document in full screen to hide the caption and buttons, like photos.",
     default = true
 ) {
+    category("Media")
     compatibleWith(COMPATIBILITY_LINKEDIN)
 
     // The video viewer is edited in the SDUI component hook.

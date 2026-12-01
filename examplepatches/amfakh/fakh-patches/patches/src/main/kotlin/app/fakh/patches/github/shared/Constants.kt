@@ -79,7 +79,7 @@ object Constants {
         group = "Overview",
     )
     val ICON_ONLY_LIST_BUTTON = Feature(
-        "fakh_icon_only_list_button", "Icon-only Add to list button", "Repositories", restart = false,
+        "fakh_icon_only_list_button", "Icon-only repository buttons", "Repositories", restart = false,
         group = "Overview",
     )
     val PIN_IMPORTANT_BRANCHES = Feature(
@@ -163,6 +163,10 @@ object Constants {
     val HIDE_DIFF_SIGNS = Feature(
         "fakh_hide_diff_signs", "Hide + and - diff signs", "Code", restart = false,
         description = "Since diffs are already color-coded.",
+    )
+    val DISABLE_EDITOR_WRAPPING = Feature(
+        "fakh_editor_no_wrap", "Disable line wrapping in the editor", "Code", restart = false, default = false,
+        description = "Long lines scroll sideways.",
     )
 
     val LINKIFY_CODE = Feature(

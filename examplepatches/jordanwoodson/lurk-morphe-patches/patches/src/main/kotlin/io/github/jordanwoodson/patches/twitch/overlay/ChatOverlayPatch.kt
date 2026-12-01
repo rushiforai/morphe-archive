@@ -37,10 +37,7 @@ private const val CONTEXT_WRAPPER = "Landroid/content/ContextWrapper;"
 @Suppress("unused")
 val chatOverlayPatch = bytecodePatch(
     name = "Chat overlay",
-    description = "Adds a switch that scrolls live chat messages right to left across the top of the video in " +
-        "landscape (danmaku), as plain white text with the sender's name, " +
-        "with choices for speed and number of lines. Native live channels only: not React Native chat, VODs or " +
-        "chat replay. The overlay never takes touches. Starts off. Turn it on in Lurk settings > Chat.",
+    description = "Scrolls live chat across the video in the native landscape player.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)

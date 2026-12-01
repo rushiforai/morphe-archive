@@ -35,12 +35,7 @@ private const val SURFACE = "Lcom/twitchrn/player/PlaybackSurface;"
 @Suppress("unused")
 val fillScreenPatch = bytecodePatch(
     name = "Fill screen",
-    description = "Zooms streams and videos to fill the screen in landscape, the strip beside the camera cutout " +
-        "included, cropping their top and bottom instead of showing black bars at the sides, on phones taller " +
-        "than 16:9. The player's buttons and the stream's details stay clear of the cutout. Vertical videos, the " +
-        "player next to the chat and picture-in-picture keep their bars. Works in the native theatre and in the " +
-        "React Native one Twitch can use while Use native player is off. Starts off. Turn it on in Lurk settings " +
-        "> Playback.",
+    description = "Zooms video to fill the screen in landscape, cropping the edges.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
@@ -54,9 +49,8 @@ val fillScreenPatch = bytecodePatch(
             SwitchSetting(
                 KEY,
                 "Fill screen",
-                "Zoom streams and videos to fill the screen in landscape instead of showing bars at the sides, " +
-                    "the strip beside the camera included, cropping their top and bottom. Not for vertical videos, " +
-                    "next to the chat or in picture-in-picture.",
+                "Zooms widescreen video to fill the screen in landscape. Vertical video, side-by-side chat and " +
+                    "picture-in-picture keep their usual size.",
                 Section.PLAYBACK,
                 default = false,
             ),

@@ -1,15 +1,15 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches
- * Copyright (C) 2026 lavinhoque33
  *
  * Original hard forked code:
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-17.
  * Written by lavinhoque33, 2026-11-17.
- * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
 
 package app.morphe.patches.youtube.shorts.components
@@ -24,12 +24,15 @@ import app.morphe.patches.shared.mapping.resourceLiteral
 import com.android.tools.smali.dexlib2.Opcode
 
 /**
- * Reads the navigation configuration of a Shorts page.
- * Matches 0 and 3 identify the navigation settings field and its mode field.
+ * Reads from the configuration of a Shorts page whether the navigation bar is hidden.
+ * The first instruction match is the field of the navigation bar settings in the configuration,
+ * and the fourth one is the mode of the navigation bar.
  */
 internal object ShortsNavigationBarModeFingerprint : Fingerprint(
     classFingerprint = Fingerprint(
-        filters = listOf(resourceLiteral(ResourceType.LAYOUT, "reel_watch_fragment"))
+        filters = listOf(
+            resourceLiteral(ResourceType.LAYOUT, "reel_watch_fragment")
+        )
     ),
     filters = listOf(
         fieldAccess(opcode = Opcode.IGET_OBJECT),

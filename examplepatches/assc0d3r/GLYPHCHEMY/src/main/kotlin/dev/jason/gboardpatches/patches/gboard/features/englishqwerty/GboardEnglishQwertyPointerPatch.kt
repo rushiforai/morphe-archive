@@ -6,6 +6,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import dev.jason.gboardpatches.patches.gboard.shared.GboardPointerOwnerFeature
 import dev.jason.gboardpatches.patches.gboard.shared.GboardPointerOwnerFeatureSpec
+import dev.jason.gboardpatches.patches.gboard.shared.GboardPointerTargets
 import dev.jason.gboardpatches.patches.gboard.shared.GboardPointerOwnerTransformationContext
 import dev.jason.gboardpatches.patches.gboard.shared.GboardPointerOwnerTransformationAdapter
 import dev.jason.gboardpatches.patches.gboard.shared.addFieldIfMissing
@@ -17,16 +18,56 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalo
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 
-private val pointerTrackerClass: String
-    get() = GboardVersionBindings.pointerOwnerType.descriptor
+/**
+ * The stock pointer-tracker members the English helper body drives. Every release renames them, so
+ * the pair is stated per owner class instead of coming from the 18.6.3 projection: the helper is
+ * emitted into the APK's own tracker, and an unlisted tracker is refused rather than guessed.
+ */
+private data class EnglishPointerContract(
+    val ownerDescriptor: String,
+    /** Enum the tracker's event-resolve overload takes and its parameterless getter returns. */
+    val eventType: String,
+    /** Field holding the SoftKeyView the tracker is currently bound to. */
+    val currentSoftKeyField: String,
+    /** Parameterless getter for the tracker's current event value. */
+    val eventGetterMethod: String,
+    /** `(F, F, event) -> event` overload the tracker resolves a directional pointer with. */
+    val eventResolveMethod: String,
+)
 
-// The pointer/key event enum the tracker dispatches through: `Lqae;` on 18.5.4, `Lpuc;` on
-// 18.6.3 (same shape: the enum the tracker's h(FF…) overload takes and i() returns).
-private val POINTER_EVENT_TYPE: String
-    get() = when (GboardVersionBindings.targetVersion) {
-        "18.5.4" -> "Lqae;"
-        else -> "Lpuc;"
+private val ENGLISH_POINTER_CONTRACTS = mapOf(
+    "Lqck;" to EnglishPointerContract("Lqck;", "Lpuc;", "m", "i", "h"),
+    // 18.8.0 and 18.8.1: the tracker is `Lagyw;`, the event enum `Lagkl;`, the bound view moved
+    // from m to n and the resolver pair shifted one letter (getter i -> j, resolve h -> i).
+    "Lagyw;" to EnglishPointerContract("Lagyw;", "Lagkl;", "n", "j", "i"),
+)
+
+/** Selected by the transformation before anything is emitted; the helper bodies read it lazily. */
+private var activeEnglishPointerContract: EnglishPointerContract? = null
+
+private val activeEnglishPointerContractValue: EnglishPointerContract
+    get() = checkNotNull(activeEnglishPointerContract) {
+        "English pointer contract must be selected before the helper bodies are emitted"
     }
+
+private val pointerTrackerClass: String
+    get() = activeEnglishPointerContractValue.ownerDescriptor
+private val POINTER_EVENT_TYPE: String
+    get() = activeEnglishPointerContractValue.eventType
+private val CURRENT_SOFT_KEY_FIELD: String
+    get() = activeEnglishPointerContractValue.currentSoftKeyField
+private val EVENT_GETTER: String
+    get() = activeEnglishPointerContractValue.eventGetterMethod
+private val EVENT_RESOLVER: String
+    get() = activeEnglishPointerContractValue.eventResolveMethod
+
+private fun englishPointerContract(targets: GboardPointerTargets): EnglishPointerContract =
+    ENGLISH_POINTER_CONTRACTS[targets.pointerOwner.ownerDescriptor]
+        ?: error(
+            "No audited English pointer contract for ${targets.pointerOwner.ownerDescriptor}. " +
+                "Dump that tracker and add its event enum, bound SoftKeyView field and resolver to " +
+                "ENGLISH_POINTER_CONTRACTS.",
+        )
 private val SOFT_KEY_VIEW_TYPE: String
     get() = GboardVersionBindings.softKeyViewType.descriptor
 private val ENGLISH_UPPERCASE_RUNTIME_CLASS = RuntimeAbiCatalog.abi(
@@ -36,6 +77,7 @@ private const val ENGLISH_ANCHOR_FIELD_NAME = "jasondevEnglishAnchorKey"
 
 internal val gboardEnglishQwertyPointerTransformation =
     GboardPointerOwnerTransformationAdapter { context ->
+        activeEnglishPointerContract = englishPointerContract(context.targets)
         context.addEnglishAnchorField()
         context.addEnglishPointerHelpers()
         context.injectEnglishPointerOwner()
@@ -80,14 +122,14 @@ private fun GboardPointerOwnerTransformationContext.addEnglishPointerHelpers() {
 }
 
 private fun GboardPointerOwnerTransformationContext.injectEnglishPointerOwner() {
-    val finish = GboardVersionBindings.pointerFinish
+    val finish = targets.pointerFinish
     val rCallIndex = pointerOwnerMethod.indexOfFirstMethodCall(
         definingClass = finish.ownerDescriptor,
         name = finish.name,
         returnType = finish.returnType,
         parameterTypes = finish.parameterTypes,
     )
-    val preReset = GboardVersionBindings.pointerPreReset
+    val preReset = targets.pointerPreReset
     val acCallIndex = pointerOwnerMethod.indexOfFirstMethodCall(
         definingClass = preReset.ownerDescriptor,
         name = preReset.name,
@@ -117,7 +159,7 @@ private fun GboardPointerOwnerTransformationContext.injectEnglishPointerCleanup(
     pointerResetMethod.addInstructions(0, CLEAR_ENGLISH_POINTER_ANCHOR_DELEGATE)
 }
 
-private val ENGLISH_POINTER_OWNER_PRE_RESET_DELEGATE by lazy { """
+private val ENGLISH_POINTER_OWNER_PRE_RESET_DELEGATE: String get() = """
     invoke-direct {p0, p1, v0, v1}, $pointerTrackerClass->jasondevShouldSuppressEnglishRetarget(${SOFT_KEY_VIEW_TYPE}FF)Z
 
     move-result v4
@@ -125,21 +167,21 @@ private val ENGLISH_POINTER_OWNER_PRE_RESET_DELEGATE by lazy { """
     if-eqz v4, :jasondev_continue_english_pointer_owner
 
     return-void
-""".trimIndent() }
+""".trimIndent()
 
-private val CLEAR_ENGLISH_POINTER_ANCHOR_DELEGATE by lazy { """
+private val CLEAR_ENGLISH_POINTER_ANCHOR_DELEGATE: String get() = """
     invoke-direct {p0}, $pointerTrackerClass->jasondevClearEnglishAnchor()V
-""".trimIndent() }
+""".trimIndent()
 
-private val CLEAR_ENGLISH_POINTER_ANCHOR_BODY by lazy { """
+private val CLEAR_ENGLISH_POINTER_ANCHOR_BODY: String get() = """
     const/4 v0, 0x0
 
     iput-object v0, p0, $pointerTrackerClass->$ENGLISH_ANCHOR_FIELD_NAME:$SOFT_KEY_VIEW_TYPE
 
     return-void
-""".trimIndent() }
+""".trimIndent()
 
-private val SHOULD_SUPPRESS_ENGLISH_RETARGET_BODY by lazy { """
+private val SHOULD_SUPPRESS_ENGLISH_RETARGET_BODY: String get() = """
     :try_start_0
     ${RuntimeCallEmitter.invoke(RuntimeCallId.ENGLISH_UPPERCASE_TOGGLE_RUNTIME_IS_ENABLED, "")}
 
@@ -158,7 +200,7 @@ private val SHOULD_SUPPRESS_ENGLISH_RETARGET_BODY by lazy { """
 
     if-nez v0, :cond_have_anchor
 
-    iget-object v1, p0, $pointerTrackerClass->m:$SOFT_KEY_VIEW_TYPE
+    iget-object v1, p0, ${pointerTrackerClass}->${CURRENT_SOFT_KEY_FIELD}:$SOFT_KEY_VIEW_TYPE
 
     if-nez v1, :cond_return_false
 
@@ -195,11 +237,11 @@ private val SHOULD_SUPPRESS_ENGLISH_RETARGET_BODY by lazy { """
 
     if-eqz v2, :cond_return_false
 
-    invoke-virtual {p0}, $pointerTrackerClass->i()$POINTER_EVENT_TYPE
+    invoke-virtual {p0}, ${pointerTrackerClass}->$EVENT_GETTER()$POINTER_EVENT_TYPE
 
     move-result-object v2
 
-    invoke-virtual {p0, p2, p3, v2}, $pointerTrackerClass->h(FF$POINTER_EVENT_TYPE)$POINTER_EVENT_TYPE
+    invoke-virtual {p0, p2, p3, v2}, ${pointerTrackerClass}->${EVENT_RESOLVER}(FF$POINTER_EVENT_TYPE)$POINTER_EVENT_TYPE
 
     move-result-object v2
 
@@ -228,4 +270,4 @@ private val SHOULD_SUPPRESS_ENGLISH_RETARGET_BODY by lazy { """
     const/4 v0, 0x0
 
     return v0
-""".trimIndent() }
+""".trimIndent()

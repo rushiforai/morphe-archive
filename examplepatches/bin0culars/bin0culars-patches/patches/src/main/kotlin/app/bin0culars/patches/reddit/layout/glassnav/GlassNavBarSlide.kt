@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private fun isFloatClampCall(inst: Instruction): Boolean =
@@ -49,6 +50,7 @@ internal fun hookBarSlide() {
     )
 
     hookBarSlidePlace()
+    hookPlainBar()
 }
 
 private fun hookBarSlidePlace() {
@@ -87,6 +89,27 @@ private fun hookBarSlidePlace() {
             iget v$vS, v$vO, $heightField
             invoke-static { v$vY, v$vS }, $BLUR_EXTENSION_CLASS->adjustBarY(II)I
             move-result v$vY
+        """.trimIndent(),
+    )
+}
+
+private fun hookPlainBar() {
+    val method = BottomNavPlainBarFingerprint.methodOrNull ?: return
+    val igetIndex = BottomNavPlainBarFingerprint.instructionMatches[1].index
+    val igetInst = method.instructions.getOrNull(igetIndex)
+        .orThrow("Missing IGET_OBJECT instruction in plain bar method")
+    val vM = (igetInst as? TwoRegisterInstruction)?.registerA
+        .orThrow("Could not get register from IGET_OBJECT in plain bar method")
+    val fieldRef = (igetInst as? ReferenceInstruction)?.reference as? FieldReference
+        ?: throw PatchException("Could not get field reference from IGET_OBJECT in plain bar method")
+    val type = fieldRef.type
+
+    method.addInstructions(
+        igetIndex + 1,
+        """
+            invoke-static/range { v$vM .. v$vM }, $BLUR_EXTENSION_CLASS->plainBarModifier(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v$vM
+            check-cast v$vM, $type
         """.trimIndent(),
     )
 }

@@ -39,6 +39,7 @@ val keepFeedPatch = bytecodePatch(
         "Pull down or tap the \"New posts\" button to load new posts.",
     default = true
 ) {
+    category("Feed")
     compatibleWith(COMPATIBILITY_LINKEDIN)
     dependsOn(settingsPatch)
 

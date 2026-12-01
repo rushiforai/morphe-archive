@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute Anonymous chat's emitted Hermes edit: the chat page's config, built with the switch off and on.
+"""Execute Guest chat's emitted Hermes edit: the chat page's config, built with the switch off and on.
 
 Usage (hermes-dec Python): verify_chat_config.py stock.bundle patched.apk
 Or: verify_chat_config.py stock.bundle patched.bundle manifest.json
@@ -145,7 +145,7 @@ def main():
     check(signed_out["selfUser"] is UNDEFINED, "signed out: no selfUser")
     check(json.loads(stringify(guest)).get("token") is None and json.loads(stringify(signed_out)).get("token") is None,
           "on and signed out alike: the page gets no token to authenticate with")
-    print("PASS: Anonymous chat builds the chat page config without the token and the account, keeping the rest")
+    print("PASS: Guest chat builds the chat page config without the token and the account, keeping the rest")
 
 
 if __name__ == "__main__":

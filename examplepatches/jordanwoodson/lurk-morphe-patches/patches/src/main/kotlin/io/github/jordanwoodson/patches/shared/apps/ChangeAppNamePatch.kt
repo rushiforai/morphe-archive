@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.stringOption
 import org.w3c.dom.Element
 
 /**
- * The body of an app's "Change app name" patch: replaces the app_name string, which labels the launcher icon
+ * The body of an app's "Rename app" patch: replaces the app_name string, which labels the launcher icon
  * and the app in Android's settings, with the `appName` option ("<App> Lurk" by default). [suggestNames]
  * offers "<App> Lurk" and "Lurk" to pick from in Manager; without it the option is free text only.
  */
