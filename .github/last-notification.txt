@@ -1,24 +1,10 @@
-# Repos reported by the last notification (23)
-AioiLight/AL-SMILEPATCH
-BryceKrispy9/messages-patches
-DesmondNdunda/Nightwave
-GiulioFreitaS/aura-vinland-mobile
-MORGANlTE/M-Patches
-Nachtalb/morphe-patches
-PawiX25/pepper-morphe-patches
-REP-Julian/Morphe-Patches
-Solvo37/VKlean
-V1b3Harshal/morphe-patches
-YunaAUbot/yuna-calendar-patches
-Zioyre/gboard-rambler-custom-endpoint
-gitmyasm/Patches-
-hamu86-416/Twitch_Patches
-menipdf-svg/Spotify-patch
-mfietz/morphe-patches
-nawszym/simon-morphe
-richomeless/x-swipe-patch
-rushiforai/morphe-patches
-tomi38/revera-morphe-patches
-unknown-1214/ytmusic-artist-filter-patches
-youssefnoser/onenote-tablet-morphe
-ysosrsss/classic-budget-plus-patches
+# Repos reported by the last notification (9)
+2u1jun/gemini-microg-patches
+Error404rt/DOS
+Fyrhtu/morphe-shop-patches
+Ikuradachi/Onmitsu
+MarioZuccon/fantalab-morphe-patches
+RVZO6/rvzo-patches
+ZevroGD/ZevroPatches
+jkubaa/Glassworks
+willyouallow/aninet-morphe-patches
