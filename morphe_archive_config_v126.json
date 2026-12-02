@@ -2403,14 +2403,6 @@
                 "updatedAt": 1791348298835
             },
             {
-                "name": "morphe-patches",
-                "source": "https://raw.githubusercontent.com/snowyegret23/morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 347,
-                "createdAt": 1791348299607,
-                "updatedAt": 1791348299607
-            },
-            {
                 "name": "VKlean",
                 "source": "https://raw.githubusercontent.com/Solvo37/VKlean/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -4057,14 +4049,6 @@
                 "sortOrder": 594,
                 "createdAt": 1793943532205,
                 "updatedAt": 1793943532205
-            },
-            {
-                "name": "Kagecarbit",
-                "source": "https://raw.githubusercontent.com/Ikuradachi/Kagecarbit/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 595,
-                "createdAt": 1793943532518,
-                "updatedAt": 1793943532518
             },
             {
                 "name": "Proteus-Patches",
@@ -6499,14 +6483,6 @@
                 "updatedAt": 1795849420247
             },
             {
-                "name": "whatsapp",
-                "source": "https://raw.githubusercontent.com/mridwanfirdaus2603/whatsapp/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 923,
-                "createdAt": 1795849426377,
-                "updatedAt": 1795849426377
-            },
-            {
                 "name": "anhpan-patches",
                 "source": "https://raw.githubusercontent.com/rustybrozen/anhpan-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -6801,6 +6777,70 @@
                 "sortOrder": 960,
                 "createdAt": 1796136751756,
                 "updatedAt": 1796136751756
+            },
+            {
+                "name": "gemini-microg-patches",
+                "source": "https://raw.githubusercontent.com/2u1jun/gemini-microg-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 961,
+                "createdAt": 1796243019003,
+                "updatedAt": 1796243019003
+            },
+            {
+                "name": "DOS",
+                "source": "https://raw.githubusercontent.com/Error404rt/DOS/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 962,
+                "createdAt": 1796243023620,
+                "updatedAt": 1796243023620
+            },
+            {
+                "name": "morphe-shop-patches",
+                "source": "https://raw.githubusercontent.com/Fyrhtu/morphe-shop-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 963,
+                "createdAt": 1796243024233,
+                "updatedAt": 1796243024233
+            },
+            {
+                "name": "Onmitsu",
+                "source": "https://raw.githubusercontent.com/Ikuradachi/Onmitsu/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 964,
+                "createdAt": 1796243025536,
+                "updatedAt": 1796243025536
+            },
+            {
+                "name": "fantalab-morphe-patches",
+                "source": "https://raw.githubusercontent.com/MarioZuccon/fantalab-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 965,
+                "createdAt": 1796243030460,
+                "updatedAt": 1796243030460
+            },
+            {
+                "name": "ZevroPatches",
+                "source": "https://raw.githubusercontent.com/ZevroGD/ZevroPatches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 966,
+                "createdAt": 1796243034419,
+                "updatedAt": 1796243034419
+            },
+            {
+                "name": "Glassworks",
+                "source": "https://raw.githubusercontent.com/jkubaa/Glassworks/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 967,
+                "createdAt": 1796243042679,
+                "updatedAt": 1796243042679
+            },
+            {
+                "name": "aninet-morphe-patches",
+                "source": "https://raw.githubusercontent.com/willyouallow/aninet-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 968,
+                "createdAt": 1796243052743,
+                "updatedAt": 1796243052743
             }
         ]
     }

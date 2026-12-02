@@ -11,6 +11,7 @@
 2eno/2eno-patches
 2eno/morphe-patches
 2kshoka/morphe-patches
+2u1jun/gemini-microg-patches
 3kh0/slick-morphe
 3r01/Gboard-patches
 4uva4ek/galaxyxr-steamlink-patches
@@ -111,6 +112,7 @@ Entree3k/Morning-Entree-Patches
 Epxec/android-patches
 ErnestTrung/x-filter
 Error404rt/Anixart-patches
+Error404rt/DOS
 EryrizalH/Morphe-patch-Siagatani
 FarhanZafarr-9/myzong-patches
 Finn013/graff-patches
@@ -123,6 +125,7 @@ Freeman022026/rustore-privacy-patches
 Fripe070/PixivPatches
 Fuku856/morphe-patches
 Fuku856/smartlife-patches
+Fyrhtu/morphe-shop-patches
 Gagan-Pratap-S/GT-morphe-patches
 GahahaWang/TWRailway-patch
 Gamer92000/pixelcamera-patches
@@ -151,6 +154,7 @@ Idoatelunch/NeoFilm-patches
 Ikuradachi/Kagebili
 Ikuradachi/Kagecarbit
 Ikuradachi/Kageroll
+Ikuradachi/Onmitsu
 Ikuradachi/ikura-patches
 Ikuradachi/pancake-patches
 ImEnigma2x0/morphe-maloja-patch
@@ -222,6 +226,7 @@ MangoTornado/morphe-patches-suchi
 Manishrdy/honista-patches
 Manishrdy/piko
 MarcaDian/morphe-patches-yavot
+MarioZuccon/fantalab-morphe-patches
 Martinikaws/spotify-merged-patches
 MatthewRiley05/Machu-Morphe-Patches
 MauroGamerVN/Morphe-Patches
@@ -392,6 +397,7 @@ YYDarlinker/morphe-ai-caption-translator
 YunaAUbot/yuna-calendar-patches
 Z-drgon/morphe-patches
 Zanuaimi/UniPatches
+ZevroGD/ZevroPatches
 Zioyre/gboard-rambler-custom-endpoint
 ZoomSass/Mighty-Morphing
 aaayd/waze-custom-patches
@@ -553,6 +559,7 @@ encarnian/gboard-enc-patches
 enccmp/mn-patches
 epabafree/sabp-eppy-patches
 erobertsme/shatteredpixel-morphe-patches
+etet100/Prime-Video-Filters-Languages-Android
 ethan-manny/spotify-tv-crossfade
 ethanm6/letterboxd-stremio-morphe-patch
 eweddwg/belkart-pay-patches
@@ -591,6 +598,7 @@ gitlab.com/kmru/nai64patches
 gitlab.com/rokuOP/personal-niagara-weather
 gitlab.com/rudrakshrajpurohit417/rj-patches
 gitlab.com/solo-patches/solo-patches
+gitlab.com/yologurt/patches
 gitmyasm/Patches-
 gitmyasm/httpinjectorpatches
 gogamid/morphed
@@ -655,6 +663,7 @@ jaydenluuuu-sys/line-font-patches
 jibon-k/notes-morphe-patches
 jjjusf16-sys/3jPatch_Morphe
 jkennethcarino/adobo
+jkubaa/Glassworks
 jmwerk/carbridge-patches
 joelmzj/cyberjoe
 johninnl/nl-morphe-patches
@@ -679,6 +688,7 @@ kljjh/flyme-lyrics-patches
 kolaron/morphe-patches
 kondratjev/morphe-patches
 kontsevoye/emorphe-patches
+kubkain/kubkain-patches
 kubobeem2/zeta-morphe-patches
 kuchingneko28/ipusnas-patches
 kun-codes/npci-bhim-morphe-patches
@@ -938,6 +948,7 @@ wchill/patcheddit
 wchill/rvx-morphed
 weird-aftertaste/quetta-privacy-patches
 whythishome/morphe-patches-samsung
+willyouallow/aninet-morphe-patches
 windwanderer/morphe-patches
 wizzwuz/morphe-patch
 wonjoonSeol-WS/morphe-patches
